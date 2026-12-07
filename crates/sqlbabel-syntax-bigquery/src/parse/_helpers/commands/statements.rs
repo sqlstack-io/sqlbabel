@@ -1,11 +1,12 @@
-//! `sql_statement` and `script` (googlesql.tm): the statements this parser builds, and the rest.
+//! `sql_statement` (googlesql.tm): the statements this parser builds, and the rest.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::expressions::names::models::Null;
 use sqlbabel_syntax::expressions::queries::models::With;
 
+use crate::parse::_helpers::commands::alters::clause;
+use crate::parse::_helpers::commands::scripting::{CONTROL_WORDS, top_level};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::constants::{STATEMENT_STARTS, STATEMENT_STARTS_MORE};
+use crate::parse::constants::{STATEMENT_STARTS, STATEMENT_STARTS_MORE, SUBPIPELINE};
 
 impl Parser<'_> {
     /// One statement.
@@ -15,28 +16,24 @@ impl Parser<'_> {
                 return parser.query();
             }
             if parser.is_op("|>") {
-                let start: usize = parser.offset();
+                let mut operators: Vec<Expression> = Vec::new();
                 while parser.is_op("|>") {
                     parser.at += 1;
-                    parser.deeper(|parser| parser.pipe(Expression::Null(Null)))?;
+                    operators.push(parser.deeper(|parser| parser.pipe_alone())?);
                 }
-                parser.gap("subpipeline_statement", start);
-                return Ok(Expression::Null(Null));
+                return Ok(clause(SUBPIPELINE, operators));
             }
             if parser.is(crate::parse::_helpers::tree::cursor::is_identifier)
                 && parser.char_at(1, ':')
             {
-                let start: usize = parser.offset();
-                parser.at += 2;
-                parser.skip_block()?;
-                parser.gap("label", start);
-                return Ok(Expression::Null(
-                    sqlbabel_syntax::expressions::names::models::Null,
-                ));
+                return parser.scripting_statement().map(top_level);
             }
             let Some(word) = parser.word_at(0) else {
                 return Err(parser.error());
             };
+            if parser.begins_block() || CONTROL_WORDS.contains(&word.as_str()) {
+                return parser.scripting_statement().map(top_level);
+            }
             match word.as_str() {
                 "SELECT" | "FROM" | "VALUES" | "TABLE" => parser.query(),
                 "WITH" => {
@@ -58,14 +55,7 @@ impl Parser<'_> {
                 "UPDATE" => parser.update_statement(None),
                 "DELETE" => parser.delete_statement(None),
                 "CREATE" => parser.create_statement(),
-                "GRAPH" => {
-                    let start: usize = parser.offset();
-                    parser.skip_statement_rest()?;
-                    parser.gap("graph", start);
-                    Ok(Expression::Null(
-                        sqlbabel_syntax::expressions::names::models::Null,
-                    ))
-                }
+                "GRAPH" => parser.gql_query(),
                 "DROP" => parser.drop_statement(),
                 "ALTER" => parser.alter_statement(),
                 "UNDROP" => parser.undrop_statement(),
@@ -73,6 +63,15 @@ impl Parser<'_> {
                 "GRANT" => parser.grant_statement(),
                 "REVOKE" => parser.revoke_statement(),
                 "CALL" => parser.call_statement(),
+                "BEGIN" => parser.begin_transaction(),
+                "COMMIT" => parser.commit_statement(),
+                "ROLLBACK" => parser.rollback_statement(),
+                "SET" => parser.set_statement(),
+                "DECLARE" => parser.declare_statement(),
+                "EXECUTE" => parser.execute_immediate(),
+                "ASSERT" => parser.assert_statement(),
+                "EXPORT" => parser.export_statement(),
+                "LOAD" => parser.load_statement(),
                 _ => parser.opaque_statement(),
             }
         })
@@ -90,18 +89,8 @@ impl Parser<'_> {
             Some(construct) => construct,
             None => return Err(self.error()),
         };
-        let block: bool = match construct {
-            "begin" => !(self.kw_at(1, "TRANSACTION") || self.ends_at(1)),
-            "if" | "loop" | "while" | "repeat" | "for" | "case" => true,
-            _ => false,
-        };
-        match block {
-            true => self.skip_block()?,
-            false => {
-                self.at += 1;
-                self.skip_statement_rest()?;
-            }
-        }
+        self.at += 1;
+        self.skip_statement_rest()?;
         self.gap(construct, start);
         Ok(Expression::Null(
             sqlbabel_syntax::expressions::names::models::Null,

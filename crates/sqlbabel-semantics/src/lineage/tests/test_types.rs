@@ -61,6 +61,8 @@ pub(crate) struct TypedShopSchema {
     pub(crate) declared: Vec<String>,
     /// The argument counts a catalog accepts for each function, by lower-case canonical name.
     pub(crate) arities: HashMap<String, Vec<(usize, Option<usize>)>>,
+    /// Types the project declares, which a cast may name.
+    pub(crate) types: Vec<String>,
 }
 
 /// An output's expected name, type and nullability.

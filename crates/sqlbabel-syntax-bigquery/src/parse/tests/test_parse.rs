@@ -211,6 +211,11 @@ fn given_sql_when_parsing_then_the_verdict_is_googlesql() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "a star is no parenthesised value",
+            sql: "SELECT WITH COUNT (*) FROM t",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "the select modifier comes before DISTINCT",
             sql: "SELECT DISTINCT WITH DIFFERENTIAL_PRIVACY 1",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
@@ -228,7 +233,7 @@ fn given_sql_when_parsing_then_the_verdict_is_googlesql() {
         VerdictTestCase {
             description: "a statement of pipe operators alone",
             sql: "|> WHERE TRUE |> SELECT 1",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a table's WITH CONNECTION comes after CLUSTER BY",
@@ -298,9 +303,9 @@ fn given_sql_when_parsing_then_the_verdict_is_googlesql() {
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
-            description: "a script block is a gap",
+            description: "a script block keeps a CASE expression inside its body",
             sql: "IF TRUE THEN SELECT CASE WHEN 1 THEN 2 END; END IF",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "ALTER TABLE FUNCTION is refused",
@@ -353,9 +358,9 @@ fn given_sql_when_parsing_then_the_verdict_is_googlesql() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
-            description: "a drop with ON is checked and left a gap",
+            description: "a drop with ON keeps the table it names",
             sql: "DROP SEARCH INDEX i ON t",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "UNDROP takes only a schema",
@@ -965,7 +970,7 @@ fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
         },
         StrictTestCase {
             description: "a gap is kept, not refused",
-            sql: "ASSERT TRUE",
+            sql: "START TRANSACTION",
             expected_outcome: Ok((1, 1)),
         },
         StrictTestCase {
@@ -994,12 +999,12 @@ fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
 #[test]
 fn given_a_gap_when_parsing_then_it_names_the_construct_and_its_range() {
     let test_cases = [GapTestCase {
-        description: "an ASSERT after a statement is an assert gap to the end of the input",
-        sql: "SELECT 1; ASSERT TRUE",
+        description: "a START TRANSACTION after a statement is a start gap to the end of the input",
+        sql: "SELECT 1; START TRANSACTION",
         expected_gaps: vec![Gap {
-            construct: "assert",
+            construct: "start",
             start: 10,
-            end: 21,
+            end: 27,
         }],
     }];
     for test_case in test_cases {
@@ -1804,7 +1809,7 @@ fn given_deep_nesting_when_parsing_on_a_small_stack_then_it_parses_or_is_refused
             expected_refusal: too_deep,
         },
         NestingTestCase {
-            description: "a statement of 100,000 leading pipe operators parses as a gap",
+            description: "a statement of 100,000 leading pipe operators lists them without nesting",
             sql: || "|> WHERE true ".repeat(100_000),
             expected_refusal: None,
         },

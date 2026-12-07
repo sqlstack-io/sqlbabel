@@ -30,6 +30,7 @@ from scripts.syntax_obligations_clickhouse.constants import (
     CATALOGUE_DIR,
     DIGEST_WIDTH,
     FAMILIES,
+    FORM_SESSIONS,
     OBLIGATIONS_DIR,
     OBLIGATIONS_HEADER,
     RECEIPTS_DIR,
@@ -77,10 +78,11 @@ def family_cases(  # noqa: PLR0913
                 extremes.add(rendered.sql)
     if conflicts:
         raise ObligationError("one SQL text with two expectations:\n" + "\n".join(conflicts))
-    session_sha: str = digest(canonical(SESSION))
     setup: list[str] = list(SETUP)
     cases: list[Row] = []
     for sql, (first, rendered, obligations) in by_sql.items():
+        session: dict[str, str] = FORM_SESSIONS.get(first, SESSION)
+        session_sha: str = digest(canonical(session))
         sha: str = digest(sql)
         form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept)
         case: Row = {
@@ -88,7 +90,7 @@ def family_cases(  # noqa: PLR0913
             "obligations": sorted(set(obligations)),
             "sql": sql,
             "sql_sha256": sha,
-            "session": SESSION,
+            "session": session,
             "session_sha256": session_sha,
             "expect": rendered.expect,
             "capture": CAPTURE,

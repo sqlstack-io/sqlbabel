@@ -10,12 +10,13 @@ use sqlbabel_syntax::expressions::types::models::{
 };
 use sqlbabel_syntax::tokens::models::{SeparatorSpans, SourceSpan};
 
+use crate::parse::_helpers::commands::alters::clause;
 use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, identifier, is_identifier, is_path_word,
 };
 use crate::parse::_helpers::tree::nodes::{
-    aggregate, boolean, call, case, cast, column_from, dot, function, joined, lambda, literal,
-    null, parameter, paren, star, string, subquery, tuple,
+    aggregate, alias, boolean, call, case, cast, column_from, dot, function, joined, lambda,
+    literal, null, parameter, paren, star, string, subquery, tuple,
 };
 use crate::parse::constants::{
     CURRENT_LIKE, DATETIME_UNITS, EXTRACT_CALL, INTERVAL_UNITS, LITERAL_TYPES,
@@ -207,22 +208,6 @@ impl Parser<'_> {
         }
     }
 
-    /// `{ GRAPH ... }`, a graph query in braces, kept as a gap.
-    pub(crate) fn graph_subquery(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
-        self.expect_char('{')?;
-        let mut depth: usize = 1;
-        while depth > 0 {
-            match self.advance()?.kind {
-                TokenKind::Char('{') => depth += 1,
-                TokenKind::Char('}') => depth -= 1,
-                _ => {}
-            }
-        }
-        self.gap("graph_subquery", start);
-        Ok(null())
-    }
-
     /// The elements of `[ expression, ... ]`, possibly empty, with or without the ARRAY keyword before it.
     fn array_items(&mut self) -> Parsing<Vec<Expression>> {
         self.expect_char('[')?;
@@ -291,21 +276,36 @@ impl Parser<'_> {
             }
             "INTERVAL" => return self.interval(),
             "ARRAY" | "EXISTS" | "VALUE" if self.char_at(1, '{') => {
+                let kind: String = word.to_owned();
                 self.at += 1;
-                return self.graph_subquery();
+                return self.graph_subquery(&kind);
             }
             "WITH" if call_follows => {
-                let start: usize = self.offset();
                 self.at += 2;
-                let mut last: Expression = self.expression()?;
-                while self.eat_kw("AS") {
-                    self.expression()?;
+                let mut bindings: Vec<(Identifier, Expression)> = Vec::new();
+                loop {
+                    let name: Identifier = self.ident()?;
+                    self.expect_kw("AS")?;
+                    bindings.push((name, self.expression()?));
                     self.expect_char(',')?;
-                    last = self.expression()?;
+                    if !(self.is_at(0, is_identifier) && self.kw_at(1, "AS")) {
+                        break;
+                    }
                 }
+                let scoped: Expression = self.expression()?;
                 self.expect_char(')')?;
-                self.gap("with_expression", start);
-                return Ok(last);
+                let mut names: Vec<Identifier> = Vec::new();
+                let mut parts: Vec<Expression> = Vec::new();
+                for (name, value) in bindings {
+                    let value: Expression = match names.is_empty() {
+                        true => value,
+                        false => lambda(names.clone(), value),
+                    };
+                    parts.push(alias(value, name.clone(), true));
+                    names.push(name);
+                }
+                parts.push(lambda(names, scoped));
+                return Ok(clause("WITH", parts));
             }
             "RANGE" if self.char_at(1, '<') => {
                 let to: DataType = self.data_type()?;
@@ -428,6 +428,10 @@ impl Parser<'_> {
 
     /// The forms that start with `(`: a lambda's parameters, a subquery, a row or parentheses.
     fn parenthesized_primary(&mut self) -> Parsing<Expression> {
+        if self.char_at(1, '*') {
+            self.at += 1;
+            return Err(self.error());
+        }
         if let Some(count) = self.lambda_parameters_at(0) {
             self.at += 1;
             let mut parameters: Vec<Identifier> = Vec::with_capacity(count);
@@ -822,7 +826,6 @@ impl Parser<'_> {
                 self.expect_char(']')?;
                 this = Expression::Subscript(Box::new(Subscript { this, index }));
             } else if self.is_char('.') && self.char_at(1, '(') {
-                let start: usize = self.offset();
                 self.at += 2;
                 let path: Vec<Identifier> = self.multipart_identifier()?;
                 self.expect_char(')')?;
@@ -831,7 +834,10 @@ impl Parser<'_> {
                         let args: Vec<Expression> = self.call_arguments()?;
                         this = method_call(this, joined(path), args);
                     }
-                    false => self.gap("proto_extension_field", start),
+                    false => {
+                        let path: Expression = Expression::Identifier(joined(path));
+                        this = clause("EXTENSION FIELD", vec![this, path]);
+                    }
                 }
             } else if self.is_char('.') && self.is_at(1, is_path_word) && self.char_at(2, '(') {
                 self.at += 1;

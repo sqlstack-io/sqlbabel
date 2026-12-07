@@ -676,7 +676,7 @@ forms = [
   "bq.ddl.data-definition-language.alter-column-set-generated-default-mode",
   "bq.ddl.data-definition-language.alter-column-set-options-append",
 ]
-note = "Fixes-only check after the P1 fixes: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are judged by the coordinator's rulings."
+note = "Fixes-only check: every earlier finding is fixed, checked against the pinned page, the receipts and the parse trees at parser tree f896f09b and evidence b90095f7. Quoted names kept as delimited text and an omitted struct field name are not counted against the form."
 
 [review.fingerprints]
 "bq.ddl.alter-column-set-data-type" = "f99ed3b7aae6abdc7502ce79c162c1d99aeb79e3a4d0b7767dd9ca36d5dd9b17"
@@ -813,3 +813,105 @@ note = "Review against evidence f8bd7f74 and the pinned pages (every source page
 
 [review.definitions]
 "bq.ddl.create-model-contribution-analysis" = "14ad2f7747d4201649b5f3b422f0e71b4b8df3260d5165c42fbd25e786e31902"
+
+[[review]]
+id = "bq-ddl-031"
+family = "ddl"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.undrop-schema",
+]
+note = "The page writes OPTIONS (location=\"us\"), a string value, and the reading keeps location as the option's name with the value to fill. The only valid case that fills it, UNDROP SCHEMA IF NOT EXISTS `SQLQUACK_PROJECT` . SQLQUACK_DATASET2 OPTIONS ( LOCATION = `region-us` ), passes a quoted identifier, and BigQuery refuses it (Unrecognized name: `region-us`; failed to set 'location' in OPTIONS()). Fill location with a string literal, such as 'us'."
+
+[review.fingerprints]
+"bq.ddl.undrop-schema" = "5ad78d4964ecbf72edcfd00fcd1c7ff681ef6010f9099aa200dad2412f80cb92"
+
+[review.definitions]
+"bq.ddl.undrop-schema" = "129365c5363d9f66689593375900172699d413b20adf695e11a1816ec75eb368"
+
+[[review]]
+id = "bq-ddl-032"
+family = "ddl"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.undrop-schema",
+]
+note = "Read against the pinned BigQuery documentation pages (candidate evidence 5939e142), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, name and quoted name survives in the tree. Re-read after bq-ddl-031: OPTIONS ( LOCATION = 'us' ) now fills location with a string, and BigQuery runs it; IF NOT EXISTS written or not gives different trees, and the quoted project stays quoted."
+
+[review.fingerprints]
+"bq.ddl.undrop-schema" = "ba237631cbc0b3b65130cd3ab1f86446eadc59982423aeac3cda6b94e1d79cc0"
+
+[review.definitions]
+"bq.ddl.undrop-schema" = "129365c5363d9f66689593375900172699d413b20adf695e11a1816ec75eb368"
+
+[[review]]
+id = "bq-ddl-033"
+family = "ddl"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.ddl.create-property-graph",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a)/property graph part lost: uses stop at <element>: KEY, SOURCE/DESTINATION KEY ... REFERENCES, AS alias, PROPERTIES [ARE] ALL COLUMNS [EXCEPT], NO PROPERTIES, PROPERTIES (... AS ...), OPTIONS have no place; no case writes them or EDGE TABLES. (b) fill fault: o001 ke7c4088ed619 is refused 'does not have primary key defined'; o016 pairs OR REPLACE with IF NOT EXISTS (page forbids); o020/o021 use unqualified x."
+
+[review.fingerprints]
+"bq.ddl.create-property-graph" = "b5bb639d727812d41efc8cca11e714bb5364e26469483ceb50d68ba4d0510590"
+
+[review.definitions]
+"bq.ddl.create-property-graph" = "a1593afa72816940dd2da6cbf71e4c094d3d2f3fd5a39ad41b40c429d67122b9"
+
+[[review]]
+id = "bq-ddl-034"
+family = "ddl"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.drop-ai-index",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a) grammar matches the page's DROP AI INDEX block (trailing ; aside). Valid cases fail only on the missing index or the unqualified `SELECT` table. Negatives are syntax errors at the expected tokens. Tree keeps kind AI INDEX, if_exists, quoted names and the ON table. o010 DROP INDEX i1 ON SQLQUACK_DATASET.t1 awaits observation; its observe reason is true, since the page has no plain DROP INDEX."
+
+[review.fingerprints]
+"bq.ddl.drop-ai-index" = "1e3b6dba1e3805b67295363802d6a17a07366d39e09a26c7db3d3e5ac5408380"
+
+[review.definitions]
+"bq.ddl.drop-ai-index" = "0b9f124343d7e8efe39ef7790effeddf9fb3e92fae91dc641dd82144848c7fdd"
+
+[[review]]
+id = "bq-ddl-035"
+family = "ddl"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.drop-search-index",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a) grammar matches the page's DROP SEARCH INDEX block. Valid cases fail only on the missing index or the unqualified `SELECT` table. Negatives are syntax errors at the expected tokens. Tree keeps kind SEARCH INDEX, if_exists, quoted index and table parts, ON table. o018 DROP INDEX i1 ON SQLQUACK_DATASET.t1 awaits observation; its observe reason is true, since the page has no plain DROP INDEX."
+
+[review.fingerprints]
+"bq.ddl.drop-search-index" = "40b9321ec7d02552fc68b1e0d0c09b91844e67869548359a6580b563f0236346"
+
+[review.definitions]
+"bq.ddl.drop-search-index" = "8eab9fb27715e5bf7651ed8e639ad35b71f6a3553ff887599a78018e6ce8e07f"
+
+[[review]]
+id = "bq-ddl-036"
+family = "ddl"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.drop-vector-index",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a) grammar matches the page's DROP VECTOR INDEX block. Valid cases fail only on the missing index or the unqualified `SELECT` table. Negatives are syntax errors at the expected tokens. Tree keeps kind VECTOR INDEX, if_exists, quoted index and table parts, ON table. o018 DROP INDEX i1 ON SQLQUACK_DATASET.t1 awaits observation; its observe reason is true, since the page has no plain DROP INDEX."
+
+[review.fingerprints]
+"bq.ddl.drop-vector-index" = "52491b8229a1a15ad0d3c8235613d89a90be40ddb8d2be9ca860857d5210703a"
+
+[review.definitions]
+"bq.ddl.drop-vector-index" = "ad7b82a4b9e2f157f7c58e93ac7a7a57c283f0902745cf2b481fb089d80f61ba"

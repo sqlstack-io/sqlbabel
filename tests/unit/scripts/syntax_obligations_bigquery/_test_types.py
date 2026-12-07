@@ -114,3 +114,32 @@ class SettingListTestCase:
     form: str
     grammar: list[str]
     expected_repeated: list[str]
+
+
+@dataclass(frozen=True)
+class UnknownFillTestCase:
+    description: str
+    dropped_form_fills: str
+    cased_keyword: str
+    expected_found: list[str]
+
+
+@dataclass(frozen=True)
+class UnknownFillRefusalTestCase:
+    description: str
+    dropped_form_fills: str
+    expected_error: str
+
+
+@dataclass(frozen=True)
+class GraphCaseTestCase:
+    description: str
+    fault: str
+    expected_faulty: list[str]
+
+
+@dataclass(frozen=True)
+class ScriptedTestCase:
+    description: str
+    sql: str
+    expected_sql: str

@@ -144,6 +144,21 @@ fn given_typed_builds_holding_a_float_when_converting_then_results_leave_as_snow
             sql: "SELECT TO_VARIANT(1e15::FLOAT)::VARCHAR AS v",
             expected_outcome: Err("float_text"),
         },
+        FirstValueTestCase {
+            description: "OBJECT_AGG of a FLOAT made a VARIANT writes the double as %.15e, as recorded",
+            sql: "SELECT TO_JSON(OBJECT_AGG('x', 1.0::FLOAT::VARIANT)) AS v",
+            expected_outcome: Ok("{\"x\":1.000000000000000e+00}"),
+        },
+        FirstValueTestCase {
+            description: "a key of OBJECT_AGG over a FLOAT made a VARIANT keeps the DOUBLE",
+            sql: "SELECT TYPEOF(OBJECT_AGG('x', 1.0::FLOAT::VARIANT):x) AS v",
+            expected_outcome: Ok("DOUBLE"),
+        },
+        FirstValueTestCase {
+            description: "OBJECT_AGG of a negative zero FLOAT made a VARIANT raises json_fidelity",
+            sql: "SELECT OBJECT_AGG('y', '-0.0'::FLOAT::VARIANT) AS v",
+            expected_outcome: Err("json_fidelity"),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

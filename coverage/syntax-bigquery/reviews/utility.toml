@@ -75,3 +75,339 @@ note = "Re-read after the system procedures' arguments were filled with the type
 "bq.utility.bq-jobs-cancel" = "aa2cda6e0ddab4aff3f86b2258c00e44911d161ac5aaf7e7b74f851e2fdbf8cc"
 "bq.utility.bq-refresh-external-metadata-cache" = "21b3cd268f23d1f07ad6a99f76dcc09a5240c3d1c42179e6a0585e64cae002d9"
 "bq.utility.bq-refresh-materialized-view" = "6623e3d04d1bffc30e4cbb74957bb885fa20cd0965bb9126573bcc9f096d0266"
+
+[[review]]
+id = "bq-utility-004"
+family = "utility"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "approved"
+forms = [
+  "bq.utility.begin-end",
+  "bq.utility.begin-exception-end",
+  "bq.utility.case",
+  "bq.utility.case-search-expression",
+  "bq.utility.if",
+  "bq.utility.labels.begin-end",
+  "bq.utility.labels.for-in-do-end",
+  "bq.utility.labels.loop-end-loop",
+  "bq.utility.labels.while-do-end-while",
+  "bq.utility.loops.for-in-do-end",
+  "bq.utility.loops.loop-end-loop",
+  "bq.utility.loops.while-do-end-while",
+  "bq.utility.procedural-language.return",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence 8d00804b), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, label and quoted name survives in the tree. Each body is a list of its own statement nodes, an empty body is empty, and EXCEPTION WHEN ERROR is a handler of its own. A label before a block or loop and the label after its END are kept apart, and an END label the SQL omits is absent. BREAK and LEAVE, CONTINUE and ITERATE give different trees, and quoted labels and loop variables stay quoted. Cases stopped at run time (a loop cancelled at its time limit) passed analysis. The ; that ends each Syntax block separates statements and is not part of the form."
+
+[review.fingerprints]
+"bq.utility.begin-end" = "6c288023288bee93f2cbc0aed7cf9c84b3a50466c571fc49c6432ea311bc3d19"
+"bq.utility.begin-exception-end" = "7496f36cc935219892824b63b753dff6ba4e802fb7d7c38119bfbec5ee8bfde2"
+"bq.utility.case" = "0df8e1a20e9c0e4e4975887d58e123760b9e768eddcaa3b07511e6d6fcdb2ec1"
+"bq.utility.case-search-expression" = "57d8d8079405f9ebd30795bc24a39130e0f060ae6cafbf275955b0d341a64ace"
+"bq.utility.if" = "9557adea6a42c13e955d11a0867b380ac75325461de7ad0288e420e5c6b56830"
+"bq.utility.labels.begin-end" = "1f161114cfcb2ad43dce7ce36b4b325f01657fe8d1a9b60e04c9847df7e4f114"
+"bq.utility.labels.for-in-do-end" = "0a26768b32bcafa71c6c805cf9589fb889391a382f233fbe33349fbf8c2b773f"
+"bq.utility.labels.loop-end-loop" = "f87fdf33606046e63492755cd03f44d17cb3234558a86dc3f8debbf4f83b21b5"
+"bq.utility.labels.while-do-end-while" = "d5ca209c6079f3a9f260df84224e9ee1176f327a18e517f344e0b28d2cc76cdd"
+"bq.utility.loops.for-in-do-end" = "1673f08d26c29c6a1dc41c3876de57e634a3f9c2d776a32754352c99301cb9de"
+"bq.utility.loops.loop-end-loop" = "de018845ecdd7ff2ca1e074ba4da58262f66d36e8f2a07d9739624e6b91ecb5f"
+"bq.utility.loops.while-do-end-while" = "45dbf104998306cb9e11131b8a64c39b3ca2ce09611c8cff428e14aa584a5125"
+"bq.utility.procedural-language.return" = "743d980eb4957896072f99ee44d6174be33a6f55a62a8f81bab05d19660647af"
+
+[review.definitions]
+"bq.utility.begin-end" = "8f478cedbd1daef7ebc983fd10eb6fa5a67c21ef58e0f3aebe2aa6fd9343a908"
+"bq.utility.begin-exception-end" = "ae0b9733c22739e6a3c28492d6256181efabcf605fa779b02e2ebed8212d7e4c"
+"bq.utility.case" = "c24ed8f4de32e39a7a51ccdc1c1a627b82237f34fe0262d3a1aedbf2a63cb2a4"
+"bq.utility.case-search-expression" = "ecf6e8f0e19fd95c42aa0328d4754b865f9d17422ca5b157fc7a1b3d35997642"
+"bq.utility.if" = "f3db11e4bb83069e4b43fe86aa3237606ed933dbf198548e9f0ba413290748f9"
+"bq.utility.labels.begin-end" = "700a6fff23b7299d78be5cc05d948cab7a743331e3cec436aacd94dc8edcdfda"
+"bq.utility.labels.for-in-do-end" = "3fb490693406150514107ac5d5f5b6c2c85c4ade6f1f51ba12885f6767afc36a"
+"bq.utility.labels.loop-end-loop" = "7d986a50b034cdd0d432b9f466d0f497862e529bdafc8e3580d9d7e7ca58990e"
+"bq.utility.labels.while-do-end-while" = "24a3d7af728e6d07a1bf4b15eb6e9e28161c97120f035b44de2e879486c57f2d"
+"bq.utility.loops.for-in-do-end" = "60ac330455ff54cd31f8d968b1e1f83d561f8f2e7635c902f13070748ae55682"
+"bq.utility.loops.loop-end-loop" = "8d7843a9f44260007005218089a4a593c3c2bb1b91e9f36122d42e91afd9d0c0"
+"bq.utility.loops.while-do-end-while" = "03cbdc568d8f9cfed263d240f2c52845c8e837b6331c9974973cce820b67d2d5"
+"bq.utility.procedural-language.return" = "14a1750ccec5763d92c11ce8180875ca44435173aa894f75599281dfc3747f42"
+
+[[review]]
+id = "bq-utility-005"
+family = "utility"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "approved"
+forms = [
+  "bq.utility.export-model.model",
+  "bq.utility.export-model.model.syntax",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence 8d00804b), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, label and quoted name survives in the tree. URI is filled with a string and TRIAL_ID with a number, OPTIONS keeps each entry, and the cases with and without OPTIONS give different trees."
+
+[review.fingerprints]
+"bq.utility.export-model.model" = "a080b584f72f9a95d8274ecf82a93c36707b7baa659f82fc32c953bea5d2c186"
+"bq.utility.export-model.model.syntax" = "0a7a0f0da3203d7d4ede09024aefb6b56c506552084750513c7d9e99d8ba8cc1"
+
+[review.definitions]
+"bq.utility.export-model.model" = "d2317a35ae43aec48ac967bdc615665247b5ac8f81bcdc57fec69e50a6b7884d"
+"bq.utility.export-model.model.syntax" = "2bd163b20c1ff9f05f2f9bebffbd296563bd9184b162742fdb1ec74c5f27dcaf"
+
+[[review]]
+id = "bq-utility-006"
+family = "utility"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.loops.break",
+  "bq.utility.loops.continue",
+  "bq.utility.procedural-language.iterate",
+  "bq.utility.procedural-language.leave",
+  "bq.utility.raise",
+]
+note = "The page allows BREAK and CONTINUE, and their synonyms LEAVE and ITERATE, only inside a loop, and a RAISE without USING MESSAGE only in an exception handler, and each form's only valid case for that statement runs it at the top of a script: BigQuery refuses BREAK, LEAVE, CONTINUE and ITERATE as only allowed inside of a loop body, and RAISE with Cannot re-raise an existing exception outside of an exception handler. The trees are sound. Give each form a valid case in its context, such as LOOP BREAK ; END LOOP and BEGIN SELECT 1 ; EXCEPTION WHEN ERROR THEN RAISE ; END."
+
+[review.fingerprints]
+"bq.utility.loops.break" = "321da21e5cd605446c15b5a2a97cfb0cb7c234bd5f0e1a6a7f0f97825c00dd82"
+"bq.utility.loops.continue" = "1e97b9ffe2f36108bc7d60247eed6bcb48e8e5ffd6ba49eb83cf7067be8bb65d"
+"bq.utility.procedural-language.iterate" = "1bad5222bcc5e102fbf74a01ba5b82daa39e74179d995d356eef344ddff5f586"
+"bq.utility.procedural-language.leave" = "f498c102be5e47e6600a612e2ba36126a4bd632177eb376dafc357efee7fe491"
+"bq.utility.raise" = "6bc543a9017f3afffe9fa6da4577353ddcd1997eda79baff78bf067b36ba0c83"
+
+[review.definitions]
+"bq.utility.loops.break" = "215ad87b6405376534b85a9f4a3fbf934fbbbe0c4292a021534f1836158d7132"
+"bq.utility.loops.continue" = "cf438b7ac5540144cb016080a88db78fabf521c8c0c6e8aac45faacc81a7b5a7"
+"bq.utility.procedural-language.iterate" = "9e22af423e84216442966808a84162e0a0b4eba3838d0cba2fec091bf733111d"
+"bq.utility.procedural-language.leave" = "c805420f1444115bbd807ef2ef7fffb846f8bc0a76dfca6d52a1c7dc979b59b5"
+"bq.utility.raise" = "6d6a203458d4c78913ec4ba2e947a91372f68dd088a2ef8d0d29bf9758ac1789"
+
+[[review]]
+id = "bq-utility-007"
+family = "utility"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.labels.repeat-until-end-repeat",
+  "bq.utility.loops.repeat-until-end-repeat",
+]
+note = "The page's UNTIL takes a boolean condition, and every valid case that reaches it writes UNTIL 1, which BigQuery refuses with Cannot coerce expression 1 to type BOOL; only the cases that leave the loop first succeed. Fill the condition with a BOOL, such as TRUE, as the WHILE forms do."
+
+[review.fingerprints]
+"bq.utility.labels.repeat-until-end-repeat" = "94269386cf15f77d5a3b25ff95688e5605c2d9e95cfc372301bbacc67ebc281a"
+"bq.utility.loops.repeat-until-end-repeat" = "c138bc633c98294d614083cf7b60e2746cadd9b5477cdd0bdc6a2fabbf533727"
+
+[review.definitions]
+"bq.utility.labels.repeat-until-end-repeat" = "3acb5bd83c3b5222e2a4984b947ad703b78f6839b13fae39f1c71731204a9bc2"
+"bq.utility.loops.repeat-until-end-repeat" = "fdd818679a5290f6c4de14b4ff959cd95f0574fe7734a822f74cddcc0e5b0b68"
+
+[[review]]
+id = "bq-utility-008"
+family = "utility"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.assert",
+]
+note = "The page says the expression must evaluate to a BOOL, and every valid case, ASSERT 1 and ASSERT 1 AS 'a', is refused with ASSERT expression should return type BOOL, but returns INT64. Fill it with a BOOL, such as TRUE."
+
+[review.fingerprints]
+"bq.utility.assert" = "a982df505e952c70642a80bf79c9e0c81daed25f7e9966267d8540b89c0d9e8a"
+
+[review.definitions]
+"bq.utility.assert" = "40a3ebf56191dcef1afb7860aba90da9868a688d60b5b85503d8d79ef305f6ea"
+
+[[review]]
+id = "bq-utility-009"
+family = "utility"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.execute-immediate",
+]
+note = "The page writes sql_expression as a string holding the statement, and every valid case fills it with 1: EXECUTE IMMEDIATE 1 is refused with Cannot coerce expression 1 to type STRING. Fill it with a string, such as 'SELECT 1'."
+
+[review.fingerprints]
+"bq.utility.execute-immediate" = "45c23a8ce86253c1ec869bf9734ef129bdd3cb4f2a8eb2671f2c94d23109384e"
+
+[review.definitions]
+"bq.utility.execute-immediate" = "c83192a63d5ee2c0aa6e28fc92d2b454ed962d952b557163217beeef7881ddd9"
+
+[[review]]
+id = "bq-utility-010"
+family = "utility"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.declare",
+]
+note = "Three defects. The reading's reason quotes the page as saying 'At least one of the two is required', which the pinned page does not say; it says If [variable_type] is omitted then a DEFAULT clause must be specified, which supports the same reading. Every typed case writes INT, which BigQuery refuses with Type not found: INT; fill the type with INT64, as the page's examples do. And the list case DECLARE v1 , v1 INT DEFAULT 1 is refused as a redeclaration of v1; give the second name its own."
+
+[review.fingerprints]
+"bq.utility.declare" = "6a778874c984618a89b92c73debbe6d7db1ad85959078a5dec4b5fb8c1540e1c"
+
+[review.definitions]
+"bq.utility.declare" = "e322f27a51c30e6328d8bc45669df6ebf510dc7fab0ec61193b8220cb51b6088"
+
+[[review]]
+id = "bq-utility-011"
+family = "utility"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.lexical.statement-separator",
+]
+note = "The page's Terminating semicolons section says a single statement may end with an optional ;, and that any number of statements are separated by semicolons with the last one optional. The grammar <statement> ; <statement> [ ; ] requires exactly two statements, and SELECT 1 ; is only the suppressed o011, whose reason is about an empty block, loop or branch and does not describe this page. Read the grammar as one statement or more, each but the last followed by ;, with an optional final ;."
+
+[review.fingerprints]
+"bq.utility.lexical.statement-separator" = "7fc8affb8eaaf05ec7e79e43a6fd59691ee870c802c19aad2ea62efc6be82cd9"
+
+[review.definitions]
+"bq.utility.lexical.statement-separator" = "ee317902b6b2fa3bb065fe345bd0a1d03214992c4592bc9a7bf9582e609d049b"
+
+[[review]]
+id = "bq-utility-012"
+family = "utility"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.assert",
+  "bq.utility.declare",
+  "bq.utility.execute-immediate",
+  "bq.utility.labels.repeat-until-end-repeat",
+  "bq.utility.loops.break",
+  "bq.utility.loops.continue",
+  "bq.utility.loops.repeat-until-end-repeat",
+  "bq.utility.procedural-language.iterate",
+  "bq.utility.procedural-language.leave",
+  "bq.utility.raise",
+]
+note = "Read against the pinned BigQuery documentation pages (candidate evidence 5939e142), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, name and quoted name survives in the tree. Re-read after bq-utility-006 to -010: ASSERT TRUE, EXECUTE IMMEDIATE 'SELECT 1', UNTIL TRUE, DECLARE v1 INT64 and DECLARE v1 , v2 INT64 DEFAULT 1 now fill each slot with the type the page gives and run, and the DECLARE reading now quotes the page. BREAK, CONTINUE, LEAVE and ITERATE run inside LOOP ... END LOOP, and RAISE without a message inside BEGIN ... EXCEPTION WHEN ERROR THEN RAISE ; END. BREAK and LEAVE, CONTINUE and ITERATE give different trees, labels before and after END are kept apart, and DECLARE keeps INT64 as written."
+
+[review.fingerprints]
+"bq.utility.assert" = "ad643fac2201d9f741e7eec7c5f37646edcb2352264602a85c657aec13d2899c"
+"bq.utility.declare" = "37320e7da56c87cbacefe2d653e884b986b6b22e82d07f5c1c430f2ed983f0e2"
+"bq.utility.execute-immediate" = "a549237cf6543012340dc353e01716ec805863f5dc84c1d6b98b21c99cd96924"
+"bq.utility.labels.repeat-until-end-repeat" = "5385e195fd29180c748d75151085dfc061d19bc609e7ca3791b9cf519cdf538f"
+"bq.utility.loops.break" = "cef3b5b1668b055a8292f5dee3f4ba48b5f67007551f1532327b671e5aa9d4f4"
+"bq.utility.loops.continue" = "26446ca77fea176c55c07d77e7cc095db0c9d85ce37f61d0fcd108320079eb04"
+"bq.utility.loops.repeat-until-end-repeat" = "31f9bae1f67f2f2a95acb1b739851107417523bbc82f35593fef10b481dae3e2"
+"bq.utility.procedural-language.iterate" = "e98d3a0a29cdacadc290ba3208a811425584c128e634c21bf45c18e0dde7cc5e"
+"bq.utility.procedural-language.leave" = "1c3fa5744b5d8c259ea77bc96c29bee4bc781c2835584e9ba378cac66d002976"
+"bq.utility.raise" = "4901efd6d465258dee8b69bdf203690e847e8bde603c11833d040500da1cc2a7"
+
+[review.definitions]
+"bq.utility.assert" = "40a3ebf56191dcef1afb7860aba90da9868a688d60b5b85503d8d79ef305f6ea"
+"bq.utility.declare" = "8a4971fee4cf9565baaf964175e4fdc55a58ac3e1da69bd3c79b939008ca4616"
+"bq.utility.execute-immediate" = "c83192a63d5ee2c0aa6e28fc92d2b454ed962d952b557163217beeef7881ddd9"
+"bq.utility.labels.repeat-until-end-repeat" = "3acb5bd83c3b5222e2a4984b947ad703b78f6839b13fae39f1c71731204a9bc2"
+"bq.utility.loops.break" = "a852dc4a6deb8254548b32157a66e61477d8186d5194b46f0b0954146d90572b"
+"bq.utility.loops.continue" = "30c7cc5794dc090f976fd5c1be76b9a2f6c0c2c8133373290cc2a629bcd2ead8"
+"bq.utility.loops.repeat-until-end-repeat" = "fdd818679a5290f6c4de14b4ff959cd95f0574fe7734a822f74cddcc0e5b0b68"
+"bq.utility.procedural-language.iterate" = "0f1367f540776e2d1dd361a82a30472b5598ca68ebf6ac4c3cc639ef3f834fef"
+"bq.utility.procedural-language.leave" = "a97706b0c32ad6805a026a19afa5129ca0b8edf92be7921ad1a5574ad5a64202"
+"bq.utility.raise" = "3b20e8f06864c881685506a977394eda21f4d522a14ef5a3ea35d6f52791d5b2"
+
+[[review]]
+id = "bq-utility-013"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.bq-show-graph-expand-schema",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: the output fill is now right (DECLARE s1 STRING ; ... , s1 ), but no valid case is accepted or fails only on a missing graph. kcc47511f4037 (o001), k62885913acc3 (o018) and k0215d4c72219 (o019) all fail: Cycle detected in graph relationships. Fixture g1's edge t2 runs from t1 to t1, and the page requires an acyclic graph for GRAPH_EXPAND. Use an acyclic fixture."
+
+[review.fingerprints]
+"bq.utility.bq-show-graph-expand-schema" = "94798d531ef0b40850ee7648b47211db6283ffa1ffa6f1a2f3098b3b5005e48d"
+
+[review.definitions]
+"bq.utility.bq-show-graph-expand-schema" = "bcf6903e4eb37a123eeb3689b13c4110128074755cfbc1b8341809735a99ae1a"
+
+[[review]]
+id = "bq-utility-014"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.call",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault, on the stricter reading: fills changed from v1 to 1, and o001 k63ea3627f0d6 CALL SQLQUACK_DATASET.p1 ( 1 ) now executes. But the list-continued case o007 kd2150420c5c8 CALL SQLQUACK_DATASET.p1 ( 1 , 1 ) is refused for its signature: Procedure SQLQUACK_DATASET.p1 expects 1 argument(s), 2 provided. Use a two-parameter procedure fixture for it."
+
+[review.fingerprints]
+"bq.utility.call" = "4ea8f5efcb80b512630b13d4368d0319c16bbf4a3fc1e0ac395a1511973e9cad"
+
+[review.definitions]
+"bq.utility.call" = "f8bb2dcb5ea808ffe1f5fc99790043ccc23151b8c28562eedfd8d5c96e028082"
+
+[[review]]
+id = "bq-utility-015"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.lexical.statement-separator",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: grammar is now <statement> [ ; <statement> ] [ ... ] [ ; ], and the suppression for 'SELECT 1 ;' now cites the page's optional final semicolon. New o002 '/* c */' gets syntax_error 'Unexpected end of statement', parser rejects; empty-script observe reason true. 'SELECT 1 ; SELECT 1 ;' gives two statements in order; BEGIN nesting kept."
+
+[review.fingerprints]
+"bq.utility.lexical.statement-separator" = "45d1b0a079804fe6953a4558067c7ee4924489842704ea200d3a8e54c22af87e"
+
+[review.definitions]
+"bq.utility.lexical.statement-separator" = "ed3939f4165b89d9d45bfd4b1b48c99fab218c2315f661e2ae2430d9423f6b3b"
+
+[[review]]
+id = "bq-utility-016"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.bq-show-graph-expand-schema",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: acyclic g2 (one node table t1, no edges). o001 kc6b426910d33 \"DECLARE s1 STRING ; CALL BQ . SHOW_GRAPH_EXPAND_SCHEMA ( 'SQLQUACK_DATASET.g2' , s1 )\" executes without error, as do o018 ka0e1e516758d (… , 't1' , TRUE , s1 ) and o019 kdc125a3b9b48 (… , 't1' , s1 ). Trees keep DECLARE and each argument in order."
+
+[review.fingerprints]
+"bq.utility.bq-show-graph-expand-schema" = "cc075c6d1c29b7d99348368ff0afa4753866c8d18a8c3a1f0c637a664222b135"
+
+[review.definitions]
+"bq.utility.bq-show-graph-expand-schema" = "bcf6903e4eb37a123eeb3689b13c4110128074755cfbc1b8341809735a99ae1a"
+
+[[review]]
+id = "bq-utility-017"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.call",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), fill fault. Earlier request unmet and o001 regressed: o001 k0f9d527d6a5a 'CALL SQLQUACK_DATASET.p1 ( v1 )' is refused 'Unrecognized name: v1' (its '( 1 )' fill executed last round), and o007 k14e7a75f4c0d 'CALL SQLQUACK_DATASET.p1 ( v1 , v1 )' is refused 'expects 1 argument(s), 2 provided'. Fill 1 or declare v1, and give o007 a two-parameter procedure."
+
+[review.fingerprints]
+"bq.utility.call" = "28122a2ad99892d50a0cd99f9220a37b2c8bea8247f66eaeb1f187f3c6d90643"
+
+[review.definitions]
+"bq.utility.call" = "f8bb2dcb5ea808ffe1f5fc99790043ccc23151b8c28562eedfd8d5c96e028082"
+
+[[review]]
+id = "bq-utility-018"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T07:11:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.call",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 6553e005), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003/o006/o008 k63ea3627f0d6 'CALL SQLQUACK_DATASET.p1 ( 1 )' executes; o007 k46679bfc764d 'CALL SQLQUACK_DATASET.p3 ( 1 , 2 )' on p3 ( x INT64 , y INT64 ) executes, tree keeps both arguments. o011/o012 quoted names fail only procedure lookup; o013 'CALL p1 ( )' is the asked omission, refused on argument count. Negatives o002/o004/o009/o010 are syntax errors the parser rejects."
+
+[review.fingerprints]
+"bq.utility.call" = "b410fa14917ca5669ced951100d3a3e398def041b5772f8f9e1ca4656cc8b27e"
+
+[review.definitions]
+"bq.utility.call" = "fdf2e2d7fd514f932f2da6d36e5e6b7fa75457146c19c3c12522113ccb1d0317"

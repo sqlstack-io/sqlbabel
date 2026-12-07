@@ -10,6 +10,7 @@ use sqlbabel_syntax::expressions::queries::models::{
     Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameKind,
 };
 
+use crate::parse::_helpers::commands::alters::clause;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier, is_path_word};
 use crate::parse::_helpers::tree::nodes::{
     aggregate, boolean, column_from, function, ordered, over, table, tuple, window_function,
@@ -52,14 +53,13 @@ impl Parser<'_> {
         if self.eat_kw("WHERE") {
             filter = Some(self.expression()?);
         }
-        let clauses: usize = self.offset();
         if self.kw("GROUP") && self.kw_at(1, "BY") {
             self.at += 2;
-            self.comma_list(|parser| parser.expression())?;
+            let keys: Vec<Expression> = self.comma_list(|parser| parser.expression())?;
+            args.push(clause("GROUP BY", keys));
             if self.eat_kw("HAVING") {
-                self.expression()?;
+                args.push(clause("HAVING", vec![self.expression()?]));
             }
-            self.gap("aggregate_group_by_having", clauses);
         } else if self.eat_kw("HAVING") {
             let max: bool = self.kw("MAX");
             if !self.eat_kw("MAX") {

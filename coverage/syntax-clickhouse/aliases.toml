@@ -1,0 +1,18 @@
+# Retired form ids of the ClickHouse catalogue. Each old id stays in the catalogue with status
+# absent_from_source, is never reused, and counts in no total; `to` lists the forms that now carry
+# its grammar, and `reason` cites the pinned page revision that shows it.
+
+[[alias]]
+from = "ch.functions.type-conversion.cast-cast-as"
+to = ["ch.functions.type-conversion.cast", "ch.functions.type-conversion.cast-as", "ch.functions.type-conversion.double-colon"]
+reason = "the pinned functions/type-conversion-functions page (page_sha256 047fd440984241c8..., retrieved 2026-11-29) gives CAST(x, T), CAST(x AS t) and x::t joined by the word or; this id read the three spellings and the word as one sequence, and they are now read as three forms"
+
+[[alias]]
+from = "ch.expressions.type.newjson.json-typename-skip-skip"
+to = ["ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip"]
+reason = "the pinned data-types/newjson page (page_sha256 d42338cb268c252e..., retrieved 2026-11-29) shows JSON(max_dynamic_paths=N, max_dynamic_types=M, some.path TypeName, SKIP path.to.skip, SKIP REGEXP 'paths_regexp'); this id read the parameter names as placeholders and TypeName as a word, and they are now read as the parameters' own names and a type"
+
+[[alias]]
+from = "ch.expressions.type.string"
+to = ["ch.expressions.type.string.string"]
+reason = "the pinned data-types/string page (page_sha256 664e682e3d269a46..., retrieved 2026-11-29) lists NATIONAL CHARACTER LARGE OBJECT among String's aliases; this id's hand grammar wrote NATIONAL CHAR LARGE OBJECT, which the page does not list, and the alias is now read as the page writes it"

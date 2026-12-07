@@ -29,3 +29,105 @@ note = "Read against the pinned BigQuery documentation pages (evidence bf2c43b7)
 "bq.dml.merge" = "476cf2a4f7fc53fc7585a4961d419b037d5a9940af71af9c7394e9875e9270f2"
 "bq.dml.truncate-table" = "01ee058fc79d86cff2048341375e611bb364952eb5c0bc0e8b96e59941c8964d"
 "bq.dml.update" = "806a00fc907f44fe000ef4af22bed198c22af7e8d86e7653413f52fcc7e894b2"
+
+[[review]]
+id = "bq-dml-002"
+family = "dml"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "approved"
+forms = [
+  "bq.dml.export-data",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence 8d00804b), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, label and quoted name survives in the tree. uri and format are string options the page lists for Cloud Storage exports; the connection keeps its quoted path, and the options, connection and query each have their own field."
+
+[review.fingerprints]
+"bq.dml.export-data" = "ff9a3e11e626f5704dbf3a3129c53703f5f99a8bda89061a03f702e70d239ce8"
+
+[review.definitions]
+"bq.dml.export-data" = "270104fde31e8161ee924c4045e1e93def20e50807db453035e959f139ac80f4"
+
+[[review]]
+id = "bq-dml-003"
+family = "dml"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Every valid case passes FROM FILES ( description = 'a' ), and BigQuery refuses each with unsupported option description: description is a table option, not one of the page's load_option_list, which requires format and uris. So no valid case uses the statement as documented, including o001 and the alternatives. Fill FROM FILES with format and uris, such as FROM FILES ( format = 'CSV' , uris = [ 'gs://b/f.csv' ] ). o087's ( c1 STRUCT < f1 v1 > ) also fills a field type with v1, which is not a type."
+
+[review.fingerprints]
+"bq.dml.load-data" = "939298071b7ce708930eb9b34304c167bca90735166dad4e2f92c4d3df430672"
+
+[review.definitions]
+"bq.dml.load-data" = "9e75e104323a4886b78420e665ff98dbfd60c4e75dc7a95e13df4abd134e8c89"
+
+[[review]]
+id = "bq-dml-004"
+family = "dml"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "The earlier requests are met: FROM FILES ( format = 'CSV' , uris = [ ... ] ) is accepted, and STRUCT < f1 INT64 > now names a type. But every PARTITIONS case writes LOAD DATA OVERWRITE, which the page forbids and BigQuery refuses (PARTITIONS clause cannot be used with LOAD DATA OVERWRITE); use LOAD DATA INTO ... [OVERWRITE] PARTITIONS. The column list ( c1 ) and WITH PARTITION COLUMNS ( v1 ) leave out the types the page requires, and the TEMP TABLE case, the only one for many clauses, is refused as needing a script or session."
+
+[review.fingerprints]
+"bq.dml.load-data" = "564ca52ed0b4e267c909809415f57342051e00fe77dedff929174179b8fb1f95"
+
+[review.definitions]
+"bq.dml.load-data" = "9e75e104323a4886b78420e665ff98dbfd60c4e75dc7a95e13df4abd134e8c89"
+
+[[review]]
+id = "bq-dml-005"
+family = "dml"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (b) Met: PARTITIONS only after INTO, typed columns (o024 k28d80ce45a54 INTO ... ( c1 STRING , c2 STRING ) OVERWRITE PARTITIONS ( v1 = 1 ) ... ( v1 STRING ), refused only: Not found: Connection c1). Not met: every TEMP case (o006 kc25de8048b85, o007 k89f57f47bbe7, o130-o165) refused: TEMP TABLE requires a script or session; o027 only case k93c7061e97b9 PARTITIONS ( v1 = 1 ): Unrecognized name: v1."
+
+[review.fingerprints]
+"bq.dml.load-data" = "ae820ace30b13df5d8690a30c469c554474fc5821f731b7d4a19bcdab39d4615"
+
+[review.definitions]
+"bq.dml.load-data" = "e32d02c44f5460a84cf7ec88d3246cea564bfba6badac77155ef867a8849738d"
+
+[[review]]
+id = "bq-dml-006"
+family = "dml"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), missing statement context and fill fault. Request met: every WITH PARTITION COLUMNS case now writes hive_partition_uri_prefix, and the tree keeps it. But all 34 valid cases still pass only as held dry runs inside BEGIN ... END, which skip analysis: k0363b3ede484 FROM FILES ( ) with no uris and kff6842abae3c's unqualified `SELECT` table are accepted. Run non-TEMP cases standalone; keep the script for TEMP."
+
+[review.fingerprints]
+"bq.dml.load-data" = "2e63211a9eb5f256ee15e721178720a556af377de24246797f4c986671d7c2cc"
+
+[review.definitions]
+"bq.dml.load-data" = "456fc552e15d819af75eb7648ccec19d2ca3a1aa55fc73d4368dce2be3ea88b3"
+
+[[review]]
+id = "bq-dml-007"
+family = "dml"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), fill fault. Met: non-TEMP cases run alone and are analysed (o086 FROM FILES ( ) refused 'required option uris missing'). Open: o087 ( c1 STRUCT < f1 INT64 > ) and o088 ( c1 ARRAY < INT64 > ) over CSV are refused 'Unsupported field type: RECORD' / 'REPEATED'; use JSON or Parquet. PARTITION BY, CLUSTER BY, OPTIONS and connection obligations rest only on TEMP script cases, unanalysed."
+
+[review.fingerprints]
+"bq.dml.load-data" = "55824041e7479b8839304b6fd36a54f97b9f527461ce4c774906b28576bf9efe"
+
+[review.definitions]
+"bq.dml.load-data" = "456fc552e15d819af75eb7648ccec19d2ca3a1aa55fc73d4368dce2be3ea88b3"

@@ -662,13 +662,6 @@ target = "<procedure_argument>"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.utility.call.o007"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "bq.utility.call.o008"
 kind = "option_absent"
 required = true
@@ -701,6 +694,14 @@ required = true
 target = "<procedure_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.utility.call.o007"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.procedural-language / `CALL`"
+note = "the list continued at least once"
 
 [[obligation]]
 id = "bq.utility.case.o001"
@@ -2241,24 +2242,29 @@ target = "<statement>"
 note = "a bare literal in place of <statement>"
 
 [[obligation]]
-id = "bq.utility.lexical.statement-separator.o011"
-kind = "required_operand_missing"
+id = "bq.utility.lexical.statement-separator.o012"
+kind = "option_present"
 required = true
-target = "<statement> #2"
-note = "omit <statement>"
+target = "[ ; <statement> ]"
 
 [[obligation]]
-id = "bq.utility.lexical.statement-separator.o006"
+id = "bq.utility.lexical.statement-separator.o013"
+kind = "option_absent"
+required = true
+target = "[ ; <statement> ]"
+
+[[obligation]]
+id = "bq.utility.lexical.statement-separator.o014"
 kind = "operand_type_class"
 required = true
-target = "<statement> #2"
+target = "<statement> in [ ; <statement> ]"
 note = "a valid statement"
 
 [[obligation]]
-id = "bq.utility.lexical.statement-separator.o007"
+id = "bq.utility.lexical.statement-separator.o015"
 kind = "negative_neighbour"
 required = true
-target = "<statement> #2"
+target = "<statement> in [ ; <statement> ]"
 note = "a bare literal in place of <statement>"
 
 [[obligation]]
@@ -2272,6 +2278,12 @@ id = "bq.utility.lexical.statement-separator.o009"
 kind = "option_absent"
 required = true
 target = "[ ; ]"
+
+[[obligation]]
+id = "bq.utility.lexical.statement-separator.o016"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "bq.utility.lexical.statement-separator.o010"
@@ -2290,10 +2302,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "bq.utility.loops.break.o002"
+kind = "positive"
+required = true
+anchor = "doc.procedural-language / Loops / `BREAK`"
+note = "BREAK inside a loop body"
+
+[[obligation]]
 id = "bq.utility.loops.continue.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.utility.loops.continue.o002"
+kind = "positive"
+required = true
+anchor = "doc.procedural-language / Loops / `CONTINUE`"
+note = "CONTINUE inside a loop body, after a BREAK that ends the loop"
 
 [[obligation]]
 id = "bq.utility.loops.for-in-do-end.o001"
@@ -2517,10 +2543,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "bq.utility.procedural-language.iterate.o002"
+kind = "positive"
+required = true
+anchor = "doc.procedural-language / Loops / `ITERATE`"
+note = "ITERATE inside a loop body, after a LEAVE that ends the loop"
+
+[[obligation]]
 id = "bq.utility.procedural-language.leave.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.utility.procedural-language.leave.o002"
+kind = "positive"
+required = true
+anchor = "doc.procedural-language / Loops / `LEAVE`"
+note = "LEAVE inside a loop body"
 
 [[obligation]]
 id = "bq.utility.procedural-language.return.o001"
@@ -2572,3 +2612,10 @@ id = "bq.utility.raise.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required MESSAGE in [ USING MESSAGE = <message> ]"
+
+[[obligation]]
+id = "bq.utility.raise.o008"
+kind = "positive"
+required = true
+anchor = "doc.procedural-language / `RAISE`"
+note = "RAISE re-raising inside an exception handler"

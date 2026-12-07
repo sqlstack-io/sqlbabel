@@ -784,6 +784,8 @@ impl Parser {
                 name,
                 if_exists,
                 rename_to,
+                if_not_exists: false,
+                properties: Vec::new(),
             },
         )))
     }

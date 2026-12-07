@@ -4076,7 +4076,7 @@ forms = [
   "db.functions.slashsign",
   "db.functions.tildesign",
 ]
-note = "Re-read on 17 Nov 2026, (c) batch 1: a form whose cases are all in the 2026.45 recording set and whose earlier approval went stale. Read on 6ceea8e4e against the 2026.45 receipts. Every locally accepted case's parse tree was read, after a mechanical check that every name and literal of its SQL appears in the tree (299 cases, none missing). Every locally rejected case was compared with its receipt's phase and position. The 58 whose positions differ fail on the same defect one token earlier or later: the warehouse backtracks to the clause keyword (WINDOW, SHOW, ALTER) or reads the next word as an alias, or reports a value check without a position. No reject depends on an unrelated token. SHOW GRANTS ON SHARE parses as a grant scope named SHARE, which is how the warehouse reads it (TABLE_DOES_NOT_EXIST on that name). Each form is bound at its current fingerprint and definition."
+note = "Re-read on 17 Nov 2026: a form whose cases are all in the 2026.45 recording set and whose earlier approval went stale. Read on 6ceea8e4e against the 2026.45 receipts. Every locally accepted case's parse tree was read, after a mechanical check that every name and literal of its SQL appears in the tree (299 cases, none missing). Every locally rejected case was compared with its receipt's phase and position. The 58 whose positions differ fail on the same defect one token earlier or later: the warehouse backtracks to the clause keyword (WINDOW, SHOW, ALTER) or reads the next word as an alias, or reports a value check without a position. No reject depends on an unrelated token. SHOW GRANTS ON SHARE parses as a grant scope named SHARE, which is how the warehouse reads it (TABLE_DOES_NOT_EXIST on that name). Each form is bound at its current fingerprint and definition."
 
 [review.fingerprints]
 "db.functions.ampersandsign" = "7c90252bc959ce55d84c962a4291dbc14be4d64c79962bda587266fb365c92e9"
@@ -4265,7 +4265,7 @@ forms = [
   "db.functions.cot",
   "db.functions.crc32",
 ]
-note = "Re-read on 17 Nov 2026, (c) batch 2: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on 683748ea8 against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis or bracket belongs; the position differences were read on purpose: the warehouse reads FILTER or file as an alias before failing, reports a value check (a key with no value) without a position, or looks for BY or ( one token later. The one new accept (SELECT ( ? )) is a positional parameter. The mechanical repair of each differing or syntax:false reject (adding the parenthesis, writing map(...) for the MAP typed literal) is accepted locally and matches a recorded positive. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
+note = "Re-read on 17 Nov 2026: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on 683748ea8 against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis or bracket belongs; the position differences were read on purpose: the warehouse reads FILTER or file as an alias before failing, reports a value check (a key with no value) without a position, or looks for BY or ( one token later. The one new accept (SELECT ( ? )) is a positional parameter. The mechanical repair of each differing or syntax:false reject (adding the parenthesis, writing map(...) for the MAP typed literal) is accepted locally and matches a recorded positive. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
 
 [review.fingerprints]
 "db.functions.abs" = "48458de28644a0bb5b679523bedd9f909ed7f5f9c30ed8cc87c8a08cebb56b1e"
@@ -4565,7 +4565,7 @@ forms = [
   "db.functions.hypot",
   "db.functions.ifnull",
 ]
-note = "Re-read on 17 Nov 2026, (c) batch 3: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on acb284063 against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis or bracket belongs; the position differences were read on purpose: the warehouse reads FILTER or content as an alias before failing. The mechanical repair of each differing reject (adding the parenthesis) is accepted locally and matches a recorded positive. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
+note = "Re-read on 17 Nov 2026: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on acb284063 against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis or bracket belongs; the position differences were read on purpose: the warehouse reads FILTER or content as an alias before failing. The mechanical repair of each differing reject (adding the parenthesis) is accepted locally and matches a recorded positive. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
 
 [review.fingerprints]
 "db.functions.create-file" = "e2ac5a9b273232eae6f6cb2bf72e16e66a30bcb3894b1d3503363d4ca75eb775"
@@ -4879,7 +4879,7 @@ forms = [
   "db.functions.position.position-in",
   "db.functions.positive",
 ]
-note = "Re-read on 17 Nov 2026, (c) batch 4: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on fabcb9acd against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis or bracket belongs; the position differences were read on purpose: the warehouse reads FILTER, IGNORE or RESPECT as an alias before failing, reports an empty IN or ANY list as a value check without a position, or fails at the operand after IN where the parser fails at IN. The mechanical repair of each differing reject (adding the parenthesis, NULLS or a list item) is accepted locally and matches a recorded positive. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
+note = "Re-read on 17 Nov 2026: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on fabcb9acd against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis or bracket belongs; the position differences were read on purpose: the warehouse reads FILTER, IGNORE or RESPECT as an alias before failing, reports an empty IN or ANY list as a value check without a position, or fails at the operand after IN where the parser fails at IN. The mechanical repair of each differing reject (adding the parenthesis, NULLS or a list item) is accepted locally and matches a recorded positive. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
 
 [review.fingerprints]
 "db.functions.ilike.ilike-any-some-all" = "ee3b08c6bc7888685c3c1a8568b874e5e7e2c9ade5306075c62594dc108cb640"
@@ -5193,7 +5193,7 @@ forms = [
   "db.functions.st-geomfromtext",
   "db.functions.st-geomfromwkb",
 ]
-note = "Re-read on 17 Nov 2026, (c) batch 5: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on 3d41fec63 against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis or bracket belongs; the position differences were read on purpose: the warehouse reads FILTER as an alias before failing. The mechanical repair of each differing reject (adding the parenthesis) is accepted locally and matches a recorded positive. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
+note = "Re-read on 17 Nov 2026: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on 3d41fec63 against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis or bracket belongs; the position differences were read on purpose: the warehouse reads FILTER as an alias before failing. The mechanical repair of each differing reject (adding the parenthesis) is accepted locally and matches a recorded positive. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
 
 [review.fingerprints]
 "db.functions.pow" = "e138be184ff398b14a43578ccdc203f57cb6a3f719e8324fe4c4a25b16db93fa"
@@ -5491,7 +5491,7 @@ forms = [
   "db.functions.trim.trim",
   "db.functions.trunc",
 ]
-note = "Re-read on 17 Nov 2026, (c) batch 6: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on e83c3acde against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis belongs; the position differences were read on purpose: the warehouse reads FILTER or file as an alias before failing, reports SET with no key without a position, or fails at the missing operand where the parser reports the start of the failed alternative (SUBSTR ... FROM, GROUPING SETS). The mechanical repair of each differing reject (restoring the operand or the parentheses) is accepted locally and matches a recorded positive. The new accepts (a hint list without parentheses, two session settings) were read as trees. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
+note = "Re-read on 17 Nov 2026: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on e83c3acde against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis belongs; the position differences were read on purpose: the warehouse reads FILTER or file as an alias before failing, reports SET with no key without a position, or fails at the missing operand where the parser reports the start of the failed alternative (SUBSTR ... FROM, GROUPING SETS). The mechanical repair of each differing reject (restoring the operand or the parentheses) is accepted locally and matches a recorded positive. The new accepts (a hint list without parentheses, two session settings) were read as trees. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
 
 [review.fingerprints]
 "db.functions.st-geomfromwkt" = "033c05a13ed996fb29c6b2e5315391aacb60ba95bd938572859dea4397420cc9"
@@ -5750,7 +5750,7 @@ forms = [
   "db.functions.zstd-compress",
   "db.functions.zstd-decompress",
 ]
-note = "Re-read on 17 Nov 2026, (c) batch 6: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on e8c8ae5f7 against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis belongs; the position differences were read on purpose: the warehouse reads FILTER or file as an alias before failing, reports SET with no key without a position, or fails at the missing operand where the parser reports the start of the failed alternative (SUBSTR ... FROM, GROUPING SETS). The mechanical repair of each differing reject (restoring the operand or the parentheses) is accepted locally and matches a recorded positive. The new accepts (a hint list without parentheses, two session settings) were read as trees. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
+note = "Re-read on 17 Nov 2026: a form whose earlier approval went stale and that gained cases after it, nearly all missing-parenthesis negatives. Read on e8c8ae5f7 against the 2026.45 receipts. Every new case was read. Each new reject fails where its receipt does, at the token where the parenthesis belongs; the position differences were read on purpose: the warehouse reads FILTER or file as an alias before failing, reports SET with no key without a position, or fails at the missing operand where the parser reports the start of the failed alternative (SUBSTR ... FROM, GROUPING SETS). The mechanical repair of each differing reject (restoring the operand or the parentheses) is accepted locally and matches a recorded positive. The new accepts (a hint list without parentheses, two session settings) were read as trees. Every accepted case of the form passed the check that its SQL's names and literals all appear in its tree. Each form is bound at its current fingerprint and definition."
 
 [review.fingerprints]
 "db.functions.try-add" = "43af72fb9eab7a4d1cfe038feea26e4bae8437ec487767e6f0a421217c970d91"
@@ -6576,7 +6576,7 @@ forms = [
   "db.functions.timestampadd",
   "db.functions.timestampdiff",
 ]
-note = "Read in full at c0cf1d70b under review brief v3 by eight independent read-only reviewers, from the Databricks SQL 2026.47 receipts (earlier cases from 2026.45), the local documentation pages, the obligations with the limits and hand rows, and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria; no two cases of a form with different SQL give one tree."
+note = "Read in full at c0cf1d70b by eight independent read-only reviewers, from the Databricks SQL 2026.47 receipts (earlier cases from 2026.45), the local documentation pages, the obligations with the limits and hand rows, and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria; no two cases of a form with different SQL give one tree."
 
 [review.fingerprints]
 "db.functions.bangsign" = "d580459a8d23e8ed3fe43af5578a5cd019a57380c86a027a8162f9d16fc076ff"
@@ -6634,7 +6634,7 @@ forms = [
   "db.functions.ilike.ilike-any-some-all",
   "db.functions.like.like-any-some-all",
 ]
-note = "Read in the same review as the approvals at this parser tree, under review brief v3, by the same eight read-only reviewers; these forms are held. Form by form: current-timestamp: (a): the page Syntax block is current_timestamp( [ precision ] ), but the catalogue has CURRENT_TIMESTAMP [ ( [ <precision> ] ) ], making the parentheses optional. No [[reading]] row states this; it is only in the page prose ('parentheses are optional'). http-request: (a) the page Syntax prints the list tail as [, ..] (two dots) but the catalogue writes [ , ... ]; quirks are to be copied as printed, and no [[reading]] row states this change. Trees and outcomes are otherwise fine. ilike.ilike-any-some-all: (a) page writes 'ilike { ANY | SOME | ALL } ( [ pattern [, ...] ] )' (pattern list optional); catalogue has '( <pattern> [ , ... ] )' with the outer [ ] dropped and no [[reading]] row stating it (o019 syntax_error receipt could support one, but none exists). like.like-any-some-all: (a) page Syntax is 'like { ANY | SOME | ALL } ( [ pattern [, ...] ] )' with the pattern list optional; catalogue writes '( <pattern> [ , ... ] )' and no [[reading]] row states the difference (o019 LIKE ANY ( ) receipt syntax_error would support one)."
+note = "Read in the same review as the approvals at this parser tree, by the same eight read-only reviewers; these forms are held. Form by form: current-timestamp: (a): the page Syntax block is current_timestamp( [ precision ] ), but the catalogue has CURRENT_TIMESTAMP [ ( [ <precision> ] ) ], making the parentheses optional. No [[reading]] row states this; it is only in the page prose ('parentheses are optional'). http-request: (a) the page Syntax prints the list tail as [, ..] (two dots) but the catalogue writes [ , ... ]; quirks are to be copied as printed, and no [[reading]] row states this change. Trees and outcomes are otherwise fine. ilike.ilike-any-some-all: (a) page writes 'ilike { ANY | SOME | ALL } ( [ pattern [, ...] ] )' (pattern list optional); catalogue has '( <pattern> [ , ... ] )' with the outer [ ] dropped and no [[reading]] row stating it (o019 syntax_error receipt could support one, but none exists). like.like-any-some-all: (a) page Syntax is 'like { ANY | SOME | ALL } ( [ pattern [, ...] ] )' with the pattern list optional; catalogue writes '( <pattern> [ , ... ] )' and no [[reading]] row states the difference (o019 LIKE ANY ( ) receipt syntax_error would support one)."
 
 [review.fingerprints]
 "db.functions.current-timestamp" = "a204a76594733a68f04c98d0238b84e3259cc27dc0ed23fb926333a3a1ea5234"
@@ -6661,7 +6661,7 @@ forms = [
   "db.functions.ilike.ilike-any-some-all",
   "db.functions.like.like-any-some-all",
 ]
-note = "Read in full at 870649879 under review brief v3 by three independent read-only reviewers, from the Databricks SQL 2026.47 receipts (earlier cases from 2026.44 and 2026.45), the local documentation pages, the obligations with the limits, hand and reading rows, and the parse trees of every case; the trees of these forms are unchanged at 43103978f. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. Type forms are read in a CAST type position; the page readings of optional parentheses, required pattern lists and the two-dot list tail each cite the page prose or a receipt."
+note = "Read in full at 870649879 by three independent read-only reviewers, from the Databricks SQL 2026.47 receipts (earlier cases from 2026.44 and 2026.45), the local documentation pages, the obligations with the limits, hand and reading rows, and the parse trees of every case; the trees of these forms are unchanged at 43103978f. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. Type forms are read in a CAST type position; the page readings of optional parentheses, required pattern lists and the two-dot list tail each cite the page prose or a receipt."
 
 [review.fingerprints]
 "db.functions.current-timestamp" = "a204a76594733a68f04c98d0238b84e3259cc27dc0ed23fb926333a3a1ea5234"
@@ -6688,7 +6688,7 @@ forms = [
   "db.functions.overlay.overlay-placing-from",
   "db.functions.position.position-in",
 ]
-note = "Read in full at 15bed7618 under review brief v3 by three independent read-only reviewers, from the Databricks SQL 2026.47 receipts, the local documentation pages, the obligations and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. The trees changed only by the call's written_as mark (DIV, PLACING, IN), so the comma calls div ( a , b ), overlay ( a , b , c ) and position ( a , b ) written in lower case give different trees; syntax-coverage screen flags none of 272 variants."
+note = "Read in full at 15bed7618 by three independent read-only reviewers, from the Databricks SQL 2026.47 receipts, the local documentation pages, the obligations and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. The trees changed only by the call's written_as mark (DIV, PLACING, IN), so the comma calls div ( a , b ), overlay ( a , b , c ) and position ( a , b ) written in lower case give different trees; syntax-coverage screen flags none of 272 variants."
 
 [review.fingerprints]
 "db.functions.div" = "8d8adf0e268d24be2490e5e1cce8c70342700c03a1fa5c5b206797977c4bbf65"
@@ -10395,6 +10395,23 @@ note = "Re-read after the reading makes func optional, against the pinned array_
 
 [review.fingerprints]
 "db.functions.array-sort" = "7bee50ac7670089be653a754b05927354733bdc802795acf2d013bce26e72807"
+
+[review.definitions]
+"db.functions.array-sort" = "b9900d45ec11bf7501e98bf43a130b1b4e9eb8ee920fc5257c57665b152abbd5"
+
+[[review]]
+id = "db-functions-287"
+family = "functions"
+parser_tree = "372ae1133f9f3964dd2e44f0bef623b4022ac4d7"
+reviewed_utc = "2026-12-06T16:55:00Z"
+verdict = "approved"
+forms = [
+  "db.functions.array-sort",
+]
+note = "Re-read after func is filled with a lambda, against the pinned array_sort page and evidence 717196db. This resolves db-functions-286: the page defines func as a lambda function and every example passes one, and ARRAY_SORT ( v1 , ( l , r ) -> 0 ) (k568ec36d785b) now passes one; Databricks parses it and stops only at the unresolved column v1. func stays optional, as 'If func is omitted, the array is sorted in ascending order' reads: ARRAY_SORT ( v1 ) (k0aaac235a7d4) parses the same way. The negatives are syntax errors: the omitted func after its comma ( v1 , ) and the missing parentheses. Every required obligation is met (8 of 8)."
+
+[review.fingerprints]
+"db.functions.array-sort" = "7d21ba61f473279d13795b29d17fda3aa00a52ea6493dd537681937c84605980"
 
 [review.definitions]
 "db.functions.array-sort" = "b9900d45ec11bf7501e98bf43a130b1b4e9eb8ee920fc5257c57665b152abbd5"

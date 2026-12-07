@@ -6,26 +6,97 @@ import hashlib
 import re
 from pathlib import Path
 
-from scripts.syntax_obligations_bigquery.constants import (
-    GOOGLESQL_ARG_KINDS,
-    GOOGLESQL_FACTORY_TYPES,
-    GOOGLESQL_FIELD_ARGUMENTS,
-    GOOGLESQL_INSERT,
-    GOOGLESQL_NAME_HELPERS,
-    GOOGLESQL_NAMED_ONLY,
-    GOOGLESQL_OPTIONAL,
-    GOOGLESQL_REPEATED,
-    GOOGLESQL_SOURCE_GLOB,
-    GOOGLESQL_TEST_SUFFIX,
-    GOOGLESQL_TYPES,
-    UNREAD_PREFIX,
-)
+from scripts.syntax_obligations_bigquery.constants import UNREAD_PREFIX
 from scripts.syntax_obligations_bigquery.models import (
     BuiltinArgument,
     BuiltinFunction,
     BuiltinSignature,
 )
 
+_GOOGLESQL_SOURCE_GLOB: str = "builtin_function*.cc"
+_GOOGLESQL_TEST_SUFFIX: str = "_test.cc"
+_GOOGLESQL_INSERT: re.Pattern[str] = re.compile(
+    r"\bInsert(?:Simple)?(Namespace)?Function(?:AndTypes)?\s*\("
+)
+_GOOGLESQL_NAME_HELPERS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r'\bmake_function_name\(\s*"(\w+)"\s*\)'), r'"\1_float64"'),
+)
+_GOOGLESQL_OPTIONAL: re.Pattern[str] = re.compile(r"\bOPTIONAL\b|default_value|set_default")
+_GOOGLESQL_REPEATED: re.Pattern[str] = re.compile(r"\bREPEATED\b")
+_GOOGLESQL_NAMED_ONLY: re.Pattern[str] = re.compile(r"kNamedOnly|mandatory_name")
+_GOOGLESQL_TYPES: dict[str, str] = {
+    "int64": "INT64",
+    "double": "FLOAT64",
+    "numeric": "NUMERIC",
+    "bignumeric": "BIGNUMERIC",
+    "bool": "BOOL",
+    "string": "STRING",
+    "bytes": "BYTES",
+    "date": "DATE",
+    "datetime": "DATETIME",
+    "time": "TIME",
+    "timestamp": "TIMESTAMP",
+    "interval": "INTERVAL",
+    "geography": "GEOGRAPHY",
+    "json": "JSON",
+    "uuid": "UUID",
+    "int32": "INT32",
+    "uint32": "UINT32",
+    "uint64": "UINT64",
+    "float": "FLOAT",
+    "datepart": "DATE_PART",
+    "normalize_mode": "NORMALIZE_MODE",
+    "timestamp_range": "RANGE<TIMESTAMP>",
+    "date_range": "RANGE<DATE>",
+    "datetime_range": "RANGE<DATETIME>",
+}
+_GOOGLESQL_FACTORY_TYPES: dict[str, str] = {
+    **{name.replace("_", ""): kind for name, kind in _GOOGLESQL_TYPES.items()},
+    **{f"{name}type": kind for name, kind in _GOOGLESQL_TYPES.items()},
+    **{f"{name}arraytype": f"ARRAY<{kind}>" for name, kind in _GOOGLESQL_TYPES.items()},
+    "datepartenumtype": "DATE_PART",
+    "normalizemodeenumtype": "NORMALIZE_MODE",
+    "timestamprangetype": "RANGE<TIMESTAMP>",
+    "daterangetype": "RANGE<DATE>",
+    "datetimerangetype": "RANGE<DATETIME>",
+}
+_GOOGLESQL_ARG_KINDS: dict[str, str] = {
+    "ARG_TYPE_ANY_1": "ANY_1",
+    "ARG_TYPE_ANY_2": "ANY_2",
+    "ARG_TYPE_ANY_3": "ANY_3",
+    "ARG_KIND_EXPR_ANY_1": "ANY_1",
+    "ARG_KIND_EXPR_ANY_2": "ANY_2",
+    "ARG_KIND_EXPR_ANY_3": "ANY_3",
+    "ARG_ARRAY_TYPE_ANY_1": "ARRAY<ANY_1>",
+    "ARG_ARRAY_TYPE_ANY_2": "ARRAY<ANY_2>",
+    "ARG_KIND_EXPR_ARRAY_ANY_1": "ARRAY<ANY_1>",
+    "ARG_KIND_EXPR_ARRAY_ANY_2": "ARRAY<ANY_2>",
+    "ARG_RANGE_TYPE_ANY_1": "RANGE<ANY_1>",
+    "ARG_KIND_EXPR_RANGE_ANY_1": "RANGE<ANY_1>",
+    "ARG_TYPE_ARBITRARY": "ANY",
+    "ARG_KIND_EXPR_ARBITRARY": "ANY",
+    "ARG_TYPE_RELATION": "TABLE",
+    "ARG_TYPE_MODEL": "MODEL",
+    "ARG_TYPE_CONNECTION": "CONNECTION",
+    "ARG_TYPE_DESCRIPTOR": "DESCRIPTOR",
+    "ARG_KIND_EXPR_GRAPH_PATH": "GRAPH_PATH",
+    "ARG_KIND_EXPR_GRAPH_ELEMENT": "GRAPH_ELEMENT",
+    "ARG_KIND_EXPR_GRAPH_NODE": "GRAPH_NODE",
+    "ARG_KIND_EXPR_GRAPH_EDGE": "GRAPH_EDGE",
+    "ARG_KIND_EXPR_MEASURE_ANY_1": "MEASURE<ANY_1>",
+    "ARG_PROTO_ANY": "PROTO",
+    "ARG_ENUM_ANY": "ENUM",
+    "ARG_STRUCT_ANY": "STRUCT",
+    "ARG_KIND_EXPR_PROTO_ANY": "PROTO",
+    "ARG_KIND_EXPR_ENUM_ANY": "ENUM",
+    "ARG_KIND_EXPR_STRUCT_ANY": "STRUCT",
+}
+_GOOGLESQL_FIELD_ARGUMENTS: dict[str, tuple[str, str]] = {
+    "json_path": ("STRING", ""),
+    "repeated_json_path": ("STRING", "REPEATED"),
+    "optional_json_path": ("STRING", "OPTIONAL"),
+    "json_path_array": ("ARRAY<STRING>", ""),
+}
 _RAW_STRING: re.Pattern[str] = re.compile(r'R"(\w*)\(')
 _TYPE_VAR: re.Pattern[str] = re.compile(
     r"\b(?:const\s+)?(?:Type|ArrayType|StructType|RangeType)\s*\*\s*(?:const\s+)?(\w+)\s*=\s*([^;]+);"
@@ -58,8 +129,8 @@ def source_files(directory: Path) -> list[Path]:
     """The built-in function sources of a GoogleSQL checkout's `googlesql/common`, sorted."""
     return sorted(
         path
-        for path in directory.glob(GOOGLESQL_SOURCE_GLOB)
-        if not path.name.endswith(GOOGLESQL_TEST_SUFFIX)
+        for path in directory.glob(_GOOGLESQL_SOURCE_GLOB)
+        if not path.name.endswith(_GOOGLESQL_TEST_SUFFIX)
     )
 
 
@@ -71,11 +142,11 @@ def file_sha256(path: Path) -> str:
 def read_functions(*, path: Path, relative: str) -> list[BuiltinFunction]:
     """Every function one source file inserts, with the signatures the reader could read."""
     text: str = _code_only(path.read_text())
-    for pattern, replacement in GOOGLESQL_NAME_HELPERS:
+    for pattern, replacement in _GOOGLESQL_NAME_HELPERS:
         text = pattern.sub(replacement, text)
     scope: _Scope = _Scope(text)
     found: list[BuiltinFunction] = []
-    for match in GOOGLESQL_INSERT.finditer(text):
+    for match in _GOOGLESQL_INSERT.finditer(text):
         body, _ = _balanced(text=text, start=match.end() - 1)
         parts: list[str] = _split(body)
         names: list[str] = [part[1:-1] for part in parts if _STRING.fullmatch(part)]
@@ -193,8 +264,8 @@ class _Scope:
         if (defined := self._last(table=self.arguments, name=text, at=at)) is not None:
             return self.argument(text=f"{{{defined}}}", at=at)
         field: re.Match[str] | None = _FIELD.search(text)
-        if field and field.group(1) in GOOGLESQL_FIELD_ARGUMENTS:
-            kind, options = GOOGLESQL_FIELD_ARGUMENTS[field.group(1)]
+        if field and field.group(1) in _GOOGLESQL_FIELD_ARGUMENTS:
+            kind, options = _GOOGLESQL_FIELD_ARGUMENTS[field.group(1)]
             return self._with_options(kind=kind, options=options)
         if text.startswith("FunctionArgumentType("):
             text = "{" + _balanced(text=text, start=len("FunctionArgumentType"))[0] + "}"
@@ -211,10 +282,10 @@ class _Scope:
         named: list[str] = re.findall(r'(?:set_argument_name|_name\w*)\(\s*"(\w+)"', options)
         return BuiltinArgument(
             kind=kind,
-            optional=bool(GOOGLESQL_OPTIONAL.search(options)),
-            repeated=bool(GOOGLESQL_REPEATED.search(options)),
+            optional=bool(_GOOGLESQL_OPTIONAL.search(options)),
+            repeated=bool(_GOOGLESQL_REPEATED.search(options)),
             name=named[0] if named else "",
-            named_only=bool(named) and bool(GOOGLESQL_NAMED_ONLY.search(options)),
+            named_only=bool(named) and bool(_GOOGLESQL_NAMED_ONLY.search(options)),
         )
 
     def type_of(self, *, text: str, at: int) -> str:
@@ -222,18 +293,18 @@ class _Scope:
         text = text.strip()
         if (defined := self._last(table=self.types, name=text, at=at)) is not None:
             return self.type_of(text=defined, at=at)
-        if text in GOOGLESQL_ARG_KINDS:
-            return GOOGLESQL_ARG_KINDS[text]
+        if text in _GOOGLESQL_ARG_KINDS:
+            return _GOOGLESQL_ARG_KINDS[text]
         made: re.Match[str] | None = re.fullmatch(
             r"(?:types::(\w+?)|type_factory->get_(\w+))\(\)", text
         )
         if made:
             word: str = (made.group(1) or made.group(2)).lower()
-            if word in GOOGLESQL_FACTORY_TYPES:
-                return GOOGLESQL_FACTORY_TYPES[word]
+            if word in _GOOGLESQL_FACTORY_TYPES:
+                return _GOOGLESQL_FACTORY_TYPES[word]
         named: re.Match[str] | None = re.fullmatch(r"(\w+?)(_array)?_type", text)
-        if named and named.group(1) in GOOGLESQL_TYPES:
-            base: str = GOOGLESQL_TYPES[named.group(1)]
+        if named and named.group(1) in _GOOGLESQL_TYPES:
+            base: str = _GOOGLESQL_TYPES[named.group(1)]
             return f"ARRAY<{base}>" if named.group(2) else base
         return f"{UNREAD_PREFIX}{text}"
 

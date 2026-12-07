@@ -15,6 +15,8 @@ _DECISION: str = "D" + "133"
 _DIGEST_ALIAS: str = "D" + "256"
 _STREAM: str = "la" + "ne"
 _REVIEWER: str = "audit" + "or"
+_COORDINATOR: str = "coordin" + "ator"
+_RULING: str = "rul" + "ing 8"
 _HOME: str = "/" + "home/alice/"
 _SECRET_NAME: str = "SERVICE_" + "TOKEN"
 _GITHUB_SECRET_NAME: str = "GITHUB_" + "TOKEN"
@@ -196,6 +198,24 @@ def add_reviewer_word(repository: Path) -> None:
     _write(repository, "docs/notes.md", f"Listed for the {_REVIEWER}s.\n")
 
 
+def add_settling_role_word(repository: Path) -> None:
+    """Adds a review note naming the role that settles disputes."""
+    _write(
+        repository,
+        "coverage/syntax-duckdb/reviews/ddl.toml",
+        f'note = "Judged by the {_COORDINATOR}\'s reading."\n',
+    )
+
+
+def add_numbered_ruling(repository: Path) -> None:
+    """Adds a review note citing a ruling by its number in a list kept elsewhere."""
+    _write(
+        repository,
+        "coverage/syntax-duckdb/reviews/ddl.toml",
+        f'note = "Changes requested (b), {_RULING}: the only valid case is refused."\n',
+    )
+
+
 def add_home_path(repository: Path) -> None:
     """Adds an absolute home path."""
     _write(repository, "docs/notes.md", f"Data lives in {_HOME}data.csv.\n")
@@ -246,6 +266,15 @@ def add_release_workflow_delivery_key(repository: Path) -> None:
         repository,
         ".github/workflows/release-please.yml",
         _delivery_workflow("  push:\n  workflow_dispatch:"),
+    )
+
+
+def add_freeze_workflow_delivery_key(repository: Path) -> None:
+    """Adds the delivery App key to the release freeze workflow, on merge groups only."""
+    _write(
+        repository,
+        ".github/workflows/release-freeze.yml",
+        _delivery_workflow("  merge_group:"),
     )
 
 

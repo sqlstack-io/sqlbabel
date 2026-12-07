@@ -16,3 +16,9 @@ pub(crate) const BIGQUERY_DATE_PART_FUNCTIONS: [(&str, usize); 9] = [
 ];
 /// The date parts BigQuery writes with a weekday argument, as `WEEK(MONDAY)`.
 pub(crate) const BIGQUERY_WEEKDAY_PARTS: [&str; 1] = ["WEEK"];
+/// The keyword tag the BigQuery parser gives a statement that starts with a pipe operator.
+pub(crate) const SUBPIPELINE_TAG: &str = "SUBPIPELINE";
+/// The rule BigQuery refuses such a statement under.
+pub(crate) const SUBPIPELINE_RULE: &str = "E289";
+/// BigQuery's message for it.
+pub(crate) const SUBPIPELINE_REFUSAL: &str = "Statement not supported: SubpipelineStatement";

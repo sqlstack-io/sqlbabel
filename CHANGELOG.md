@@ -1,5 +1,56 @@
 # Changelog
 
+## [0.60.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.59.0...v0.60.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** parse graph queries, patterns and graph functions ([#556](https://github.com/sqlstack-io/sqlbabel/issues/556)) ([ccdf040](https://github.com/sqlstack-io/sqlbabel/commit/ccdf040e3feb836e16dd35df1bdffb7c7adaec94))
+
+
+### Bug Fixes
+
+* **databricks:** reach the forms whose cited hand cases left them unmet ([#554](https://github.com/sqlstack-io/sqlbabel/issues/554)) ([deaeb07](https://github.com/sqlstack-io/sqlbabel/commit/deaeb071c23a97eaed9bd208592685d9a36a228e))
+
+## [0.59.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.58.0...v0.59.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** parse pipe syntax, privacy clauses and AI, ML and ObjectRef functions ([#551](https://github.com/sqlstack-io/sqlbabel/issues/551)) ([28d8083](https://github.com/sqlstack-io/sqlbabel/commit/28d8083dff1a6528e0614c2662da4e7dbdddfb64))
+
+## [0.58.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.57.0...v0.58.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** parse scripting, session, export and load statements ([#546](https://github.com/sqlstack-io/sqlbabel/issues/546)) ([fc808ad](https://github.com/sqlstack-io/sqlbabel/commit/fc808ad9d94290295123fac21fc84ccc5380e464))
+
+
+### Bug Fixes
+
+* **ci:** hold releasable pull requests queued ahead of the release pull request ([#549](https://github.com/sqlstack-io/sqlbabel/issues/549)) ([ebf8724](https://github.com/sqlstack-io/sqlbabel/commit/ebf8724309653aa46b1eb428ef1cb3ffea9984f5))
+* **coverage:** keep a parenthesised list after a comma or parenthesis a position group ([#545](https://github.com/sqlstack-io/sqlbabel/issues/545)) ([b9cd762](https://github.com/sqlstack-io/sqlbabel/commit/b9cd7628adc00aaeba9e8cd14fb45e8c8e41c7c0))
+* **semantics:** check a BigQuery range's element type as a cast target ([#547](https://github.com/sqlstack-io/sqlbabel/issues/547)) ([c352a44](https://github.com/sqlstack-io/sqlbabel/commit/c352a4431d515dee33f4e11b8369def19d6d9b68))
+* **snowflake:** aggregate FLOATs made VARIANTs into an object that keeps them ([#548](https://github.com/sqlstack-io/sqlbabel/issues/548)) ([8615427](https://github.com/sqlstack-io/sqlbabel/commit/861542760b01a247f413063f30bfebc0f6467497))
+
+## [0.57.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.56.0...v0.57.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** fill system procedure arguments with the types their page declares ([#537](https://github.com/sqlstack-io/sqlbabel/issues/537)) ([8596751](https://github.com/sqlstack-io/sqlbabel/commit/8596751d0cacedeec6ba71d3b0b069b67a471315))
+* **coverage:** key the types a Databricks MAP or STRUCT cast target holds ([#538](https://github.com/sqlstack-io/sqlbabel/issues/538)) ([52ab164](https://github.com/sqlstack-io/sqlbabel/commit/52ab164b76c5a67713d06f4497a8bea24fc99e68))
+
+
+### Bug Fixes
+
+* **coverage:** fail a baseline re-recorded below the target branch's ([#536](https://github.com/sqlstack-io/sqlbabel/issues/536)) ([8875be6](https://github.com/sqlstack-io/sqlbabel/commit/8875be6cea53a76337bd8579d022aeb5b40dc195))
+* **coverage:** give later list items distinct values and keep form-id keys to their own forms ([#539](https://github.com/sqlstack-io/sqlbabel/issues/539)) ([3cedd2b](https://github.com/sqlstack-io/sqlbabel/commit/3cedd2b1528671a7fcb31cddaddb0d62363fdf73))
+* **databricks:** key a dot on a MAP as the map dot, not the struct dot ([#544](https://github.com/sqlstack-io/sqlbabel/issues/544)) ([6aaf81b](https://github.com/sqlstack-io/sqlbabel/commit/6aaf81b5d1806a6b3fb06c5de355169b14b19272))
+* **postgres:** name a copied column in the legacy COPY form's FORCE NOT NULL list ([#535](https://github.com/sqlstack-io/sqlbabel/issues/535)) ([32590c5](https://github.com/sqlstack-io/sqlbabel/commit/32590c5176b34d854ee0406367a9fff38d42bbbf))
+* **snowflake:** compare a TIMESTAMP_NTZ with a sentinel beyond DuckDB's nanosecond range ([#543](https://github.com/sqlstack-io/sqlbabel/issues/543)) ([bfd6fd2](https://github.com/sqlstack-io/sqlbabel/commit/bfd6fd26ce790e73f6033b1209e4753085aa6581))
+
 ## [0.56.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.55.0...v0.56.0) (2026-12-06)
 
 

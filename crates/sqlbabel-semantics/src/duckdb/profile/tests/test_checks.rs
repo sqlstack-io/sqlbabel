@@ -229,6 +229,14 @@ fn given_duckdb_relations_whose_columns_are_known_when_checking_names_then_unkno
             expected_findings: &[("E201", "Unknown column 'missing' in table 'orders'", 7)],
         },
         QueryFindingsTestCase {
+            description: "an unknown column in a row value, which only BigQuery's graph queries leave unchecked",
+            sql: "SELECT (graph, missing) AS r FROM orders AS o",
+            expected_findings: &[
+                ("E201", "Unknown column 'graph' in table 'orders'", 8),
+                ("E201", "Unknown column 'missing' in table 'orders'", 15),
+            ],
+        },
+        QueryFindingsTestCase {
             description: "an unknown column in a CTE nothing reads, which DuckDB never binds",
             sql: "WITH o AS (SELECT missing FROM orders) SELECT id FROM orders AS o",
             expected_findings: &[],

@@ -178,5 +178,8 @@ pub(crate) const TRUE_KEYWORD: &str = "TRUE";
 /// The aggregate-state type whose first argument may be a version number.
 pub(crate) const VERSIONED_AGGREGATE_TYPE: &str = "AggregateFunction";
 
+/// The type of a query parameter that stands for a name, as `{t: Identifier}`.
+pub(crate) const IDENTIFIER_PARAMETER_TYPE: &str = "Identifier";
+
 /// The parts a column reference holds without dot access: a qualifier and a name.
 pub(crate) const COLUMN_NAME_PARTS: usize = 2;

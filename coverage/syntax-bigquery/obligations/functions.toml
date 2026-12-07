@@ -28111,29 +28111,41 @@ target = "<point_geography>"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.geography.s2-cellidfrompoint.o003"
+id = "bq.functions.geography.s2-cellidfrompoint.o010"
 kind = "option_present"
 required = true
-target = "[ , level => <cell_level> ]"
+target = "[ , [ level => ] <cell_level> ]"
 
 [[obligation]]
-id = "bq.functions.geography.s2-cellidfrompoint.o004"
+id = "bq.functions.geography.s2-cellidfrompoint.o011"
 kind = "option_absent"
 required = true
-target = "[ , level => <cell_level> ]"
+target = "[ , [ level => ] <cell_level> ]"
 
 [[obligation]]
-id = "bq.functions.geography.s2-cellidfrompoint.o005"
+id = "bq.functions.geography.s2-cellidfrompoint.o012"
+kind = "option_present"
+required = true
+target = "[ level => ]"
+
+[[obligation]]
+id = "bq.functions.geography.s2-cellidfrompoint.o013"
+kind = "option_absent"
+required = true
+target = "[ level => ]"
+
+[[obligation]]
+id = "bq.functions.geography.s2-cellidfrompoint.o014"
 kind = "required_operand_missing"
 required = true
-target = "<cell_level> in [ , level => <cell_level> ]"
+target = "<cell_level> in [ , [ level => ] <cell_level> ]"
 note = "omit <cell_level>"
 
 [[obligation]]
-id = "bq.functions.geography.s2-cellidfrompoint.o006"
+id = "bq.functions.geography.s2-cellidfrompoint.o015"
 kind = "operand_type_class"
 required = true
-target = "<cell_level> in [ , level => <cell_level> ]"
+target = "<cell_level> in [ , [ level => ] <cell_level> ]"
 note = "a valid operand"
 
 [[obligation]]
@@ -28141,12 +28153,6 @@ id = "bq.functions.geography.s2-cellidfrompoint.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
-
-[[obligation]]
-id = "bq.functions.geography.s2-cellidfrompoint.o008"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required level in [ , level => <cell_level> ]"
 
 [[obligation]]
 id = "bq.functions.geography.s2-cellidfrompoint.o009"
@@ -28623,29 +28629,34 @@ target = "<buffer_radius>"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.geography.st-buffer.o005"
+id = "bq.functions.geography.st-buffer.o028"
 kind = "option_present"
 required = true
-target = "[ , num_seg_quarter_circle => <num_segments> ]"
+target = "[ , [ num_seg_quarter_circle => ] <num_segments> ]"
 
 [[obligation]]
-id = "bq.functions.geography.st-buffer.o006"
+id = "bq.functions.geography.st-buffer.o029"
 kind = "option_absent"
 required = true
-target = "[ , num_seg_quarter_circle => <num_segments> ]"
+target = "[ , [ num_seg_quarter_circle => ] <num_segments> ]"
 
 [[obligation]]
-id = "bq.functions.geography.st-buffer.o007"
-kind = "required_operand_missing"
+id = "bq.functions.geography.st-buffer.o030"
+kind = "option_present"
 required = true
-target = "<num_segments> in [ , num_seg_quarter_circle => <num_segments> ]"
-note = "omit <num_segments>"
+target = "[ num_seg_quarter_circle => ]"
 
 [[obligation]]
-id = "bq.functions.geography.st-buffer.o008"
+id = "bq.functions.geography.st-buffer.o031"
+kind = "option_absent"
+required = true
+target = "[ num_seg_quarter_circle => ]"
+
+[[obligation]]
+id = "bq.functions.geography.st-buffer.o032"
 kind = "operand_type_class"
 required = true
-target = "<num_segments> in [ , num_seg_quarter_circle => <num_segments> ]"
+target = "<num_segments> in [ , [ num_seg_quarter_circle => ] <num_segments> ]"
 note = "a valid integer_literal"
 
 [[obligation]]
@@ -28733,12 +28744,6 @@ required = true
 note = "the form without its required ("
 
 [[obligation]]
-id = "bq.functions.geography.st-buffer.o022"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required num_seg_quarter_circle in [ , num_seg_quarter_circle => <num_segments> ]"
-
-[[obligation]]
 id = "bq.functions.geography.st-buffer.o023"
 kind = "negative_neighbour"
 required = true
@@ -28803,11 +28808,16 @@ target = "<buffer_radius>"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.functions.geography.st-bufferwithtolerance.o006"
-kind = "required_operand_missing"
+id = "bq.functions.geography.st-bufferwithtolerance.o027"
+kind = "option_present"
 required = true
-target = "<tolerance>"
-note = "omit <tolerance>"
+target = "[ tolerance_meters => ]"
+
+[[obligation]]
+id = "bq.functions.geography.st-bufferwithtolerance.o028"
+kind = "option_absent"
+required = true
+target = "[ tolerance_meters => ]"
 
 [[obligation]]
 id = "bq.functions.geography.st-bufferwithtolerance.o007"
@@ -28899,12 +28909,6 @@ id = "bq.functions.geography.st-bufferwithtolerance.o020"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
-
-[[obligation]]
-id = "bq.functions.geography.st-bufferwithtolerance.o021"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required tolerance_meters"
 
 [[obligation]]
 id = "bq.functions.geography.st-bufferwithtolerance.o022"
@@ -32918,6 +32922,601 @@ required = true
 target = "[ , ... ]"
 
 [[obligation]]
+id = "bq.functions.interval.make-interval.o129"
+kind = "required_operand_missing"
+required = true
+target = "<year>"
+note = "omit <year>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o089"
+kind = "operand_type_class"
+required = true
+target = "<year>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o130"
+kind = "alternative"
+required = true
+target = "{ month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } → month => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o131"
+kind = "alternative"
+required = true
+target = "{ month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } → day => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o132"
+kind = "alternative"
+required = true
+target = "{ month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } → hour => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o133"
+kind = "alternative"
+required = true
+target = "{ month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } → minute => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o134"
+kind = "alternative"
+required = true
+target = "{ month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } → second => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o111"
+kind = "required_operand_missing"
+required = true
+target = "<value> #7"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o112"
+kind = "operand_type_class"
+required = true
+target = "<value> #7"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o113"
+kind = "required_operand_missing"
+required = true
+target = "<value> #8"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o114"
+kind = "operand_type_class"
+required = true
+target = "<value> #8"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o115"
+kind = "required_operand_missing"
+required = true
+target = "<value> #9"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o116"
+kind = "operand_type_class"
+required = true
+target = "<value> #9"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o117"
+kind = "required_operand_missing"
+required = true
+target = "<value> #10"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o118"
+kind = "operand_type_class"
+required = true
+target = "<value> #10"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o119"
+kind = "required_operand_missing"
+required = true
+target = "<value> #11"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o120"
+kind = "operand_type_class"
+required = true
+target = "<value> #11"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o121"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o122"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #2"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o135"
+kind = "required_operand_missing"
+required = true
+target = "<year> #2"
+note = "omit <year>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o136"
+kind = "operand_type_class"
+required = true
+target = "<year> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o137"
+kind = "required_operand_missing"
+required = true
+target = "<month>"
+note = "omit <month>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o138"
+kind = "operand_type_class"
+required = true
+target = "<month>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o139"
+kind = "alternative"
+required = true
+target = "{ day => <value> | hour => <value> | minute => <value> | second => <value> } → day => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o140"
+kind = "alternative"
+required = true
+target = "{ day => <value> | hour => <value> | minute => <value> | second => <value> } → hour => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o141"
+kind = "alternative"
+required = true
+target = "{ day => <value> | hour => <value> | minute => <value> | second => <value> } → minute => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o142"
+kind = "alternative"
+required = true
+target = "{ day => <value> | hour => <value> | minute => <value> | second => <value> } → second => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o143"
+kind = "required_operand_missing"
+required = true
+target = "<value> #12"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o144"
+kind = "operand_type_class"
+required = true
+target = "<value> #12"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o145"
+kind = "required_operand_missing"
+required = true
+target = "<value> #13"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o146"
+kind = "operand_type_class"
+required = true
+target = "<value> #13"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o147"
+kind = "required_operand_missing"
+required = true
+target = "<value> #14"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o148"
+kind = "operand_type_class"
+required = true
+target = "<value> #14"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o149"
+kind = "required_operand_missing"
+required = true
+target = "<value> #15"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o150"
+kind = "operand_type_class"
+required = true
+target = "<value> #15"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o151"
+kind = "option_present"
+required = true
+target = "[ , ... ] #3"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o152"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #3"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o153"
+kind = "required_operand_missing"
+required = true
+target = "<year> #3"
+note = "omit <year>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o154"
+kind = "operand_type_class"
+required = true
+target = "<year> #3"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o155"
+kind = "required_operand_missing"
+required = true
+target = "<month> #2"
+note = "omit <month>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o156"
+kind = "operand_type_class"
+required = true
+target = "<month> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o157"
+kind = "required_operand_missing"
+required = true
+target = "<day>"
+note = "omit <day>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o158"
+kind = "operand_type_class"
+required = true
+target = "<day>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o159"
+kind = "alternative"
+required = true
+target = "{ hour => <value> | minute => <value> | second => <value> } → hour => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o160"
+kind = "alternative"
+required = true
+target = "{ hour => <value> | minute => <value> | second => <value> } → minute => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o161"
+kind = "alternative"
+required = true
+target = "{ hour => <value> | minute => <value> | second => <value> } → second => <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o162"
+kind = "required_operand_missing"
+required = true
+target = "<value> #16"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o163"
+kind = "operand_type_class"
+required = true
+target = "<value> #16"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o164"
+kind = "required_operand_missing"
+required = true
+target = "<value> #17"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o165"
+kind = "operand_type_class"
+required = true
+target = "<value> #17"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o166"
+kind = "required_operand_missing"
+required = true
+target = "<value> #18"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o167"
+kind = "operand_type_class"
+required = true
+target = "<value> #18"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o168"
+kind = "option_present"
+required = true
+target = "[ , ... ] #4"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o169"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #4"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o170"
+kind = "required_operand_missing"
+required = true
+target = "<year> #4"
+note = "omit <year>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o171"
+kind = "operand_type_class"
+required = true
+target = "<year> #4"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o172"
+kind = "required_operand_missing"
+required = true
+target = "<month> #3"
+note = "omit <month>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o173"
+kind = "operand_type_class"
+required = true
+target = "<month> #3"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o174"
+kind = "required_operand_missing"
+required = true
+target = "<day> #2"
+note = "omit <day>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o175"
+kind = "operand_type_class"
+required = true
+target = "<day> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o176"
+kind = "required_operand_missing"
+required = true
+target = "<hour>"
+note = "omit <hour>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o177"
+kind = "operand_type_class"
+required = true
+target = "<hour>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o212"
+kind = "alternative"
+required = true
+target = "{ minute => <value> [ , second => <value> ] | second => <value> [ , minute… → minute => <value> [ , second => <value> ]"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o213"
+kind = "alternative"
+required = true
+target = "{ minute => <value> [ , second => <value> ] | second => <value> [ , minute… → second => <value> [ , minute => <value> ]"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o180"
+kind = "required_operand_missing"
+required = true
+target = "<value> #19"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o181"
+kind = "operand_type_class"
+required = true
+target = "<value> #19"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o182"
+kind = "option_present"
+required = true
+target = "[ , second => <value> ]"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o183"
+kind = "option_absent"
+required = true
+target = "[ , second => <value> ]"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o184"
+kind = "required_operand_missing"
+required = true
+target = "<value> in [ , second => <value> ]"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o185"
+kind = "operand_type_class"
+required = true
+target = "<value> in [ , second => <value> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o186"
+kind = "required_operand_missing"
+required = true
+target = "<value> #20"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o187"
+kind = "operand_type_class"
+required = true
+target = "<value> #20"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o214"
+kind = "option_present"
+required = true
+target = "[ , minute => <value> ]"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o215"
+kind = "option_absent"
+required = true
+target = "[ , minute => <value> ]"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o216"
+kind = "required_operand_missing"
+required = true
+target = "<value> in [ , minute => <value> ]"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o217"
+kind = "operand_type_class"
+required = true
+target = "<value> in [ , minute => <value> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o188"
+kind = "required_operand_missing"
+required = true
+target = "<year> #5"
+note = "omit <year>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o189"
+kind = "operand_type_class"
+required = true
+target = "<year> #5"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o190"
+kind = "required_operand_missing"
+required = true
+target = "<month> #4"
+note = "omit <month>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o191"
+kind = "operand_type_class"
+required = true
+target = "<month> #4"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o192"
+kind = "required_operand_missing"
+required = true
+target = "<day> #3"
+note = "omit <day>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o193"
+kind = "operand_type_class"
+required = true
+target = "<day> #3"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o194"
+kind = "required_operand_missing"
+required = true
+target = "<hour> #2"
+note = "omit <hour>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o195"
+kind = "operand_type_class"
+required = true
+target = "<hour> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o196"
+kind = "required_operand_missing"
+required = true
+target = "<minute>"
+note = "omit <minute>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o197"
+kind = "operand_type_class"
+required = true
+target = "<minute>"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o198"
+kind = "required_operand_missing"
+required = true
+target = "<value> #21"
+note = "omit <value>"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o199"
+kind = "operand_type_class"
+required = true
+target = "<value> #21"
+note = "a valid expression"
+
+[[obligation]]
 id = "bq.functions.interval.make-interval.o032"
 kind = "negative_neighbour"
 required = true
@@ -32964,6 +33563,114 @@ id = "bq.functions.interval.make-interval.o088"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required second after ("
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o127"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required month after ,"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o126"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required day after ,"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o125"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required hour after ,"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o124"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required minute after ,"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o123"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required second after ,"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o200"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required day after , #2"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o201"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required hour after , #2"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o202"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required minute after , #2"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o203"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required second after , #2"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o204"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required hour after , #3"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o205"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required minute after , #3"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o206"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required second after , #3"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o207"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required minute after , #4"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o208"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required second in [ , second => <value> ]"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o209"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required second after , #4"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o218"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required minute in [ , minute => <value> ]"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o219"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { minute => <value> [ , second => <value> ] | second => <value> [ , minute => <value> ] }"
+
+[[obligation]]
+id = "bq.functions.interval.make-interval.o211"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required second"
 
 [[obligation]]
 id = "bq.functions.json.bool.o001"
@@ -38598,6 +39305,34 @@ target = "<objectref>"
 note = "a valid operand"
 
 [[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o038"
+kind = "required_operand_missing"
+required = true
+target = "<objectref_value>"
+note = "omit <objectref_value>"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o039"
+kind = "operand_type_class"
+required = true
+target = "<objectref_value>"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o035"
+kind = "required_operand_missing"
+required = true
+target = "<authorizer>"
+note = "omit <authorizer>"
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o036"
+kind = "operand_type_class"
+required = true
+target = "<authorizer>"
+note = "a valid operand"
+
+[[obligation]]
 id = "bq.functions.objectref.obj-make-ref.o022"
 kind = "negative_neighbour"
 required = true
@@ -38638,6 +39373,12 @@ id = "bq.functions.objectref.obj-make-ref.o023"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required MAKE_REF after ."
+
+[[obligation]]
+id = "bq.functions.objectref.obj-make-ref.o037"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required MAKE_REF after . #2"
 
 [[obligation]]
 id = "bq.functions.objectref.obj-make-ref.o021"

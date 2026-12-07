@@ -82,3 +82,10 @@ class CompareTestCase:
     second_phase: str
     expected_exit: int
     expected_line: str
+
+
+@dataclass(frozen=True)
+class SessionTestCase:
+    description: str
+    session: dict[str, str]
+    expected_refusal: str | None
