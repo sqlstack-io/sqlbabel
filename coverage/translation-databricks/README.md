@@ -40,6 +40,10 @@ file lists only what differs.
 - `not-translatable.toml`: forms with no meaningful DuckDB translation, in groups, each with its
   reason. A group leaves the denominator only once `reviews/results.toml` signs off its reason and
   forms by SHA-256.
+- `raising-forms.toml`: forms whose page documents that they always raise, each with its catalogue
+  source and the page's sentence. A type-combination obligation of a listed form is met by a
+  matching error; any other form's is met only when a cited case returns rows, unless every cited
+  case's error is Databricks refusing to compile the query.
 - `declared-refusals.toml`: the statements a loud divergence makes DuckDB raise on where Databricks
   returned rows, one group per divergence. A group sets its statements aside from its forms' state
   only once `reviews/results.toml` signs it off as `declared-refusal:<id>`; until then those forms

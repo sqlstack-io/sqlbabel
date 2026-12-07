@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.61.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.60.0...v0.61.0) (2026-12-07)
+
+
+### Features
+
+* **coverage:** let a signed retired statement leave the results baseline ([#562](https://github.com/sqlstack-io/sqlbabel/issues/562)) ([1ccb726](https://github.com/sqlstack-io/sqlbabel/commit/1ccb726fcc08d299082f4c5300bd63fc62ef5213))
+
+
+### Bug Fixes
+
+* **clickhouse:** parse quantified comparisons, typed parameters and four misread pages ([#561](https://github.com/sqlstack-io/sqlbabel/issues/561)) ([59afee4](https://github.com/sqlstack-io/sqlbabel/commit/59afee4235dc1ba3e4cd3e1fa12773d81299f772))
+* **semantics:** check the column a field access reads ([#563](https://github.com/sqlstack-io/sqlbabel/issues/563)) ([494154d](https://github.com/sqlstack-io/sqlbabel/commit/494154dd905b6236f8cb4ad697da2b67c56ac644))
+
 ## [0.60.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.59.0...v0.60.0) (2026-12-07)
 
 

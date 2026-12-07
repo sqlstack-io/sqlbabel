@@ -12,9 +12,9 @@ use crate::results::models::{
     ObligationState, RecordedStatement, ResultState, ResultsBaseline, StatementOutcome,
 };
 use crate::results::tests::helpers::{
-    CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, UNSIGNED_LINKS, citing, convert_refused,
-    convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases, declared,
-    declared_signoff, declared_state, effect_citation, iff_obligation, measure_declared,
+    CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, MATCHING, UNSIGNED_LINKS, citing,
+    convert_refused, convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases,
+    declared, declared_signoff, declared_state, effect_citation, iff_obligation, measure_declared,
     measure_declared_citing, measure_linked, measure_listed, measure_no_overload,
     measure_obligations, measure_tolerant, obligation, reaching, statement, stray_count_if, tree,
 };
@@ -25,9 +25,6 @@ use crate::results::tests::test_types::{
     ResultsArgumentsTestCase, ResultsRootsTestCase, SetupKeyTestCase, ShellLinkTestCase,
     UnreachedCitationTestCase,
 };
-
-/// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
-const MATCHING: &str = "translation/functions/count-if.toml#t009";
 
 #[test]
 fn given_malformed_obligations_when_loading_then_each_is_a_load_error() {

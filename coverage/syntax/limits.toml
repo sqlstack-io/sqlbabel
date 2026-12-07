@@ -57713,7 +57713,7 @@ reason = "the usage notes allow mixing positional and named arguments with the p
 form = "sf.functions.warehouse-metering-history"
 grammar_sha256 = "82082338ef17a131b480afbdd958dacded3deb90278975dc90d05182b454ab80"
 grammar = ["WAREHOUSE_METERING_HISTORY( DATE_RANGE_START => <constant_expr> [ , DATE_RANGE_END => <constant_expr> ] [ , WAREHOUSE_NAME => '<string>' ] )", "WAREHOUSE_METERING_HISTORY( <constant_expr> [ , <constant_expr> [ , '<string>' ] ] )", "WAREHOUSE_METERING_HISTORY( WAREHOUSE_NAME => '<string>' , DATE_RANGE_END => <constant_expr> , DATE_RANGE_START => <constant_expr> )"]
-reason = "the usage notes say the keywords are not required if the arguments are specified in order; batch 5: with keywords the arguments can be specified in any order; a third production names them in reverse order"
+reason = "the usage notes say the keywords are not required if the arguments are specified in order; with keywords the arguments can be specified in any order; a third production names them in reverse order"
 
 [[reading]]
 form = "sf.functions.system-pipe-force-resume"
@@ -57773,13 +57773,13 @@ reason = "the page writes the name as '[<namespace>.]<object_name>', one string 
 form = "sf.functions.system-clustering-depth"
 grammar_sha256 = "5bda1f9cde2a62c39f13acf7ac45e4f40aa7cdcf1176abc629cdab374b6d980e"
 grammar = ["SYSTEM$CLUSTERING_DEPTH( '<table_name>' [ , '<column_list>' [ , '<predicate>' ] ] )"]
-reason = "the page writes the column argument as '( <col1> [ , <col2> ... ] )', one string literal whose contents are not SQL syntax; batch 5: the page says the column argument is optional for a table with a clustering key, and its examples call the function with the table name only"
+reason = "the page writes the column argument as '( <col1> [ , <col2> ... ] )', one string literal whose contents are not SQL syntax; the page also says the column argument is optional for a table with a clustering key, and its examples call the function with the table name only"
 
 [[reading]]
 form = "sf.functions.system-clustering-ratio"
 grammar_sha256 = "2ecb74a12652157c88b71e055ddf38e10bb1da4c3bfbed200abb940989586063"
 grammar = ["SYSTEM$CLUSTERING_RATIO( '<table_name>' [ , '<column_list>' [ , '<predicate>' ] ] )"]
-reason = "the page writes the column argument as '( <col1> [ , <col2> ... ] )', one string literal whose contents are not SQL syntax; batch 5: the page says the column argument is optional for a table with a clustering key, and its examples call the function with the table name only"
+reason = "the page writes the column argument as '( <col1> [ , <col2> ... ] )', one string literal whose contents are not SQL syntax; the page also says the column argument is optional for a table with a clustering key, and its examples call the function with the table name only"
 
 [[reading]]
 form = "sf.functions.system-data-metric-scan"
@@ -57827,7 +57827,7 @@ reason = "preserve_collapsed is a boolean (If TRUE …, Default: FALSE), not an 
 form = "sf.functions.last-day"
 grammar_sha256 = "1fb66d0b1f7e7cceac363b90e2901fd677717bcdad291387f78c83cb8468c270"
 grammar = ["LAST_DAY( <date_or_timestamp_expr> [ , { <date_part> | '<date_part>' } ] )"]
-reason = "the date part is passed as a string; the page's example is LAST_DAY(\"DATE\", 'year'); batch 5: the syntax line leaves date_part unquoted and links to the date and time part keywords, while the example passes 'year'; both are read"
+reason = "the date part is passed as a string; the page's example is LAST_DAY(\"DATE\", 'year'); the syntax line leaves date_part unquoted and links to the date and time part keywords, while the example passes 'year'; both are read"
 
 [[reading]]
 form = "sf.functions.time-slice"
