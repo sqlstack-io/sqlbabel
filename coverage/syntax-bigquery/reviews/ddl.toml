@@ -857,7 +857,7 @@ verdict = "changes_requested"
 forms = [
   "bq.ddl.create-property-graph",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a)/ruling 31: uses stop at <element>: KEY, SOURCE/DESTINATION KEY ... REFERENCES, AS alias, PROPERTIES [ARE] ALL COLUMNS [EXCEPT], NO PROPERTIES, PROPERTIES (... AS ...), OPTIONS have no place; no case writes them or EDGE TABLES. (b) ruling 8: o001 ke7c4088ed619 is refused 'does not have primary key defined'; o016 pairs OR REPLACE with IF NOT EXISTS (page forbids); o020/o021 use unqualified x."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a)/property graph part lost: uses stop at <element>: KEY, SOURCE/DESTINATION KEY ... REFERENCES, AS alias, PROPERTIES [ARE] ALL COLUMNS [EXCEPT], NO PROPERTIES, PROPERTIES (... AS ...), OPTIONS have no place; no case writes them or EDGE TABLES. (b) fill fault: o001 ke7c4088ed619 is refused 'does not have primary key defined'; o016 pairs OR REPLACE with IF NOT EXISTS (page forbids); o020/o021 use unqualified x."
 
 [review.fingerprints]
 "bq.ddl.create-property-graph" = "b5bb639d727812d41efc8cca11e714bb5364e26469483ceb50d68ba4d0510590"

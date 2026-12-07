@@ -319,7 +319,7 @@ verdict = "changes_requested"
 forms = [
   "bq.utility.bq-show-graph-expand-schema",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 30: the output fill is now right (DECLARE s1 STRING ; ... , s1 ), but no valid case is accepted or fails only on a missing graph. kcc47511f4037 (o001), k62885913acc3 (o018) and k0215d4c72219 (o019) all fail: Cycle detected in graph relationships. Fixture g1's edge t2 runs from t1 to t1, and the page requires an acyclic graph for GRAPH_EXPAND. Use an acyclic fixture."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: the output fill is now right (DECLARE s1 STRING ; ... , s1 ), but no valid case is accepted or fails only on a missing graph. kcc47511f4037 (o001), k62885913acc3 (o018) and k0215d4c72219 (o019) all fail: Cycle detected in graph relationships. Fixture g1's edge t2 runs from t1 to t1, and the page requires an acyclic graph for GRAPH_EXPAND. Use an acyclic fixture."
 
 [review.fingerprints]
 "bq.utility.bq-show-graph-expand-schema" = "94798d531ef0b40850ee7648b47211db6283ffa1ffa6f1a2f3098b3b5005e48d"
@@ -336,7 +336,7 @@ verdict = "changes_requested"
 forms = [
   "bq.utility.call",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 8, on the stricter reading: fills changed from v1 to 1, and o001 k63ea3627f0d6 CALL SQLQUACK_DATASET.p1 ( 1 ) now executes. But the list-continued case o007 kd2150420c5c8 CALL SQLQUACK_DATASET.p1 ( 1 , 1 ) is refused for its signature: Procedure SQLQUACK_DATASET.p1 expects 1 argument(s), 2 provided. Use a two-parameter procedure fixture for it."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault, on the stricter reading: fills changed from v1 to 1, and o001 k63ea3627f0d6 CALL SQLQUACK_DATASET.p1 ( 1 ) now executes. But the list-continued case o007 kd2150420c5c8 CALL SQLQUACK_DATASET.p1 ( 1 , 1 ) is refused for its signature: Procedure SQLQUACK_DATASET.p1 expects 1 argument(s), 2 provided. Use a two-parameter procedure fixture for it."
 
 [review.fingerprints]
 "bq.utility.call" = "4ea8f5efcb80b512630b13d4368d0319c16bbf4a3fc1e0ac395a1511973e9cad"
@@ -387,7 +387,7 @@ verdict = "changes_requested"
 forms = [
   "bq.utility.call",
 ]
-note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), ruling 8. Earlier request unmet and o001 regressed: o001 k0f9d527d6a5a 'CALL SQLQUACK_DATASET.p1 ( v1 )' is refused 'Unrecognized name: v1' (its '( 1 )' fill executed last round), and o007 k14e7a75f4c0d 'CALL SQLQUACK_DATASET.p1 ( v1 , v1 )' is refused 'expects 1 argument(s), 2 provided'. Fill 1 or declare v1, and give o007 a two-parameter procedure."
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), fill fault. Earlier request unmet and o001 regressed: o001 k0f9d527d6a5a 'CALL SQLQUACK_DATASET.p1 ( v1 )' is refused 'Unrecognized name: v1' (its '( 1 )' fill executed last round), and o007 k14e7a75f4c0d 'CALL SQLQUACK_DATASET.p1 ( v1 , v1 )' is refused 'expects 1 argument(s), 2 provided'. Fill 1 or declare v1, and give o007 a two-parameter procedure."
 
 [review.fingerprints]
 "bq.utility.call" = "28122a2ad99892d50a0cd99f9220a37b2c8bea8247f66eaeb1f187f3c6d90643"

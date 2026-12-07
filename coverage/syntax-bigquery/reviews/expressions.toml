@@ -930,7 +930,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.conditional-expressions.case-expr",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 8: o015 (omit <expr>) k911d2202dc22 SELECT ( CASE WHEN 1 THEN 1 END ) now reaches analysis and is refused: No matching signature for operator CASE; all WHEN argument types must be BOOL but found: INT64. The fill 1 carried into the searched-CASE condition is the wrong type; fill it TRUE. Other new fills (CASE 1 WHEN 1 THEN 1 [ ELSE 2 ] END) are accepted; trees keep operand, whens, else_."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault: o015 (omit <expr>) k911d2202dc22 SELECT ( CASE WHEN 1 THEN 1 END ) now reaches analysis and is refused: No matching signature for operator CASE; all WHEN argument types must be BOOL but found: INT64. The fill 1 carried into the searched-CASE condition is the wrong type; fill it TRUE. Other new fills (CASE 1 WHEN 1 THEN 1 [ ELSE 2 ] END) are accepted; trees keep operand, whens, else_."
 
 [review.fingerprints]
 "bq.expressions.conditional-expressions.case-expr" = "80ecca11d81967d6cca8e37ccf492093d8ffbaaabfd99e6e426bdd2cf2c71ceb"
@@ -998,7 +998,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.functions-reference.chained-function-calls",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 8: the new SAFE.ABS fill is refused for its signature. o016/o018/o019 k7b41674f55f4 SELECT ( ( 1 ) . ( SAFE.ABS ) ( 1 , 1 ) ): No matching signature for function ABS, at most 1 argument, found 3; o020 k56c338bbb077 ( SAFE.ABS ) ( 1 ): found 2. Use a multi-part function that takes the extra arguments, e.g. ( 'abc' ) . ( SAFE.SUBSTR ) ( 1 , 2 ) and ( 'abc' ) . ( SAFE.LEFT ) ( 1 )."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault: the new SAFE.ABS fill is refused for its signature. o016/o018/o019 k7b41674f55f4 SELECT ( ( 1 ) . ( SAFE.ABS ) ( 1 , 1 ) ): No matching signature for function ABS, at most 1 argument, found 3; o020 k56c338bbb077 ( SAFE.ABS ) ( 1 ): found 2. Use a multi-part function that takes the extra arguments, e.g. ( 'abc' ) . ( SAFE.SUBSTR ) ( 1 , 2 ) and ( 'abc' ) . ( SAFE.LEFT ) ( 1 )."
 
 [review.fingerprints]
 "bq.expressions.functions-reference.chained-function-calls" = "ae9938a5203037a8bcc79c3c388d1c31b19252b418248ab4683c0771270ac2d7"
@@ -1032,7 +1032,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.graph-operators.is-destination-predicate",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30: every valid case ends RETURN 1 with no alias; g1 exists, yet o001/o003/o005/o007/o009 k119d82f62a5b 'WHERE n IS DESTINATION e RETURN 1' and o004/o006/o012 k3daf1c8ecb09 'n IS NOT DESTINATION OF e RETURN 1' are refused 'A name must be explicitly defined for this column'. Use RETURN 1 AS a1. Grammar, node/edge use and trees (IS DESTINATION vs IS NOT DESTINATION OF) are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: every valid case ends RETURN 1 with no alias; g1 exists, yet o001/o003/o005/o007/o009 k119d82f62a5b 'WHERE n IS DESTINATION e RETURN 1' and o004/o006/o012 k3daf1c8ecb09 'n IS NOT DESTINATION OF e RETURN 1' are refused 'A name must be explicitly defined for this column'. Use RETURN 1 AS a1. Grammar, node/edge use and trees (IS DESTINATION vs IS NOT DESTINATION OF) are fine."
 
 [review.fingerprints]
 "bq.expressions.graph-operators.is-destination-predicate" = "ab20361c38b911ed576b4fa57d261a7f73eeb435c1f15175b95945be4bd17bec"
@@ -1049,7 +1049,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.graph-operators.is-source-predicate",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30: every valid case ends RETURN 1 with no alias; g1 exists, yet o001/o003/o005/o007/o009 k8b09575be883 'WHERE n IS SOURCE e RETURN 1' and o004/o006/o012 kdd79166846b1 'n IS NOT SOURCE OF e RETURN 1' are refused 'A name must be explicitly defined for this column'. Use RETURN 1 AS a1. Grammar, node/edge use and trees (IS SOURCE vs IS NOT SOURCE OF) are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: every valid case ends RETURN 1 with no alias; g1 exists, yet o001/o003/o005/o007/o009 k8b09575be883 'WHERE n IS SOURCE e RETURN 1' and o004/o006/o012 kdd79166846b1 'n IS NOT SOURCE OF e RETURN 1' are refused 'A name must be explicitly defined for this column'. Use RETURN 1 AS a1. Grammar, node/edge use and trees (IS SOURCE vs IS NOT SOURCE OF) are fine."
 
 [review.fingerprints]
 "bq.expressions.graph-operators.is-source-predicate" = "8df7fa9da9aecd521a2f30d04764b833160fe134d89f1f802faa57eaf08d2be1"
@@ -1083,7 +1083,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.graph-subqueries.array-subquery",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 8: valid case o001/o004/o007 kfbbf8601c5d9 'SELECT ( ARRAY { GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) RETURN n } )' is refused 'Returning expressions of type GRAPH_ELEMENT is not allowed', a fault the case creates (it returns node n). Other valid cases only reach graph-not-found. Return n.c1. Grammar and tree (ARRAY GRAPH, graph name, MATCH and RETURN apart) are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault: valid case o001/o004/o007 kfbbf8601c5d9 'SELECT ( ARRAY { GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) RETURN n } )' is refused 'Returning expressions of type GRAPH_ELEMENT is not allowed', a fault the case creates (it returns node n). Other valid cases only reach graph-not-found. Return n.c1. Grammar and tree (ARRAY GRAPH, graph name, MATCH and RETURN apart) are fine."
 
 [review.fingerprints]
 "bq.expressions.graph-subqueries.array-subquery" = "c5e23b61ff743bcb9d0478c5e8f8c195bba43d8a9dd0b79e17755d7fe0f7f1e4"
@@ -1117,7 +1117,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.graph-subqueries.exists-subquery-2",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30: the only valid case o001 kde9eb41bbdf4 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) WHERE EXISTS { ( n ) } RETURN 1' is refused 'The name 'n' is already defined; redefining graph element variables in a subquery is not allowed', a fault the case creates (and RETURN 1 lacks an alias). Use a new variable, e.g. EXISTS { ( n2 ) }. Grammar and tree (pattern with no graph name) are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: the only valid case o001 kde9eb41bbdf4 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) WHERE EXISTS { ( n ) } RETURN 1' is refused 'The name 'n' is already defined; redefining graph element variables in a subquery is not allowed', a fault the case creates (and RETURN 1 lacks an alias). Use a new variable, e.g. EXISTS { ( n2 ) }. Grammar and tree (pattern with no graph name) are fine."
 
 [review.fingerprints]
 "bq.expressions.graph-subqueries.exists-subquery-2" = "30a3e65eefad80856a8d9a5ed78c97b5bd34e2dad7bb0b8ea0f45e8b6d03a2da"
@@ -1134,7 +1134,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.graph-subqueries.exists-subquery.exists-subquery",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30: the only valid case o001 k38d4c02c2c29 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) WHERE EXISTS { MATCH ( n ) } RETURN 1' is refused 'The name 'n' is already defined; redefining graph element variables in a subquery is not allowed', a fault the case creates (and RETURN 1 lacks an alias). Grammar and tree (MATCH node inside EXISTS, distinct from the bare-pattern form) are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: the only valid case o001 k38d4c02c2c29 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) WHERE EXISTS { MATCH ( n ) } RETURN 1' is refused 'The name 'n' is already defined; redefining graph element variables in a subquery is not allowed', a fault the case creates (and RETURN 1 lacks an alias). Grammar and tree (MATCH node inside EXISTS, distinct from the bare-pattern form) are fine."
 
 [review.fingerprints]
 "bq.expressions.graph-subqueries.exists-subquery.exists-subquery" = "0bc2a754313a32189b704d185cabafc225116dd3560bf4beaaa8c07aa0ff4ff3"
@@ -1151,7 +1151,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.graph-subqueries.in-subquery",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 8: o001/o003/o005/o008/o011 kf176029d1519 'SELECT ( 1 IN { GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) RETURN n } )' and o004 k02bd3bfe42b6 (NOT IN) are refused 'Cannot execute IN subquery with uncomparable types INT64 and GRAPH_NODE', the type mismatch the page warns about. Return n.c1. Tree keeps value, the NOT flag, graph name, MATCH and RETURN apart."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault: o001/o003/o005/o008/o011 kf176029d1519 'SELECT ( 1 IN { GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) RETURN n } )' and o004 k02bd3bfe42b6 (NOT IN) are refused 'Cannot execute IN subquery with uncomparable types INT64 and GRAPH_NODE', the type mismatch the page warns about. Return n.c1. Tree keeps value, the NOT flag, graph name, MATCH and RETURN apart."
 
 [review.fingerprints]
 "bq.expressions.graph-subqueries.in-subquery" = "c5738edea91ac5ae050203e7674963fd9bcc34dd7dca176d3222e4ff16a62433"
@@ -1168,7 +1168,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.graph-subqueries.value-subquery",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 8: valid case o001/o004/o007 ka0be7b735158 'SELECT ( VALUE { GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) RETURN n } )' is refused 'Returning expressions of type GRAPH_ELEMENT is not allowed', a fault the case creates (it returns node n). Other valid cases only reach graph-not-found. Return n.c1. Grammar and tree (VALUE GRAPH, graph name, MATCH and RETURN apart) are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault: valid case o001/o004/o007 ka0be7b735158 'SELECT ( VALUE { GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) RETURN n } )' is refused 'Returning expressions of type GRAPH_ELEMENT is not allowed', a fault the case creates (it returns node n). Other valid cases only reach graph-not-found. Return n.c1. Grammar and tree (VALUE GRAPH, graph name, MATCH and RETURN apart) are fine."
 
 [review.fingerprints]
 "bq.expressions.graph-subqueries.value-subquery" = "8a7bb11d625af3944f1f062229732b4dc914ddcdf1e220079e67b60c9701b862"
@@ -1202,7 +1202,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.operators.array-subscript-operator",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 8: the position-keyword index got a typed fill (OFFSET, SAFE_OFFSET, ORDINAL, SAFE_ORDINAL ( 0 ), all accepted), but the bare index did not: o001/o002/o004 rest only on kbd78328148bf SELECT ( [ 1 ] [ v1 ] ), refused Unrecognized name: v1, a column its own input never produces. Fill it [ 0 ]. Also, ORDINAL ( 0 ) is out of range because ordinals start at 1; 1 is the better fill."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault: the position-keyword index got a typed fill (OFFSET, SAFE_OFFSET, ORDINAL, SAFE_ORDINAL ( 0 ), all accepted), but the bare index did not: o001/o002/o004 rest only on kbd78328148bf SELECT ( [ 1 ] [ v1 ] ), refused Unrecognized name: v1, a column its own input never produces. Fill it [ 0 ]. Also, ORDINAL ( 0 ) is out of range because ordinals start at 1; 1 is the better fill."
 
 [review.fingerprints]
 "bq.expressions.operators.array-subscript-operator" = "21f020665f2000e0b10ec571d46f9ede9696354eb0c0f7d7d497581a610946d7"
@@ -1219,7 +1219,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.operators.is-destination-predicate",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30, as for its graph-operators twin: o001 k119d82f62a5b 'WHERE n IS DESTINATION e RETURN 1' and o004/o012 k3daf1c8ecb09 'n IS NOT DESTINATION OF e RETURN 1' are refused 'A name must be explicitly defined for this column' (RETURN 1 without alias), not for a missing graph. Section matches this page; trees IS DESTINATION vs IS NOT DESTINATION OF differ and differ from IS SOURCE."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query, as for its graph-operators twin: o001 k119d82f62a5b 'WHERE n IS DESTINATION e RETURN 1' and o004/o012 k3daf1c8ecb09 'n IS NOT DESTINATION OF e RETURN 1' are refused 'A name must be explicitly defined for this column' (RETURN 1 without alias), not for a missing graph. Section matches this page; trees IS DESTINATION vs IS NOT DESTINATION OF differ and differ from IS SOURCE."
 
 [review.fingerprints]
 "bq.expressions.operators.is-destination-predicate" = "ab20361c38b911ed576b4fa57d261a7f73eeb435c1f15175b95945be4bd17bec"
@@ -1236,7 +1236,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.operators.is-source-predicate",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30, as for its graph-operators twin: o001 k8b09575be883 'WHERE n IS SOURCE e RETURN 1' and o004/o012 kdd79166846b1 'n IS NOT SOURCE OF e RETURN 1' are refused 'A name must be explicitly defined for this column' (RETURN 1 without alias), not for a missing graph. Section matches this page; trees IS SOURCE vs IS NOT SOURCE OF differ and differ from IS DESTINATION."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query, as for its graph-operators twin: o001 k8b09575be883 'WHERE n IS SOURCE e RETURN 1' and o004/o012 kdd79166846b1 'n IS NOT SOURCE OF e RETURN 1' are refused 'A name must be explicitly defined for this column' (RETURN 1 without alias), not for a missing graph. Section matches this page; trees IS SOURCE vs IS NOT SOURCE OF differ and differ from IS DESTINATION."
 
 [review.fingerprints]
 "bq.expressions.operators.is-source-predicate" = "8df7fa9da9aecd521a2f30d04764b833160fe134d89f1f802faa57eaf08d2be1"
@@ -1270,7 +1270,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.operators.op-and.graph-logical-operators",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30: the only valid case o001/o003 k09de87ee5d1b 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n IS l1 & l2 ) RETURN 1' is refused 'Label l1 not found in property graph g1', a label the case's own graph (default labels t1, t2) never defines; it also has RETURN 1 without an alias. Grammar 'X & Y' and tree ('&', l1, l2) under the node's label slot are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: the only valid case o001/o003 k09de87ee5d1b 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n IS l1 & l2 ) RETURN 1' is refused 'Label l1 not found in property graph g1', a label the case's own graph (default labels t1, t2) never defines; it also has RETURN 1 without an alias. Grammar 'X & Y' and tree ('&', l1, l2) under the node's label slot are fine."
 
 [review.fingerprints]
 "bq.expressions.operators.op-and.graph-logical-operators" = "4bf9a0ace3972ec63ff8a1f4b70de7553d22d5548901daa06a904e6218332856"
@@ -1287,7 +1287,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.operators.op-not.graph-logical-operators",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30: the only valid case o001/o003 kdc71c1ab4800 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n IS !l1 ) RETURN 1' is refused 'Label l1 not found in property graph g1', a label the case's own graph (default labels t1, t2) never defines; it also has RETURN 1 without an alias. Grammar '!X' and tree ('!', l1) under the node's label slot are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: the only valid case o001/o003 kdc71c1ab4800 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n IS !l1 ) RETURN 1' is refused 'Label l1 not found in property graph g1', a label the case's own graph (default labels t1, t2) never defines; it also has RETURN 1 without an alias. Grammar '!X' and tree ('!', l1) under the node's label slot are fine."
 
 [review.fingerprints]
 "bq.expressions.operators.op-not.graph-logical-operators" = "8ed2ff29cced329c439461c618c0aff5a3a16930b13583575cab59c411462a7d"
@@ -1304,7 +1304,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.operators.op-or.graph-logical-operators",
 ]
-note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) rulings 8/30: the only valid case o001/o003 k46dcaaef61c0 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n IS l1 | l2 ) RETURN 1' is refused 'Label l1 not found in property graph g1', a label the case's own graph (default labels t1, t2) never defines; it also has RETURN 1 without an alias. Grammar 'X | Y' and tree ('|', l1, l2) under the node's label slot are fine."
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: the only valid case o001/o003 k46dcaaef61c0 'GRAPH SQLQUACK_DATASET.g1 MATCH ( n IS l1 | l2 ) RETURN 1' is refused 'Label l1 not found in property graph g1', a label the case's own graph (default labels t1, t2) never defines; it also has RETURN 1 without an alias. Grammar 'X | Y' and tree ('|', l1, l2) under the node's label slot are fine."
 
 [review.fingerprints]
 "bq.expressions.operators.op-or.graph-logical-operators" = "2ad7ef9aa25fbd3a1e541202d696e5a0e08d84ca84feb5ed15939dada685a0fe"
@@ -1355,7 +1355,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.data-types.graph-element",
 ]
-note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request still open: no reading says the page only has a graph query produce GRAPH_ELEMENT (never written in SQL), and there is no accepted case. o001 k8da7ab9761a3 GRAPH g1 MATCH ( n ) LET a1 = CAST ( n AS GRAPH_ELEMENT ) RETURN 1 AS c1 still gets 'Type not found: GRAPH_ELEMENT at [1:60]' (ruling 8); tree to:{data_type:custom,name:GRAPH_ELEMENT}. Only the RETURN alias is fixed."
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request still open: no reading says the page only has a graph query produce GRAPH_ELEMENT (never written in SQL), and there is no accepted case. o001 k8da7ab9761a3 GRAPH g1 MATCH ( n ) LET a1 = CAST ( n AS GRAPH_ELEMENT ) RETURN 1 AS c1 still gets 'Type not found: GRAPH_ELEMENT at [1:60]' (fill fault); tree to:{data_type:custom,name:GRAPH_ELEMENT}. Only the RETURN alias is fixed."
 
 [review.fingerprints]
 "bq.expressions.data-types.graph-element" = "acec8f71ff39a23c6d67bbabeb721f40002462fc2875ba883ff6450d9f6b202e"
@@ -1372,7 +1372,7 @@ verdict = "changes_requested"
 forms = [
   "bq.expressions.data-types.graph-path",
 ]
-note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request still open: no reading says the page gives GRAPH_PATH<NODE_TYPE, EDGE_TYPE> only as the type of a path a graph query produces, and there is no accepted path case. o001 k734574b9e7ef GRAPH g1 MATCH p = ( n ) LET a1 = CAST ( p AS GRAPH_PATH ) RETURN 1 AS c1 still gets 'Type not found: GRAPH_PATH at [1:64]' (ruling 8). Only the RETURN alias is fixed."
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request still open: no reading says the page gives GRAPH_PATH<NODE_TYPE, EDGE_TYPE> only as the type of a path a graph query produces, and there is no accepted path case. o001 k734574b9e7ef GRAPH g1 MATCH p = ( n ) LET a1 = CAST ( p AS GRAPH_PATH ) RETURN 1 AS c1 still gets 'Type not found: GRAPH_PATH at [1:64]' (fill fault). Only the RETURN alias is fixed."
 
 [review.fingerprints]
 "bq.expressions.data-types.graph-path" = "3cea268050e96865e4a251eddd75a0665087e996e2ee3a6c421e086e03619538"
