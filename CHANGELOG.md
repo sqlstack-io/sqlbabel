@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.59.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.58.0...v0.59.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** parse pipe syntax, privacy clauses and AI, ML and ObjectRef functions ([#551](https://github.com/sqlstack-io/sqlbabel/issues/551)) ([28d8083](https://github.com/sqlstack-io/sqlbabel/commit/28d8083dff1a6528e0614c2662da4e7dbdddfb64))
+
 ## [0.58.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.57.0...v0.58.0) (2026-12-07)
 
 
