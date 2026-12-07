@@ -5,6 +5,8 @@ use crate::expressions::names::models::Column;
 use crate::expressions::names::models::Identifier;
 use crate::expressions::statements::models::Annotated;
 use crate::expressions::tree::models::Expression;
+use crate::expressions::types::models::ClickHouseDataType;
+use crate::expressions::types::models::ClickHouseTypeArgument;
 use crate::expressions::types::models::DataType;
 use crate::expressions::types::models::StructField;
 use crate::tokens::models::Span;
@@ -70,4 +72,23 @@ pub(crate) fn struct_of(a: DataType, b: DataType) -> DataType {
         ],
         nested: true,
     }
+}
+
+pub(crate) fn clickhouse_type(
+    name: &str,
+    arguments: Option<Vec<ClickHouseTypeArgument>>,
+) -> DataType {
+    DataType::ClickHouse {
+        clickhouse_type: Box::new(ClickHouseDataType {
+            name: name.into(),
+            words: Vec::new(),
+            display_width: None,
+            arguments,
+        }),
+    }
+}
+
+pub(crate) fn data_type_round_trip(data_type: &DataType) -> (Value, Option<DataType>) {
+    let json = serde_json::to_value(data_type).expect("data types serialize");
+    (json.clone(), serde_json::from_value(json).ok())
 }

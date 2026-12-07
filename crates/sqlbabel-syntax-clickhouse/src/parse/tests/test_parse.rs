@@ -532,14 +532,14 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
         ValueTestCase {
             description: "a query parameter keeps its type",
             sql: "SELECT {p1: UInt32}",
-            pointer: "/0/select/expressions/0/parameter/data_type/name",
+            pointer: "/0/select/expressions/0/parameter/data_type/clickhouse_type/name",
             expected_json: "\"UInt32\"",
         },
         ValueTestCase {
-            description: "a nested query parameter type is kept whole",
+            description: "a nested query parameter type keeps its structure",
             sql: "SELECT {p: Array(Nullable(String))}",
-            pointer: "/0/select/expressions/0/parameter/data_type/name",
-            expected_json: "\"Array(Nullable(String))\"",
+            pointer: "/0/select/expressions/0/parameter/data_type/element_type/inner/clickhouse_type/name",
+            expected_json: "\"String\"",
         },
         ValueTestCase {
             description: "!= ALL keeps its operator",
@@ -590,10 +590,10 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"1\"",
         },
         ValueTestCase {
-            description: "a :: cast keeps its type as written",
+            description: "a :: cast keeps its nested type",
             sql: "SELECT 1::Array(Nullable(Int8))",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_json: "\"Array(Nullable(Int8))\"",
+            pointer: "/0/select/expressions/0/cast/to/element_type/inner/clickhouse_type/name",
+            expected_json: "\"Int8\"",
         },
         ValueTestCase {
             description: "LIMIT n BY keeps its columns",

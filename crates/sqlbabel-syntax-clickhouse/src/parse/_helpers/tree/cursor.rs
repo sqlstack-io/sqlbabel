@@ -291,11 +291,6 @@ impl<'sql> Parser<'sql> {
         self.depth = mark.depth;
     }
 
-    /// Whether `parse` reads here, rewinding when it does not.
-    pub(crate) fn parses<T>(&mut self, parse: impl FnOnce(&mut Self) -> Parsing<T>) -> bool {
-        self.optional(parse).is_some()
-    }
-
     /// Skips to the `;` ending the statement at this depth; a lexical error stops it.
     pub(crate) fn skip_statement_rest(&mut self) -> Parsing<()> {
         let mut depth: usize = 0;

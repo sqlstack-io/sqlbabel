@@ -5,6 +5,7 @@ use std::rc::Rc;
 use sqlbabel_syntax::{DataType, Dialect, Expression};
 
 use crate::clickhouse::profile::_helpers::type_names::clickhouse_type as canonical;
+use crate::clickhouse::profile::_helpers::type_names::written_type;
 use crate::clickhouse::profile::_helpers::typing::{
     clickhouse_common_type, clickhouse_literal_type, clickhouse_type,
 };
@@ -13,7 +14,6 @@ use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::{
     DATE_PART_FUNCTIONS, SNOWFLAKE_VALUES_COLUMN, WINDOW_ONLY_FUNCTIONS,
 };
-use crate::lineage::main::rendered_type::rendered_type;
 use crate::lineage::models::{Engine, JoinConditionReach};
 use crate::lineage::models::{Lineage, LineageContext};
 use crate::lineage::types::DialectRules;
@@ -245,6 +245,6 @@ impl DialectRules for ClickHouseRules {
     }
 
     fn cast_spelling(&self, data_type: &DataType) -> Option<String> {
-        rendered_type(data_type).and_then(|written| canonical(&written))
+        written_type(data_type).and_then(|written| canonical(&written))
     }
 }

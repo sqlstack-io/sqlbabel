@@ -252,6 +252,14 @@ pub enum DataType {
         oracle_type: OracleDataType,
     },
 
+    /// A ClickHouse type kept as written, whose family the common types cannot hold.
+    #[serde(rename = "clickhouse")]
+    ClickHouse {
+        #[serde(
+            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
+        )]
+        clickhouse_type: Box<ClickHouseDataType>,
+    },
     /// A HANA type whose domain or syntax is not represented by a common type.
     Hana {
         hana_type: HanaDataType,
@@ -452,11 +460,87 @@ pub enum DataType {
     Unknown,
 }
 
+/// A ClickHouse type: its name as written (families are case-sensitive), suffix words and arguments.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ClickHouseDataType {
+    /// The family's name as written, with its case, such as `LowCardinality` or `INT`.
+    pub name: String,
+    /// The words written after the name, such as `PRECISION`, `UNSIGNED` or `CHARACTER LARGE OBJECT`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<String>,
+    /// The display width written after an integer name, the `11` of `INT(11)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_width: Option<String>,
+    /// The arguments in brackets: none when no brackets are written, empty for `DateTime()`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arguments: Option<Vec<ClickHouseTypeArgument>>,
+}
+
+/// One argument of a ClickHouse type.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "argument", rename_all = "snake_case")]
+pub enum ClickHouseTypeArgument {
+    /// A nested type, as `LowCardinality(String)` or a `Variant` member.
+    Type {
+        #[serde(
+            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
+        )]
+        data_type: Box<DataType>,
+    },
+    /// A named element with its type, as `Nested(n1 Int32)`.
+    Field {
+        name: Identifier,
+        #[serde(
+            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
+        )]
+        data_type: Box<DataType>,
+    },
+    /// A literal, as a precision, a scale, a time zone or `FixedString`'s length.
+    Value { value: Expression },
+    /// An enum element: its label and, when written, its value.
+    EnumElement {
+        label: Expression,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<Expression>,
+    },
+    /// An aggregate function, as the `sum` or `quantiles(0.5)` of `AggregateFunction`.
+    Function { function: Expression },
+    /// A setting written `name = value`, as `max_types = 8` or JSON's `max_dynamic_paths = 10`.
+    Setting {
+        name: Vec<Identifier>,
+        value: Expression,
+    },
+    /// A JSON path with its type hint, as `a.b UInt32`.
+    TypedPath {
+        segments: Vec<Identifier>,
+        #[serde(
+            serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
+        )]
+        data_type: Box<DataType>,
+    },
+    /// A JSON path to skip, as `SKIP a.b`.
+    Skip { segments: Vec<Identifier> },
+    /// A JSON path pattern to skip, as `SKIP REGEXP 'a.*'`.
+    SkipRegexp { pattern: String },
+}
+
 /// Source-specific HANA type, retained until a target is selected.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HanaDataType {
     pub name: String,
     pub parameters: Vec<u32>,
+}
+
+impl ClickHouseTypeArgument {
+    /// The type this argument holds, when it holds one.
+    pub fn data_type(&self) -> Option<&DataType> {
+        match self {
+            ClickHouseTypeArgument::Type { data_type }
+            | ClickHouseTypeArgument::Field { data_type, .. }
+            | ClickHouseTypeArgument::TypedPath { data_type, .. } => Some(data_type),
+            _ => None,
+        }
+    }
 }
 
 impl DataType {
@@ -501,6 +585,16 @@ impl DataType {
                 }
                 DataType::Union { fields } => {
                     pending.extend(fields.iter().map(|(_, field)| (field, next)));
+                }
+                DataType::ClickHouse { clickhouse_type } => {
+                    pending.extend(
+                        clickhouse_type
+                            .arguments
+                            .iter()
+                            .flatten()
+                            .filter_map(ClickHouseTypeArgument::data_type)
+                            .map(|argument| (argument, next)),
+                    );
                 }
                 DataType::Vertica { vertica_type } => match vertica_type.as_ref() {
                     VerticaDataType::Array { element_type, .. }

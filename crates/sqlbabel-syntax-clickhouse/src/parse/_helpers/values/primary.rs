@@ -313,7 +313,7 @@ impl Parser<'_> {
         self.expect_kind(TokenKind::Colon)?;
         let data_type = self.data_type()?;
         self.expect_kind(TokenKind::ClosingCurlyBrace)?;
-        if matches!(&data_type, sqlbabel_syntax::DataType::Custom { name } if name == IDENTIFIER_PARAMETER_TYPE)
+        if matches!(&data_type, sqlbabel_syntax::DataType::ClickHouse { clickhouse_type } if clickhouse_type.name == IDENTIFIER_PARAMETER_TYPE && clickhouse_type.arguments.is_none())
         {
             self.gap("identifier_parameter", start);
         }

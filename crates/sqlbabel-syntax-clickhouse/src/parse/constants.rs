@@ -178,6 +178,9 @@ pub(crate) const TRUE_KEYWORD: &str = "TRUE";
 /// The aggregate-state type whose first argument may be a version number.
 pub(crate) const VERSIONED_AGGREGATE_TYPE: &str = "AggregateFunction";
 
+/// The enum type names, upper-cased: ClickHouse reads them in any case.
+pub(crate) const ENUM_TYPE_NAMES: [&str; 3] = ["ENUM", "ENUM8", "ENUM16"];
+
 /// The type of a query parameter that stands for a name, as `{t: Identifier}`.
 pub(crate) const IDENTIFIER_PARAMETER_TYPE: &str = "Identifier";
 
