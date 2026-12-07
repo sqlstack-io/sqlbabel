@@ -403,11 +403,7 @@ fn selects_star(node: &Expression) -> bool {
             && select.expressions.iter().any(|item| matches!(item, Expression::Star(_))))
 }
 
-/// Databricks: whether a block's pipes start from `TABLE relation` or `FROM relation`, as the pipeline form writes
-/// both: a block marked as one, unless a `SELECT` written before its first pipe makes it a query; or a block a pipe
-/// built around its input, as `|> AS` does, with no `SELECT` of its own and one subquery to read, which starts where
-/// that input starts. A `|> SELECT` that a `FROM` block takes records its own `SELECT` keyword, so any such pipe
-/// leaves the block a pipeline; the parse cannot tell `FROM t SELECT * |> SELECT a` from `FROM t |> SELECT a`.
+/// Databricks: whether a block's pipes start from `TABLE relation` or `FROM relation`, as the pipeline form writes: a block marked as one with no `SELECT` before its pipes (a pipe SELECT a FROM block takes counts as a pipe, so `FROM t SELECT * |> SELECT a` keys too), or a block a pipe such as `|> AS` built around one subquery, which starts where that input starts.
 fn starts_pipeline(select: &Select) -> bool {
     if select.table_statement {
         return true;
