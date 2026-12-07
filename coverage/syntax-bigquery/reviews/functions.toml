@@ -2315,3 +2315,127 @@ note = "Re-read after bq-functions-036. The reading's third production, position
 
 [review.definitions]
 "bq.functions.interval.make-interval" = "7b502efcb5b35aa793d5936e3375dda01267e000234b64aa36cba97ead4da282"
+
+[[review]]
+id = "bq-functions-041"
+family = "functions"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate-dp.avg",
+  "bq.functions.aggregate-dp.count",
+  "bq.functions.aggregate-dp.percentile-cont",
+  "bq.functions.aggregate-dp.sum",
+]
+note = "Read against the pinned BigQuery documentation pages (candidate evidence 5939e142), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, name and quoted name survives in the tree. Re-read after bq-functions-034: each function is now called inside SELECT WITH DIFFERENTIAL_PRIVACY OPTIONS ( epsilon = 1 , delta = 0.01 , privacy_unit_column = c1 ) over a table, and the dry run accepts it, with and without contribution_bounds_per_group (contribution_bounds_per_row for PERCENTILE_CONT) => ( 0 , 10 ). The bound keeps its name as a named argument, and COUNT ( * ) and COUNT ( c2 ) both have accepted cases. The grammars move the page's comma inside the optional named argument, as verified EDIT_DISTANCE does."
+
+[review.fingerprints]
+"bq.functions.aggregate-dp.avg" = "3bf5f8f583542923459dc83f67ba7dab061914d15696be71e2e502e24186b3df"
+"bq.functions.aggregate-dp.count" = "a791316e7ff680206481bc23e8740f8e7759d8cba761380ad676abfe7a2c95e0"
+"bq.functions.aggregate-dp.percentile-cont" = "a0e93757d02e7f0eafd042806f922a860bedb961e280866280eb55d163a63372"
+"bq.functions.aggregate-dp.sum" = "57457bd6e607c71222d994320477a0a0f609cc072ab1baa2eec242eae81bc14b"
+
+[review.definitions]
+"bq.functions.aggregate-dp.avg" = "eb2fde82c909b5e3196f2832df12df0c42fede163ed1314e4e4fd16834deab3a"
+"bq.functions.aggregate-dp.count" = "6e8aae6940acb1eb611789536a1e166e5be3e67a07d48f8cf3863f95dbf651f0"
+"bq.functions.aggregate-dp.percentile-cont" = "eb9e5a91fef2a6b35b7a75983ed7b20d077e5ce7da3b892bcfec72f00d25f6c1"
+"bq.functions.aggregate-dp.sum" = "6d32f5d55fa8e1751c1c22ef60d30c1801be96ab1d89f1dc17a1cef4c3a71395"
+
+[[review]]
+id = "bq-functions-042"
+family = "functions"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate.avg",
+  "bq.functions.aggregate.count",
+  "bq.functions.aggregate.sum",
+]
+note = "Re-signed: the earlier approval went stale only because the cases it read moved from the differential-privacy forms' ids to these forms' own. Every obligation links the same SQL as before, each with the same receipt phase, the strict parser gives each the same tree, and the definitions are unchanged."
+
+[review.fingerprints]
+"bq.functions.aggregate.avg" = "0a6923a869bf6e31fca9f20d937997fde91c44279194abb30e8836e584867037"
+"bq.functions.aggregate.count" = "4af6851a6f2b17d8ee356ba1a1d80da2a2a504ab814caf11b4f8b5599edc4dbc"
+"bq.functions.aggregate.sum" = "80d6c27a53b2f3d6426eb5dd9009f9572017c72ec31ef578fc24f3fcedfa173a"
+
+[review.definitions]
+"bq.functions.aggregate.avg" = "500dbb8e66e4f73769722d3c8453ef50dd4b3dab45d01d37ebbb239d717ecdef"
+"bq.functions.aggregate.count" = "4be1d82efed7388a28a6e39cefb784c6589fb0279c15d95b22a3f20e21c6c8ba"
+"bq.functions.aggregate.sum" = "0413d1b319ff96b2820a6d25a1d0b3bc977af7bcdda19b33ea06633a68668d57"
+
+[[review]]
+id = "bq-functions-043"
+family = "functions"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.bqml.ai-if",
+  "bq.functions.bqml.ai-parse-document",
+  "bq.functions.bqml.ai-score",
+  "bq.functions.bqml.ml-convert-image-type",
+  "bq.functions.bqml.ml-decode-image",
+  "bq.functions.bqml.ml-feature-cross",
+  "bq.functions.bqml.ml-polynomial-expand",
+  "bq.functions.objectref.obj-fetch-metadata",
+  "bq.functions.objectref.obj-get-read-url",
+]
+note = "No valid case gets past BigQuery's type check: every argument is filled with the INT64 column v1, whatever type the page gives it, and each valid case is refused at analysis for that. For example AI . IF ( v1 ) (The first argument to ai.if must be a string or a struct), AI . PARSE_DOCUMENT ( document => v1 , connection_id => 'us.c1' , options => v1 ) (Unable to coerce type INT64 to expected type JSON), ML . DECODE_IMAGE ( v1 ) (expected type BYTES), ML . FEATURE_CROSS ( v1 , v1 ) (expected STRUCT but found INT64) and OBJ . GET_READ_URL ( v1 ) (expected an ObjectRef STRUCT). Fill each argument with a value of its documented type: a STRING prompt or URI, STRUCT features, BYTES image data, a JSON options value, an ARRAY of embeddings, an ObjectRef such as OBJ.MAKE_REF('gs://b/o', 'us.c1'). The trees keep each named argument's name."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-if" = "243c0f78a59261ef399474801c36a7b7c8ab84435d500bf21c5c2cd6d676b149"
+"bq.functions.bqml.ai-parse-document" = "5198672c9bafbee0ca321a545ecde72b836ee8c33d79b9c12af1a8577f6e5a13"
+"bq.functions.bqml.ai-score" = "e1523461ce33b028184445bda464134b1255bd5e579c526d1a936856f09a1f68"
+"bq.functions.bqml.ml-convert-image-type" = "5314f31eb4e72bf67bdfa4973ded8c25b6ae9d6311dfdb0fea8cee850a682d75"
+"bq.functions.bqml.ml-decode-image" = "bcc668e544e787f02f831c09b9214e96283eeafba91f3e12916aa8fe683fe1eb"
+"bq.functions.bqml.ml-feature-cross" = "7f99a08931328fb7deb1aaa5103a244e3564f9319802ea438db12d25ea9564e4"
+"bq.functions.bqml.ml-polynomial-expand" = "f3567e9b006adf9420581b46328c1b58acfac65bd2e296e9b1e5cf1754632e27"
+"bq.functions.objectref.obj-fetch-metadata" = "bf4c6fdc29dfe680d69148575a71bae56446cdbec75a7629d157caf7ceee7118"
+"bq.functions.objectref.obj-get-read-url" = "e71a532b324761748e7fcfd03a0b8dc4141049ecc5eaf020ecf634c0c73ca90e"
+
+[review.definitions]
+"bq.functions.bqml.ai-if" = "47de4752cde5a82ecc0fd1bf5ce772abf944ddf4e9ac39b391e65c15a63ad7a6"
+"bq.functions.bqml.ai-parse-document" = "34e903eba7a98c0dff6cc0b6b18fa58dca9162fb082e26f94caf6a29f3753e83"
+"bq.functions.bqml.ai-score" = "471b1a3bdd1931c3af3516454f25947b4c1425078e02ff016ffccb0b4f79e5d6"
+"bq.functions.bqml.ml-convert-image-type" = "528e65bb6b915086e6ee7fe28a82f1f68cb283d8522bbc4dbf4d441d518192ef"
+"bq.functions.bqml.ml-decode-image" = "6727fd50d6d7ab7b59e802d50071d5bece39334d0629e8f7390f1f8f0bf703e2"
+"bq.functions.bqml.ml-feature-cross" = "a15df93c27923a4f9b095b645d287cca7ac0b68df28f5dda0b23b65fc289eb04"
+"bq.functions.bqml.ml-polynomial-expand" = "869b2798a2014749c2e3a6428d88c63f9f8872e0a963d51382edbc360d66c806"
+"bq.functions.objectref.obj-fetch-metadata" = "c7bdb6b91e08938dc5a7dd547b043ef99c9d9e8d6ada512506d4f463ba380095"
+"bq.functions.objectref.obj-get-read-url" = "c2206f5c2888390dc13c0eccbbc11274cd57d9c84c918b0aefa707e488828b9e"
+
+[[review]]
+id = "bq-functions-044"
+family = "functions"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.objectref.obj-make-ref",
+]
+note = "No valid case gets past BigQuery's type check: every argument is filled with the INT64 column v1, whatever type the page gives it, and each valid case is refused at analysis for that. OBJ . MAKE_REF ( v1 ) is refused (expected type STRING), and OBJ . MAKE_REF ( v1 , v1 , version => 1 , details => v1 ) passes version as a number where the page types it STRING. The authorizer is a connection STRING filled with the bare v1, and the page's third syntax block, OBJ.MAKE_REF( objectref, authorizer ), has no production. The gcs_metadata and gdrive_metadata alternatives share one case, so neither branch is exercised."
+
+[review.fingerprints]
+"bq.functions.objectref.obj-make-ref" = "9a54a579e50befd90539cf533b338c81f568e4a8c87f120ae0209d47e6e3a4ca"
+
+[review.definitions]
+"bq.functions.objectref.obj-make-ref" = "a24e4249efc09cf70f114ba1b34aeea0c75c95c6a8068759810d52f2a7b126d2"
+
+[[review]]
+id = "bq-functions-045"
+family = "functions"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.interval.make-interval",
+]
+note = "The earlier request is met: MAKE_INTERVAL ( v1 , month => 1 , minute => 5 ) and MAKE_INTERVAL ( year => 1 , minute => 5 ) are accepted, and the tree keeps the positional and named arguments apart. But the reading's third production now admits only the year before the named arguments, MAKE_INTERVAL ( <year> , { month => ... } [ , ... ] ), and its reason says so; the page writes every argument as [ , [ name => ] value ], and its named-arguments section allows any positional arguments before named ones, as in MAKE_INTERVAL ( 1 , 6 , day => 15 ). Restore the positional run before the named arguments."
+
+[review.fingerprints]
+"bq.functions.interval.make-interval" = "7c7b7d3779ca8e39556d5ff509f4cf904b8287994733d1e8db6b433e79dae8db"
+
+[review.definitions]
+"bq.functions.interval.make-interval" = "50952b5eb65021f2e4baa19f35899b97b900e8dfe01459f0852a20c6f603d138"
