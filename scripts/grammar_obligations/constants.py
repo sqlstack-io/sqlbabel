@@ -1372,6 +1372,10 @@ FUNCTIONS_FORM_FILLS: dict[str, dict[str, str]] = {
     "last-day": {"date_or_timestamp_expr": "DATE '2024-01-15'", "date_part": "MONTH"},
 }
 
+FUNCTIONS_FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
+    "to-query": {"'<string>'": "'SELECT 1'"},
+}
+
 FUNCTIONS_FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "": ("SELECT ", " ;"),
     **dict.fromkeys(FUNCTIONS_FORM_FILLS, ("SELECT ", " ;")),
@@ -1385,7 +1389,7 @@ FUNCTIONS_STYLES: dict[str, FormStyle] = {
         prefix=prefix,
         suffix=suffix,
         fills={**FUNCTIONS_FILLS, **FUNCTIONS_FORM_FILLS.get(form, {})},
-        literal_fills=FUNCTIONS_LITERAL_FILLS,
+        literal_fills={**FUNCTIONS_LITERAL_FILLS, **FUNCTIONS_FORM_LITERAL_FILLS.get(form, {})},
         terminate=not suffix,
         embedded=bool(suffix),
     )
