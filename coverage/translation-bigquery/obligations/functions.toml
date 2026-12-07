@@ -1,0 +1,2513 @@
+# Translation obligations of family functions: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_bigquery.py from the
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
+
+[[obligation]]
+id = "bq.functions.bit.bit-count.t001"
+form = "bq.functions.bit.bit-count"
+kind = "type_combination"
+target = "INT64"
+note = "BIT_COUNT(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bit.bit-count.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bit.bit-count.t002"
+form = "bq.functions.bit.bit-count"
+kind = "type_combination"
+target = "BYTES"
+note = "BIT_COUNT(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bit.bit-count.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.bit.bit-count.t003"
+form = "bq.functions.bit.bit-count"
+kind = "null_argument"
+target = "INT64"
+note = "BIT_COUNT(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bit.bit-count.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t001"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "COALESCE(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t002"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "COALESCE(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t003"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "COALESCE(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t004"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "COALESCE(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t005"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "COALESCE(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t006"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "COALESCE(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t007"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "type_combination"
+target = "INT64, INT64, INT64"
+note = "COALESCE(x1, x2, x3) with arguments of type INT64, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t008"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "COALESCE(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t009"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "COALESCE(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.coalesce.t010"
+form = "bq.functions.conditional-expressions.coalesce"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "COALESCE(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.coalesce.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.if.t001"
+form = "bq.functions.conditional-expressions.if"
+kind = "type_combination"
+target = "BOOL, INT64, INT64"
+note = "IF(x1, x2, x3) with arguments of type BOOL, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.if.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.if.t002"
+form = "bq.functions.conditional-expressions.if"
+kind = "type_combination"
+target = "BOOL, STRING, STRING"
+note = "IF(x1, x2, x3) with arguments of type BOOL, STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.if.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.if.t003"
+form = "bq.functions.conditional-expressions.if"
+kind = "type_combination"
+target = "BOOL, FLOAT64, FLOAT64"
+note = "IF(x1, x2, x3) with arguments of type BOOL, FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.if.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.if.t004"
+form = "bq.functions.conditional-expressions.if"
+kind = "null_argument"
+target = "BOOL, INT64, INT64"
+note = "IF(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.if.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.if.t005"
+form = "bq.functions.conditional-expressions.if"
+kind = "null_argument"
+target = "BOOL, INT64, INT64"
+note = "IF(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.if.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.if.t006"
+form = "bq.functions.conditional-expressions.if"
+kind = "null_argument"
+target = "BOOL, INT64, INT64"
+note = "IF(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.if.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.ifnull.t001"
+form = "bq.functions.conditional-expressions.ifnull"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "IFNULL(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.ifnull.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.ifnull.t002"
+form = "bq.functions.conditional-expressions.ifnull"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "IFNULL(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.ifnull.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.ifnull.t003"
+form = "bq.functions.conditional-expressions.ifnull"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "IFNULL(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.ifnull.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.ifnull.t004"
+form = "bq.functions.conditional-expressions.ifnull"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "IFNULL(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.ifnull.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.ifnull.t005"
+form = "bq.functions.conditional-expressions.ifnull"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "IFNULL(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.ifnull.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.ifnull.t006"
+form = "bq.functions.conditional-expressions.ifnull"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "IFNULL(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.ifnull.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.nullif.t001"
+form = "bq.functions.conditional-expressions.nullif"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "NULLIF(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.nullif.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.nullif.t002"
+form = "bq.functions.conditional-expressions.nullif"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "NULLIF(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.nullif.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.nullif.t003"
+form = "bq.functions.conditional-expressions.nullif"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "NULLIF(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.nullif.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.nullif.t004"
+form = "bq.functions.conditional-expressions.nullif"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "NULLIF(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.nullif.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.nullif.t005"
+form = "bq.functions.conditional-expressions.nullif"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "NULLIF(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.nullif.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conditional-expressions.nullif.t006"
+form = "bq.functions.conditional-expressions.nullif"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "NULLIF(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional-expressions.nullif.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t001"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS INT64) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t002"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS INT64) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t003"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CAST(x1 AS INT64) of FLOAT64 values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t004"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "FLOAT64"
+note = "CAST(x1 AS INT64) of a NULL FLOAT64."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t005"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "NUMERIC"
+note = "CAST(x1 AS INT64) of NUMERIC values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t006"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "NUMERIC"
+note = "CAST(x1 AS INT64) of a NULL NUMERIC."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t007"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "BOOL"
+note = "CAST(x1 AS INT64) of BOOL values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t008"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "BOOL"
+note = "CAST(x1 AS INT64) of a NULL BOOL."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t009"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "INT64"
+note = "CAST(x1 AS FLOAT64) of INT64 values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t012_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t010"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "INT64"
+note = "CAST(x1 AS FLOAT64) of a NULL INT64."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t011"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "NUMERIC"
+note = "CAST(x1 AS FLOAT64) of NUMERIC values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t014_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t012"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "NUMERIC"
+note = "CAST(x1 AS FLOAT64) of a NULL NUMERIC."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t015_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t013"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "INT64"
+note = "CAST(x1 AS NUMERIC) of INT64 values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t016_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t014"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "INT64"
+note = "CAST(x1 AS NUMERIC) of a NULL INT64."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t017_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t015"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CAST(x1 AS NUMERIC) of FLOAT64 values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t018_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t016"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "FLOAT64"
+note = "CAST(x1 AS NUMERIC) of a NULL FLOAT64."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t019_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t017"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "INT64"
+note = "CAST(x1 AS BOOL) of INT64 values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t021_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t018"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "INT64"
+note = "CAST(x1 AS BOOL) of a NULL INT64."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t022_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t019"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "BYTES"
+note = "CAST(x1 AS STRING) of BYTES values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t023_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t020"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "BYTES"
+note = "CAST(x1 AS STRING) of a NULL BYTES."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t024_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t021"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS BYTES) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t026_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t022"
+form = "bq.functions.conversion.cast"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS BYTES) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.toml#t027_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.parse-numeric.t001"
+form = "bq.functions.conversion.parse-numeric"
+kind = "type_combination"
+target = "STRING"
+note = "PARSE_NUMERIC(x1) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.parse-numeric.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.parse-numeric.t002"
+form = "bq.functions.conversion.parse-numeric"
+kind = "null_argument"
+target = "STRING"
+note = "PARSE_NUMERIC(x1) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.parse-numeric.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.safe-cast.t001"
+form = "bq.functions.conversion.safe-cast"
+kind = "type_combination"
+target = "STRING"
+note = "SAFE_CAST(x1 AS INT64) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.safe-cast.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.safe-cast.t002"
+form = "bq.functions.conversion.safe-cast"
+kind = "null_argument"
+target = "STRING"
+note = "SAFE_CAST(x1 AS INT64) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.safe-cast.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.safe-cast.t003"
+form = "bq.functions.conversion.safe-cast"
+kind = "type_combination"
+target = "STRING"
+note = "SAFE_CAST(x1 AS FLOAT64) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.safe-cast.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.safe-cast.t004"
+form = "bq.functions.conversion.safe-cast"
+kind = "null_argument"
+target = "STRING"
+note = "SAFE_CAST(x1 AS FLOAT64) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.safe-cast.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.safe-cast.t005"
+form = "bq.functions.conversion.safe-cast"
+kind = "type_combination"
+target = "STRING"
+note = "SAFE_CAST(x1 AS NUMERIC) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.safe-cast.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.safe-cast.t006"
+form = "bq.functions.conversion.safe-cast"
+kind = "null_argument"
+target = "STRING"
+note = "SAFE_CAST(x1 AS NUMERIC) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.safe-cast.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.safe-cast.t007"
+form = "bq.functions.conversion.safe-cast"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SAFE_CAST(x1 AS INT64) of FLOAT64 values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.safe-cast.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.safe-cast.t008"
+form = "bq.functions.conversion.safe-cast"
+kind = "null_argument"
+target = "FLOAT64"
+note = "SAFE_CAST(x1 AS INT64) of a NULL FLOAT64."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.safe-cast.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.abs.t001"
+form = "bq.functions.mathematical.abs"
+kind = "type_combination"
+target = "INT64"
+note = "ABS(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.abs.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.abs.t002"
+form = "bq.functions.mathematical.abs"
+kind = "type_combination"
+target = "NUMERIC"
+note = "ABS(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.abs.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.abs.t003"
+form = "bq.functions.mathematical.abs"
+kind = "type_combination"
+target = "FLOAT64"
+note = "ABS(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.abs.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.abs.t004"
+form = "bq.functions.mathematical.abs"
+kind = "null_argument"
+target = "INT64"
+note = "ABS(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.abs.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.acos.t001"
+form = "bq.functions.mathematical.acos"
+kind = "type_combination"
+target = "FLOAT64"
+note = "ACOS(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.acos.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.acos.t002"
+form = "bq.functions.mathematical.acos"
+kind = "null_argument"
+target = "FLOAT64"
+note = "ACOS(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.acos.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.acosh.t001"
+form = "bq.functions.mathematical.acosh"
+kind = "type_combination"
+target = "FLOAT64"
+note = "ACOSH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.acosh.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.acosh.t002"
+form = "bq.functions.mathematical.acosh"
+kind = "null_argument"
+target = "FLOAT64"
+note = "ACOSH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.acosh.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.asin.t001"
+form = "bq.functions.mathematical.asin"
+kind = "type_combination"
+target = "FLOAT64"
+note = "ASIN(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.asin.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.asin.t002"
+form = "bq.functions.mathematical.asin"
+kind = "null_argument"
+target = "FLOAT64"
+note = "ASIN(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.asin.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.asinh.t001"
+form = "bq.functions.mathematical.asinh"
+kind = "type_combination"
+target = "FLOAT64"
+note = "ASINH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.asinh.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.asinh.t002"
+form = "bq.functions.mathematical.asinh"
+kind = "null_argument"
+target = "FLOAT64"
+note = "ASINH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.asinh.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.atan.t001"
+form = "bq.functions.mathematical.atan"
+kind = "type_combination"
+target = "FLOAT64"
+note = "ATAN(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.atan.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.atan.t002"
+form = "bq.functions.mathematical.atan"
+kind = "null_argument"
+target = "FLOAT64"
+note = "ATAN(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.atan.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.atan2.t001"
+form = "bq.functions.mathematical.atan2"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "ATAN2(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.atan2.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.atan2.t002"
+form = "bq.functions.mathematical.atan2"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "ATAN2(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.atan2.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.atan2.t003"
+form = "bq.functions.mathematical.atan2"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "ATAN2(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.atan2.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.atanh.t001"
+form = "bq.functions.mathematical.atanh"
+kind = "type_combination"
+target = "FLOAT64"
+note = "ATANH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.atanh.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.atanh.t002"
+form = "bq.functions.mathematical.atanh"
+kind = "null_argument"
+target = "FLOAT64"
+note = "ATANH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.atanh.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cbrt.t001"
+form = "bq.functions.mathematical.cbrt"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CBRT(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cbrt.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cbrt.t002"
+form = "bq.functions.mathematical.cbrt"
+kind = "null_argument"
+target = "FLOAT64"
+note = "CBRT(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cbrt.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ceil.t001"
+form = "bq.functions.mathematical.ceil"
+kind = "type_combination"
+target = "INT64"
+note = "CEIL(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ceil.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ceil.t002"
+form = "bq.functions.mathematical.ceil"
+kind = "type_combination"
+target = "NUMERIC"
+note = "CEIL(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ceil.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ceil.t003"
+form = "bq.functions.mathematical.ceil"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CEIL(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ceil.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ceil.t004"
+form = "bq.functions.mathematical.ceil"
+kind = "null_argument"
+target = "INT64"
+note = "CEIL(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ceil.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ceiling.t001"
+form = "bq.functions.mathematical.ceiling"
+kind = "type_combination"
+target = "INT64"
+note = "CEILING(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ceiling.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ceiling.t002"
+form = "bq.functions.mathematical.ceiling"
+kind = "type_combination"
+target = "NUMERIC"
+note = "CEILING(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ceiling.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ceiling.t003"
+form = "bq.functions.mathematical.ceiling"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CEILING(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ceiling.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ceiling.t004"
+form = "bq.functions.mathematical.ceiling"
+kind = "null_argument"
+target = "INT64"
+note = "CEILING(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ceiling.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cos.t001"
+form = "bq.functions.mathematical.cos"
+kind = "type_combination"
+target = "FLOAT64"
+note = "COS(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cos.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cos.t002"
+form = "bq.functions.mathematical.cos"
+kind = "null_argument"
+target = "FLOAT64"
+note = "COS(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cos.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cosh.t001"
+form = "bq.functions.mathematical.cosh"
+kind = "type_combination"
+target = "FLOAT64"
+note = "COSH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosh.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cosh.t002"
+form = "bq.functions.mathematical.cosh"
+kind = "null_argument"
+target = "FLOAT64"
+note = "COSH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosh.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cot.t001"
+form = "bq.functions.mathematical.cot"
+kind = "type_combination"
+target = "FLOAT64"
+note = "COT(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cot.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cot.t002"
+form = "bq.functions.mathematical.cot"
+kind = "null_argument"
+target = "FLOAT64"
+note = "COT(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cot.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.coth.t001"
+form = "bq.functions.mathematical.coth"
+kind = "type_combination"
+target = "FLOAT64"
+note = "COTH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.coth.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.coth.t002"
+form = "bq.functions.mathematical.coth"
+kind = "null_argument"
+target = "FLOAT64"
+note = "COTH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.coth.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.csc.t001"
+form = "bq.functions.mathematical.csc"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CSC(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.csc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.csc.t002"
+form = "bq.functions.mathematical.csc"
+kind = "null_argument"
+target = "FLOAT64"
+note = "CSC(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.csc.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.csch.t001"
+form = "bq.functions.mathematical.csch"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CSCH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.csch.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.csch.t002"
+form = "bq.functions.mathematical.csch"
+kind = "null_argument"
+target = "FLOAT64"
+note = "CSCH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.csch.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.div.t001"
+form = "bq.functions.mathematical.div"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "DIV(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.div.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.div.t002"
+form = "bq.functions.mathematical.div"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "DIV(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.div.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.div.t003"
+form = "bq.functions.mathematical.div"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "DIV(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.div.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.div.t004"
+form = "bq.functions.mathematical.div"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "DIV(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.div.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.exp.t001"
+form = "bq.functions.mathematical.exp"
+kind = "type_combination"
+target = "INT64"
+note = "EXP(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.exp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.exp.t002"
+form = "bq.functions.mathematical.exp"
+kind = "type_combination"
+target = "NUMERIC"
+note = "EXP(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.exp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.exp.t003"
+form = "bq.functions.mathematical.exp"
+kind = "type_combination"
+target = "FLOAT64"
+note = "EXP(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.exp.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.exp.t004"
+form = "bq.functions.mathematical.exp"
+kind = "null_argument"
+target = "INT64"
+note = "EXP(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.exp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.floor.t001"
+form = "bq.functions.mathematical.floor"
+kind = "type_combination"
+target = "INT64"
+note = "FLOOR(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.floor.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.floor.t002"
+form = "bq.functions.mathematical.floor"
+kind = "type_combination"
+target = "NUMERIC"
+note = "FLOOR(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.floor.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.floor.t003"
+form = "bq.functions.mathematical.floor"
+kind = "type_combination"
+target = "FLOAT64"
+note = "FLOOR(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.floor.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.floor.t004"
+form = "bq.functions.mathematical.floor"
+kind = "null_argument"
+target = "INT64"
+note = "FLOOR(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.floor.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.greatest.t001"
+form = "bq.functions.mathematical.greatest"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "GREATEST(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.greatest.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.greatest.t002"
+form = "bq.functions.mathematical.greatest"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "GREATEST(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.greatest.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.greatest.t003"
+form = "bq.functions.mathematical.greatest"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "GREATEST(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.greatest.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.greatest.t004"
+form = "bq.functions.mathematical.greatest"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "GREATEST(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.greatest.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.greatest.t005"
+form = "bq.functions.mathematical.greatest"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "GREATEST(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.greatest.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.greatest.t006"
+form = "bq.functions.mathematical.greatest"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "GREATEST(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.greatest.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ieee-divide.t001"
+form = "bq.functions.mathematical.ieee-divide"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "IEEE_DIVIDE(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ieee-divide.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ieee-divide.t002"
+form = "bq.functions.mathematical.ieee-divide"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "IEEE_DIVIDE(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ieee-divide.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ieee-divide.t003"
+form = "bq.functions.mathematical.ieee-divide"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "IEEE_DIVIDE(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ieee-divide.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.is-inf.t001"
+form = "bq.functions.mathematical.is-inf"
+kind = "type_combination"
+target = "FLOAT64"
+note = "IS_INF(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.is-inf.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.is-inf.t002"
+form = "bq.functions.mathematical.is-inf"
+kind = "null_argument"
+target = "FLOAT64"
+note = "IS_INF(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.is-inf.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.is-nan.t001"
+form = "bq.functions.mathematical.is-nan"
+kind = "type_combination"
+target = "FLOAT64"
+note = "IS_NAN(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.is-nan.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.is-nan.t002"
+form = "bq.functions.mathematical.is-nan"
+kind = "null_argument"
+target = "FLOAT64"
+note = "IS_NAN(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.is-nan.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.least.t001"
+form = "bq.functions.mathematical.least"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "LEAST(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.least.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.least.t002"
+form = "bq.functions.mathematical.least"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "LEAST(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.least.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.least.t003"
+form = "bq.functions.mathematical.least"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "LEAST(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.least.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.least.t004"
+form = "bq.functions.mathematical.least"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "LEAST(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.least.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.least.t005"
+form = "bq.functions.mathematical.least"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "LEAST(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.least.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.least.t006"
+form = "bq.functions.mathematical.least"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "LEAST(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.least.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ln.t001"
+form = "bq.functions.mathematical.ln"
+kind = "type_combination"
+target = "FLOAT64"
+note = "LN(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ln.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ln.t002"
+form = "bq.functions.mathematical.ln"
+kind = "type_combination"
+target = "NUMERIC"
+note = "LN(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ln.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ln.t003"
+form = "bq.functions.mathematical.ln"
+kind = "type_combination"
+target = "INT64"
+note = "LN(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ln.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.ln.t004"
+form = "bq.functions.mathematical.ln"
+kind = "null_argument"
+target = "FLOAT64"
+note = "LN(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ln.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t001"
+form = "bq.functions.mathematical.log"
+kind = "type_combination"
+target = "FLOAT64"
+note = "LOG(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t002"
+form = "bq.functions.mathematical.log"
+kind = "type_combination"
+target = "NUMERIC"
+note = "LOG(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t003"
+form = "bq.functions.mathematical.log"
+kind = "null_argument"
+target = "FLOAT64"
+note = "LOG(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t004"
+form = "bq.functions.mathematical.log"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "LOG(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t005"
+form = "bq.functions.mathematical.log"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "LOG(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t006"
+form = "bq.functions.mathematical.log"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "LOG(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t007"
+form = "bq.functions.mathematical.log"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "LOG(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log10.t001"
+form = "bq.functions.mathematical.log10"
+kind = "type_combination"
+target = "FLOAT64"
+note = "LOG10(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log10.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log10.t002"
+form = "bq.functions.mathematical.log10"
+kind = "type_combination"
+target = "NUMERIC"
+note = "LOG10(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log10.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log10.t003"
+form = "bq.functions.mathematical.log10"
+kind = "type_combination"
+target = "INT64"
+note = "LOG10(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log10.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log10.t004"
+form = "bq.functions.mathematical.log10"
+kind = "null_argument"
+target = "FLOAT64"
+note = "LOG10(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log10.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.mod.t001"
+form = "bq.functions.mathematical.mod"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "MOD(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.mod.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.mod.t002"
+form = "bq.functions.mathematical.mod"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "MOD(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.mod.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.mod.t003"
+form = "bq.functions.mathematical.mod"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "MOD(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.mod.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.mod.t004"
+form = "bq.functions.mathematical.mod"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "MOD(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.mod.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.pow.t001"
+form = "bq.functions.mathematical.pow"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "POW(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.pow.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.pow.t002"
+form = "bq.functions.mathematical.pow"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "POW(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.pow.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.pow.t003"
+form = "bq.functions.mathematical.pow"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "POW(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.pow.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.pow.t004"
+form = "bq.functions.mathematical.pow"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "POW(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.pow.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.pow.t005"
+form = "bq.functions.mathematical.pow"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "POW(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.pow.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.power.t001"
+form = "bq.functions.mathematical.power"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "POWER(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.power.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.power.t002"
+form = "bq.functions.mathematical.power"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "POWER(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.power.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.power.t003"
+form = "bq.functions.mathematical.power"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "POWER(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.power.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.power.t004"
+form = "bq.functions.mathematical.power"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "POWER(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.power.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.power.t005"
+form = "bq.functions.mathematical.power"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "POWER(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.power.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t001"
+form = "bq.functions.mathematical.round"
+kind = "type_combination"
+target = "INT64"
+note = "ROUND(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t002"
+form = "bq.functions.mathematical.round"
+kind = "type_combination"
+target = "NUMERIC"
+note = "ROUND(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t003"
+form = "bq.functions.mathematical.round"
+kind = "type_combination"
+target = "FLOAT64"
+note = "ROUND(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t004"
+form = "bq.functions.mathematical.round"
+kind = "null_argument"
+target = "INT64"
+note = "ROUND(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t005"
+form = "bq.functions.mathematical.round"
+kind = "type_combination"
+target = "FLOAT64, INT64"
+note = "ROUND(x1, x2) with arguments of type FLOAT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t006"
+form = "bq.functions.mathematical.round"
+kind = "type_combination"
+target = "NUMERIC, INT64"
+note = "ROUND(x1, x2) with arguments of type NUMERIC, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t007"
+form = "bq.functions.mathematical.round"
+kind = "null_argument"
+target = "FLOAT64, INT64"
+note = "ROUND(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t008"
+form = "bq.functions.mathematical.round"
+kind = "null_argument"
+target = "FLOAT64, INT64"
+note = "ROUND(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t009"
+form = "bq.functions.mathematical.round"
+kind = "type_combination"
+target = "NUMERIC"
+note = "ROUND(x1, 0, 'ROUND_HALF_EVEN') with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t013_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t010"
+form = "bq.functions.mathematical.round"
+kind = "null_argument"
+target = "NUMERIC"
+note = "ROUND(x1, 0, 'ROUND_HALF_EVEN') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t014_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t011"
+form = "bq.functions.mathematical.round"
+kind = "type_combination"
+target = "NUMERIC"
+note = "ROUND(x1, 1, 'ROUND_HALF_AWAY_FROM_ZERO') with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t017_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t012"
+form = "bq.functions.mathematical.round"
+kind = "null_argument"
+target = "NUMERIC"
+note = "ROUND(x1, 1, 'ROUND_HALF_AWAY_FROM_ZERO') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.toml#t018_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-add.t001"
+form = "bq.functions.mathematical.safe-add"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "SAFE_ADD(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-add.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-add.t002"
+form = "bq.functions.mathematical.safe-add"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "SAFE_ADD(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-add.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-add.t003"
+form = "bq.functions.mathematical.safe-add"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "SAFE_ADD(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-add.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-add.t004"
+form = "bq.functions.mathematical.safe-add"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE_ADD(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-add.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-add.t005"
+form = "bq.functions.mathematical.safe-add"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE_ADD(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-add.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-divide.t001"
+form = "bq.functions.mathematical.safe-divide"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "SAFE_DIVIDE(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-divide.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-divide.t002"
+form = "bq.functions.mathematical.safe-divide"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "SAFE_DIVIDE(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-divide.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-divide.t003"
+form = "bq.functions.mathematical.safe-divide"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "SAFE_DIVIDE(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-divide.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-divide.t004"
+form = "bq.functions.mathematical.safe-divide"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE_DIVIDE(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-divide.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-divide.t005"
+form = "bq.functions.mathematical.safe-divide"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE_DIVIDE(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-divide.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-multiply.t001"
+form = "bq.functions.mathematical.safe-multiply"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "SAFE_MULTIPLY(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-multiply.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-multiply.t002"
+form = "bq.functions.mathematical.safe-multiply"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "SAFE_MULTIPLY(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-multiply.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-multiply.t003"
+form = "bq.functions.mathematical.safe-multiply"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "SAFE_MULTIPLY(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-multiply.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-multiply.t004"
+form = "bq.functions.mathematical.safe-multiply"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE_MULTIPLY(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-multiply.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-multiply.t005"
+form = "bq.functions.mathematical.safe-multiply"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE_MULTIPLY(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-multiply.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-negate.t001"
+form = "bq.functions.mathematical.safe-negate"
+kind = "type_combination"
+target = "INT64"
+note = "SAFE_NEGATE(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-negate.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-negate.t002"
+form = "bq.functions.mathematical.safe-negate"
+kind = "type_combination"
+target = "NUMERIC"
+note = "SAFE_NEGATE(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-negate.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-negate.t003"
+form = "bq.functions.mathematical.safe-negate"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SAFE_NEGATE(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-negate.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-negate.t004"
+form = "bq.functions.mathematical.safe-negate"
+kind = "null_argument"
+target = "INT64"
+note = "SAFE_NEGATE(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-negate.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-subtract.t001"
+form = "bq.functions.mathematical.safe-subtract"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "SAFE_SUBTRACT(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-subtract.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-subtract.t002"
+form = "bq.functions.mathematical.safe-subtract"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "SAFE_SUBTRACT(x1, x2) with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-subtract.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-subtract.t003"
+form = "bq.functions.mathematical.safe-subtract"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "SAFE_SUBTRACT(x1, x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-subtract.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-subtract.t004"
+form = "bq.functions.mathematical.safe-subtract"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE_SUBTRACT(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-subtract.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-subtract.t005"
+form = "bq.functions.mathematical.safe-subtract"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE_SUBTRACT(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-subtract.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sec.t001"
+form = "bq.functions.mathematical.sec"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SEC(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sec.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sec.t002"
+form = "bq.functions.mathematical.sec"
+kind = "null_argument"
+target = "FLOAT64"
+note = "SEC(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sec.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sech.t001"
+form = "bq.functions.mathematical.sech"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SECH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sech.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sech.t002"
+form = "bq.functions.mathematical.sech"
+kind = "null_argument"
+target = "FLOAT64"
+note = "SECH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sech.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sign.t001"
+form = "bq.functions.mathematical.sign"
+kind = "type_combination"
+target = "INT64"
+note = "SIGN(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sign.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sign.t002"
+form = "bq.functions.mathematical.sign"
+kind = "type_combination"
+target = "NUMERIC"
+note = "SIGN(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sign.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sign.t003"
+form = "bq.functions.mathematical.sign"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SIGN(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sign.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sign.t004"
+form = "bq.functions.mathematical.sign"
+kind = "null_argument"
+target = "INT64"
+note = "SIGN(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sign.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sin.t001"
+form = "bq.functions.mathematical.sin"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SIN(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sin.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sin.t002"
+form = "bq.functions.mathematical.sin"
+kind = "null_argument"
+target = "FLOAT64"
+note = "SIN(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sin.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sinh.t001"
+form = "bq.functions.mathematical.sinh"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SINH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sinh.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sinh.t002"
+form = "bq.functions.mathematical.sinh"
+kind = "null_argument"
+target = "FLOAT64"
+note = "SINH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sinh.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sqrt.t001"
+form = "bq.functions.mathematical.sqrt"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SQRT(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sqrt.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sqrt.t002"
+form = "bq.functions.mathematical.sqrt"
+kind = "type_combination"
+target = "NUMERIC"
+note = "SQRT(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sqrt.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sqrt.t003"
+form = "bq.functions.mathematical.sqrt"
+kind = "type_combination"
+target = "INT64"
+note = "SQRT(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sqrt.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.sqrt.t004"
+form = "bq.functions.mathematical.sqrt"
+kind = "null_argument"
+target = "FLOAT64"
+note = "SQRT(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sqrt.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.tan.t001"
+form = "bq.functions.mathematical.tan"
+kind = "type_combination"
+target = "FLOAT64"
+note = "TAN(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.tan.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.tan.t002"
+form = "bq.functions.mathematical.tan"
+kind = "null_argument"
+target = "FLOAT64"
+note = "TAN(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.tan.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.tanh.t001"
+form = "bq.functions.mathematical.tanh"
+kind = "type_combination"
+target = "FLOAT64"
+note = "TANH(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.tanh.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.tanh.t002"
+form = "bq.functions.mathematical.tanh"
+kind = "null_argument"
+target = "FLOAT64"
+note = "TANH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.tanh.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t001"
+form = "bq.functions.mathematical.trunc"
+kind = "type_combination"
+target = "INT64"
+note = "TRUNC(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t002"
+form = "bq.functions.mathematical.trunc"
+kind = "type_combination"
+target = "NUMERIC"
+note = "TRUNC(x1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t003"
+form = "bq.functions.mathematical.trunc"
+kind = "type_combination"
+target = "FLOAT64"
+note = "TRUNC(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t004"
+form = "bq.functions.mathematical.trunc"
+kind = "null_argument"
+target = "INT64"
+note = "TRUNC(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t005"
+form = "bq.functions.mathematical.trunc"
+kind = "type_combination"
+target = "FLOAT64, INT64"
+note = "TRUNC(x1, x2) with arguments of type FLOAT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t006"
+form = "bq.functions.mathematical.trunc"
+kind = "type_combination"
+target = "NUMERIC, INT64"
+note = "TRUNC(x1, x2) with arguments of type NUMERIC, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t007"
+form = "bq.functions.mathematical.trunc"
+kind = "null_argument"
+target = "FLOAT64, INT64"
+note = "TRUNC(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t008"
+form = "bq.functions.mathematical.trunc"
+kind = "null_argument"
+target = "FLOAT64, INT64"
+note = "TRUNC(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.toml#t010_null"]
+required = true

@@ -51,6 +51,31 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (CASE WHEN isnan(\"f\") THEN FALSE ELSE (\"f\" = \"f\") END) AS \"r\"",
         },
         ConvertTestCase {
+            description: "a FLOAT64 literal cast to STRING folds to %.15g where that reads back",
+            query: "SELECT CAST(1e-5 AS STRING) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '1e-05' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a FLOAT64 literal %.15g cannot hold folds to %.17g, not the shortest form",
+            query: "SELECT CAST(0.6666666666666666 AS STRING) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '0.66666666666666663' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a FLOAT64 column cast to STRING writes %.15g or %.17g, and nan for any NaN",
+            query: "SELECT CAST(f AS STRING) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN isnan(\"f\") THEN 'nan' WHEN CAST(printf('%.15g', \"f\") AS DOUBLE) = \"f\" THEN printf('%.15g', \"f\") ELSE printf('%.17g', \"f\") END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "~ of a BYTES literal folds byte by byte",
+            query: "SELECT ~b'abc' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST('\\x9E\\x9D\\x9C' AS BLOB) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a BYTES shift by a column shifts DuckDB BIT, keeping empty BYTES empty",
+            query: "SELECT b'abc' << x1 AS r FROM input ORDER BY ordinal",
+            expected_select: "CAST((CAST(CAST('abc' AS BLOB) AS BIT) << CAST(least(\"x1\", 2147483647) AS INTEGER)) AS BLOB)",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",

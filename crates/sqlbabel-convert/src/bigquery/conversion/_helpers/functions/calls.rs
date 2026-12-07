@@ -1,6 +1,7 @@
 //! Function calls: the mathematical, conditional and conversion functions, `SAFE.` calls and the `SAFE_` functions.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::casts::cast_value;
@@ -9,7 +10,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, int_constant, is_null, rendered,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::{
-    arithmetic_of, division_of, may_be_nan, negated, null_of,
+    arithmetic_of, bytes_bit_count, division_of, may_be_nan, negated, null_of,
 };
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, typed,
@@ -84,7 +85,20 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             ));
         }
     };
-    call(&name, list(node, "args"), safe, site)
+    let own = Construct::new(ConstructFamily::Function, name.to_ascii_uppercase());
+    call(&name, list(node, "args"), safe, site).map_err(|refusal| match refusal.construct {
+        Some(construct) if safe && construct == own => Refusal {
+            construct: Some(Construct::new(
+                ConstructFamily::Function,
+                format!("{SAFE_QUALIFIER}.{}", own.name),
+            )),
+            ..refusal
+        },
+        construct => Refusal {
+            construct,
+            ..refusal
+        },
+    })
 }
 
 /// `name(arguments)`; with `safe`, NULL where BigQuery raises.
@@ -130,20 +144,26 @@ pub(crate) fn call(
 fn safe_function(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let function = format!("{SAFE_PREFIX}{name}");
     inert(&function, values)?;
-    match (name, values) {
+    let converted = match (name, values) {
         ("ADD", [left, right]) => arithmetic_of("add", left, right, true),
         ("SUBTRACT", [left, right]) => arithmetic_of("sub", left, right, true),
         ("MULTIPLY", [left, right]) => arithmetic_of("mul", left, right, true),
         ("DIVIDE", [left, right]) => division_of(left, right, true),
         ("NEGATE", [value]) => negated(value.clone(), site, true),
-        _ => Err(refused_function(
-            &function,
-            format!(
-                "no rule converts {function} with {} arguments",
-                values.len()
-            ),
-        )),
-    }
+        _ => {
+            return Err(refused_function(
+                &function,
+                format!(
+                    "no rule converts {function} with {} arguments",
+                    values.len()
+                ),
+            ));
+        }
+    };
+    converted.map_err(|refusal| Refusal {
+        construct: Some(Construct::new(ConstructFamily::Function, &function)),
+        ..refusal
+    })
 }
 
 /// Whether DuckDB's `TRY` around a call catches only the call's own error: each argument is a column, a variable or a constant.
@@ -286,7 +306,10 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
                 safe,
             ))
         }
-        ("LOG", [_]) => maths("LN", values, safe),
+        ("LOG", [x]) => {
+            float_argument(name, x)?;
+            maths("LN", values, safe)
+        }
         ("LOG", [x, base]) => {
             let (a, b) = (float_argument(name, x)?, float_argument(name, base)?);
             let below = |value: &Emitted| {
@@ -358,6 +381,7 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
                 format!("CAST(bit_count({}) AS BIGINT)", x.sql),
                 BigqueryType::Int64,
             )),
+            BigqueryType::Bytes => Ok(bytes_bit_count(x)),
             data_type => Err(outside_function(
                 name,
                 format!("no rule counts the bits of {}", data_type.name()),

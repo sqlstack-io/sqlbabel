@@ -7,7 +7,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{coerced, expr
 use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, bytes, float, int, numeric, text_value,
 };
-use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
+use crate::bigquery::conversion::_helpers::expressions::operators::{may_be_nan, null_of};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
 };
@@ -82,6 +82,19 @@ pub(crate) fn cast_value(
         }
         (Bool, Int64) => plain("BIGINT"),
         (Bool, String) => plain("VARCHAR"),
+        (Float64, String) => {
+            let short = format!("printf('%.15g', {x})");
+            let nan = match may_be_nan(value) {
+                true => format!("WHEN isnan({x}) THEN 'nan' "),
+                false => std::string::String::new(),
+            };
+            typed(
+                format!(
+                    "(CASE {nan}WHEN CAST({short} AS DOUBLE) = {x} THEN {short} ELSE printf('%.17g', {x}) END)"
+                ),
+                target,
+            )
+        }
         (Numeric, String) => typed(
             format!("rtrim(rtrim(CAST({x} AS VARCHAR), '0'), '.')"),
             target,
@@ -203,6 +216,45 @@ fn integer_text(value: &Emitted, safe: bool) -> Emitted {
     )
 }
 
+/// FLOAT64 as BigQuery writes it: C's `%.15g`, or `%.17g` where that does not read back as the same number, and `nan`, `inf` or `-inf`.
+fn float_string(number: f64) -> std::string::String {
+    match number {
+        number if number.is_nan() => "nan".to_owned(),
+        number if number.is_infinite() && number > 0.0 => "inf".to_owned(),
+        number if number.is_infinite() => "-inf".to_owned(),
+        number => {
+            let short = general(number, 15);
+            match short.parse::<f64>() == Ok(number) {
+                true => short,
+                false => general(number, 17),
+            }
+        }
+    }
+}
+
+/// C's `%.<precision>g` of a finite number: scientific where the exponent is below -4 or at least `precision`, fixed otherwise, trailing zeros dropped.
+fn general(number: f64, precision: usize) -> std::string::String {
+    let trimmed = |text: &str| match text.contains('.') {
+        true => text.trim_end_matches('0').trim_end_matches('.').to_owned(),
+        false => text.to_owned(),
+    };
+    let scientific = format!("{number:.*e}", precision - 1);
+    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
+    let exponent: i64 = exponent.parse().unwrap_or_default();
+    match exponent < -4 || exponent >= precision as i64 {
+        true => format!(
+            "{}e{}{:02}",
+            trimmed(mantissa),
+            if exponent < 0 { '-' } else { '+' },
+            exponent.abs()
+        ),
+        false => trimmed(&format!(
+            "{number:.*}",
+            (precision as i64 - 1 - exponent) as usize
+        )),
+    }
+}
+
 /// A cast of a known value, computed as BigQuery computes it; `None` when no rule folds it.
 fn folded(value: &Emitted, target: BigqueryType, safe: bool) -> Option<Emitted> {
     use BigqueryType::{Bool, Bytes, Float64, Int64, Numeric, String};
@@ -248,6 +300,7 @@ fn folded(value: &Emitted, target: BigqueryType, safe: bool) -> Option<Emitted> 
         (Constant::Numeric(text), String) => text_value(text),
         (Constant::Bool(flag), Int64) => int(i64::from(*flag)),
         (Constant::Bool(flag), String) => text_value(if *flag { "true" } else { "false" }),
+        (Constant::Float(number), String) => text_value(&float_string(*number)),
         (Constant::Float(number), Int64) if !number.is_finite() => raise(NONFINITE_ERROR),
         (Constant::Float(number), Int64) => {
             let rounded = number.round();

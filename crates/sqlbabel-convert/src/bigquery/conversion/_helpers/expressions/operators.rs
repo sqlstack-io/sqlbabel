@@ -6,7 +6,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, int_constant, is_null, supertype,
 };
-use crate::bigquery::conversion::_helpers::expressions::literals::{boolean, float, int, numeric};
+use crate::bigquery::conversion::_helpers::expressions::literals::{
+    boolean, bytes, float, int, numeric,
+};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, quoted_text, typed,
 };
@@ -263,6 +265,12 @@ pub(crate) fn division_of(left: &Emitted, right: &Emitted, safe: bool) -> Result
 pub(crate) fn bitwise(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(payload, kind, site)?;
     let _rule = site.log.rule(BITWISE_RULE);
+    if [&left, &right]
+        .iter()
+        .any(|value| value.data_type == BigqueryType::Bytes)
+    {
+        return bytes_bitwise(kind, &left, &right);
+    }
     let (a, b) = integers(kind, &left, &right)?;
     if is_null(&a) || is_null(&b) {
         return Ok(null_of(BigqueryType::Int64));
@@ -282,7 +290,117 @@ pub(crate) fn bitwise(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
     Ok(typed(sql, BigqueryType::Int64))
 }
 
-/// Both operands as INT64s; BYTES operands, which DuckDB has no bitwise operators for, are refused.
+/// The known bytes of a BYTES constant.
+fn known_bytes(value: &Emitted) -> Option<&[u8]> {
+    match &value.constant {
+        Some(Constant::Bytes(read)) => Some(read),
+        _ => None,
+    }
+}
+
+/// `operation`, written over DuckDB BITs holding the bytes' bits, cast back to BYTES; DuckDB holds no empty BIT, so where every operand may be empty, empty operands give empty BYTES as in BigQuery.
+fn over_bits(operation: String, operands: &[&Emitted]) -> Emitted {
+    let result = format!("CAST({operation} AS BLOB)");
+    if operands
+        .iter()
+        .any(|value| known_bytes(value).is_some_and(|read| !read.is_empty()))
+    {
+        return typed(result, BigqueryType::Bytes);
+    }
+    let lengths: Vec<String> = operands
+        .iter()
+        .map(|value| format!("octet_length({})", value.sql))
+        .collect();
+    typed(
+        format!(
+            "(CASE WHEN {} = 0 THEN {} ELSE {result} END)",
+            lengths.join(" + "),
+            operands[0].sql
+        ),
+        BigqueryType::Bytes,
+    )
+}
+
+/// `&`, `|` and `^` of two BYTES of one length, byte by byte.
+fn bytes_bitwise(kind: &str, left: &Emitted, right: &Emitted) -> Result<Emitted, Refusal> {
+    let of_bytes =
+        |value: &Emitted| matches!(value.data_type, BigqueryType::Bytes | BigqueryType::Null);
+    if !(of_bytes(left) && of_bytes(right)) {
+        return Err(uncombined(kind, left, right));
+    }
+    if is_null(left) || is_null(right) {
+        return Ok(null_of(BigqueryType::Bytes));
+    }
+    if let (Some(x), Some(y)) = (known_bytes(left), known_bytes(right))
+        && x.len() == y.len()
+    {
+        return Ok(bytes(
+            x.iter()
+                .zip(y)
+                .map(|(a, b)| match kind {
+                    "bitwise_and" => a & b,
+                    "bitwise_or" => a | b,
+                    _ => a ^ b,
+                })
+                .collect(),
+        ));
+    }
+    let (a, b) = (
+        format!("CAST({} AS BIT)", left.sql),
+        format!("CAST({} AS BIT)", right.sql),
+    );
+    let operation = match kind {
+        "bitwise_and" => format!("({a} & {b})"),
+        "bitwise_or" => format!("({a} | {b})"),
+        _ => format!("xor({a}, {b})"),
+    };
+    Ok(over_bits(operation, &[left, right]))
+}
+
+/// The bits of BYTES `x` shifted by `count` as one string of bits, its length kept and zeros filling in; a negative count raises.
+fn bytes_shift(leftward: bool, x: &Emitted, count: &Emitted) -> Result<Emitted, Refusal> {
+    if !matches!(count.data_type, BigqueryType::Int64 | BigqueryType::Null) {
+        return Err(uncombined("bitwise_left_shift", x, count));
+    }
+    if is_null(x) || is_null(count) {
+        return Ok(null_of(BigqueryType::Bytes));
+    }
+    let symbol = if leftward { "<<" } else { ">>" };
+    let bits = match int_constant(count) {
+        Some(known) if i32::try_from(known).is_ok() => count.sql.clone(),
+        _ => format!("CAST(least({}, {}) AS INTEGER)", count.sql, i32::MAX),
+    };
+    let shifted = over_bits(format!("(CAST({} AS BIT) {symbol} {bits})", x.sql), &[x]);
+    Ok(guarded(
+        vec![(
+            conditions(vec![part(
+                count,
+                |constant| matches!(constant, Constant::Int(value) if *value < 0),
+                format!("{} < 0", count.sql),
+            )]),
+            SHIFT_ERROR,
+        )],
+        shifted.sql,
+        BigqueryType::Bytes,
+        false,
+    ))
+}
+
+/// `BIT_COUNT` of BYTES: the set bits of every byte.
+pub(crate) fn bytes_bit_count(x: &Emitted) -> Emitted {
+    if let Some(read) = known_bytes(x) {
+        return int(read.iter().map(|byte| i64::from(byte.count_ones())).sum());
+    }
+    typed(
+        format!(
+            "(CASE WHEN octet_length({0}) = 0 THEN 0 ELSE bit_count(CAST({0} AS BIT)) END)",
+            x.sql
+        ),
+        BigqueryType::Int64,
+    )
+}
+
+/// Both operands as INT64s; operands of another type are refused.
 fn integers(kind: &str, left: &Emitted, right: &Emitted) -> Result<(Emitted, Emitted), Refusal> {
     let integral =
         |value: &Emitted| matches!(value.data_type, BigqueryType::Int64 | BigqueryType::Null);
@@ -306,6 +424,11 @@ pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
         (Some(Constant::Null), _) => Ok(null_of(BigqueryType::Int64)),
         (Some(Constant::Int(value)), _) => Ok(int(!value)),
         (_, BigqueryType::Int64) => Ok(typed(format!("(~ {})", operand.sql), BigqueryType::Int64)),
+        (Some(Constant::Bytes(read)), _) => Ok(bytes(read.iter().map(|byte| !byte).collect())),
+        (_, BigqueryType::Bytes) => Ok(over_bits(
+            format!("(~ CAST({} AS BIT))", operand.sql),
+            &[&operand],
+        )),
         (_, data_type) => Err(outside(
             "bitwise_not",
             format!("no rule inverts the bits of {}", data_type.name()),
@@ -317,8 +440,11 @@ pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
 pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(payload, kind, site)?;
     let _rule = site.log.rule(BITWISE_RULE);
-    let (x, n) = integers(kind, &left, &right)?;
     let leftward = kind == "bitwise_left_shift";
+    if left.data_type == BigqueryType::Bytes {
+        return bytes_shift(leftward, &left, &right);
+    }
+    let (x, n) = integers(kind, &left, &right)?;
     if is_null(&x) || is_null(&n) {
         return Ok(null_of(BigqueryType::Int64));
     }
