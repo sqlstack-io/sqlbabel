@@ -11593,3 +11593,43 @@ note = "For the `MINHASH( <k> , [ DISTINCT ] expr+ )` production every all-optio
 
 [review.definitions]
 "sf.functions.minhash.minhash" = "b81b60e3d2eb6900109ee1818a9451f04c7543d9c43d462235c2e2c65829faf2"
+
+[[review]]
+id = "functions-128"
+family = "functions"
+parser_tree = "3c06df4f1e93b159e7e22b1bb7ca59afd3b983fc"
+reviewed_utc = "2026-12-07T13:22:05Z"
+verdict = "approved"
+forms = [
+  "sf.functions.system-clustering-depth",
+  "sf.functions.system-clustering-ratio",
+  "sf.functions.warehouse-metering-history",
+]
+note = "Re-read after a wording-only change to each form's reading reason; grammar, grammar_sha256 and fingerprints are unchanged, and every obligation is satisfied by the same cases. Each reason still matches its page: SYSTEM$CLUSTERING_DEPTH and SYSTEM$CLUSTERING_RATIO write the columns as one quoted '( <col1> [ , <col2> ... ] )' string, say it is optional for a table with a clustering key, and have an example passing the table name only; WAREHOUSE_METERING_HISTORY's usage notes say the keywords are not required when the arguments are in order and that with keywords the arguments can be given in any order."
+
+[review.fingerprints]
+"sf.functions.system-clustering-depth" = "3ad32c5f586a6be4ae7bba959618fa2c4f40299b4a8d151dc4b2c467277e8b2b"
+"sf.functions.system-clustering-ratio" = "36f6d0d057c1590ef66074b295e06ab7711843217ab3efb4718151f49afb6171"
+"sf.functions.warehouse-metering-history" = "e39d3ee2f316363abc25b63dc71a8149b8ac79a84e45b84dbc89270760333e6d"
+
+[review.definitions]
+"sf.functions.system-clustering-depth" = "5d7fd08e029fa5433582c560b10180e9f991275948050846497e21592a50112b"
+"sf.functions.system-clustering-ratio" = "ae5b17576497530e56c178b7479b8c149b38e4eeaa5033975ef5a5af8cbe687d"
+"sf.functions.warehouse-metering-history" = "c6d8618e04ff03989736303bcdfee00090d8564aa2de79dbc7cc813ca1cdbf2d"
+
+[[review]]
+id = "functions-129"
+family = "functions"
+parser_tree = "3c06df4f1e93b159e7e22b1bb7ca59afd3b983fc"
+reviewed_utc = "2026-12-07T13:22:05Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.last-day",
+]
+note = "Re-read after a wording-only change to the reading reason, which still matches the page (the syntax line leaves <date_part> unquoted and links to the date and time parts; the example passes 'year'). The concern of functions-059 still stands: the page says <date_or_timestamp_expr> is a date or a timestamp, yet every accepting case passes integer 1 (k2a10bec3becc SELECT LAST_DAY ( 1 ), k5498dedd2d04 SELECT LAST_DAY ( 1 , v1 ), k10b6b7341aad SELECT LAST_DAY ( 1 , 'm' )), and each is refused with errno 2016 after parsing, so no case shows the documented operand accepted."
+
+[review.fingerprints]
+"sf.functions.last-day" = "64e4caa08e82bac4328b0c30deb940b393a17cd8c6fb71e61d5b905af700ec5d"
+
+[review.definitions]
+"sf.functions.last-day" = "d85743f10ea42e9bb88b843efcf2bea3d35c5ccc45c90b76d3e1f09991e9a69b"

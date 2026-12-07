@@ -174,7 +174,7 @@ fn in_subquery(
     if negated && has_constant_branch(query) {
         return Err(outside_conditions(
             construct,
-            "NOT IN a set operation with a branch without FROM, which batches 9 and 10 recorded \
+            "NOT IN a set operation with a branch without FROM, which recordings show \
              Snowflake answering as if its NULLs were absent"
                 .to_owned(),
         ));

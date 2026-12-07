@@ -237,7 +237,7 @@ when the analysis API needs them.
    - Done: the rules' building blocks are SQLBabel's DuckDB printer. `sqlbabel-blocks`'s
      `check_printed` has DuckDB parse and bind every converted statement (`prepare`) over empty
      tables for the relations it reads, created from the schema; semi-structured columns are held
-     as `JSON` (decision 3). A lexical pass, skipping strings, quoted names and comments, requires
+     as `JSON`. A lexical pass, skipping strings, quoted names and comments, requires
      exactly one statement and finds the names that may be relations or project functions; DuckDB's
      `json_serialize_sql` did this before and cost more than the bind on large statements. Each
      thread reuses one in-memory engine, dropping the objects the previous check created before
