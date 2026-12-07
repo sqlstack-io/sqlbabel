@@ -7,12 +7,12 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Literal;
 
 use crate::clickhouse::profile::_helpers::type_names::clickhouse_type as canonical;
+use crate::clickhouse::profile::_helpers::type_names::written_type;
 use crate::clickhouse::profile::constants::{
     CLICKHOUSE_BOOLEAN_RESULT, CLICKHOUSE_COUNT_TYPE, CLICKHOUSE_DATETIME_TYPE,
     CLICKHOUSE_DECIMAL_PREFIX, CLICKHOUSE_FIXED_RESULTS, CLICKHOUSE_FIXED_STRING_PREFIX,
     CLICKHOUSE_HEX_PREFIX, CLICKHOUSE_NULLABLE_WRAPPERS, CLICKHOUSE_STRING_TYPE,
 };
-use crate::lineage::main::rendered_type::rendered_type;
 use crate::lineage::models::{Lineage, LineageContext};
 
 /// ClickHouse's numeric types up to 64 bits, by their width.
@@ -293,7 +293,13 @@ pub(crate) fn clickhouse_type(
         }
         Expression::Concat(_) => CLICKHOUSE_STRING_TYPE.to_owned(),
         Expression::Paren(paren) => operand(&paren.this, parts)?,
-        Expression::Cast(cast) => inner(&rendered_type(&cast.to)?)?,
+        Expression::Cast(cast) => inner(&written_type(&cast.to)?)?,
+        Expression::Heredoc(heredoc) => operand(&heredoc.this, parts)?,
+        Expression::IfFunc(function) => {
+            let mut values: Vec<&Expression> = vec![&function.true_value];
+            values.extend(function.false_value.iter());
+            common(&values, parts)?
+        }
         Expression::Case(case) => {
             let mut values: Vec<&Expression> = case.whens.iter().map(|(_, value)| value).collect();
             values.extend(case.else_.iter());

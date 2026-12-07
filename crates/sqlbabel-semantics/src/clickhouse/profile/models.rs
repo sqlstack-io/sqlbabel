@@ -15,7 +15,7 @@ use crate::lineage::constants::{
     DATE_PART_FUNCTIONS, SNOWFLAKE_VALUES_COLUMN, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::lineage::models::{Engine, JoinConditionReach};
-use crate::lineage::models::{Lineage, LineageContext};
+use crate::lineage::models::{Lineage, LineageContext, Nullability};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
 
@@ -232,7 +232,11 @@ impl DialectRules for ClickHouseRules {
         context: LineageContext<'_>,
         generic: ValueType,
     ) -> ValueType {
-        (clickhouse_type(expression, parts, context), generic.1)
+        let nullability: Nullability = match expression {
+            Expression::Heredoc(_) => Nullability::NonNull,
+            _ => generic.1,
+        };
+        (clickhouse_type(expression, parts, context), nullability)
     }
 
     /// ClickHouse's common type of merged branches, each as ClickHouse names its type.

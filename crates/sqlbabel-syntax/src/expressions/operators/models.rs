@@ -239,6 +239,9 @@ pub enum OperatorSpelling {
     /// Databricks: no `=` written between a property's key and its value.
     #[serde(rename = "omitted")]
     Omitted,
+    /// ClickHouse: `t.N` for the `tupleElement` call.
+    #[serde(rename = ".")]
+    TupleIndex,
 }
 
 /// The payload of every binary operator variant: arithmetic, comparison, logical, bitwise.

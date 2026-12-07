@@ -5,14 +5,14 @@ use serde_json::Value;
 use crate::parse::main::parse::parse;
 use crate::parse::main::parse_strict::parse_strict;
 use crate::parse::tests::test_types::{
-    DepthTestCase, ExpectedVerdict, SMALL_STACK, ValueTestCase, VerdictTestCase,
+    DepthTestCase, ExpectedVerdict, SMALL_STACK, SpellingTestCase, ValueTestCase, VerdictTestCase,
 };
 
 #[test]
 fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
     let test_cases = [
         VerdictTestCase {
-            description: "the ternary operator is a call to if",
+            description: "the ternary operator is accepted",
             sql: "SELECT a ? b : c FROM t",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
@@ -482,10 +482,58 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             expected_json: "\"b\"",
         },
         ValueTestCase {
-            description: "the ternary operator is a call to if",
+            description: "the ternary operator is an IF node, apart from an if call",
             sql: "SELECT a ? b : c",
-            pointer: "/0/select/expressions/0/function/args/2/column/name/name",
+            pointer: "/0/select/expressions/0/if_func/false_value/column/name/name",
             expected_json: "\"c\"",
+        },
+        ValueTestCase {
+            description: "a heredoc keeps its tag",
+            sql: "SELECT $h$a 'b'$h$",
+            pointer: "/0/select/expressions/0/heredoc/tag/var/this",
+            expected_json: "\"h\"",
+        },
+        ValueTestCase {
+            description: "a heredoc keeps its text as a string",
+            sql: "SELECT $h$a 'b'$h$",
+            pointer: "/0/select/expressions/0/heredoc/this/literal/value",
+            expected_json: "\"a 'b'\"",
+        },
+        ValueTestCase {
+            description: "a heredoc without a tag has none",
+            sql: "SELECT $$a$$",
+            pointer: "/0/select/expressions/0/heredoc/tag",
+            expected_json: "null",
+        },
+        ValueTestCase {
+            description: "t.N is the tupleElement call written with a dot",
+            sql: "SELECT t.1 FROM x",
+            pointer: "/0/select/expressions/0/function/written_as",
+            expected_json: "\".\"",
+        },
+        ValueTestCase {
+            description: "t.N keeps the call's name and index",
+            sql: "SELECT t.1 FROM x",
+            pointer: "/0/select/expressions/0/function/args/1/literal/value",
+            expected_json: "\"1\"",
+        },
+        ValueTestCase {
+            description: "== records its spelling",
+            sql: "SELECT a == b",
+            pointer: "/0/select/expressions/0/eq/written_as",
+            expected_json: "\"==\"",
+        },
+        ValueTestCase {
+            description: "!= records its spelling",
+            sql: "SELECT a != b",
+            pointer: "/0/select/expressions/0/neq/written_as",
+            expected_json: "\"!=\"",
+        },
+        ValueTestCase {
+            description: "IS NOT DISTINCT FROM records its spelling, apart from <=>",
+            sql: "SELECT a IS NOT DISTINCT FROM b",
+            pointer: "/0/select/expressions/0/null_safe_eq/written_as",
+            expected_json: "\"IS NOT DISTINCT FROM\"",
         },
         ValueTestCase {
             description: "a keyword alias after AS keeps its name",
@@ -671,6 +719,65 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
                 .map(Value::to_string)
                 .as_deref(),
             Some(test_case.expected_json),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_two_spellings_when_parsing_then_only_the_same_spelling_gives_the_same_tree() {
+    let test_cases = [
+        SpellingTestCase {
+            description: "spacing alone leaves the tree as it is",
+            sql: "SELECT a = b",
+            other_sql: "SELECT a  =  b",
+            expected_same_tree: true,
+        },
+        SpellingTestCase {
+            description: "t.N differs from the tupleElement call it means",
+            sql: "SELECT t.1 FROM x",
+            other_sql: "SELECT tupleElement(t, 1) FROM x",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "== differs from =",
+            sql: "SELECT a == b",
+            other_sql: "SELECT a = b",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "!= differs from <>",
+            sql: "SELECT a != b",
+            other_sql: "SELECT a <> b",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "IS NOT DISTINCT FROM differs from <=>",
+            sql: "SELECT a IS NOT DISTINCT FROM b",
+            other_sql: "SELECT a <=> b",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "a heredoc differs from the quoted string it holds",
+            sql: "SELECT $$a$$",
+            other_sql: "SELECT 'a'",
+            expected_same_tree: false,
+        },
+        SpellingTestCase {
+            description: "the ternary differs from the if call",
+            sql: "SELECT a ? b : c",
+            other_sql: "SELECT if(a, b, c)",
+            expected_same_tree: false,
+        },
+    ];
+
+    for test_case in test_cases {
+        let parsed = parse_strict(test_case.sql).expect(test_case.description);
+        let other = parse_strict(test_case.other_sql).expect(test_case.description);
+        assert_eq!(
+            parsed.statements == other.statements,
+            test_case.expected_same_tree,
             "{}",
             test_case.description
         );

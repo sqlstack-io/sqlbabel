@@ -3,12 +3,13 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, Star};
 use sqlbabel_syntax::expressions::operators::models::Alias;
+use sqlbabel_syntax::expressions::statements::models::Heredoc;
 use sqlbabel_syntax::expressions::types::models::{Interval, IntervalUnit, IntervalUnitSpec};
 use sqlbabel_syntax::tokens::models::{SeparatorSpans, SourceSpan};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    boolean, call, case, column_from, literal, null, star, string, subquery, tuple,
+    boolean, call, case, column_from, literal, null, star, string, subquery, tuple, var,
 };
 use crate::parse::constants::{
     COLUMN_NAME_PARTS, IDENTIFIER_PARAMETER_TYPE, INTERVAL_UNITS, TRUE_KEYWORD,
@@ -116,9 +117,13 @@ impl Parser<'_> {
             }
             TokenKind::HereDoc => {
                 self.at += 1;
-                Ok(string(&crate::scan::main::heredoc::heredoc_body(
-                    &token.value,
-                )))
+                let tag: &str = crate::scan::main::heredoc::heredoc_tag(&token.value);
+                Ok(Expression::Heredoc(Box::new(Heredoc {
+                    this: Box::new(string(&crate::scan::main::heredoc::heredoc_body(
+                        &token.value,
+                    ))),
+                    tag: (!tag.is_empty()).then(|| Box::new(var(tag))),
+                })))
             }
             TokenKind::Asterisk => {
                 self.at += 1;

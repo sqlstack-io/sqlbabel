@@ -3,8 +3,9 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::operators::models::{
-    BinaryOp, LikeOp, QuantifiedExpr, QuantifiedOp, UnaryOp,
+    BinaryOp, LikeOp, OperatorSpelling, QuantifiedExpr, QuantifiedOp, UnaryOp,
 };
+use sqlbabel_syntax::expressions::typed_functions::models::IfFunc;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{
@@ -23,7 +24,7 @@ enum Form {
     Lambda,
     Ternary,
     Binary(fn(Box<sqlbabel_syntax::expressions::operators::models::BinaryOp>) -> Expression),
-    Compare(Comparison),
+    Compare(Comparison, Option<OperatorSpelling>),
     Named(&'static str),
     NotDistinct(bool),
     IsNull(bool),
@@ -37,6 +38,14 @@ enum Form {
 
 /// An operator at the cursor: its priority, how many tokens it spans and what it builds.
 type Operator = (u8, usize, Form);
+
+/// A comparison recorded with the spelling it was written in, when another spelling shares its node.
+fn spelled(mut node: Expression, written_as: Option<OperatorSpelling>) -> Expression {
+    if let Expression::Eq(op) | Expression::Neq(op) | Expression::NullSafeEq(op) = &mut node {
+        op.written_as = written_as;
+    }
+    node
+}
 
 fn unary(kind: fn(Box<UnaryOp>) -> Expression, this: Expression) -> Expression {
     kind(Box::new(UnaryOp::new(this)))
@@ -76,7 +85,12 @@ enum Comparison {
 }
 
 impl Comparison {
-    fn node(self, left: Expression, right: Expression) -> Expression {
+    fn node(
+        self,
+        left: Expression,
+        right: Expression,
+        written_as: Option<OperatorSpelling>,
+    ) -> Expression {
         let kind: fn(Box<BinaryOp>) -> Expression = match self {
             Self::Eq => Expression::Eq,
             Self::Neq => Expression::Neq,
@@ -86,7 +100,7 @@ impl Comparison {
             Self::Gte => Expression::Gte,
             Self::NullSafe => Expression::NullSafeEq,
         };
-        binary(kind, left, right)
+        spelled(binary(kind, left, right), written_as)
     }
 
     /// `x op ANY (query)` or `x op ALL (query)`; `<=>` has none, as `modifyAST` refuses it.
@@ -171,13 +185,37 @@ impl Parser<'_> {
         let operator: Operator = match token.kind {
             TokenKind::Arrow => (PRIORITY_LAMBDA, 1, Form::Lambda),
             TokenKind::QuestionMark => (PRIORITY_TERNARY, 1, Form::Ternary),
-            TokenKind::Equals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Eq)),
-            TokenKind::NotEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Neq)),
-            TokenKind::Spaceship => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::NullSafe)),
-            TokenKind::LessOrEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lte)),
-            TokenKind::GreaterOrEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gte)),
-            TokenKind::Less => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lt)),
-            TokenKind::Greater => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gt)),
+            TokenKind::Equals => {
+                let written_as: Option<OperatorSpelling> = (&self.sql[token.start..token.end]
+                    == "==")
+                    .then_some(OperatorSpelling::DoubleEquals);
+                (
+                    PRIORITY_COMPARE,
+                    1,
+                    Form::Compare(Comparison::Eq, written_as),
+                )
+            }
+            TokenKind::NotEquals => {
+                let written_as: Option<OperatorSpelling> = (&self.sql[token.start..token.end]
+                    == "!=")
+                    .then_some(OperatorSpelling::BangEquals);
+                (
+                    PRIORITY_COMPARE,
+                    1,
+                    Form::Compare(Comparison::Neq, written_as),
+                )
+            }
+            TokenKind::Spaceship => (
+                PRIORITY_COMPARE,
+                1,
+                Form::Compare(Comparison::NullSafe, None),
+            ),
+            TokenKind::LessOrEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lte, None)),
+            TokenKind::GreaterOrEquals => {
+                (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gte, None))
+            }
+            TokenKind::Less => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lt, None)),
+            TokenKind::Greater => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gt, None)),
             TokenKind::Concatenation => (PRIORITY_CONCAT, 1, Form::Binary(Expression::Concat)),
             TokenKind::Plus => (PRIORITY_ADD, 1, Form::Binary(Expression::Add)),
             TokenKind::Minus => (PRIORITY_ADD, 1, Form::Binary(Expression::Sub)),
@@ -245,7 +283,7 @@ impl Parser<'_> {
             after_ternary = matches!(form, Form::Ternary);
             if !matches!(
                 form,
-                Form::Binary(_) | Form::Compare(_) | Form::NotDistinct(_)
+                Form::Binary(_) | Form::Compare(..) | Form::NotDistinct(_)
             ) {
                 links += 1;
                 self.within_depth(links)?;
@@ -272,7 +310,13 @@ impl Parser<'_> {
                 self.expect_kind(TokenKind::Colon)?;
                 let otherwise: Expression =
                     self.deeper(|parser| parser.climb(PRIORITY_TERNARY_ELSE))?;
-                Ok(call("if", vec![left, then, otherwise]))
+                Ok(Expression::IfFunc(Box::new(IfFunc {
+                    condition: left,
+                    true_value: then,
+                    false_value: Some(otherwise),
+                    original_name: None,
+                    inferred_type: None,
+                })))
             }
             Form::IsNull(not) => Ok(null_test(left, not)),
             Form::Between(not) => {
@@ -282,13 +326,13 @@ impl Parser<'_> {
                     self.deeper(|parser| parser.climb(PRIORITY_FINISH_BETWEEN))?;
                 Ok(between(left, low, high, not))
             }
-            Form::Compare(comparison) => match self.quantified_subquery() {
+            Form::Compare(comparison, written_as) => match self.quantified_subquery() {
                 Some((all, query)) => comparison
                     .quantified(left, query, all)
                     .ok_or_else(|| self.error()),
                 None => {
                     let right: Expression = self.deeper(|parser| parser.climb(priority))?;
-                    Ok(comparison.node(left, right))
+                    Ok(comparison.node(left, right, written_as))
                 }
             },
             Form::Dot => self.tuple_element(left),
@@ -320,7 +364,10 @@ impl Parser<'_> {
         match form {
             Form::Binary(kind) => binary(kind, left, right),
             Form::Named(name) => call(name, vec![left, right]),
-            Form::NotDistinct(true) => binary(Expression::NullSafeEq, left, right),
+            Form::NotDistinct(true) => spelled(
+                binary(Expression::NullSafeEq, left, right),
+                Some(OperatorSpelling::IsNotDistinctFrom),
+            ),
             Form::NotDistinct(false) => binary(Expression::NullSafeNeq, left, right),
             Form::Like(ilike, not) => like(left, right, ilike, not),
             Form::In(not, global) => {
@@ -354,7 +401,7 @@ impl Parser<'_> {
         })
     }
 
-    /// After `.`: `*`, a field name, or any operand, as `tupleElement`.
+    /// After `.`: `*`, a field name, or any operand, as `tupleElement` written with a dot.
     fn tuple_element(&mut self, left: Expression) -> Parsing<Expression> {
         if self.is(TokenKind::Asterisk) {
             self.at += 1;
@@ -370,7 +417,11 @@ impl Parser<'_> {
             return Ok(crate::parse::_helpers::tree::nodes::dot(left, field));
         }
         let index: Expression = self.deeper(|parser| parser.climb(PRIORITY_ACCESS))?;
-        Ok(call("tupleElement", vec![left, index]))
+        let mut element: Expression = call("tupleElement", vec![left, index]);
+        if let Expression::Function(function) = &mut element {
+            function.written_as = Some(OperatorSpelling::TupleIndex);
+        }
+        Ok(element)
     }
 
     /// The unary operators: leading `+` ignored, `NOT` (5) and `-` (13); `NOT (` is a call.

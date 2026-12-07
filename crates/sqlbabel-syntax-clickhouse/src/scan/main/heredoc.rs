@@ -11,3 +11,10 @@ pub fn heredoc_body(text: &str) -> String {
         false => text.to_owned(),
     }
 }
+
+/// The tag of a `$tag$...$tag$` token, empty for `$$...$$`.
+pub fn heredoc_tag(text: &str) -> &str {
+    text.get(1..)
+        .and_then(|rest| rest.find('$').map(|end| &rest[..end]))
+        .unwrap_or_default()
+}
