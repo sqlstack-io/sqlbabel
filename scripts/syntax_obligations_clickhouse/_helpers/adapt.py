@@ -10,11 +10,13 @@ from pathlib import Path
 
 from scripts.grammar_obligations._helpers import derive, ids, obligations
 from scripts.grammar_obligations._helpers.dialect import shared_config, with_styles
+from scripts.grammar_obligations._helpers.render import names_form, stem_length
 from scripts.grammar_obligations.constants import (
     ACTION_HAND,
     HAND_CASE_KEYS,
     IDENTIFIER_RESERVED,
     PAIR_SIZE,
+    SIBLING_MARKER,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, Spec
@@ -44,8 +46,8 @@ _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
 
 def _longest(*, form: str, keys: set[str]) -> str:
     """The longest key that is a prefix of the form, or the empty string."""
-    owners: list[str] = [key for key in keys if form.startswith(key)]
-    return max(owners, key=len) if owners else ""
+    owners: list[str] = [key for key in keys if names_form(key=key, form=form)]
+    return max(owners, key=stem_length) if owners else ""
 
 
 def style(*, form: str, family: str) -> FormStyle:
@@ -134,7 +136,7 @@ def clickhouse_config() -> DialectConfig:
         styles[family] = {
             f"{FORM_PREFIX}.{family}.": style(form="", family=family),
             **{
-                form: style(form=form, family=family)
+                form: style(form=form.removesuffix(SIBLING_MARKER), family=family)
                 for form in {*FORM_CONTEXTS, *FORM_FILLS, *FORM_ELISIONS}
                 if form.startswith(f"{FORM_PREFIX}.{family}.")
             },

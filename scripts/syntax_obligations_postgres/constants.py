@@ -483,6 +483,13 @@ PG_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("argname", "a1"): "a3",
     ("name", "+"): "-",
     ("lang_name", "plpgsql"): "sql",
+    ("filter_value", "'CREATE TABLE'"): "'DROP TABLE'",
+    ("timestamp", "TIMESTAMP '2026-01-01'"): "TIMESTAMP '2026-01-02'",
+    ("box", "BOX '((0,0),(1,1))'"): "BOX '((0,0),(2,2))'",
+    ("point", "POINT '(0,0)'"): "POINT '(1,1)'",
+    ("double precision", "1.5"): "2.5",
+    ("inet", "INET '10.0.0.1'"): "INET '10.0.0.2'",
+    ("xml", "XML '<a/>'"): "XML '<b/>'",
 }
 
 PG_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
