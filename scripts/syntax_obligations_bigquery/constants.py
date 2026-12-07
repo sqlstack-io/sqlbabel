@@ -1144,6 +1144,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "limit_and_offset_clauses": "LIMIT 1",
         "subquery": "MATCH ( m ) RETURN m.c1 AS a1",
     },
+    "bq.query.gql-return.return.return-statement": {"group_by_clause": "GROUP BY n.c1 , n.c2"},
     "bq.functions.aggregate.grouping": {"groupable_value": "c1"},
     "bq.functions.hll.hll-count-init": {"input": "1"},
     "bq.functions.kll.kll-quantiles-init-int64": {"input": "1", "input_weight": "1"},
@@ -1764,6 +1765,11 @@ DISTINCT_LIST_FORMS: frozenset[str] = frozenset(
         "bq.utility.execute-immediate",
         "bq.query.with-pipe",
         "bq.expressions.operators.with-expression",
+        "bq.query.gql-let",
+        "bq.query.gql-with",
+        "bq.query.gql-return.return.return-statement",
+        "bq.query.gql-call.call",
+        "bq.query.gql-call.call.call-statement",
     }
 )
 ALIAS_KEYWORD: str = "AS"
