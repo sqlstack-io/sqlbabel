@@ -484,6 +484,7 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "graph_name": f"'{DATASET_TOKEN}.g1'",
         "start_node": "'t1'",
         "flatten_results": "TRUE",
+        "output_schema": "s1",
     },
     "bq.utility.bq-": {
         "session_id": "'s1'",
@@ -498,6 +499,31 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.query.qualify": {"bool_expression": "ROW_NUMBER ( ) OVER ( ORDER BY c1 ) = 1"},
     "bq.query.aggregation-threshold": {"threshold_amount": "3"},
+    "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax": {
+        "function_arguments": "c1"
+    },
+    **dict.fromkeys(
+        (
+            "bq.expressions.conditional-expressions.case",
+            "bq.expressions.conditional-expressions.case-expr",
+        ),
+        {"result": "1", "else_result": "2"},
+    ),
+    "bq.expressions.functions-reference.chained-function-calls": {
+        "argument": "1",
+        "function_path": "SAFE.ABS",
+    },
+    "bq.expressions.operators.array-subscript-operator": {"index": "0"},
+    "bq.expressions.operators.json-subscript-operator": {"array_element_id": "0"},
+    "bq.query.call-pipe": {"argument": "1"},
+    "bq.query.lexical.trailing-comma": {"select_item": "c1"},
+    "bq.query.pivot-pipe": {"prefix": "a1"},
+    "bq.security_admin.drop-": {
+        "reservation_id": "r1",
+        "assignment_id": "a1",
+        "capacity_commitment_id": "cc1",
+    },
+    "bq.utility.call": {"procedure_argument": "1"},
     **dict.fromkeys(
         ("bq.query.union-pipe", "bq.query.intersect-pipe", "bq.query.except-pipe"),
         {"query": "SELECT 1 AS c1"},
@@ -1318,7 +1344,7 @@ BQ_TOKEN: re.Pattern[str] = re.compile(
     r"|(?P<keyword>[A-Za-z_][A-Za-z0-9_$]*|\d+[A-Za-z][A-Za-z0-9_]*)"
     r"|(?P<punct>\|>|:=|::|=>|->>|->|<<|>>|--|\+=|-=|<>|!=|<=|>=|\|\||@@|\S))"
 )
-PLACEHOLDER: re.Pattern[str] = re.compile(r"<([^<>]+)>")
+PLACEHOLDER: re.Pattern[str] = re.compile(r'<([^<>"]+)>')
 BQ_CASED_KEYWORD: re.Pattern[str] = re.compile(r"threshold|privacy_unit_column")
 TYPE_CONTEXT: tuple[str, str] = ("SELECT CAST ( NULL AS ", " )")
 EXPRESSION_CONTEXT: tuple[str, str] = ("SELECT ( ", " )")
@@ -1499,6 +1525,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "bq.functions.aggregate-dp.": DP_CONTEXT,
     "bq.utility.lexical.statement-separator": ("/* c */ ", ""),
     "bq.dml.load-data": ("BEGIN ", " ; END"),
+    "bq.utility.bq-show-graph-expand-schema": ("DECLARE s1 STRING ; ", ""),
     "bq.functions.graph-gql.": (
         f"{GRAPH_PREFIX}MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ",
         " RETURN 1",
