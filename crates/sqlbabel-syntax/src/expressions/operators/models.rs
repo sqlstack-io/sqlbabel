@@ -694,6 +694,9 @@ pub struct Parameter {
     /// Optional secondary expression for ${kind:name} syntax (Hive hiveconf variables)
     #[serde(default)]
     pub expression: Option<String>,
+    /// ClickHouse: the type of a `{name: Type}` query parameter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data_type: Option<DataType>,
     /// SQLBabel: the node's source range, recorded by a parser that sets it.
     #[serde(default, skip_serializing_if = "SourceSpan::is_absent")]
     #[ast(skip)]

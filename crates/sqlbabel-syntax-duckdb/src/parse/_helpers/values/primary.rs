@@ -62,6 +62,7 @@ fn parameter(name: Option<String>, index: Option<u32>, style: ParameterStyle) ->
         string_quoted: false,
         expression: None,
         span: SourceSpan::default(),
+        data_type: None,
     }))
 }
 

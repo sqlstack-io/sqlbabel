@@ -739,7 +739,7 @@ anchor = "Expression Aliases"
 kind = "special"
 label = "alias"
 grammar = [
-  "<expr> AS <alias>",
+  "<expr> [ AS ] <alias>",
 ]
 basis = "prose"
 page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
@@ -1021,7 +1021,7 @@ grammar = [
   "CHAR VARYING",
   "CHARACTER LARGE OBJECT",
   "CHARACTER VARYING",
-  "NATIONAL CHAR LARGE OBJECT",
+  "NATIONAL CHARACTER LARGE OBJECT",
   "NATIONAL CHARACTER VARYING",
   "NATIONAL CHAR VARYING",
   "NATIONAL CHARACTER",
@@ -1565,6 +1565,32 @@ written = "SELECT <column1> [ , <column2> ] FROM <table2> [ WHERE <condition> ]"
 read = []
 reason = "the page writes a set operation over three lines; read as one statement"
 
+[[reading]]
+page = "functions/type-conversion-functions"
+written = "CAST ( <x> , <t> ) <or> CAST ( <x> AS <t> ) <or> <x> :: <t>"
+read = [
+  "CAST ( <x> , <t> )",
+  "CAST ( <x> AS <t> )",
+  "<x> :: <t>",
+]
+reason = "the page gives three spellings joined by the word or; read as three alternatives"
+
+[[reading]]
+page = "data-types/newjson"
+written = "SELECT <json> . <a> . <b> [ ] . <c> , <json> . <a> . <b> [ ] . <f> , <json> . <a> . <b> [ ] . <d> FROM <test>"
+read = [
+  "SELECT <json> . <a> . <b> \\[ \\] . <c> , <json> . <a> . <b> \\[ \\] . <f> , <json> . <a> . <b> \\[ \\] . <d> FROM <test>",
+]
+reason = "the page's [] after a path is the Array(JSON) subcolumn, written as two brackets, not an empty optional group"
+
+[[reading]]
+page = "data-types/newjson"
+written = "<column_name> JSON ( <max_dynamic_paths> = <n> , <max_dynamic_types> = <m> , <some> . <path> TypeName , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )"
+read = [
+  "<column_name> JSON ( max_dynamic_paths = <n> , max_dynamic_types = <m> , <some> . <path> <type_name> , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )",
+]
+reason = "max_dynamic_paths and max_dynamic_types are the parameters' own names, and TypeName stands for a type"
+
 [[block]]
 block = "data-types/decimal § Operations and Result Type § d4142f6c67cb"
 read = "not_syntax"
@@ -1734,3 +1760,19 @@ reason = "masking policies are documented for ClickHouse Cloud only: CREATE and 
 form = "ch.functions.table.s3.s3-extra-credentials"
 basis = "section heading `Using S3 credentials (ClickHouse Cloud)`"
 reason = "role-based access by role_arn is documented for ClickHouse Cloud (/cloud/data-sources/secure-s3)"
+
+[[reading]]
+page = "operators/index"
+written = "<a> = ALL ( <subquery> )"
+read = [
+  "<a> { = | > } ALL ( <subquery> )",
+]
+reason = "the section's example writes `a > ALL (subquery)`; read with the operator it uses"
+
+[[reading]]
+page = "operators/index"
+written = "<a> = ANY ( <subquery> )"
+read = [
+  "<a> { = | > } ANY ( <subquery> )",
+]
+reason = "the section's example writes `a > ANY (subquery)`; read with the operator it uses"
