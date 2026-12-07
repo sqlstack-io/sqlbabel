@@ -1243,6 +1243,107 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
 }
 
 #[test]
+fn given_databricks_stars_when_reading_spellings_then_only_one_in_a_select_list_keys_the_select_star()
+ {
+    let test_cases = [
+        EffectSpellingsTestCase {
+            description: "a plain * in the select list keys the select star",
+            sql: "SELECT * FROM t",
+            expected_keys: &["spelling:select_star"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a qualified * in the select list keys it too",
+            sql: "SELECT t.* FROM t",
+            expected_keys: &["spelling:select_star"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a * with EXCEPT in the select list keys it too",
+            sql: "SELECT * EXCEPT (a) FROM t",
+            expected_keys: &["spelling:select_star"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a * in a subquery's select list keys it",
+            sql: "SELECT a FROM (SELECT * FROM t) AS q",
+            expected_keys: &["spelling:select_star"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a * written in a pipe's SELECT keys it",
+            sql: "FROM t |> SELECT *",
+            expected_keys: &["spelling:select_star"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "COUNT(*) keys no select star",
+            sql: "SELECT COUNT(*) FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:select_star"],
+        },
+        EffectSpellingsTestCase {
+            description: "a column list keys no select star",
+            sql: "SELECT a, b FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:select_star"],
+        },
+        EffectSpellingsTestCase {
+            description: "TABLE t, whose star the parser writes, keys no select star",
+            sql: "TABLE t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:select_star"],
+        },
+        EffectSpellingsTestCase {
+            description: "FROM t without SELECT keys no select star",
+            sql: "FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:select_star"],
+        },
+        EffectSpellingsTestCase {
+            description: "pipe DROP keys no select star",
+            sql: "FROM t |> DROP a",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:select_star"],
+        },
+        EffectSpellingsTestCase {
+            description: "pipe SET keys no select star",
+            sql: "FROM t |> SET a = 1",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:select_star"],
+        },
+        EffectSpellingsTestCase {
+            description: "pipe AS and WHERE key no select star",
+            sql: "FROM t |> AS q |> WHERE a > 0",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:select_star"],
+        },
+    ];
+    for test_case in test_cases {
+        let statements = parse_databricks(test_case.sql)
+            .map(|parsed| parsed.statements)
+            .unwrap_or_default();
+        let keys: BTreeSet<String> = statements
+            .iter()
+            .flat_map(|statement| tree_spellings(statement, EvidenceDialect::Databricks))
+            .collect();
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            (present.as_slice(), !statements.is_empty()),
+            (test_case.expected_keys, true),
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with_table_keys_the_table_pipeline()
  {
     let test_cases = [
