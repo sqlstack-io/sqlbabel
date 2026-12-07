@@ -38,7 +38,7 @@ cases = ["cases/translation/query/query.window.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.query.select.t009"
+id = "db.query.select.t008"
 form = "db.query.select"
 kind = "type_combination"
 target = "INT, STRING, INT"
@@ -82,17 +82,6 @@ cases = ["cases/translation/query/select.grammar.ps.hand.toml#p003"]
 required = true
 
 [[obligation]]
-id = "db.query.select.t010"
-form = "db.query.select"
-kind = "type_combination"
-target = "INT"
-note = "a column read by name. Hand-written for the phase-2 recording."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/query/select.names.pa.hand.toml#p001"]
-required = true
-
-[[obligation]]
 id = "db.query.select-clusterby.t001"
 form = "db.query.select-clusterby"
 kind = "type_combination"
@@ -112,6 +101,17 @@ note = "CLUSTER BY. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/select-clusterby.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-column-list.t001"
+form = "db.query.select-column-list"
+kind = "type_combination"
+target = "INT"
+note = "a column read by name. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/names.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]
