@@ -17,8 +17,9 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::bigquery::conversion::constants::{
-    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DIVISION_BY_ZERO_ERROR, FLOAT_OVERFLOW_ERROR,
-    INTEGER_OVERFLOW_ERROR, LOGIC_RULE, SHIFT_ERROR, SHIFT_WIDTH,
+    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DIVISION_BY_ZERO_ERROR, DOUBLE_ONE,
+    DOUBLE_ZERO, FLOAT_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR, LEFT_SHIFT_KIND, LOGIC_RULE,
+    MULTIPLY_KIND, SHIFT_ERROR, SHIFT_WIDTH,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -94,7 +95,7 @@ pub(crate) fn arithmetic_of(
             Ok(typed(tried(plain, safe), data_type))
         }
         BigqueryType::Numeric => {
-            if kind == "mul"
+            if kind == MULTIPLY_KIND
                 && left.data_type == BigqueryType::Numeric
                 && right.data_type == BigqueryType::Numeric
             {
@@ -223,7 +224,7 @@ pub(crate) fn division_of(left: &Emitted, right: &Emitted, safe: bool) -> Result
         let result = x / y;
         return Ok(
             match (
-                *y == 0.0,
+                *y == DOUBLE_ZERO,
                 result.is_infinite() && x.is_finite() && y.is_finite(),
             ) {
                 (true, _) => overflowed(DIVISION_BY_ZERO_ERROR, data_type, safe),
@@ -236,12 +237,12 @@ pub(crate) fn division_of(left: &Emitted, right: &Emitted, safe: bool) -> Result
     let shrinks = b
         .constant
         .as_ref()
-        .is_some_and(|constant| number_holds(constant, |value| value.abs() >= 1.0));
+        .is_some_and(|constant| number_holds(constant, |value| value.abs() >= DOUBLE_ONE));
     let mut checks = vec![(
         conditions(vec![
             part(
                 &b,
-                |constant| number_holds(constant, |value| value == 0.0),
+                |constant| number_holds(constant, |value| value == DOUBLE_ZERO),
                 format!("{} = 0", b.sql),
             ),
             part(&a, |_| true, format!("{} IS NOT NULL", a.sql)),
@@ -367,7 +368,9 @@ fn bytes_shift(leftward: bool, x: &Emitted, count: &Emitted) -> Result<Emitted, 
     }
     let symbol = if leftward { "<<" } else { ">>" };
     let bits = match int_constant(count) {
-        Some(known) if i32::try_from(known).is_ok() => count.sql.clone(),
+        Some(known) if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(&known) => {
+            count.sql.clone()
+        }
         _ => format!("CAST(least({}, {}) AS INTEGER)", count.sql, i32::MAX),
     };
     let shifted = over_bits(format!("(CAST({} AS BIT) {symbol} {bits})", x.sql), &[x]);
@@ -440,7 +443,7 @@ pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
 pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(payload, kind, site)?;
     let _rule = site.log.rule(BITWISE_RULE);
-    let leftward = kind == "bitwise_left_shift";
+    let leftward = kind == LEFT_SHIFT_KIND;
     if left.data_type == BigqueryType::Bytes {
         return bytes_shift(leftward, &left, &right);
     }
@@ -520,6 +523,11 @@ pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let (left, right) = operands(payload, kind, site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
     compared(kind, &left, &right)
+}
+
+/// The SQL testing that two values are equal as BigQuery's `=` does.
+pub(crate) fn equal_sql(left: &Emitted, right: &Emitted) -> Result<String, Refusal> {
+    Ok(compared("eq", left, right)?.sql)
 }
 
 /// `left <kind> right`, a comparison of two values of one type or of two numbers; NaN equals nothing and orders before nothing, as in BigQuery.
@@ -647,7 +655,7 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     if may_be_nan(&value) || items.iter().any(may_be_nan) {
         let tests: Vec<String> = items
             .iter()
-            .map(|item| compared("eq", &value, item).map(|test| test.sql))
+            .map(|item| equal_sql(&value, item))
             .collect::<Result<_, _>>()?;
         return Ok(typed(
             negation(format!("({})", tests.join(" OR "))),

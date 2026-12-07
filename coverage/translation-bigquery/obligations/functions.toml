@@ -1149,6 +1149,17 @@ cases = ["cases/translation/functions/mathematical.csch.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.mathematical.div.t005"
+form = "bq.functions.mathematical.div"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "DIV of a 29-digit NUMERIC: BigQuery gives 14285714285714285714285714285; truncating a DOUBLE quotient gives 14285714285714284043439551102. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.div.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.mathematical.div.t001"
 form = "bq.functions.mathematical.div"
 kind = "type_combination"
@@ -1190,6 +1201,17 @@ note = "DIV(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.div.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.exp.t005"
+form = "bq.functions.mathematical.exp"
+kind = "type_combination"
+target = "NUMERIC"
+note = "EXP of NUMERIC 20: BigQuery gives 485165195.409790278; exp over DOUBLE gives 485165195.409790272. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.exp.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -1490,6 +1512,17 @@ cases = ["cases/translation/functions/mathematical.least.toml#t006_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.mathematical.ln.t005"
+form = "bq.functions.mathematical.ln"
+kind = "type_combination"
+target = "NUMERIC"
+note = "LN of a NUMERIC whose exact logarithm lies just below a 9th-place half-way point: BigQuery gives 30.123456; ln over DOUBLE rounds to 30.123456001. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.ln.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.mathematical.ln.t001"
 form = "bq.functions.mathematical.ln"
 kind = "type_combination"
@@ -1531,6 +1564,28 @@ note = "LN(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.ln.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t008"
+form = "bq.functions.mathematical.log"
+kind = "type_combination"
+target = "NUMERIC"
+note = "LOG of one NUMERIC: BigQuery gives 30.137156; ln over DOUBLE rounds to 30.137156001. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log.t009"
+form = "bq.functions.mathematical.log"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "LOG of a NUMERIC to base 3: BigQuery gives 27.137156; ln(x)/ln(3) over DOUBLE rounds to 27.137156001. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -1608,6 +1663,17 @@ note = "LOG(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.log.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.log10.t005"
+form = "bq.functions.mathematical.log10"
+kind = "type_combination"
+target = "NUMERIC"
+note = "LOG10 of a NUMERIC: BigQuery gives 12.345678; log10 over DOUBLE rounds to 12.345678001. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.log10.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -1699,6 +1765,17 @@ cases = ["cases/translation/functions/mathematical.mod.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.mathematical.pow.t006"
+form = "bq.functions.mathematical.pow"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "POW of NUMERICs: BigQuery gives 1881676371789.154860897; pow over DOUBLE gives 1881676371789.155401728. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.pow.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.mathematical.pow.t001"
 form = "bq.functions.mathematical.pow"
 kind = "type_combination"
@@ -1754,6 +1831,17 @@ cases = ["cases/translation/functions/mathematical.pow.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.mathematical.power.t006"
+form = "bq.functions.mathematical.power"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "POWER of NUMERICs: BigQuery gives 1881676371789.154860897; pow over DOUBLE gives 1881676371789.155401728. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.power.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.mathematical.power.t001"
 form = "bq.functions.mathematical.power"
 kind = "type_combination"
@@ -1806,6 +1894,17 @@ note = "POWER(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.power.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.round.t013"
+form = "bq.functions.mathematical.round"
+kind = "type_combination"
+target = "NUMERIC, INT64"
+note = "ROUND of a NUMERIC to a column's digit count: BigQuery gives 12345678901234567890.12345679; DuckDB rounds a DECIMAL only to a constant scale, and round over DOUBLE gives 1.2345678901234567e+19. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.round.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -1996,6 +2095,17 @@ cases = ["cases/translation/functions/mathematical.safe-add.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.mathematical.safe-divide.t006"
+form = "bq.functions.mathematical.safe-divide"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "SAFE_DIVIDE of NUMERICs: BigQuery gives 2333333333.333333333; DuckDB's DECIMAL(38,9) division gives 2333333333.333333504. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-divide.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.mathematical.safe-divide.t001"
 form = "bq.functions.mathematical.safe-divide"
 kind = "type_combination"
@@ -2048,6 +2158,17 @@ note = "SAFE_DIVIDE(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.safe-divide.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.safe-multiply.t006"
+form = "bq.functions.mathematical.safe-multiply"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "SAFE_MULTIPLY of NUMERICs: BigQuery gives 308641972530864197252.5; DuckDB's DECIMAL(38,9) product needs 39 digits before rounding and overflows. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.safe-multiply.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -2337,6 +2458,17 @@ cases = ["cases/translation/functions/mathematical.sinh.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.mathematical.sqrt.t005"
+form = "bq.functions.mathematical.sqrt"
+kind = "type_combination"
+target = "NUMERIC"
+note = "SQRT of a 29-digit NUMERIC: BigQuery gives 3513641828.820144253; sqrt over DOUBLE gives 3513641828.820144128. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.sqrt.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.mathematical.sqrt.t001"
 form = "bq.functions.mathematical.sqrt"
 kind = "type_combination"
@@ -2422,6 +2554,17 @@ note = "TANH(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.tanh.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.trunc.t009"
+form = "bq.functions.mathematical.trunc"
+kind = "type_combination"
+target = "NUMERIC, INT64"
+note = "TRUNC of a NUMERIC to a column's digit count: BigQuery gives 12345678901234567890.12345678; DuckDB truncates a DECIMAL only to a constant scale, and DOUBLE holds 17 digits. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.trunc.hand.toml#h001"]
 required = true
 
 [[obligation]]

@@ -1,21 +1,10 @@
 //! Converting BigQuery statements: what each rule writes and what it refuses.
 
 use crate::bigquery::analysis::main::analyze::analyze;
+use crate::bigquery::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
 
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS x1, CAST(2.5 AS FLOAT64) AS f \
      UNION ALL SELECT 2, CAST(NULL AS INT64), CAST('NaN' AS FLOAT64)) ";
-
-struct ConvertTestCase {
-    description: &'static str,
-    query: &'static str,
-    expected_select: &'static str,
-}
-
-struct RefuseTestCase {
-    description: &'static str,
-    query: &'static str,
-    expected_reason: &'static str,
-}
 
 #[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
@@ -101,24 +90,45 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         RefuseTestCase {
             description: "NUMERIC math is computed in decimal by BigQuery",
             query: "SELECT EXP(CAST(1 AS NUMERIC)) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:EXP",
             expected_reason: "NUMERIC in decimal",
         },
         RefuseTestCase {
-            description: "cbrt differs by 1 ULP",
+            description: "DuckDB's cbrt is not correctly rounded and no C library bound allows a ULP",
             query: "SELECT CBRT(f) AS r FROM input ORDER BY ordinal",
-            expected_reason: "1 ULP",
+            expected_construct: "fn:CBRT",
+            expected_reason: "not correctly rounded",
+        },
+        RefuseTestCase {
+            description: "a SAFE. call outside its rule's types names the SAFE. function",
+            query: "SELECT SAFE.LN(CAST(2 AS NUMERIC)) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:SAFE.LN",
+            expected_reason: "NUMERIC in decimal",
+        },
+        RefuseTestCase {
+            description: "a number cast to STRING with a FORMAT clause names the format syntax, not CAST",
+            query: "SELECT CAST(x1 AS STRING FORMAT '999') AS r FROM input ORDER BY ordinal",
+            expected_construct: "syntax:cast_number_format",
+            expected_reason: "FORMAT clause",
         },
     ];
     for test_case in test_cases {
-        let sql = format!("{FIXTURE}{}", test_case.query);
-        match analyze(&sql) {
-            Ok(converted) => panic!("{}: converted: {}", test_case.description, converted.sql),
-            Err(refusal) => assert!(
-                refusal.reason.contains(test_case.expected_reason),
-                "{}: {}",
-                test_case.description,
-                refusal.reason
-            ),
-        }
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
     }
 }

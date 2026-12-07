@@ -34,6 +34,10 @@ pub const ORDINAL_NAME: &str = "ordinal";
 pub const SAFE_QUALIFIER: &str = "SAFE";
 /// The prefix of the functions that return NULL instead of raising.
 pub const SAFE_PREFIX: &str = "SAFE_";
+/// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.
+pub const NUMBER_FORMAT_SYNTAX: &str = "cast_number_format";
+/// The syntax key of any other refused CAST with a FORMAT clause.
+pub const CAST_FORMAT_SYNTAX: &str = "cast_format";
 /// The message of a guard raising BigQuery's FLOAT64 overflow, which DuckDB's kinds read as an overflow.
 pub const FLOAT_OVERFLOW_ERROR: &str = "Overflow: double overflow";
 /// The message of a guard raising BigQuery's INT64 overflow.
@@ -72,6 +76,30 @@ pub const NUMERIC_SCALE: usize = 9;
 pub const NUMERIC_WHOLE_DIGITS: usize = 29;
 /// The largest shift count that leaves a bit: shifts of 64 or more give 0.
 pub const SHIFT_WIDTH: i64 = 64;
+/// Zero as a FLOAT64.
+pub const DOUBLE_ZERO: f64 = 0.0;
+/// One as a FLOAT64.
+pub const DOUBLE_ONE: f64 = 1.0;
+/// The exponent below which C's `%g` writes a number in scientific notation.
+pub const GENERAL_SCIENTIFIC_BELOW: i64 = -4;
+/// The node kind of `SAFE_CAST`.
+pub const TRY_CAST_KIND: &str = "try_cast";
+/// The node kind of `*`.
+pub const MULTIPLY_KIND: &str = "mul";
+/// The node kind of `<<`.
+pub const LEFT_SHIFT_KIND: &str = "bitwise_left_shift";
+/// The name of `IFNULL`, which takes exactly two arguments.
+pub const IFNULL_NAME: &str = "IFNULL";
+/// The arguments `IFNULL` takes.
+pub const IFNULL_ARITY: usize = 2;
+/// The name of `MOD`.
+pub const MOD_NAME: &str = "MOD";
+/// The name of `LEAST`.
+pub const LEAST_NAME: &str = "LEAST";
+/// The fewest items of a `WITH(...)` expression: the `WITH` keyword and its result.
+pub const WITH_EXPRESSION_ITEMS: usize = 2;
+/// The most arguments `ROUND` and `TRUNC` take after the number: the digit count and the rounding mode.
+pub const ROUND_EXTRA_ARGUMENTS: usize = 2;
 /// A number beyond its type's range.
 const OVERFLOW: FailureMode = FailureMode {
     kind: ErrorKind::NumericOverflow,

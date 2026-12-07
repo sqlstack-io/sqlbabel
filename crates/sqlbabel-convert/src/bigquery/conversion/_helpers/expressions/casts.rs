@@ -1,6 +1,8 @@
 //! `CAST` and `SAFE_CAST` between BigQuery's scalar types, raising, or giving NULL, where BigQuery does.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
+use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{coerced, expression};
@@ -17,24 +19,35 @@ use crate::bigquery::conversion::_helpers::support::numbers::{
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::bigquery::conversion::constants::{
-    BOOLEAN_TEXT_ERROR, CAST_RULE, FLOAT_PATTERN, NONFINITE_ERROR, NUMBER_TEXT_ERROR,
-    NUMERIC_PATTERN, SPACE_CLASS, UTF8_ERROR,
+    BOOLEAN_TEXT_ERROR, CAST_FORMAT_SYNTAX, CAST_RULE, DOUBLE_ZERO, FLOAT_PATTERN,
+    GENERAL_SCIENTIFIC_BELOW, NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR,
+    NUMERIC_PATTERN, SPACE_CLASS, TRY_CAST_KIND, UTF8_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// `CAST(x AS T)` or `SAFE_CAST(x AS T)`.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, kind, &["this", "to", "format"])?;
+    let target = target_type(field(node, "to"))?;
+    let value = expression(field(node, "this"), site)?;
     if !field(node, "format").is_null() {
-        return Err(refused(
-            kind,
+        let numeric = matches!(
+            value.data_type,
+            BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::Numeric
+        );
+        return Err(missing(
+            Construct::new(
+                ConstructFamily::Syntax,
+                match numeric && target == BigqueryType::String {
+                    true => NUMBER_FORMAT_SYNTAX,
+                    false => CAST_FORMAT_SYNTAX,
+                },
+            ),
             "no rule converts CAST with a FORMAT clause".to_owned(),
         ));
     }
-    let target = target_type(field(node, "to"))?;
-    let value = expression(field(node, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
-    cast_value(&value, target, kind == "try_cast")
+    cast_value(&value, target, kind == TRY_CAST_KIND)
 }
 
 /// The BigQuery type a cast names; a parameterized or other type is refused.
@@ -220,7 +233,7 @@ fn integer_text(value: &Emitted, safe: bool) -> Emitted {
 fn float_string(number: f64) -> std::string::String {
     match number {
         number if number.is_nan() => "nan".to_owned(),
-        number if number.is_infinite() && number > 0.0 => "inf".to_owned(),
+        number if number.is_infinite() && number > DOUBLE_ZERO => "inf".to_owned(),
         number if number.is_infinite() => "-inf".to_owned(),
         number => {
             let short = general(number, 15);
@@ -239,9 +252,13 @@ fn general(number: f64, precision: usize) -> std::string::String {
         false => text.to_owned(),
     };
     let scientific = format!("{number:.*e}", precision - 1);
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-    let exponent: i64 = exponent.parse().unwrap_or_default();
-    match exponent < -4 || exponent >= precision as i64 {
+    let Some((mantissa, exponent)) = scientific.split_once('e') else {
+        return scientific;
+    };
+    let Ok(exponent) = exponent.parse::<i64>() else {
+        return scientific;
+    };
+    match exponent < GENERAL_SCIENTIFIC_BELOW || exponent >= precision as i64 {
         true => format!(
             "{}e{}{:02}",
             trimmed(mantissa),
@@ -326,17 +343,23 @@ fn integer(text: &str) -> Option<i64> {
         .or_else(|| unsigned.strip_prefix("0X"))
     {
         Some(hex) if !hex.is_empty() && hex.bytes().all(|byte| byte.is_ascii_hexdigit()) => {
-            u64::from_str_radix(hex, 16).ok()?
+            u64::from_str_radix(hex, 16)
         }
         Some(_) => return None,
         None if !unsigned.is_empty() && unsigned.bytes().all(|byte| byte.is_ascii_digit()) => {
-            unsigned.parse::<u64>().ok()?
+            unsigned.parse::<u64>()
         }
         None => return None,
     };
+    let Ok(magnitude) = magnitude else {
+        return None;
+    };
     match negative {
         true => 0i64.checked_sub_unsigned(magnitude),
-        false => i64::try_from(magnitude).ok(),
+        false => match i64::try_from(magnitude) {
+            Ok(value) => Some(value),
+            Err(_) => None,
+        },
     }
 }
 
@@ -355,11 +378,8 @@ fn float_text(text: &str) -> Option<f64> {
         && unsigned
             .bytes()
             .all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'));
-    match special || decimal {
-        true => text
-            .parse::<f64>()
-            .ok()
-            .filter(|value| value.is_finite() || special),
-        false => None,
+    match (special || decimal, text.parse::<f64>()) {
+        (true, Ok(value)) if value.is_finite() || special => Some(value),
+        _ => None,
     }
 }

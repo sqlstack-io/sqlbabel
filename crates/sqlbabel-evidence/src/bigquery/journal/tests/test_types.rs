@@ -3,7 +3,7 @@ pub(crate) struct ImportTestCase {
     pub(crate) description: &'static str,
     pub(crate) line: serde_json::Value,
     pub(crate) answers_case: bool,
-    pub(crate) expected: ImportCounts,
+    pub(crate) expected_counts: ImportCounts,
 }
 
 /// Results with rows, results with an error, lines recording no outcome, and lines no case's SQL matches.

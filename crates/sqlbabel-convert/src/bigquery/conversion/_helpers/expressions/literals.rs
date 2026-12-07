@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::support::guards::quoted_text;
 use crate::bigquery::conversion::_helpers::support::tree::{field, refused, understood};
-use crate::bigquery::conversion::constants::NUMERIC_SCALE;
+use crate::bigquery::conversion::constants::{DOUBLE_ZERO, NUMERIC_SCALE};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The most significant digits a double's shortest text may have for DuckDB's DECIMAL literal to read as that double.
@@ -73,22 +73,16 @@ pub(crate) fn number(text: &str) -> Result<Emitted, Refusal> {
         .strip_prefix("0x")
         .or_else(|| digits.strip_prefix("0X"))
     {
-        let magnitude = u64::from_str_radix(hex, 16)
-            .ok()
-            .filter(|_| hex.bytes().all(|byte| byte.is_ascii_hexdigit()));
-        return match magnitude.and_then(|magnitude| signed(negative, magnitude)) {
-            Some(value) => Ok(int(value)),
-            None => Err(out_of_range(text)),
+        let hexadecimal = hex.bytes().all(|byte| byte.is_ascii_hexdigit());
+        return match (hexadecimal, u64::from_str_radix(hex, 16)) {
+            (true, Ok(magnitude)) => signed_int(text, negative, magnitude),
+            _ => Err(out_of_range(text)),
         };
     }
     if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
-        return match digits
-            .parse::<u64>()
-            .ok()
-            .and_then(|magnitude| signed(negative, magnitude))
-        {
-            Some(value) => Ok(int(value)),
-            None => Err(out_of_range(text)),
+        return match digits.parse::<u64>() {
+            Ok(magnitude) => signed_int(text, negative, magnitude),
+            Err(_) => Err(out_of_range(text)),
         };
     }
     let plain = digits
@@ -103,11 +97,18 @@ pub(crate) fn number(text: &str) -> Result<Emitted, Refusal> {
     }
 }
 
-/// The INT64 of a sign and a magnitude, `None` beyond its range.
-fn signed(negative: bool, magnitude: u64) -> Option<i64> {
-    match negative {
+/// The INT64 literal of a sign and a magnitude, refused beyond its range.
+fn signed_int(text: &str, negative: bool, magnitude: u64) -> Result<Emitted, Refusal> {
+    let value = match negative {
         true => 0i64.checked_sub_unsigned(magnitude),
-        false => i64::try_from(magnitude).ok(),
+        false => match i64::try_from(magnitude) {
+            Ok(value) => Some(value),
+            Err(_) => None,
+        },
+    };
+    match value {
+        Some(value) => Ok(int(value)),
+        None => Err(out_of_range(text)),
     }
 }
 
@@ -136,7 +137,9 @@ pub(crate) fn float(value: f64) -> Emitted {
         value if value.is_nan() => "CAST('NaN' AS DOUBLE)".to_owned(),
         value if value == f64::INFINITY => "CAST('Infinity' AS DOUBLE)".to_owned(),
         value if value == f64::NEG_INFINITY => "CAST('-Infinity' AS DOUBLE)".to_owned(),
-        value if value == 0.0 && value.is_sign_negative() => "CAST('-0.0' AS DOUBLE)".to_owned(),
+        value if value == DOUBLE_ZERO && value.is_sign_negative() => {
+            "CAST('-0.0' AS DOUBLE)".to_owned()
+        }
         value => format!("CAST({} AS DOUBLE)", double_text(value)),
     };
     Emitted {
@@ -199,13 +202,13 @@ pub(crate) fn bytes(value: Vec<u8>) -> Emitted {
 
 /// A byte string's bytes: the parser gives each byte as the character of that code, a UTF-8 character written in it as one character per byte.
 fn byte_string(text: &str) -> Result<Emitted, Refusal> {
-    let read: Option<Vec<u8>> = text
+    let read: Result<Vec<u8>, _> = text
         .chars()
-        .map(|character| u8::try_from(u32::from(character)).ok())
+        .map(|character| u8::try_from(u32::from(character)))
         .collect();
     match read {
-        Some(read) => Ok(bytes(read)),
-        None => Err(refused(
+        Ok(read) => Ok(bytes(read)),
+        Err(_) => Err(refused(
             "literal",
             "the bytes literal holds a character that is no byte".to_owned(),
         )),

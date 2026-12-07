@@ -524,6 +524,8 @@ pub enum SourceDialect {
     Postgres,
     /// SQLite: partial support, refusing anything no recorded result proves.
     Sqlite,
+    /// BigQuery GoogleSQL: partial support, refusing anything no recorded result proves.
+    Bigquery,
 }
 
 /// The dialect `check` reads: Snowflake, PostgreSQL and SQLite have rules; the others are named so `check` can say it has none for them yet.

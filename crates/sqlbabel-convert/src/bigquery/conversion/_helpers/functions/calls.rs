@@ -20,8 +20,9 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, identifier, list, outside_function, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    CONDITIONAL_RULE, DOMAIN_ERROR, MATH_RULE, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, SAFE_PREFIX,
-    SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR,
+    CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE, MOD_NAME,
+    NUMBER_TEXT_ERROR, NUMERIC_PATTERN, ROUND_EXTRA_ARGUMENTS, SAFE_PREFIX, SAFE_QUALIFIER,
+    SAFE_RULE, SQRT_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -268,7 +269,7 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
             };
             whole(duckdb, x, None, safe)
         }
-        ("ROUND" | "TRUNC", [x, rest @ ..]) if rest.len() <= 2 => {
+        ("ROUND" | "TRUNC", [x, rest @ ..]) if rest.len() <= ROUND_EXTRA_ARGUMENTS => {
             let duckdb = match (name, rest.get(1).and_then(text_constant)) {
                 ("TRUNC", None) => "trunc",
                 ("ROUND", None) => "round",
@@ -296,7 +297,7 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
                 vec![(
                     conditions(vec![part(
                         &argument,
-                        |constant| number_holds(constant, |value| value < 0.0),
+                        |constant| number_holds(constant, |value| value < DOUBLE_ZERO),
                         format!("{} < 0", argument.sql),
                     )]),
                     SQRT_ERROR,
@@ -315,7 +316,7 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
             let below = |value: &Emitted| {
                 part(
                     value,
-                    |constant| number_holds(constant, |number| number <= 0.0),
+                    |constant| number_holds(constant, |number| number <= DOUBLE_ZERO),
                     format!("{} <= 0", value.sql),
                 )
             };
@@ -329,7 +330,7 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
                     (
                         conditions(vec![part(
                             &b,
-                            |constant| number_holds(constant, |number| number == 1.0),
+                            |constant| number_holds(constant, |number| number == DOUBLE_ONE),
                             format!("{} = 1", b.sql),
                         )]),
                         DOMAIN_ERROR,
@@ -359,7 +360,7 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
         }
         ("CBRT", [_]) => Err(outside_function(
             name,
-            "DuckDB's cbrt differs from BigQuery's by 1 ULP on a recorded row, and no per-function ULP limit is declared"
+            "DuckDB's cbrt is not correctly rounded where BigQuery's is (CBRT(0.125) gives 0.49999999999999994), and the C libraries' published cbrt errors exceed 1 ulp, so no ULP limit applies"
                 .to_owned(),
         )),
         ("IEEE_DIVIDE", [x, y]) => {
@@ -550,7 +551,7 @@ fn whole(
 fn integer_division(name: &str, x: &Emitted, y: &Emitted, safe: bool) -> Result<Emitted, Refusal> {
     let data_type = match common_type(&[x.clone(), y.clone()]) {
         Some(BigqueryType::Int64) => BigqueryType::Int64,
-        Some(BigqueryType::Numeric) if name == "MOD" => BigqueryType::Numeric,
+        Some(BigqueryType::Numeric) if name == MOD_NAME => BigqueryType::Numeric,
         _ => {
             return Err(outside_function(
                 name,
@@ -633,7 +634,7 @@ fn extreme(name: &str, values: &[Emitted]) -> Result<Emitted, Refusal> {
         .filter(|argument| may_be_nan(argument))
         .map(|argument| format!("isnan({})", argument.sql))
         .collect();
-    if name == "LEAST" && !nans.is_empty() {
+    if name == LEAST_NAME && !nans.is_empty() {
         whens.push(format!(
             "WHEN {} THEN CAST('NaN' AS DOUBLE)",
             nans.join(" OR ")

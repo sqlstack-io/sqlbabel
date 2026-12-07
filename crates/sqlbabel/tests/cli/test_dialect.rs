@@ -578,6 +578,27 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
+            description: "BigQuery converts with the BigQuery rules and relies on no difference",
+            sql: "SELECT CAST(0.1 + 0.2 AS STRING) AS r",
+            flags: &["--dialect", "bigquery", "--strict"],
+            mention: "sqlbabel convert: done, converted\n",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "BigQuery NUMERIC logarithms, which DuckDB rounds otherwise, are refused",
+            sql: "SELECT LN(NUMERIC '2') AS r",
+            flags: &["--dialect", "bigquery"],
+            mention: "BigQuery computes LN of a NUMERIC in decimal",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "BigQuery takes no Snowflake project option",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "bigquery", "--python-runtime"],
+            mention: "--dialect bigquery takes no project",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
             description: "--strict converts SQLite literals past 64 bits, which fold and rely on no difference",
             sql: "SELECT 9223372036854775807 + 1 AS r",
             flags: &["--dialect", "sqlite", "--strict"],

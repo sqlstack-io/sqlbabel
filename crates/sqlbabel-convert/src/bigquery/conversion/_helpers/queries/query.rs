@@ -215,8 +215,7 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, String, C
     let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
     let name = identifier(field(cte, "alias"))?;
     let _rule = log.rule(FIXTURE_RULE);
-    let mut selects: Vec<&Value> = Vec::new();
-    union_rows(field(cte, "this"), &mut selects)?;
+    let selects = union_rows(field(cte, "this"))?;
     let cells = Scope::default();
     let site = Site {
         log,
@@ -262,20 +261,7 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, String, C
     let values: Vec<String> = rows
         .iter()
         .enumerate()
-        .map(|(index, row)| {
-            let cells: Vec<String> = row
-                .iter()
-                .zip(&columns)
-                .map(|(cell, (_, data_type))| {
-                    let cell = coerced(cell, *data_type);
-                    match index {
-                        0 => typed_cell(&cell, *data_type),
-                        _ => cell.sql,
-                    }
-                })
-                .collect();
-            format!("({})", cells.join(", "))
-        })
+        .map(|(index, row)| fixture_row(index, row, &columns))
         .collect();
     let quoted_names: Vec<String> = names.iter().map(|column| quoted(column)).collect();
     Ok((
@@ -290,6 +276,19 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, String, C
     ))
 }
 
+/// A fixture row as a `VALUES` tuple, the first row's cells typed.
+fn fixture_row(index: usize, row: &[Emitted], columns: &Columns) -> String {
+    let mut cells: Vec<String> = Vec::new();
+    for (cell, (_, data_type)) in row.iter().zip(columns) {
+        let cell = coerced(cell, *data_type);
+        cells.push(match index {
+            0 => typed_cell(&cell, *data_type),
+            _ => cell.sql,
+        });
+    }
+    format!("({})", cells.join(", "))
+}
+
 /// A fixture cell of the first row, cast so DuckDB types the column as BigQuery does; the later rows take that type.
 fn typed_cell(cell: &Emitted, data_type: BigqueryType) -> String {
     let duckdb = data_type.duckdb_name();
@@ -300,12 +299,9 @@ fn typed_cell(cell: &Emitted, data_type: BigqueryType) -> String {
 }
 
 /// The one-row `SELECT`s of a `UNION ALL` chain, left to right.
-fn union_rows<'a>(node: &'a Value, rows: &mut Vec<&'a Value>) -> Result<(), Refusal> {
+fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
     match node_kind(node) {
-        Some(("select", select)) => {
-            rows.push(select);
-            Ok(())
-        }
+        Some(("select", select)) => Ok(vec![select]),
         Some(("union", union)) => {
             let union = understood(union, "union", &["left", "right", "all"])?;
             if !flag(union, "all") {
@@ -314,8 +310,9 @@ fn union_rows<'a>(node: &'a Value, rows: &mut Vec<&'a Value>) -> Result<(), Refu
                     "the input fixture is a UNION ALL".to_owned(),
                 ));
             }
-            union_rows(field(union, "left"), rows)?;
-            union_rows(field(union, "right"), rows)
+            let mut rows = union_rows(field(union, "left"))?;
+            rows.extend(union_rows(field(union, "right"))?);
+            Ok(rows)
         }
         _ => Err(refused(
             "cte",

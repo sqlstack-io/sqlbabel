@@ -18,7 +18,7 @@ use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, refused, understood, unresolved_node,
 };
-use crate::bigquery::conversion::constants::{FUNCTION_KIND, LITERAL_RULE};
+use crate::bigquery::conversion::constants::{FUNCTION_KIND, LITERAL_RULE, WITH_EXPRESSION_ITEMS};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The DuckDB SQL and BigQuery type of an expression node, or the refusal of its first unhandled part.
@@ -145,7 +145,7 @@ fn with_expression(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     let opening = items.first().and_then(node_kind);
     let starts_with =
         matches!(opening, Some(("var", var)) if field_text(var, "this") == Some("WITH"));
-    if !starts_with || items.len() < 2 {
+    if !starts_with || items.len() < WITH_EXPRESSION_ITEMS {
         return Err(refused("tuple", "no rule converts a tuple".to_owned()));
     }
     let mut scope: Scope = site.scope.clone();
@@ -233,7 +233,9 @@ pub(crate) fn coerced(value: &Emitted, target: BigqueryType) -> Emitted {
 /// An INT64 constant as BIGINT: DuckDB types a small integer literal as INTEGER.
 pub(crate) fn rendered(value: &Emitted) -> String {
     match (&value.constant, value.data_type) {
-        (Some(Constant::Int(number)), _) if i32::try_from(*number).is_ok() => {
+        (Some(Constant::Int(number)), _)
+            if (i64::from(i32::MIN)..=i64::from(i32::MAX)).contains(number) =>
+        {
             format!("CAST({number} AS BIGINT)")
         }
         (Some(Constant::Null), _) => {

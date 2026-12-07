@@ -6,13 +6,15 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, rendered,
 };
-use crate::bigquery::conversion::_helpers::expressions::operators::{compared, may_be_nan};
+use crate::bigquery::conversion::_helpers::expressions::operators::{
+    compared, equal_sql, may_be_nan,
+};
 use crate::bigquery::conversion::_helpers::support::guards::typed;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, outside, refused, understood,
 };
-use crate::bigquery::conversion::constants::CONDITIONAL_RULE;
+use crate::bigquery::conversion::constants::{CONDITIONAL_RULE, IFNULL_ARITY, IFNULL_NAME};
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// `CASE [x] WHEN ... THEN ... [ELSE ...] END`; a simple CASE over values that may be NaN is written as a searched one, NaN matching nothing as in BigQuery.
@@ -47,7 +49,7 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             "CASE ".to_owned(),
             tests
                 .iter()
-                .map(|test| compared("eq", operand, test).map(|test| test.sql))
+                .map(|test| equal_sql(operand, test))
                 .collect::<Result<_, _>>()?,
         ),
         Some(operand) => {
@@ -69,10 +71,7 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
         None => (
             "CASE ".to_owned(),
-            tests
-                .iter()
-                .map(|test| condition(test).map(|test| test.sql))
-                .collect::<Result<_, _>>()?,
+            tests.iter().map(condition_sql).collect::<Result<_, _>>()?,
         ),
     };
     let mut sql = head;
@@ -90,6 +89,11 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     sql.push_str("END");
     Ok(typed(format!("({sql})"), data_type))
+}
+
+/// The SQL of a searched CASE's WHEN condition.
+fn condition_sql(test: &Emitted) -> Result<String, Refusal> {
+    Ok(condition(test)?.sql)
 }
 
 /// The type the branches coerce to: a bare NULL alone is INT64.
@@ -132,7 +136,7 @@ pub(crate) fn if_call(arguments: &[Emitted]) -> Result<Emitted, Refusal> {
 
 /// `COALESCE(a, ...)` and `IFNULL(a, b)`: the first argument that is not NULL.
 pub(crate) fn coalesce(name: &str, arguments: &[Emitted]) -> Result<Emitted, Refusal> {
-    if arguments.is_empty() || (name == "IFNULL" && arguments.len() != 2) {
+    if arguments.is_empty() || (name == IFNULL_NAME && arguments.len() != IFNULL_ARITY) {
         return Err(refused(
             "coalesce",
             format!("{name} takes {} arguments", arguments.len()),

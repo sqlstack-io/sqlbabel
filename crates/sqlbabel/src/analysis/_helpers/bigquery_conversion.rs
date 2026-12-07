@@ -12,13 +12,16 @@ use crate::analysis::main::with_helpers::with_helpers;
 
 /// The BigQuery names of the result column types of the case converted, `None` when it refuses.
 pub(crate) fn bigquery_source_types(case: &LoadedCase) -> Option<Vec<String>> {
-    analyze(&case.source_sql).ok().map(|converted| {
+    let Ok(converted) = analyze(&case.source_sql) else {
+        return None;
+    };
+    Some(
         converted
             .columns
             .iter()
             .map(|(_, data_type)| data_type.name().to_owned())
-            .collect()
-    })
+            .collect(),
+    )
 }
 
 /// The case's one statement as DuckDB SQL, or why it refuses.

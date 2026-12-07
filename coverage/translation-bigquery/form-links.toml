@@ -201,6 +201,12 @@ forms = ["bq.expressions.data-types.string"]
 constructs = ["cast:VARBINARY"]
 forms = ["bq.expressions.data-types.bytes"]
 
+# A CAST of a number to STRING with a FORMAT clause. The shared tree keys no FORMAT clause, so only a
+# refusal names this key, and a refused one counts against the format form, not against CAST.
+[[link]]
+constructs = ["syntax:cast_number_format"]
+forms = ["bq.expressions.format-elements.format-numeric-type-as-string"]
+
 # Literals and comments: the shared tree reads every kind of string, bytes and number literal as one
 # literal node, a NUMERIC literal as a cast of its string, and drops comments and identifier quotes,
 # so only each form's own cases show it.
@@ -226,11 +232,6 @@ constructs = ["node:literal"]
 forms = ["bq.expressions.lexical.numeric"]
 reason = "NUMERIC '1.5' reads as a cast of its string to NUMERIC, the same tree as CAST('1.5' AS NUMERIC); its cases must write one."
 constructs = ["node:cast", "cast:DECIMAL"]
-
-[[cited_forms]]
-forms = ["bq.expressions.format-elements.format-numeric-type-as-string"]
-reason = "A cast's FORMAT clause has no key of its own in the shared tree; its cases must cast a number to STRING."
-constructs = ["node:cast", "cast:STRING"]
 
 [[cited_forms]]
 forms = ["bq.expressions.data-types.null-literal"]

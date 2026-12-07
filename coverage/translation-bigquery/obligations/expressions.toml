@@ -1468,6 +1468,28 @@ cases = ["cases/translation/expressions/operators.op-bitwise-xor.toml#t004_null"
 required = true
 
 [[obligation]]
+id = "bq.expressions.operators.op-divide.t007"
+form = "bq.expressions.operators.op-divide"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "NUMERIC / NUMERIC: BigQuery gives 2333333333.333333333; DuckDB's DECIMAL(38,9) division gives 2333333333.333333504. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t008"
+form = "bq.expressions.operators.op-divide"
+kind = "type_combination"
+target = "INT64, NUMERIC"
+note = "INT64 / NUMERIC: BigQuery gives 2333333333.333333333; DuckDB's DECIMAL(38,9) division gives 2333333333.333333504. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.operators.op-divide.t001"
 form = "bq.expressions.operators.op-divide"
 kind = "type_combination"
@@ -2235,6 +2257,17 @@ note = "-x1 with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/operators.op-minus.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-multiply.t007"
+form = "bq.expressions.operators.op-multiply"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "NUMERIC * NUMERIC: BigQuery gives 308641972530864197252.5; DuckDB's DECIMAL(38,9) product needs 39 digits before rounding and overflows. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-multiply.hand.toml#h001"]
 required = true
 
 [[obligation]]

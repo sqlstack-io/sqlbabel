@@ -179,10 +179,10 @@ fn float64(text: &str) -> Result<f64, String> {
     {
         return Ok(*value);
     }
-    text.parse::<f64>()
-        .ok()
-        .filter(|value| value.is_finite())
-        .ok_or_else(|| format!("`{text}` is not a FLOAT64"))
+    match text.parse::<f64>() {
+        Ok(value) if value.is_finite() => Ok(value),
+        _ => Err(format!("`{text}` is not a FLOAT64")),
+    }
 }
 
 /// A `NUMERIC` cell as its value times 10^9, exactly.
