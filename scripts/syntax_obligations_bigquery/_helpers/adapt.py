@@ -32,6 +32,7 @@ from scripts.syntax_obligations_bigquery.constants import (
     COERCIONS,
     DISPOSITION_DOCUMENTED,
     DISPOSITION_KEY,
+    DISTINCT_LIST_FORMS,
     FAMILIES,
     FAMILY_CONTEXTS,
     FILL_TYPES,
@@ -166,7 +167,7 @@ def style(*, form: str, family: str, fills: dict[str, str]) -> FormStyle:
         literal_fills=_merged(form=form, table=FORM_LITERAL_FILLS),
         clauses=_merged(form=form, table=FORM_CLAUSES),
         terminate=False,
-        distinct_list_items=form.startswith(SETTING_LIST_PREFIX),
+        distinct_list_items=form.startswith(SETTING_LIST_PREFIX) or form in DISTINCT_LIST_FORMS,
     )
 
 

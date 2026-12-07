@@ -422,8 +422,8 @@ reason = "the page writes `[ [ , band => ] value ]`, which puts the comma inside
 [[reading]]
 form = "bq.functions.interval.make-interval"
 grammar_sha256 = "d5fa3c763102661f39364b317ac11c3da058a2115307cc80c920514efb30e875"
-grammar = ["MAKE_INTERVAL ( [ <year> [ , <month> [ , <day> [ , <hour> [ , <minute> [ , <second> ] ] ] ] ] ] )", "MAKE_INTERVAL ( { year => <value> | month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> [ , <month> [ , <day> [ , <hour> [ , <minute> ] ] ] ] , { second => <value> | minute => <value> | hour => <value> | day => <value> | month => <value> } [ , ... ] )"]
-reason = "the page writes each argument as `[ , [ name => ] value ]` and the catalogue moves the comma inside the optional name, which makes every argument optional and unseparated; the arguments are positional (year, month, day, hour, minute, second, in order), named in any order, or positional followed by named ones, as the page's example MAKE_INTERVAL(1, minute => 5, day => 2) passes them"
+grammar = ["MAKE_INTERVAL ( [ <year> [ , <month> [ , <day> [ , <hour> [ , <minute> [ , <second> ] ] ] ] ] ] )", "MAKE_INTERVAL ( { year => <value> | month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , { month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )"]
+reason = "the page writes each argument as `[ , [ name => ] value ]` and the catalogue moves the comma inside the optional name, which makes every argument optional and unseparated; the arguments are positional (year, month, day, hour, minute, second, in order), named in any order, or the year positional followed by named ones, as the page's example MAKE_INTERVAL(1, minute => 5, day => 2) passes them; each name appears once, so a list of named arguments continues with the next name"
 
 [[reading]]
 form = "bq.functions.objectref.obj-fetch-metadata"
@@ -519,7 +519,7 @@ reason = "a WITH item's query is parenthesized (the page's examples write `|> WI
 form = "bq.utility.declare"
 grammar_sha256 = "712f6df51b288926b6c47cebfb2a69962a2642eb3a5491c609b83ada88a4769f"
 grammar = ["DECLARE <variable_name> [ , ... ] { <variable_type> [ DEFAULT <expression> ] | DEFAULT <expression> }"]
-reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a type or a DEFAULT after the names (declare: identifier_list then type or DEFAULT), as the page's prose says ('At least one of the two is required')"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a type or a DEFAULT after the names (declare: identifier_list then type or DEFAULT), as the page's prose says ('If `[variable_type]` is omitted then a `DEFAULT` clause must be specified')"
 
 [[reading]]
 form = "bq.utility.labels.for-in-do-end"
@@ -5229,10 +5229,18 @@ reason = "observe: the pinned parser takes an empty statement list (statement_li
 [[suppress]]
 form = "bq.utility.lexical.statement-separator"
 kind = "required_operand_missing"
-target = "<statement> #2"
+target = "<statement>"
 note = "omit <statement>"
 disposition = "observe"
-reason = "observe: the pinned parser takes an empty statement list (statement_list is zero or more statements), but the reference writes this block, loop or branch with its statements and does not document an empty one, so BigQuery's verdict is not documented. The case stays observed and its receipts settle it"
+reason = "observe: the pinned parser takes an empty script (a script is zero or more statements), but the page describes a request that holds statements and does not document an empty one, so BigQuery's verdict is not documented. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.utility.lexical.statement-separator"
+kind = "required_operand_missing"
+target = "<statement> in [ ; <statement> ]"
+note = "omit <statement>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the statement before it with a terminating semicolon is documented: the page says the semicolon is generally optional after the final statement (lexical, Terminating semicolons); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
 [[suppress]]
 form = "bq.utility.loops.for-in-do-end"
@@ -5754,6 +5762,70 @@ anchor = "doc.data-definition-language / `CREATE EXTERNAL SCHEMA` statement / Sy
 sql = "CREATE EXTERNAL SCHEMA SQLQUACK_DATASET2 WITH CONNECTION `SQLQUACK_PROJECT.us.c1`"
 context = "raw"
 expect = "observe"
+
+[[limit]]
+form = "bq.transaction_session.transactions.begin"
+kind = "positive"
+note = "a transaction the script begins and commits"
+anchor = "doc.procedural-language / Transactions / `BEGIN TRANSACTION`"
+sql = "BEGIN TRANSACTION ; SELECT 1 ; COMMIT TRANSACTION"
+context = "raw"
+
+[[limit]]
+form = "bq.transaction_session.transactions.commit"
+kind = "positive"
+note = "a transaction the script begins and commits"
+anchor = "doc.procedural-language / Transactions / `COMMIT TRANSACTION`"
+sql = "BEGIN TRANSACTION ; SELECT 1 ; COMMIT TRANSACTION"
+context = "raw"
+
+[[limit]]
+form = "bq.transaction_session.transactions.rollback"
+kind = "positive"
+note = "a transaction the script begins and rolls back"
+anchor = "doc.procedural-language / Transactions / `ROLLBACK TRANSACTION`"
+sql = "BEGIN TRANSACTION ; SELECT 1 ; ROLLBACK TRANSACTION"
+context = "raw"
+
+[[limit]]
+form = "bq.utility.loops.break"
+kind = "positive"
+note = "BREAK inside a loop body"
+anchor = "doc.procedural-language / Loops / `BREAK`"
+sql = "LOOP BREAK ; END LOOP"
+context = "raw"
+
+[[limit]]
+form = "bq.utility.loops.continue"
+kind = "positive"
+note = "CONTINUE inside a loop body, after a BREAK that ends the loop"
+anchor = "doc.procedural-language / Loops / `CONTINUE`"
+sql = "LOOP BREAK ; CONTINUE ; END LOOP"
+context = "raw"
+
+[[limit]]
+form = "bq.utility.procedural-language.leave"
+kind = "positive"
+note = "LEAVE inside a loop body"
+anchor = "doc.procedural-language / Loops / `LEAVE`"
+sql = "LOOP LEAVE ; END LOOP"
+context = "raw"
+
+[[limit]]
+form = "bq.utility.procedural-language.iterate"
+kind = "positive"
+note = "ITERATE inside a loop body, after a LEAVE that ends the loop"
+anchor = "doc.procedural-language / Loops / `ITERATE`"
+sql = "LOOP LEAVE ; ITERATE ; END LOOP"
+context = "raw"
+
+[[limit]]
+form = "bq.utility.raise"
+kind = "positive"
+note = "RAISE re-raising inside an exception handler"
+anchor = "doc.procedural-language / `RAISE`"
+sql = "BEGIN SELECT 1 ; EXCEPTION WHEN ERROR THEN RAISE ; END"
+context = "raw"
 
 [[limit]]
 form = "bq.ddl.drop-schema"

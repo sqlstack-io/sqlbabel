@@ -227,7 +227,7 @@ kind = "statement"
 label = "statement-separator"
 family = "utility"
 grammar = [
-  "<statement> ; <statement> [ ; ]",
+  "<statement> [ ; <statement> ] [ ... ] [ ; ]",
 ]
 basis = "prose"
 page_sha256 = "c9186adc6e32fe65b476583b7067c9d7e82022c538781fd7a0c8b176a1536606"

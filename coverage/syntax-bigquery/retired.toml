@@ -3315,3 +3315,34 @@ ids = [
   "bq.functions.geography.st-bufferwithtolerance.o006",
   "bq.functions.geography.st-bufferwithtolerance.o021",
 ]
+
+[[retired]]
+retired_in = "the scripting statements' review follow-up"
+reason = "the scripting statements' review follow-up: MAKE_INTERVAL's third reading passes the year positionally and then named arguments, each name once, and the statement separator's grammar takes one or more statements with an optional final semicolon, so these obligations of the earlier grammars are no longer derived"
+ids = [
+  "bq.functions.interval.make-interval.o090",
+  "bq.functions.interval.make-interval.o091",
+  "bq.functions.interval.make-interval.o092",
+  "bq.functions.interval.make-interval.o093",
+  "bq.functions.interval.make-interval.o094",
+  "bq.functions.interval.make-interval.o095",
+  "bq.functions.interval.make-interval.o096",
+  "bq.functions.interval.make-interval.o097",
+  "bq.functions.interval.make-interval.o098",
+  "bq.functions.interval.make-interval.o099",
+  "bq.functions.interval.make-interval.o100",
+  "bq.functions.interval.make-interval.o101",
+  "bq.functions.interval.make-interval.o102",
+  "bq.functions.interval.make-interval.o103",
+  "bq.functions.interval.make-interval.o104",
+  "bq.functions.interval.make-interval.o105",
+  "bq.functions.interval.make-interval.o106",
+  "bq.functions.interval.make-interval.o107",
+  "bq.functions.interval.make-interval.o108",
+  "bq.functions.interval.make-interval.o109",
+  "bq.functions.interval.make-interval.o110",
+  "bq.functions.interval.make-interval.o128",
+  "bq.utility.lexical.statement-separator.o006",
+  "bq.utility.lexical.statement-separator.o007",
+  "bq.utility.lexical.statement-separator.o011",
+]

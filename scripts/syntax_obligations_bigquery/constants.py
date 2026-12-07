@@ -500,6 +500,31 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.query.qualify": {"bool_expression": "ROW_NUMBER ( ) OVER ( ORDER BY c1 ) = 1"},
 }
+LOAD_SAMPLE_URI: str = "'gs://cloud-samples-data/bigquery/us-states/us-states.csv'"
+SCRIPT_FORM_FILLS: dict[str, dict[str, str]] = {
+    "bq.utility.assert": {"expression": "TRUE"},
+    "bq.utility.execute-immediate": {"sql_expression": "'SELECT 1'"},
+    "bq.transaction_session.system-variables.set-system-variable": {"expression": "'UTC'"},
+    **dict.fromkeys(
+        ("bq.utility.labels.repeat-until-end-repeat", "bq.utility.loops.repeat-until-end-repeat"),
+        {"boolean_condition": "TRUE"},
+    ),
+    "bq.ddl.undrop-schema": {
+        **dict.fromkeys(SCHEMA_FILL_NAMES, SECOND_DATASET_TOKEN),
+        "location": "'us'",
+    },
+    "bq.dml.load-data": {
+        "load_option_list": f"format = 'CSV' , uris = [ {LOAD_SAMPLE_URI} ]",
+        "column_schema": "INT64",
+    },
+    "bq.utility.declare": {"variable_type": "INT64"},
+    "bq.functions.aggregate-dp.": {
+        "expression": "c2",
+        "percentile": "0.5",
+        "lower_bound": "0",
+        "upper_bound": "10",
+    },
+}
 
 
 TABLE_QUERY: str = f"SELECT * FROM {TABLE_FILL}"
@@ -1157,6 +1182,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "sessionize_option": "'MEETS'",
     },
     **TYPED_FORM_FILLS,
+    **SCRIPT_FORM_FILLS,
     **BQML_FORM_FILLS,
     **AI_FORM_FILLS,
     **SEARCH_FORM_FILLS,
@@ -1172,6 +1198,7 @@ FORM_CLAUSES: dict[str, dict[str, str]] = {
         {"[ , ... ]": ", 0.9 AS CONFIDENCE_LEVEL"},
     ),
     "bq.functions.bqml.ml-describe-data": {"[ , ... ]": ", 3 AS TOP_K"},
+    "bq.functions.interval.make-interval": {"[ , ... ]": ", minute => 5"},
     "bq.functions.bqml.ml-tfdv-describe": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
     "bq.functions.bqml.ml-validate-data-drift": {"[ , ... ]": ", 20 AS NUM_RANK_HISTOGRAM_BUCKETS"},
     "bq.functions.bqml.ml-validate-data-skew": {
@@ -1391,6 +1418,11 @@ TYPE_FORMS: tuple[str, ...] = tuple(
     )
 )
 STATEMENT_CONTEXT: tuple[str, str] = ("", "")
+DP_CONTEXT: tuple[str, str] = (
+    "SELECT WITH DIFFERENTIAL_PRIVACY OPTIONS "
+    "( epsilon = 1 , delta = 0.01 , privacy_unit_column = c1 ) ",
+    f" FROM {TABLE_FILL}",
+)
 LITERAL_TYPE_FORMS: tuple[str, ...] = tuple(
     f"bq.expressions.data-types.{name}" for name in ("array", "bignumeric", "bytes", "numeric")
 )
@@ -1411,6 +1443,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ("SELECT ANY_VALUE ( c1 ", f" ) FROM {TABLE_FILL}"),
     ),
     "bq.expressions.functions-reference.named-arguments": ("SELECT f1 ( ", " )"),
+    "bq.functions.aggregate-dp.": DP_CONTEXT,
     "bq.functions.security.secure-context": (
         f"CREATE VIEW {DATASET_TOKEN}.v2 AS SELECT ",
         f" AS c1 FROM {TABLE_FILL}",
@@ -1572,6 +1605,9 @@ FORM_CLASS_RULES: dict[str, tuple[tuple[re.Pattern[str], str], ...]] = {
 
 STRUCT_KEYWORD: str = "STRUCT"
 SETTING_LIST_PREFIX: str = "bq.functions.bqml."
+DISTINCT_LIST_FORMS: frozenset[str] = frozenset(
+    {"bq.utility.declare", "bq.utility.execute-immediate"}
+)
 ALIAS_KEYWORD: str = "AS"
 PARSER_TAG: str = "google/googlesql 2026.11.1"
 PARSER_ASSET: str = "execute_query_linux"
