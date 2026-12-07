@@ -70,7 +70,9 @@ BARE_ELEMENT: re.Pattern[str] = re.compile(
     r"^(?:(?:ALL|DISTINCT) )?(?:[A-Za-z_]\w*|\*)(?: , [A-Za-z_]\w*)*"
     r"\s*(?:$|GROUP|ORDER|LIMIT|\)|\})"
 )
-LABELLED_NODE: re.Pattern[str] = re.compile(r"\( \w+ IS ([^()]*?) \)")
+LABELLED_NODE: re.Pattern[str] = re.compile(
+    r"\( \w* ?(?:IS|:) ([^(){}]*?)(?: WHERE [^()]*| \{[^{}]*\})? \)"
+)
 LABEL: re.Pattern[str] = re.compile(r"[A-Za-z_]\w*")
 QUOTED: re.Pattern[str] = re.compile(r"`[^`]*`|\"[^\"]*\"")
 GRAPH_FIXTURE: str = "g1"
@@ -78,13 +80,17 @@ GRAPH_FIXTURE: str = "g1"
 
 @cache
 def graph_cases() -> tuple[str, ...]:
-    """Every accepted case of every catalogued form that runs in a graph query."""
+    """Every accepted case of every catalogued form that runs in a graph query, as its reading writes it."""
     config, _ = bigquery_config(ROOT)
+    readings: dict[str, list[str]] = {
+        row["form"]: row["grammar"]
+        for row in tomllib.loads((ROOT / "limits.toml").read_text()).get("reading", [])
+    }
     texts: list[str] = []
     for family in FAMILIES:
         for form in tomllib.loads((ROOT / "catalogue" / f"{family}.toml").read_text())["form"]:
             drafts, trees, _ = config.derive_trees(
-                config=config, form=form["id"], grammar=form["grammar"]
+                config=config, form=form["id"], grammar=readings.get(form["id"], form["grammar"])
             )
             style: FormStyle = style_of(config=config, family=family, form=form["id"])
             rendered: list[Rendered] = list(

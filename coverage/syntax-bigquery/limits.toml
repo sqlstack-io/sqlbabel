@@ -229,6 +229,18 @@ grammar = ["CREATE [ OR REPLACE ] TABLE [ IF NOT EXISTS ] <table_name> LIKE [ [ 
 reason = "the page writes `...` for the clauses of CREATE TABLE that follow, and says the syntax is otherwise identical to CREATE TABLE's; read as the PARTITION BY and CLUSTER BY clauses, and the AS query_statement the page's details name"
 
 [[reading]]
+form = "bq.ddl.create-property-graph"
+grammar_sha256 = "ce3f2a8924c88225420ec0263a95116d657cf1be4585f88b91cf1fdb8f7f7567"
+grammar = [
+  "CREATE [ OR REPLACE ] PROPERTY GRAPH <property_graph_name> NODE TABLES ( <element_name> [ AS <element_alias> ] [ KEY ( <column_name> [ , ... ] ) ] [ , ... ] )",
+  "CREATE PROPERTY GRAPH IF NOT EXISTS <property_graph_name> NODE TABLES ( <node_table> )",
+  "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> ) EDGE TABLES ( <edge_table> [ AS <element_alias> ] [ KEY ( <column_name> [ , ... ] ) ] SOURCE KEY ( <edge_column> [ , ... ] ) REFERENCES <element_alias_reference> [ ( <node_column> [ , ... ] ) ] DESTINATION KEY ( <edge_column> [ , ... ] ) REFERENCES <element_alias_reference> [ ( <node_column> [ , ... ] ) ] [ , ... ] )",
+  "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> { LABEL <label_name> | DEFAULT LABEL [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] } [ { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUMNS [ EXCEPT ( <column_name> [ , ... ] ) ] | PROPERTIES ( <value_expression> [ AS <property_name> ] [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] [ , ... ] ) | PROPERTIES ( <measured_property> , <measure_expression> AS <property_name> [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] ) } ] [ LABEL <other_label_name> ] [ ... ] )",
+  "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUMNS [ EXCEPT ( <column_name> [ , ... ] ) ] | PROPERTIES ( <value_expression> [ AS <property_name> ] [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] [ , ... ] ) | PROPERTIES ( <measured_property> , <measure_expression> AS <property_name> [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] ) } )",
+]
+reason = "the page defines property_graph_content through node_tables, edge_tables, element, element_keys, source_key, destination_key, label_and_properties_list, element_label, element_properties, properties_are, derived_property_list and derived_property (graph-schema-statements.md, Property graph, Element, Label and properties list and Element properties definitions), each a single production; the statement is read with those written in, so each key, alias, label, property spelling and option derives obligations of its own: the node element with its alias and key, IF NOT EXISTS apart because the page says it can't appear with OR REPLACE, the edge element with its source and destination keys over one node table, the label list, whose chain is written with a second LABEL before its [ ... ] as the set operation's chain is, the second label's properties being the first's, already derived, and the element properties without a label; a measure is its own production, with its alias required and a property of the element listed before it, as the page says AS property_name is optional unless the property is defined by a measure and writes MEASURE(SUM(amount)) over amount, a property on the node"
+
+[[reading]]
 form = "bq.ddl.drop-schema"
 grammar_sha256 = "6edce6552494f76b817c47d7cdefb72d8319d5fc07338fb725a93478c9dd7df9"
 grammar = ["DROP SCHEMA [ IF EXISTS ] [ <project_name> . ] <dataset_name> [ CASCADE | RESTRICT ]", "DROP EXTERNAL SCHEMA [ IF EXISTS ] [ <project_name> . ] <dataset_name>"]
@@ -1568,11 +1580,17 @@ reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is
 
 [[suppress]]
 form = "bq.ddl.create-property-graph"
-kind = "required_operand_missing"
-target = "<property_graph_content>"
-note = "omit <property_graph_content>"
-disposition = "observe"
-reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+kind = "negative_neighbour"
+note = "the form without its required { LABEL <label_name> | DEFAULT LABEL [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] }"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the element without its labels is the documented element whose label and properties are left out (graph-schema-statements: label_and_properties_list and element_properties are optional, and DEFAULT LABEL PROPERTIES ARE ALL COLUMNS then applies); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.ddl.create-property-graph"
+kind = "negative_neighbour"
+note = "the form without its required { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUMNS [ EXCEPT ( <column_name> [ , ... ] ) ] | PROPERTIES ( <value_expression> [ AS <property_name> ] [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] [ , ... ] ) | PROPERTIES ( <measured_property> , <measure_expression> AS <property_name> [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] ) }"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the element without its properties is the documented element whose label and properties are left out (graph-schema-statements: label_and_properties_list and element_properties are optional, and DEFAULT LABEL PROPERTIES ARE ALL COLUMNS then applies); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
 [[suppress]]
 form = "bq.ddl.create-row-access-policy"

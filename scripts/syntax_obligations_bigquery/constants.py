@@ -1197,6 +1197,25 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         },
     ),
     "bq.query.gql-with": {"return_item": "n AS v1", "group_by_clause": "GROUP BY v1 , v2"},
+    "bq.ddl.create-property-graph": {
+        "property_graph_name": f"{DATASET_TOKEN}.g9",
+        "element_name": f"{DATASET_TOKEN}.pg1",
+        "node_table": f"{DATASET_TOKEN}.pgk",
+        "edge_table": f"{DATASET_TOKEN}.pg2",
+        "element_alias": "a1",
+        "element_alias_reference": "pgk",
+        "column_name": "c1",
+        "edge_column": "c2",
+        "node_column": "c1",
+        "value_expression": "c2",
+        "measured_property": "c3",
+        "measure_expression": "MEASURE ( SUM ( c3 ) )",
+        "property_name": "p1",
+        "other_label_name": "l2",
+        "description_string": "'a'",
+        "synonym_array": "[ 'b' ]",
+        "extension_array": "[ ( 'currency' , 'USD' ) ]",
+    },
     "bq.query.gql-element-pattern": {
         "label_expression": "%",
         "bool_expression": "TRUE",
@@ -1408,7 +1427,9 @@ BQ_TOKEN: re.Pattern[str] = re.compile(
     r"|(?P<punct>\|>|:=|::|=>|->>|->|<<|>>|--|\+=|-=|<>|!=|<=|>=|\|\||@@|\S))"
 )
 PLACEHOLDER: re.Pattern[str] = re.compile(r'<([^<>"]+)>')
-BQ_CASED_KEYWORD: re.Pattern[str] = re.compile(r"threshold|privacy_unit_column")
+BQ_CASED_KEYWORD: re.Pattern[str] = re.compile(
+    r"threshold|privacy_unit_column|description|synonyms|extensions"
+)
 TYPE_CONTEXT: tuple[str, str] = ("SELECT CAST ( NULL AS ", " )")
 EXPRESSION_CONTEXT: tuple[str, str] = ("SELECT ( ", " )")
 CLAUSE_CONTEXT: tuple[str, str] = (f"SELECT 1 FROM {TABLE_FILL} ", "")
@@ -1799,6 +1820,7 @@ DISTINCT_LIST_FORMS: frozenset[str] = frozenset(
         "bq.query.gql-call.call",
         "bq.query.gql-call.call.call-statement",
         "bq.query.gql-graph-pattern.graph-pattern",
+        "bq.ddl.create-property-graph",
     }
 )
 ALIAS_KEYWORD: str = "AS"

@@ -3551,3 +3551,17 @@ ids = [
   "bq.functions.bqml.ai-classify.o035",
   "bq.functions.bqml.ai-classify.o036",
 ]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the CREATE PROPERTY GRAPH reading writes the property graph content, element, key, label and property definitions into the statement, and gives IF NOT EXISTS a production of its own because the page says it can't appear with OR REPLACE; the optional IF NOT EXISTS, its keyword neighbours, the <property_graph_content> operand and the label branches reached through it no longer derive, and the written-out parts derive obligations of their own"
+ids = [
+  "bq.ddl.create-property-graph.o004",
+  "bq.ddl.create-property-graph.o005",
+  "bq.ddl.create-property-graph.o010",
+  "bq.ddl.create-property-graph.o014",
+  "bq.ddl.create-property-graph.o015",
+  "bq.ddl.create-property-graph.o019",
+  "bq.ddl.create-property-graph.o020",
+  "bq.ddl.create-property-graph.o021",
+]
