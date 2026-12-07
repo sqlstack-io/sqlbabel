@@ -27,7 +27,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.arithmetic.avg2",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. ruling 8/(b): o001, o003, o005 rest only on kc22a3475b759 SELECT avg2 ( v1 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'; no valid case is accepted. Close call, stricter reading: (a) page block reads avg2(x1, x2]) with a stray ], and the grammar avg2 ( <x1> , <x2> ) drops it without a note."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o005 rest only on kc22a3475b759 SELECT avg2 ( v1 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'; no valid case is accepted. Close call, stricter reading: (a) page block reads avg2(x1, x2]) with a stray ], and the grammar avg2 ( <x1> , <x2> ) drops it without a note."
 
 [review.fingerprints]
 "ch.functions.arithmetic.avg2" = "f2645f22ab9ca72a1f1b7d20d5f62b12821a36e84dc4bc73778421bec71bb860"
@@ -78,7 +78,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.arithmetic.dividedecimal",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. ruling 8/(b): o001, o003, o004, o006 rest only on k01c759fac9ab SELECT divideDecimal ( 1 , 2 ), refused ILLEGAL_TYPE_OF_ARGUMENT (43) 'Arguments for divideDecimal function must be Decimal'; o005, o008 rest only on kee76bfac1df7 SELECT divideDecimal ( 1 , 2 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on k01c759fac9ab SELECT divideDecimal ( 1 , 2 ), refused ILLEGAL_TYPE_OF_ARGUMENT (43) 'Arguments for divideDecimal function must be Decimal'; o005, o008 rest only on kee76bfac1df7 SELECT divideDecimal ( 1 , 2 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
 
 [review.fingerprints]
 "ch.functions.arithmetic.dividedecimal" = "1c264b1073f1dc16ffa9613e4fba998ce80523a3066b10362bc80b347c859654"
@@ -282,7 +282,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.arithmetic.midpoint",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. ruling 8/(b): o001, o002, o004 rest only on kcb614e7f37d5 SELECT midpoint ( v1 ) and o003 only on k33cc071467cd SELECT midpoint ( v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002, o004 rest only on kcb614e7f37d5 SELECT midpoint ( v1 ) and o003 only on k33cc071467cd SELECT midpoint ( v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
 
 [review.fingerprints]
 "ch.functions.arithmetic.midpoint" = "d40a9407c3305645636ec1a0dcb3d17c387592606e06348cee82dfaae4899c40"
@@ -435,7 +435,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.arithmetic.multiplydecimal",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. ruling 8/(b): o001, o003, o004, o006 rest only on k0ae9b6e2a9e0 SELECT multiplyDecimal ( 1 , 2 ), refused ILLEGAL_TYPE_OF_ARGUMENT (43) 'Arguments for multiplyDecimal function must be Decimal'; o005, o008 rest only on k312602a4e62a SELECT multiplyDecimal ( 1 , 2 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on k0ae9b6e2a9e0 SELECT multiplyDecimal ( 1 , 2 ), refused ILLEGAL_TYPE_OF_ARGUMENT (43) 'Arguments for multiplyDecimal function must be Decimal'; o005, o008 rest only on k312602a4e62a SELECT multiplyDecimal ( 1 , 2 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
 
 [review.fingerprints]
 "ch.functions.arithmetic.multiplydecimal" = "fbea6e080fc084982608c55d40c56d6bf16ebfed1e8caf966a08f2ce35eb6625"
@@ -741,7 +741,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.bit.bitslice",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. ruling 8/(b): o001, o003, o004, o006 rest only on ke06687237539 SELECT bitSlice ( v1 , 1 ) and o005, o008 only on k991ce6fe3a9c SELECT bitSlice ( v1 , 1 , 1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on ke06687237539 SELECT bitSlice ( v1 , 1 ) and o005, o008 only on k991ce6fe3a9c SELECT bitSlice ( v1 , 1 , 1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
 
 [review.fingerprints]
 "ch.functions.bit.bitslice" = "425ccfefd593c4ba3c0517031d0031bafe301c90d1343e52eea393cbc7af553e"
@@ -758,7 +758,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.bit.bittest",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. ruling 8/(b): o001, o003, o005 rest only on kbe48f4869f32 SELECT bitTest ( 1 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o005 rest only on kbe48f4869f32 SELECT bitTest ( 1 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
 
 [review.fingerprints]
 "ch.functions.bit.bittest" = "124c48d38f21ee29dfebcdba24ff73c740df88d42bca41922cca27f3c039ad1e"
@@ -775,7 +775,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.bit.bittestall",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. ruling 8/(b): o001, o003, o004, o006 rest only on k5aace532b2a6 SELECT bitTestAll ( 1 , v1 ) and o005 only on k7f1b7b161019 SELECT bitTestAll ( 1 , v1 , v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on k5aace532b2a6 SELECT bitTestAll ( 1 , v1 ) and o005 only on k7f1b7b161019 SELECT bitTestAll ( 1 , v1 , v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
 
 [review.fingerprints]
 "ch.functions.bit.bittestall" = "9d0fcecd5d34a572c22d1b21cbb986285ffd808f8d54ca9e919597328704ffb1"
@@ -792,7 +792,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.bit.bittestany",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. ruling 8/(b): o001, o003, o004, o006 rest only on k2cbd6ad68f5e SELECT bitTestAny ( 1 , v1 ) and o005 only on kcc641b89c31a SELECT bitTestAny ( 1 , v1 , v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on k2cbd6ad68f5e SELECT bitTestAny ( 1 , v1 ) and o005 only on kcc641b89c31a SELECT bitTestAny ( 1 , v1 , v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
 
 [review.fingerprints]
 "ch.functions.bit.bittestany" = "5398e341835271211750a51ce4f48b5dd4877f0dc41d63015e1437d5a53414a0"
@@ -826,7 +826,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.comparison.equals",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) ruling 5: the Syntax block names a = b and a == b. Each has its own operator form, but both are sent back because = and == give identical eq trees (ruling 13), so neither spelling is verified anywhere. Cases and trees for equals ( a , b ) itself are fine."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) alias the grammar omits: the Syntax block names a = b and a == b. Each has its own operator form, but both are sent back because = and == give identical eq trees (same tree for both spellings), so neither spelling is verified anywhere. Cases and trees for equals ( a , b ) itself are fine."
 
 [review.fingerprints]
 "ch.functions.comparison.equals" = "21ca85918ca47257205325b17ef6001d3c41b7a6ffb3ed158ba9dbeef017d702"
@@ -945,7 +945,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.comparison.notequals",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) ruling 5: the Syntax block names a != b and a <> b. Each has its own operator form, but both are sent back because != and <> give identical neq trees (ruling 13), so neither spelling is verified anywhere. Cases and trees for notEquals ( a , b ) itself are fine."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) alias the grammar omits: the Syntax block names a != b and a <> b. Each has its own operator form, but both are sent back because != and <> give identical neq trees (same tree for both spellings), so neither spelling is verified anywhere. Cases and trees for notEquals ( a , b ) itself are fine."
 
 [review.fingerprints]
 "ch.functions.comparison.notequals" = "21c81dd08497e66355377e4bee47bfa171528fd3e3dd3e3377b515f1ef16fcdb"
@@ -962,7 +962,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.conditional.casewithoutexpr",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.functions.conditional.casewithoutexpr.k1b3ab7085d6e `SELECT caseWithoutExpr(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.casewithoutexpr.k1b3ab7085d6e `SELECT caseWithoutExpr(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
 
 [review.fingerprints]
 "ch.functions.conditional.casewithoutexpr" = "844f47df995e4244c414ab5366765bedbd4fb363654847eda76173313e04dd31"
@@ -979,7 +979,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.conditional.casewithoutexpression",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.functions.conditional.casewithoutexpression.k657afc15c005 `SELECT caseWithoutExpression(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.casewithoutexpression.k657afc15c005 `SELECT caseWithoutExpression(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
 
 [review.fingerprints]
 "ch.functions.conditional.casewithoutexpression" = "96f34238962f9ac8f3189aac5bcdc638b57b1c4c6e3fc1db6bd8f86b98f966d2"
@@ -996,7 +996,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.conditional.clamp",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.functions.conditional.clamp.k8ab00207099d `SELECT clamp(1, v1, v1)` (o001/o003/o005/o007) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.clamp.k8ab00207099d `SELECT clamp(1, v1, v1)` (o001/o003/o005/o007) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
 
 [review.fingerprints]
 "ch.functions.conditional.clamp" = "a46d280f098597ca8da32dd93bd7bf6e9e0ec12324a3456b8ec741370fa92c5b"
@@ -1013,7 +1013,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.conditional.greatest",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.functions.conditional.greatest.k35486fea5dc2 `SELECT greatest(v1)` (o001/o002/o004) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case. o003 greatest(v1, v1) is refused the same way."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.greatest.k35486fea5dc2 `SELECT greatest(v1)` (o001/o002/o004) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case. o003 greatest(v1, v1) is refused the same way."
 
 [review.fingerprints]
 "ch.functions.conditional.greatest" = "93303b562739e77eba3ad008c86f523389efe38f4a3fbce4f3bef32dd8a5bd9c"
@@ -1030,7 +1030,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.conditional.if",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.functions.conditional.if.k08e3ba4040bf `SELECT if(v1, v1, v1)` (o001/o003/o005/o007) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.if.k08e3ba4040bf `SELECT if(v1, v1, v1)` (o001/o003/o005/o007) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
 
 [review.fingerprints]
 "ch.functions.conditional.if" = "53e68cc59fde013cd36a0de42e176e80085f473657191143a60f8b5422216606"
@@ -1047,7 +1047,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.conditional.least",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.functions.conditional.least.kca8efccaa731 `SELECT least(v1)` (o001/o002/o004) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case. o003 least(v1, v1) is refused the same way."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.least.kca8efccaa731 `SELECT least(v1)` (o001/o002/o004) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case. o003 least(v1, v1) is refused the same way."
 
 [review.fingerprints]
 "ch.functions.conditional.least" = "ce775f84b4b010144571d7b3862e921211c08f774401d6e84a0d1e8a6854ee2d"
@@ -1064,7 +1064,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.conditional.multiif",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.functions.conditional.multiif.kd183d0dae650 `SELECT multiIf(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.multiif.kd183d0dae650 `SELECT multiIf(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
 
 [review.fingerprints]
 "ch.functions.conditional.multiif" = "7540041b45135d0a50a7f940c2ada7686802a897c5f1df3bde9e716ce27c3d16"
@@ -1081,7 +1081,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.bech32decode",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k37989b19900d `SELECT bech32Decode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k37989b19900d `SELECT bech32Decode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.bech32decode" = "7e961b5005d9a11fdecab28b94c8f0e2bd111992388dd2672073eae15a517578"
@@ -1098,7 +1098,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.bech32encode",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k5751e4e27be8 `SELECT bech32Encode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for witver case kb8a98fa97274."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k5751e4e27be8 `SELECT bech32Encode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for witver case kb8a98fa97274."
 
 [review.fingerprints]
 "ch.functions.encoding.bech32encode" = "b8535e51d59c2e94f7f2aea5c3dbe0278f444f0ff92bc588433ae7e4757e2d7f"
@@ -1115,7 +1115,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.bin",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k8663ae1ef947 `SELECT bin ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k8663ae1ef947 `SELECT bin ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.bin" = "6ad9f628a9a72a3fa8c022a3626cae665ad2a8bd17ba39bb810a08b95df7ef71"
@@ -1166,7 +1166,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.bitpositionstoarray",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kfaea18c82d1b `SELECT bitPositionsToArray ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kfaea18c82d1b `SELECT bitPositionsToArray ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.bitpositionstoarray" = "136a5eeed29895ce2d3cf4c5c1cc6eb7e9b99e8f031d6d333250c171775d0cba"
@@ -1200,7 +1200,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.hex",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kea42c4a958d1 `SELECT hex ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kea42c4a958d1 `SELECT hex ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.hex" = "6e30a72e874c253278e0e867541419057511ece700872a0d8ae4839b623206ca"
@@ -1217,7 +1217,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.hilbertdecode",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k619d7ab2270f `SELECT hilbertDecode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k619d7ab2270f `SELECT hilbertDecode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.hilbertdecode" = "49e3f0f9bcd28dd5a8b9fcd7c396824dff9ffb8fe7aeb040a64cf0b3ca3e2ab2"
@@ -1234,7 +1234,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.hilbertencode",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k26fc4f72458f `SELECT hilbertEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k9e893bb2f223."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k26fc4f72458f `SELECT hilbertEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k9e893bb2f223."
 
 [review.fingerprints]
 "ch.functions.encoding.hilbertencode" = "e492fa6f24b842d021b3b8ed6be777a1a1770b0cc1ccfb43f7630639e128aceb"
@@ -1251,7 +1251,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.mortondecode",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb4da6b5ef5b0 `SELECT mortonDecode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb4da6b5ef5b0 `SELECT mortonDecode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.mortondecode" = "20a4d237c615fb502673afe47c6157be1f17d0d82673c78fe98e3f81686ff9bc"
@@ -1268,7 +1268,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.mortonencode",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k8ec38d9d9d6c `SELECT mortonEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kb5564a58d82e."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k8ec38d9d9d6c `SELECT mortonEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kb5564a58d82e."
 
 [review.fingerprints]
 "ch.functions.encoding.mortonencode" = "0783eb9677ce79a8b53359b31ec82cb07f390b1c96fe130e1700e9632e2dc6fb"
@@ -1285,7 +1285,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.sqid",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kdc559cfdc519 `SELECT sqid ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k6defe47e46bc."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kdc559cfdc519 `SELECT sqid ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k6defe47e46bc."
 
 [review.fingerprints]
 "ch.functions.encoding.sqid" = "40fdc26d13ceba20ea7c3e9821f0338119439bcc9743dd915690c31635661ae2"
@@ -1302,7 +1302,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.sqiddecode",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k21ac509d2e19 `SELECT sqidDecode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k21ac509d2e19 `SELECT sqidDecode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.sqiddecode" = "5b9d7ec1b66c9feef5657355dd84f1c63730c21954f8813b2c54ae6543e50b0c"
@@ -1319,7 +1319,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.sqidencode",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k2b43afd11ecd `SELECT sqidEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k2e06ad1f02b6."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k2b43afd11ecd `SELECT sqidEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k2e06ad1f02b6."
 
 [review.fingerprints]
 "ch.functions.encoding.sqidencode" = "3920ea785e4853e7e0cd7019c90bedc309bcd92693fc999a2dd88ac7ca2ef08a"
@@ -1336,7 +1336,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.unbin",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kd80be1d45591 `SELECT unbin ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kd80be1d45591 `SELECT unbin ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.unbin" = "295ff628d6f0f8e2ed66206e3efc2844cf7dfe75a673316b5a1aece090dd3ac4"
@@ -1353,7 +1353,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.encoding.unhex",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb157686488f9 `SELECT unhex ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb157686488f9 `SELECT unhex ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.encoding.unhex" = "8d79cffa2e09b1c21f553274b94d997cfba3bd561897fac2755225f81161f44c"
@@ -1370,7 +1370,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.financial.financialinternalrateofreturn",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k993c083ae89c `SELECT financialInternalRateOfReturn ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kae747130a91e."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k993c083ae89c `SELECT financialInternalRateOfReturn ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kae747130a91e."
 
 [review.fingerprints]
 "ch.functions.financial.financialinternalrateofreturn" = "7681af8a085bfa913807c9f3625fce4b9967a2d63a282f9cf89a77528fb17356"
@@ -1387,7 +1387,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.financial.financialinternalrateofreturnextended",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kbaae6822dff6 `SELECT financialInternalRateOfReturnExtended ( v1 , today ( ) )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for ka2c60c513420."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kbaae6822dff6 `SELECT financialInternalRateOfReturnExtended ( v1 , today ( ) )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for ka2c60c513420."
 
 [review.fingerprints]
 "ch.functions.financial.financialinternalrateofreturnextended" = "c90ab51247747e7b3deaa0b7abe1817fa60aea1156f45667b5f048d2dd76e961"
@@ -1404,7 +1404,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.financial.financialnetpresentvalue",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kd5c9846d86d6 `SELECT financialNetPresentValue ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kbcf66aede169."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kd5c9846d86d6 `SELECT financialNetPresentValue ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kbcf66aede169."
 
 [review.fingerprints]
 "ch.functions.financial.financialnetpresentvalue" = "e1ab62ea5e17db2f9e7e86908d28775a9f98bceec1fa04089f786cebdec95e70"
@@ -1421,7 +1421,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.financial.financialnetpresentvalueextended",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kfbe466203f25 `SELECT financialNetPresentValueExtended ( v1 , v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kf7ad505c13d8."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kfbe466203f25 `SELECT financialNetPresentValueExtended ( v1 , v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kf7ad505c13d8."
 
 [review.fingerprints]
 "ch.functions.financial.financialnetpresentvalueextended" = "0f60904b4b488b63a67ed210760254adc654917a6b355d4e9f89c5f19c4eb0f6"
@@ -1472,7 +1472,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.functions-for-nulls.ifnull",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k7657ff866bcc `SELECT ifNull ( 1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k7657ff866bcc `SELECT ifNull ( 1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.functions-for-nulls.ifnull" = "bc5d1b9992b8f82be6635c63574c712a662c27c1fbcd3f2b84bb3cda351dc8d8"
@@ -1591,7 +1591,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.logical.and",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb66cbedbe830 `SELECT and ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k0a748326ba00."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb66cbedbe830 `SELECT and ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k0a748326ba00."
 
 [review.fingerprints]
 "ch.functions.logical.and" = "3cc6ea76443c7913614e15f7b71936b6a0b42f1850043bd028f605669eeec483"
@@ -1608,7 +1608,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.logical.not",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. ke37d91a167e5 `SELECT not ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. ke37d91a167e5 `SELECT not ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
 
 [review.fingerprints]
 "ch.functions.logical.not" = "fcf6f1cbb9f6ef3357fe4fc12010d7aa4df0dd932d4bb35e59795181d3223825"
@@ -1625,7 +1625,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.logical.or",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k60d4e56aad3b `SELECT or ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k1d2034096602."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k60d4e56aad3b `SELECT or ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k1d2034096602."
 
 [review.fingerprints]
 "ch.functions.logical.or" = "34bd0f32c9b4d3257acf5cbe350eaf1af37668f842db648c3b1d44ff1114f119"
@@ -1642,7 +1642,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.logical.xor",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb80d71e7e4ce `SELECT xor ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for ka81ab14cb666."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb80d71e7e4ce `SELECT xor ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for ka81ab14cb666."
 
 [review.fingerprints]
 "ch.functions.logical.xor" = "e08dada4f5e0936a3f2da2f1d6cfb3232c63c93570d19fae59ab56ca232683e7"
@@ -2305,7 +2305,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.math.width-bucket",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case, kb5c06e0d0f60 'SELECT width_bucket ( v1 , v1 , v1 , 1 )', serves o001/o003/o005/o007/o009 and is refused for its own fill: 'Unknown expression or function identifier `v1` in scope SELECT width_bucket(v1, v1, v1, 1). (UNKNOWN_IDENTIFIER)'. No FROM, WITH or setup declares v1, so every listed valid obligation fails and no documented use is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case, kb5c06e0d0f60 'SELECT width_bucket ( v1 , v1 , v1 , 1 )', serves o001/o003/o005/o007/o009 and is refused for its own fill: 'Unknown expression or function identifier `v1` in scope SELECT width_bucket(v1, v1, v1, 1). (UNKNOWN_IDENTIFIER)'. No FROM, WITH or setup declares v1, so every listed valid obligation fails and no documented use is accepted."
 
 [review.fingerprints]
 "ch.functions.math.width-bucket" = "4bdbcdd6eec6687e9308b4ae1d3e23e2a021bb6f92d07e8c5bb39d164e3bce65"
@@ -2322,7 +2322,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.math.widthbucket",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case, k2ed6d46eda72 'SELECT widthBucket ( v1 , v1 , v1 , 1 )', serves o001/o003/o005/o007/o009 and is refused for its own fill: 'Unknown expression or function identifier `v1` in scope SELECT widthBucket(v1, v1, v1, 1). (UNKNOWN_IDENTIFIER)'. No FROM, WITH or setup declares v1, so every listed valid obligation fails and no documented use is accepted."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case, k2ed6d46eda72 'SELECT widthBucket ( v1 , v1 , v1 , 1 )', serves o001/o003/o005/o007/o009 and is refused for its own fill: 'Unknown expression or function identifier `v1` in scope SELECT widthBucket(v1, v1, v1, 1). (UNKNOWN_IDENTIFIER)'. No FROM, WITH or setup declares v1, so every listed valid obligation fails and no documented use is accepted."
 
 [review.fingerprints]
 "ch.functions.math.widthbucket" = "cb8f768e8689f8cd549126066e1dcefaeebc5ec1e3173c54612722243dd06959"
@@ -2339,7 +2339,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.rounding.ceiling",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) ruling 5, stricter reading: the section is headed 'ceil' with 'Aliases: ceiling' and Syntax 'ceiling(x[, N])'. The grammar 'ceiling ( <x> [ , <n> ] )' has no place for the function's own documented spelling ceil, and no other form covers it (no case anywhere writes ceil). Arguments, trees and receipts are otherwise fine."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) alias the grammar omits, stricter reading: the section is headed 'ceil' with 'Aliases: ceiling' and Syntax 'ceiling(x[, N])'. The grammar 'ceiling ( <x> [ , <n> ] )' has no place for the function's own documented spelling ceil, and no other form covers it (no case anywhere writes ceil). Arguments, trees and receipts are otherwise fine."
 
 [review.fingerprints]
 "ch.functions.rounding.ceiling" = "aa7f4d35348089d47917ed768a84b566ba4109f2a7b7ba7bb73cfa2b23de4c23"
@@ -2475,7 +2475,7 @@ verdict = "changes_requested"
 forms = [
   "ch.functions.rounding.truncate",
 ]
-note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) ruling 5, stricter reading: the section is headed 'trunc' with 'Aliases: truncate' and Syntax 'truncate(x[, N])'. The grammar 'truncate ( <x> [ , <n> ] )' has no place for the function's own documented spelling trunc, and no other form covers it (no case anywhere writes trunc). Arguments, trees and receipts are otherwise fine."
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) alias the grammar omits, stricter reading: the section is headed 'trunc' with 'Aliases: truncate' and Syntax 'truncate(x[, N])'. The grammar 'truncate ( <x> [ , <n> ] )' has no place for the function's own documented spelling trunc, and no other form covers it (no case anywhere writes trunc). Arguments, trees and receipts are otherwise fine."
 
 [review.fingerprints]
 "ch.functions.rounding.truncate" = "ccdffbd4e461e042b7ebaf2200d692898095dc5331f51c16fb6e2a540c069537"
