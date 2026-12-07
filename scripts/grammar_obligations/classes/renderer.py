@@ -14,6 +14,7 @@ from scripts.grammar_obligations._helpers.grammar import (
     render,
 )
 from scripts.grammar_obligations._helpers.qualify import qualified
+from scripts.grammar_obligations.classes.reference import Reference
 from scripts.grammar_obligations.constants import (
     ACTION_ALL_OPTIONS,
     ACTION_CHOICE_BRANCH,
@@ -533,10 +534,7 @@ class Renderer:
         return clause.removeprefix(LIST_SEPARATOR).split() == self._last_choice[2]
 
     def _copy(self, item: list[str]) -> list[str]:
-        """A copied list item; under `distinct_list_items` its names take the next number.
-
-        A name a referencing clause took from its declaration stays as it is.
-        """
+        """A copied list item; under `distinct_list_items` each name not a Reference steps on."""
         if not self.style.distinct_list_items:
             return [self._repeat(text) for text in item]
         position: bool = self._position()
@@ -545,7 +543,7 @@ class Renderer:
         }
         distinct: list[str] = [
             text
-            if isinstance(text, _Reference)
+            if isinstance(text, Reference)
             else self._next_copy(text)
             if text in named - self._fixed
             else self._repeat(text)
@@ -675,13 +673,7 @@ class Renderer:
             self._names.add(fill)
         self._used.setdefault(name, []).append(fill)
         self._placeholder_of[fill] = name
-        return _Reference(fill) if reference else fill
-
-
-class _Reference(str):
-    """A name a referencing clause took from its declaration; a copied list item keeps it."""
-
-    __slots__ = ()
+        return Reference(fill) if reference else fill
 
 
 def _stage_glued(text: str) -> str:
