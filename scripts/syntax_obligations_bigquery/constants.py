@@ -1624,9 +1624,12 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         f"{GRAPH_PREFIX}MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ",
         LET_RETURN,
     ),
-    "bq.expressions.data-types.graph-element": (f"{GRAPH_PREFIX}MATCH ( n ) RETURN ", ".c1 AS a1"),
+    "bq.expressions.data-types.graph-element": (
+        f"{GRAPH_PREFIX}MATCH ( n ) , ( `n Q` ) , ( `SELECT` ) RETURN ",
+        ".c1 AS a1",
+    ),
     "bq.expressions.data-types.graph-path": (
-        f"{GRAPH_PREFIX}MATCH p = ( n ) RETURN PATH_LENGTH ( ",
+        f"{GRAPH_PREFIX}MATCH p = ( n ) , `p Q` = ( n2 ) , `SELECT` = ( n3 ) RETURN PATH_LENGTH ( ",
         " ) AS a1",
     ),
     "bq.query.select.select": ("", f" FROM {TABLE_FILL}"),

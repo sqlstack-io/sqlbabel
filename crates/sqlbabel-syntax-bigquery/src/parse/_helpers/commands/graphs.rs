@@ -517,9 +517,14 @@ impl Parser<'_> {
             true => Some(named(self.name(graph_identifier)?)),
             false => None,
         };
-        let label: Option<Expression> = match self.eat_kw("IS") || self.eat_char(':') {
-            true => Some(self.label_expression()?),
-            false => None,
+        let spelling: Option<&str> = match (self.eat_kw("IS"), self.eat_char(':')) {
+            (true, _) => Some("IS"),
+            (false, true) => Some(":"),
+            (false, false) => None,
+        };
+        let label: Option<Expression> = match spelling {
+            Some(words) => Some(clause(words, vec![self.label_expression()?])),
+            None => None,
         };
         let properties: Option<Expression> = match self.is_char('{') {
             true => Some(self.property_specification()?),
@@ -587,7 +592,7 @@ impl Parser<'_> {
         if self.eat_char('(') {
             let inner: Expression = self.label_expression()?;
             self.expect_char(')')?;
-            return Ok(inner);
+            return Ok(clause("()", vec![inner]));
         }
         self.ident().map(named)
     }

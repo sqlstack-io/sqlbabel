@@ -3544,12 +3544,7 @@ reason = "the AI.CLASSIFY reading makes OUTPUT_MODE and EMBEDDINGS each required
 ids = [
   "bq.functions.bqml.ai-classify.o017",
   "bq.functions.bqml.ai-classify.o018",
-  "bq.functions.bqml.ai-classify.o019",
-  "bq.functions.bqml.ai-classify.o020",
-  "bq.functions.bqml.ai-classify.o021",
-  "bq.functions.bqml.ai-classify.o022",
   "bq.functions.bqml.ai-classify.o035",
-  "bq.functions.bqml.ai-classify.o036",
 ]
 
 [[retired]]

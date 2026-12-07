@@ -4632,6 +4632,44 @@ required = true
 target = "[ , endpoint => 'ENDPOINT' ]"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-classify.o019"
+kind = "option_present"
+required = true
+target = "[ , embeddings => <EMBEDDINGS> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-classify.o020"
+kind = "option_absent"
+required = true
+target = "[ , embeddings => <EMBEDDINGS> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-classify.o021"
+kind = "required_operand_missing"
+required = true
+target = "<EMBEDDINGS> in [ , embeddings => <EMBEDDINGS> ]"
+note = "omit <EMBEDDINGS>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-classify.o022"
+kind = "operand_type_class"
+required = true
+target = "<EMBEDDINGS> in [ , embeddings => <EMBEDDINGS> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-classify.o023"
+kind = "option_present"
+required = true
+target = "[ , optimization_mode => 'OPTIMIZATION_MODE' ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-classify.o024"
+kind = "option_absent"
+required = true
+target = "[ , optimization_mode => 'OPTIMIZATION_MODE' ]"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-classify.o025"
 kind = "option_present"
 required = true
@@ -4756,161 +4794,64 @@ target = "[ , endpoint => 'ENDPOINT' ] #2"
 id = "bq.functions.bqml.ai-classify.o058"
 kind = "option_present"
 required = true
-target = "[ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
+target = "[ , embeddings => <EMBEDDINGS> ] #2"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o059"
 kind = "option_absent"
 required = true
-target = "[ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
+target = "[ , embeddings => <EMBEDDINGS> ] #2"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o060"
 kind = "required_operand_missing"
 required = true
-target = "<MAX_ERROR_RATIO> in [ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
-note = "omit <MAX_ERROR_RATIO>"
+target = "<EMBEDDINGS> in [ , embeddings => <EMBEDDINGS> ] #2"
+note = "omit <EMBEDDINGS>"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o061"
 kind = "operand_type_class"
 required = true
-target = "<MAX_ERROR_RATIO> in [ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
+target = "<EMBEDDINGS> in [ , embeddings => <EMBEDDINGS> ] #2"
 note = "a valid operand"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o062"
 kind = "option_present"
 required = true
-target = "[ input => ] #3"
+target = "[ , optimization_mode => 'OPTIMIZATION_MODE' ] #2"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o063"
 kind = "option_absent"
 required = true
-target = "[ input => ] #3"
+target = "[ , optimization_mode => 'OPTIMIZATION_MODE' ] #2"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o064"
-kind = "operand_type_class"
+kind = "option_present"
 required = true
-target = "<INPUT> #3"
-note = "a valid operand"
+target = "[ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o065"
-kind = "option_present"
+kind = "option_absent"
 required = true
-target = "[ categories => ] #3"
+target = "[ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o066"
-kind = "option_absent"
-required = true
-target = "[ categories => ] #3"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o067"
 kind = "required_operand_missing"
 required = true
-target = "<CATEGORIES> #3"
-note = "omit <CATEGORIES>"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o068"
-kind = "operand_type_class"
-required = true
-target = "<CATEGORIES> #3"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o069"
-kind = "option_present"
-required = true
-target = "[ , examples => <EXAMPLES> ] #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o070"
-kind = "option_absent"
-required = true
-target = "[ , examples => <EXAMPLES> ] #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o071"
-kind = "required_operand_missing"
-required = true
-target = "<EXAMPLES> in [ , examples => <EXAMPLES> ] #2"
-note = "omit <EXAMPLES>"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o072"
-kind = "operand_type_class"
-required = true
-target = "<EXAMPLES> in [ , examples => <EXAMPLES> ] #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o073"
-kind = "option_present"
-required = true
-target = "[ , connection_id => 'CONNECTION' ] #3"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o074"
-kind = "option_absent"
-required = true
-target = "[ , connection_id => 'CONNECTION' ] #3"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o075"
-kind = "required_operand_missing"
-required = true
-target = "<EMBEDDINGS>"
-note = "omit <EMBEDDINGS>"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o076"
-kind = "operand_type_class"
-required = true
-target = "<EMBEDDINGS>"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o023"
-kind = "option_present"
-required = true
-target = "[ , optimization_mode => 'OPTIMIZATION_MODE' ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o024"
-kind = "option_absent"
-required = true
-target = "[ , optimization_mode => 'OPTIMIZATION_MODE' ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o077"
-kind = "option_present"
-required = true
-target = "[ , max_error_ratio => <MAX_ERROR_RATIO> ] #3"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o078"
-kind = "option_absent"
-required = true
-target = "[ , max_error_ratio => <MAX_ERROR_RATIO> ] #3"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o079"
-kind = "required_operand_missing"
-required = true
-target = "<MAX_ERROR_RATIO> in [ , max_error_ratio => <MAX_ERROR_RATIO> ] #3"
+target = "<MAX_ERROR_RATIO> in [ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
 note = "omit <MAX_ERROR_RATIO>"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-classify.o080"
+id = "bq.functions.bqml.ai-classify.o067"
 kind = "operand_type_class"
 required = true
-target = "<MAX_ERROR_RATIO> in [ , max_error_ratio => <MAX_ERROR_RATIO> ] #3"
+target = "<MAX_ERROR_RATIO> in [ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -4944,6 +4885,18 @@ required = true
 note = "the form without its required endpoint in [ , endpoint => 'ENDPOINT' ]"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-classify.o036"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required embeddings in [ , embeddings => <EMBEDDINGS> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-classify.o037"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required optimization_mode in [ , optimization_mode => 'OPTIMIZATION_MODE' ]"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-classify.o038"
 kind = "negative_neighbour"
 required = true
@@ -4956,76 +4909,52 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-classify.o081"
+id = "bq.functions.bqml.ai-classify.o068"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required CLASSIFY after ."
 
 [[obligation]]
-id = "bq.functions.bqml.ai-classify.o082"
+id = "bq.functions.bqml.ai-classify.o069"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required examples in [ , examples => <ARRAY_EXAMPLES> ]"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-classify.o083"
+id = "bq.functions.bqml.ai-classify.o070"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required connection_id in [ , connection_id => 'CONNECTION' ] #2"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-classify.o084"
+id = "bq.functions.bqml.ai-classify.o071"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required endpoint in [ , endpoint => 'ENDPOINT' ] #2"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-classify.o085"
+id = "bq.functions.bqml.ai-classify.o072"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required output_mode"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-classify.o086"
+id = "bq.functions.bqml.ai-classify.o073"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required embeddings in [ , embeddings => <EMBEDDINGS> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-classify.o074"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required optimization_mode in [ , optimization_mode => 'OPTIMIZATION_MODE' ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-classify.o075"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required max_error_ratio in [ , max_error_ratio => <MAX_ERROR_RATIO> ] #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o087"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CLASSIFY after . #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o088"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required examples in [ , examples => <EXAMPLES> ] #2"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o089"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required connection_id in [ , connection_id => 'CONNECTION' ] #3"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o090"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required embeddings"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o037"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required optimization_mode in [ , optimization_mode => 'OPTIMIZATION_MODE' ]"
-
-[[obligation]]
-id = "bq.functions.bqml.ai-classify.o091"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required max_error_ratio in [ , max_error_ratio => <MAX_ERROR_RATIO> ] #3"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-classify.o040"
@@ -11299,6 +11228,60 @@ target = "<options_value> in [ , options => <options_value> ]"
 note = "a valid expression"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-search.o055"
+kind = "alternative"
+required = true
+target = "{ TABLE <base_table> | ( <base_table_query> ) } → TABLE <base_table> #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o056"
+kind = "alternative"
+required = true
+target = "{ TABLE <base_table> | ( <base_table_query> ) } → ( <base_table_query> ) #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o057"
+kind = "required_operand_missing"
+required = true
+target = "<base_table> #2"
+note = "omit <base_table>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o058"
+kind = "operand_type_class"
+required = true
+target = "<base_table> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o059"
+kind = "required_operand_missing"
+required = true
+target = "<base_table_query> #2"
+note = "omit <base_table_query>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o060"
+kind = "operand_type_class"
+required = true
+target = "<base_table_query> #2"
+note = "a valid query"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o061"
+kind = "required_operand_missing"
+required = true
+target = "<query_value> #2"
+note = "omit <query_value>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o062"
+kind = "operand_type_class"
+required = true
+target = "<query_value> #2"
+note = "a valid expression"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-search.o025"
 kind = "negative_neighbour"
 required = true
@@ -11357,6 +11340,18 @@ id = "bq.functions.bqml.ai-search.o032"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required options in [ , options => <options_value> ]"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o063"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SEARCH after ."
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o064"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE after ( #2"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-search.o034"
