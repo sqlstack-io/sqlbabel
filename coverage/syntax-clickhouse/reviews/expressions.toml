@@ -1513,3 +1513,37 @@ note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's 
 
 [review.definitions]
 "ch.expressions.type.string.string" = "6e42473638a88547ed2a819cbd399885a88e3f74caf4761088416f42c02ee5de"
+
+[[review]]
+id = "ch-expressions-090"
+family = "expressions"
+parser_tree = "b6f0958bdaf591d0921b624b283c83724c426a69"
+reviewed_utc = "2026-12-07T22:40:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.numeric-literal",
+]
+note = "Read against the ClickHouse Syntax page's Numeric literals section, the form's obligations, its ten cases with their ClickHouse receipts (evidence e4cde3e0, all accepted), and the strict parser's trees at this tree. Each of the page's examples has its own case and keeps its spelling: 1 and 10_000_000 as number literals, 0.1, -1e-100 as negation of the literal 1e-100, inf and nan as number literals (o005 k509b40e982bf and o006 k918ae2a79810, which the earlier review found read as column references), 0xc0fe and 0b1101 as number literals, and x'c0fe' and b'1101', which the page calls SQL standard compatible hex and binary strings, as string literals with their prefixes."
+
+[review.fingerprints]
+"ch.expressions.syntax.numeric-literal" = "75b1d19953c15bed5d1f283060813249314938231102b6aeef48357a791120ff"
+
+[review.definitions]
+"ch.expressions.syntax.numeric-literal" = "ab7bad646723e8aea980820674ddfda3f18a643b35e36b11bc7793f17856c7f0"
+
+[[review]]
+id = "ch-expressions-091"
+family = "expressions"
+parser_tree = "b6f0958bdaf591d0921b624b283c83724c426a69"
+reviewed_utc = "2026-12-07T22:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.string.string-aliases",
+]
+note = "Read against the ClickHouse String data type page, the form's obligations, its cases with their ClickHouse receipts (evidence e4cde3e0), and the strict parser's trees at this tree. The 23 alias spellings are accepted and the 12 negative neighbours rejected, as ClickHouse does, but both earlier findings stand. (d) type kept as a raw string: every accepted case keeps the whole type as one custom name, e.g. o009 kfc0d36ed4bdb SELECT CAST ( NULL AS Nullable ( VARCHAR ) ) gives \"Nullable ( VARCHAR )\" and o017 k5604eef6dda8 gives \"Nullable ( NATIONAL CHARACTER LARGE OBJECT )\". (a) optional argument the grammar omits: the page says numeric parameters may be set for string fields, e.g. VARCHAR(255), and the grammar has no optional ( <n> ) slot."
+
+[review.fingerprints]
+"ch.expressions.type.string.string-aliases" = "1fef1fe873942c2a04794ca2038410d3b40c52fc0ee650af67223652ead8ae43"
+
+[review.definitions]
+"ch.expressions.type.string.string-aliases" = "8335d448f318ddc52bb85bab9f8fce73909157337fc7f49378b77ecb2111347b"
