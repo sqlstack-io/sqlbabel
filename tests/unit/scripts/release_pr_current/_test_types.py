@@ -24,6 +24,7 @@ class HoldAheadTestCase:
     base: str
     release_draft: bool
     expected_held: tuple[str, ...]
+    queued: tuple[int, ...] = (363, 364, 365, 367)
 
 
 @dataclass(frozen=True)

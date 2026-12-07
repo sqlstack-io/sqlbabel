@@ -25,7 +25,7 @@ relevant() {
 }
 
 hold() {
-  local base="$1" head="$2" number release changes pr
+  local base="$1" head="$2" number release changes pr entry id in_queue
   # A draft release pull request is on hold, so nothing waits for it.
   if ! number="$(gh pr list --repo "${GITHUB_REPOSITORY}" --state open --label "${RELEASE_LABEL}" \
     --json number,isDraft --jq 'map(select(.isDraft | not)) | .[0].number // empty')"; then
@@ -33,6 +33,10 @@ hold() {
     return 0
   fi
   [[ -n "${number}" ]] || return 0
+  # This runs beside the group's other checks; once the release has left the queue, the pull
+  # requests ahead of it should simply merge.
+  entry="$(queue_entry "${number}")" || return 0
+  [[ "${entry#* }" == "true" ]] || return 0
   # The release commit is the squashed release pull request; commits before it in the group were
   # queued ahead of it, and those after it land after it.
   release="$(git log --format='%H %s' "${base}..${head}" \
@@ -45,35 +49,38 @@ hold() {
   fi
   while read -r pr; do
     [[ -n "${pr}" ]] || continue
+    # One already out of the queue was taken out for its own reasons; requeue must not return it.
+    entry="$(queue_entry "${pr}")" || continue
+    read -r id in_queue <<< "${entry}"
+    [[ "${in_queue}" == "true" ]] || continue
     if ! gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${pr}/labels" \
       -f "labels[]=${LABEL}" > /dev/null; then
       echo "::warning::Could not label #${pr} ${LABEL}; it stays queued ahead of the release"
       continue
     fi
-    leave_queue "${pr}"
+    # shellcheck disable=SC2016 # GraphQL variables, not shell ones
+    if ! gh api graphql -f id="${id}" \
+      -f query='mutation($id: ID!) { dequeuePullRequest(input: {id: $id}) { clientMutationId } }' \
+      > /dev/null; then
+      echo "::warning::Could not take #${pr} out of the merge queue; it stays ahead of the release"
+      continue
+    fi
     echo "Held #${pr}, queued ahead of release pull request #${number}, until the release merges" \
       >> "${GITHUB_STEP_SUMMARY:-/dev/stderr}"
   done < <({ grep -Eo '\(#[0-9]+\)$' <<< "${changes}" || true; } | tr -d '(#)' | sort -u)
+  # Should the release have left the queue meanwhile, no later push to main may come to return them.
+  requeue
 }
 
-# Takes pull request $1 out of the merge queue; one no longer queued is left alone.
-leave_queue() {
-  local pr="$1" found id in_queue
+# Prints pull request $1's node id and whether it is in the merge queue; warns when it cannot tell.
+queue_entry() {
+  local pr="$1"
   # shellcheck disable=SC2016 # GraphQL variables, not shell ones
-  if ! found="$(gh api graphql -F number="${pr}" -f owner="${GITHUB_REPOSITORY%/*}" \
+  gh api graphql -F number="${pr}" -f owner="${GITHUB_REPOSITORY%/*}" \
     -f name="${GITHUB_REPOSITORY#*/}" -f query='query($owner: String!, $name: String!, $number: Int!) {
       repository(owner: $owner, name: $name) { pullRequest(number: $number) { id isInMergeQueue } } }' \
-    --jq '.data.repository.pullRequest | "\(.id) \(.isInMergeQueue)"')"; then
-    echo "::warning::Could not read #${pr}; it stays queued ahead of the release"
-    return 0
-  fi
-  read -r id in_queue <<< "${found}"
-  [[ "${in_queue}" == "true" ]] || return 0
-  # shellcheck disable=SC2016 # GraphQL variables, not shell ones
-  gh api graphql -f id="${id}" \
-    -f query='mutation($id: ID!) { dequeuePullRequest(input: {id: $id}) { clientMutationId } }' \
-    > /dev/null \
-    || echo "::warning::Could not take #${pr} out of the merge queue; it stays ahead of the release"
+    --jq '.data.repository.pullRequest | "\(.id) \(.isInMergeQueue)"' \
+    || { echo "::warning::Could not read #${pr}; not holding it" >&2; return 1; }
 }
 
 requeue() {

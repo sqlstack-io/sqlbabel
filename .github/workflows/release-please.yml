@@ -51,6 +51,7 @@ jobs:
       # for the next push; the release goes on.
       - uses: actions/checkout@v4
         if: steps.delivery-token.outputs.token != ''
+        continue-on-error: true
         with:
           sparse-checkout: scripts/release_freeze.sh
           sparse-checkout-cone-mode: false

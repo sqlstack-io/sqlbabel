@@ -16,8 +16,11 @@ jobs:
     runs-on: ubuntu-24.04
     if: ${{ vars.CHIO_DELIVERY_APP_ID != '' }}
     steps:
+      # The scripts run from main's tree, not the queued pull requests' changes, as they hold the
+      # delivery token; the full fetch still brings the group's commits.
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.merge_group.base_sha }}
           fetch-depth: 0
           filter: blob:none
 
@@ -34,7 +37,7 @@ jobs:
           permission-pull-requests: write
 
       - name: Hold releasable pull requests queued ahead of the release
-        if: ${{ steps.delivery-token.outputs.token != '' }}
+        if: ${{ steps.delivery-token.outputs.token != '' && hashFiles('scripts/release_freeze.sh') != '' }}
         env:
           GH_TOKEN: ${{ steps.delivery-token.outputs.token }}
           BASE_SHA: ${{ github.event.merge_group.base_sha }}
