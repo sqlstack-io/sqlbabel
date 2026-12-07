@@ -1369,6 +1369,7 @@ FUNCTIONS_LITERAL_FILLS: dict[str, str] = {
 
 FUNCTIONS_FORM_FILLS: dict[str, dict[str, str]] = {
     "reduce": {"lambda_expression": "( acc , x ) -> acc + x"},
+    "last-day": {"date_or_timestamp_expr": "DATE '2024-01-15'", "date_part": "MONTH"},
 }
 
 FUNCTIONS_FORM_CONTEXTS: dict[str, tuple[str, str]] = {
