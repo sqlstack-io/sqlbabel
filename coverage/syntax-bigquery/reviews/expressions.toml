@@ -852,3 +852,37 @@ note = "WITH ( a AS 1 , b AS 2 , b ) and the nested WITH ( a AS 1 , WITH ( b AS 
 
 [review.definitions]
 "bq.expressions.operators.with-expression" = "11c97cec77bc104098b70f1f1af780e27e23715280e3ba76dbf9a5f8f13c86bd"
+
+[[review]]
+id = "bq-expressions-028"
+family = "expressions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Requests met. The two productions match the page: with OVER, DISTINCT, ORDER BY and the other clauses go, the NULLS modifier stays. Every valid case has FROM and passes the parser (Function not found: f1): k570bfbda148c f1 ( DISTINCT v1 IGNORE NULLS WHERE TRUE HAVING MAX TRUE ORDER BY 'k' ASC , 'k' ASC LIMIT 1 ), k7cb45c50803d (GROUP BY 1 , 1 HAVING TRUE), k8ada74fa8fb2 f1 ( v1 ) OVER ( )."
+
+[review.fingerprints]
+"bq.expressions.aggregate-function-calls.aggregate-function-call-syntax" = "bd57d75af86178d68151accf4a6e9f8c025f85fc525d904d2d7ad3f9c993467a"
+
+[review.definitions]
+"bq.expressions.aggregate-function-calls.aggregate-function-call-syntax" = "621316000b849286788cb6ca40350017eaabf963dfb73ff696295e0560c60f28"
+
+[[review]]
+id = "bq-expressions-029"
+family = "expressions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.operators.with-expression",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Earlier requests met. o003 k6963e471124e SELECT ( WITH ( a1 AS 1 , a2 AS 1 , 1 ) ) uses a1, a2 (accepted, dry run): tuple[var WITH, alias a1, alias a2, result], one WITH, variables in written order, result last and apart. A nested WITH ( a AS 1 , WITH ( b AS 2 , b ) ) puts a second WITH tuple in the result, so it differs. Later values and the result sit in lambdas that only record scope."
+
+[review.fingerprints]
+"bq.expressions.operators.with-expression" = "0f27dc82ed96812296a7827f41c959e81d436f15f7fea9016995ec451eaf016e"
+
+[review.definitions]
+"bq.expressions.operators.with-expression" = "11c97cec77bc104098b70f1f1af780e27e23715280e3ba76dbf9a5f8f13c86bd"
