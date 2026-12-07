@@ -106,6 +106,24 @@ fn given_a_field_after_a_column_when_checking_names_then_every_dialect_judges_th
             expected_findings: &[],
             skipped: &[],
         },
+        FieldAccessTestCase {
+            description: "a column of a schema-qualified table written in upper case",
+            sql: "SELECT SHOP.PRODUCTS.SKU AS v FROM SHOP.PRODUCTS",
+            expected_findings: &[],
+            skipped: &[],
+        },
+        FieldAccessTestCase {
+            description: "a column of a schema-qualified table written in mixed case",
+            sql: "SELECT Shop.Products.sku AS v FROM Shop.Products",
+            expected_findings: &[],
+            skipped: &[],
+        },
+        FieldAccessTestCase {
+            description: "a column of an outer schema-qualified table in upper case",
+            sql: "SELECT 1 AS v FROM SHOP.PRODUCTS AS p WHERE EXISTS (SELECT 1 FROM orders WHERE SHOP.PRODUCTS.SKU = 1)",
+            expected_findings: &[],
+            skipped: &[],
+        },
     ];
 
     for (profile, parsed) in native_profiles() {

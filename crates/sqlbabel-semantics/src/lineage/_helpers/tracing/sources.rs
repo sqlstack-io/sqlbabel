@@ -622,12 +622,14 @@ fn table_source(
         .iter()
         .rev()
         .find(|cte| unqualified && context.profile.same_identifier(&cte.key, &name));
+    let resolved_name: String = relation_name(table, context);
     let query = match cte {
         Some(cte) => cte.query.clone(),
-        None => base_relation(&relation_name(table, context), context),
+        None => base_relation(&resolved_name, context),
     };
     let mut query: ResolvedQuery = renamed(query, &table.column_aliases, context);
     query.written_name = Some(written_name(table));
+    query.resolved_name = Some(resolved_name);
     if table.alias.is_none() && unqualified && cte.is_none() && query.open {
         query.function_name = file_stem(&table.name, context);
     }

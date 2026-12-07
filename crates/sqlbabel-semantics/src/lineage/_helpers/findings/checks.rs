@@ -523,11 +523,11 @@ pub(crate) fn field_access_finding(
     if pseudo_column(field, true, context) {
         return None;
     }
-    let parts: Vec<&str> = column
+    let parts: Vec<String> = column
         .table
         .iter()
         .chain([&column.name, field])
-        .map(|part| part.name.as_str())
+        .map(|part| key(part, context))
         .collect();
     if (parts.len() - 1..=parts.len())
         .any(|length| names_relation(&parts[..length], level, context))
@@ -537,16 +537,16 @@ pub(crate) fn field_access_finding(
     column_finding(column, (level, bound), context)
 }
 
-/// Whether `parts` and the written name of a FROM item in reach agree from their last segment back.
-fn names_relation(parts: &[&str], level: &Level<'_, '_>, context: LineageContext<'_>) -> bool {
+/// Whether the resolved `parts` and the resolved name of a FROM item in reach agree from their last segment back.
+fn names_relation(parts: &[String], level: &Level<'_, '_>, context: LineageContext<'_>) -> bool {
     let mut scope: Option<&LineageScope<'_>> = Some(level.scope);
     while let Some(current) = scope {
         let named: bool = current
             .sources
             .iter()
             .chain(&current.join_aliases)
-            .filter_map(|source| source.query.written_name.as_deref())
-            .any(|written| ends_alike(written, parts, context));
+            .filter_map(|source| source.query.resolved_name.as_deref())
+            .any(|resolved| ends_alike(resolved, parts, context));
         if named {
             return true;
         }
@@ -555,9 +555,9 @@ fn names_relation(parts: &[&str], level: &Level<'_, '_>, context: LineageContext
     false
 }
 
-/// Whether the dotted `written` name and `parts` agree from their last segment back.
-fn ends_alike(written: &str, parts: &[&str], context: LineageContext<'_>) -> bool {
-    written
+/// Whether the dotted `resolved` name and `parts` agree from their last segment back.
+fn ends_alike(resolved: &str, parts: &[String], context: LineageContext<'_>) -> bool {
+    resolved
         .rsplit('.')
         .zip(parts.iter().rev())
         .all(|(segment, part)| context.profile.same_identifier(segment, part))
