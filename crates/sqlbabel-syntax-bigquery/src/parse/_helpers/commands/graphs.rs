@@ -7,8 +7,8 @@ use crate::parse::_helpers::commands::alters::{clause, named, path_operand};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier, is_path_word};
 use crate::parse::_helpers::tree::nodes::{alias, null, star, table, tuple, var};
 use crate::parse::constants::{
-    GRAPH_EDGE_ENDS, GRAPH_OPERATOR_WORDS, GRAPH_PATH_MODES, GRAPH_PATH_WORDS, GRAPH_QUERY,
-    GRAPH_SEARCH_COSTS, GRAPH_TABLE,
+    ANY_WORD, GRAPH_EDGE_ENDS, GRAPH_OPERATOR_WORDS, GRAPH_PATH_MODES, GRAPH_PATH_WORDS,
+    GRAPH_QUERY, GRAPH_SEARCH_COSTS, GRAPH_TABLE, ORDER_WORD,
 };
 use crate::scan::models::{NumberKind, Token, TokenKind};
 
@@ -147,11 +147,11 @@ impl Parser<'_> {
             return Ok(None);
         };
         if !GRAPH_OPERATOR_WORDS.contains(&word.as_str())
-            || (word == "ORDER" && (optional || !self.kw_at(1, "BY")))
+            || (word == ORDER_WORD && (optional || !self.kw_at(1, "BY")))
         {
             return Ok(None);
         }
-        if word == "ORDER" {
+        if word == ORDER_WORD {
             return self.graph_order_by().map(Some);
         }
         self.at += usize::from(optional) + 1;
@@ -398,7 +398,7 @@ impl Parser<'_> {
                     self.at += 1;
                     return Ok(Some(var(&format!("{word} {cost}"))));
                 }
-                match (word == "ANY", self.graph_bound()?) {
+                match (word == ANY_WORD, self.graph_bound()?) {
                     (true, Some(bound)) => Ok(Some(clause("ANY", vec![bound]))),
                     _ => Ok(Some(var(&word))),
                 }

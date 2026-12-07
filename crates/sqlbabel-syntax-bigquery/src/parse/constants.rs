@@ -361,6 +361,12 @@ pub(crate) const JOIN_CONDITION_COUNT: &str = "Syntax error: The number of join 
 
 /// The word that begins `TABLE FUNCTION` among the `CREATE` kinds.
 pub(crate) const TABLE_WORD: &str = "TABLE";
+/// The word `CREATE PROPERTY GRAPH` starts its object kind with.
+pub(crate) const PROPERTY_WORD: &str = "PROPERTY";
+/// The graph operator word that `BY` must follow, as `ORDER BY`.
+pub(crate) const ORDER_WORD: &str = "ORDER";
+/// The path search prefix that may take a bound, as `ANY 2`.
+pub(crate) const ANY_WORD: &str = "ANY";
 
 /// The plain index kind, written without a `SEARCH`, `VECTOR` or `AI` prefix.
 pub(crate) const INDEX_KIND: &str = "INDEX";

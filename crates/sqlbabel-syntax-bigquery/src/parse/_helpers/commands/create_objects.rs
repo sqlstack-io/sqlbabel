@@ -8,7 +8,9 @@ use crate::parse::_helpers::commands::alters::{clause, named, path_operand};
 use crate::parse::_helpers::commands::creates::Head;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{table, tuple, var};
-use crate::parse::constants::{GENERIC_ENTITY_TYPES, INDEX_KIND, SORT_DIRECTIONS, TABLE_WORD};
+use crate::parse::constants::{
+    GENERIC_ENTITY_TYPES, INDEX_KIND, PROPERTY_WORD, SORT_DIRECTIONS, TABLE_WORD,
+};
 
 /// The determinism levels a function may declare.
 const DETERMINISM_LEVELS: [&str; 3] = ["IMMUTABLE", "STABLE", "VOLATILE"];
@@ -48,7 +50,7 @@ impl Parser<'_> {
             "AGGREGATE" | "FUNCTION" | "PROCEDURE" | "EXTERNAL" | "MODEL" | "CONSTANT"
         ) || (word == TABLE_WORD && self.kw_at(1, "FUNCTION"))
             || (!head.materialized && self.generic_entity_at())
-            || (word == "PROPERTY" && self.kw_at(1, "GRAPH") && !self.kw_at(2, "TYPE"));
+            || (word == PROPERTY_WORD && self.kw_at(1, "GRAPH") && !self.kw_at(2, "TYPE"));
         if head.scope.is_some() && !scoped {
             return Some(Err(self.error()));
         }
