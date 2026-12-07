@@ -517,10 +517,12 @@ impl Parser<'_> {
             true => Some(named(self.name(graph_identifier)?)),
             false => None,
         };
-        let spelling: Option<&str> = match (self.eat_kw("IS"), self.eat_char(':')) {
-            (true, _) => Some("IS"),
-            (false, true) => Some(":"),
-            (false, false) => None,
+        let spelling: Option<&str> = if self.eat_kw("IS") {
+            Some("IS")
+        } else if self.eat_char(':') {
+            Some(":")
+        } else {
+            None
         };
         let label: Option<Expression> = match spelling {
             Some(words) => Some(clause(words, vec![self.label_expression()?])),

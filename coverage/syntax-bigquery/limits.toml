@@ -234,11 +234,11 @@ grammar_sha256 = "ce3f2a8924c88225420ec0263a95116d657cf1be4585f88b91cf1fdb8f7f75
 grammar = [
   "CREATE [ OR REPLACE ] PROPERTY GRAPH <property_graph_name> NODE TABLES ( <element_name> [ AS <element_alias> ] [ KEY ( <column_name> [ , ... ] ) ] [ , ... ] )",
   "CREATE PROPERTY GRAPH IF NOT EXISTS <property_graph_name> NODE TABLES ( <node_table> )",
-  "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> ) EDGE TABLES ( <edge_table> [ AS <element_alias> ] [ KEY ( <column_name> [ , ... ] ) ] SOURCE KEY ( <edge_column> [ , ... ] ) REFERENCES <element_alias_reference> [ ( <node_column> [ , ... ] ) ] DESTINATION KEY ( <edge_column> [ , ... ] ) REFERENCES <element_alias_reference> [ ( <node_column> [ , ... ] ) ] [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] [ , ... ] )",
+  "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> ) EDGE TABLES ( <edge_table> [ AS <element_alias> ] [ KEY ( <column_name> [ , ... ] ) ] SOURCE KEY ( <edge_column> [ , ... ] ) REFERENCES <element_alias_reference> [ ( <node_column> [ , ... ] ) ] DESTINATION KEY ( <edge_column> [ , ... ] ) REFERENCES <element_alias_reference> [ ( <node_column> [ , ... ] ) ] [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] [ , ... ] )",
   "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> { LABEL <label_name> | DEFAULT LABEL [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] } [ { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUMNS [ EXCEPT ( <column_name> [ , ... ] ) ] | PROPERTIES ( <value_expression> [ AS <property_name> ] [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] [ , ... ] ) | PROPERTIES ( <measured_property> , <measure_expression> AS <property_name> [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] ) } ] [ LABEL <other_label_name> ] [ ... ] )",
   "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUMNS [ EXCEPT ( <column_name> [ , ... ] ) ] | PROPERTIES ( <value_expression> [ AS <property_name> ] [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] [ , ... ] ) | PROPERTIES ( <measured_property> , <measure_expression> AS <property_name> [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] ) } )",
 ]
-reason = "the page defines property_graph_content through node_tables, edge_tables, element, element_keys, source_key, destination_key, label_and_properties_list, element_label, element_properties, properties_are, derived_property_list and derived_property (graph-schema-statements.md, Property graph, Element, Label and properties list and Element properties definitions), each a single production; the statement is read with those written in, so each key, alias, label, property spelling and option derives obligations of its own: the node element with its alias and key, IF NOT EXISTS apart because the page says it can't appear with OR REPLACE, the edge element with its source and destination keys over one node table, ending in the element's optional label or properties as every element does (the page's FinGraph example writes LABEL Owns on an edge), its label and property spellings being the node element's, derived already, the label list, whose chain is written with a second LABEL before its [ ... ] as the set operation's chain is, the second label's properties being the first's, already derived, and the element properties without a label; a measure is its own production, with its alias required and a property of the element listed before it, as the page says AS property_name is optional unless the property is defined by a measure and writes MEASURE(SUM(amount)) over amount, a property on the node"
+reason = "the page defines property_graph_content through node_tables, edge_tables, element, element_keys, source_key, destination_key, label_and_properties_list, element_label, element_properties, properties_are, derived_property_list and derived_property (graph-schema-statements.md, Property graph, Element, Label and properties list and Element properties definitions), each a single production; the statement is read with those written in, so each key, alias, label, property spelling and option derives obligations of its own: the node element with its alias and key, IF NOT EXISTS apart because the page says it can't appear with OR REPLACE, the edge element with its source and destination keys over one node table, ending in the element's optional label_and_properties_list or element_properties as every element does (the page's FinGraph example writes LABEL Owns, NO PROPERTIES and LABEL Transfer NO PROPERTIES on edges): a label with or without its properties, NO PROPERTIES or a property list alone, the label chain and the other property spellings being the node element's, derived already, the label list, whose chain is written with a second LABEL before its [ ... ] as the set operation's chain is, the second label's properties being the first's, already derived, and the element properties without a label; a measure is its own production, with its alias required and a property of the element listed before it, as the page says AS property_name is optional unless the property is defined by a measure and writes MEASURE(SUM(amount)) over amount, a property on the node"
 
 [[reading]]
 form = "bq.ddl.drop-schema"
@@ -367,9 +367,9 @@ form = "bq.functions.bqml.ai-search"
 grammar_sha256 = "b2529cec83294c4963a6fa311d1dbe75937c7548c884610f4b10a83f61922d92"
 grammar = [
   "AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <column_to_search> , <query_value> [ , mode => <mode_value> ] [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , rerank => <rerank_value> ] [ , options => <options_value> ] )",
-  "AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <query_value> )",
+  "AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <query_value> [ , mode => <mode_value> ] [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , options => <options_value> ] )",
 ]
-reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a query argument of a table-valued function to be parenthesized ('Each subquery argument for table-valued function calls must be enclosed in parentheses'); mode is optional, as the signature marks it (default AUTO) and the page's first example passes only the table and a search query; and column_to_search 'isn't required' when the table has an AI index, as that example omits it, so the call without it is its own production, its options being the first production's"
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a query argument of a table-valued function to be parenthesized ('Each subquery argument for table-valued function calls must be enclosed in parentheses'); mode is optional, as the signature marks it (default AUTO) and the page's first example passes only the table and a search query; and column_to_search 'isn't required' when the table has an AI index, as that example omits it, so the call without it is its own production, whose options are the first production's but rerank, which BigQuery's signature for that call leaves out (Named argument rerank not found in signature for call to function AI.SEARCH; a hand limit records it)"
 
 [[reading]]
 form = "bq.functions.bqml.ai-generate-embedding"
@@ -1597,7 +1597,7 @@ reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --m
 [[suppress]]
 form = "bq.ddl.create-property-graph"
 kind = "negative_neighbour"
-note = "the form without its required PROPERTIES after <element_alias_reference> in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+note = "the form without its required PROPERTIES after <element_alias_reference> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
 disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and without PROPERTIES the edge's ( <value_expression> ) follows REFERENCES <element_alias_reference> as the node column list the production documents there (graph-schema-statements: destination_key is DESTINATION KEY ( edge_column [, ...] ) REFERENCES element_alias_reference [ ( node_column [, ...] ) ]); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
@@ -1869,7 +1869,7 @@ kind = "required_operand_missing"
 target = "<load_option_list>"
 note = "omit <load_option_list>"
 disposition = "observe"
-reason = "observe: the pinned parser takes an empty FROM FILES ( ) (its option list is `( [ option [, ...] ] )`), but the reference documents FROM FILES with its format and uris options, so whether BigQuery takes FROM FILES ( ) is not documented. The case stays observed and its receipts settle it"
+reason = "observe: the pinned parser takes an empty FROM FILES ( ) (its option list is `( [ option [, ...] ] )`), but the page makes FROM FILES' format and uris options required, so BigQuery refuses an empty FROM FILES ( ) after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.dml.load-data"
@@ -1877,7 +1877,7 @@ kind = "required_operand_missing"
 target = "<load_option_list> #2"
 note = "omit <load_option_list>"
 disposition = "observe"
-reason = "observe: the pinned parser takes an empty FROM FILES ( ) (its option list is `( [ option [, ...] ] )`), but the reference documents FROM FILES with its format and uris options, so whether BigQuery takes FROM FILES ( ) is not documented. The case stays observed and its receipts settle it"
+reason = "observe: the pinned parser takes an empty FROM FILES ( ) (its option list is `( [ option [, ...] ] )`), but the page makes FROM FILES' format and uris options required, so BigQuery refuses an empty FROM FILES ( ) after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.dml.load-data"
@@ -3099,14 +3099,14 @@ form = "bq.functions.bqml.ai-search"
 kind = "negative_neighbour"
 note = "the form without its required TABLE after ("
 disposition = "observe"
-reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
+reason = "observe: the AI.SEARCH page documents its first argument only as TABLE base_table or a parenthesized base_table_query; without TABLE the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.functions.bqml.ai-search"
 kind = "negative_neighbour"
 note = "the form without its required TABLE after ( #2"
 disposition = "observe"
-reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
+reason = "observe: the AI.SEARCH page documents its first argument only as TABLE base_table or a parenthesized base_table_query; without TABLE the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.functions.bqml.ai-search"
@@ -3114,7 +3114,7 @@ kind = "required_operand_missing"
 target = "<base_table>"
 note = "omit <base_table>"
 disposition = "observe"
-reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+reason = "observe: TABLE with no table name is no documented first argument of AI.SEARCH; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.functions.bqml.ai-search"
@@ -3122,7 +3122,7 @@ kind = "required_operand_missing"
 target = "<base_table> #2"
 note = "omit <base_table>"
 disposition = "observe"
-reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+reason = "observe: TABLE with no table name is no documented first argument of AI.SEARCH; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.functions.bqml.ml-advanced-weights"
@@ -8255,6 +8255,16 @@ close = ")"
 outer_close = ") , TABLE SQLQUACK_DATASET.t2 , label_col => 'v1' )"
 context = "raw"
 reason = "the generated nesting ends in SELECT 1, which has no feature or label column; this one nests t1 and names its label"
+
+[[limit]]
+form = "bq.functions.bqml.ai-search"
+kind = "option_present"
+target = "[ , rerank => <rerank_value> ]"
+note = "rerank in the call without column_to_search, which the reading leaves out: BigQuery's signature for that call has no rerank, so the engine decides"
+anchor = "doc.bigqueryml-syntax-ai-search / Syntax"
+sql = "SELECT * FROM AI . SEARCH ( TABLE SQLQUACK_DATASET.se1 , 'A really fun toy' , rerank => TRUE )"
+context = "raw"
+expect = "observe"
 
 [[limit]]
 form = "bq.functions.bqml.ai-search"

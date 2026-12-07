@@ -318,6 +318,21 @@ fn given_string_tables_and_reserved_field_names_when_parsing_then_the_verdict_is
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "a node label condition is spelled IS or :, never both",
+            sql: "GRAPH g MATCH (n IS : t1) RETURN n.c AS a",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an edge label condition is spelled IS or :, never both",
+            sql: "GRAPH g MATCH -[e IS : t1]-> RETURN e.c AS a",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a GRAPH_TABLE label condition is spelled IS or :, never both",
+            sql: "SELECT * FROM GRAPH_TABLE ( g MATCH (n IS : t1) COLUMNS (n.c AS a) )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "a reserved word names no field of NULL",
             sql: "SELECT NULL . SELECT",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },

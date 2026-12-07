@@ -11268,17 +11268,114 @@ target = "<base_table_query> #2"
 note = "a valid query"
 
 [[obligation]]
-id = "bq.functions.bqml.ai-search.o061"
-kind = "required_operand_missing"
-required = true
-target = "<query_value> #2"
-note = "omit <query_value>"
-
-[[obligation]]
 id = "bq.functions.bqml.ai-search.o062"
 kind = "operand_type_class"
 required = true
 target = "<query_value> #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o065"
+kind = "option_present"
+required = true
+target = "[ , mode => <mode_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o066"
+kind = "option_absent"
+required = true
+target = "[ , mode => <mode_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o067"
+kind = "required_operand_missing"
+required = true
+target = "<mode_value> in [ , mode => <mode_value> ] #2"
+note = "omit <mode_value>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o068"
+kind = "operand_type_class"
+required = true
+target = "<mode_value> in [ , mode => <mode_value> ] #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o069"
+kind = "option_present"
+required = true
+target = "[ , top_k => <top_k_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o070"
+kind = "option_absent"
+required = true
+target = "[ , top_k => <top_k_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o071"
+kind = "required_operand_missing"
+required = true
+target = "<top_k_value> in [ , top_k => <top_k_value> ] #2"
+note = "omit <top_k_value>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o072"
+kind = "operand_type_class"
+required = true
+target = "<top_k_value> in [ , top_k => <top_k_value> ] #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o073"
+kind = "option_present"
+required = true
+target = "[ , distance_type => <distance_type_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o074"
+kind = "option_absent"
+required = true
+target = "[ , distance_type => <distance_type_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o075"
+kind = "required_operand_missing"
+required = true
+target = "<distance_type_value> in [ , distance_type => <distance_type_value> ] #2"
+note = "omit <distance_type_value>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o076"
+kind = "operand_type_class"
+required = true
+target = "<distance_type_value> in [ , distance_type => <distance_type_value> ] #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o077"
+kind = "option_present"
+required = true
+target = "[ , options => <options_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o078"
+kind = "option_absent"
+required = true
+target = "[ , options => <options_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o079"
+kind = "required_operand_missing"
+required = true
+target = "<options_value> in [ , options => <options_value> ] #2"
+note = "omit <options_value>"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o080"
+kind = "operand_type_class"
+required = true
+target = "<options_value> in [ , options => <options_value> ] #2"
 note = "a valid expression"
 
 [[obligation]]
@@ -11354,10 +11451,42 @@ required = true
 note = "the form without its required TABLE after ( #2"
 
 [[obligation]]
+id = "bq.functions.bqml.ai-search.o081"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required mode in [ , mode => <mode_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o082"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required top_k in [ , top_k => <top_k_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o083"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required distance_type in [ , distance_type => <distance_type_value> ] #2"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o084"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required options in [ , options => <options_value> ] #2"
+
+[[obligation]]
 id = "bq.functions.bqml.ai-search.o034"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.functions.bqml.ai-search.o085"
+kind = "option_present"
+required = true
+target = "[ , rerank => <rerank_value> ]"
+anchor = "doc.bigqueryml-syntax-ai-search / Syntax"
+note = "rerank in the call without column_to_search, which the reading leaves out: BigQuery's signature for that call has no rerank, so the engine decides"
 
 [[obligation]]
 id = "bq.functions.bqml.ai-search.o037"

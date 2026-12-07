@@ -16950,62 +16950,92 @@ required = true
 target = "[ , ... ] #7"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o356"
+id = "bq.ddl.create-property-graph.o372"
 kind = "option_present"
 required = true
-target = "[ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+target = "[ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o357"
+id = "bq.ddl.create-property-graph.o373"
 kind = "option_absent"
 required = true
-target = "[ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+target = "[ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o358"
+id = "bq.ddl.create-property-graph.o374"
 kind = "alternative"
 required = true
-target = "{ LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } → LABEL <label_name>"
+target = "{ LABEL <label_name> [ { NO PROPERTIES | PROPERTIES (… → LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o359"
+id = "bq.ddl.create-property-graph.o375"
 kind = "alternative"
 required = true
-target = "{ LABEL <label_name> | PROPERTIES ( <value_expression> [ AS… → PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] )"
+target = "{ LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ...… → NO PROPERTIES"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o360"
+id = "bq.ddl.create-property-graph.o376"
+kind = "alternative"
+required = true
+target = "{ LABEL <label_name> [ { NO PROPERTIES | PROPERTIES (… → PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] )"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o377"
 kind = "required_operand_missing"
 required = true
-target = "<label_name> in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+target = "<label_name> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ ,…"
 note = "omit <label_name>"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o361"
+id = "bq.ddl.create-property-graph.o378"
 kind = "operand_type_class"
 required = true
-target = "<label_name> in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+target = "<label_name> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ ,…"
 note = "a valid identifier"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o362"
+id = "bq.ddl.create-property-graph.o379"
 kind = "negative_neighbour"
 required = true
-target = "<label_name> in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+target = "<label_name> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ ,…"
 note = "a string literal in place of <label_name>"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o363"
+id = "bq.ddl.create-property-graph.o380"
+kind = "option_present"
+required = true
+target = "[ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o381"
+kind = "option_absent"
+required = true
+target = "[ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o382"
+kind = "alternative"
+required = true
+target = "{ NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } → NO PROPERTIES"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o383"
+kind = "alternative"
+required = true
+target = "{ NO PROPERTIES | PROPERTIES ( <value_expression> [ AS… → PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] )"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o384"
 kind = "required_operand_missing"
 required = true
-target = "<value_expression> in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+target = "<value_expression> in [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
 note = "omit <value_expression>"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o364"
+id = "bq.ddl.create-property-graph.o385"
 kind = "operand_type_class"
 required = true
-target = "<value_expression> in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+target = "<value_expression> in [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -17055,6 +17085,53 @@ required = true
 target = "[ , ... ] #8"
 
 [[obligation]]
+id = "bq.ddl.create-property-graph.o386"
+kind = "required_operand_missing"
+required = true
+target = "<value_expression> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ]…"
+note = "omit <value_expression>"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o387"
+kind = "operand_type_class"
+required = true
+target = "<value_expression> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ]…"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o206"
+kind = "option_present"
+required = true
+target = "[ AS <property_name> ] #2"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o207"
+kind = "option_absent"
+required = true
+target = "[ AS <property_name> ] #2"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o208"
+kind = "required_operand_missing"
+required = true
+target = "<property_name> in [ AS <property_name> ] #2"
+note = "omit <property_name>"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o209"
+kind = "operand_type_class"
+required = true
+target = "<property_name> in [ AS <property_name> ] #2"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o210"
+kind = "negative_neighbour"
+required = true
+target = "<property_name> in [ AS <property_name> ] #2"
+note = "a string literal in place of <property_name>"
+
+[[obligation]]
 id = "bq.ddl.create-property-graph.o133"
 kind = "option_present"
 required = true
@@ -17066,6 +17143,19 @@ id = "bq.ddl.create-property-graph.o134"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #9"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o157"
+kind = "option_present"
+required = true
+target = "[ , ... ] #10"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o158"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #10"
 
 [[obligation]]
 id = "bq.ddl.create-property-graph.o095"
@@ -17314,17 +17404,17 @@ target = "<column_name> in [ EXCEPT ( <column_name> [ , ... ] ) ]"
 note = "a string literal in place of <column_name>"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o157"
+id = "bq.ddl.create-property-graph.o202"
 kind = "option_present"
 required = true
-target = "[ , ... ] #10"
+target = "[ , ... ] #11"
 note = "the list continued at least once"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o158"
+id = "bq.ddl.create-property-graph.o203"
 kind = "option_absent"
 required = true
-target = "[ , ... ] #10"
+target = "[ , ... ] #11"
 
 [[obligation]]
 id = "bq.ddl.create-property-graph.o135"
@@ -17341,36 +17431,36 @@ target = "<value_expression> in [ { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUM
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o206"
+id = "bq.ddl.create-property-graph.o365"
 kind = "option_present"
 required = true
-target = "[ AS <property_name> ] #2"
+target = "[ AS <property_name> ] #3"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o207"
+id = "bq.ddl.create-property-graph.o366"
 kind = "option_absent"
 required = true
-target = "[ AS <property_name> ] #2"
+target = "[ AS <property_name> ] #3"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o208"
+id = "bq.ddl.create-property-graph.o367"
 kind = "required_operand_missing"
 required = true
-target = "<property_name> in [ AS <property_name> ] #2"
+target = "<property_name> in [ AS <property_name> ] #3"
 note = "omit <property_name>"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o209"
+id = "bq.ddl.create-property-graph.o368"
 kind = "operand_type_class"
 required = true
-target = "<property_name> in [ AS <property_name> ] #2"
+target = "<property_name> in [ AS <property_name> ] #3"
 note = "a valid identifier"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o210"
+id = "bq.ddl.create-property-graph.o369"
 kind = "negative_neighbour"
 required = true
-target = "<property_name> in [ AS <property_name> ] #2"
+target = "<property_name> in [ AS <property_name> ] #3"
 note = "a string literal in place of <property_name>"
 
 [[obligation]]
@@ -17471,17 +17561,17 @@ target = "<extension_array> in [ , extensions = <extension_array> ] #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o202"
+id = "bq.ddl.create-property-graph.o226"
 kind = "option_present"
 required = true
-target = "[ , ... ] #11"
+target = "[ , ... ] #12"
 note = "the list continued at least once"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o203"
+id = "bq.ddl.create-property-graph.o227"
 kind = "option_absent"
 required = true
-target = "[ , ... ] #11"
+target = "[ , ... ] #12"
 
 [[obligation]]
 id = "bq.ddl.create-property-graph.o159"
@@ -17767,17 +17857,17 @@ target = "<column_name> in [ EXCEPT ( <column_name> [ , ... ] ) ] #2"
 note = "a string literal in place of <column_name>"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o226"
+id = "bq.ddl.create-property-graph.o370"
 kind = "option_present"
 required = true
-target = "[ , ... ] #12"
+target = "[ , ... ] #13"
 note = "the list continued at least once"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o227"
+id = "bq.ddl.create-property-graph.o371"
 kind = "option_absent"
 required = true
-target = "[ , ... ] #12"
+target = "[ , ... ] #13"
 
 [[obligation]]
 id = "bq.ddl.create-property-graph.o204"
@@ -17794,36 +17884,36 @@ target = "<value_expression>"
 note = "a valid expression"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o365"
+id = "bq.ddl.create-property-graph.o388"
 kind = "option_present"
 required = true
-target = "[ AS <property_name> ] #3"
+target = "[ AS <property_name> ] #4"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o366"
+id = "bq.ddl.create-property-graph.o389"
 kind = "option_absent"
 required = true
-target = "[ AS <property_name> ] #3"
+target = "[ AS <property_name> ] #4"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o367"
+id = "bq.ddl.create-property-graph.o390"
 kind = "required_operand_missing"
 required = true
-target = "<property_name> in [ AS <property_name> ] #3"
+target = "<property_name> in [ AS <property_name> ] #4"
 note = "omit <property_name>"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o368"
+id = "bq.ddl.create-property-graph.o391"
 kind = "operand_type_class"
 required = true
-target = "<property_name> in [ AS <property_name> ] #3"
+target = "<property_name> in [ AS <property_name> ] #4"
 note = "a valid identifier"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o369"
+id = "bq.ddl.create-property-graph.o392"
 kind = "negative_neighbour"
 required = true
-target = "<property_name> in [ AS <property_name> ] #3"
+target = "<property_name> in [ AS <property_name> ] #4"
 note = "a string literal in place of <property_name>"
 
 [[obligation]]
@@ -17924,17 +18014,17 @@ target = "<extension_array> in [ , extensions = <extension_array> ] #4"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o370"
+id = "bq.ddl.create-property-graph.o393"
 kind = "option_present"
 required = true
-target = "[ , ... ] #13"
+target = "[ , ... ] #14"
 note = "the list continued at least once"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o371"
+id = "bq.ddl.create-property-graph.o394"
 kind = "option_absent"
 required = true
-target = "[ , ... ] #13"
+target = "[ , ... ] #14"
 
 [[obligation]]
 id = "bq.ddl.create-property-graph.o228"
@@ -18305,22 +18395,64 @@ required = true
 note = "the form without its required ) in [ ( <node_column> [ , ... ] ) ] #2"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o372"
+id = "bq.ddl.create-property-graph.o395"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required LABEL after <element_alias_reference> in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+note = "the form without its required LABEL after <element_alias_reference> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o373"
+id = "bq.ddl.create-property-graph.o396"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ( in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+note = "the form without its required NO after <label_name> in [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
 
 [[obligation]]
-id = "bq.ddl.create-property-graph.o374"
+id = "bq.ddl.create-property-graph.o397"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ) in [ { LABEL <label_name> | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+note = "the form without its required PROPERTIES in [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o398"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required PROPERTIES after <label_name> in [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o399"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ( in [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o400"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ) in [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ]"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o401"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required NO after <element_alias_reference> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o402"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required PROPERTIES in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o403"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ( in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
+
+[[obligation]]
+id = "bq.ddl.create-property-graph.o404"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ) in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
 
 [[obligation]]
 id = "bq.ddl.create-property-graph.o284"
