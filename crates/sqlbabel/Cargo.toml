@@ -31,7 +31,7 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 sqlbabel-compare.workspace = true
-sqlbabel-convert = { workspace = true, features = ["databricks", "engine", "postgres", "snowflake", "sqlite"] }
+sqlbabel-convert = { workspace = true, features = ["bigquery", "databricks", "engine", "postgres", "snowflake", "sqlite"] }
 sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
 sqlbabel-parse = { workspace = true, features = ["bigquery", "databricks", "postgres", "sqlite"] }
 sqlbabel-blocks = { workspace = true, features = ["engine"] }

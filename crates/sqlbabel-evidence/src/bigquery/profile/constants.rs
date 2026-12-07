@@ -46,6 +46,15 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Bad double value", ErrorKind::NumberText),
     ("Invalid NUMERIC value", ErrorKind::NumberText),
     ("Bad bool value", ErrorKind::BooleanText),
+    (
+        "Illegal conversion of non-finite floating point number",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid cast of bytes to UTF8 string",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Invalid input to PARSE_NUMERIC", ErrorKind::NumberText),
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.
 pub const COMPILE_REASON: &str = "dryRun";
