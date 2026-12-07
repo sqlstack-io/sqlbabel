@@ -14,9 +14,6 @@ other_receipts_contradicted = [
 
 [parsed_cases_refused]
 
-[lost_forms]
-"bq.utility.lexical.statement-separator" = "the grammar now takes one or more statements, so omitting the statement leaves the empty script, which BigQuery refuses as an API request before any syntax verdict; the BigQuery graph-query batch replaces that case with a non-empty text that holds no statement"
-
 [removed_cases]
 "bq.ddl.create-model-contribution-analysis.k343e4523d65a" = "superseded, not contradicted: the build now reads and fills this BigQuery ML, AI or federated-query form as its page documents it, so the case's corrected text has a new id and its own receipt"
 "bq.ddl.undrop-schema.k289409fd132b" = "superseded, not contradicted: the build now fills this form in the context its page documents (differential-privacy aggregates inside SELECT WITH DIFFERENTIAL_PRIVACY, scripting statements where BigQuery runs them), so the case's corrected text has a new id and its own receipt"

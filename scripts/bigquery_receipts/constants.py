@@ -429,8 +429,8 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture(
         name="ld1",
         ddl=(
-            f"CREATE TABLE {DATASET_TOKEN}.ld1 ( c1 STRING , c2 STRING ) "
-            "PARTITION BY _PARTITIONDATE CLUSTER BY c1"
+            f"CREATE TABLE {DATASET_TOKEN}.ld1 ( string_field_0 STRING , string_field_1 STRING ) "
+            "PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0"
         ),
     ),
     Fixture(
@@ -643,6 +643,7 @@ ABSENT_OBJECTS: dict[str, str] = {
     "f2": "the function a CREATE FUNCTION case creates, which must not exist yet",
     "p2": "the procedure a CREATE PROCEDURE case creates, which must not exist yet",
     "v2": "the view a SECURE_CONTEXT case defines, which must not exist yet",
+    "ld2": "the table a LOAD DATA case creates or replaces, which must not exist yet",
     "m1": "a model needs paid training, a remote connection or model files in a bucket",
     DATASET_TOKEN: "a dataset token where the object name goes, to test the path reading",
     "SELECT": "a reserved keyword where the object name goes, to test identifier quoting",

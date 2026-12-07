@@ -3460,3 +3460,10 @@ ids = [
   "bq.query.union-pipe.o082",
   "bq.query.union-pipe.o083",
 ]
+
+[[retired]]
+retired_in = "graph-query batch review fixes"
+reason = "CASE <expr> WHEN now fills <expr> and <expr_to_match> with BOOL values, as a WHEN without <expr> needs; omitting <expr> then leaves the searched CASE, which the case form documents and tests, so the build no longer derives an omission obligation for it"
+ids = [
+  "bq.expressions.conditional-expressions.case-expr.o015",
+]

@@ -588,13 +588,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.expressions.conditional-expressions.case-expr.o015"
-kind = "required_operand_missing"
-required = true
-target = "<expr>"
-note = "omit <expr>"
-
-[[obligation]]
 id = "bq.expressions.conditional-expressions.case-expr.o003"
 kind = "operand_type_class"
 required = true
