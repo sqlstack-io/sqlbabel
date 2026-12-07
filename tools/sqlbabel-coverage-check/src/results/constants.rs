@@ -8,6 +8,8 @@ pub const BASELINE_FORMAT: &str = "sqlbabel-translation-results/1";
 pub const LINKS_FILE: &str = "form-links.toml";
 /// Forms DuckDB has no meaningful equivalent for, with their reasons.
 pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
+/// Forms documented to raise, in the translation directory.
+pub const RAISING_FORMS_FILE: &str = "raising-forms.toml";
 /// The type families of the first argument of function forms that share a name, in the translation directory; optional.
 pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 /// The citations whose case reaches no form of its obligation yet, each counted unmet, in the translation directory; optional, and may only shrink.
@@ -22,6 +24,8 @@ pub const UNSIGNED_SIGNOFFS_FILE: &str = "unsigned-signoffs.toml";
 pub const MOVED_STATEMENTS_FILE: &str = "moved-statements.toml";
 /// Forms whose state at the base was an over-credit, each moving to a fail-closed state at the head, with a reason a reviewer signs off; optional and interim, until the baseline records which statements credit each form.
 pub const CORRECTED_FORMS_FILE: &str = "corrected-forms.toml";
+/// The sign-off subject prefix of a raising form, before its form id: an entry of `raising-forms.toml` takes effect only signed off.
+pub const RAISING_FORM_SUBJECT: &str = "raising-form:";
 /// The sign-off subject prefix of a corrected form, before its form id.
 pub const CORRECTED_FORM_SUBJECT: &str = "corrected-form:";
 /// The reviewers' sign-offs of the links and the list.

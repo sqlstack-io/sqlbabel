@@ -13,14 +13,15 @@ use crate::results::constants::{
     ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE,
     DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
     FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINK_SUBJECTS, LINKS_FILE,
-    MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
-    UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE, UNSIGNED_SIGNOFFS_FILE,
+    MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RAISING_FORM_SUBJECT,
+    RAISING_FORMS_FILE, RESULTS_REVIEW_FILE, UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE,
+    UNSIGNED_SIGNOFFS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, CorrectedForm, CorrectedFormsFile, DeclaredConvertRefusal, DeclaredRefusal,
     DeclaredRefusalsFile, LinksFile, MovedStatementsFile, NotTranslatableFile,
-    NotTranslatableGroup, ResultsFiles, ResultsReviewFile, TranslationObligation,
-    UnfittedCasesFile, UnreachedCitationsFile, UnsignedSignoffsFile,
+    NotTranslatableGroup, RaisingForm, RaisingFormsFile, ResultsFiles, ResultsReviewFile,
+    TranslationObligation, UnfittedCasesFile, UnreachedCitationsFile, UnsignedSignoffsFile,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -372,6 +373,7 @@ pub(crate) fn load_files(
     let moved = load_moved(directory)?;
     let corrected_forms = load_corrected(directory)?;
     let unsigned_signoffs = load_unsigned(directory)?;
+    let raising = load_raising(directory, catalogued)?;
     let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
     uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
@@ -394,7 +396,37 @@ pub(crate) fn load_files(
         moved,
         corrected_forms,
         unsigned_signoffs,
+        raising,
     })
+}
+
+/// The forms `raising-forms.toml` under `directory` lists, empty without the file, or every problem: a form not
+/// catalogued, listed twice, or without its source and the page's sentence saying it raises.
+fn load_raising(
+    directory: &Path,
+    catalogued: &BTreeSet<&str>,
+) -> Result<Vec<RaisingForm>, Vec<String>> {
+    let path = directory.join(RAISING_FORMS_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: RaisingFormsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut problems: Vec<String> = Vec::new();
+    let mut listed: BTreeSet<&str> = BTreeSet::new();
+    for form in &file.forms {
+        let id = form.id.as_str();
+        if !catalogued.contains(id) {
+            problems.push(format!("raising forms: {id} is not a catalogued form"));
+        } else if form.source.trim().is_empty() || form.quote.trim().is_empty() {
+            problems.push(format!(
+                "raising forms: {id} needs its source and the sentence saying it raises"
+            ));
+        } else if !listed.insert(id) {
+            problems.push(format!("raising forms: {id} is listed twice"));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(file.forms),
+        false => Err(problems),
+    }
 }
 
 /// The link subjects `unsigned-signoffs.toml` under `directory` lists, empty without the file, or every problem: an entry naming no link subject, listed twice, or without its reason and the work that removes it.
@@ -585,6 +617,24 @@ pub(crate) fn convert_refusal_sha256(group: &DeclaredConvertRefusal) -> String {
     content_sha256(text.as_bytes())
 }
 
+/// The SHA-256 a raising form's sign-off binds: its form, its source, then the quoted sentence, each on its own line.
+pub(crate) fn raising_sha256(entry: &RaisingForm) -> String {
+    content_sha256(format!("{}\n{}\n{}", entry.id, entry.source, entry.quote).as_bytes())
+}
+
+/// The forms of `raising-forms.toml` a reviewer signed off at their current entries; an unsigned entry exempts nothing.
+pub(crate) fn signed_raising(files: &ResultsFiles) -> BTreeSet<&str> {
+    files
+        .raising
+        .iter()
+        .filter(|entry| {
+            let subject = format!("{RAISING_FORM_SUBJECT}{}", entry.id);
+            signed(&files.review, &subject, &raising_sha256(entry))
+        })
+        .map(|entry| entry.id.as_str())
+        .collect()
+}
+
 /// The SHA-256 a corrected form's sign-off binds: its form, its base and head states, then its reason, each on its own line.
 pub(crate) fn corrected_sha256(entry: &CorrectedForm) -> String {
     let text = format!(
@@ -635,7 +685,7 @@ pub(crate) fn link_signoff_problems(
     problems
 }
 
-/// Each sign-off subject, signed or not: the two link indexes, every list group, every declared-refusal group and every corrected form.
+/// Each sign-off subject, signed or not: the two link indexes, every list group, every declared-refusal group, every corrected form and every raising form.
 pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec<(String, bool)> {
     let mut subjects: Vec<(String, bool)> = vec![
         (
@@ -665,6 +715,11 @@ pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec
     for entry in &files.corrected_forms {
         let subject = format!("{CORRECTED_FORM_SUBJECT}{}", entry.form);
         let current = signed(&files.review, &subject, &corrected_sha256(entry));
+        subjects.push((subject, current));
+    }
+    for entry in &files.raising {
+        let subject = format!("{RAISING_FORM_SUBJECT}{}", entry.id);
+        let current = signed(&files.review, &subject, &raising_sha256(entry));
         subjects.push((subject, current));
     }
     subjects

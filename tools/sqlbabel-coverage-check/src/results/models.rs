@@ -463,6 +463,26 @@ pub struct ResultsFiles {
     pub corrected_forms: Vec<CorrectedForm>,
     /// The link subjects `unsigned-signoffs.toml` lists: each may stay unsigned.
     pub unsigned_signoffs: BTreeSet<String>,
+    /// The forms `raising-forms.toml` lists: documented to raise, so no case of theirs returns rows.
+    pub raising: Vec<RaisingForm>,
+}
+
+/// `raising-forms.toml`: forms whose documented result is to raise. A type obligation of one of them is met by a
+/// matching error; every other form's needs a cited case that returns rows once any cited case only errors.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RaisingFormsFile {
+    #[serde(default, rename = "form")]
+    pub forms: Vec<RaisingForm>,
+}
+
+/// One form documented to raise: its catalogue source, which must be the form's own, and the page's sentence.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RaisingForm {
+    pub id: String,
+    pub source: String,
+    pub quote: String,
 }
 
 /// `unsigned-signoffs.toml`: link sign-offs left unsigned for now.

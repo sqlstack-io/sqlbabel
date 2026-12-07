@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
+use crate::results::_helpers::files::signed_raising;
 use crate::results::_helpers::links::{charged_forms, function_index};
 use crate::results::_helpers::obligations::{cited_cases, obligation_states};
 use crate::results::_helpers::report::{
@@ -37,11 +38,12 @@ pub fn measure_results(
     let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
     let links = link_all(statements, (&functions, &charged), files)?;
     let [unreached, cited_forms, setup_keys] = cited_cases(files, statements, &functions)?;
+    let raising = signed_raising(files);
     let states = obligation_states(
         &files.obligations,
         statements,
         (&files.links, &charged, &refused),
-        &files.unreached,
+        (&files.unreached, &raising),
     )?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();

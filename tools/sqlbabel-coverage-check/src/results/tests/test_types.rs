@@ -225,6 +225,19 @@ pub(crate) struct CitedFormTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+/// COUNT_IF's obligation citing two cases with these outcomes, the raising forms, and its state or a problem.
+pub(crate) struct ErrorOnlyTypeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) kind: &'static str,
+    pub(crate) outcomes: [StatementOutcome; 2],
+    pub(crate) raising: &'static str,
+    /// Whether a reviewer signed off the raising entry.
+    pub(crate) signed: bool,
+    /// Whether the second case matches only within ULPs on a construct charged to another form.
+    pub(crate) charged_elsewhere: bool,
+    pub(crate) expected: Result<ObligationState, &'static str>,
+}
+
 /// COUNT_IF's obligations, its cited case's outcome beside a matching statement, and the states.
 pub(crate) struct ObligationStateTestCase {
     pub(crate) description: &'static str,
