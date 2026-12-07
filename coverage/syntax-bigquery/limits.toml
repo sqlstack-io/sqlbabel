@@ -13,6 +13,18 @@ grammar = ["{ CREATE MODEL | CREATE MODEL IF NOT EXISTS | CREATE OR REPLACE MODE
 reason = "the page's REMOTE_SERVICE_TYPE syntax lists its five values as quoted strings, and its argument notes pair the other two options with one value each: DOCUMENT_PROCESSOR must be used when the value is 'CLOUD_AI_DOCUMENT_V1' and can't be used with any other type, and SPEECH_RECOGNIZER is optional when the value is 'CLOUD_AI_SPEECH_TO_TEXT_V2' and can't be used with any other type; so each option is written after its own service type"
 
 [[reading]]
+form = "bq.dml.load-data"
+grammar_sha256 = "e62bb030efc6651ee0baa36a7b490df62af55bcbb7be2a15e79257aab9f1d9b9"
+grammar = ["LOAD DATA OVERWRITE [ [ <project_name> . ] <dataset_name> . ] <table_name> [ ( <column_list> ) ] [ PARTITION BY <partition_expression> ] [ CLUSTER BY <clustering_column_list> ] [ OPTIONS ( <table_option_list> ) ] FROM FILES ( <load_option_list> ) [ WITH PARTITION COLUMNS [ ( <partition_column_list> ) ] ] [ WITH CONNECTION <connection_name> ]", "LOAD DATA INTO [ [ <project_name> . ] <dataset_name> . ] <table_name> [ ( <column_list> ) ] [ [ OVERWRITE ] PARTITIONS ( <partition_column_name> = <partition_value> ) ] [ PARTITION BY <partition_expression> ] [ CLUSTER BY <clustering_column_list> ] [ OPTIONS ( <table_option_list> ) ] FROM FILES ( <load_option_list> ) [ WITH PARTITION COLUMNS [ ( <partition_column_list> ) ] ] [ WITH CONNECTION <connection_name> ]", "LOAD DATA { OVERWRITE | INTO } { TEMP | TEMPORARY } TABLE [ [ <project_name> . ] <dataset_name> . ] <table_name> [ ( <column_list> ) ] [ PARTITION BY <partition_expression> ] [ CLUSTER BY <clustering_column_list> ] [ OPTIONS ( <table_option_list> ) ] FROM FILES ( <load_option_list> ) [ WITH PARTITION COLUMNS [ ( <partition_column_list> ) ] ] [ WITH CONNECTION <connection_name> ]"]
+reason = "the page says PARTITIONS needs LOAD DATA INTO (load-statements.md, Arguments: you must use INTO instead of OVERWRITE if your statement includes the PARTITIONS clause), so it goes only with INTO; BigQuery takes LOAD DATA into a temporary table only inside a script or session (the receipt: Use of LOAD DATA statement with TEMP TABLE requires a script or session), so TEMP has its own production and no other clause's case depends on it; column_list is column [, ...], each a name and a type"
+
+[[reading]]
+form = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax"
+grammar_sha256 = "200bc7d9b3cbc1b585960a29bb07a5491ac1a08e03c9a65a7a72bbbf90ce8701"
+grammar = ["<function_name> ( [ DISTINCT ] <function_arguments> [ { IGNORE | RESPECT } NULLS ] [ WHERE <where_expression> ] [ { HAVING { MAX | MIN } <having_expression> | GROUP BY <grouping_expression> [ , ... ] [ HAVING <having_expression> ] } ] [ ORDER BY <key> [ { ASC | DESC } ] [ , ... ] ] [ LIMIT <n> ] )", "<function_name> ( <function_arguments> [ { IGNORE | RESPECT } NULLS ] ) OVER <over_clause>"]
+reason = "the page says that with OVER the aggregate function clauses, such as DISTINCT, aren't supported but call modifiers such as IGNORE NULLS still are, and that ORDER BY can't be used with OVER (aggregate-function-calls.md, Aggregate function call syntax); read as one production with every clause and no OVER, and one with OVER and only the NULLS modifier"
+
+[[reading]]
 form = "bq.security_admin.alter-project-set-options"
 grammar_sha256 = "3ca242f3653275692e5afbfd0e069a407eb166e6357a7943f2697b5669367297"
 grammar = ["ALTER PROJECT [ <project_id> ] SET OPTIONS ( <project_set_options_list> )"]
@@ -422,8 +434,8 @@ reason = "the page writes `[ [ , band => ] value ]`, which puts the comma inside
 [[reading]]
 form = "bq.functions.interval.make-interval"
 grammar_sha256 = "d5fa3c763102661f39364b317ac11c3da058a2115307cc80c920514efb30e875"
-grammar = ["MAKE_INTERVAL ( [ <year> [ , <month> [ , <day> [ , <hour> [ , <minute> [ , <second> ] ] ] ] ] ] )", "MAKE_INTERVAL ( { year => <value> | month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , { month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )"]
-reason = "the page writes each argument as `[ , [ name => ] value ]` and the catalogue moves the comma inside the optional name, which makes every argument optional and unseparated; the arguments are positional (year, month, day, hour, minute, second, in order), named in any order, or the year positional followed by named ones, as the page's example MAKE_INTERVAL(1, minute => 5, day => 2) passes them; each name appears once, so a list of named arguments continues with the next name"
+grammar = ["MAKE_INTERVAL ( [ <year> [ , <month> [ , <day> [ , <hour> [ , <minute> [ , <second> ] ] ] ] ] ] )", "MAKE_INTERVAL ( { year => <value> | month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , { month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , <month> , { day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , <month> , <day> , { hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> , <month> , <day> , <hour> , { minute => <value> [ , second => <value> ] | second => <value> } )", "MAKE_INTERVAL ( <year> , <month> , <day> , <hour> , <minute> , second => <value> )"]
+reason = "the page writes each argument as `[ , [ name => ] value ]` and the catalogue moves the comma inside the optional name, which makes every argument optional and unseparated; the arguments are positional (year, month, day, hour, minute, second, in order), named in any order, or a positional run followed by named arguments for the parts after it, as the page's examples MAKE_INTERVAL(1, minute => 5, day => 2) and MAKE_INTERVAL(1, 6, day => 15) pass them (its named-arguments section allows any positional arguments before named ones); each name appears once, so the named arguments after a run of positional ones are the later parts, and a list of named arguments continues with the next name"
 
 [[reading]]
 form = "bq.functions.objectref.obj-fetch-metadata"
@@ -436,6 +448,12 @@ form = "bq.functions.objectref.obj-get-access-url"
 grammar_sha256 = "537ae8db00dfb0b0c62ff22ba017652c56912fc063cba10e3829b9fae6f37bd4"
 grammar = ["OBJ.GET_ACCESS_URL ( <objectref> , <mode> [ , <duration> ] )"]
 reason = "`ARRAY<OBJECTREF>` names the argument's type (an array of ObjectRef values), not syntax written in the call: the call passes an array expression, which the first production already covers"
+
+[[reading]]
+form = "bq.functions.objectref.obj-make-ref"
+grammar_sha256 = "3b5df85e1d2c2ba7d67fdef314ecfd9909227d65f7e414eb85c56b6c990589a8"
+grammar = ["OBJ.MAKE_REF ( <uri> [ , <authorizer> ] [ , version => <version_value> ] [ , details => { <gcs_metadata> | <gdrive_metadata> } ] )", "OBJ.MAKE_REF ( <objectref> )", "OBJ.MAKE_REF ( <objectref> , <authorizer> )"]
+reason = "the page gives three syntax blocks (objectref_functions.md OBJ.MAKE_REF): the third, OBJ.MAKE_REF( objectref, authorizer ), replaces an ObjectRef's authorizer, and the catalogue keeps only the first two"
 
 [[reading]]
 form = "bq.query.aggregate-pipe.from-aggregate-sum-as"
@@ -452,8 +470,8 @@ reason = "a comparison example on the pipe-syntax page (pipe-syntax.md, 'AGGREGA
 [[reading]]
 form = "bq.query.except-pipe"
 grammar_sha256 = "93c952eac541d89e507867f32dfb16a00883c38417dcf9eb4270670423f0e0e9"
-grammar = ["<query> |> EXCEPT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | [ STRICT ] CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]", "<query> |> { LEFT | FULL } [ OUTER ] EXCEPT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]"]
-reason = "the page's description adds the BY NAME modifier (or CORRESPONDING) and the LEFT | FULL [OUTER] mode prefixes (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out; `, ...` repeats the parenthesized query; STRICT goes only without a mode, as in the standard set operators"
+grammar = ["<query> |> EXCEPT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | [ STRICT ] CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]", "<query> |> { INNER | { LEFT | FULL } [ OUTER ] | OUTER } EXCEPT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]"]
+reason = "the page's description gives the pipe set operators the standard set operators' modifiers (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out: BY NAME or CORRESPONDING, and the mode prefix [ { INNER | [ { FULL | LEFT } [ OUTER ] ] } ], so INNER, LEFT or FULL with or without OUTER, or OUTER alone; `, ...` repeats the parenthesized query; STRICT goes only without a mode, which the pinned parser enforces ('STRICT cannot be used with outer mode in set operations')"
 
 [[reading]]
 form = "bq.query.gql-call.call.call-statement"
@@ -476,8 +494,8 @@ reason = "<linear_graph_variable> is defined on the page as `variable_name = exp
 [[reading]]
 form = "bq.query.intersect-pipe"
 grammar_sha256 = "0b7f157827c41737047c803c0f6acf26623e8caee158b79b4e0be28c108949f6"
-grammar = ["<query> |> INTERSECT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | [ STRICT ] CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]", "<query> |> { LEFT | FULL } [ OUTER ] INTERSECT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]"]
-reason = "the page's description adds the BY NAME modifier (or CORRESPONDING) and the LEFT | FULL [OUTER] mode prefixes (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out; `, ...` repeats the parenthesized query; STRICT goes only without a mode, as in the standard set operators"
+grammar = ["<query> |> INTERSECT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | [ STRICT ] CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]", "<query> |> { INNER | { LEFT | FULL } [ OUTER ] | OUTER } INTERSECT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]"]
+reason = "the page's description gives the pipe set operators the standard set operators' modifiers (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out: BY NAME or CORRESPONDING, and the mode prefix [ { INNER | [ { FULL | LEFT } [ OUTER ] ] } ], so INNER, LEFT or FULL with or without OUTER, or OUTER alone; `, ...` repeats the parenthesized query; STRICT goes only without a mode, which the pinned parser enforces ('STRICT cannot be used with outer mode in set operations')"
 
 [[reading]]
 form = "bq.query.match-recognize"
@@ -506,14 +524,14 @@ reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) refuses STRIC
 [[reading]]
 form = "bq.query.union-pipe"
 grammar_sha256 = "25cc52f347b7325e12edad428efc8d584eab80539b6bf5c35da18cfa34aae7e0"
-grammar = ["<query> |> UNION { ALL | DISTINCT } [ { BY NAME [ ON ( <column_list> ) ] | [ STRICT ] CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]", "<query> |> { LEFT | FULL } [ OUTER ] UNION { ALL | DISTINCT } [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]"]
-reason = "the page's description adds the BY NAME modifier (or CORRESPONDING) and the LEFT | FULL [OUTER] mode prefixes (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out; `, ...` repeats the parenthesized query; STRICT goes only without a mode, as in the standard set operators"
+grammar = ["<query> |> UNION { ALL | DISTINCT } [ { BY NAME [ ON ( <column_list> ) ] | [ STRICT ] CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]", "<query> |> { INNER | { LEFT | FULL } [ OUTER ] | OUTER } UNION { ALL | DISTINCT } [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ] ( <query> ) [ , ( <query> ) ]"]
+reason = "the page's description gives the pipe set operators the standard set operators' modifiers (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out: BY NAME or CORRESPONDING, and the mode prefix [ { INNER | [ { FULL | LEFT } [ OUTER ] ] } ], so INNER, LEFT or FULL with or without OUTER, or OUTER alone; `, ...` repeats the parenthesized query; STRICT goes only without a mode, which the pinned parser enforces ('STRICT cannot be used with outer mode in set operations')"
 
 [[reading]]
 form = "bq.query.with-pipe"
 grammar_sha256 = "b6a09022e89b551ea07a3f6114ef31cc32d289f0124e3919c3629e14562e3e3a"
-grammar = ["|> WITH <alias> AS ( <query> ) [ , ... ]"]
-reason = "a WITH item's query is parenthesized (the page's examples write `|> WITH t AS (SELECT ...)`), and `, ...` repeats the item"
+grammar = ["|> WITH <alias> AS ( <query> ) [ , ... ] [ , ]"]
+reason = "a WITH item's query is parenthesized (the page's examples write `|> WITH t AS (SELECT ...)`), and `, ...` repeats the item; the page says the pipe WITH operator allows a trailing comma and shows `|> WITH t1 AS (SELECT 2), t2 AS (SELECT 3), |> UNION ALL ...`"
 
 [[reading]]
 form = "bq.utility.declare"
@@ -1769,7 +1787,39 @@ reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is
 [[suppress]]
 form = "bq.dml.load-data"
 kind = "required_operand_missing"
+target = "<load_option_list> #2"
+note = "omit <load_option_list>"
+disposition = "observe"
+reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.dml.load-data"
+kind = "required_operand_missing"
+target = "<load_option_list> #3"
+note = "omit <load_option_list>"
+disposition = "observe"
+reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.dml.load-data"
+kind = "required_operand_missing"
 target = "<table_option_list> in [ OPTIONS ( <table_option_list> ) ]"
+note = "omit <table_option_list>"
+disposition = "observe"
+reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.dml.load-data"
+kind = "required_operand_missing"
+target = "<table_option_list> in [ OPTIONS ( <table_option_list> ) ] #2"
+note = "omit <table_option_list>"
+disposition = "observe"
+reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.dml.load-data"
+kind = "required_operand_missing"
+target = "<table_option_list> in [ OPTIONS ( <table_option_list> ) ] #3"
 note = "omit <table_option_list>"
 disposition = "observe"
 reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
@@ -1802,6 +1852,14 @@ reason = "observe: the position takes an expression or a path to the pinned pars
 form = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax"
 kind = "required_operand_missing"
 target = "<function_arguments>"
+note = "omit <function_arguments>"
+disposition = "observe"
+reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax"
+kind = "required_operand_missing"
+target = "<function_arguments> #2"
 note = "omit <function_arguments>"
 disposition = "observe"
 reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"

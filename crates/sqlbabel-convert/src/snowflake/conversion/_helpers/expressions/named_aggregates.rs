@@ -21,11 +21,14 @@ use sqlbabel_semantics::snowflake::typing::constants::MAX_PRECISION;
 use sqlbabel_semantics::snowflake::typing::main::count::count;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
-use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
+use crate::snowflake::conversion::_helpers::expressions::held::{built, read_json};
+use crate::snowflake::conversion::_helpers::expressions::scalar::{
+    convert_expression, convert_held,
+};
 use crate::snowflake::conversion::_helpers::expressions::statistics::{is_statistic, statistic};
 use crate::snowflake::conversion::_helpers::expressions::variants::to_variant;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
-use crate::snowflake::conversion::_helpers::support::scope::Emitted;
+use crate::snowflake::conversion::_helpers::support::scope::{Emitted, VariantRoot};
 use crate::snowflake::conversion::_helpers::support::site::{Placement, Site};
 use crate::snowflake::conversion::_helpers::support::tree::{
     SET_QUANTIFIER, function_construct, is_distinct, list, payload_object, require_understood,
@@ -70,7 +73,11 @@ pub(crate) fn named_aggregate(
     let site = site.placed(Placement::ROW);
     let arguments: Vec<Emitted> = list(payload, "args")
         .iter()
-        .map(|argument| convert_expression(argument, site))
+        .enumerate()
+        .map(|(index, argument)| match (name, index) {
+            ("OBJECT_AGG", 1) => convert_held(argument, site),
+            _ => convert_expression(argument, site),
+        })
         .collect::<Result<_, _>>()?;
     let log = site.context.log;
     match (name, arguments.as_slice()) {
@@ -175,9 +182,11 @@ pub(crate) fn named_aggregate(
                 && value.data_type == SnowflakeType::SemiStructured =>
         {
             diverge(site.context, JSON_FIDELITY, &construct)?;
-            Ok(Emitted::new(
-                json_object_agg((&key.sql, &value.sql), &over, log),
-                SnowflakeType::SemiStructured,
+            Ok(built(
+                json_object_agg((&key.sql, &read_json(value, site.context)), &over, log),
+                value.is_variant_held(),
+                VariantRoot::Container,
+                site.context,
             ))
         }
         ("OBJECT_AGG", [key, value])

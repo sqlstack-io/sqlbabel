@@ -40,6 +40,22 @@ pub const NTZ_CAST_TYPE: &str = "TIMESTAMPNTZ";
 pub const SPELLING: &str = "spelling:";
 /// The prefix of a cast target's construct key, which an input column's type adds.
 pub const CAST_PREFIX: &str = "cast:";
+
+/// The key of a Databricks dot whose base is a MAP, as `map('a', 1).a`: it reads the value for a key, a form of its own, not a STRUCT field.
+pub const MAP_DOT: &str = "node:map_dot";
+
+/// The Databricks functions that return a MAP, whose call a dot may read a value of.
+pub const MAP_FUNCTIONS: [&str; 9] = [
+    "MAP",
+    "MAP_CONCAT",
+    "MAP_FILTER",
+    "MAP_FROM_ARRAYS",
+    "MAP_FROM_ENTRIES",
+    "MAP_ZIP_WITH",
+    "STR_TO_MAP",
+    "TRANSFORM_KEYS",
+    "TRANSFORM_VALUES",
+];
 /// The Snowflake calls whose `AS` names a cast's target type.
 pub const CAST_CALLS: [&str; 2] = ["CAST", "TRY_CAST"];
 /// The keyword that names a cast's target type inside its call, and an alias outside it.

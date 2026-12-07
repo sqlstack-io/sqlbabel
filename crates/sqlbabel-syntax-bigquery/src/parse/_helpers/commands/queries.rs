@@ -364,20 +364,30 @@ impl Parser<'_> {
 
     /// `ctes`: `WITH [RECURSIVE] namedQuery, ...`.
     pub(crate) fn ctes(&mut self) -> Parsing<With> {
+        self.with_items(false)
+    }
+
+    /// `WITH [RECURSIVE] namedQuery, ...`, stopping before a comma no item follows when `trailing`.
+    fn with_items(&mut self, trailing: bool) -> Parsing<With> {
         self.expect_kw("WITH")?;
         let keyword_span = self.token_range(self.at - 1);
         let list_at: usize = self.at;
         let recursive: bool = self.eat_kw("RECURSIVE");
         let mut comma_spans = sqlbabel_syntax::tokens::models::SeparatorSpans::default();
-        let ctes: Vec<Cte> = self.comma_list(|parser| {
-            let first: usize = parser.at;
+        let mut ctes: Vec<Cte> = Vec::new();
+        loop {
+            let first: usize = self.at;
             if first > list_at + usize::from(recursive) {
-                comma_spans.0.extend(parser.token_range(first - 1).0);
+                comma_spans.0.extend(self.token_range(first - 1).0);
             }
-            let mut node: Cte = parser.named_query()?;
-            node.span = parser.source_range(first);
-            Ok(node)
-        })?;
+            let mut node: Cte = self.named_query()?;
+            node.span = self.source_range(first);
+            ctes.push(node);
+            if !self.is_char(',') || trailing && !self.is_at(1, is_identifier) {
+                break;
+            }
+            self.at += 1;
+        }
         Ok(With {
             keyword_span,
             comma_spans,
@@ -576,7 +586,7 @@ impl Parser<'_> {
             let mut options: Vec<Expression> = Vec::new();
             if self.kw("OPTIONS") && self.char_at(1, '(') {
                 self.at += 1;
-                options = self.options_list()?;
+                options = vec![clause("OPTIONS", self.options_list()?)];
             }
             let words: String = format!("WITH {}", kind.name.to_uppercase());
             select.query_hints.push(clause(&words, options));
@@ -907,7 +917,7 @@ impl Parser<'_> {
             _ if self.pipe_set_ahead() => return self.pipe_set_operation(left),
             "AGGREGATE" => self.pipe_aggregate()?,
             "WITH" => {
-                let with: With = self.ctes()?;
+                let with: With = self.with_items(true)?;
                 self.eat_char(',');
                 clause("WITH", vec![Expression::With(Box::new(with))])
             }

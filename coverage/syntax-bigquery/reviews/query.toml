@@ -203,3 +203,94 @@ note = "Fixes-only check of bq-query-002 and -003 against evidence 95ecbca and t
 [review.definitions]
 "bq.query.match-recognize" = "f90ba7a7db0511a19b71d648f6034a0a6aa4476ebc75acb398eca23841ae0992"
 "bq.query.match-recognize-pipe" = "50fd69d1216be1f458d14a0b1cea60c1302bac0e714a017de5d4aef9e0399a9c"
+
+[[review]]
+id = "bq-query-005"
+family = "query"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.differential-privacy",
+]
+note = "Read against the pinned BigQuery documentation pages (candidate evidence 5939e142), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, name and quoted name survives in the tree. Each option of WITH DIFFERENTIAL_PRIVACY OPTIONS ( ... ) keeps its name and value apart, the accepted case writes epsilon, delta and privacy_unit_column as the page lists them, and the clause gives a different tree from WITH AGGREGATION_THRESHOLD."
+
+[review.fingerprints]
+"bq.query.differential-privacy" = "61b2b5fe6a094380ef093bcbf68cac9022acf98a2db1231e8d0b9a34825db10a"
+
+[review.definitions]
+"bq.query.differential-privacy" = "1210e10390693624dede999c8cfc7a9ce4f96a75392f815c4da2a998c4ce4a64"
+
+[[review]]
+id = "bq-query-006"
+family = "query"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.except-pipe",
+  "bq.query.intersect-pipe",
+  "bq.query.union-pipe",
+]
+note = "The page gives each pipe set operator the same modifiers as the standard set operator, whose synopsis is [ { INNER | [ { FULL | LEFT } [ OUTER ] ] } ]; the reading has only { LEFT | FULL } [ OUTER ], so INNER and a bare OUTER have no obligation and no case. On the stricter reading, add them. The trees otherwise keep ALL or DISTINCT, BY NAME, CORRESPONDING, STRICT, the side, OUTER and the ON or BY columns, and comma-separated inputs in order. A statement that starts with |> leaves its missing left input as {\"null\":null}, the node a NULL literal uses."
+
+[review.fingerprints]
+"bq.query.except-pipe" = "85dbb70b48fd14f83889e685bf454703f9d14d38df7404e0ce55c8d6739754b3"
+"bq.query.intersect-pipe" = "b019608f9852e3e6dfd1dd5886610260f5a8588854065600fcf85bb04605c3c9"
+"bq.query.union-pipe" = "5637bb4eafd1beb3f3c1c49f2e9f2b1a5e56de962afae43d80fcb2c3f86dd4a8"
+
+[review.definitions]
+"bq.query.except-pipe" = "69e2c2b9074b0fe8a4e97734ae8beaf5db5f55aab2b32020832a1ac52f3522e6"
+"bq.query.intersect-pipe" = "d944ca1ce3a3813c905dbe544c3bedb46a2c614c45a4531606dfc0b95dcfc98b"
+"bq.query.union-pipe" = "6529ddb16cc5e57a5e1585c56bd08a27110af14f26488a613b824839300f5691"
+
+[[review]]
+id = "bq-query-007"
+family = "query"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.with-pipe",
+]
+note = "The page says The pipe WITH operator allows a trailing comma and shows |> WITH t1 AS (SELECT 2), t2 AS (SELECT 3), |> UNION ALL ...; neither the grammar nor the reading |> WITH <alias> AS ( <query> ) [ , ... ] has a place for it, and no case writes one. The trees keep each item's name, quoting and query in order."
+
+[review.fingerprints]
+"bq.query.with-pipe" = "601757c920e40135e54dddcbbe804144ebb47a39b2fccf87ca4f966b41421e57"
+
+[review.definitions]
+"bq.query.with-pipe" = "548c9581cd8486fd1ea9390699e2179bd8f22c18c71cf1f8e7ed0cfcd56d0882"
+
+[[review]]
+id = "bq-query-008"
+family = "query"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.aggregation-threshold",
+]
+note = "Every valid case with options writes OPTIONS ( v1 = v1 , v1 = c1 ), which BigQuery refuses with Unknown aggregation threshold option: v1; the page lists threshold and privacy_unit_column, and the case without options is refused for lacking them. Fill them as threshold = 3 , privacy_unit_column = c1. Also WITH AGGREGATION_THRESHOLD and WITH AGGREGATION_THRESHOLD OPTIONS ( ) give the same tree: writing OPTIONS leaves no trace."
+
+[review.fingerprints]
+"bq.query.aggregation-threshold" = "b700da76727e9393ef639beeecbfeb4c9e66db88f5bdcc93e2a92998cd9c6314"
+
+[review.definitions]
+"bq.query.aggregation-threshold" = "cee356573670cf3681a6d1333faf03d60cd6bcac9077882c1efbf9bf8cc66fc2"
+
+[[review]]
+id = "bq-query-009"
+family = "query"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.select.select",
+]
+note = "The only case for the differential-privacy clause, SELECT WITH DIFFERENTIAL_PRIVACY OPTIONS ( epsilon = 1 , delta = 0.01 ) ALL AS STRUCT 1, leaves out privacy_unit_column, which the page requires, and has no FROM: BigQuery refuses it with SELECT without FROM clause cannot specify WITH DIFFERENTIAL_PRIVACY. Give it the column, a differential-privacy aggregate and a FROM. The trees keep ALL, DISTINCT, AS STRUCT and AS VALUE apart."
+
+[review.fingerprints]
+"bq.query.select.select" = "9c3a138d177489d9c9818a3c05d791c2b7f742eb7b2d692f9b482edb0b497c9a"
+
+[review.definitions]
+"bq.query.select.select" = "a1e41bb7a5b115f24a32217e63319a3f4479c84d04f5d1576198ef42ddc1eb1c"

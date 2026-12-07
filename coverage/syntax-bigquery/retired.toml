@@ -3346,3 +3346,25 @@ ids = [
   "bq.utility.lexical.statement-separator.o007",
   "bq.utility.lexical.statement-separator.o011",
 ]
+
+[[retired]]
+retired_in = "the privacy, pipe and ML forms' review"
+reason = "the privacy, pipe and ML forms' review: LOAD DATA takes PARTITIONS only after INTO and a temporary table in its own production, an aggregate call takes OVER with only its NULLS modifier, threshold and privacy_unit_column are the aggregation threshold's option names rather than operands, and the pipe set operators take INNER, a bare OUTER, or LEFT or FULL with or without OUTER, so these obligations of the earlier readings are no longer derived"
+ids = [
+  "bq.dml.load-data.o004",
+  "bq.dml.load-data.o005",
+  "bq.dml.load-data.o056",
+  "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o048",
+  "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o049",
+  "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o050",
+  "bq.query.aggregation-threshold.o006",
+  "bq.query.aggregation-threshold.o007",
+  "bq.query.aggregation-threshold.o012",
+  "bq.query.aggregation-threshold.o013",
+  "bq.query.aggregation-threshold.o014",
+  "bq.query.aggregation-threshold.o022",
+  "bq.query.aggregation-threshold.o023",
+  "bq.query.except-pipe.o064",
+  "bq.query.intersect-pipe.o064",
+  "bq.query.union-pipe.o068",
+]
