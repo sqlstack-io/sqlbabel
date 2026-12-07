@@ -2841,3 +2841,16 @@ ids = [
   "ch.functions.type-conversion.cast-cast-as.o022",
   "ch.functions.type-conversion.cast-cast-as.o023",
 ]
+
+[[retired]]
+retired_in = "443d26c1a7e329bf85bd743dc843036c39c1eb8d"
+reason = "withdrawn before any review: the obligations read the newjson page's [] after a path as an empty optional group, but it is the Array(JSON) subcolumn, two literal brackets; with the group gone, its option and interaction obligations have nothing to present or omit"
+ids = [
+  "ch.expressions.type.newjson.select-from.o008",
+  "ch.expressions.type.newjson.select-from.o009",
+  "ch.expressions.type.newjson.select-from.o018",
+  "ch.expressions.type.newjson.select-from.o019",
+  "ch.expressions.type.newjson.select-from.o028",
+  "ch.expressions.type.newjson.select-from.o029",
+  "ch.expressions.type.newjson.select-from.o035",
+]

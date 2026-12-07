@@ -1064,9 +1064,9 @@ source = "doc.data-types.newjson"
 anchor = "Handling arrays of JSON objects"
 kind = "special"
 grammar = [
-  "SELECT <json> . <a> . <b> [ ] . <c> , <json> . <a> . <b> [ ] . <f> , <json> . <a> . <b> [ ] . <d> FROM <test>",
+  "SELECT <json> . <a> . <b> \\[ \\] . <c> , <json> . <a> . <b> \\[ \\] . <f> , <json> . <a> . <b> \\[ \\] . <d> FROM <test>",
 ]
-grammar_sha256 = "55ec53e08d310c9c333a418827f1d39c407d6fabde7906ef49dcfe0f5fa7afb4"
+grammar_sha256 = "f19fc45f93502d5e06ecea0a4b9afe700e1a07a10a6aa2777a9f2e8f8721e8ce"
 uses = []
 status = "catalogued"
 

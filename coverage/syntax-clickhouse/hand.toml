@@ -1577,6 +1577,14 @@ reason = "the page gives three spellings joined by the word or; read as three al
 
 [[reading]]
 page = "data-types/newjson"
+written = "SELECT <json> . <a> . <b> [ ] . <c> , <json> . <a> . <b> [ ] . <f> , <json> . <a> . <b> [ ] . <d> FROM <test>"
+read = [
+  "SELECT <json> . <a> . <b> \\[ \\] . <c> , <json> . <a> . <b> \\[ \\] . <f> , <json> . <a> . <b> \\[ \\] . <d> FROM <test>",
+]
+reason = "the page's [] after a path is the Array(JSON) subcolumn, written as two brackets, not an empty optional group"
+
+[[reading]]
+page = "data-types/newjson"
 written = "<column_name> JSON ( <max_dynamic_paths> = <n> , <max_dynamic_types> = <m> , <some> . <path> TypeName , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )"
 read = [
   "<column_name> JSON ( max_dynamic_paths = <n> , max_dynamic_types = <m> , <some> . <path> <type_name> , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )",

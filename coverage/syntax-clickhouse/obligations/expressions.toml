@@ -3706,18 +3706,6 @@ target = "<b>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.select-from.o008"
-kind = "option_present"
-required = true
-target = "[  ]"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.select-from.o009"
-kind = "option_absent"
-required = true
-target = "[  ]"
-
-[[obligation]]
 id = "ch.expressions.type.newjson.select-from.o010"
 kind = "required_operand_missing"
 required = true
@@ -3772,18 +3760,6 @@ kind = "operand_type_class"
 required = true
 target = "<b> #2"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.select-from.o018"
-kind = "option_present"
-required = true
-target = "[  ] #2"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.select-from.o019"
-kind = "option_absent"
-required = true
-target = "[  ] #2"
 
 [[obligation]]
 id = "ch.expressions.type.newjson.select-from.o020"
@@ -3842,18 +3818,6 @@ target = "<b> #3"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.select-from.o028"
-kind = "option_present"
-required = true
-target = "[  ] #3"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.select-from.o029"
-kind = "option_absent"
-required = true
-target = "[  ] #3"
-
-[[obligation]]
 id = "ch.expressions.type.newjson.select-from.o030"
 kind = "required_operand_missing"
 required = true
@@ -3886,12 +3850,6 @@ id = "ch.expressions.type.newjson.select-from.o034"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required FROM"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.select-from.o035"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "ch.expressions.type.nullable.o001"

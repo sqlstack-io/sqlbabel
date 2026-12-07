@@ -146,6 +146,28 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
+            description: "inf is a number, so brackets after it are no call",
+            sql: "SELECT inf(1)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "[] after a dotted name reads a JSON array subcolumn, which the shared tree lacks",
+            sql: "SELECT c1.a.b[].c, c1.a[][].b FROM t1",
+            expected_verdict: ExpectedVerdict::Accepted {
+                gap: Some("json_array_subcolumn"),
+            },
+        },
+        VerdictTestCase {
+            description: "[] needs a dotted name before it",
+            sql: "SELECT c1[] FROM t1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "[] does not follow brackets",
+            sql: "SELECT (c1.a)[].b FROM t1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "ANY with no subquery after = is a call",
             sql: "SELECT 1 = ANY (1)",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
@@ -475,6 +497,24 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             sql: "SELECT quantiles(0.5)(x) FROM t",
             pointer: "/0/select/expressions/0/parameterized_agg/params/0/literal/value",
             expected_json: "\"0.5\"",
+        },
+        ValueTestCase {
+            description: "a bare inf is a number even where a column has its name",
+            sql: "SELECT inf FROM (SELECT 1 AS inf)",
+            pointer: "/0/select/expressions/0/literal/value",
+            expected_json: "\"inf\"",
+        },
+        ValueTestCase {
+            description: "Infinity and NaN keep their spelling",
+            sql: "SELECT Infinity, NaN",
+            pointer: "/0/select/expressions/1/literal/value",
+            expected_json: "\"NaN\"",
+        },
+        ValueTestCase {
+            description: "a quoted inf is a column",
+            sql: "SELECT `inf` FROM t",
+            pointer: "/0/select/expressions/0/column/name/name",
+            expected_json: "\"inf\"",
         },
         ValueTestCase {
             description: "a query parameter is a Brace parameter",
