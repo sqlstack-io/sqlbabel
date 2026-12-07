@@ -1349,7 +1349,7 @@ kind = "option_present"
 required = true
 target = "[ PARTITION BY <partition_expression> ] #2"
 anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
-note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+note = "outside a script, where BigQuery analyses the statement, with both clauses, as the partitioned and clustered table it loads into has both"
 
 [[obligation]]
 id = "bq.dml.load-data.o208"
@@ -1357,7 +1357,7 @@ kind = "option_present"
 required = true
 target = "[ CLUSTER BY <clustering_column_list> ] #2"
 anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
-note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+note = "outside a script, where BigQuery analyses the statement, with both clauses, as the partitioned and clustered table it loads into has both"
 
 [[obligation]]
 id = "bq.dml.load-data.o209"
