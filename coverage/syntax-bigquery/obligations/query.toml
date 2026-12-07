@@ -3516,6 +3516,14 @@ required = true
 note = "the form without its required BY"
 
 [[obligation]]
+id = "bq.query.gql-order-by.o013"
+kind = "option_present"
+required = true
+target = "[ COLLATE <collation_specification> ]"
+anchor = "doc.graph-query-statements / `ORDER BY` statement / Definitions"
+note = "the Definitions name COLLATE collation_specification for expression, which neither the Syntax block nor the ORDER BY clause they point to writes, so the engine decides"
+
+[[obligation]]
 id = "bq.query.gql-path-mode.path-mode.o001"
 kind = "positive"
 required = true

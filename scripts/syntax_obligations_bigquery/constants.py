@@ -930,6 +930,7 @@ AI_FORM_FILLS: dict[str, dict[str, str]] = {
         "input": "'apples'",
         "categories": "[ 'fruit' , 'other' ]",
         "examples": "[ ( 'pear' , 'fruit' ) ]",
+        "array_examples": "[ ( 'pear' , [ 'fruit' ] ) ]",
         "embeddings": "c1",
     },
     "bq.functions.bqml.ai-count-tokens": {"endpoint": f"'{GEMINI_ENDPOINT}'"},

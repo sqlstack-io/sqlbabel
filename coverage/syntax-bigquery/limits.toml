@@ -338,8 +338,12 @@ reason = "the page writes `SELECT query_expr, ...` where a select-list expressio
 [[reading]]
 form = "bq.functions.bqml.ai-classify"
 grammar_sha256 = "4451a1a30811634d71abe868f6e684f158cd86967033a1f2ea720b9cf9241029"
-grammar = ["AI.CLASSIFY ( [ input => ] <INPUT> , [ categories => ] <CATEGORIES> [ , examples => <EXAMPLES> ] [ , connection_id => 'CONNECTION' ] [ , endpoint => 'ENDPOINT' ] [ , output_mode => 'OUTPUT_MODE' ] [ , embeddings => <EMBEDDINGS> ] [ , optimization_mode => 'OPTIMIZATION_MODE' ] [ , max_error_ratio => <MAX_ERROR_RATIO> ] )"]
-reason = "the page brackets `, categories =>`, comma included, which would make the comma between the two required arguments optional; only the name `categories =>` is optional"
+grammar = [
+  "AI.CLASSIFY ( [ input => ] <INPUT> , [ categories => ] <CATEGORIES> [ , examples => <EXAMPLES> ] [ , connection_id => 'CONNECTION' ] [ , endpoint => 'ENDPOINT' ] [ , max_error_ratio => <MAX_ERROR_RATIO> ] )",
+  "AI.CLASSIFY ( [ input => ] <INPUT> , [ categories => ] <CATEGORIES> [ , examples => <ARRAY_EXAMPLES> ] [ , connection_id => 'CONNECTION' ] [ , endpoint => 'ENDPOINT' ] , output_mode => 'OUTPUT_MODE' [ , max_error_ratio => <MAX_ERROR_RATIO> ] )",
+  "AI.CLASSIFY ( [ input => ] <INPUT> , [ categories => ] <CATEGORIES> [ , examples => <EXAMPLES> ] [ , connection_id => 'CONNECTION' ] , embeddings => <EMBEDDINGS> [ , optimization_mode => 'OPTIMIZATION_MODE' ] [ , max_error_ratio => <MAX_ERROR_RATIO> ] )",
+]
+reason = "the page brackets `, categories =>`, comma included, which would make the comma between the two required arguments optional; only the name `categories =>` is optional. Its Output section says specifying an output mode changes the return type to ARRAY<STRING>, and its EXAMPLES argument says examples then take ARRAY<STRUCT<STRING, ARRAY<STRING>>>, so a call with OUTPUT_MODE is its own production whose examples carry array labels (BigQuery refuses string labels with any output mode: The examples argument to ai.classify must be an array of struct with two fields); EMBEDDINGS selects the optimized mode, whose own production carries OPTIMIZATION_MODE and leaves out ENDPOINT, which BigQuery refuses beside it (The 'endpoint' argument of ai.classify is not supported when cost optimization is enabled via the 'embeddings' argument)"
 
 [[reading]]
 form = "bq.functions.bqml.ai-detect-anomalies"
@@ -8431,3 +8435,13 @@ anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
 sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] ) WITH CONNECTION `SQLQUACK_PROJECT.us.c1`"
 context = "raw"
 expect = "accept"
+
+[[limit]]
+form = "bq.query.gql-order-by"
+kind = "option_present"
+target = "[ COLLATE <collation_specification> ]"
+note = "the Definitions name COLLATE collation_specification for expression, which neither the Syntax block nor the ORDER BY clause they point to writes, so the engine decides"
+anchor = "doc.graph-query-statements / `ORDER BY` statement / Definitions"
+sql = "GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) ORDER BY CAST ( n.c1 AS STRING ) COLLATE 'und:ci' LIMIT 1 RETURN n.c1 AS a1"
+context = "raw"
+expect = "observe"

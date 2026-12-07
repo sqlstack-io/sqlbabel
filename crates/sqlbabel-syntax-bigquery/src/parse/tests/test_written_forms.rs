@@ -129,6 +129,16 @@ fn given_an_optional_keyword_or_quoting_when_parsing_then_the_tree_tells_the_spe
             expected_distinct: 4,
         },
         DistinctTreesTestCase {
+            description: "a graph ORDER BY direction spelled short and long",
+            texts: &[
+                "GRAPH g MATCH (n) ORDER BY n.c ASC LIMIT 1 RETURN n.c AS a",
+                "GRAPH g MATCH (n) ORDER BY n.c ASCENDING LIMIT 1 RETURN n.c AS a",
+                "GRAPH g MATCH (n) ORDER BY n.c DESC LIMIT 1 RETURN n.c AS a",
+                "GRAPH g MATCH (n) ORDER BY n.c DESCENDING LIMIT 1 RETURN n.c AS a",
+            ],
+            expected_distinct: 4,
+        },
+        DistinctTreesTestCase {
             description: "a pipe RENAME pair with and without AS",
             texts: &["FROM t |> RENAME a AS b", "FROM t |> RENAME a b"],
             expected_distinct: 2,

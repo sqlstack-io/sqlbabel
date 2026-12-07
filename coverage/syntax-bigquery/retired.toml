@@ -3537,3 +3537,17 @@ ids = [
   "bq.query.gql-quantified-path-pattern.quantified-path-primary.o006",
   "bq.query.gql-quantified-path-pattern.quantified-path-primary.o007",
 ]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the AI.CLASSIFY reading makes OUTPUT_MODE and EMBEDDINGS each required in a production of its own, since an output mode changes the examples to array labels and embeddings select the optimized mode, which leaves out ENDPOINT; the obligations that treated them as options of one production no longer derive, and each production's required argument derives obligations of its own"
+ids = [
+  "bq.functions.bqml.ai-classify.o017",
+  "bq.functions.bqml.ai-classify.o018",
+  "bq.functions.bqml.ai-classify.o019",
+  "bq.functions.bqml.ai-classify.o020",
+  "bq.functions.bqml.ai-classify.o021",
+  "bq.functions.bqml.ai-classify.o022",
+  "bq.functions.bqml.ai-classify.o035",
+  "bq.functions.bqml.ai-classify.o036",
+]

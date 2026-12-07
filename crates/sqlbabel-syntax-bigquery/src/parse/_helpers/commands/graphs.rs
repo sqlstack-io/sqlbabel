@@ -241,6 +241,7 @@ impl Parser<'_> {
             if unordered && parser.kw_in(0, &["ASCENDING", "DESCENDING"]) {
                 item.desc = parser.kw("DESCENDING");
                 item.explicit_asc = !item.desc;
+                item.long_direction = true;
                 parser.at += 1;
                 if parser.kw("NULLS") && parser.kw_in(1, &["FIRST", "LAST"]) {
                     item.nulls_first = Some(parser.kw_at(1, "FIRST"));
