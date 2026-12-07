@@ -6,6 +6,7 @@ pub(crate) struct BigqueryTypeTestCase {
     pub(crate) expected_type: Option<&'static str>,
 }
 
+/// A BigQuery query and the lineage its outputs and rows must have.
 pub(crate) struct BigqueryLineageTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
