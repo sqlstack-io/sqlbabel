@@ -483,6 +483,8 @@
     "fidelity/typed_literals.toml#timestamp_literal_compared~canonical": 478,
     "fidelity/typed_literals.toml#timestamp_literal_values": 776,
     "fidelity/typed_literals.toml#timestamp_literal_values~canonical": 776,
+    "fidelity/variant_from_float.toml#variant_from_float_object_agg": 3500,
+    "fidelity/variant_from_float.toml#variant_from_float_object_agg_negative_zero": 3256,
     "fidelity/variant_from_float.toml#variant_from_float_paths": 4950,
     "fidelity/variant_from_float.toml#variant_from_float_paths_negative_zero": 4746,
     "fidelity/variant_from_float.toml#variant_from_float_read_back": 3661,
