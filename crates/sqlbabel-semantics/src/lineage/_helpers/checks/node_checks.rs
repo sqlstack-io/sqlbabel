@@ -732,18 +732,75 @@ fn comparison(node: &Expression) -> Option<&BinaryOp> {
     }
 }
 
-/// A cast to a named type no engine family and no project declaration knows.
+/// A cast to a named type or a range that no engine family and no project declaration knows.
 fn unknown_cast_target(
     target: &DataType,
     level: NodeLevel<'_, '_>,
     node: &Expression,
 ) -> Option<NameFinding> {
     let unnamed: Option<DataType> = target.unnamed();
-    let DataType::Custom { name } = unnamed.as_ref().unwrap_or(target) else {
-        return None;
+    let name: String = match unnamed.as_ref().unwrap_or(target) {
+        DataType::Custom { name } if data_type_family(target) == Family::Unknown => name.clone(),
+        _ => unknown_range(target)?,
     };
-    (data_type_family(target) == Family::Unknown && !level.context.schema.known_type(name))
+    (!level.context.schema.known_type(&name))
         .then(|| finding("W213", format!("Unknown cast target type '{name}'"), node))
+}
+
+/// The first `RANGE<T>` inside `target` whose element is not a DATE, DATETIME or TIMESTAMP, by name.
+fn unknown_range(target: &DataType) -> Option<String> {
+    let mut pending: Vec<&DataType> = vec![target];
+    while let Some(data_type) = pending.pop() {
+        match data_type {
+            DataType::Range { element_type } => {
+                if !matches!(
+                    data_type_family(element_type),
+                    Family::Date | Family::Timestamp
+                ) {
+                    return Some(format!("RANGE<{}>", range_element_name(element_type)));
+                }
+            }
+            DataType::Array { element_type, .. }
+            | DataType::List { element_type }
+            | DataType::Nullable {
+                inner: element_type,
+            }
+            | DataType::NotNull {
+                inner: element_type,
+            } => pending.push(element_type),
+            DataType::Map {
+                key_type,
+                value_type,
+            } => pending.extend([key_type.as_ref(), value_type.as_ref()]),
+            DataType::Struct { fields, .. } => {
+                pending.extend(fields.iter().rev().map(|field| &field.data_type));
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// A range element's type as GoogleSQL names it, which is how the project's `known_type` reads it.
+fn range_element_name(element: &DataType) -> String {
+    match element {
+        DataType::Custom { name } | DataType::Named { name, .. } => return name.clone(),
+        DataType::BigInt { .. } => "INT64",
+        DataType::Double { .. } => "FLOAT64",
+        DataType::Decimal { .. } => "NUMERIC",
+        DataType::Boolean => "BOOL",
+        DataType::String { .. } => "STRING",
+        DataType::VarBinary { .. } => "BYTES",
+        DataType::Time { .. } => "TIME",
+        DataType::Interval { .. } => "INTERVAL",
+        DataType::Json => "JSON",
+        DataType::Geography { .. } => "GEOGRAPHY",
+        DataType::Array { .. } => "ARRAY",
+        DataType::Struct { .. } => "STRUCT",
+        DataType::Range { .. } => "RANGE",
+        _ => "UNKNOWN",
+    }
+    .to_owned()
 }
 
 /// A built-in conversion no engine performs: TIMESTAMP to a number or BOOLEAN, or the reverse.

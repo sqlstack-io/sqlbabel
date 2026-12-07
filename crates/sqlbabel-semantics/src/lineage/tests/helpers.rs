@@ -161,6 +161,10 @@ impl LineageSchema for TypedShopSchema {
             .iter()
             .any(|declared| declared.eq_ignore_ascii_case(name))
     }
+
+    fn known_type(&self, name: &str) -> bool {
+        self.types.iter().any(|declared| declared == name)
+    }
 }
 
 /// Orders and customers with types and nullability, an open events relation, and two functions.
@@ -216,6 +220,7 @@ pub(crate) fn typed_shop_schema() -> TypedShopSchema {
         ]),
         declared: Vec::new(),
         arities: HashMap::new(),
+        types: Vec::new(),
     }
 }
 
@@ -281,6 +286,7 @@ fn engine_schema(fixture: &EngineTypeFixture) -> TypedShopSchema {
         rules: HashMap::new(),
         declared: Vec::new(),
         arities: HashMap::new(),
+        types: Vec::new(),
     }
 }
 
