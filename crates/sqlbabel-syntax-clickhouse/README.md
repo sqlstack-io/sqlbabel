@@ -11,9 +11,9 @@ error.
 
 A statement holding a construct the shared tree cannot hold parses as a `Command`, and `Parsed.gaps`
 names the construct: for example `alter_action`, `alter_in_partition`, `apply_column_transformer`,
-`into_outfile`, `interpolate`, `optimize_deduplicate_by`, `query_parameter`, `setting_map`,
-`statement_output`, `table_element`, `truncate_no_delay`, `ttl_action`, `with_ties` and
-`unsupported_statement`.
+`identifier_parameter`, `into_outfile`, `interpolate`, `json_array_subcolumn`,
+`optimize_deduplicate_by`, `setting_map`, `statement_output`, `table_element`, `truncate_no_delay`,
+`ttl_action`, `with_ties` and `unsupported_statement`.
 
 `OPTIMIZE` and an `ALTER` with an `UPDATE` action have no node in the shared tree, so they parse
 whole as a `Command` with no gap.
