@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import shutil
 import tomllib
+from collections.abc import Callable
 from functools import cache
 from itertools import chain
 from pathlib import Path
@@ -98,30 +99,46 @@ def graph_cases() -> tuple[str, ...]:
                     for draft in drafts
                 )
             )
-            texts += [
-                r.sql for r in rendered if r.expect == EXPECT_ACCEPT and GRAPH_PREFIX in r.sql
-            ]
+            texts += [r.sql for r in filter(accepted_graph_case, rendered)]
     return tuple(texts)
+
+
+def accepted_graph_case(rendered: Rendered) -> bool:
+    """Whether a rendered case is expected to be accepted and runs in a graph query."""
+    return rendered.expect == EXPECT_ACCEPT and GRAPH_PREFIX in rendered.sql
 
 
 def g1_labels() -> set[str]:
     """The labels g1 has: the names of its node and edge tables."""
-    ddl: str = next(fixture.ddl for fixture in FIXTURES if fixture.name == GRAPH_FIXTURE)
+    ddl: str = {fixture.name: fixture.ddl for fixture in FIXTURES}[GRAPH_FIXTURE]
     return set(re.findall(rf"{DATASET_TOKEN}\.(\w+) KEY", ddl))
+
+
+def unaliased(sql: str) -> bool:
+    """Whether the case returns a literal with no name."""
+    return bool(UNALIASED_LITERAL.search(sql))
+
+
+def element(sql: str) -> bool:
+    """Whether the case's final RETURN returns a graph element."""
+    return bool(BARE_ELEMENT.match(sql.rsplit("RETURN ", 1)[-1]))
+
+
+def foreign_label(sql: str) -> bool:
+    """Whether a node pattern of the case writes a label g1 does not have."""
+    labels: set[str] = set()
+    for written in LABELLED_NODE.findall(QUOTED.sub("", sql)):
+        labels.update(LABEL.findall(written))
+    return bool(labels - g1_labels())
+
+
+FAULTS: dict[str, Callable[[str], bool]] = {
+    "unaliased": unaliased,
+    "element": element,
+    "label": foreign_label,
+}
 
 
 def faulty(fault: str) -> list[str]:
     """The graph cases with one fault BigQuery refuses at analysis."""
-    found: list[str] = []
-    for sql in graph_cases():
-        final: str = sql.rsplit("RETURN ", 1)[-1]
-        labels: set[str] = set()
-        for written in LABELLED_NODE.findall(QUOTED.sub("", sql)):
-            labels.update(LABEL.findall(written))
-        if (
-            (fault == "unaliased" and UNALIASED_LITERAL.search(sql))
-            or (fault == "element" and BARE_ELEMENT.match(final))
-            or (fault == "label" and labels - g1_labels())
-        ):
-            found.append(sql)
-    return found
+    return list(filter(FAULTS[fault], graph_cases()))
