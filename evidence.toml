@@ -20,7 +20,7 @@ commit = "fa4ccd4dc55cb2d1fb2d37236c35b8b755045001"
 content_sha256 = "f13351d7a05110c9eb509d3db70557bf4bae66eae0c129b05d65e6a04d540783"
 
 [pins.postgres]
-commit = "c021ef7687d843ef4ef33828f61dc240c6c08de5"
+commit = "2464c808ea8b7c2a6aaa524c898a2c02ec4d9662"
 content_sha256 = "f636587b9762d3cf477ba844abadafdef39fbf257605a8597f95df3ed831b37b"
 
 [pins.snowflake]
