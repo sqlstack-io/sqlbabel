@@ -2949,3 +2949,207 @@ note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's o
 
 [review.definitions]
 "bq.functions.objectref.obj-make-ref" = "1a49d63ebdea4400b7cb0bd6cdea30a7b2c97812b6470bb8ff29d219f3ded6e6"
+
+[[review]]
+id = "bq-functions-076"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.destination-node-id",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 ke46e687bea80 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = DESTINATION_NODE_ID ( e ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is edge e, as the page types it. Tree: LET alias a1 -> function DESTINATION_NODE_ID args [column e], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.destination-node-id" = "a00733628968ffff5ec2855d45c182a407e0f3892af866ba295f14d4ee301842"
+
+[review.definitions]
+"bq.functions.graph-gql.destination-node-id" = "88b7bd9cc271b9e2d329b2760038fbdc6abe0819463025fa1827a8cc8190ac33"
+
+[[review]]
+id = "bq-functions-077"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.edges",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k3fc34fde0c11 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = EDGES ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function EDGES args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.edges" = "8ff7f0fb7123f65037c289dbc96018c29197212ce11503f7142471b89ee37c16"
+
+[review.definitions]
+"bq.functions.graph-gql.edges" = "14d5cded8044cb6fb65182d48a4c57956e7e07e38fdfe49039a7c35623a5676c"
+
+[[review]]
+id = "bq-functions-078"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.element-id",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 kbcf67ea59fa9 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ELEMENT_ID ( n ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is node n, as the page types it. Tree: LET alias a1 -> function ELEMENT_ID args [column n], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.element-id" = "7ff91ae99222c79cfb73cce41ede5877540a0621b6400fdb6ae2f0c8654f3649"
+
+[review.definitions]
+"bq.functions.graph-gql.element-id" = "ff895403b5d734889ce6d7665748247d7f9279e6bc742ba993ddbe7a0e277fa0"
+
+[[review]]
+id = "bq-functions-079"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.is-acyclic",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k5b45eae469a7 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_ACYCLIC ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function IS_ACYCLIC args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-acyclic" = "e44443acfebb6b2f252656081e57e58615ab60600e975465134ff76c3dee89c8"
+
+[review.definitions]
+"bq.functions.graph-gql.is-acyclic" = "0ece2b92ae9f4f433a1943489ab05390d741a6db81e8d34034c177e12cec5fce"
+
+[[review]]
+id = "bq-functions-080"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.is-simple",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k3f37e6559a54 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_SIMPLE ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function IS_SIMPLE args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-simple" = "2b70d3501e205aea23aa5e6c9eebfe7b57be02dfceb0c50ba7ae5250badbf072"
+
+[review.definitions]
+"bq.functions.graph-gql.is-simple" = "cef3251038289b5c66cb94b5d49dcae20a3cd0dabe72df19492515cce8221dad"
+
+[[review]]
+id = "bq-functions-081"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.is-trail",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 kb5a3ded981e6 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_TRAIL ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function IS_TRAIL args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-trail" = "bb98e7ad1f5f1e9a726801dd7b8da1518b28ae9695bb88257b209748b6f8cd58"
+
+[review.definitions]
+"bq.functions.graph-gql.is-trail" = "99ea07e159ffd751141db9ea6ad9b2347d522974a367e92b766e7a90718999c7"
+
+[[review]]
+id = "bq-functions-082"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.labels",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 kdb2dca9ec005 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = LABELS ( n ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is node n, as the page types it. Tree: LET alias a1 -> function LABELS args [column n], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.labels" = "c1e0b94d6df7f0c9793bed6b4b648795b23ad68d8d868e3a75faf94f5ea54158"
+
+[review.definitions]
+"bq.functions.graph-gql.labels" = "2a627f6ac4c9ed1b8f380d096c89bf3fafabeea273f5ce30747cb3be8a7863e7"
+
+[[review]]
+id = "bq-functions-083"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.nodes",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k7758019ebfd1 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = NODES ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function NODES args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.nodes" = "75d37959a0d7c9d1dca5c67ec9ee1f9895e53915f3b9bbad19630d15c20c8801"
+
+[review.definitions]
+"bq.functions.graph-gql.nodes" = "d9ac6847e718bd79f23f2fca4cab828085798c7f7e58f251eb99ccad7833fef1"
+
+[[review]]
+id = "bq-functions-084"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.path-first",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k13fa136e286c GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_FIRST ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function PATH_FIRST args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-first" = "605ef289b9071c862ba9626c92f188504c0fac77c4a80cf2822b394ce2ab7fac"
+
+[review.definitions]
+"bq.functions.graph-gql.path-first" = "9d59b06b73ec96327900afd630b188d004e83244a1fed47181d4ad2d8beab934"
+
+[[review]]
+id = "bq-functions-085"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.path-last",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 kf7baa88b038d GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_LAST ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function PATH_LAST args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-last" = "e7f3319835f6a0f5604601d6e01b9be12d82a882599131a45928799706974f1d"
+
+[review.definitions]
+"bq.functions.graph-gql.path-last" = "64369838c93257bd38a0f7f37f3bde290365f5b76308e9ffd93b33f32b2a9eeb"
+
+[[review]]
+id = "bq-functions-086"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.path-length",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k6e326645f1bb GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_LENGTH ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function PATH_LENGTH args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-length" = "4ef4bfbd083551b59955caefe05da9e33e29852e066438fb87de8d2c7cbf4700"
+
+[review.definitions]
+"bq.functions.graph-gql.path-length" = "5c6a900f4d4519993b52cad5371dbba0830030b45a50a09e45d1ebf746661714"
+
+[[review]]
+id = "bq-functions-087"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.source-node-id",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k3b313f1ab448 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = SOURCE_NODE_ID ( e ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is edge e, as the page types it. Tree: LET alias a1 -> function SOURCE_NODE_ID args [column e], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.source-node-id" = "068a0858f513ca4b7d9851b3473295dabf337f0d59554524af7bee02553e9110"
+
+[review.definitions]
+"bq.functions.graph-gql.source-node-id" = "9c733dea56d3db02d297ee539ca0f4b8d53bdd6a9ce14da8eb4dd863a2c9700c"

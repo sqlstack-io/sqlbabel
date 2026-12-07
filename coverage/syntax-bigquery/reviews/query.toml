@@ -940,3 +940,428 @@ note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's o
 
 [review.definitions]
 "bq.query.union-pipe" = "f50cc04fcabd4a713bd57916d2165243cc17d6e8a19fa8ae52c49df7c5c0cf8e"
+
+[[review]]
+id = "bq-query-048"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-call.call",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) ruling 8, request not met. o002/o004/o009/o011/o012/o014/o017/o019/o022/o024/o031 still rest only on k39f83ebb2319 `OPTIONAL CALL PER ( ) f1 ( 1 , 1 ) YIELD c1 AS a1 , c1 AS a1 RETURN 1 AS a1`, refused 'OPTIONAL CALL is not supported on an input with no columns defined'. It still pairs OPTIONAL with PER () and repeats a1, which the page forbids. Only the RETURN alias changed."
+
+[review.fingerprints]
+"bq.query.gql-call.call" = "b20f3374d1952244352c988ec7f0163bf13ba8c7226eaf10541e1b828ac8da37"
+
+[review.definitions]
+"bq.query.gql-call.call" = "65aa008186fdc7b80333ad6fa6ffb2c9cb82e7acdedc3eee38be6cd5cd9860eb"
+
+[[review]]
+id = "bq-query-049"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-call.call.call-statement",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Met: o001/o021 k6fcc822f0680 `CALL ( ) { MATCH ( n ) RETURN n.c1 AS a1 } RETURN 1 AS a1` accepted. Open, (b) ruling 8: o009/o017/o018 `CALL ( v1 )`, `( `v1 Q` )`, `( `SELECT` )` refused 'Unrecognized name' (never declared); o002/o004/o008/o016 `OPTIONAL CALL ( v1 , v1 )` refused 'no columns defined'. (a): the reading still cites `{ linear_graph_query }`, which the CALL section never writes."
+
+[review.fingerprints]
+"bq.query.gql-call.call.call-statement" = "bb831e3a35d58d46acf85c3bf5a6d35c5dc5880a66dc86071cf562f32c5f2466"
+
+[review.definitions]
+"bq.query.gql-call.call.call-statement" = "26a452067a1053c60b6492e7fdda63142b498588aaad454009dd37e2f7b0ea63"
+
+[[review]]
+id = "bq-query-050"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-element-pattern.element-pattern",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Met: o001/o002 kd5554423e027 `MATCH ( n ) RETURN 1 AS a1` and o003 kb9516fa56f73 `MATCH -[ e ]-> RETURN 1 AS a1` are accepted. Open, (b) ruling 28: still no case for `<-[ ]-`, `-[ ]-`, `->`, `<-`, `-`, `:` vs IS, `{ k : v }` vs WHERE, or COST. The only edge written is `-[ e ]->` (tree var '-[]->'), so direction can't be shown to survive."
+
+[review.fingerprints]
+"bq.query.gql-element-pattern.element-pattern" = "8d1c5068649daeb957ee57487250301a42915b0b493cb53537b199c33ccc159f"
+
+[review.definitions]
+"bq.query.gql-element-pattern.element-pattern" = "d79fafbba0a1e2bf6b93171a7a2acce332ac02fbaeb2f4f867120e21a16e6d4d"
+
+[[review]]
+id = "bq-query-051"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-filter",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003/o005 kf6924020a325 `MATCH ( n ) FILTER TRUE RETURN n.c1 AS a1` and o002 kf1f3c26eff64 `... FILTER WHERE TRUE RETURN n.c1 AS a1` are accepted dry runs. Negatives changed only in the RETURN fill and are still syntax errors. Trees still keep 'FILTER' and 'FILTER WHERE' apart, each its own statement before RETURN, alias a1 kept."
+
+[review.fingerprints]
+"bq.query.gql-filter" = "dc26398bc91c0290b30b5bad92241fc585c03df40add30b672d5091c5745eb7f"
+
+[review.definitions]
+"bq.query.gql-filter" = "d2a48255be8d7bc7118a3af054e398bcd545e3a5baf2599c135625da2112cec8"
+
+[[review]]
+id = "bq-query-052"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-for",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003/o006/o008 k40a6be4fe399 `FOR x IN [ 1 ] RETURN n.c1 AS a1`, o007 k2736cbc218c0 `... WITH OFFSET AS o1 ...`, o010 `FOR `x Q``, o011 `FOR `SELECT`` are accepted dry runs. Tree keeps (WITH OFFSET, o1) and quoted names. Bare `WITH OFFSET` with no AS still has no case, but no obligation asks for it."
+
+[review.fingerprints]
+"bq.query.gql-for" = "0c4b550d3efa313e20f2bea26f94bef3c218f24cc2621c080a250c437a0cabe8"
+
+[review.definitions]
+"bq.query.gql-for" = "c317692fcac30eae537f02cbeebe278a05aba4998847142305b9264428482b57"
+
+[[review]]
+id = "bq-query-053"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-graph",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Met: o001/o003 k45cff7a23d93 and o011-o014 (UNION ALL, UNION DISTINCT, INTERSECT DISTINCT, EXCEPT DISTINCT over `RETURN n.c1 AS a1`) are accepted; trees keep the operator and all/distinct flags. o009 `GRAPH `SELECT` ...` is refused only because the quoted name is not qualified with a dataset, a name lookup after parsing, read as a missing object like the other quoted-name cases."
+
+[review.fingerprints]
+"bq.query.gql-graph" = "a00a48a6f66555acee47fd04efe464f2d66af18b5a74d1451fcecf674d02a479"
+
+[review.definitions]
+"bq.query.gql-graph" = "6cbfe00284eceffd401003675e9962688c20695f9e21d4fc59b2016aeee7d9bc"
+
+[[review]]
+id = "bq-query-054"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-graph-pattern.graph-pattern",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Met: o001/o003-o007/o009-o013 (e.g. k8c554114d01e `MATCH ( n ) WHERE TRUE RETURN 1 AS a1`) accepted; trees keep ALL/ANY/ANY SHORTEST and WALK/PATH/PATHS. Open: (b) ruling 8, o008 ke7113d986b17 `MATCH ANY CHEAPEST ( n )` still refused 'must include at least one edge cost expression'. (a) uses still omit top_level_path_pattern, so `p =` and the comma list get no obligation."
+
+[review.fingerprints]
+"bq.query.gql-graph-pattern.graph-pattern" = "0985af7e6b728f84ba529bad102109a4ef9e0c1e5091bee8b10c110ff33740e9"
+
+[review.definitions]
+"bq.query.gql-graph-pattern.graph-pattern" = "4d2ef37b521f364ed5ec0f436369ddf8823b2007d2e329528b778c71c58af8ff"
+
+[[review]]
+id = "bq-query-055"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-label-expression.label-expression",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (a) No slot or case for the grouping parentheses the page describes, and the `:` spelling is never tested. Met: the label cases use g1's label t1, e.g. k0fe10ce0b14a `( n IS t1 )`, k5b0883f95152 `IS t1 | t1`, k82590c5d5dfb `IS %`, all accepted; trees keep |, &, !, %. o011 `t1 Q` and o012 `SELECT` fail only on label lookup, read as a missing object."
+
+[review.fingerprints]
+"bq.query.gql-label-expression.label-expression" = "ba38fcda880566451e949ef0855e7eab35d005ea5f162bf4b9a21f4d8c940419"
+
+[review.definitions]
+"bq.query.gql-label-expression.label-expression" = "94d9770537763f538bd297a6f361093274d13e999fe98134cb1d58323254b3cf"
+
+[[review]]
+id = "bq-query-056"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-let",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Met: o001/o006/o010/o013 kb79c3310fce3 `MATCH ( n ) LET v1 = 1 RETURN n.c1 AS a1`, o014 `LET `v1 Q` = 1` and o015 `LET `SELECT` = 1` are accepted; trees keep each name, expression and quoted flag. Open, (b) ruling 8: o005 k0398c1621e5d `LET v1 = 1 , v1 = 1` still redefines v1, which the page forbids, and is refused 'Ambiguous name: v1'. Use two names."
+
+[review.fingerprints]
+"bq.query.gql-let" = "ddc40fbbba4c26443df42d83dba600978c04ae47732fb769339ee66879f4f802"
+
+[review.definitions]
+"bq.query.gql-let" = "faf9a09bbe89fe65baa9f007f941d8c85c067d8a9db41d740d102139decd4d1b"
+
+[[review]]
+id = "bq-query-057"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-limit",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003 k61df6ebe4487 `GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) LIMIT 1 RETURN n.c1 AS a1` is an accepted dry run. Negatives o002 `LIMIT RETURN` and o004 `LIMIT 'x'` are still syntax errors. Tree keeps (LIMIT, 1) as its own statement before RETURN, with alias a1."
+
+[review.fingerprints]
+"bq.query.gql-limit" = "fe181898b1cee2086d11d79532edf68e37e0077af14487711315991fdc682cd7"
+
+[review.definitions]
+"bq.query.gql-limit" = "83388aca84fbdff6548229a92ef1317887e6a571772fedebaca9c8f8bfbdd69a"
+
+[[review]]
+id = "bq-query-058"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-match",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003 kd5554423e027 `MATCH ( n ) RETURN 1 AS a1` and o002 kf04cbe1f1284 `OPTIONAL MATCH ( n ) RETURN 1 AS a1` are accepted dry runs. Trees still keep 'OPTIONAL MATCH' and 'MATCH' apart. Negatives o004 `MATCH RETURN 1 AS a1` and o007 (MATCH dropped) are syntax errors."
+
+[review.fingerprints]
+"bq.query.gql-match" = "e312a6e6c375f6bb396a69cc6e5887738049ba04344a4841334c69ceabaa3f68"
+
+[review.definitions]
+"bq.query.gql-match" = "b3483ed70428ce55aacfaa24d9f9f341b1ec5e2754da1d2f97459759e0e50d13"
+
+[[review]]
+id = "bq-query-059"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-next",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001 k39e40084e230 GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) RETURN n NEXT MATCH ( m ) RETURN m.c1 AS a1 is accepted by the dry run; the element n is returned only before NEXT and the final RETURN is an aliased property. Tree still keeps both parts: (NEXT ((MATCH n)(RETURN n)) ((MATCH m)(RETURN m.c1 AS a1))). Grammar NEXT matches."
+
+[review.fingerprints]
+"bq.query.gql-next" = "3aeb3d78c56a8433e0cf354caf159f807f3ee5c0c67ba5507c6047a35241c332"
+
+[review.definitions]
+"bq.query.gql-next" = "198b96fc6a85f8dc74e019f5ff69f37f3378b5f7e15f754407b9aac8e1e50d55"
+
+[[review]]
+id = "bq-query-060"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-offset",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003 k46f3868d44e0 GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) OFFSET 1 RETURN n.c1 AS a1 is accepted by the dry run (no GRAPH_ELEMENT refusal). Tree (OFFSET number 1) still differs from SKIP's (SKIP 1); o002 OFFSET RETURN and o004 OFFSET 'x' are syntax errors and rejected. Grammar matches."
+
+[review.fingerprints]
+"bq.query.gql-offset" = "187535ba09d2d884fbbb1bde8389f93fe1f031fdae202d924410d86a50547c43"
+
+[review.definitions]
+"bq.query.gql-offset" = "b6e943a937318e49775a60dd5c5dd7296d2ccd3dd2c4db0b79ed9aa9d9a507e5"
+
+[[review]]
+id = "bq-query-061"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-order-by",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Ordinal request met: o001 k8bda569d4b78 ... ORDER BY n.c1 RETURN n.c1 AS a1 and o007-o012 accepted. Still open, (d) ruling 17: o007 k0dc5728930cb ASC and o008 kb9db781d8f4c ASCENDING both give ordered{explicit_asc:true}, and o009 DESC and o010 DESCENDING both give desc:true, identical trees. Still open, (a) strict: the page defines COLLATE collation_specification with no grammar slot."
+
+[review.fingerprints]
+"bq.query.gql-order-by" = "5b5c29daf55e2dd3839788458f0644341361a6864c7e131d9d60eb51127471c0"
+
+[review.definitions]
+"bq.query.gql-order-by" = "b6087595be83ee4f87b690b9cef0ba23cd01be086553a26046b7124614db2da9"
+
+[[review]]
+id = "bq-query-062"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-path-mode.path-mode",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: every valid case is now aliased and accepted, e.g. o001/o002/o006 k1e6eb024b182 GRAPH SQLQUACK_DATASET.g1 MATCH WALK ( n ) RETURN 1 AS a1, o003 ACYCLIC, o004 TRAIL, o005/o007 WALK PATH, o008 WALK PATHS, o009-o016 ACYCLIC/TRAIL PATH(S), all accepted by the dry run. Trees still keep the mode and PATH/PATHS apart: (PATH _ _ WALK _) vs (PATH _ _ WALK PATHS)."
+
+[review.fingerprints]
+"bq.query.gql-path-mode.path-mode" = "30eeb96f9f1c24179fd6c43603551893e67dd2682d8c6ada40a7a0363cf2191e"
+
+[review.definitions]
+"bq.query.gql-path-mode.path-mode" = "267f90b78768c487bb01ab10594aed234eb22af587d422f65e127723984b0fd1"
+
+[[review]]
+id = "bq-query-063"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-path-search-prefix.path-search-prefix",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Alias request met: o002 ALL kf1e728c6d642, o003 ANY k77ddf02db5ab, o004 ANY SHORTEST k467c8cee7cea (... RETURN 1 AS a1) accepted. Still open, (b) ruling 8: the only o005 case, ke7113d986b17 GRAPH SQLQUACK_DATASET.g1 MATCH ANY CHEAPEST ( n ) RETURN 1 AS a1, is refused 'CHEAPEST search prefix must include at least one edge cost expression'; the page requires a COST edge, so the fault is the case's."
+
+[review.fingerprints]
+"bq.query.gql-path-search-prefix.path-search-prefix" = "9fc4a1ecbc459a6e7ca9927962617a89c6c73eccc6bd6bab8b33e66987afe67c"
+
+[review.definitions]
+"bq.query.gql-path-search-prefix.path-search-prefix" = "6247c18b10b27a6025e1f2dc53e5334de4b020c8288cfe023e8e1fb4950924b0"
+
+[[review]]
+id = "bq-query-064"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Alias request met: o001 k8fbd8943d89a ... ( a ) -[ e ]-> { 2 } ( b ) RETURN 1 AS a1, o005/o007 { 1 , 2 } and o009-o013 path-mode cases are accepted; trees keep ({} 2) vs ({,} 1 2). Still open, strict (rulings 11/28): no case writes { , n }, the bounded quantifier without its optional lower bound, so its tree stays unchecked."
+
+[review.fingerprints]
+"bq.query.gql-quantified-path-pattern.quantified-path-primary" = "af88e22cf7d77780b1eb8a57cbbb61f724b82642d70dc4c7d7bb49ab41eeeaf9"
+
+[review.definitions]
+"bq.query.gql-quantified-path-pattern.quantified-path-primary" = "e770de7e342f51ecd3b8c2b22c1f3877f3c4bfdcc57a5421893f632d8f61fa15"
+
+[[review]]
+id = "bq-query-065"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-return.return",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001 k2017530cb328 GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) RETURN * NEXT RETURN 1 AS a1 follows the page's RETURN * ... NEXT example and is accepted by the dry run. Tree keeps (RETURN star) before NEXT and the aliased final RETURN after it. Grammar RETURN * matches."
+
+[review.fingerprints]
+"bq.query.gql-return.return" = "7bfddbcfdb28893d16f3f38d44bd4bad5e7630e754d659509155876c16e69135"
+
+[review.definitions]
+"bq.query.gql-return.return" = "7fd58dd4a2861e89e0066dec36c314e0a1b11a1e9cdf298aa481c3a9ac854fe7"
+
+[[review]]
+id = "bq-query-066"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-return.return.return-statement",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Element request met: o001 kf8f5ed2f6c95 ... RETURN n.c1, o004 RETURN ALL n.c1, o005 RETURN DISTINCT n.c1 are accepted. Still open, (b) ruling 8: the only case for o002/o008/o010/o012/o014/o016/o017, k1096d30400dd ... RETURN ALL n.c1 , n.c1 GROUP BY n.c1 ORDER BY n.c1 LIMIT 1, is refused 'Ambiguous name: c1': the repeated unaliased item is the case's own fault."
+
+[review.fingerprints]
+"bq.query.gql-return.return.return-statement" = "3c5b9ea27269e5c07d2b6ea62699a97eee46a54195bda20cf04c1d7f0afe4157"
+
+[review.definitions]
+"bq.query.gql-return.return.return-statement" = "5991f5a151443eb9fbe4a5ac280a43cbd5b84f92237c700b1944183d5181ef2c"
+
+[[review]]
+id = "bq-query-067"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-set-operation",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Element request met: o001/o006/o011 k711a55644e18 ... RETURN n.c1 AS a1 UNION ALL MATCH ( n ) RETURN n.c1 AS a1 and o010/o013/o019 kbbdfb79d4eb0 are accepted. Still open, (b) ruling 8: the only o020-o022 cases chain mixed operators, e.g. k3b5f9f000a9c ... UNION DISTINCT ... UNION ALL ..., refused 'Gql set operation must have the same set operation type', which the page forbids."
+
+[review.fingerprints]
+"bq.query.gql-set-operation" = "7efa54aab3d3f0e6fee833ca4a1b55f6a6de716f61f1fe4f3de354118abad1ea"
+
+[review.definitions]
+"bq.query.gql-set-operation" = "c611bcc34160814553177addd623aabe69a9a1967b4b4a2dc7c9be88662b3aac"
+
+[[review]]
+id = "bq-query-068"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-skip",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003 kb100dd367950 GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) SKIP 1 RETURN n.c1 AS a1 is accepted by the dry run. Tree (SKIP number 1) still differs from OFFSET's (OFFSET 1), as ruling 17 needs; o002 SKIP RETURN and o004 SKIP 'x' are syntax errors and rejected. Grammar matches."
+
+[review.fingerprints]
+"bq.query.gql-skip" = "baedb1c45bea4373668ea6a395c7ce3e1cdaeede4eb51c2621a752d706651770"
+
+[review.definitions]
+"bq.query.gql-skip" = "47d827aa8c463c5416ffcb13c6c29f5fa9e260da39d6cb64abe06dc248bb88b0"
+
+[[review]]
+id = "bq-query-069"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.query.gql-with",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Element request met: o001 k9340d3900c73 ... WITH n RETURN n.c1 AS a1, o004 ALL, o005 DISTINCT accepted. Still open, (b) ruling 8: the only o002/o008/o010/o012 case, k008f5506604c ... WITH ALL n , n GROUP BY n RETURN n.c1 AS a1, is refused 'Name n in GROUP BY clause is ambiguous'. Still open, (a) ruling 6: the grammar still has no place for *, which the page defines and writes (WITH *, dst.id)."
+
+[review.fingerprints]
+"bq.query.gql-with" = "6cdb7282fab46912ae3bb47edb3cc7af5b8726fbe57b966fe3820fafdde363e9"
+
+[review.definitions]
+"bq.query.gql-with" = "440f0cb05d92e6bd0dd7c1da51a5d1bc442818a220a674355581a782ca91bc5e"
+
+[[review]]
+id = "bq-query-070"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.graph-table",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003/o009 kfd065996088d FROM GRAPH_TABLE ( SQLQUACK_DATASET.g1 MATCH ( n ) RETURN n.c1 AS a1 ) and alias cases o008/o010/o012 k181e65e3c647 (AS a1), o011 k3c443d8df4ca (a1), o019 k02fc63d8cb92 (`a1 Q`), o020 k28e7eab61ed9 (`SELECT`) are accepted. Trees still keep graph name, query, alias, AS and quoting; o017's quoted graph is refused only as not found."
+
+[review.fingerprints]
+"bq.query.graph-table" = "ea1ed81a9871a70967139eb3c282134b5938154a3f7f9e40a1912c816386cab5"
+
+[review.definitions]
+"bq.query.graph-table" = "994957767c077ba696f5174dc5753dfd5a78fa18f2498e41efcb631d22067903"
+
+[[review]]
+id = "bq-query-071"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.lexical.trailing-comma",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o005/o011/o013 k59c83813da49 'SELECT 1 ,' is accepted by dry run (last round 'SELECT c1 ,' was refused Unrecognized name: c1); tree keeps one literal and from null. FROM case 'SELECT 1 , 1 , FROM SQLQUACK_DATASET.t1' accepted, tree keeps both items and the table."
+
+[review.fingerprints]
+"bq.query.lexical.trailing-comma" = "f071c31dabdfebfa5f2b61e80f105296f0b699599754f56093faefe7ba9daea1"
+
+[review.definitions]
+"bq.query.lexical.trailing-comma" = "0f52b2e8da55cd54813b22e50a844bdc858a29df6df4cb6bac1339b21142a00f"
+
+[[review]]
+id = "bq-query-072"
+family = "query"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.query.pivot-pipe",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: inputs come from ( SELECT 1 AS c1 , 1 AS v1 , 1 AS `v1 Q` , 1 AS `SELECT` ); o036 k437060e0daed FOR `v1 Q` and o037 k3a0577be04b9 FOR `SELECT` are accepted, trees keep {\"name\":\"v1 Q\",\"quoted\":true} and {\"name\":\"SELECT\",\"quoted\":true}. All other valid cases accepted; tree shape unchanged from the approved basis."
+
+[review.fingerprints]
+"bq.query.pivot-pipe" = "6ff271c9c9f02457c6c9549befc1a2169748d3e497c833c50ed866ed255156f9"
+
+[review.definitions]
+"bq.query.pivot-pipe" = "7fe2d4b98ca98d62f8519f822ec13fbdc286d615930fe348059c5cdfa791fb82"

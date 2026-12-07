@@ -114,3 +114,20 @@ note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's o
 
 [review.definitions]
 "bq.dml.load-data" = "456fc552e15d819af75eb7648ccec19d2ca3a1aa55fc73d4368dce2be3ea88b3"
+
+[[review]]
+id = "bq-dml-007"
+family = "dml"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), ruling 8. Met: non-TEMP cases run alone and are analysed (o086 FROM FILES ( ) refused 'required option uris missing'). Open: o087 ( c1 STRUCT < f1 INT64 > ) and o088 ( c1 ARRAY < INT64 > ) over CSV are refused 'Unsupported field type: RECORD' / 'REPEATED'; use JSON or Parquet. PARTITION BY, CLUSTER BY, OPTIONS and connection obligations rest only on TEMP script cases, unanalysed."
+
+[review.fingerprints]
+"bq.dml.load-data" = "55824041e7479b8839304b6fd36a54f97b9f527461ce4c774906b28576bf9efe"
+
+[review.definitions]
+"bq.dml.load-data" = "456fc552e15d819af75eb7648ccec19d2ca3a1aa55fc73d4368dce2be3ea88b3"
