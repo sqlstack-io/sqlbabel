@@ -547,6 +547,15 @@ FIXTURES: tuple[Fixture, ...] = (
         ),
     ),
     Fixture(
+        name="se1",
+        ddl=(
+            f"CREATE TABLE {DATASET_TOKEN}.se1 ( description STRING , e1 STRUCT < result "
+            "ARRAY < FLOAT64 > , status STRING > GENERATED ALWAYS AS ( AI.EMBED ( description , "
+            "connection_id => 'us.ec1' , endpoint => 'text-embedding-005' ) ) STORED OPTIONS ( "
+            "asynchronous = TRUE ) )"
+        ),
+    ),
+    Fixture(
         name="gl1",
         ddl=(
             f"CREATE TABLE {DATASET_TOKEN}.gl1 ( id INT64 PRIMARY KEY NOT ENFORCED , "

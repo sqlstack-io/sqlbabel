@@ -8249,6 +8249,21 @@ context = "raw"
 reason = "the generated nesting ends in SELECT 1, which has no feature or label column; this one nests t1 and names its label"
 
 [[limit]]
+form = "bq.functions.bqml.ai-search"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-search / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . SEARCH ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.se1"
+close = ")"
+outer_close = ") , 'description' , 'A really fun toy' )"
+context = "raw"
+expect = "observe"
+reason = "the generated nesting ends in SELECT 1, which has no column with an embedding generation expression; this one nests the embedding fixture se1. The page allows only SELECT, FROM and WHERE in base_table_query and says a subquery might cause the query to fail, so the engine decides"
+
+[[limit]]
 form = "bq.functions.search.vector-search"
 kind = "nesting_depth"
 note = "query operands nested; no documented bound"

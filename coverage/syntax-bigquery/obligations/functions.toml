@@ -11372,6 +11372,7 @@ depths = [
   2,
   8,
 ]
+anchor = "doc.bigqueryml-syntax-ai-search / Syntax"
 note = "query operands nested; no documented bound"
 
 [[obligation]]

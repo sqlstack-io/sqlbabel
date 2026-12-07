@@ -1022,8 +1022,8 @@ SEARCH_FORM_FILLS: dict[str, dict[str, str]] = {
         "single_lexical_search_query_value": "'striped hunter'",
     },
     "bq.functions.bqml.ai-search": {
-        "base_table": VECTOR_TABLE,
-        "base_table_query": f"SELECT * FROM {VECTOR_TABLE}",
+        "base_table": f"{DATASET_TOKEN}.se1",
+        "base_table_query": f"SELECT * FROM {DATASET_TOKEN}.se1",
         "column_to_search": "'description'",
         "query_value": "'A really fun toy'",
         "mode_value": "'HYBRID'",
