@@ -1134,39 +1134,60 @@ note = "the form without its required Nothing after ("
 reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( Array ( ) ) )`"
 
 [[suppress]]
-form = "ch.expressions.type.string"
+form = "ch.expressions.type.string.string"
 kind = "negative_neighbour"
 target = ""
-note = "the form without its required CHAR after NATIONAL #2"
+note = "the form without its required CHAR after NATIONAL"
 reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( NATIONAL ) )`"
 
 [[suppress]]
-form = "ch.expressions.type.string"
+form = "ch.expressions.type.string.string"
 kind = "negative_neighbour"
 target = ""
-note = "the form without its required CHARACTER after NATIONAL"
+note = "the form without its required CHARACTER after NATIONAL #2"
 reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( NATIONAL ) )`"
 
 [[suppress]]
-form = "ch.expressions.type.string"
+form = "ch.expressions.type.string.string"
 kind = "negative_neighbour"
 target = ""
 note = "the form without its required VARYING after BINARY"
 reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( BINARY ) )`"
 
 [[suppress]]
-form = "ch.expressions.type.string"
+form = "ch.expressions.type.string.string"
 kind = "negative_neighbour"
 target = "<n> in [ ( <n> ) ]"
 note = "a string literal in place of <n>"
 reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT CAST ( NULL AS Nullable ( VARCHAR ( 'x' ) ) )`"
 
 [[suppress]]
-form = "ch.expressions.type.string"
+form = "ch.expressions.type.string.string"
 kind = "required_operand_missing"
 target = "<n> in [ ( <n> ) ]"
 note = "omit <n>"
 reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( VARCHAR ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.newjson.select-from"
+kind = "required_operand_missing"
+target = "<b>"
+note = "omit <b>"
+reason = "ClickHouse's parser reads any operand after a dot as a tuple element, so `c1 . a . [ ]` parses as tupleElement(c1.a, []); whether it names a subcolumn is checked after parsing: `SELECT c1 . a . [ ] . c FROM ( SELECT ... )`"
+
+[[suppress]]
+form = "ch.expressions.type.newjson.select-from"
+kind = "required_operand_missing"
+target = "<b> #2"
+note = "omit <b>"
+reason = "ClickHouse's parser reads any operand after a dot as a tuple element, so `c1 . a . [ ]` parses as tupleElement(c1.a, []); whether it names a subcolumn is checked after parsing: `SELECT c1 . a . [ ] . c FROM ( SELECT ... )`"
+
+[[suppress]]
+form = "ch.expressions.type.newjson.select-from"
+kind = "required_operand_missing"
+target = "<b> #3"
+note = "omit <b>"
+reason = "ClickHouse's parser reads any operand after a dot as a tuple element, so `c1 . a . [ ]` parses as tupleElement(c1.a, []); whether it names a subcolumn is checked after parsing: `SELECT c1 . a . [ ] . c FROM ( SELECT ... )`"
 
 [[suppress]]
 form = "ch.expressions.type.string.string-aliases"

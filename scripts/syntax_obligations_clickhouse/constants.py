@@ -263,7 +263,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "c": "c",
         "d": "d",
         "f": "f",
-        "test": "t1",
+        "test": "( SELECT CAST ( '{\"a\":{\"b\":[{\"c\":1,\"f\":2,\"d\":3}]}}' AS JSON ) AS c1 )",
     },
     "ch.functions.type-conversion.cast": {"x": "1", "t": "'Int32'"},
     "ch.functions.type-conversion.cast-as": {"x": "1", "t": "Int32"},
