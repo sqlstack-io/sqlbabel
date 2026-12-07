@@ -132,9 +132,9 @@ def _is_secret_variable(*, text: str, start: int, end: int) -> bool:
 
 
 def _workflow_secret(*, path: str, name: str, text: str) -> bool:
-    """Whether `name` is a secret only `path` may read, and `path` has no pull request trigger."""
+    """Whether `name` is a secret `path` may read, and `path` has no pull request trigger."""
     return (
-        WORKFLOW_SECRET_NAMES.get(name) == path
+        path in WORKFLOW_SECRET_NAMES.get(name, frozenset())
         and re.search(PULL_REQUEST_TRIGGER_PATTERN, text) is None
     )
 

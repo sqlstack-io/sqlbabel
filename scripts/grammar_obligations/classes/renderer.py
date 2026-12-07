@@ -43,6 +43,7 @@ from scripts.grammar_obligations.constants import (
     GLUED_INFIX_LEFT,
     GLUED_INFIX_RIGHT,
     GLUED_PREFIXES,
+    GROUP_PAREN_AFTER,
     HAND_ALSO_DOCUMENTED,
     HAND_ALSO_SQL,
     HAND_CORE,
@@ -556,12 +557,13 @@ class Renderer:
         return distinct
 
     def _scope_clause(self, *, node: Node, token: str) -> None:
-        """Keep the clause words of the open parentheses; a `(` after a non-keyword opens a call."""
+        """Keep the clause words of the open parentheses; a `(` after a name opens a call."""
         opens: str = self._clause[-1] if self._clause else ""
+        grouping: bool = self._previous.upper() == opens or self._previous in GROUP_PAREN_AFTER
         if node.token_kind == TOKEN_KEYWORD:
             self._clause.append(node.text.upper())
         elif token == OPEN_PAREN:
-            self._clause.append(OPEN_PAREN if self._previous.upper() == opens else CALL_PAREN)
+            self._clause.append(OPEN_PAREN if grouping else CALL_PAREN)
         elif token == CLOSE_PAREN and {OPEN_PAREN, CALL_PAREN} & set(self._clause):
             marks: list[bool] = [word in (OPEN_PAREN, CALL_PAREN) for word in self._clause]
             del self._clause[len(marks) - 1 - marks[::-1].index(True) :]
