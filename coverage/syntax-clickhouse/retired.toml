@@ -2865,7 +2865,7 @@ ids = [
 ]
 
 [[retired]]
-retired_in = "34daafca0735fbf92a3dbbc501b61d467cf828fc"
+retired_in = "443d26c1a7e329bf85bd743dc843036c39c1eb8d"
 reason = "withdrawn before review: the syntax page's table says an alias can be written without AS, so omitting the alias after an optional AS leaves the bare expression, which is no error"
 ids = [
   "ch.expressions.syntax.alias.o004",
