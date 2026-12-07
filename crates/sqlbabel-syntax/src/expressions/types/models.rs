@@ -27,6 +27,9 @@ pub struct StructField {
     /// Databricks: whether the optional `:` was written between the field's name and type
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub colon: bool,
+    /// Snowflake: whether the name was a quoted identifier; `name` then holds it without the quotes
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub quoted: bool,
 }
 
 impl StructField {
@@ -40,6 +43,7 @@ impl StructField {
             comment: None,
             collation: None,
             colon: false,
+            quoted: false,
         }
     }
 
@@ -53,6 +57,7 @@ impl StructField {
             comment: None,
             collation: None,
             colon: false,
+            quoted: false,
         }
     }
 
@@ -71,6 +76,7 @@ impl StructField {
             comment,
             collation: None,
             colon: false,
+            quoted: false,
         }
     }
 }

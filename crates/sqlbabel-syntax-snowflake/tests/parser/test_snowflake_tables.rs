@@ -373,10 +373,28 @@ fn given_a_snowflake_external_table_when_parsing_then_its_columns_and_properties
             expected_value: json!(null),
         },
         ProjectionTestCase {
-            description: "LOCATION keeps its stage",
+            description: "LOCATION keeps its stage name",
             sql: "CREATE OR REPLACE EXTERNAL TABLE v1 ( v1 INT AS ( VALUE : c1 :: INT ) UNIQUE ) PARTITION BY ( v1 ) LOCATION = @s1/p1 FILE_FORMAT = ( TYPE = PARQUET ) TAG ( t1 = 'm' ) ;",
-            pointer: "/0/create_object/properties/1/value/literal/value",
-            expected_value: json!("@s1/p1"),
+            pointer: "/0/create_object/properties/1/value/stage_reference/name",
+            expected_value: json!("@s1"),
+        },
+        ProjectionTestCase {
+            description: "LOCATION keeps its stage path",
+            sql: "CREATE OR REPLACE EXTERNAL TABLE v1 ( v1 INT AS ( VALUE : c1 :: INT ) UNIQUE ) PARTITION BY ( v1 ) LOCATION = @s1/p1 FILE_FORMAT = ( TYPE = PARQUET ) TAG ( t1 = 'm' ) ;",
+            pointer: "/0/create_object/properties/1/value/stage_reference/path",
+            expected_value: json!("/p1"),
+        },
+        ProjectionTestCase {
+            description: "a namespaced LOCATION keeps its namespace part",
+            sql: "CREATE EXTERNAL TABLE v1 ( v1 INT AS 1 ) LOCATION = @v1.s1 FILE_FORMAT = ( FORMAT_NAME = 'm' ) ;",
+            pointer: "/0/create_object/properties/0/value/stage_reference/stage_name/parts/0/name",
+            expected_value: json!("v1"),
+        },
+        ProjectionTestCase {
+            description: "a namespaced LOCATION keeps its stage part",
+            sql: "CREATE EXTERNAL TABLE v1 ( v1 INT AS 1 ) LOCATION = @v1.s1 FILE_FORMAT = ( FORMAT_NAME = 'm' ) ;",
+            pointer: "/0/create_object/properties/0/value/stage_reference/stage_name/parts/1/name",
+            expected_value: json!("s1"),
         },
     ];
     for test_case in test_cases {
@@ -1650,8 +1668,14 @@ fn given_an_external_table_column_with_not_null_when_parsing_then_it_is_a_constr
         ProjectionTestCase {
             description: "a quoted stage name in LOCATION keeps its quotes",
             sql: "CREATE EXTERNAL TABLE v1 ( v1 INT AS 1 ) LOCATION = @\"SELECT\" FILE_FORMAT = ( TYPE = CSV ) ;",
-            pointer: "/0/create_object/properties/0/value/literal/value",
+            pointer: "/0/create_object/properties/0/value/stage_reference/name",
             expected_value: json!("@\"SELECT\""),
+        },
+        ProjectionTestCase {
+            description: "a quoted stage name in LOCATION is a quoted part",
+            sql: "CREATE EXTERNAL TABLE v1 ( v1 INT AS 1 ) LOCATION = @\"SELECT\" FILE_FORMAT = ( TYPE = CSV ) ;",
+            pointer: "/0/create_object/properties/0/value/stage_reference/stage_name/parts/0/quoted",
+            expected_value: json!(true),
         },
     ];
     for test_case in test_cases {

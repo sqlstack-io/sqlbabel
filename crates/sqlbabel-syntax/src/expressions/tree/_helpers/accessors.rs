@@ -779,6 +779,7 @@ impl Expression {
             trailing_comments: Vec::new(),
             span: None,
             inferred_type: None,
+            position: None,
         }))
     }
 
@@ -791,6 +792,7 @@ impl Expression {
             trailing_comments: Vec::new(),
             span: None,
             inferred_type: None,
+            position: None,
         }))
     }
 

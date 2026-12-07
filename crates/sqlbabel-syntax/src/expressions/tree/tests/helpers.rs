@@ -30,6 +30,7 @@ pub(crate) fn positioned_column(name: &str, span: Span) -> Expression {
         trailing_comments: Vec::new(),
         span: Some(span),
         inferred_type: None,
+        position: None,
     }))
 }
 
