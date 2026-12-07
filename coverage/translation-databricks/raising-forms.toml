@@ -1,0 +1,9 @@
+# Forms whose documented result is to raise, so no case of theirs returns rows. A type_combination
+# obligation of a listed form is met by a matching error; any other form's needs a cited case
+# that returns rows whenever one of its cited cases matches only an error raised on its values.
+# Each entry cites the form's catalogue source and quotes the page's sentence saying it raises.
+
+[[form]]
+id = "db.functions.raise-error"
+source = "doc.functions.raise_error"
+quote = "Returns the NULL type. The function raises a runtime error with expr as the error message."

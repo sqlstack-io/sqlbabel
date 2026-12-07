@@ -439,3 +439,9 @@ subject = "function-links"
 sha256 = "54ee0bc48739e4947f4fe1977ca36152add3d535db0680c1002119835f99168d"
 scope = "full"
 reviewed_utc = "2026-12-05T17:41:52Z"
+
+[[signoff]]
+subject = "rule-change:type-obligations-observe-rows"
+sha256 = "06c56930808ad1ed11158951955c55987d46716379ddcc9ea67ad51ce831ce3b"
+scope = "full"
+reviewed_utc = "2026-12-07T12:30:00Z"

@@ -37,12 +37,7 @@ pub fn measure_results(
     let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
     let links = link_all(statements, (&functions, &charged), files)?;
     let [unreached, cited_forms, setup_keys] = cited_cases(files, statements, &functions)?;
-    let states = obligation_states(
-        &files.obligations,
-        statements,
-        (&files.links, &charged, &refused),
-        &files.unreached,
-    )?;
+    let states = obligation_states(files, statements, (&charged, &refused))?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
     let results = form_results(coverage, files, (statements, &links, &set_aside), &states)?;

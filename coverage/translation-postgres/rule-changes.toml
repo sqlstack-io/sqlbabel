@@ -1,0 +1,16 @@
+# Changes to how the measure judges obligations. An entry excuses exactly the move from the baseline
+# whose SHA-256 is base_sha256 to the one whose SHA-256 is head_sha256, only while a reviewer's
+# `rule-change:<id>` sign-off is current, only when no statement outcome or other recorded list
+# changes, and only when exactly `obligations` obligations move from met to unmet, `forms` forms
+# from matching and `declared_forms` from matching with declared refusals to unmet obligations,
+# with nothing moving otherwise. Against any other baselines it excuses nothing and the diff
+# reports it inert; delete it in the next change touching this file.
+
+[[change]]
+id = "type-obligations-observe-rows"
+base_sha256 = "2cedfd398f397f04cf5133a833b53e8505ead8c248a5e7aa17681eb4aa357a24"
+head_sha256 = "5ac43af1fc3da22125f038dd25e09ff9198bec9586f75a640c341b3595d1c8eb"
+obligations = 112
+forms = 86
+declared_forms = 6
+reason = "A type obligation is met only when a cited case that counts for it returns rows, or its form is a signed raising form. Obligations whose cited cases only raise on their values observed no result type: each moves from met to unmet, and its form from matching to unmet obligations. No statement outcome changes."

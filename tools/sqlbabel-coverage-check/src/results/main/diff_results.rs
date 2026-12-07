@@ -1,10 +1,10 @@
-//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal, a listed unreached citation, a signed corrected form or a signed retired statement accounts for the drop.
+//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal, a listed unreached citation, a signed corrected form, a signed retired statement or a signed rule change accounts for the drop.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::diff::{
-    compare, compare_obligations, corrected_moves, form_regresses, listing_changes,
-    newly_not_translatable, statement_diff,
+    compare, corrected_moves, form_regresses, listing_changes, newly_not_translatable,
+    obligation_diff, statement_diff,
 };
 use crate::results::models::{ObligationState, ResultState, ResultsBaseline, ResultsDiff};
 
@@ -60,10 +60,8 @@ pub fn diff_results(
                 head.forms.get(*form)
             )
         }));
-    let obligations = compare_obligations(
-        (&base.obligations, &head.obligations),
-        (&head.retired, &listed_obligations),
-    );
+    let (obligations, rule_inert, rule_broken) =
+        obligation_diff((base, head), &listed_obligations, &mut forms);
     let (listed, dropped) = shrink_only(
         "unreached citation",
         (&base.unreached_citations, &head.unreached_citations),
@@ -81,6 +79,7 @@ pub fn diff_results(
             listed,
             unsigned,
             stale,
+            rule_broken,
         ]
         .concat(),
         declared,
@@ -93,7 +92,7 @@ pub fn diff_results(
             listings,
         ]
         .concat(),
-        inert,
+        inert: [inert, rule_inert].concat(),
     }
 }
 
