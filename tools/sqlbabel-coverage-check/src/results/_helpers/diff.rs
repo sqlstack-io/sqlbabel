@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
 
+use crate::formats::main::content_sha256::content_sha256;
 use crate::results::models::{
-    ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
+    ObligationState, ResultState, ResultsBaseline, ResultsDiff, RuleChange, StatementOutcome,
 };
 
 /// Whether a change from the old value or none to the new or none regresses.
@@ -236,4 +237,151 @@ pub(crate) fn compare<T: Copy + PartialEq + Debug>(
         }
     }
     diff
+}
+
+/// The SHA-256 of `baseline` as `results-baseline.json` records it.
+pub(crate) fn baseline_sha256(baseline: &ResultsBaseline) -> String {
+    let text = serde_json::to_string_pretty(baseline).unwrap_or_default() + "\n";
+    content_sha256(text.as_bytes())
+}
+
+/// Applies the head's signed rule change naming exactly `base` and `head`: every obligation and form regression in `moved` becomes a change. Returns a line for each entry naming other baselines, which excuses nothing, and a regression for each naming these whose move breaks a rule.
+pub(crate) fn apply_rule_change(
+    (base, head): (&ResultsBaseline, &ResultsBaseline),
+    moved: [&mut ResultsDiff; 2],
+) -> (Vec<String>, Vec<String>) {
+    let (base_sha256, head_sha256) = (baseline_sha256(base), baseline_sha256(head));
+    let mut inert: Vec<String> = Vec::new();
+    let mut broken: Vec<String> = Vec::new();
+    let mut applied: Option<&str> = None;
+    for entry in &head.rule_changes {
+        if entry.base_sha256 != base_sha256 || entry.head_sha256 != head_sha256 {
+            inert.push(format!(
+                "rule change {}: names the baselines {} -> {}, not {base_sha256} -> {head_sha256}, so it excuses nothing; delete it once the target's baseline records the change",
+                entry.id, entry.base_sha256, entry.head_sha256
+            ));
+            continue;
+        }
+        let reasons = rule_change_breaks(base, head, entry);
+        match reasons.is_empty() {
+            true => applied = Some(entry.id.as_str()),
+            false => broken.push(format!("rule change {}: {}", entry.id, reasons.join(", "))),
+        }
+    }
+    if let Some(id) = applied {
+        for diff in moved {
+            let excused = std::mem::take(&mut diff.regressions);
+            diff.changes.extend(
+                excused
+                    .into_iter()
+                    .map(|line| format!("{line}, for signed rule change {id}")),
+            );
+        }
+    }
+    (inert, broken)
+}
+
+/// Why `entry`'s move from `base` to `head` breaks the rules of a rule change: a statement's outcome or another recorded list changes, an obligation moves other than from met to unmet or a form other than from matching (with or without declared refusals) to unmet obligations, or any of the three counts is not the entry's.
+fn rule_change_breaks(
+    base: &ResultsBaseline,
+    head: &ResultsBaseline,
+    entry: &RuleChange,
+) -> Vec<String> {
+    let rest = |baseline: &ResultsBaseline| ResultsBaseline {
+        statements: BTreeMap::new(),
+        forms: BTreeMap::new(),
+        obligations: BTreeMap::new(),
+        corrected_forms: Vec::new(),
+        rule_changes: Vec::new(),
+        ..baseline.clone()
+    };
+    let obligations = allowed_moves((&base.obligations, &head.obligations), |before, after| {
+        before == Some(ObligationState::Met) && after == Some(ObligationState::Unmet)
+    });
+    let moved = |from: ResultState| {
+        forms_moving((&base.forms, &head.forms), |before, after| {
+            before == Some(from) && after == Some(ResultState::UnmetObligations)
+        })
+    };
+    let (forms, declared_forms) = (
+        moved(ResultState::Matching),
+        moved(ResultState::MatchingWithDeclaredRefusals),
+    );
+    let other_forms = allowed_moves((&base.forms, &head.forms), |before, after| {
+        matches!(
+            before,
+            Some(ResultState::Matching | ResultState::MatchingWithDeclaredRefusals)
+        ) && after == Some(ResultState::UnmetObligations)
+    })
+    .is_none();
+    [
+        (
+            base.statements != head.statements,
+            "a statement's outcome changes".to_owned(),
+        ),
+        (
+            rest(base) != rest(head),
+            "a recorded list other than obligations and forms changes".to_owned(),
+        ),
+        (
+            obligations != Some(entry.obligations),
+            format!(
+                "it names {} obligations moving from met to unmet, the measure moves {obligations:?} (None when any moves otherwise)",
+                entry.obligations
+            ),
+        ),
+        (
+            other_forms,
+            "a form moves other than from matching, with or without declared refusals, to unmet obligations".to_owned(),
+        ),
+        (
+            forms != entry.forms,
+            format!(
+                "it names {} forms moving from matching to unmet obligations, the measure moves {forms}",
+                entry.forms
+            ),
+        ),
+        (
+            declared_forms != entry.declared_forms,
+            format!(
+                "it names {} forms moving from matching with declared refusals to unmet obligations, the measure moves {declared_forms}",
+                entry.declared_forms
+            ),
+        ),
+    ]
+    .into_iter()
+    .filter(|(breaks, _)| *breaks)
+    .map(|(_, reason)| reason)
+    .collect()
+}
+
+/// How many forms change between `base` and `head` in the way `only` accepts.
+fn forms_moving(
+    (base, head): (
+        &BTreeMap<String, ResultState>,
+        &BTreeMap<String, ResultState>,
+    ),
+    only: impl Fn(Option<ResultState>, Option<ResultState>) -> bool,
+) -> usize {
+    let keys: BTreeSet<&String> = base.keys().chain(head.keys()).collect();
+    keys.into_iter()
+        .filter(|key| only(base.get(*key).copied(), head.get(*key).copied()))
+        .count()
+}
+
+/// How many keys change between `base` and `head`, or none when any change is not `allowed`.
+fn allowed_moves<T: Copy + PartialEq>(
+    (base, head): (&BTreeMap<String, T>, &BTreeMap<String, T>),
+    allowed: fn(Option<T>, Option<T>) -> bool,
+) -> Option<usize> {
+    let keys: BTreeSet<&String> = base.keys().chain(head.keys()).collect();
+    let changed: Vec<(Option<T>, Option<T>)> = keys
+        .into_iter()
+        .map(|key| (base.get(key).copied(), head.get(key).copied()))
+        .filter(|(before, after)| before != after)
+        .collect();
+    changed
+        .iter()
+        .all(|(before, after)| allowed(*before, *after))
+        .then_some(changed.len())
 }

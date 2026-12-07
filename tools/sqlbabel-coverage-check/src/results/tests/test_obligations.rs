@@ -12,23 +12,19 @@ use crate::results::models::{
     ObligationState, RecordedStatement, ResultState, ResultsBaseline, StatementOutcome,
 };
 use crate::results::tests::helpers::{
-    CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, RAISING, UNSIGNED_LINKS, citing,
+    CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, MATCHING, UNSIGNED_LINKS, citing,
     convert_refused, convert_refused_signoff, convert_refused_state, copy_folder, count_if_cases,
     declared, declared_signoff, declared_state, effect_citation, iff_obligation, measure_declared,
     measure_declared_citing, measure_linked, measure_listed, measure_no_overload,
-    measure_obligations, measure_raising, measure_tolerant, obligation, raising_signoff, reaching,
-    statement, stray_count_if, tree,
+    measure_obligations, measure_tolerant, obligation, reaching, statement, stray_count_if, tree,
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
-    ErrorOnlyTypeTestCase, NoOverloadTestCase, ObligationDiffTestCase, ObligationLoadTestCase,
-    ObligationStateTestCase, ObligationsCliTestCase, RefusalElsewhereTestCase,
-    RefusalObligationTestCase, ResultsArgumentsTestCase, ResultsRootsTestCase, SetupKeyTestCase,
-    ShellLinkTestCase, UnreachedCitationTestCase,
+    NoOverloadTestCase, ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
+    ObligationsCliTestCase, RefusalElsewhereTestCase, RefusalObligationTestCase,
+    ResultsArgumentsTestCase, ResultsRootsTestCase, SetupKeyTestCase, ShellLinkTestCase,
+    UnreachedCitationTestCase,
 };
-
-/// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
-const MATCHING: &str = "translation/functions/count-if.toml#t009";
 
 #[test]
 fn given_malformed_obligations_when_loading_then_each_is_a_load_error() {
@@ -1876,143 +1872,5 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
             "{}: {shown}",
             test_case.description
         );
-    }
-}
-
-#[test]
-fn given_a_type_obligation_whose_cases_only_raise_on_values_when_measuring_then_only_returned_rows_or_a_raising_form_meet_it()
- {
-    use StatementOutcome::{Matching, MatchingError, MatchingRejection, MatchingWithinUlps};
-    let test_cases = [
-        ErrorOnlyTypeTestCase {
-            description: "both cases raise on their values: no result type is observed",
-            kind: "type_combination",
-            outcomes: [MatchingError, MatchingError],
-            raising: "",
-            signed: false,
-            charged_elsewhere: false,
-            expected: Ok(ObligationState::Unmet),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "one case raises on its values and one returns rows",
-            kind: "type_combination",
-            outcomes: [MatchingError, Matching],
-            raising: "",
-            signed: false,
-            charged_elsewhere: false,
-            expected: Ok(ObligationState::Met),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "the source refused to compile both: the types themselves are rejected",
-            kind: "type_combination",
-            outcomes: [MatchingRejection, MatchingRejection],
-            raising: "",
-            signed: false,
-            charged_elsewhere: false,
-            expected: Ok(ObligationState::Met),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "a compile refusal does not excuse a case raising on its values",
-            kind: "type_combination",
-            outcomes: [MatchingRejection, MatchingError],
-            raising: "",
-            signed: false,
-            charged_elsewhere: false,
-            expected: Ok(ObligationState::Unmet),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "a form documented to raise: its matching errors meet it",
-            kind: "type_combination",
-            outcomes: [MatchingError, MatchingError],
-            raising: RAISING,
-            signed: true,
-            charged_elsewhere: false,
-            expected: Ok(ObligationState::Met),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "an error parity obligation is met by matching errors",
-            kind: "error_parity",
-            outcomes: [MatchingError, MatchingError],
-            raising: "",
-            signed: false,
-            charged_elsewhere: false,
-            expected: Ok(ObligationState::Met),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "a raising form citing another page than its catalogue source",
-            kind: "type_combination",
-            outcomes: [MatchingError, MatchingError],
-            raising: "[[form]]\nid = \"sf.functions.count-if\"\nsource = \"doc.other\"\nquote = \"It raises.\"\n",
-            signed: false,
-            charged_elsewhere: false,
-            expected: Err("not its catalogue source"),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "a raising form without the sentence saying it raises",
-            kind: "type_combination",
-            outcomes: [MatchingError, MatchingError],
-            raising: "[[form]]\nid = \"sf.functions.count-if\"\nsource = \"doc.select\"\nquote = \"\"\n",
-            signed: false,
-            charged_elsewhere: false,
-            expected: Err("needs its source and the sentence"),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "a raising form no reviewer signed off exempts nothing",
-            kind: "type_combination",
-            outcomes: [MatchingError, MatchingError],
-            raising: RAISING,
-            signed: false,
-            charged_elsewhere: false,
-            expected: Ok(ObligationState::Unmet),
-        },
-        ErrorOnlyTypeTestCase {
-            description: "rows matching within ULPs charged to another form do not count for it",
-            kind: "type_combination",
-            outcomes: [MatchingError, MatchingWithinUlps],
-            raising: "",
-            signed: false,
-            charged_elsewhere: true,
-            expected: Ok(ObligationState::Unmet),
-        },
-    ];
-    for test_case in test_cases {
-        let obligations = obligation(
-            1,
-            &format!("cases = [\"cases/{MATCHING}\", \"cases/{COUNT_IF_CASE}\"]\nrequired = true"),
-        )
-        .replace("type_combination", test_case.kind);
-        let (constructs, tolerance): (&[&str], &[&str]) = match test_case.charged_elsewhere {
-            true => (&["fn:IFF", "fn:COUNT_IF"], &["fn:IFF"]),
-            false => (&["fn:COUNT_IF"], &[]),
-        };
-        let review = match test_case.signed {
-            true => raising_signoff(),
-            false => String::new(),
-        };
-        let measured = measure_raising(
-            vec![
-                statement(MATCHING, test_case.outcomes[0], &["fn:COUNT_IF"]),
-                statement(COUNT_IF_CASE, test_case.outcomes[1], constructs),
-            ],
-            (&obligations, test_case.raising, &review),
-            tolerance,
-        );
-        match (measured, test_case.expected) {
-            (Ok(report), Ok(state)) => assert_eq!(
-                report.obligation_states["sf.functions.count-if.t001"], state,
-                "{}",
-                test_case.description
-            ),
-            (Err(problems), Err(fragment)) => assert!(
-                problems.iter().any(|problem| problem.contains(fragment)),
-                "{}: {problems:?}",
-                test_case.description
-            ),
-            (measured, _) => panic!(
-                "{}: {:?}",
-                test_case.description,
-                measured.map(|report| report.obligation_states)
-            ),
-        }
     }
 }

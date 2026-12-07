@@ -231,11 +231,14 @@ pub(crate) struct ErrorOnlyTypeTestCase {
     pub(crate) kind: &'static str,
     pub(crate) outcomes: [StatementOutcome; 2],
     pub(crate) raising: &'static str,
-    /// Whether a reviewer signed off the raising entry.
-    pub(crate) signed: bool,
-    /// Whether the second case matches only within ULPs on a construct charged to another form.
-    pub(crate) charged_elsewhere: bool,
-    pub(crate) expected: Result<ObligationState, &'static str>,
+    /// The results sign-offs: the raising entry's, or none.
+    pub(crate) review: fn() -> String,
+    /// The second case's constructs, and the constructs the policy lets differ within ULPs.
+    pub(crate) constructs: (&'static [&'static str], &'static [&'static str]),
+    /// The obligation's state, or none when measuring fails.
+    pub(crate) expected_state: Option<ObligationState>,
+    /// Text the problems hold, empty when there are none.
+    pub(crate) expected_problem: &'static str,
 }
 
 /// COUNT_IF's obligations, its cited case's outcome beside a matching statement, and the states.
@@ -500,4 +503,19 @@ pub(crate) struct UnfittedCaseTestCase {
     pub(crate) listed: &'static str,
     /// The start of each problem the measure reports, in order.
     pub(crate) expected_problems: &'static [&'static str],
+}
+
+/// A base with a matching-error statement, a form in `base_form` and its obligation in `base_obligation`, a head with these states, and a signed rule change naming the given counts and the base's SHA-256 or another's: the diff's regression, change and inert counts.
+pub(crate) struct RuleChangeDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base_obligation: ObligationState,
+    pub(crate) base_form: ResultState,
+    pub(crate) head_statement: StatementOutcome,
+    pub(crate) head_form: ResultState,
+    pub(crate) head_obligation: ObligationState,
+    /// Whether the entry names the base's SHA-256, rather than another baseline's.
+    pub(crate) names_base: bool,
+    /// The obligations, matching forms and forms matching with declared refusals the entry names as moving.
+    pub(crate) counts: (usize, usize, usize),
+    pub(crate) expected_counts: (usize, usize, usize),
 }

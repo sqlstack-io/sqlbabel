@@ -14,14 +14,15 @@ use crate::results::constants::{
     DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
     FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINK_SUBJECTS, LINKS_FILE,
     MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RAISING_FORM_SUBJECT,
-    RAISING_FORMS_FILE, RESULTS_REVIEW_FILE, UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE,
-    UNSIGNED_SIGNOFFS_FILE,
+    RAISING_FORMS_FILE, RESULTS_REVIEW_FILE, RULE_CHANGE_SUBJECT, RULE_CHANGES_FILE,
+    UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE, UNSIGNED_SIGNOFFS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, CorrectedForm, CorrectedFormsFile, DeclaredConvertRefusal, DeclaredRefusal,
     DeclaredRefusalsFile, LinksFile, MovedStatementsFile, NotTranslatableFile,
     NotTranslatableGroup, RaisingForm, RaisingFormsFile, ResultsFiles, ResultsReviewFile,
-    TranslationObligation, UnfittedCasesFile, UnreachedCitationsFile, UnsignedSignoffsFile,
+    RuleChange, RuleChangesFile, TranslationObligation, UnfittedCasesFile, UnreachedCitationsFile,
+    UnsignedSignoffsFile,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -374,6 +375,7 @@ pub(crate) fn load_files(
     let corrected_forms = load_corrected(directory)?;
     let unsigned_signoffs = load_unsigned(directory)?;
     let raising = load_raising(directory, catalogued)?;
+    let rule_changes = load_rule_changes(directory)?;
     let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
     uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
@@ -397,11 +399,55 @@ pub(crate) fn load_files(
         corrected_forms,
         unsigned_signoffs,
         raising,
+        rule_changes,
     })
 }
 
-/// The forms `raising-forms.toml` under `directory` lists, empty without the file, or every problem: a form not
-/// catalogued, listed twice, or without its source and the page's sentence saying it raises.
+/// The entries `rule-changes.toml` under `directory` lists, empty without the file, or every problem: an id listed twice, or one without both SHA-256s and its reason.
+fn load_rule_changes(directory: &Path) -> Result<Vec<RuleChange>, Vec<String>> {
+    let path = directory.join(RULE_CHANGES_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: RuleChangesFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut problems: Vec<String> = Vec::new();
+    let mut ids: BTreeSet<&str> = BTreeSet::new();
+    for entry in &file.entries {
+        let written = [
+            &entry.id,
+            &entry.base_sha256,
+            &entry.head_sha256,
+            &entry.reason,
+        ];
+        if written.iter().any(|field| field.trim().is_empty()) {
+            problems.push(format!(
+                "rule changes: {:?} needs its id, both SHA-256s and a reason",
+                entry.id
+            ));
+        } else if !ids.insert(entry.id.as_str()) {
+            problems.push(format!("rule changes: {} is listed twice", entry.id));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(file.entries),
+        false => Err(problems),
+    }
+}
+
+/// The SHA-256 a rule change's sign-off binds: its id, both baselines' SHA-256s, its three counts, then its reason, each on its own line.
+pub(crate) fn rule_change_sha256(entry: &RuleChange) -> String {
+    let text = format!(
+        "{}\n{}\n{}\n{}\n{}\n{}\n{}",
+        entry.id,
+        entry.base_sha256,
+        entry.head_sha256,
+        entry.obligations,
+        entry.forms,
+        entry.declared_forms,
+        entry.reason
+    );
+    content_sha256(text.as_bytes())
+}
+
+/// The forms `raising-forms.toml` under `directory` lists, empty without the file, or every problem: a form not catalogued, listed twice, or without its source and the page's sentence saying it raises.
 fn load_raising(
     directory: &Path,
     catalogued: &BTreeSet<&str>,
@@ -720,6 +766,11 @@ pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec
     for entry in &files.raising {
         let subject = format!("{RAISING_FORM_SUBJECT}{}", entry.id);
         let current = signed(&files.review, &subject, &raising_sha256(entry));
+        subjects.push((subject, current));
+    }
+    for entry in &files.rule_changes {
+        let subject = format!("{RULE_CHANGE_SUBJECT}{}", entry.id);
+        let current = signed(&files.review, &subject, &rule_change_sha256(entry));
         subjects.push((subject, current));
     }
     subjects

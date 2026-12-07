@@ -465,10 +465,32 @@ pub struct ResultsFiles {
     pub unsigned_signoffs: BTreeSet<String>,
     /// The forms `raising-forms.toml` lists: documented to raise, so no case of theirs returns rows.
     pub raising: Vec<RaisingForm>,
+    /// The entries `rule-changes.toml` lists.
+    pub rule_changes: Vec<RuleChange>,
 }
 
-/// `raising-forms.toml`: forms whose documented result is to raise. A type obligation of one of them is met by a
-/// matching error; every other form's needs a cited case that returns rows once any cited case only errors.
+/// `rule-changes.toml`: changes to how the measure judges obligations, each binding the exact baselines it moves between.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuleChangesFile {
+    #[serde(default, rename = "change")]
+    pub entries: Vec<RuleChange>,
+}
+
+/// One rule change: the SHA-256 of the baseline before it and after it, how many obligations go from met to unmet, how many forms from matching and how many from matching with declared refusals to unmet obligations, and why. Its sign-off subject is `rule-change:<id>`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RuleChange {
+    pub id: String,
+    pub base_sha256: String,
+    pub head_sha256: String,
+    pub obligations: usize,
+    pub forms: usize,
+    pub declared_forms: usize,
+    pub reason: String,
+}
+
+/// `raising-forms.toml`: forms whose documented result is to raise. A type obligation of one of them is met by a matching error; every other form's needs a cited case that returns rows once any cited case only errors.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RaisingFormsFile {
@@ -739,6 +761,9 @@ pub struct ResultsReport {
     /// The entries `corrected-forms.toml` lists, signed or not.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The entries `rule-changes.toml` lists, signed or not.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub rule_changes: Vec<RuleChange>,
     /// The link subjects `unsigned-signoffs.toml` lists.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unsigned_signoffs: Vec<String>,
@@ -776,6 +801,9 @@ pub struct ResultsBaseline {
     /// The corrected forms a reviewer signed off; leaving its base state for exactly its fail-closed head state is no regression. Never written: the diff reads only the measured head's.
     #[serde(skip)]
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The rule changes a reviewer signed off; each excuses exactly the move between the two baselines it names. Never written, so a baseline's SHA-256 never depends on them: the diff reads only the measured head's.
+    #[serde(skip)]
+    pub rule_changes: Vec<RuleChange>,
 }
 
 /// How a report differs from the baseline.

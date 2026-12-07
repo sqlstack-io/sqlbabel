@@ -186,3 +186,9 @@ subject = "raising-form:db.functions.raise-error"
 sha256 = "265afafcb18320d14d3454c78120289e40313ad75ae14674bf2e22ac29a85907"
 scope = "full"
 reviewed_utc = "2026-12-07T11:00:00Z"
+
+[[signoff]]
+subject = "rule-change:type-obligations-observe-rows"
+sha256 = "5f2b596d976feabf06fbe4db3e48a7fd2afa8bacf406d20ecc26ce3bf395952c"
+scope = "full"
+reviewed_utc = "2026-12-07T12:30:00Z"

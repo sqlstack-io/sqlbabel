@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
+use crate::check::tests::helpers::sha256;
 use crate::results::main::diff_results::diff_results;
 use crate::results::models::{
-    CorrectedForm, ObligationState, ResultState, ResultsBaseline, StatementOutcome,
+    CorrectedForm, ObligationState, ResultState, ResultsBaseline, RuleChange, StatementOutcome,
 };
 use crate::results::tests::helpers::{
     DIVERGED, DIVERGENCE, baseline, declared, declared_diff, declared_signoff, form_state_diff,
@@ -10,7 +11,7 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::{
     BothRulesDiffTestCase, CorrectedFormDiffTestCase, DeclaredDiffTestCase, DeclaredFormTestCase,
     DeclaredListingTestCase, DiffTestCase, FormStateDiffTestCase, MovedStatementTestCase,
-    NotTranslatableDiffTestCase, UnreachedListTestCase,
+    NotTranslatableDiffTestCase, RuleChangeDiffTestCase, UnreachedListTestCase,
 };
 
 #[test]
@@ -778,6 +779,160 @@ fn given_a_new_not_translatable_listing_and_a_signed_corrected_form_in_one_diff_
             ],
             ..ResultsBaseline::default()
         };
+
+        let diff = diff_results(&base, &head, &BTreeMap::new());
+
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len(), diff.inert.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counted_move_between_the_baselines_it_names()
+ {
+    use ObligationState::{Met, Unmet};
+    use ResultState::{Matching, MatchingWithDeclaredRefusals, Refused, UnmetObligations};
+    use StatementOutcome::MatchingError;
+    let test_cases = [
+        RuleChangeDiffTestCase {
+            description: "the named move: the form and the obligation are changes",
+            base_obligation: Met,
+            base_form: Matching,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: true,
+            counts: (1, 1, 0),
+            expected_counts: (0, 2, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "an entry naming another base is inert and excuses nothing",
+            base_obligation: Met,
+            base_form: Matching,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: false,
+            counts: (1, 1, 0),
+            expected_counts: (2, 0, 1),
+        },
+        RuleChangeDiffTestCase {
+            description: "a statement outcome changing, even for the better, breaks it",
+            base_obligation: Met,
+            base_form: Matching,
+            head_statement: StatementOutcome::Matching,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: true,
+            counts: (1, 1, 0),
+            expected_counts: (3, 1, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "a count other than the measure's breaks it",
+            base_obligation: Met,
+            base_form: Matching,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: true,
+            counts: (2, 1, 0),
+            expected_counts: (3, 0, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "a form moving to anything but unmet obligations breaks it",
+            base_obligation: Met,
+            base_form: Matching,
+            head_statement: MatchingError,
+            head_form: Refused,
+            head_obligation: Unmet,
+            names_base: true,
+            counts: (1, 1, 0),
+            expected_counts: (3, 0, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "an obligation moving from unmet to met is not its move",
+            base_obligation: Unmet,
+            base_form: Matching,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Met,
+            names_base: true,
+            counts: (0, 1, 0),
+            expected_counts: (2, 1, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "a form leaving matching with declared refusals counts apart from matching ones",
+            base_obligation: Met,
+            base_form: MatchingWithDeclaredRefusals,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: true,
+            counts: (1, 1, 0),
+            expected_counts: (3, 0, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "a form leaving matching with declared refusals that the entry does not count breaks it",
+            base_obligation: Met,
+            base_form: MatchingWithDeclaredRefusals,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: true,
+            counts: (1, 0, 0),
+            expected_counts: (3, 0, 0),
+        },
+        RuleChangeDiffTestCase {
+            description: "the same form named under its own count is excused",
+            base_obligation: Met,
+            base_form: MatchingWithDeclaredRefusals,
+            head_statement: MatchingError,
+            head_form: UnmetObligations,
+            head_obligation: Unmet,
+            names_base: true,
+            counts: (1, 0, 1),
+            expected_counts: (0, 2, 0),
+        },
+    ];
+    let measured =
+        |statement: StatementOutcome, form: ResultState, met: ObligationState| ResultsBaseline {
+            statements: [("a.toml#t001".to_owned(), statement)].into(),
+            forms: [("f.a".to_owned(), form)].into(),
+            obligations: [("f.a.t001".to_owned(), met)].into(),
+            ..ResultsBaseline::default()
+        };
+    let recorded = |baseline: &ResultsBaseline| {
+        sha256(&(serde_json::to_string_pretty(baseline).expect("json") + "\n"))
+    };
+    for test_case in test_cases {
+        let base = measured(
+            MatchingError,
+            test_case.base_form,
+            test_case.base_obligation,
+        );
+        let mut head = measured(
+            test_case.head_statement,
+            test_case.head_form,
+            test_case.head_obligation,
+        );
+        let (obligations, forms, declared_forms) = test_case.counts;
+        let named_base = match test_case.names_base {
+            true => recorded(&base),
+            false => recorded(&ResultsBaseline::default()),
+        };
+        head.rule_changes = vec![RuleChange {
+            id: "rows-observed".to_owned(),
+            base_sha256: named_base,
+            head_sha256: recorded(&head),
+            obligations,
+            forms,
+            declared_forms,
+            reason: "a type obligation needs a cited case returning rows".to_owned(),
+        }];
 
         let diff = diff_results(&base, &head, &BTreeMap::new());
 

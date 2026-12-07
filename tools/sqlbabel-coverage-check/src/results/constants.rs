@@ -28,6 +28,10 @@ pub const CORRECTED_FORMS_FILE: &str = "corrected-forms.toml";
 pub const RAISING_FORM_SUBJECT: &str = "raising-form:";
 /// The sign-off subject prefix of a corrected form, before its form id.
 pub const CORRECTED_FORM_SUBJECT: &str = "corrected-form:";
+/// A measure rule's change, each entry naming the SHA-256s of the baselines before and after it and how many obligations and forms it moves, with a reason a reviewer signs off; optional.
+pub const RULE_CHANGES_FILE: &str = "rule-changes.toml";
+/// The sign-off subject prefix of a rule change, before its id.
+pub const RULE_CHANGE_SUBJECT: &str = "rule-change:";
 /// The reviewers' sign-offs of the links and the list.
 pub const RESULTS_REVIEW_FILE: &str = "reviews/results.toml";
 /// The committed outcomes the gate compares with.

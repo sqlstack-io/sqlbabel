@@ -10,6 +10,8 @@ mod test_link_signoffs;
 mod test_measure_results;
 #[path = "tests/test_obligations.rs"]
 mod test_obligations;
+#[path = "tests/test_raising_forms.rs"]
+mod test_raising_forms;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_uncredited.rs"]

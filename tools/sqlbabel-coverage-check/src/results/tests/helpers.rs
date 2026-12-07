@@ -123,6 +123,9 @@ pub(crate) fn list_signoff(form: &str) -> String {
     )
 }
 
+/// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
+pub(crate) const MATCHING: &str = "translation/functions/count-if.toml#t009";
+
 /// The reason of the fixture's one corrected form.
 const CORRECTED_REASON: &str = "its statements took the other overload";
 
@@ -575,8 +578,7 @@ pub(crate) fn raising_signoff() -> String {
     )
 }
 
-/// As `measure_tolerant` over the fixture links, with `raising` as `raising-forms.toml` and `review` as the
-/// results sign-offs.
+/// As `measure_tolerant` over the fixture links, with `raising` as `raising-forms.toml` and `review` as the results sign-offs.
 pub(crate) fn measure_raising(
     statements: Vec<RecordedStatement>,
     (obligations, raising, review): (&str, &str, &str),

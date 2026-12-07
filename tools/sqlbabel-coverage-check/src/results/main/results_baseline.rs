@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::results::constants::{
-    BASELINE_FORMAT, CORRECTED_FORM_SUBJECT, NOT_TRANSLATABLE_SUBJECT,
+    BASELINE_FORMAT, CORRECTED_FORM_SUBJECT, NOT_TRANSLATABLE_SUBJECT, RULE_CHANGE_SUBJECT,
 };
 use crate::results::models::{ResultsBaseline, ResultsReport};
 
@@ -28,6 +28,15 @@ pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
             .iter()
             .filter(|entry| {
                 let subject = format!("{CORRECTED_FORM_SUBJECT}{}", entry.form);
+                report.signed_off.contains(&subject)
+            })
+            .cloned()
+            .collect(),
+        rule_changes: report
+            .rule_changes
+            .iter()
+            .filter(|entry| {
+                let subject = format!("{RULE_CHANGE_SUBJECT}{}", entry.id);
                 report.signed_off.contains(&subject)
             })
             .cloned()
