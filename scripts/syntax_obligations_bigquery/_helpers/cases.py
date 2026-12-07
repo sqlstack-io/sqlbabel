@@ -36,10 +36,12 @@ from scripts.syntax_obligations_bigquery.constants import (
     HIVE_LOAD_OPTIONS,
     HIVE_PARTITIONS,
     HPARAM_SEARCH,
+    JSON_LOAD_OPTIONS,
     LIMITS_FILE,
     LOAD_OPTIONS,
     LOAD_TABLE,
     MODEL_TYPE_OPTION,
+    NESTED_COLUMN,
     OBLIGATIONS_DIR,
     OBLIGATIONS_HEADER,
     PARTITIONED_LOAD,
@@ -220,10 +222,12 @@ def tuned(rendered: Rendered) -> Rendered:
 
 
 def loaded(rendered: Rendered) -> Rendered:
-    """LOAD DATA: hive files for partition columns, a new table unless it writes partitions."""
+    """LOAD DATA: hive files for partitions, JSON for nested columns, else a new table."""
     sql: str = rendered.sql
     if HIVE_PARTITIONS in sql:
         sql = sql.replace(LOAD_OPTIONS, HIVE_LOAD_OPTIONS)
+    elif NESTED_COLUMN.search(sql):
+        sql = sql.replace(LOAD_OPTIONS, JSON_LOAD_OPTIONS)
     if PARTITIONED_LOAD in sql:
         sql = LOAD_TABLE.sub(PARTITIONED_TABLE, sql)
     return replace(rendered, sql=sql)

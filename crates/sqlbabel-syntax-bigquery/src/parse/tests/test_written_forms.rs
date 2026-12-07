@@ -129,6 +129,44 @@ fn given_an_optional_keyword_or_quoting_when_parsing_then_the_tree_tells_the_spe
             expected_distinct: 4,
         },
         DistinctTreesTestCase {
+            description: "a graph ORDER BY direction spelled short and long",
+            texts: &[
+                "GRAPH g MATCH (n) ORDER BY n.c ASC LIMIT 1 RETURN n.c AS a",
+                "GRAPH g MATCH (n) ORDER BY n.c ASCENDING LIMIT 1 RETURN n.c AS a",
+                "GRAPH g MATCH (n) ORDER BY n.c DESC LIMIT 1 RETURN n.c AS a",
+                "GRAPH g MATCH (n) ORDER BY n.c DESCENDING LIMIT 1 RETURN n.c AS a",
+            ],
+            expected_distinct: 4,
+        },
+        DistinctTreesTestCase {
+            description: "a graph label condition spelled IS and :",
+            texts: &[
+                "GRAPH g MATCH (n IS t1) RETURN n.c AS a",
+                "GRAPH g MATCH (n : t1) RETURN n.c AS a",
+                "GRAPH g MATCH -[e IS t1]-> RETURN e.c AS a",
+                "GRAPH g MATCH -[e : t1]-> RETURN e.c AS a",
+                "SELECT * FROM GRAPH_TABLE ( g MATCH (n IS t1) COLUMNS (n.c AS a) )",
+                "SELECT * FROM GRAPH_TABLE ( g MATCH (n : t1) COLUMNS (n.c AS a) )",
+            ],
+            expected_distinct: 6,
+        },
+        DistinctTreesTestCase {
+            description: "a graph label expression with and without grouping parentheses",
+            texts: &[
+                "GRAPH g MATCH (n : t1 | t2 & t3) RETURN n.c AS a",
+                "GRAPH g MATCH (n : (t1 | t2) & t3) RETURN n.c AS a",
+                "GRAPH g MATCH (n : t1 | (t2 & t3)) RETURN n.c AS a",
+                "GRAPH g MATCH (n : ((t1 | t2)) & t3) RETURN n.c AS a",
+                "GRAPH g MATCH (n) WHERE n IS LABELED (t1 | t2) RETURN n.c AS a",
+                "GRAPH g MATCH (n) WHERE n IS LABELED t1 | t2 RETURN n.c AS a",
+                "GRAPH g MATCH (n) WHERE n IS LABELED ( t1 ) RETURN n.c AS a",
+                "GRAPH g MATCH (n) WHERE n IS LABELED t1 RETURN n.c AS a",
+                "GRAPH g MATCH (n : ( t1 )) RETURN n.c AS a",
+                "GRAPH g MATCH (n : t1) RETURN n.c AS a",
+            ],
+            expected_distinct: 10,
+        },
+        DistinctTreesTestCase {
             description: "a pipe RENAME pair with and without AS",
             texts: &["FROM t |> RENAME a AS b", "FROM t |> RENAME a b"],
             expected_distinct: 2,
@@ -277,6 +315,21 @@ fn given_string_tables_and_reserved_field_names_when_parsing_then_the_verdict_is
         VerdictTestCase {
             description: "a reserved word names no field of a number",
             sql: "SELECT ( 1 . SELECT )",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a node label condition is spelled IS or :, never both",
+            sql: "GRAPH g MATCH (n IS : t1) RETURN n.c AS a",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an edge label condition is spelled IS or :, never both",
+            sql: "GRAPH g MATCH -[e IS : t1]-> RETURN e.c AS a",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a GRAPH_TABLE label condition is spelled IS or :, never both",
+            sql: "SELECT * FROM GRAPH_TABLE ( g MATCH (n IS : t1) COLUMNS (n.c AS a) )",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {

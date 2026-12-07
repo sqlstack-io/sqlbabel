@@ -423,14 +423,28 @@ JOBS_KEY: str = "jobs"
 SHOWN_DIFFERENCES: int = 20
 UNMAPPED_HEAD: int = 60
 FIXTURE_COLUMNS: str = "( c1 INT64 , c2 INT64 , c3 INT64 , v1 INT64 )"
+KEYED_COLUMNS: str = "( c1 INT64 PRIMARY KEY NOT ENFORCED , c2 INT64 , c3 INT64 , c4 INT64 )"
 FIXTURES: tuple[Fixture, ...] = (
     Fixture(name="t1", ddl=f"CREATE TABLE {DATASET_TOKEN}.t1 {FIXTURE_COLUMNS}"),
     Fixture(name="t2", ddl=f"CREATE TABLE {DATASET_TOKEN}.t2 {FIXTURE_COLUMNS}"),
+    Fixture(name="pgk", ddl=f"CREATE TABLE {DATASET_TOKEN}.pgk {KEYED_COLUMNS}"),
+    Fixture(
+        name="pg1",
+        ddl=f"CREATE TABLE {DATASET_TOKEN}.pg1 {KEYED_COLUMNS}",
+    ),
+    Fixture(
+        name="pg2",
+        ddl=f"CREATE TABLE {DATASET_TOKEN}.pg2 {KEYED_COLUMNS}",
+    ),
+    Fixture(
+        name="pg3",
+        ddl=f"CREATE TABLE {DATASET_TOKEN}.pg3 {KEYED_COLUMNS}",
+    ),
     Fixture(
         name="ld1",
         ddl=(
             f"CREATE TABLE {DATASET_TOKEN}.ld1 ( string_field_0 STRING , string_field_1 STRING ) "
-            "PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0"
+            "PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0 OPTIONS ( friendly_name = 'a' )"
         ),
     ),
     Fixture(
@@ -530,6 +544,15 @@ FIXTURES: tuple[Fixture, ...] = (
             "STRUCT ( 'dog' AS id , 'Best friend' AS description , [ 1.0 , 2.0 ] AS emb ) , "
             "( 'wolf' , 'The pack hunter' , [ 2.0 , 4.0 ] ) , "
             "( 'tiger' , 'The striped stalker' , [ 3.0 , -2.0 ] ) ] )"
+        ),
+    ),
+    Fixture(
+        name="se1",
+        ddl=(
+            f"CREATE TABLE {DATASET_TOKEN}.se1 ( description STRING , e1 STRUCT < result "
+            "ARRAY < FLOAT64 > , status STRING > GENERATED ALWAYS AS ( AI.EMBED ( description , "
+            "connection_id => 'us.ec1' , endpoint => 'text-embedding-005' ) ) STORED OPTIONS ( "
+            "asynchronous = TRUE ) )"
         ),
     ),
     Fixture(
@@ -646,6 +669,7 @@ ABSENT_OBJECTS: dict[str, str] = {
     "t3": "the table a parameterized column type's case creates, which must not exist yet",
     "f2": "the function a CREATE FUNCTION case creates, which must not exist yet",
     "p2": "the procedure a CREATE PROCEDURE case creates, which must not exist yet",
+    "g9": "the property graph a CREATE PROPERTY GRAPH case creates, which must not exist yet",
     "v2": "the view a SECURE_CONTEXT case defines, which must not exist yet",
     "ld2": "the table a LOAD DATA case creates or replaces, which must not exist yet",
     "m1": "a model needs paid training, a remote connection or model files in a bucket",

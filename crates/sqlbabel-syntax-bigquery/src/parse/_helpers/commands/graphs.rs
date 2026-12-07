@@ -241,6 +241,7 @@ impl Parser<'_> {
             if unordered && parser.kw_in(0, &["ASCENDING", "DESCENDING"]) {
                 item.desc = parser.kw("DESCENDING");
                 item.explicit_asc = !item.desc;
+                item.long_direction = true;
                 parser.at += 1;
                 if parser.kw("NULLS") && parser.kw_in(1, &["FIRST", "LAST"]) {
                     item.nulls_first = Some(parser.kw_at(1, "FIRST"));
@@ -516,9 +517,16 @@ impl Parser<'_> {
             true => Some(named(self.name(graph_identifier)?)),
             false => None,
         };
-        let label: Option<Expression> = match self.eat_kw("IS") || self.eat_char(':') {
-            true => Some(self.label_expression()?),
-            false => None,
+        let spelling: Option<&str> = if self.eat_kw("IS") {
+            Some("IS")
+        } else if self.eat_char(':') {
+            Some(":")
+        } else {
+            None
+        };
+        let label: Option<Expression> = match spelling {
+            Some(words) => Some(clause(words, vec![self.label_expression()?])),
+            None => None,
         };
         let properties: Option<Expression> = match self.is_char('{') {
             true => Some(self.property_specification()?),
@@ -586,7 +594,7 @@ impl Parser<'_> {
         if self.eat_char('(') {
             let inner: Expression = self.label_expression()?;
             self.expect_char(')')?;
-            return Ok(inner);
+            return Ok(clause("()", vec![inner]));
         }
         self.ident().map(named)
     }

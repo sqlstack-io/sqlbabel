@@ -1634,3 +1634,88 @@ note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80)
 
 [review.definitions]
 "bq.expressions.operators.op-or.graph-logical-operators" = "55bb31d055bd730b25bb7f6bb633ccb374f2e17921043e457a5b07022b7d764a"
+
+[[review]]
+id = "bq-expressions-074"
+family = "expressions"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.data-types.graph-element",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (b) request met: the context now binds every name, MATCH ( n ) , ( `n Q` ) , ( `SELECT` ). o005 RETURN `n Q`.c1 AS a1 and o006 RETURN `SELECT`.c1 AS a1 are accepted, as is o001 n.c1. The quoted flag is kept in the bound node and in the reference: column c1 with table `n Q` quoted, and the same for `SELECT`. Unquoted SELECT.c1 is rejected. 'v1'.c1 is the observed wrong-kind case."
+
+[review.fingerprints]
+"bq.expressions.data-types.graph-element" = "66d40617ce2d4984bebb417aca72e2aa5a5462183d55f8e789dda79226722bb2"
+
+[review.definitions]
+"bq.expressions.data-types.graph-element" = "5d475b35752897bb68fd9c3aa0817791d35a4054eac6c2cd5fe355d3aa9eae8d"
+
+[[review]]
+id = "bq-expressions-075"
+family = "expressions"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.data-types.graph-path",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (b) request met: the context now binds every name, MATCH p = ( n ) , `p Q` = ( n2 ) , `SELECT` = ( n3 ). o005 PATH_LENGTH ( `p Q` ) and o006 PATH_LENGTH ( `SELECT` ) are accepted, as is o001 PATH_LENGTH ( p ). The quoted flag is kept on each PATH variable and on the argument. Unquoted PATH_LENGTH ( SELECT ) is rejected. The ( ) and 'v1' cases are observed refusals on the signature."
+
+[review.fingerprints]
+"bq.expressions.data-types.graph-path" = "e73769c5d4b0fb02b1104f91c0508fc26d144b8303dab57cb1e7711ffac0bcdc"
+
+[review.definitions]
+"bq.expressions.data-types.graph-path" = "54efb4f67c33c34e0c921401acd7f957fdfefbf74c982561282ab32b5438db05"
+
+[[review]]
+id = "bq-expressions-076"
+family = "expressions"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.operators.op-and.graph-logical-operators",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Tree change only: o001 ( n IS t1 & t1 ) was (NODE n (& t1 t1) ...) and is now (NODE n (IS (& t1 t1)) ...). The & node and both operands are unchanged, and the IS spelling is now also kept. The basis still holds: the case is accepted, and o002 ( n IS & t1 ) and o004 ( n IS t1 & ) are still rejected (Unexpected \"&\" / \")\"). Cases are the same as on main."
+
+[review.fingerprints]
+"bq.expressions.operators.op-and.graph-logical-operators" = "d5c6d43c7e8a3978afc911e5b491d341ea3521361c79be2e706e3baca22a6df3"
+
+[review.definitions]
+"bq.expressions.operators.op-and.graph-logical-operators" = "a52056564792bc87895981d7c4f305ee0cffc3210602ca8a952736f1c65a8595"
+
+[[review]]
+id = "bq-expressions-077"
+family = "expressions"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.operators.op-not.graph-logical-operators",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Tree change only: o001 ( n IS !t1 ) was (NODE n (! t1) ...) and is now (NODE n (IS (! t1)) ...). The ! node and its operand are unchanged, and the IS spelling is now also kept. The basis still holds: the case is accepted, and o002 ( n IS ! ) is still rejected (Unexpected \")\"). Cases are the same as on main."
+
+[review.fingerprints]
+"bq.expressions.operators.op-not.graph-logical-operators" = "129f64f6cd6ece9c7047c1e39e34c5bd65b29e7dee12df6d6b858fe181fbc3c4"
+
+[review.definitions]
+"bq.expressions.operators.op-not.graph-logical-operators" = "491d0114a6b23fe3e73e82c300e10395983cdba7fb5ce28e3e3dc80ba4792384"
+
+[[review]]
+id = "bq-expressions-078"
+family = "expressions"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.operators.op-or.graph-logical-operators",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Tree change only: o001 ( n IS t1 | t1 ) was (NODE n (| t1 t1) ...) and is now (NODE n (IS (| t1 t1)) ...). The | node and both operands are unchanged, and the IS spelling is now also kept. The basis still holds: the case is accepted, and o002 ( n IS | t1 ) and o004 ( n IS t1 | ) are still rejected (Unexpected \"|\" / \")\"). Cases are the same as on main."
+
+[review.fingerprints]
+"bq.expressions.operators.op-or.graph-logical-operators" = "385ade791a4a6c4799f026bf777bfb56c9cb2e8532d9eadcf457c488e8ce35d3"
+
+[review.definitions]
+"bq.expressions.operators.op-or.graph-logical-operators" = "55bb31d055bd730b25bb7f6bb633ccb374f2e17921043e457a5b07022b7d764a"

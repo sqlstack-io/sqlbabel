@@ -317,6 +317,7 @@ pub(crate) fn ordered(
         nulls_first,
         explicit_asc,
         with_fill: None,
+        long_direction: false,
     }
 }
 
