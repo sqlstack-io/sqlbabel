@@ -40,10 +40,16 @@ from tests.unit.scripts.syntax_obligations_bigquery.helpers import ROOT
             expected_fills={"format_string": "'%Y'", "time_string": "'a'"},
         ),
         SignatureFillTestCase(
-            description="an integer coerces to FLOAT64, so PERCENTILE_CONT keeps it and fills the rest",
-            form="bq.functions.aggregate-dp.percentile-cont",
+            description="an integer coerces to FLOAT64, so ACOS keeps its integer operand",
+            form="bq.functions.mathematical.acos",
             family="functions",
-            expected_fills={"expression": "1", "percentile": "1.5"},
+            expected_fills={"x": "1"},
+        ),
+        SignatureFillTestCase(
+            description="PERCENTILE_CONT's unfilled FLOAT64 value gets a FLOAT64 fill",
+            form="bq.functions.navigation.percentile-cont",
+            family="functions",
+            expected_fills={"value_expression": "1.5", "percentile": "0.5"},
         ),
         SignatureFillTestCase(
             description="IFNULL keeps its own fills, not those of IF, whose id begins IFNULL's",

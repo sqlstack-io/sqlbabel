@@ -307,13 +307,20 @@ impl Parser<'_> {
                         break;
                     }
                 }
-                let mut scoped: Expression = self.expression()?;
+                let scoped: Expression = self.expression()?;
                 self.expect_char(')')?;
-                for (name, value) in bindings.into_iter().rev() {
-                    let bound: Expression = alias(value, name.clone(), true);
-                    scoped = clause("WITH", vec![bound, lambda(vec![name], scoped)]);
+                let mut names: Vec<Identifier> = Vec::new();
+                let mut parts: Vec<Expression> = Vec::new();
+                for (name, value) in bindings {
+                    let value: Expression = match names.is_empty() {
+                        true => value,
+                        false => lambda(names.clone(), value),
+                    };
+                    parts.push(alias(value, name.clone(), true));
+                    names.push(name);
                 }
-                return Ok(scoped);
+                parts.push(lambda(names, scoped));
+                return Ok(clause("WITH", parts));
             }
             "RANGE" if self.char_at(1, '<') => {
                 let to: DataType = self.data_type()?;
