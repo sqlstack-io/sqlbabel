@@ -513,6 +513,56 @@ pub(crate) fn unpivot_findings(
     findings
 }
 
+/// The column a field follows: its own finding, unless the field is a pseudo-column or with it names a FROM item and a column of it.
+pub(crate) fn field_access_finding(
+    column: &Column,
+    field: &Identifier,
+    (level, bound): (&Level<'_, '_>, &[String]),
+    context: LineageContext<'_>,
+) -> Option<NameFinding> {
+    if pseudo_column(field, true, context) {
+        return None;
+    }
+    let parts: Vec<String> = column
+        .table
+        .iter()
+        .chain([&column.name, field])
+        .map(|part| key(part, context))
+        .collect();
+    if (parts.len() - 1..=parts.len())
+        .any(|length| names_relation(&parts[..length], level, context))
+    {
+        return None;
+    }
+    column_finding(column, (level, bound), context)
+}
+
+/// Whether the resolved `parts` and the resolved name of a FROM item in reach agree from their last segment back.
+fn names_relation(parts: &[String], level: &Level<'_, '_>, context: LineageContext<'_>) -> bool {
+    let mut scope: Option<&LineageScope<'_>> = Some(level.scope);
+    while let Some(current) = scope {
+        let named: bool = current
+            .sources
+            .iter()
+            .chain(&current.join_aliases)
+            .filter_map(|source| source.query.resolved_name.as_deref())
+            .any(|resolved| ends_alike(resolved, parts, context));
+        if named {
+            return true;
+        }
+        scope = current.outer;
+    }
+    false
+}
+
+/// Whether the dotted `resolved` name and `parts` agree from their last segment back.
+fn ends_alike(resolved: &str, parts: &[String], context: LineageContext<'_>) -> bool {
+    resolved
+        .rsplit('.')
+        .zip(parts.iter().rev())
+        .all(|(segment, part)| context.profile.same_identifier(segment, part))
+}
+
 /// Whether `source` offers a column named `wanted`; a stored table also its system columns.
 fn offers(source: &ScopeSource, wanted: &str, context: LineageContext<'_>) -> bool {
     source

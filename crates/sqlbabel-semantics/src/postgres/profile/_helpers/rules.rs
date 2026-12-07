@@ -6,7 +6,7 @@ use sqlbabel_syntax::expressions::queries::models::{Join, JoinKind, Select, With
 use sqlbabel_syntax::tokens::models::Span;
 use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
-use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE};
+use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE, UNKNOWN_QUALIFIER_CODE};
 use crate::lineage::models::{LineageContext, NameFinding};
 use crate::postgres::profile::_helpers::definitions::{definition_rules, refused_before_body};
 use crate::postgres::profile::constants::{
@@ -919,6 +919,26 @@ fn statement_scope_rules(statement: &Expression, context: LineageContext<'_>) ->
                 }),
         );
     }
+    found.extend(missing_from_qualifiers(statement, &nodes).into_iter().map(
+        |(node, qualifier)| {
+            finding(
+                ("E257", SCOPE_PHASE),
+                format!(
+                    "Missing FROM-clause entry for table '{}'",
+                    resolved(qualifier, context)
+                ),
+                node,
+            )
+        },
+    ));
+    found
+}
+
+/// Each qualified star or field-bearing column of a query that names no table, with its qualifier.
+fn missing_from_qualifiers<'a>(
+    statement: &Expression,
+    nodes: &[&'a Expression],
+) -> Vec<(&'a Expression, &'a Identifier)> {
     let query: bool = matches!(
         statement,
         Expression::Select(_)
@@ -930,29 +950,45 @@ fn statement_scope_rules(statement: &Expression, context: LineageContext<'_>) ->
         Expression::Select(select) => select.from.is_some() || !select.joins.is_empty(),
         _ => is_statement(node),
     });
-    if query && !tables {
-        for node in &nodes {
-            let qualifier: Option<&Identifier> = match node {
-                Expression::Star(star) => star.table.as_ref(),
-                Expression::Dot(dot) => match &dot.this {
-                    Expression::Column(column) => column.table.as_ref(),
-                    _ => None,
-                },
-                _ => None,
-            };
-            if let Some(qualifier) = qualifier {
-                found.push(finding(
-                    ("E257", SCOPE_PHASE),
-                    format!(
-                        "Missing FROM-clause entry for table '{}'",
-                        resolved(qualifier, context)
-                    ),
-                    node,
-                ));
-            }
-        }
+    if !query || tables {
+        return Vec::new();
     }
+    nodes.iter().copied().filter_map(qualified_node).collect()
+}
+
+/// A qualified star or a column a field follows, with its qualifier.
+fn qualified_node(node: &Expression) -> Option<(&Expression, &Identifier)> {
+    let qualifier: &Identifier = match node {
+        Expression::Star(star) => star.table.as_ref(),
+        Expression::Dot(dot) => match &dot.this {
+            Expression::Column(column) => column.table.as_ref(),
+            _ => None,
+        },
+        _ => None,
+    }?;
+    Some((node, qualifier))
+}
+
+/// `found` without the unknown qualifiers E257 reports as missing FROM entries.
+pub(crate) fn without_missing_from_qualifiers(
+    statement: &Expression,
+    found: Vec<NameFinding>,
+) -> Vec<NameFinding> {
+    if refused_before_body(statement) {
+        return found;
+    }
+    let nodes: Vec<&Expression> = statement.dfs().collect();
+    let reported: Vec<Span> = missing_from_qualifiers(statement, &nodes)
+        .into_iter()
+        .filter_map(|(_, qualifier)| qualifier.span)
+        .collect();
     found
+        .into_iter()
+        .filter(|finding| {
+            finding.code != UNKNOWN_QUALIFIER_CODE
+                || !finding.span.is_some_and(|span| reported.contains(&span))
+        })
+        .collect()
 }
 
 /// Whether `node` is a statement or a data-changing query, which brings its own table into scope.
