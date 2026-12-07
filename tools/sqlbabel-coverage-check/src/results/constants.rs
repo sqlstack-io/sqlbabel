@@ -20,6 +20,10 @@ pub const UNFITTED_HEADER: &str = "# Cases whose parsed calls fit none of their 
 pub const UNSIGNED_SIGNOFFS_FILE: &str = "unsigned-signoffs.toml";
 /// Recorded statements whose case moved to another key with the same content, each read by the results diff as one statement, in the translation directory; optional.
 pub const MOVED_STATEMENTS_FILE: &str = "moved-statements.toml";
+/// Recorded statement keys withdrawn for good, each with a reason a reviewer signs off; the results diff excuses dropping a signed one and refuses any statement reusing it; optional.
+pub const RETIRED_STATEMENTS_FILE: &str = "retired-statements.toml";
+/// The sign-off subject prefix of a retired statement, before its key.
+pub const RETIRED_STATEMENT_SUBJECT: &str = "retired-statement:";
 /// Forms whose state at the base was an over-credit, each moving to a fail-closed state at the head, with a reason a reviewer signs off; optional and interim, until the baseline records which statements credit each form.
 pub const CORRECTED_FORMS_FILE: &str = "corrected-forms.toml";
 /// The sign-off subject prefix of a corrected form, before its form id.
