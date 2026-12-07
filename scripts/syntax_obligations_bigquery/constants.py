@@ -1181,7 +1181,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
             "match_statement": "MATCH ( n2 ) WHERE n2.c1 = n.c1",
         },
     ),
-    "bq.query.gql-with": {"return_item": "n", "group_by_clause": "GROUP BY n"},
+    "bq.query.gql-with": {"return_item": "n AS v1", "group_by_clause": "GROUP BY v1 , v2"},
     "bq.query.gql-order-by": {"expression": "n.c1"},
     "bq.expressions.operators.with-expression": {"variable_assignment": "a1 AS 1"},
     "bq.functions.navigation.": WINDOW_ORDERED,
@@ -1668,6 +1668,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "bq.query.gql-return": (f"{GRAPH_PREFIX}MATCH ( n ) ", ""),
     "bq.query.gql-return.return": (f"{GRAPH_PREFIX}MATCH ( n ) ", f" NEXT{GRAPH_RETURN}"),
     "bq.query.gql-return.return.return-statement": (f"{GRAPH_PREFIX}MATCH ( n ) ", ""),
+    "bq.query.gql-with": (f"{GRAPH_PREFIX}MATCH ( n ) ", " RETURN v1.c1 AS a1"),
     "bq.query.gql-set-operation": (GRAPH_PREFIX, ""),
     "bq.query.gql-next": (f"{GRAPH_PREFIX}MATCH ( n ) RETURN n ", " MATCH ( m ) RETURN m.c1 AS a1"),
     **dict.fromkeys(
