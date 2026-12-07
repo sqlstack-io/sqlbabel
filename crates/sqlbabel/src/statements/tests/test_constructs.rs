@@ -75,6 +75,9 @@ const WRITTEN_PROBED: &[&str] = &[
     "spelling:timestamp_without_time_zone",
 ];
 
+/// The keys of a dot that reads a STRUCT field and of one that reads a MAP value.
+const DOT_PROBED: &[&str] = &["node:dot", "node:map_dot"];
+
 /// Keys of an ARRAY, MAP or STRUCT cast's target and the types it holds, and of a SELECT without FROM.
 const ELEMENT_PROBED: &[&str] = &[
     "cast:ARRAY",
@@ -466,6 +469,30 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "cast:OBJECT",
                 "cast:STRING",
             ],
+        },
+        ProbedConstructsTestCase {
+            description: "a dot on a MAP call reads a map value: it keys the map dot, not the struct dot",
+            query: "SELECT map ( 'three' , x1 ) . three AS r FROM input ORDER BY ordinal",
+            probed: DOT_PROBED,
+            expected_keys: &["node:map_dot"],
+        },
+        ProbedConstructsTestCase {
+            description: "a dot on a cast to MAP in parentheses keys the map dot",
+            query: "SELECT ( CAST ( NULL AS MAP < STRING , INT > ) ) . k AS r FROM input ORDER BY ordinal",
+            probed: DOT_PROBED,
+            expected_keys: &["node:map_dot"],
+        },
+        ProbedConstructsTestCase {
+            description: "a dot on a STRUCT keeps the struct dot",
+            query: "SELECT named_struct ( 'a' , x1 ) . a AS r FROM input ORDER BY ordinal",
+            probed: DOT_PROBED,
+            expected_keys: &["node:dot"],
+        },
+        ProbedConstructsTestCase {
+            description: "a statement reading both keys each dot by its base",
+            query: "SELECT named_struct ( 'a' , x1 ) . a AS r , map ( 'b' , x1 ) . b AS s FROM input ORDER BY ordinal",
+            probed: DOT_PROBED,
+            expected_keys: &["node:dot", "node:map_dot"],
         },
         ProbedConstructsTestCase {
             description: "a SELECT of expressions without FROM keys it",

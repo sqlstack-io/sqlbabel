@@ -29,7 +29,7 @@ use crate::statements::_helpers::sqlite_spellings::{
     sqlite_token_spellings, sqlite_tree_spellings,
 };
 use crate::statements::constants::{
-    CALL, CAST_PREFIX, NTZ_CAST_TYPE, SPELLING, WRITTEN_CAST_TYPES,
+    CALL, CAST_PREFIX, MAP_DOT, MAP_FUNCTIONS, NTZ_CAST_TYPE, SPELLING, WRITTEN_CAST_TYPES,
 };
 
 /// The upper-case names of the functions the case itself defines.
@@ -180,7 +180,13 @@ fn sql_constructs(
         let mut suffixed: Vec<String> = match case.source_dialect {
             EvidenceDialect::Databricks => {
                 keys.extend(element_type_keys(statement));
-                suffixed_number_keys(statement)
+                let mut replaced = suffixed_number_keys(statement);
+                let map_dots = map_dot_keys(statement);
+                if !map_dots.is_empty() {
+                    keys.insert(MAP_DOT.to_owned());
+                }
+                replaced.extend(map_dots);
+                replaced
             }
             _ => Vec::new(),
         };
@@ -240,6 +246,40 @@ fn suffixed_number_keys(statement: &Expression) -> Vec<String> {
             ]
         })
         .collect()
+}
+
+/// The `node:dot` key of each dot under `statement` whose base is a MAP, such as `map('a', x).a`, which keys `MAP_DOT` instead: a dot reads a STRUCT field or a MAP value, two forms.
+fn map_dot_keys(statement: &Expression) -> Vec<String> {
+    statement
+        .dfs()
+        .filter_map(|node| match node {
+            Expression::Dot(dot) if holds_map(&dot.this) => {
+                Some(Construct::new(ConstructFamily::Node, node.variant_name()).key())
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether `expression` is a MAP its syntax shows: a call of a function that returns one, or a cast to MAP, in parentheses or not.
+fn holds_map(expression: &Expression) -> bool {
+    match expression {
+        Expression::Paren(paren) => holds_map(&paren.this),
+        Expression::Cast(cast) | Expression::TryCast(cast) => {
+            matches!(cast.to, DataType::Map { .. })
+        }
+        Expression::Map(_)
+        | Expression::MapFunc(_)
+        | Expression::VarMap(_)
+        | Expression::MapFromEntries(_)
+        | Expression::MapFromArrays(_)
+        | Expression::MapConcat(_)
+        | Expression::StrToMap(_) => true,
+        Expression::Function(function) => MAP_FUNCTIONS
+            .iter()
+            .any(|name| function.name.eq_ignore_ascii_case(name)),
+        _ => false,
+    }
 }
 
 /// The cast keys of the types each ARRAY, MAP or STRUCT a Databricks cast names as its target holds, such as BIGINT in `CAST ( x AS ARRAY<BIGINT> )`, STRING and DOUBLE in `MAP<STRING, DOUBLE>` or DOUBLE in `STRUCT<a: DOUBLE>`, which the cast's own key does not name.

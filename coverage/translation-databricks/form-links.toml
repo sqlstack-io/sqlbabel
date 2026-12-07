@@ -754,6 +754,11 @@ forms = ["db.expressions.collation.order-by-collate-utf8-lcase"]
 constructs = ["node:dot"]
 forms = ["db.functions.dotsign.dot"]
 
+# A dot whose base is a MAP reads the value for a key, the dot sign's map form.
+[[link]]
+constructs = ["node:map_dot"]
+forms = ["db.functions.dotsign.dot.syntax"]
+
 [[link]]
 constructs = ["node:extract"]
 forms = ["db.functions.extract"]

@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.57.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.56.0...v0.57.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** fill system procedure arguments with the types their page declares ([#537](https://github.com/sqlstack-io/sqlbabel/issues/537)) ([8596751](https://github.com/sqlstack-io/sqlbabel/commit/8596751d0cacedeec6ba71d3b0b069b67a471315))
+* **coverage:** key the types a Databricks MAP or STRUCT cast target holds ([#538](https://github.com/sqlstack-io/sqlbabel/issues/538)) ([52ab164](https://github.com/sqlstack-io/sqlbabel/commit/52ab164b76c5a67713d06f4497a8bea24fc99e68))
+
+
+### Bug Fixes
+
+* **coverage:** fail a baseline re-recorded below the target branch's ([#536](https://github.com/sqlstack-io/sqlbabel/issues/536)) ([8875be6](https://github.com/sqlstack-io/sqlbabel/commit/8875be6cea53a76337bd8579d022aeb5b40dc195))
+* **coverage:** give later list items distinct values and keep form-id keys to their own forms ([#539](https://github.com/sqlstack-io/sqlbabel/issues/539)) ([3cedd2b](https://github.com/sqlstack-io/sqlbabel/commit/3cedd2b1528671a7fcb31cddaddb0d62363fdf73))
+* **databricks:** key a dot on a MAP as the map dot, not the struct dot ([#544](https://github.com/sqlstack-io/sqlbabel/issues/544)) ([6aaf81b](https://github.com/sqlstack-io/sqlbabel/commit/6aaf81b5d1806a6b3fb06c5de355169b14b19272))
+* **postgres:** name a copied column in the legacy COPY form's FORCE NOT NULL list ([#535](https://github.com/sqlstack-io/sqlbabel/issues/535)) ([32590c5](https://github.com/sqlstack-io/sqlbabel/commit/32590c5176b34d854ee0406367a9fff38d42bbbf))
+* **snowflake:** compare a TIMESTAMP_NTZ with a sentinel beyond DuckDB's nanosecond range ([#543](https://github.com/sqlstack-io/sqlbabel/issues/543)) ([bfd6fd2](https://github.com/sqlstack-io/sqlbabel/commit/bfd6fd26ce790e73f6033b1209e4753085aa6581))
+
 ## [0.56.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.55.0...v0.56.0) (2026-12-06)
 
 
