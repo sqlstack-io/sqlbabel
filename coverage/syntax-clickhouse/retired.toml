@@ -2863,3 +2863,10 @@ ids = [
   "ch.expressions.type.newjson.select-from.o016",
   "ch.expressions.type.newjson.select-from.o026",
 ]
+
+[[retired]]
+retired_in = "34daafca0735fbf92a3dbbc501b61d467cf828fc"
+reason = "withdrawn before review: the syntax page's table says an alias can be written without AS, so omitting the alias after an optional AS leaves the bare expression, which is no error"
+ids = [
+  "ch.expressions.syntax.alias.o004",
+]

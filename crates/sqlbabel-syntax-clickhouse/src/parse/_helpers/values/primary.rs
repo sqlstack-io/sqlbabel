@@ -10,7 +10,9 @@ use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
     boolean, call, case, column_from, literal, null, star, string, subquery, tuple,
 };
-use crate::parse::constants::{COLUMN_NAME_PARTS, INTERVAL_UNITS, TRUE_KEYWORD};
+use crate::parse::constants::{
+    COLUMN_NAME_PARTS, IDENTIFIER_PARAMETER_TYPE, INTERVAL_UNITS, TRUE_KEYWORD,
+};
 use crate::scan::main::scan::scan;
 use crate::scan::main::unquote::unquote;
 use crate::scan::models::{Token, TokenKind};
@@ -305,11 +307,16 @@ impl Parser<'_> {
 
     /// `ParserSubstitution`: a query parameter `{name: Type}`.
     fn substitution(&mut self) -> Parsing<Expression> {
+        let start: usize = self.offset();
         self.expect_kind(TokenKind::OpeningCurlyBrace)?;
         let name: Identifier = self.ident()?;
         self.expect_kind(TokenKind::Colon)?;
         let data_type = self.data_type()?;
         self.expect_kind(TokenKind::ClosingCurlyBrace)?;
+        if matches!(&data_type, sqlbabel_syntax::DataType::Custom { name } if name == IDENTIFIER_PARAMETER_TYPE)
+        {
+            self.gap("identifier_parameter", start);
+        }
         Ok(crate::parse::_helpers::tree::nodes::parameter(
             name.name, data_type,
         ))

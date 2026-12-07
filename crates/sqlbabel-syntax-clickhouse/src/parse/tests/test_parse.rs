@@ -141,6 +141,13 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
         },
         VerdictTestCase {
+            description: "an Identifier parameter stands for a name, which the shared tree lacks",
+            sql: "SELECT {c:Identifier} FROM t",
+            expected_verdict: ExpectedVerdict::Accepted {
+                gap: Some("identifier_parameter"),
+            },
+        },
+        VerdictTestCase {
             description: "= ANY takes a subquery",
             sql: "SELECT 1 = ANY (SELECT 1)",
             expected_verdict: ExpectedVerdict::Accepted { gap: None },
@@ -551,6 +558,30 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             sql: "SELECT 1 = any(x) FROM t",
             pointer: "/0/select/expressions/0/eq/right/function/name",
             expected_json: "\"any\"",
+        },
+        ValueTestCase {
+            description: "ANY then ALL is ALL, as ClickHouse's parser falls back to it",
+            sql: "SELECT 1 = ANY ALL (SELECT 1)",
+            pointer: "/0/select/expressions/0/all/op",
+            expected_json: "\"Eq\"",
+        },
+        ValueTestCase {
+            description: "EXTRACT with FROM names its date part",
+            sql: "SELECT EXTRACT(DAY FROM d) FROM t",
+            pointer: "/0/select/expressions/0/extract/field",
+            expected_json: "\"Day\"",
+        },
+        ValueTestCase {
+            description: "EXTRACT keeps a unit spelling with no standard part as written",
+            sql: "SELECT EXTRACT(SQL_TSI_DAY FROM d) FROM t",
+            pointer: "/0/select/expressions/0/extract/field/Custom",
+            expected_json: "\"SQL_TSI_DAY\"",
+        },
+        ValueTestCase {
+            description: "extract with a comma is the regex function",
+            sql: "SELECT extract('ab', 'a')",
+            pointer: "/0/select/expressions/0/function/name",
+            expected_json: "\"extract\"",
         },
         ValueTestCase {
             description: "a comparison binds before the quantified node is used",

@@ -31,6 +31,9 @@ OBLIGATIONS_HEADER: str = (
 )
 
 SESSION: dict[str, str] = {}
+FORM_SESSIONS: dict[str, dict[str, str]] = {
+    "ch.expressions.syntax.query-parameter": {"param_p1": "1"},
+}
 SETUP: list[str] = [
     "CREATE TABLE t1 ( c1 Int32 , c2 Int32 ) ENGINE = MergeTree ORDER BY c1",
     "CREATE TABLE t2 ( c1 Int32 , c2 Int32 ) ENGINE = MergeTree ORDER BY c1",
@@ -263,7 +266,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "c": "c",
         "d": "d",
         "f": "f",
-        "test": "( SELECT CAST ( '{\"a\":{\"b\":[{\"c\":1,\"f\":2,\"d\":3}]}}' AS JSON ) AS c1 )",
+        "test": '( SELECT CAST ( \'{"a":{"b":[{"c":1,"f":2,"d":3}]}}\' AS JSON ) AS c1 )',
     },
     "ch.functions.type-conversion.cast": {"x": "1", "t": "'Int32'"},
     "ch.functions.type-conversion.cast-as": {"x": "1", "t": "Int32"},

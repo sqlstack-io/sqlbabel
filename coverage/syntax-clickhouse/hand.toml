@@ -739,7 +739,7 @@ anchor = "Expression Aliases"
 kind = "special"
 label = "alias"
 grammar = [
-  "<expr> AS <alias>",
+  "<expr> [ AS ] <alias>",
 ]
 basis = "prose"
 page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
@@ -1760,3 +1760,19 @@ reason = "masking policies are documented for ClickHouse Cloud only: CREATE and 
 form = "ch.functions.table.s3.s3-extra-credentials"
 basis = "section heading `Using S3 credentials (ClickHouse Cloud)`"
 reason = "role-based access by role_arn is documented for ClickHouse Cloud (/cloud/data-sources/secure-s3)"
+
+[[reading]]
+page = "operators/index"
+written = "<a> = ALL ( <subquery> )"
+read = [
+  "<a> { = | > } ALL ( <subquery> )",
+]
+reason = "the section's example writes `a > ALL (subquery)`; read with the operator it uses"
+
+[[reading]]
+page = "operators/index"
+written = "<a> = ANY ( <subquery> )"
+read = [
+  "<a> { = | > } ANY ( <subquery> )",
+]
+reason = "the section's example writes `a > ANY (subquery)`; read with the operator it uses"

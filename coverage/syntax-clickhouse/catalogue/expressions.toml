@@ -33,9 +33,9 @@ source = "doc.operators.index"
 anchor = "in subquery function"
 kind = "special"
 grammar = [
-  "<a> = ALL ( <subquery> )",
+  "<a> { = | > } ALL ( <subquery> )",
 ]
-grammar_sha256 = "fe071cdd80ca35ea77089bd826f4fd615400604b5880dabb0d58a889bb9c4b56"
+grammar_sha256 = "d73863191d5ae3ad4b671759180bda63bc660b596ebb45262e7f02b0b7bbfa5f"
 uses = []
 status = "catalogued"
 
@@ -59,9 +59,9 @@ source = "doc.operators.index"
 anchor = "in subquery function"
 kind = "special"
 grammar = [
-  "<a> = ANY ( <subquery> )",
+  "<a> { = | > } ANY ( <subquery> )",
 ]
-grammar_sha256 = "317a60281027ebb51124f6d3b58542a49033c253555a118761b9b1a371f81a18"
+grammar_sha256 = "27ef16a41eec3b25e2ebd49a602a5f20dee60149371dd17a7a9ee447c7b10c43"
 uses = []
 status = "catalogued"
 
@@ -553,9 +553,9 @@ source = "doc.syntax"
 anchor = "Expression Aliases"
 kind = "special"
 grammar = [
-  "<expr> AS <alias>",
+  "<expr> [ AS ] <alias>",
 ]
-grammar_sha256 = "275ae472d0ac08c460ac4bc903a4111cb11e09e969aac7d4fc6235da91ac34a7"
+grammar_sha256 = "a47aa52b7dfe5119ddc11c1df9975910d18dd1953f74e8054caecf41058e7ece"
 uses = []
 status = "catalogued"
 

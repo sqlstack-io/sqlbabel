@@ -7,6 +7,7 @@ use sqlbabel_syntax::expressions::operators::models::WithFill;
 use sqlbabel_syntax::expressions::queries::models::{
     Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameKind,
 };
+use sqlbabel_syntax::expressions::typed_functions::models::{DateTimeField, ExtractFunc};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
@@ -156,7 +157,12 @@ impl Parser<'_> {
             self.at += 2;
             let this: Expression = self.element()?;
             self.expect_kind(TokenKind::ClosingRoundBracket)?;
-            return Ok(call("EXTRACT", vec![var(&unit), this]));
+            return Ok(Expression::Extract(Box::new(ExtractFunc {
+                this,
+                field: extract_field(unit),
+                field_quoted: false,
+                time_zone: None,
+            })));
         }
         let items: Vec<Expression> = self.layer_elements(TokenKind::ClosingRoundBracket)?;
         Ok(call("extract", items))
@@ -510,5 +516,22 @@ impl Parser<'_> {
     /// A string literal as an expression.
     pub(crate) fn string_expression(&mut self) -> Parsing<Expression> {
         Ok(string(&self.string_literal()?))
+    }
+}
+
+/// The date part `EXTRACT` names: a standard part by its own name, else the word as written.
+fn extract_field(unit: String) -> DateTimeField {
+    match unit.to_ascii_uppercase().as_str() {
+        "YEAR" => DateTimeField::Year,
+        "QUARTER" => DateTimeField::Quarter,
+        "MONTH" => DateTimeField::Month,
+        "WEEK" => DateTimeField::Week,
+        "DAY" => DateTimeField::Day,
+        "HOUR" => DateTimeField::Hour,
+        "MINUTE" => DateTimeField::Minute,
+        "SECOND" => DateTimeField::Second,
+        "MILLISECOND" => DateTimeField::Millisecond,
+        "MICROSECOND" => DateTimeField::Microsecond,
+        _ => DateTimeField::Custom(unit),
     }
 }

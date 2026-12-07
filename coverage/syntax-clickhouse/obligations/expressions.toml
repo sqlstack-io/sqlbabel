@@ -76,11 +76,29 @@ target = "<a>"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.expressions.operator.all.o011"
+kind = "alternative"
+required = true
+target = "{ = | > } → ="
+
+[[obligation]]
+id = "ch.expressions.operator.all.o012"
+kind = "alternative"
+required = true
+target = "{ = | > } → >"
+
+[[obligation]]
 id = "ch.expressions.operator.all.o005"
 kind = "operand_type_class"
 required = true
 target = "<subquery>"
 note = "a valid query"
+
+[[obligation]]
+id = "ch.expressions.operator.all.o013"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { = | > }"
 
 [[obligation]]
 id = "ch.expressions.operator.all.o008"
@@ -174,11 +192,29 @@ target = "<a>"
 note = "a valid operand"
 
 [[obligation]]
+id = "ch.expressions.operator.any.o011"
+kind = "alternative"
+required = true
+target = "{ = | > } → ="
+
+[[obligation]]
+id = "ch.expressions.operator.any.o012"
+kind = "alternative"
+required = true
+target = "{ = | > } → >"
+
+[[obligation]]
 id = "ch.expressions.operator.any.o005"
 kind = "operand_type_class"
 required = true
 target = "<subquery>"
 note = "a valid query"
+
+[[obligation]]
+id = "ch.expressions.operator.any.o013"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { = | > }"
 
 [[obligation]]
 id = "ch.expressions.operator.any.o008"
@@ -1739,11 +1775,16 @@ target = "<expr>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.expressions.syntax.alias.o004"
-kind = "required_operand_missing"
+id = "ch.expressions.syntax.alias.o012"
+kind = "option_present"
 required = true
-target = "<alias>"
-note = "omit <alias>"
+target = "[ AS ]"
+
+[[obligation]]
+id = "ch.expressions.syntax.alias.o013"
+kind = "option_absent"
+required = true
+target = "[ AS ]"
 
 [[obligation]]
 id = "ch.expressions.syntax.alias.o005"

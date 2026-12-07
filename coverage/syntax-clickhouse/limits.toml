@@ -302,7 +302,7 @@ note = "{name: Type}; parsing needs no value, which execution does"
 anchor = "doc.syntax / Defining and Using Query Parameters"
 sql = "SELECT {p1: UInt32}"
 context = "raw"
-expect = "observe"
+expect = "accept"
 
 [[limit]]
 form = "ch.expressions.syntax.query-parameter"

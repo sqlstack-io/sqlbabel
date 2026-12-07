@@ -243,7 +243,10 @@ impl Parser<'_> {
                 return Err(self.error());
             }
             after_ternary = matches!(form, Form::Ternary);
-            if !matches!(form, Form::Binary(_) | Form::Compare(_) | Form::NotDistinct(_)) {
+            if !matches!(
+                form,
+                Form::Binary(_) | Form::Compare(_) | Form::NotDistinct(_)
+            ) {
                 links += 1;
                 self.within_depth(links)?;
             }
@@ -339,11 +342,11 @@ impl Parser<'_> {
     /// After a comparison, `ANY` or `ALL` and a parenthesised query, rewound when they do not parse.
     fn quantified_subquery(&mut self) -> Option<(bool, Expression)> {
         self.optional(|parser| {
-            let all: bool = match (parser.eat_kw("ANY"), parser.eat_kw("ALL")) {
-                (true, _) => false,
-                (false, true) => true,
-                (false, false) => return Err(parser.error()),
-            };
+            let any: bool = parser.eat_kw("ANY");
+            let all: bool = parser.eat_kw("ALL");
+            if !(any || all) {
+                return Err(parser.error());
+            }
             parser.expect_kind(TokenKind::OpeningRoundBracket)?;
             let query: Expression = parser.select_with_union()?;
             parser.expect_kind(TokenKind::ClosingRoundBracket)?;
