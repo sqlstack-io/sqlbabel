@@ -137,9 +137,19 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "UNICODE",
     "ASCII",
     "CHR",
+    "INSTR",
+    "REGEXP_CONTAINS",
+    "REGEXP_REPLACE",
+    "TYPEOF",
 ];
 /// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
+/// The divergence a BYTES regular expression raises where Latin-1 and UTF-8 RE2 fold case apart.
+pub const BYTES_CASE_FOLDING_DIVERGENCE: &str = "bytes_case_folding";
+/// A pattern setting RE2's case-insensitive flag, as `(?i)` or `(?si:`.
+pub const CASE_FLAG_PATTERN: &str = "\\(\\?[a-zA-Z]*i";
+/// Text holding a character above 0x7F.
+pub const NON_ASCII_PATTERN: &str = "[^\\x00-\\x7f]";
 /// The construct the `special_casing` divergence names for UPPER.
 pub const SPECIAL_CASING_CONSTRUCT_UPPER: &str = "fn:UPPER";
 /// The construct the `special_casing` divergence names for LOWER.
@@ -175,6 +185,22 @@ pub const PAD_SIZE_ERROR: &str =
 /// The message of a guard raising for an empty LPAD or RPAD pattern.
 pub const PAD_EMPTY_ERROR: &str =
     "argument rejected: Third argument (pad pattern) for LPAD/RPAD cannot be empty";
+/// The message of a guard raising for an INSTR position of 0.
+pub const POSITION_ERROR: &str = "argument rejected: Position must be non-zero";
+/// The message of a guard raising for an INSTR occurrence below 1.
+pub const OCCURRENCE_ERROR: &str = "argument rejected: Occurrence must be positive";
+/// The lambda parameter INSTR's occurrence lists name, renamed when an argument's SQL holds it.
+pub const POSITION_PARAMETER: &str = "i";
+/// The most bytes BigQuery's LPAD, RPAD and REPEAT write.
+pub const OUTPUT_LIMIT: i64 = 1_048_576;
+/// The most bytes one UTF-8 character takes.
+pub const UTF8_WIDTH: i64 = 4;
+/// The message of a guard raising for an LPAD or RPAD output beyond OUTPUT_LIMIT.
+pub const PAD_OUTPUT_ERROR: &str =
+    "argument rejected: Output of LPAD/RPAD exceeds max allowed output size of 1MB";
+/// The message of a guard raising for a REPEAT output beyond OUTPUT_LIMIT.
+pub const REPEAT_OUTPUT_ERROR: &str =
+    "argument rejected: Output of REPEAT exceeds max allowed output size of 1MB";
 /// The message of a guard raising for a negative SUBSTR length.
 pub const SUBSTR_ERROR: &str = "argument rejected: Third argument in SUBSTR() cannot be negative";
 /// The message of a guard raising for text that is no hex digits.

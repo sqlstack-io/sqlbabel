@@ -62,6 +62,20 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Third argument (pad pattern) for LPAD/RPAD cannot be empty",
         ErrorKind::InvalidArgument,
     ),
+    ("Position must be non-zero", ErrorKind::InvalidArgument),
+    ("Occurrence must be positive", ErrorKind::InvalidArgument),
+    (
+        "Cannot parse regular expression",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Output of LPAD/RPAD exceeds max allowed output size",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Output of REPEAT exceeds max allowed output size",
+        ErrorKind::InvalidArgument,
+    ),
     (
         "Third argument in SUBSTR() cannot be negative",
         ErrorKind::InvalidArgument,

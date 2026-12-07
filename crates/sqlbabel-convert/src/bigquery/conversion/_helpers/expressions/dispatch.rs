@@ -13,7 +13,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
     not, null_test, operands, shift, truth_test,
 };
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
-use crate::bigquery::conversion::_helpers::functions::strings::concatenated;
+use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
 use crate::bigquery::conversion::_helpers::support::guards::float_value;
 use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
@@ -92,6 +92,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let _rule = site.log.rule(STRING_RULE);
             concatenated(kind, &[left, right]).map_err(|refusal| outside(kind, refusal.reason))
         }
+        "like" => like(payload, site),
         "between" => between(payload, site),
         "in" => in_list(payload, site),
         "and" | "or" => logical(kind, payload, site),

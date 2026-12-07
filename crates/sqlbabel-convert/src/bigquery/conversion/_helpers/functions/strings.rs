@@ -2,20 +2,26 @@
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::bigquery::conversion::_helpers::expressions::dispatch::rendered;
+use serde_json::Value;
+
+use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::literals::text_value;
 use crate::bigquery::conversion::_helpers::functions::case_sets::{LOWER_SPECIAL, UPPER_SPECIAL};
 use crate::bigquery::conversion::_helpers::support::guards::{
     Conditions, conditions, guarded, part, quoted_text, typed,
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
-use crate::bigquery::conversion::_helpers::support::tree::outside_function;
+use crate::bigquery::conversion::_helpers::support::tree::{
+    field, list, node_kind, outside, outside_function, understood,
+};
 use crate::bigquery::conversion::constants::{
     ASCII_ERROR, ASCII_LIMIT, BASE64_ERROR, BASE64_MAX_PADDING, BASE64_PATTERN, BASE64_QUAD,
-    BASE64_SPACE_CLASS, CODEPOINT_ERROR, HEX_ERROR, HEX_PATTERN, LEFT_ERROR, PAD_EMPTY_ERROR,
-    PAD_SIZE_ERROR, REPEAT_ERROR, RIGHT_ERROR, SPECIAL_CASING_CONSTRUCT_LOWER,
+    BASE64_SPACE_CLASS, BYTES_CASE_FOLDING_DIVERGENCE, CASE_FLAG_PATTERN, CODEPOINT_ERROR,
+    HEX_ERROR, HEX_PATTERN, LEFT_ERROR, NON_ASCII_PATTERN, OCCURRENCE_ERROR, OUTPUT_LIMIT,
+    PAD_EMPTY_ERROR, PAD_OUTPUT_ERROR, PAD_SIZE_ERROR, POSITION_ERROR, POSITION_PARAMETER,
+    REPEAT_ERROR, REPEAT_OUTPUT_ERROR, RIGHT_ERROR, SPECIAL_CASING_CONSTRUCT_LOWER,
     SPECIAL_CASING_CONSTRUCT_UPPER, SPECIAL_CASING_DIVERGENCE, STRING_FUNCTIONS, STRING_RULE,
-    SUBSTR_ERROR, TRIM_SPACE_CLASS, UNICODE_MAX, UNICODE_SURROGATES,
+    SUBSTR_ERROR, TRIM_SPACE_CLASS, UNICODE_MAX, UNICODE_SURROGATES, UTF8_WIDTH,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -68,26 +74,55 @@ pub(crate) fn string_call(
             ),
             Bool,
         )),
-        ("STRPOS", [Text, Text], [x, y]) => {
-            Ok(typed(format!("strpos({}, {})", x.sql, y.sql), Int64))
-        }
+        ("STRPOS", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("CONCAT", _, _) if !values.is_empty() => concatenated(name, values),
+        ("INSTR", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
+        ("INSTR", [Text, Text, Int64, Int64], [x, y, p, o]) => Ok(occurrence(x, y, p, o)),
+        ("REGEXP_CONTAINS", [Bytes, Bytes], [x, r]) => Ok(byte_pattern(
+            name,
+            x,
+            r,
+            format!("regexp_matches({}, {})", latin1(x), latin1(r)),
+            Bool,
+            site,
+        )),
+        ("REGEXP_REPLACE", [Bytes, Bytes, Bytes], [x, r, s]) => Ok(byte_pattern(
+            name,
+            x,
+            r,
+            from_latin1(format!(
+                "regexp_replace({}, {}, {}, 'g')",
+                latin1(x),
+                latin1(r),
+                latin1(s)
+            )),
+            Bytes,
+            site,
+        )),
+        ("REGEXP_CONTAINS", [Text, Text], [x, r]) => {
+            Ok(typed(format!("regexp_matches({}, {})", x.sql, r.sql), Bool))
+        }
+        ("REGEXP_REPLACE", [Text, Text, Text], [x, r, s]) => Ok(typed(
+            format!("regexp_replace({}, {}, {}, 'g')", x.sql, r.sql, s.sql),
+            Text,
+        )),
+        ("TYPEOF", [_], [x]) => Ok(typed(quoted_text(x.data_type.name()), Text)),
         ("LEFT" | "RIGHT", [Text | Bytes, Int64], [x, n]) => Ok(guarded(
             vec![(negative(n), side_error(name))],
             sided(name, x, n),
             x.data_type,
             false,
         )),
-        ("REPEAT", [Text, Int64], [x, n]) => Ok(guarded(
-            vec![(negative(n), REPEAT_ERROR)],
-            format!("repeat({}, {})", x.sql, n.sql),
-            Text,
-            false,
-        )),
-        ("REPEAT", [Bytes, Int64], [x, n]) => Ok(guarded(
-            vec![(negative(n), REPEAT_ERROR)],
-            unhexed(format!("repeat(hex({}), {})", x.sql, n.sql)),
-            Bytes,
+        ("REPEAT", [Text | Bytes, Int64], [x, n]) => Ok(guarded(
+            vec![
+                (negative(n), REPEAT_ERROR),
+                (repeat_output(x, n), REPEAT_OUTPUT_ERROR),
+            ],
+            match x.data_type {
+                Bytes => unhexed(format!("repeat(hex({}), {})", x.sql, n.sql)),
+                _ => format!("repeat({}, {})", x.sql, n.sql),
+            },
+            x.data_type,
             false,
         )),
         ("LPAD" | "RPAD", [Text, Int64], [x, n]) => Ok(padded(name, x, n, None)),
@@ -110,6 +145,23 @@ pub(crate) fn string_call(
                 characters.sql
             ),
             Text,
+        )),
+        ("TRIM" | "LTRIM" | "RTRIM", [Bytes, Bytes], [x, bytes]) => Ok(typed(
+            unmarked(format!(
+                "regexp_replace({}, {}, '', 'g')",
+                marked(&x.sql),
+                byte_trim(name, bytes)
+            )),
+            Bytes,
+        )),
+        ("REPLACE", [Bytes, Bytes, Bytes], [x, from, to]) => Ok(typed(
+            unmarked(format!(
+                "replace({}, {}, {})",
+                marked(&x.sql),
+                marked(&from.sql),
+                marked(&to.sql)
+            )),
+            Bytes,
         )),
         ("REPLACE", [Text, Text, Text], [x, from, to]) => Ok(typed(
             format!("replace({}, {}, {})", x.sql, from.sql, to.sql),
@@ -297,6 +349,188 @@ fn sided(name: &str, x: &Emitted, n: &Emitted) -> String {
     }
 }
 
+/// The first position of `y` in `x`, by character or byte, 0 when it is absent and 1 when `y` is empty.
+fn position(x: &Emitted, y: &Emitted) -> Emitted {
+    match x.data_type {
+        Bytes => typed(
+            format!("((instr({}, {}) + 2) // 3)", marked(&x.sql), marked(&y.sql)),
+            Int64,
+        ),
+        _ => typed(format!("strpos({}, {})", x.sql, y.sql), Int64),
+    }
+}
+
+/// `INSTR(x, y, p, o)`: the start of the `o`th overlapping `y` in `x` from position `p` forwards, or backwards over starts up to `length(x) + p + 1` (one more for an empty `y`) when `p` is negative, else 0; NULL before either error.
+fn occurrence(x: &Emitted, y: &Emitted, p: &Emitted, o: &Emitted) -> Emitted {
+    if matches!(
+        (&p.constant, &o.constant),
+        (Some(Constant::Int(1)), Some(Constant::Int(1)))
+    ) {
+        return position(x, y);
+    }
+    let arguments = [x, y, p, o];
+    let mut i = POSITION_PARAMETER.to_owned();
+    while arguments.iter().any(|argument| argument.sql.contains(&i)) {
+        i.push('_');
+    }
+    let starts = format!(
+        "list_filter(range(1, length({0}) + 2), lambda {i}: substring({0}, {i}, length({1})) = {1})",
+        x.sql, y.sql
+    );
+    let forwards = format!(
+        "coalesce(list_filter({starts}, lambda {i}: {i} >= {})[{}], 0)",
+        p.sql, o.sql
+    );
+    let backwards = format!(
+        "coalesce(list_reverse(list_filter({starts}, lambda {i}: {i} <= length({}) + {} + 2 - least(length({}), 1)))[{}], 0)",
+        x.sql, p.sql, y.sql, o.sql
+    );
+    let found = match &p.constant {
+        Some(Constant::Int(start)) if *start > 0 => forwards,
+        Some(Constant::Int(start)) if *start < 0 => backwards,
+        _ => format!(
+            "CASE WHEN {} > 0 THEN {forwards} ELSE {backwards} END",
+            p.sql
+        ),
+    };
+    let nulls: Vec<String> = arguments
+        .iter()
+        .filter(|argument| argument.constant.is_none())
+        .map(|argument| format!("{} IS NULL", argument.sql))
+        .collect();
+    let checked = guarded(
+        vec![
+            (
+                conditions(vec![part(
+                    p,
+                    |constant| matches!(constant, Constant::Int(0)),
+                    format!("{} = 0", p.sql),
+                )]),
+                POSITION_ERROR,
+            ),
+            (
+                conditions(vec![part(
+                    o,
+                    |constant| matches!(constant, Constant::Int(count) if *count <= 0),
+                    format!("{} <= 0", o.sql),
+                )]),
+                OCCURRENCE_ERROR,
+            ),
+        ],
+        found,
+        Int64,
+        false,
+    );
+    match (
+        arguments
+            .iter()
+            .any(|argument| matches!(argument.constant, Some(Constant::Null))),
+        nulls.is_empty(),
+    ) {
+        (true, _) => typed("CAST(NULL AS BIGINT)".to_owned(), Int64),
+        (false, true) => checked,
+        (false, false) => typed(
+            format!(
+                "(CASE WHEN {} THEN NULL ELSE {} END)",
+                nulls.join(" OR "),
+                checked.sql
+            ),
+            Int64,
+        ),
+    }
+}
+
+/// The BYTES `x` as text of one character per byte, the character of the byte's value, so DuckDB's LIKE and RE2 read it as BigQuery's read bytes; a literal of printable ASCII as it is.
+fn latin1(x: &Emitted) -> String {
+    match &x.constant {
+        Some(Constant::Bytes(bytes)) if bytes.iter().all(|byte| (b' '..=b'~').contains(byte)) => {
+            quoted_text(&String::from_utf8_lossy(bytes))
+        }
+        _ => format!(
+            "array_to_string(list_transform(regexp_extract_all(hex({}), '..'), lambda h: chr(CAST(('0x' || h) AS INTEGER))), '')",
+            x.sql
+        ),
+    }
+}
+
+/// BYTES from text `latin1` wrote.
+fn from_latin1(sql: String) -> String {
+    unhexed(format!(
+        "array_to_string(list_transform(regexp_extract_all({sql}, '(?s).'), lambda c: printf('%02X', unicode(c))), '')"
+    ))
+}
+
+/// The BYTES regular expression `result` of `x` and pattern `r`, raising `bytes_case_folding` for an `i` flag where a byte above 0x7F could fold.
+fn byte_pattern(
+    name: &str,
+    x: &Emitted,
+    r: &Emitted,
+    result: String,
+    data_type: BigqueryType,
+    site: Site<'_>,
+) -> Emitted {
+    let folding = match (&r.constant, &x.constant) {
+        (Some(Constant::Bytes(pattern)), _) if !regex_case_flag(pattern) => None,
+        (Some(Constant::Bytes(pattern)), Some(Constant::Bytes(value)))
+            if pattern.is_ascii() && value.is_ascii() =>
+        {
+            None
+        }
+        _ => Some(vec![format!(
+            "regexp_matches({0}, '{CASE_FLAG_PATTERN}') AND regexp_matches({1} || {0}, '{NON_ASCII_PATTERN}')",
+            latin1(r),
+            latin1(x)
+        )]),
+    };
+    if folding.is_some() {
+        site.log
+            .divergence(BYTES_CASE_FOLDING_DIVERGENCE, &format!("fn:{name}"));
+    }
+    let message =
+        format!("{BYTES_CASE_FOLDING_DIVERGENCE}: {name} with the i flag over a byte above 0x7F");
+    guarded(vec![(folding, &message)], result, data_type, false)
+}
+
+/// Whether a literal BYTES pattern could set RE2's case-insensitive flag.
+fn regex_case_flag(pattern: &[u8]) -> bool {
+    pattern.windows(2).any(|pair| pair == b"(?")
+}
+
+/// The BYTES `sql` as `<` and two hex digits per byte, so a match in it starts on a byte.
+fn marked(sql: &str) -> String {
+    format!("regexp_replace(hex({sql}), '(..)', '<\\1', 'g')")
+}
+
+/// BYTES from text `marked` wrote.
+fn unmarked(sql: String) -> String {
+    unhexed(format!("replace({sql}, '<', '')"))
+}
+
+/// The pattern matching the bytes of `bytes` that `TRIM`, `LTRIM` or `RTRIM` removes from marked text, one literal when `bytes` is a literal.
+fn byte_trim(name: &str, bytes: &Emitted) -> String {
+    let anchored = |set: &str| match name {
+        "LTRIM" => format!("^{set}"),
+        "RTRIM" => format!("{set}$"),
+        _ => format!("^{set}|{set}$"),
+    };
+    match &bytes.constant {
+        Some(Constant::Bytes(set)) => quoted_text(&anchored(&format!(
+            "(?:{})*",
+            set.iter()
+                .map(|byte| format!("<{byte:02X}"))
+                .collect::<Vec<_>>()
+                .join("|")
+        ))),
+        _ => {
+            let set = format!(
+                "' || ('(?:' || rtrim(regexp_replace(hex({}), '(..)', '<\\1|', 'g'), '|') || ')*') || '",
+                bytes.sql
+            );
+            format!("('{}')", anchored(&set))
+        }
+    }
+}
+
 /// The hex digit pairs of the BYTES `sql`, one per byte.
 fn pairs(sql: &str) -> String {
     format!("regexp_extract_all(hex({sql}), '..')")
@@ -329,7 +563,49 @@ fn side_error(name: &str) -> &'static str {
     }
 }
 
-/// `LPAD` or `RPAD` to `n` characters or bytes with `pattern`, a space by default.
+/// The check that `REPEAT(x, n)` writes more than OUTPUT_LIMIT bytes, folded where `x` or `n` is a literal.
+fn repeat_output(x: &Emitted, n: &Emitted) -> Conditions {
+    let width = match &x.constant {
+        Some(Constant::Text(text)) => Some(text.len()),
+        Some(Constant::Bytes(bytes)) => Some(bytes.len()),
+        _ => None,
+    };
+    match (
+        width.and_then(|width| i64::try_from(width).ok()),
+        &n.constant,
+    ) {
+        (Some(0), _) | (_, Some(Constant::Int(0))) => None,
+        (Some(width), _) => conditions(vec![part(
+            n,
+            |constant| matches!(constant, Constant::Int(count) if *count > OUTPUT_LIMIT / width),
+            format!("{} > {}", n.sql, OUTPUT_LIMIT / width),
+        )]),
+        (None, Some(Constant::Int(count))) if *count > 0 => Some(vec![format!(
+            "{} > {}",
+            byte_count(x),
+            OUTPUT_LIMIT / count
+        )]),
+        _ => conditions(vec![part(
+            x,
+            |_| false,
+            format!(
+                "{0} > 0 AND {1} > {OUTPUT_LIMIT} // greatest({0}, 1)",
+                n.sql,
+                byte_count(x)
+            ),
+        )]),
+    }
+}
+
+/// The bytes of the STRING or BYTES `x`.
+fn byte_count(x: &Emitted) -> String {
+    match x.data_type {
+        Bytes => format!("octet_length({})", x.sql),
+        _ => format!("strlen({})", x.sql),
+    }
+}
+
+/// `LPAD` or `RPAD` to `n` characters or bytes with `pattern`, a space by default, raising past OUTPUT_LIMIT bytes: a size beyond it, or the bytes a STRING writes unless its size is too small to reach it.
 fn padded(name: &str, x: &Emitted, n: &Emitted, pattern: Option<&Emitted>) -> Emitted {
     let function = name.to_ascii_lowercase();
     let empty = pattern.and_then(|pattern| {
@@ -346,12 +622,13 @@ fn padded(name: &str, x: &Emitted, n: &Emitted, pattern: Option<&Emitted>) -> Em
             },
         )])
     });
+    let small = |bound: i64| matches!(n.constant, Some(Constant::Int(size)) if size <= bound);
     let (result, data_type) = match x.data_type {
         Bytes => (
             unhexed(format!(
-                "{function}(hex({}), 2 * {}, {})",
+                "{function}(hex({}), CAST(2 * {} AS INTEGER), {})",
                 x.sql,
-                rendered(n),
+                n.sql,
                 pattern.map_or_else(
                     || "'20'".to_owned(),
                     |pattern| format!("hex({})", pattern.sql)
@@ -363,14 +640,31 @@ fn padded(name: &str, x: &Emitted, n: &Emitted, pattern: Option<&Emitted>) -> Em
             format!(
                 "{function}({}, {}, {})",
                 x.sql,
-                n.sql,
+                match small(OUTPUT_LIMIT) {
+                    true => n.sql.clone(),
+                    false => format!("CAST({} AS INTEGER)", n.sql),
+                },
                 pattern.map_or_else(|| "' '".to_owned(), |pattern| pattern.sql.clone())
             ),
             Text,
         ),
     };
+    let size = conditions(vec![part(
+        n,
+        |constant| matches!(constant, Constant::Int(size) if *size > OUTPUT_LIMIT),
+        format!("{} > {OUTPUT_LIMIT}", n.sql),
+    )]);
+    let written = match data_type == Text && !small(OUTPUT_LIMIT / UTF8_WIDTH) {
+        true => Some(vec![format!("strlen({result}) > {OUTPUT_LIMIT}")]),
+        false => None,
+    };
     guarded(
-        vec![(negative(n), PAD_SIZE_ERROR), (empty, PAD_EMPTY_ERROR)],
+        vec![
+            (negative(n), PAD_SIZE_ERROR),
+            (empty, PAD_EMPTY_ERROR),
+            (size, PAD_OUTPUT_ERROR),
+            (written, PAD_OUTPUT_ERROR),
+        ],
         result,
         data_type,
         false,
@@ -472,4 +766,65 @@ fn regex_valid_base64(digits: &str) -> bool {
 fn valid_code_point(code: i64) -> bool {
     (0..=UNICODE_MAX).contains(&code)
         && !(UNICODE_SURROGATES.0..=UNICODE_SURROGATES.1).contains(&code)
+}
+
+/// `x [NOT] LIKE pattern` and `x [NOT] LIKE ANY|SOME|ALL (patterns)` over STRING: DuckDB's LIKE with BigQuery's backslash escape, a quantifier as OR or AND of each pattern.
+pub(crate) fn like(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let like = understood(payload, "like", &["left", "right", "negated", "quantifier"])?;
+    let value = expression(field(like, "left"), site)?;
+    let right = field(like, "right");
+    let quantifier = like.get("quantifier").and_then(Value::as_str);
+    let patterns: Vec<Emitted> = match (quantifier, node_kind(right)) {
+        (Some(_), Some(("tuple", tuple))) => {
+            list(understood(tuple, "tuple", &["expressions"])?, "expressions")
+                .iter()
+                .map(|pattern| expression(pattern, site))
+                .collect::<Result<_, _>>()?
+        }
+        (None, _) => vec![expression(right, site)?],
+        _ => {
+            return Err(outside(
+                "like",
+                "no rule converts a quantified LIKE of other than a list of patterns".to_owned(),
+            ));
+        }
+    };
+    let kinds: Vec<BigqueryType> = [&value]
+        .into_iter()
+        .chain(&patterns)
+        .map(|item| item.data_type)
+        .filter(|data_type| *data_type != BigqueryType::Null)
+        .collect();
+    let bytes = match kinds.as_slice() {
+        [] => false,
+        [first, rest @ ..]
+            if matches!(first, Text | Bytes) && rest.iter().all(|kind| kind == first) =>
+        {
+            *first == Bytes
+        }
+        _ => {
+            return Err(outside(
+                "like",
+                "no rule converts LIKE of other than STRING or BYTES alone".to_owned(),
+            ));
+        }
+    };
+    let text = |item: &Emitted| match bytes {
+        true => latin1(item),
+        false => item.sql.clone(),
+    };
+    let _rule = site.log.rule(STRING_RULE);
+    let operator = match like.get("negated").and_then(Value::as_bool) {
+        Some(true) => "NOT LIKE",
+        _ => "LIKE",
+    };
+    let joiner = match quantifier {
+        Some("ALL") => " AND ",
+        _ => " OR ",
+    };
+    let each: Vec<String> = patterns
+        .iter()
+        .map(|pattern| format!("{} {operator} {} ESCAPE '\\'", text(&value), text(pattern)))
+        .collect();
+    Ok(typed(format!("({})", each.join(joiner)), Bool))
 }
