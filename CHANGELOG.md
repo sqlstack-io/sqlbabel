@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.60.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.59.0...v0.60.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** parse graph queries, patterns and graph functions ([#556](https://github.com/sqlstack-io/sqlbabel/issues/556)) ([ccdf040](https://github.com/sqlstack-io/sqlbabel/commit/ccdf040e3feb836e16dd35df1bdffb7c7adaec94))
+
+
+### Bug Fixes
+
+* **databricks:** reach the forms whose cited hand cases left them unmet ([#554](https://github.com/sqlstack-io/sqlbabel/issues/554)) ([deaeb07](https://github.com/sqlstack-io/sqlbabel/commit/deaeb071c23a97eaed9bd208592685d9a36a228e))
+
 ## [0.59.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.58.0...v0.59.0) (2026-12-07)
 
 
