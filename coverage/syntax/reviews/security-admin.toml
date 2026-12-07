@@ -4753,3 +4753,56 @@ note = "Re-approval of 77 forms after their cases were regenerated with distinct
 "sf.security_admin.grant-privilege.create-schema-modify-monitor" = "7b9278d1706ec49f56440ca61d6bba69efb3eff327fb0be86f10c6ae393dd4df"
 "sf.security_admin.revoke-privilege-application" = "3ee45f34d55b1760127f33e7c82d0c1ff526cdfc6021da9364ae6460a3d1f98b"
 "sf.security_admin.revoke-privilege-user" = "1954b3e8da6da9b29b19a32b419f77283c5f6491bcc3205ee9f66cf3e56789fa"
+
+[[review]]
+id = "security-admin-058"
+family = "security_admin"
+parser_tree = "a72ca37c62b851fdc01f4568c86002c2c2ab3a68"
+reviewed_utc = "2026-12-07T21:41:42Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.alter-account.set-contact",
+  "sf.security_admin.alter-account.set-tag",
+  "sf.security_admin.alter-account.unset",
+  "sf.security_admin.alter-account.unset-tag",
+  "sf.security_admin.alter-organization-account.set-tag",
+  "sf.security_admin.alter-organization-account.unset-tag",
+  "sf.security_admin.alter-organization.set-domain-names",
+  "sf.security_admin.alter-user-add-workload-identity",
+  "sf.security_admin.alter-user.set-tag",
+  "sf.security_admin.create-network-policy.create-network-policy",
+  "sf.security_admin.create-network-policy.create-or-alter-network",
+  "sf.security_admin.create-resource-monitor",
+  "sf.security_admin.create-role.create-role",
+]
+note = "Re-approval after the cases were regenerated with distinct list items: each keeps the obligations, the cited SQL up to numbering, the receipt phases and the local verdicts of its approved review, under the same parser tree; only the renumbered cases moved the fingerprint. Every obligation is met."
+
+[review.fingerprints]
+"sf.security_admin.alter-account.set-contact" = "eba0eb92d63ee0b47b2adedbc0fe85e32d642ebf0512310a1d657120242b7b69"
+"sf.security_admin.alter-account.set-tag" = "3f6d4ac5b62cbfb273ddc273103111a6e011f52e3d259f8f9fa3679887dd814a"
+"sf.security_admin.alter-account.unset" = "a73c8f35452d8f0cab978283d58035cf53004f6664787f33aa6e05aa1967d77e"
+"sf.security_admin.alter-account.unset-tag" = "be9280db9741422b4519d23e8e5ba274c54e5309cfbb16bd200e5c51ed0d9f7e"
+"sf.security_admin.alter-organization-account.set-tag" = "a9114a2c6bca3ebc47843699c9825a8fca7774d6f00fc14d3aa65627d5bfeb0d"
+"sf.security_admin.alter-organization-account.unset-tag" = "6d27c1e6cad921efa7cf580f697dadd30bf9e6380f96fb6318790a2d6f6549bb"
+"sf.security_admin.alter-organization.set-domain-names" = "d51e0943ce681b618e7b699ea7563ffd8e4245075b479e477ffe24037df8d75e"
+"sf.security_admin.alter-user-add-workload-identity" = "e3dcc8b97fdc1be813f30ede4d66112a828d21701cfc658e479335e28cb61cc9"
+"sf.security_admin.alter-user.set-tag" = "4671ba7effb5819de0fba9b51b622072b8a737f852b56d337d3d9ea5f8648726"
+"sf.security_admin.create-network-policy.create-network-policy" = "618a0536ad840cead758151da0f143965892520d28fba552ef5f0bf4526bc17a"
+"sf.security_admin.create-network-policy.create-or-alter-network" = "7c053cf19d6d8ef2dcda27a4feaf1dde225d8478256045578a71b27dee97dc85"
+"sf.security_admin.create-resource-monitor" = "e224bb0c46da2a2e615b3237ecc43e75a134e0fd8063ab55bb5d19b8b4fb3dfa"
+"sf.security_admin.create-role.create-role" = "004445f235ae96d0319e89196a6fc68254efdebcadb3c044c8d2b2f5dcccd1c5"
+
+[review.definitions]
+"sf.security_admin.alter-account.set-contact" = "3483e516ff89a27185d7b4598875b026d3592443afe3685c20088f8a264639d7"
+"sf.security_admin.alter-account.set-tag" = "634a6895e7b885bed8c97d7a03e76eed0fcb6d23a0f1d254b74bffce9e55615f"
+"sf.security_admin.alter-account.unset" = "78fe76cd8d822fa14e79896d62043003a605a2df0b10156f5ea9748fd1c570b4"
+"sf.security_admin.alter-account.unset-tag" = "a22eff6ab0f4300705bb8d192017b97110049d36bae8dfd07f2917ca58e71826"
+"sf.security_admin.alter-organization-account.set-tag" = "49563a3e726aa61dba7372d2c27d505537e88109679deba7c6ace5e98dd9741a"
+"sf.security_admin.alter-organization-account.unset-tag" = "1e8d11c65b016f75a4ff822596312772ac899f79b2dbfccc4732b44a924d3503"
+"sf.security_admin.alter-organization.set-domain-names" = "5285e65c1ae691b1e6484617fc7c81d38976269585235eb3f98637421c6587b8"
+"sf.security_admin.alter-user-add-workload-identity" = "53cf1772f27abb277cb997de3e1ef7d58d9ca78f49ea855dbe7ee3f3c93af50f"
+"sf.security_admin.alter-user.set-tag" = "f4e96c82fc095be7b6f53933dae2b66bcbd5015b6d76aae36328b52b89a0f26d"
+"sf.security_admin.create-network-policy.create-network-policy" = "ebdca19ce8c5f87328120f788175d9ffd66e782966ef8eea1e93f603a22071ce"
+"sf.security_admin.create-network-policy.create-or-alter-network" = "c9cc1c672184dbb2c7203c333ad83ef016aa95f9a18adc703a5aaa4b6f2a8d79"
+"sf.security_admin.create-resource-monitor" = "6908b5383c32d4abd1ae8398dc480cbd12e492bb69610c871208a715648208af"
+"sf.security_admin.create-role.create-role" = "c6b2f1ff9d586bbc8161871974e48734c7d36a94f921f125abd3eac8f5f7ec38"

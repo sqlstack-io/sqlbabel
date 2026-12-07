@@ -11929,3 +11929,26 @@ note = "Re-approval of 94 forms after their cases were regenerated with distinct
 "sf.functions.vector-l2-distance" = "722eaabeea34616325ff9b9f1b12fd1eeb72c53ea107b3b20d016f98e4c7f040"
 "sf.functions.warehouse-load-history" = "31f9c0c0b33a16e89eaa5c868f0270dc1a628b6f14d853a5346c36420adabc71"
 "sf.functions.warehouse-metering-history" = "c6d8618e04ff03989736303bcdfee00090d8564aa2de79dbc7cc813ca1cdbf2d"
+
+[[review]]
+id = "functions-131"
+family = "functions"
+parser_tree = "a72ca37c62b851fdc01f4568c86002c2c2ab3a68"
+reviewed_utc = "2026-12-07T21:41:42Z"
+verdict = "approved"
+forms = [
+  "sf.functions.last-day",
+  "sf.functions.system-block-internal-stages-public-access-with-exception",
+  "sf.functions.system-block-snowflake-managed-storage-volume-public-access-with-exception",
+]
+note = "Re-approval after the cases were regenerated with distinct list items. The two system-block-...-with-exception functions: each keeps the obligations, the cited SQL up to numbering, the receipt phases and the local verdicts of its approved review, under the same parser tree; only the renumbered cases moved the fingerprint. Every obligation is met. sf.functions.last-day: LAST_DAY ( DATE '2024-01-15' ) and LAST_DAY ( DATE '2024-01-15' , MONTH ) are now filled with a date and accepted by Snowflake, and the tree keeps the date literal as a date, which resolves functions-129's concern; every obligation is met."
+
+[review.fingerprints]
+"sf.functions.last-day" = "e3756615ce8762dfcbd78af8daf96fc3de07a48d0de840e437d578bc32baddf6"
+"sf.functions.system-block-internal-stages-public-access-with-exception" = "7f1fd63f9e330f0708daa6de28aebb10266d435b5a357a6a49de453ba1838f31"
+"sf.functions.system-block-snowflake-managed-storage-volume-public-access-with-exception" = "1ddbfcad1c7958692db71f982182c311dc0eee2442587c7b647e8cf40bbe638c"
+
+[review.definitions]
+"sf.functions.last-day" = "d85743f10ea42e9bb88b843efcf2bea3d35c5ccc45c90b76d3e1f09991e9a69b"
+"sf.functions.system-block-internal-stages-public-access-with-exception" = "92170e6fa1bd5aa723b41562d2fd15bdb0d9ac2da102050056b16bdeb13b2748"
+"sf.functions.system-block-snowflake-managed-storage-volume-public-access-with-exception" = "129a12d865ce67d736746cfe7ee0819ce99855bd67620918aef1c7bab9a4cfde"

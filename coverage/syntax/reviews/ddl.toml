@@ -7034,3 +7034,26 @@ note = "Re-approval of 157 forms after their cases were regenerated with distinc
 "sf.ddl.create-task.create-or-alter-task" = "7dd07c6b425f9863a616d7cae41233f83004baf3a72a4bc71e8ac93765c5b495"
 "sf.ddl.create-task.create-task-as" = "2720ef84da37da594cea9fa3f4b6949f7fad32e4ae3696ae17558a30a69a18a6"
 "sf.ddl.create-task.define-task" = "5e03ac8008710722eb6109bfdeffda1d7c0aadae9e258ee2c01955226e7c4b5d"
+
+[[review]]
+id = "ddl-132"
+family = "ddl"
+parser_tree = "a72ca37c62b851fdc01f4568c86002c2c2ab3a68"
+reviewed_utc = "2026-12-07T21:41:42Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-application-package",
+  "sf.ddl.create-external-volume",
+  "sf.ddl.show-columns",
+]
+note = "Re-approval after the cases were regenerated with distinct list items. sf.ddl.create-application-package and sf.ddl.create-external-volume: each keeps the obligations, the cited SQL up to numbering, the receipt phases and the local verdicts of its approved review, under the same parser tree; only the renumbered cases moved the fingerprint. Every obligation is met. sf.ddl.show-columns: its four obligations that were not submitted before now have an accepted receipt (SHOW COLUMNS LIKE 'm' IN ACCOUNT), so it meets all 59 with an unchanged definition."
+
+[review.fingerprints]
+"sf.ddl.create-application-package" = "70d37181f28d8e04ca56aac2b8231f62c822681a1425b8bbfb376cec31bd1c59"
+"sf.ddl.create-external-volume" = "8c9cb75ee1868593bdb5a18524ed449aaa8732416fb97feb8497de0287ae9712"
+"sf.ddl.show-columns" = "9e227c7d1b06c79547f674be4a60929d363d6ca84129be2e435a803b8f92f3e6"
+
+[review.definitions]
+"sf.ddl.create-application-package" = "7d4735907f5fa41d7d90297585f0121384e0b25253d127e5f67810274aaf8c00"
+"sf.ddl.create-external-volume" = "76d700c59c12bdfb21662791cab09990093945977e2747eab2cd5b5cc5e7d36d"
+"sf.ddl.show-columns" = "95e849a9ba2b55ef10b046314b667bf7b84ed5091acebc4fd1e2ff95c83bb9a2"
