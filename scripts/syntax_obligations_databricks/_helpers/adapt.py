@@ -90,7 +90,6 @@ def style(*, form: str, family: str) -> FormStyle:
         elisions=FORM_ELISIONS.get(form, {}),
         terminate=False,
         qualify=FORM_QUALIFY.get(_longest(form=form, keys=set(FORM_QUALIFY)), {}),
-        distinct_list_items=True,
     )
 
 

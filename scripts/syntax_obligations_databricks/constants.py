@@ -269,8 +269,6 @@ FILLS: dict[str, str] = {
 }
 DB_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("table_name", "t1"): "t2",
-    ("file_name", "'f1.parquet'"): "'f2.parquet'",
-    ("copy_option", "'mergeSchema'"): "'force'",
     ("column_name", "c1"): "c2",
     ("col_name", "c1"): "c2",
     ("col1", "c1"): "c2",
@@ -353,7 +351,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "table_clauses": "TBLPROPERTIES ( 'k' = 'v' )",
         "serde_class": "'org.example.Serde'",
     },
-    "db.ddl.alter-table": {
+    "db.ddl.alter-table*": {
         "cluster_by_clause": "( c1 )",
         "principal": "`u1`",
         "clustering_columns": "c1",
@@ -370,7 +368,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "option_val": "'v'",
     },
     **dict.fromkeys(
-        ("db.ddl.alter-catalog", "db.ddl.alter-database", "db.ddl.alter-schema"),
+        ("db.ddl.alter-catalog*", "db.ddl.alter-database", "db.ddl.alter-schema*"),
         {"tag_name": "'k'", "tag_value": "'v'", "option": "o1"},
     ),
     "db.ddl.set-tag": {"tag_value": "v2"},
@@ -385,13 +383,13 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     ),
     "db.ddl.undrop-volume": {"volume_id": "'00000000-0000-0000-0000-000000000000'"},
     "db.ddl.convert-to-delta": {"partitioned_by_clause": "( c1 INT )"},
-    "db.ddl.create-materialized-view": {
+    "db.ddl.create-materialized-view*": {
         "column_list": "( c1 INT )",
         "view_clauses": "COMMENT 'x'",
         "refresh_clause": "AUTO",
         "step": "1",
     },
-    "db.ddl.create-streaming-table": {"flow_clause": "FLOW INSERT BY NAME SELECT 1", "step": "1"},
+    "db.ddl.create-streaming-table*": {"flow_clause": "FLOW INSERT BY NAME SELECT 1", "step": "1"},
     "db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot": {
         "key": "c1"
     },
@@ -459,7 +457,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     ),
     "db.expressions.names-identifier-clause.identifier": {"str_literal": "'c1'"},
     "db.expressions.names-identifier-clause.identifier.syntax": {"str_expr": "'c1'"},
-    "db.functions.current-time": {"precision": "3"},
+    "db.functions.current-time*": {"precision": "3"},
     "db.functions.current-timestamp": {"precision": "6"},
     "db.functions.now": {"precision": "6"},
     "db.functions.ai-top-drivers": {
@@ -526,7 +524,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         {"options": "map ( 'timestampFormat' , 'dd/MM/yyyy' )"},
     ),
     **dict.fromkeys(("db.functions.to-number", "db.functions.try-to-number"), {"fmt": "'999'"}),
-    "db.functions.window": {"width": "'5 minutes'", "slide": "'1 minute'", "start": "'0 seconds'"},
+    "db.functions.window*": {"width": "'5 minutes'", "slide": "'1 minute'", "start": "'0 seconds'"},
     "db.functions.zip-with": {"func": "( x , y ) -> x + y"},
     "db.utility.cache-cache-table": {"value": "'DISK_ONLY'"},
     "db.utility.generate": {"mode": "symlink_format_manifest"},
@@ -543,8 +541,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         {"over_clause": "( ORDER BY 1 )"},
     ),
     "db.functions.nth-value": {"over_clause": "( ORDER BY 1 )", "offset": "1"},
-    "db.functions.ilike.ilike": {"escape": "'!'"},
-    "db.functions.like.like": {"escape": "'!'"},
+    "db.functions.ilike.ilike*": {"escape": "'!'"},
+    "db.functions.like.like*": {"escape": "'!'"},
     **dict.fromkeys(
         (
             "db.functions.read-files",
@@ -564,9 +562,9 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     **dict.fromkeys(
         (
             "db.security_admin.deny",
-            "db.security_admin.grant",
-            "db.security_admin.revoke",
-            "db.security_admin.show-grant",
+            "db.security_admin.grant*",
+            "db.security_admin.revoke*",
+            "db.security_admin.show-grant*",
         ),
         {"privilege_types": "SELECT", "privilege_type": "SELECT", "securable_object": "TABLE t1"},
     ),
@@ -682,7 +680,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "timestamp_expression": "'2026-01-01'",
         "options_spec": "WITH ( 'k' = 'v' )",
     },
-    "db.expressions.window-functions": {"function": "sum ( c1 )"},
+    "db.expressions.window-functions*": {"function": "sum ( c1 )"},
     "db.expressions.window-functions-frame": {
         "frame_mode": "ROWS",
         "frame_start": "UNBOUNDED PRECEDING",
@@ -983,7 +981,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         (
             "db.query.select-clusterby",
             "db.query.select-distributeby",
-            "db.query.select-groupby.group-by",
+            "db.query.select-groupby.group-by*",
             "db.query.select-groupby.group-by-all",
             "db.query.select-groupby.group-by-rollup-cube",
             "db.query.select-groupby.hive-grouping-sets",
@@ -1002,7 +1000,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         (
             "db.query.select-join",
             "db.query.select-lateral-view",
-            "db.query.select-match-recognize",
+            "db.query.select-match-recognize*",
             "db.query.select-nearest-by",
             "db.query.select-pivot",
             "db.query.select-sampling",
@@ -1224,11 +1222,11 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "db.expressions.names.syntax": RELATION_CONTEXT,
     "db.expressions.names.identifier.syntax": RELATION_CONTEXT,
     "db.expressions.function-invocation": RELATION_CONTEXT,
-    "db.expressions.names.subscript": ("SELECT 1 ", ""),
-    "db.expressions.names.subscript-dot": EXPRESSION_CONTEXT,
+    "db.expressions.names.subscript*": ("SELECT 1 ", ""),
+    "db.expressions.names.subscript-dot*": EXPRESSION_CONTEXT,
     "db.expressions.names.subscript-dot-2": FROM_CONTEXT,
     "db.expressions.names.subscript-dot-3": ("SELECT explode ( map ( 1 , 2 ) ) ", ""),
-    "db.expressions.window-functions": ("SELECT ( ", " ) FROM t1 WINDOW w1 AS ( )"),
+    "db.expressions.window-functions*": ("SELECT ( ", " ) FROM t1 WINDOW w1 AS ( )"),
     "db.expressions.window-functions-frame": (
         "SELECT sum ( c1 ) OVER ( ORDER BY c1 ",
         " ) FROM t1",
@@ -1258,7 +1256,7 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
         {"row_pattern_var": "identifier"},
     ),
     **dict.fromkeys(
-        ("db.query.select-match-recognize", "db.query.select-match-recognize-pattern"),
+        ("db.query.select-match-recognize*", "db.query.select-match-recognize-pattern"),
         {
             "row_pattern": "word",
             "row_pattern_rows_per_match": "word",
@@ -1328,4 +1326,31 @@ KEYWORD_NOTE: str = (
     "identifier, unquoted and in backticks (both expected acceptance)"
 )
 
-UNREVIEWED_SIBLING_KEYS: frozenset[str] = frozenset()
+UNREVIEWED_SIBLING_KEYS: frozenset[str] = frozenset(
+    {
+        "db.ddl.alter-catalog*",
+        "db.ddl.alter-schema*",
+        "db.ddl.alter-table*",
+        "db.ddl.create-materialized-view*",
+        "db.ddl.create-streaming-table*",
+        "db.expressions.names.identifier*",
+        "db.expressions.names.subscript*",
+        "db.expressions.names.subscript-dot*",
+        "db.expressions.timestamp-type.timestamp*",
+        "db.expressions.window-functions*",
+        "db.functions.current-time*",
+        "db.functions.explode*",
+        "db.functions.ilike.ilike*",
+        "db.functions.inline*",
+        "db.functions.like.like*",
+        "db.functions.posexplode*",
+        "db.functions.variant-explode*",
+        "db.functions.window*",
+        "db.query.select-groupby.group-by*",
+        "db.query.select-match-recognize*",
+        "db.security_admin.grant*",
+        "db.security_admin.privileges*",
+        "db.security_admin.revoke*",
+        "db.security_admin.show-grant*",
+    }
+)
