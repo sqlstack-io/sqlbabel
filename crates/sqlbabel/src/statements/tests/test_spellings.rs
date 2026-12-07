@@ -1390,6 +1390,18 @@ fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with
             expected_absent_keys: &[],
         },
         EffectSpellingsTestCase {
+            description: "a FROM pipeline with a later SELECT pipe keys it too",
+            sql: "FROM t |> WHERE a > 0 |> SELECT a",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a FROM pipeline in a subquery keys it too",
+            sql: "SELECT * FROM (FROM t |> WHERE a > 0 |> SELECT a) AS q",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
             description: "a FROM query with its own SELECT before the pipe keys no table pipeline",
             sql: "FROM t SELECT * |> WHERE a > 0",
             expected_keys: &[],
