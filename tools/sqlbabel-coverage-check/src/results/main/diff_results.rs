@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::diff::{
-    apply_rule_change, compare, compare_obligations, corrected_moves, declared_moves,
-    form_regresses, listing_changes, newly_not_translatable, statement_moves, statement_regresses,
+    compare, corrected_moves, declared_moves, form_regresses, listing_changes,
+    newly_not_translatable, obligation_diff, statement_moves, statement_regresses,
 };
 use crate::results::models::{
     ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
@@ -75,11 +75,8 @@ pub fn diff_results(
                 head.forms.get(*form)
             )
         }));
-    let mut obligations = compare_obligations(
-        (&base.obligations, &head.obligations),
-        (&head.retired, &listed_obligations),
-    );
-    let (rule_inert, rule_broken) = apply_rule_change((base, head), [&mut forms, &mut obligations]);
+    let (obligations, rule_inert, rule_broken) =
+        obligation_diff((base, head), &listed_obligations, &mut forms);
     let (listed, dropped) = shrink_only(
         "unreached citation",
         (&base.unreached_citations, &head.unreached_citations),

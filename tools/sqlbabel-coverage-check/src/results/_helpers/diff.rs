@@ -245,8 +245,22 @@ pub(crate) fn baseline_sha256(baseline: &ResultsBaseline) -> String {
     content_sha256(text.as_bytes())
 }
 
+/// The obligations' diff, with the head's signed rule change applied to it and to `forms`, then the rule change's inert entries and broken ones.
+pub(crate) fn obligation_diff(
+    (base, head): (&ResultsBaseline, &ResultsBaseline),
+    listed: &BTreeSet<&str>,
+    forms: &mut ResultsDiff,
+) -> (ResultsDiff, Vec<String>, Vec<String>) {
+    let mut obligations = compare_obligations(
+        (&base.obligations, &head.obligations),
+        (&head.retired, listed),
+    );
+    let (inert, broken) = apply_rule_change((base, head), [forms, &mut obligations]);
+    (obligations, inert, broken)
+}
+
 /// Applies the head's signed rule change naming exactly `base` and `head`: every obligation and form regression in `moved` becomes a change. Returns a line for each entry naming other baselines, which excuses nothing, and a regression for each naming these whose move breaks a rule.
-pub(crate) fn apply_rule_change(
+fn apply_rule_change(
     (base, head): (&ResultsBaseline, &ResultsBaseline),
     moved: [&mut ResultsDiff; 2],
 ) -> (Vec<String>, Vec<String>) {

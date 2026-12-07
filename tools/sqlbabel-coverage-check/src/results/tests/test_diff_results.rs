@@ -920,10 +920,8 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
             test_case.head_obligation,
         );
         let (obligations, forms, declared_forms) = test_case.counts;
-        let named_base = match test_case.names_base {
-            true => recorded(&base),
-            false => recorded(&ResultsBaseline::default()),
-        };
+        let candidates = [recorded(&ResultsBaseline::default()), recorded(&base)];
+        let named_base = candidates[usize::from(test_case.names_base)].clone();
         head.rule_changes = vec![RuleChange {
             id: "rows-observed".to_owned(),
             base_sha256: named_base,
