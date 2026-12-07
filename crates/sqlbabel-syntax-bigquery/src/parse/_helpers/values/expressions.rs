@@ -3,6 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::operators::models::{IsTrueFalse, LikeOp, UnaryOp};
 
+use crate::parse::_helpers::commands::alters::clause;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{
     between, binary, call, exists, in_list, null_test, subquery, tuple, var,
@@ -84,6 +85,31 @@ impl Parser<'_> {
             let not: bool = self.eat_not();
             let word: Option<String> = self.word_at(0);
             return match word.as_deref() {
+                Some(end @ ("SOURCE" | "DESTINATION")) => {
+                    self.at += 1;
+                    let of: bool = self.eat_kw("OF");
+                    let words: String = [
+                        Some("IS"),
+                        not.then_some("NOT"),
+                        Some(end),
+                        of.then_some("OF"),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<&str>>()
+                    .join(" ");
+                    let right: Expression = self.value_expression(0)?;
+                    Ok(clause(&words, vec![value, right]))
+                }
+                Some("LABELED") => {
+                    self.at += 1;
+                    let words: &str = match not {
+                        true => "IS NOT LABELED",
+                        false => "IS LABELED",
+                    };
+                    let label: Expression = self.label_expression()?;
+                    Ok(clause(words, vec![value, label]))
+                }
                 Some("NULL") => {
                     self.at += 1;
                     Ok(null_test(value, not))
@@ -132,8 +158,8 @@ impl Parser<'_> {
             }
             Some("IN") if self.char_at(1, '{') => {
                 self.at += 1;
-                self.graph_subquery()?;
-                Ok(in_list(value, Vec::new(), None, not))
+                let query: Expression = self.graph_subquery("IN")?;
+                Ok(in_list(value, Vec::new(), Some(query), not))
             }
             Some("IN") if self.kw_at(1, "UNNEST") && self.char_at(2, '(') => {
                 self.in_unnest(value, not)

@@ -39,7 +39,7 @@ struct SetModifiers {
 }
 
 /// A set operation's header: what `set_operation` and the modifiers make of each pair of inputs.
-struct SetOperator {
+pub(crate) struct SetOperator {
     operator_span: SourceSpan,
     quantifier: (bool, bool),
     side: Option<String>,
@@ -50,7 +50,7 @@ struct SetOperator {
 
 impl SetOperator {
     /// `left` and `right` joined by this operation, its modifiers on the node.
-    fn node(&self, left: Expression, right: Expression) -> Expression {
+    pub(crate) fn node(&self, left: Expression, right: Expression) -> Expression {
         let operator: &str = &self.signature.operation.0;
         let modifiers: &SetModifiers = &self.signature.modifiers;
         let mut node: Expression =
@@ -430,7 +430,7 @@ impl Parser<'_> {
     }
 
     /// A set operation's words up to its first input: outer mode, operator, quantifier and modifiers.
-    fn set_operator(&mut self) -> Parsing<SetOperator> {
+    pub(crate) fn set_operator(&mut self) -> Parsing<SetOperator> {
         let outer: usize = self.set_outer_mode_width();
         let operator: String = self.word_at(outer).unwrap_or_default();
         let side: Option<String> = match self.word_at(0) {

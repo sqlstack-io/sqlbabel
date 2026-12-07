@@ -56,14 +56,7 @@ impl Parser<'_> {
                 "UPDATE" => parser.update_statement(None),
                 "DELETE" => parser.delete_statement(None),
                 "CREATE" => parser.create_statement(),
-                "GRAPH" => {
-                    let start: usize = parser.offset();
-                    parser.skip_statement_rest()?;
-                    parser.gap("graph", start);
-                    Ok(Expression::Null(
-                        sqlbabel_syntax::expressions::names::models::Null,
-                    ))
-                }
+                "GRAPH" => parser.gql_query(),
                 "DROP" => parser.drop_statement(),
                 "ALTER" => parser.alter_statement(),
                 "UNDROP" => parser.undrop_statement(),

@@ -1055,6 +1055,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.bqml.": {"input": "'a'"},
     **dict.fromkeys(BQML_OPTION_FORMS, BQML_OPTION_FILLS),
     "bq.functions.compression.": {"level": "1", "size_limit": "1024"},
+    "bq.functions.graph-gql.": {"element": "n", "edge_element": "e", "graph_path": "p"},
     "bq.functions.federated-query.external-query": {
         "connection_id": f"'{PROJECT_TOKEN}.us.c1'",
         "options": """'{"default_type_for_decimal_columns":"numeric"}'""",
@@ -1444,6 +1445,18 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     ),
     "bq.expressions.functions-reference.named-arguments": ("SELECT f1 ( ", " )"),
     "bq.functions.aggregate-dp.": DP_CONTEXT,
+    "bq.functions.graph-gql.": (
+        f"{GRAPH_PREFIX}MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ",
+        " RETURN 1",
+    ),
+    "bq.expressions.data-types.graph-element": (
+        f"{GRAPH_PREFIX}MATCH ( n ) LET a1 = CAST ( n AS ",
+        " ) RETURN 1",
+    ),
+    "bq.expressions.data-types.graph-path": (
+        f"{GRAPH_PREFIX}MATCH p = ( n ) LET a1 = CAST ( p AS ",
+        " ) RETURN 1",
+    ),
     "bq.functions.security.secure-context": (
         f"CREATE VIEW {DATASET_TOKEN}.v2 AS SELECT ",
         f" AS c1 FROM {TABLE_FILL}",
