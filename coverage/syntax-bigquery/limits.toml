@@ -480,10 +480,16 @@ grammar = ["<query> |> EXCEPT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | [ 
 reason = "the page's description gives the pipe set operators the standard set operators' modifiers (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out: BY NAME or CORRESPONDING, and the mode prefix [ { INNER | [ { FULL | LEFT } [ OUTER ] ] } ], so INNER, LEFT or FULL with or without OUTER, or OUTER alone; `, ...` repeats the parenthesized query; STRICT goes only without a mode, which the pinned parser enforces ('STRICT cannot be used with outer mode in set operations'); a mode adjusts how BY NAME or CORRESPONDING matches columns (query-syntax.md:4155), so the production with a mode requires one of them, and BigQuery refuses a mode without ('FULL in set operations cannot be used without CORRESPONDING')"
 
 [[reading]]
+form = "bq.query.gql-call.call"
+grammar_sha256 = "6492419bdbcb644ff9f5d5f1e35eb7afebaa99cab1c13fd4901d1265b0005258"
+grammar = ["CALL [ PER ( ) ] <tvf_name> ( [ <expression> [ , ... ] ] ) [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ]", "OPTIONAL CALL <tvf_name> ( [ <expression> [ , ... ] ] ) [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ]"]
+reason = "the page says you can't use the OPTIONAL clause with the PER () clause, and that CALL PER () doesn't support OPTIONAL (graph-query-statements.md CALL, Definitions and Behavior of CALL PER ()), so OPTIONAL is read only before a CALL without PER ()"
+
+[[reading]]
 form = "bq.query.gql-call.call.call-statement"
 grammar_sha256 = "b01979c0e912a26704134a3e3a7e039bbf0862a23b0af06cb17c83fdb7d1aee5"
 grammar = ["[ OPTIONAL ] CALL ( [ <variable_name> [ , ... ] ] ) \"{\" <gql_query_expr> \"}\""]
-reason = "the braces of CALL are literal, and what they hold is a linear graph query (graph-query-statements.md CALL: `{ linear_graph_query }`), not a SQL subquery"
+reason = "the braces of CALL are literal (graph-query-statements.md: syntax characters enclosed in double quotes are literal and required), and the subquery they hold is a graph query, as every CALL example on the page writes it (`CALL ( p ) { MATCH ( p ) -[: Owns ]- > ( a : Account ) RETURN a . Id AS account_Id }`), not a SQL subquery"
 
 [[reading]]
 form = "bq.query.gql-label-expression.label-expression"

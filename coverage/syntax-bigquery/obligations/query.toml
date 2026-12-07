@@ -1682,18 +1682,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.query.gql-call.call.o002"
-kind = "option_present"
-required = true
-target = "[ OPTIONAL ]"
-
-[[obligation]]
-id = "bq.query.gql-call.call.o003"
-kind = "option_absent"
-required = true
-target = "[ OPTIONAL ]"
-
-[[obligation]]
 id = "bq.query.gql-call.call.o004"
 kind = "option_present"
 required = true
@@ -1838,10 +1826,136 @@ required = true
 target = "[ , ... ] #2"
 
 [[obligation]]
-id = "bq.query.gql-call.call.o026"
+id = "bq.query.gql-call.call.o038"
+kind = "required_operand_missing"
+required = true
+target = "<tvf_name> #2"
+note = "omit <tvf_name>"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o039"
+kind = "operand_type_class"
+required = true
+target = "<tvf_name> #2"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o040"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required CALL"
+target = "<tvf_name> #2"
+note = "a string literal in place of <tvf_name>"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o041"
+kind = "option_present"
+required = true
+target = "[ <expression> [ , ... ] ] #2"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o042"
+kind = "option_absent"
+required = true
+target = "[ <expression> [ , ... ] ] #2"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o043"
+kind = "operand_type_class"
+required = true
+target = "<expression> in [ <expression> [ , ... ] ] #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o044"
+kind = "option_present"
+required = true
+target = "[ , ... ] #3"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o045"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #3"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o046"
+kind = "option_present"
+required = true
+target = "[ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ] #2"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o047"
+kind = "option_absent"
+required = true
+target = "[ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ] #2"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o048"
+kind = "required_operand_missing"
+required = true
+target = "<tvf_column> in [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ] #2"
+note = "omit <tvf_column>"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o049"
+kind = "operand_type_class"
+required = true
+target = "<tvf_column> in [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ] #2"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o050"
+kind = "negative_neighbour"
+required = true
+target = "<tvf_column> in [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ] #2"
+note = "a string literal in place of <tvf_column>"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o051"
+kind = "option_present"
+required = true
+target = "[ AS <alias> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o052"
+kind = "option_absent"
+required = true
+target = "[ AS <alias> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o053"
+kind = "required_operand_missing"
+required = true
+target = "<alias> in [ AS <alias> ] #2"
+note = "omit <alias>"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o054"
+kind = "operand_type_class"
+required = true
+target = "<alias> in [ AS <alias> ] #2"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o055"
+kind = "negative_neighbour"
+required = true
+target = "<alias> in [ AS <alias> ] #2"
+note = "a string literal in place of <alias>"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o056"
+kind = "option_present"
+required = true
+target = "[ , ... ] #4"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o057"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #4"
 
 [[obligation]]
 id = "bq.query.gql-call.call.o027"
@@ -1866,6 +1980,12 @@ id = "bq.query.gql-call.call.o030"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "bq.query.gql-call.call.o026"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CALL"
 
 [[obligation]]
 id = "bq.query.gql-call.call.o031"

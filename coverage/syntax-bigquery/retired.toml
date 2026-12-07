@@ -3467,3 +3467,11 @@ reason = "CASE <expr> WHEN now fills <expr> and <expr_to_match> with BOOL values
 ids = [
   "bq.expressions.conditional-expressions.case-expr.o015",
 ]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the CALL reading writes OPTIONAL only in its own production, because the page forbids OPTIONAL with PER (); the choice between the two productions now asks for a CALL with and without OPTIONAL, so the optional-part obligations no longer derive"
+ids = [
+  "bq.query.gql-call.call.o002",
+  "bq.query.gql-call.call.o003",
+]
