@@ -1677,7 +1677,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "bq.query.gql-return": (f"{GRAPH_PREFIX}MATCH ( n ) ", ""),
     "bq.query.gql-return.return": (f"{GRAPH_PREFIX}MATCH ( n ) ", f" NEXT{GRAPH_RETURN}"),
     "bq.query.gql-return.return.return-statement": (f"{GRAPH_PREFIX}MATCH ( n ) ", ""),
-    "bq.query.gql-with": (f"{GRAPH_PREFIX}MATCH ( n ) ", " RETURN v1.c1 AS a1"),
+    "bq.query.gql-with": (f"{GRAPH_PREFIX}MATCH ( n ) ", " RETURN 1 AS a1"),
     "bq.query.gql-call.call.call-statement": (
         f"{GRAPH_PREFIX}MATCH ( n ) LET v1 = 1 , v2 = 2 , `v1 Q` = 3 , `SELECT` = 4 ",
         GRAPH_RETURN,

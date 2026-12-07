@@ -6301,6 +6301,12 @@ grammar = "<query_expr> ::= ( [ WITH [ RECURSIVE ] { <non_recursive_cte> | <recu
 reason = "an ORDER BY inside the unparenthesised left operand of a set operation is refused (Expected end of input but got keyword UNION), while a parenthesised operand takes it (( SELECT 1 ORDER BY 1 ASC ) UNION ALL SELECT 1 parses), so the operand's keyword options are written in a parenthesised operand"
 
 [[reading]]
+form = "bq.query.gql-with"
+grammar_sha256 = "3f05f423b79da3d81379e897d61ebf25cc93a25a78a4b75db53f26b43f94b4db"
+grammar = ["WITH [ { ALL | DISTINCT } ] <return_item> [ , ... ] [ <group_by_clause> ]", "WITH [ { ALL | DISTINCT } ] * [ , <return_item> [ , ... ] ] [ <group_by_clause> ]"]
+reason = "the WITH statement's Definitions give * as returning all columns of the current working table and its example writes WITH *, dst.id, while the Syntax block's return_item has only the expression branch; read as the page's production and a second one that starts with *, as the example does"
+
+[[reading]]
 form = "bq.expressions.date.current-date"
 grammar_sha256 = "aef81ff065da42f7a162b43a4e63fcb1835a245641a61cedd09287e9cb6f921a"
 grammar = ["CURRENT_DATE ( [ <time_zone_expression> ] )", "CURRENT_DATE"]

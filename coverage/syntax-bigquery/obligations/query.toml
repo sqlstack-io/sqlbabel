@@ -3568,6 +3568,81 @@ required = true
 target = "[ <group_by_clause> ]"
 
 [[obligation]]
+id = "bq.query.gql-with.o013"
+kind = "option_present"
+required = true
+target = "[ { ALL | DISTINCT } ] #2"
+
+[[obligation]]
+id = "bq.query.gql-with.o014"
+kind = "option_absent"
+required = true
+target = "[ { ALL | DISTINCT } ] #2"
+
+[[obligation]]
+id = "bq.query.gql-with.o015"
+kind = "alternative"
+required = true
+target = "{ ALL | DISTINCT } → ALL #2"
+
+[[obligation]]
+id = "bq.query.gql-with.o016"
+kind = "alternative"
+required = true
+target = "{ ALL | DISTINCT } → DISTINCT #2"
+
+[[obligation]]
+id = "bq.query.gql-with.o017"
+kind = "option_present"
+required = true
+target = "[ , <return_item> [ , ... ] ]"
+
+[[obligation]]
+id = "bq.query.gql-with.o018"
+kind = "option_absent"
+required = true
+target = "[ , <return_item> [ , ... ] ]"
+
+[[obligation]]
+id = "bq.query.gql-with.o019"
+kind = "required_operand_missing"
+required = true
+target = "<return_item> in [ , <return_item> [ , ... ] ]"
+note = "omit <return_item>"
+
+[[obligation]]
+id = "bq.query.gql-with.o020"
+kind = "operand_type_class"
+required = true
+target = "<return_item> in [ , <return_item> [ , ... ] ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.gql-with.o021"
+kind = "option_present"
+required = true
+target = "[ , ... ] #2"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.query.gql-with.o022"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #2"
+
+[[obligation]]
+id = "bq.query.gql-with.o023"
+kind = "option_present"
+required = true
+target = "[ <group_by_clause> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-with.o024"
+kind = "option_absent"
+required = true
+target = "[ <group_by_clause> ] #2"
+
+[[obligation]]
 id = "bq.query.gql-with.o012"
 kind = "interaction_all_options"
 required = true
