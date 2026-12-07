@@ -300,15 +300,15 @@ impl Parser {
 
     /// Snowflake's `CONSTRAINT <name> TO <name>` after RENAME; None (position unchanged) for any other rename.
     pub(crate) fn parse_snowflake_rename_constraint(&mut self) -> Result<Option<AlterTableAction>> {
-        let start = self.current;
         if !self.is_snowflake() || !self.match_token(TokenType::Constraint) {
             return Ok(None);
         }
-        self.parse_external_name()?;
+        let old_name = self.parse_external_name()?;
         self.expect_token(TokenType::To)?;
-        self.parse_external_name()?;
-        Ok(Some(AlterTableAction::Raw {
-            sql: format!("RENAME {}", self.tokens_to_sql(start, self.current)),
+        let new_name = self.parse_external_name()?;
+        Ok(Some(AlterTableAction::RenameConstraint {
+            old_name,
+            new_name,
         }))
     }
 

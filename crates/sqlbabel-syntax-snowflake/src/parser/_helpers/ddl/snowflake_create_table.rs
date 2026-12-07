@@ -63,8 +63,17 @@ impl Parser {
         checkable: bool,
     ) -> Result<Expression> {
         let finished = self.is_at_end() || self.check(TokenType::Semicolon);
+        // The table model has no OR ALTER, so a CREATE OR ALTER TABLE takes the grammar's path, which keeps it.
+        let or_alter = self.tokens[create_start..table_start]
+            .windows(2)
+            .any(|pair| {
+                pair[0].text.eq_ignore_ascii_case("OR")
+                    && pair[1].text.eq_ignore_ascii_case("ALTER")
+            });
         let parsed = match parsed {
-            Ok(table) if finished && (!checkable || !holds_raw(&table)) => return Ok(table),
+            Ok(table) if finished && (!checkable || !holds_raw(&table)) && !or_alter => {
+                return Ok(table)
+            }
             _ if !self.is_snowflake() || !checkable => return parsed,
             parsed => parsed,
         };

@@ -730,6 +730,11 @@ pub enum AlterTableAction {
         new_name: Identifier,
         if_exists: bool,
     },
+    /// Snowflake: RENAME CONSTRAINT <name> TO <name>
+    RenameConstraint {
+        old_name: Identifier,
+        new_name: Identifier,
+    },
     AlterColumn {
         name: Identifier,
         /// Databricks: the nested field path written after `name`, each part with its quoting, when a struct field is altered, such as `f1` in `c1.f1`

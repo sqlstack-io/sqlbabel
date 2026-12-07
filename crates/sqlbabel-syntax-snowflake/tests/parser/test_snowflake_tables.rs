@@ -1695,3 +1695,29 @@ fn given_an_online_feature_table_key_when_parsing_then_it_is_a_labelled_column_l
         );
     }
 }
+
+#[test]
+fn given_a_snowflake_create_or_alter_table_when_parsing_then_or_alter_is_kept() {
+    let test_cases = [
+        StatementTestCase {
+            description: "a plain CREATE OR ALTER TABLE keeps OR ALTER",
+            sql: "CREATE OR ALTER TABLE v1 ( v1 INT ) ;",
+            pointer: "/0/create_object/or_alter",
+            expected_value: json!(true),
+        },
+        StatementTestCase {
+            description: "a CREATE TABLE without OR ALTER does not gain it",
+            sql: "CREATE OR REPLACE TABLE v1 ( v1 INT ) ;",
+            pointer: "/0/create_table/name/name/name",
+            expected_value: json!("v1"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            statement_at(test_case.sql, test_case.pointer),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
