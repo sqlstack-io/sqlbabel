@@ -145,6 +145,23 @@ pub(crate) fn corrected_signoff(form: &str) -> String {
     )
 }
 
+/// The reason of the fixture's retired statements.
+const RETIRED_REASON: &str = "its case was regenerated under another key";
+
+/// A `retired-statements.toml` entry retiring `key`.
+pub(crate) fn retired(key: &str) -> String {
+    format!("[[retired]]\nkey = \"{key}\"\nreason = \"{RETIRED_REASON}\"\n")
+}
+
+/// A reviewer's sign-off of the entry `retired(key)` writes.
+pub(crate) fn retired_signoff(key: &str) -> String {
+    format!(
+        "[[signoff]]\nsubject = \"retired-statement:{key}\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-12-07T10:00:00Z\"\n",
+        sha256(&format!("{key}\n{RETIRED_REASON}"))
+    )
+}
+
 /// One recorded statement using `constructs`, each function a plain call unless they give its shape.
 pub(crate) fn statement(
     reference: &str,

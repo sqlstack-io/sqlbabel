@@ -461,6 +461,8 @@ pub struct ResultsFiles {
     pub moved: BTreeMap<String, String>,
     /// The entries `corrected-forms.toml` lists.
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The entries `retired-statements.toml` lists.
+    pub retired_statements: Vec<RetiredStatement>,
     /// The link subjects `unsigned-signoffs.toml` lists: each may stay unsigned.
     pub unsigned_signoffs: BTreeSet<String>,
     /// The forms `raising-forms.toml` lists: documented to raise, so no case of theirs returns rows.
@@ -539,6 +541,22 @@ pub struct CorrectedForm {
     pub form: String,
     pub base: ResultState,
     pub head: ResultState,
+    pub reason: String,
+}
+
+/// `retired-statements.toml`: recorded statement keys withdrawn for good.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetiredStatementsFile {
+    #[serde(default, rename = "retired")]
+    pub entries: Vec<RetiredStatement>,
+}
+
+/// One retired statement key and why its case was withdrawn. Its sign-off subject is `retired-statement:<key>`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetiredStatement {
+    pub key: String,
     pub reason: String,
 }
 
@@ -764,6 +782,9 @@ pub struct ResultsReport {
     /// The entries `rule-changes.toml` lists, signed or not.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rule_changes: Vec<RuleChange>,
+    /// The entries `retired-statements.toml` lists, signed or not.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub retired_statements: Vec<RetiredStatement>,
     /// The link subjects `unsigned-signoffs.toml` lists.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unsigned_signoffs: Vec<String>,
@@ -804,6 +825,9 @@ pub struct ResultsBaseline {
     /// The rule changes a reviewer signed off; each excuses exactly the move between the two baselines it names. Never written, so a baseline's SHA-256 never depends on them: the diff reads only the measured head's.
     #[serde(skip)]
     pub rule_changes: Vec<RuleChange>,
+    /// The statement keys a signed `retired-statements.toml` entry withdraws; a later baseline may only add keys, and records no statement with one.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub retired_statements: BTreeSet<String>,
 }
 
 /// How a report differs from the baseline.

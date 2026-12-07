@@ -1,4 +1,4 @@
-"""A receipt carries the checker's /2 engine fields, and Cloud-only forms are left for later."""
+"""A receipt carries the checker's /2 engine fields; Cloud-only forms and session settings wait."""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ from pathlib import Path
 import pytest
 
 from scripts.clickhouse_receipts._helpers.receipts import canonical, digest, receipt
-from scripts.clickhouse_receipts._helpers.run import cloud_forms, split_cloud
-from scripts.clickhouse_receipts.constants import IMAGE_DIGEST
+from scripts.clickhouse_receipts._helpers.run import cloud_forms, read_cases, split_cloud
+from scripts.clickhouse_receipts.constants import CAPTURE, IMAGE_DIGEST
+from scripts.clickhouse_receipts.exceptions import RefereeError
 from scripts.clickhouse_receipts.main.run import run_referee
 from scripts.clickhouse_receipts.models import Observation
 from scripts.clickhouse_receipts.types import Row
@@ -17,6 +18,7 @@ from tests.unit.scripts.clickhouse_receipts._test_types import (
     CloudSplitTestCase,
     CompareTestCase,
     ReceiptTestCase,
+    SessionTestCase,
 )
 
 CASE: Row = {
@@ -163,3 +165,33 @@ def test_given_two_runs_when_compared_then_a_changed_phase_differs(
 
     assert exit_code == test_case.expected_exit
     assert test_case.expected_line in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        SessionTestCase(
+            description="a query parameter is applied, as the HTTP interface takes it",
+            session={"param_p1": "1"},
+            expected_refusal=None,
+        ),
+        SessionTestCase(
+            description="any other session setting is refused, since nothing applies it",
+            session={"max_threads": "1"},
+            expected_refusal="session settings other than query parameters",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_case_session_when_cases_are_read_then_only_query_parameters_pass(
+    test_case: SessionTestCase, tmp_path: Path
+) -> None:
+    path: Path = tmp_path / "cases.jsonl"
+    path.write_text(json.dumps({**CASE, "capture": CAPTURE, "session": test_case.session}) + "\n")
+    refusal: str | None = None
+    try:
+        read_cases([path])
+    except RefereeError as error:
+        refusal = str(error)
+    assert (refusal is None) == (test_case.expected_refusal is None), test_case.description
+    assert test_case.expected_refusal is None or test_case.expected_refusal in str(refusal)

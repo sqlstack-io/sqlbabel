@@ -92,6 +92,92 @@ pub(crate) fn statement_moves<'a>(
     (keys, diff)
 }
 
+/// The base's statements the head's signed retirements drop, and the diff of every retired key: a change for each one newly retired or dropped, and a regression for each one the head records again or no longer retires. A retired key stays retired for good, so no later statement may take it.
+pub(crate) fn statement_retirements<'a>(
+    base: &'a ResultsBaseline,
+    head: &ResultsBaseline,
+) -> (BTreeSet<&'a str>, ResultsDiff) {
+    let mut diff = ResultsDiff::default();
+    let retired: BTreeSet<&String> = base
+        .retired_statements
+        .iter()
+        .chain(&head.retired_statements)
+        .collect();
+    for key in retired {
+        if head.statements.contains_key(key) {
+            diff.regressions.push(format!(
+                "statement {key}: recorded with a retired key; a retired key is never reused"
+            ));
+        }
+        if !head.retired_statements.contains(key) {
+            diff.regressions.push(format!(
+                "retired statement {key}: no longer retired; a retired key stays listed"
+            ));
+        } else if !base.retired_statements.contains(key) {
+            diff.changes
+                .push(format!("retired statement {key}: newly retired"));
+        }
+    }
+    let dropped: BTreeSet<&str> = base
+        .statements
+        .keys()
+        .filter(|key| head.retired_statements.contains(*key) && !head.statements.contains_key(*key))
+        .map(String::as_str)
+        .collect();
+    diff.changes.extend(dropped.iter().map(|key| {
+        format!(
+            "statement {key}: {:?} -> None, for a signed retired statement",
+            base.statements.get(*key)
+        )
+    }));
+    (dropped, diff)
+}
+
+/// The statements' diff: each listed move and signed retirement, then every other change, and a line for each statement leaving matching for its signed declared-refusal group's raise.
+pub(crate) fn statement_diff(
+    base: &ResultsBaseline,
+    head: &ResultsBaseline,
+    moved: &BTreeMap<String, String>,
+) -> (Vec<String>, ResultsDiff) {
+    let moves = declared_moves(base, head);
+    let (relocated, relocations) = statement_moves(base, head, moved);
+    let (withdrawn, retirements) = statement_retirements(base, head);
+    let undeclared = |statements: &BTreeMap<String, StatementOutcome>| {
+        statements
+            .iter()
+            .filter(|(key, _)| {
+                !moves.contains(key.as_str())
+                    && !relocated.contains(key.as_str())
+                    && !withdrawn.contains(key.as_str())
+            })
+            .map(|(key, outcome)| (key.clone(), *outcome))
+            .collect::<BTreeMap<String, StatementOutcome>>()
+    };
+    let others = compare(
+        "statement",
+        (&undeclared(&base.statements), &undeclared(&head.statements)),
+        statement_regresses,
+    );
+    let declared: Vec<String> = moves
+        .iter()
+        .map(|key| {
+            let before = base.statements.get(*key);
+            format!("statement {key}: {before:?} -> Some(DeclaredDivergence)")
+        })
+        .collect();
+    let diff = ResultsDiff {
+        regressions: [
+            relocations.regressions,
+            retirements.regressions,
+            others.regressions,
+        ]
+        .concat(),
+        changes: [relocations.changes, retirements.changes, others.changes].concat(),
+        ..ResultsDiff::default()
+    };
+    (declared, diff)
+}
+
 /// The forms the head's signed corrected forms excuse, a line for each entry that is inert, and a regression for each entry whose form the head records in another state than the entry's head state. An entry excuses its form only when the base records exactly the entry's base state and the head exactly its head state, and that head state is fail-closed: refused or not translatable. An entry whose base state the base does not record, as against a baseline already re-recorded, excuses nothing and is reported for deleting. An entry whose form has left its head state, as once a rule makes it match, fails, so the change that moves the form deletes it.
 pub(crate) fn corrected_moves<'a>(
     base: &ResultsBaseline,

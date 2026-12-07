@@ -11,7 +11,8 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::{
     BothRulesDiffTestCase, CorrectedFormDiffTestCase, DeclaredDiffTestCase, DeclaredFormTestCase,
     DeclaredListingTestCase, DiffTestCase, FormStateDiffTestCase, MovedStatementTestCase,
-    NotTranslatableDiffTestCase, RuleChangeDiffTestCase, UnreachedListTestCase,
+    NotTranslatableDiffTestCase, RetiredStatementDiffTestCase, RuleChangeDiffTestCase,
+    UnreachedListTestCase,
 };
 
 #[test]
@@ -936,6 +937,92 @@ fn given_a_signed_rule_change_when_diffing_then_it_excuses_only_its_exact_counte
 
         assert_eq!(
             (diff.regressions.len(), diff.changes.len(), diff.inert.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_signed_retired_statements_when_diffing_then_only_their_drop_is_excused_and_their_keys_are_never_reused()
+ {
+    use StatementOutcome::{Matching, MatchingRejection};
+    let test_cases = [
+        RetiredStatementDiffTestCase {
+            description: "a matching statement dropped and retired: two changes",
+            base: &[("a.toml#t001", MatchingRejection)],
+            base_retired: &[],
+            head: &[],
+            head_retired: &["a.toml#t001"],
+            expected_counts: (0, 2),
+        },
+        RetiredStatementDiffTestCase {
+            description: "a matching statement dropped without retiring it regresses",
+            base: &[("a.toml#t001", MatchingRejection)],
+            base_retired: &[],
+            head: &[],
+            head_retired: &[],
+            expected_counts: (1, 0),
+        },
+        RetiredStatementDiffTestCase {
+            description: "retiring one key excuses no other dropped statement",
+            base: &[("a.toml#t001", Matching), ("a.toml#t002", Matching)],
+            base_retired: &[],
+            head: &[],
+            head_retired: &["a.toml#t001"],
+            expected_counts: (1, 2),
+        },
+        RetiredStatementDiffTestCase {
+            description: "the head still records a key it retires",
+            base: &[("a.toml#t001", Matching)],
+            base_retired: &[],
+            head: &[("a.toml#t001", Matching)],
+            head_retired: &["a.toml#t001"],
+            expected_counts: (1, 1),
+        },
+        RetiredStatementDiffTestCase {
+            description: "a later statement reusing a retired key regresses",
+            base: &[],
+            base_retired: &["a.toml#t001"],
+            head: &[("a.toml#t001", Matching)],
+            head_retired: &["a.toml#t001"],
+            expected_counts: (1, 1),
+        },
+        RetiredStatementDiffTestCase {
+            description: "a retired key the head no longer lists regresses",
+            base: &[],
+            base_retired: &["a.toml#t001"],
+            head: &[],
+            head_retired: &[],
+            expected_counts: (1, 0),
+        },
+        RetiredStatementDiffTestCase {
+            description: "against a baseline already re-recorded: nothing",
+            base: &[],
+            base_retired: &["a.toml#t001"],
+            head: &[],
+            head_retired: &["a.toml#t001"],
+            expected_counts: (0, 0),
+        },
+    ];
+    let baseline = |statements: &[(&str, StatementOutcome)], retired: &[&str]| ResultsBaseline {
+        statements: statements
+            .iter()
+            .map(|(key, outcome)| ((*key).to_owned(), *outcome))
+            .collect(),
+        retired_statements: retired.iter().map(|key| (*key).to_owned()).collect(),
+        ..ResultsBaseline::default()
+    };
+    for test_case in test_cases {
+        let diff = diff_results(
+            &baseline(test_case.base, test_case.base_retired),
+            &baseline(test_case.head, test_case.head_retired),
+            &BTreeMap::new(),
+        );
+
+        assert_eq!(
+            (diff.regressions.len(), diff.changes.len()),
             test_case.expected_counts,
             "{}: {diff:?}",
             test_case.description

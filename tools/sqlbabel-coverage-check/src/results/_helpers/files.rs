@@ -14,15 +14,16 @@ use crate::results::constants::{
     DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
     FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINK_SUBJECTS, LINKS_FILE,
     MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RAISING_FORM_SUBJECT,
-    RAISING_FORMS_FILE, RESULTS_REVIEW_FILE, RULE_CHANGE_SUBJECT, RULE_CHANGES_FILE,
-    UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE, UNSIGNED_SIGNOFFS_FILE,
+    RAISING_FORMS_FILE, RESULTS_REVIEW_FILE, RETIRED_STATEMENT_SUBJECT, RETIRED_STATEMENTS_FILE,
+    RULE_CHANGE_SUBJECT, RULE_CHANGES_FILE, UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE,
+    UNSIGNED_SIGNOFFS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, CorrectedForm, CorrectedFormsFile, DeclaredConvertRefusal, DeclaredRefusal,
     DeclaredRefusalsFile, LinksFile, MovedStatementsFile, NotTranslatableFile,
     NotTranslatableGroup, RaisingForm, RaisingFormsFile, ResultsFiles, ResultsReviewFile,
-    RuleChange, RuleChangesFile, TranslationObligation, UnfittedCasesFile, UnreachedCitationsFile,
-    UnsignedSignoffsFile,
+    RetiredStatement, RetiredStatementsFile, RuleChange, RuleChangesFile, TranslationObligation,
+    UnfittedCasesFile, UnreachedCitationsFile, UnsignedSignoffsFile,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -373,6 +374,7 @@ pub(crate) fn load_files(
     let case_forms = case_forms(cases)?;
     let moved = load_moved(directory)?;
     let corrected_forms = load_corrected(directory)?;
+    let retired_statements = load_retired_statements(directory)?;
     let unsigned_signoffs = load_unsigned(directory)?;
     let raising = load_raising(directory, catalogued)?;
     let rule_changes = load_rule_changes(directory)?;
@@ -397,6 +399,7 @@ pub(crate) fn load_files(
         case_forms,
         moved,
         corrected_forms,
+        retired_statements,
         unsigned_signoffs,
         raising,
         rule_changes,
@@ -508,6 +511,34 @@ fn load_corrected(directory: &Path) -> Result<Vec<CorrectedForm>, Vec<String>> {
     let text = read_text(&path).map_err(|problem| vec![problem])?;
     let file: CorrectedFormsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
     Ok(file.entries)
+}
+
+/// The entries `retired-statements.toml` under `directory` lists, empty without the file, or every problem: a key listed twice, or one without its reason.
+fn load_retired_statements(directory: &Path) -> Result<Vec<RetiredStatement>, Vec<String>> {
+    let path = directory.join(RETIRED_STATEMENTS_FILE);
+    let text = read_text(&path).map_err(|problem| vec![problem])?;
+    let file: RetiredStatementsFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut problems: Vec<String> = Vec::new();
+    let mut keys: BTreeSet<&str> = BTreeSet::new();
+    for entry in &file.entries {
+        if entry.key.trim().is_empty() || entry.reason.trim().is_empty() {
+            problems.push(format!(
+                "retired statements: {:?} needs its key and a reason",
+                entry.key
+            ));
+        } else if !keys.insert(entry.key.as_str()) {
+            problems.push(format!("retired statements: {} is listed twice", entry.key));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(file.entries),
+        false => Err(problems),
+    }
+}
+
+/// The SHA-256 a `retired-statement:<key>` sign-off binds: the key and its reason.
+pub(crate) fn retired_statement_sha256(entry: &RetiredStatement) -> String {
+    content_sha256(format!("{}\n{}", entry.key, entry.reason).as_bytes())
 }
 
 /// The statement keys `moved-statements.toml` under `directory` lists, from old to new, empty without the file, or every problem: a key listed twice.
@@ -731,7 +762,7 @@ pub(crate) fn link_signoff_problems(
     problems
 }
 
-/// Each sign-off subject, signed or not: the two link indexes, every list group, every declared-refusal group, every corrected form and every raising form.
+/// Each sign-off subject, signed or not: the two link indexes, every list group, every declared-refusal group, every corrected form, every raising form, every rule change and every retired statement.
 pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec<(String, bool)> {
     let mut subjects: Vec<(String, bool)> = vec![
         (
@@ -771,6 +802,11 @@ pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec
     for entry in &files.rule_changes {
         let subject = format!("{RULE_CHANGE_SUBJECT}{}", entry.id);
         let current = signed(&files.review, &subject, &rule_change_sha256(entry));
+        subjects.push((subject, current));
+    }
+    for entry in &files.retired_statements {
+        let subject = format!("{RETIRED_STATEMENT_SUBJECT}{}", entry.key);
+        let current = signed(&files.review, &subject, &retired_statement_sha256(entry));
         subjects.push((subject, current));
     }
     subjects

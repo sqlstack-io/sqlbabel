@@ -319,7 +319,7 @@ Disagreement 359 forms (the parser contradicts a receipt), OpaqueFallback 268, U
 The 90 forms whose receipt contradicts a case's expectation are all expected accepted and refused
 as syntax. Each has one of three reasons.
 
-Documentation errors, 17 forms (57 cases): the page documents a spelling or order the server
+Documentation errors, 16 forms (56 cases): the page documents a spelling or order the server
 refuses, and the corrected spelling parses.
 
 - `ch.ddl.alter.database-comment` (4): the synopsis qualifies the database name, `[db.]name`; a database has no qualifier.
@@ -330,7 +330,6 @@ refuses, and the corrected spelling parses.
 - `ch.ddl.drop.quota` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
 - `ch.ddl.drop.role` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
 - `ch.ddl.drop.user` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
-- `ch.expressions.type.string` (1): the page lists NATIONAL CHAR LARGE OBJECT as an alias; the parser does not read it.
 - `ch.query.select.except.except-from` (17): the page writes `SELECT col EXCEPT (cols)`; the parser reads EXCEPT after a column as the set operator, and the modifier only after `*` or COLUMNS(...).
 - `ch.query.select.into-outfile` (1): the synopsis puts APPEND after AND STDOUT; the parser refuses that order.
 - `ch.security_admin.move` (1): the synopsis gives ROW POLICY no `ON <table>`; the parser requires it.
@@ -384,12 +383,6 @@ fix and another recording session.
 - `ch.ddl.rename.to` (1): `[ , ... ]` repeats the last name, not the `a TO b` pair.
 - `ch.dml.insert-into.except-values` (1): the excepted column filled with a number.
 - `ch.dml.insert-into.function` (2): the table function filled as a bare name, without its arguments.
-- `ch.expressions.operator.arrow` (1): the lambda's parameter filled with a number.
-- `ch.expressions.operator.case-when-then-end` (1): the repeated `WHEN ... THEN ...` elided to nothing.
-- `ch.expressions.operator.extract-from` (1): the date part filled v1, not a unit.
-- `ch.expressions.type.map.map-subscript` (1): an expression form run in the type context.
-- `ch.expressions.type.newjson.json-typename-skip-skip` (4): the JSON path parts filled with strings.
-- `ch.expressions.type.newjson.select-from` (1): a SELECT form run in the column-type context.
 - `ch.functions.aggregate.categoricalinformationvalue` (1): the argument list's elision rendered without a comma.
 - `ch.functions.aggregate.grouparrayinsertat` (1): the argument list rendered empty.
 - `ch.functions.aggregate.parametric.windowfunnel` (1): an elided list item left a trailing comma.
@@ -400,7 +393,6 @@ fix and another recording session.
 - `ch.functions.table.executable` (1): the input query filled without its parentheses.
 - `ch.functions.table.file` (1): `path::path_in_archive`, one string, read as a cast.
 - `ch.functions.tuple.tupleconcat` (1): an elided list item left a trailing comma.
-- `ch.functions.type-conversion.cast-cast-as` (1): three alternative spellings joined into one line.
 - `ch.functions.uuid.generatesnowflakeid` (1): an elided list item left a trailing comma.
 - `ch.query.select.limit.select-top-from-numbers.syntax` (1): CH_TOKEN splits the decimal 0.1 into `0 . 1`.
 - `ch.security_admin.alter.role` (5): `[ ADD | MODIFY SETTINGS ... ]` read with ADD alone.

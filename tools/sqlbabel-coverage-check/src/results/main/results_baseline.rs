@@ -1,9 +1,10 @@
 //! `results_baseline`: the outcomes a report holds, as `results-baseline.json` records them.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::constants::{
-    BASELINE_FORMAT, CORRECTED_FORM_SUBJECT, NOT_TRANSLATABLE_SUBJECT, RULE_CHANGE_SUBJECT,
+    BASELINE_FORMAT, CORRECTED_FORM_SUBJECT, NOT_TRANSLATABLE_SUBJECT, RETIRED_STATEMENT_SUBJECT,
+    RULE_CHANGE_SUBJECT,
 };
 use crate::results::models::{ResultsBaseline, ResultsReport};
 
@@ -41,7 +42,21 @@ pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
             })
             .cloned()
             .collect(),
+        retired_statements: signed_retirements(report),
     }
+}
+
+/// The statement keys a signed `retired-statements.toml` entry of `report` withdraws.
+fn signed_retirements(report: &ResultsReport) -> BTreeSet<String> {
+    report
+        .retired_statements
+        .iter()
+        .filter(|entry| {
+            let subject = format!("{RETIRED_STATEMENT_SUBJECT}{}", entry.key);
+            report.signed_off.contains(&subject)
+        })
+        .map(|entry| entry.key.clone())
+        .collect()
 }
 
 /// Each form a signed not-translatable group of `report` lists, with the group's id.
