@@ -1243,7 +1243,8 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
 }
 
 #[test]
-fn given_databricks_stars_when_reading_spellings_then_only_one_in_a_select_list_keys_the_select_star() {
+fn given_databricks_stars_when_reading_spellings_then_only_one_in_a_select_list_keys_the_select_star()
+ {
     let test_cases = [
         EffectSpellingsTestCase {
             description: "a plain * in the select list keys the select star",
