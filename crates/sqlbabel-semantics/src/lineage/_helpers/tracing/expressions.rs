@@ -13,6 +13,7 @@ use sqlbabel_syntax::{DataType, Expression};
 
 use crate::dialects::main::canonical_type::canonical_type;
 use crate::dialects::main::dialect_rules::dialect_rules;
+use crate::lineage::_helpers::checks::issues::graph_query;
 use crate::lineage::_helpers::tracing::lineages::{combined, constant, traced_if, unresolved};
 use crate::lineage::_helpers::tracing::queries::{
     empty_scope, expanded_star, resolved_query, takes_clauses,
@@ -213,6 +214,7 @@ fn expression_lineage_level(
                 .collect();
             combined(parts, TransformKind::Expression)
         }
+        _ if graph_query(expression) => unresolved(),
         _ if is_aggregate(expression) => {
             children_lineage(expression, scope, context, TransformKind::Aggregation)
         }

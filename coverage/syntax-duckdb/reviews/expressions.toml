@@ -1093,7 +1093,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.time.extract",
 ]
-note = "The tree loses meaning, under the stricter documented-use standard (aligned with interval.extract in batch 2, which has this same case): o001/o003/o005 ke3289627ecbc SELECT ( EXTRACT ( year FROM v1 ) ) gives function extract args [literal string 'year', column v1]; FROM is lost and the bare part reads as the string 'year'."
+note = "The tree loses meaning, under the stricter documented-use standard (aligned with interval.extract, which has this same case): o001/o003/o005 ke3289627ecbc SELECT ( EXTRACT ( year FROM v1 ) ) gives function extract args [literal string 'year', column v1]; FROM is lost and the bare part reads as the string 'year'."
 
 [review.fingerprints]
 "dd.expressions.time.extract" = "e487432330d9cf33c0e520ecbbe635551ad9df7c481a86810d3d726e3c93d29f"

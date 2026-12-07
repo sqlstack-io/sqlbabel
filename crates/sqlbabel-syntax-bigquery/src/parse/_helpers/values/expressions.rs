@@ -3,6 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::operators::models::{IsTrueFalse, LikeOp, UnaryOp};
 
+use crate::parse::_helpers::commands::alters::clause;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{
     between, binary, call, exists, in_list, null_test, subquery, tuple, var,
@@ -78,43 +79,82 @@ impl Parser<'_> {
         Ok(node)
     }
 
+    /// A graph element test after `IS [NOT]`: `SOURCE [OF]`, `DESTINATION [OF]` or `LABELED`.
+    fn graph_element_predicate(&mut self, value: Expression, not: bool) -> Parsing<Expression> {
+        let word: Option<String> = self.word_at(0);
+        match word.as_deref() {
+            Some(end @ ("SOURCE" | "DESTINATION")) => {
+                self.at += 1;
+                let of: bool = self.eat_kw("OF");
+                let words: String = [
+                    Some("IS"),
+                    not.then_some("NOT"),
+                    Some(end),
+                    of.then_some("OF"),
+                ]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<&str>>()
+                .join(" ");
+                let right: Expression = self.value_expression(0)?;
+                Ok(clause(&words, vec![value, right]))
+            }
+            Some("LABELED") => {
+                self.at += 1;
+                let words: &str = match not {
+                    true => "IS NOT LABELED",
+                    false => "IS LABELED",
+                };
+                let label: Expression = self.label_expression()?;
+                Ok(clause(words, vec![value, label]))
+            }
+            _ => Err(self.error()),
+        }
+    }
+
+    /// The test after `IS`: `[NOT]` NULL, UNKNOWN, TRUE, FALSE, DISTINCT FROM, LABELED, SOURCE or DESTINATION.
+    fn test_after_is(&mut self, value: Expression) -> Parsing<Expression> {
+        let not: bool = self.eat_not();
+        let word: Option<String> = self.word_at(0);
+        match word.as_deref() {
+            Some("SOURCE" | "DESTINATION" | "LABELED") => self.graph_element_predicate(value, not),
+            Some("NULL") => {
+                self.at += 1;
+                Ok(null_test(value, not))
+            }
+            Some("UNKNOWN") => {
+                self.at += 1;
+                let test: &str = match not {
+                    true => NOT_UNKNOWN_TEST,
+                    false => UNKNOWN_TEST,
+                };
+                Ok(binary(Expression::Is, value, var(test)))
+            }
+            Some(truth @ ("TRUE" | "FALSE")) => {
+                let node = Box::new(IsTrueFalse { this: value, not });
+                self.at += 1;
+                Ok(match truth {
+                    "TRUE" => Expression::IsTrue(node),
+                    _ => Expression::IsFalse(node),
+                })
+            }
+            Some("DISTINCT") => {
+                self.at += 1;
+                self.expect_kw("FROM")?;
+                let right: Expression = self.value_expression(0)?;
+                Ok(match not {
+                    true => binary(Expression::NullSafeEq, value, right),
+                    false => binary(Expression::NullSafeNeq, value, right),
+                })
+            }
+            _ => Err(self.error()),
+        }
+    }
+
     /// At most one `predicate` after a value.
     fn predicate(&mut self, value: Expression) -> Parsing<Expression> {
         if self.eat_kw("IS") {
-            let not: bool = self.eat_not();
-            let word: Option<String> = self.word_at(0);
-            return match word.as_deref() {
-                Some("NULL") => {
-                    self.at += 1;
-                    Ok(null_test(value, not))
-                }
-                Some("UNKNOWN") => {
-                    self.at += 1;
-                    let test: &str = match not {
-                        true => NOT_UNKNOWN_TEST,
-                        false => UNKNOWN_TEST,
-                    };
-                    Ok(binary(Expression::Is, value, var(test)))
-                }
-                Some(truth @ ("TRUE" | "FALSE")) => {
-                    let node = Box::new(IsTrueFalse { this: value, not });
-                    self.at += 1;
-                    Ok(match truth {
-                        "TRUE" => Expression::IsTrue(node),
-                        _ => Expression::IsFalse(node),
-                    })
-                }
-                Some("DISTINCT") => {
-                    self.at += 1;
-                    self.expect_kw("FROM")?;
-                    let right: Expression = self.value_expression(0)?;
-                    Ok(match not {
-                        true => binary(Expression::NullSafeEq, value, right),
-                        false => binary(Expression::NullSafeNeq, value, right),
-                    })
-                }
-                _ => Err(self.error()),
-            };
+            return self.test_after_is(value);
         }
         let start: usize = self.at;
         let not: bool = self.eat_not();
@@ -132,8 +172,8 @@ impl Parser<'_> {
             }
             Some("IN") if self.char_at(1, '{') => {
                 self.at += 1;
-                self.graph_subquery()?;
-                Ok(in_list(value, Vec::new(), None, not))
+                let query: Expression = self.graph_subquery("IN")?;
+                Ok(in_list(value, Vec::new(), Some(query), not))
             }
             Some("IN") if self.kw_at(1, "UNNEST") && self.char_at(2, '(') => {
                 self.in_unnest(value, not)

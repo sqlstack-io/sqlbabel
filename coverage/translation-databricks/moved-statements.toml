@@ -1,0 +1,21 @@
+# Recorded statements whose case moved to another key with the same content when its evidence was
+# re-pinned. The results diff reads each entry's new key as its old one, but only while the base
+# records the old key and not the new one, and the head records the new key, with the old one's
+# outcome, and not the old key. Against a baseline already holding the new keys, an entry does nothing.
+# This file goes away once the baseline records each case's content and finds moves itself.
+
+[[moved]]
+from = "translation/functions/pipesign.mixed.pa.hand.toml#p001"
+to = "translation/functions/pipepipesign.mixed.pa.hand.toml#p001"
+
+[[moved]]
+from = "translation/functions/pipesign.strings.pa.hand.toml#p001"
+to = "translation/functions/pipepipesign.strings.pa.hand.toml#p001"
+
+[[moved]]
+from = "translation/query/select-hints.join.pe.hand.toml#p001"
+to = "translation/query/select-hints.broadcast.pe.hand.toml#p001"
+
+[[moved]]
+from = "translation/query/select-join.comma.pe.hand.toml#p001"
+to = "translation/query/select.comma.pe.hand.toml#p001"

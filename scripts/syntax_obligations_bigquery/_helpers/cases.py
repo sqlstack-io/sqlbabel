@@ -33,11 +33,17 @@ from scripts.syntax_obligations_bigquery.constants import (
     DISPOSITION_OBSERVE,
     EXPECT_OBSERVE,
     EXPECT_REJECT,
+    HIVE_LOAD_OPTIONS,
+    HIVE_PARTITIONS,
     HPARAM_SEARCH,
     LIMITS_FILE,
+    LOAD_OPTIONS,
+    LOAD_TABLE,
     MODEL_TYPE_OPTION,
     OBLIGATIONS_DIR,
     OBLIGATIONS_HEADER,
+    PARTITIONED_LOAD,
+    PARTITIONED_TABLE,
     QUALIFIED_TABLE,
     QUOTE_ACTION,
     QUOTE_SPAN,
@@ -45,6 +51,8 @@ from scripts.syntax_obligations_bigquery.constants import (
     RESERVED_ACTION,
     RESERVED_BACKQUOTED,
     RESERVED_QUOTED,
+    SCRIPT_CONTEXT,
+    SCRIPT_ONLY,
     SESSION,
     SIGNATURE_FAMILY,
     STAGE_KEY,
@@ -84,7 +92,7 @@ def family_cases(  # noqa: PLR0913
             raise ObligationError(f"{identifier}: no case could be rendered")
         if draft.spec.action in (QUOTE_ACTION, RESERVED_ACTION):
             found = [backquoted(rendered) for rendered in found]
-        found = [tuned(unqualified(rendered)) for rendered in found]
+        found = [scripted(loaded(tuned(unqualified(rendered)))) for rendered in found]
         if is_suppressed(draft=draft, rows=observed):
             found = [observed_reject(rendered) for rendered in found]
             settle |= {r.sql for r in found if r.expect == EXPECT_OBSERVE}
@@ -189,7 +197,7 @@ def withdrawn_texts(
             depths=draft.depths,
         ):
             if rendered.expect == EXPECT_REJECT:
-                texts.append((draft.form, tuned(unqualified(rendered)).sql))
+                texts.append((draft.form, scripted(loaded(tuned(unqualified(rendered)))).sql))
     return texts
 
 
@@ -209,6 +217,24 @@ def tuned(rendered: Rendered) -> Rendered:
     if not HPARAM_SEARCH.search(rendered.sql) or TUNING_OPTION in rendered.sql:
         return rendered
     return replace(rendered, sql=MODEL_TYPE_OPTION.sub(TUNED_MODEL_TYPE, rendered.sql, count=1))
+
+
+def loaded(rendered: Rendered) -> Rendered:
+    """LOAD DATA: hive files for partition columns, a new table unless it writes partitions."""
+    sql: str = rendered.sql
+    if HIVE_PARTITIONS in sql:
+        sql = sql.replace(LOAD_OPTIONS, HIVE_LOAD_OPTIONS)
+    if PARTITIONED_LOAD in sql:
+        sql = LOAD_TABLE.sub(PARTITIONED_TABLE, sql)
+    return replace(rendered, sql=sql)
+
+
+def scripted(rendered: Rendered) -> Rendered:
+    """A statement BigQuery runs only in a script, such as LOAD DATA into a temporary table."""
+    if not SCRIPT_ONLY.match(rendered.sql):
+        return rendered
+    prefix, suffix = SCRIPT_CONTEXT
+    return replace(rendered, sql=f"{prefix}{rendered.sql}{suffix}")
 
 
 def receipt_view(directory: Path) -> ReceiptView:
