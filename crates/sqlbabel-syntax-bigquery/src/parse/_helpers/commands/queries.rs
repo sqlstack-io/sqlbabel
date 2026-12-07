@@ -943,8 +943,7 @@ impl Parser<'_> {
         Ok(piped(left, operator))
     }
 
-    /// A pipe set operation, the standard one with `left` as its first input and each later input
-    /// applied in turn: `|> UNION ALL (a), (b)` is `left UNION ALL a UNION ALL b`.
+    /// A pipe set operation, so `|> UNION ALL (a), (b)` is `left UNION ALL a UNION ALL b`.
     fn pipe_set_operation(&mut self, left: Expression) -> Parsing<Expression> {
         let header: SetOperator = self.set_operator()?;
         let mut node: Expression = left;

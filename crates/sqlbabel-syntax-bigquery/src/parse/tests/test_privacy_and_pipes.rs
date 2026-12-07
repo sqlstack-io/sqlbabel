@@ -66,6 +66,12 @@ fn given_privacy_clauses_and_pipe_set_operators_when_parsing_then_the_tree_keeps
             expected_same: false,
         },
         TreePairTestCase {
+            description: "a statement that starts with a pipe operator keeps the operators it chains",
+            sql: "|> UNION ALL (SELECT 1) |> WHERE TRUE",
+            other_sql: "|> UNION ALL (SELECT 1)",
+            expected_same: false,
+        },
+        TreePairTestCase {
             description: "a pipe WITH keeps its query",
             sql: "FROM t |> WITH a AS (SELECT 1) |> SELECT 1",
             other_sql: "FROM t |> WITH a AS (SELECT 2) |> SELECT 1",

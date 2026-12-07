@@ -436,6 +436,10 @@ impl Parser<'_> {
 
     /// The forms that start with `(`: a lambda's parameters, a subquery, a row or parentheses.
     fn parenthesized_primary(&mut self) -> Parsing<Expression> {
+        if self.char_at(1, '*') {
+            self.at += 1;
+            return Err(self.error());
+        }
         if let Some(count) = self.lambda_parameters_at(0) {
             self.at += 1;
             let mut parameters: Vec<Identifier> = Vec::with_capacity(count);
