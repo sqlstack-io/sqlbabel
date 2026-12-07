@@ -80,3 +80,20 @@ note = "The earlier requests are met: FROM FILES ( format = 'CSV' , uris = [ ...
 
 [review.definitions]
 "bq.dml.load-data" = "9e75e104323a4886b78420e665ff98dbfd60c4e75dc7a95e13df4abd134e8c89"
+
+[[review]]
+id = "bq-dml-005"
+family = "dml"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (b) Met: PARTITIONS only after INTO, typed columns (o024 k28d80ce45a54 INTO ... ( c1 STRING , c2 STRING ) OVERWRITE PARTITIONS ( v1 = 1 ) ... ( v1 STRING ), refused only: Not found: Connection c1). Not met: every TEMP case (o006 kc25de8048b85, o007 k89f57f47bbe7, o130-o165) refused: TEMP TABLE requires a script or session; o027 only case k93c7061e97b9 PARTITIONS ( v1 = 1 ): Unrecognized name: v1."
+
+[review.fingerprints]
+"bq.dml.load-data" = "ae820ace30b13df5d8690a30c469c554474fc5821f731b7d4a19bcdab39d4615"
+
+[review.definitions]
+"bq.dml.load-data" = "e32d02c44f5460a84cf7ec88d3246cea564bfba6badac77155ef867a8849738d"

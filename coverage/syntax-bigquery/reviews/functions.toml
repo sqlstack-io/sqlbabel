@@ -2439,3 +2439,258 @@ note = "The earlier request is met: MAKE_INTERVAL ( v1 , month => 1 , minute => 
 
 [review.definitions]
 "bq.functions.interval.make-interval" = "50952b5eb65021f2e4baa19f35899b97b900e8dfe01459f0852a20c6f603d138"
+
+[[review]]
+id = "bq-functions-046"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate-dp.avg",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Stale only for the tree: k7c7efb566d5e and k188bacf242a7 (AVG ( c2 [, contribution_bounds_per_group => ( 0 , 10 )] ) inside SELECT WITH DIFFERENTIAL_PRIVACY OPTIONS ( epsilon = 1 , delta = 0.01 , privacy_unit_column = c1 ) ... FROM) now carry the options in a tuple[var OPTIONS, eq ...]. Same SQL and receipts, no other change. The named_argument is kept, so the approval holds."
+
+[review.fingerprints]
+"bq.functions.aggregate-dp.avg" = "33ff5f28914b0b3eed2080d2a738efb92f6731bd9a87042ffa351a391400902f"
+
+[review.definitions]
+"bq.functions.aggregate-dp.avg" = "eb2fde82c909b5e3196f2832df12df0c42fede163ed1314e4e4fd16834deab3a"
+
+[[review]]
+id = "bq-functions-047"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate-dp.count",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Stale only for the tree: kde177e7df9f7 COUNT ( * ), k3e89d6886846 COUNT ( c2 ), kf1eabc53f808 and k5b8f6e2703d7 with contribution_bounds_per_group => ( 0 , 10 ), all inside SELECT WITH DIFFERENTIAL_PRIVACY ... FROM and accepted (dry run), now carry tuple[var OPTIONS, eq epsilon, eq delta, eq privacy_unit_column]. Same SQL and receipts, no other change. The approval holds."
+
+[review.fingerprints]
+"bq.functions.aggregate-dp.count" = "6310a9b7c0297bf252b5908da3fcc09096b6203c121febcdb31f060ce4860d6c"
+
+[review.definitions]
+"bq.functions.aggregate-dp.count" = "6e8aae6940acb1eb611789536a1e166e5be3e67a07d48f8cf3863f95dbf651f0"
+
+[[review]]
+id = "bq-functions-048"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate-dp.percentile-cont",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Stale only for the tree: k026eab0c45db PERCENTILE_CONT ( c2 , 0.5 , contribution_bounds_per_row => ( 0 , 10 ) ) inside SELECT WITH DIFFERENTIAL_PRIVACY OPTIONS ( ... ) FROM, accepted (dry run), now carries tuple[var OPTIONS, eq ...]. Same SQL and receipts, no other change, and the named_argument is kept. The approval holds."
+
+[review.fingerprints]
+"bq.functions.aggregate-dp.percentile-cont" = "f235f8a59851f42b323c7185ca5584f55533f12c137401ec5da871c652543908"
+
+[review.definitions]
+"bq.functions.aggregate-dp.percentile-cont" = "eb9e5a91fef2a6b35b7a75983ed7b20d077e5ce7da3b892bcfec72f00d25f6c1"
+
+[[review]]
+id = "bq-functions-049"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.aggregate-dp.sum",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Stale only for the tree: k22b3fe0f5f14 SUM ( c2 ) and kdcea5db8c2d2 SUM ( c2 , contribution_bounds_per_group => ( 0 , 10 ) ) inside SELECT WITH DIFFERENTIAL_PRIVACY OPTIONS ( ... ) FROM, accepted (dry run), now carry tuple[var OPTIONS, eq ...]. Same SQL and receipts, no other change. The approval holds."
+
+[review.fingerprints]
+"bq.functions.aggregate-dp.sum" = "8378aa865a638e14e615760294146eddd5f598cac0a5a5ca090b9e2986fdeeb6"
+
+[review.definitions]
+"bq.functions.aggregate-dp.sum" = "6d32f5d55fa8e1751c1c22ef60d30c1801be96ab1d89f1dc17a1cef4c3a71395"
+
+[[review]]
+id = "bq-functions-050"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-if",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Requests met: o004 ke418e14cb893 AI . IF ( 'Is it raining?' ) accepted; o002/o005/o008/o013/o016/o032 kb9bdb34a74f6 prompt => 'Is it raining?' , examples => [ STRUCT ( 'It rains' , TRUE ) ] , embeddings => [ 0.1 , 0.2 ] , max_error_ratio => 0.05 refused only 'Not found: Connection c1', past the signature check the INT64 fills failed. Tree keeps all seven named_argument names."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-if" = "6e60f1ed30a5327073b0bdbc479c39ad46289c04f2cb245a5a7772c338a84fb8"
+
+[review.definitions]
+"bq.functions.bqml.ai-if" = "47de4752cde5a82ecc0fd1bf5ce772abf944ddf4e9ac39b391e65c15a63ad7a6"
+
+[[review]]
+id = "bq-functions-051"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-parse-document",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Requests met: o004 k19116ae6e297 AI . PARSE_DOCUMENT ( 'gs://cloud-samples-data/.../crittercuisine_5000_user_manual.pdf' ) accepted, a STRING URI; o010/o016 k22619fcb181b document => 'gs://...' , connection_id => 'us.c1' , options => JSON '{\"schema\": \"layout-v1\"}' refused only 'Not found: Connection c1'. Tree keeps document, connection_id and options as named_argument, options a JSON literal."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-parse-document" = "462b0185285d42ee36177dac76f35cdfdb33456d97fee215ef25314cc7531aea"
+
+[review.definitions]
+"bq.functions.bqml.ai-parse-document" = "34e903eba7a98c0dff6cc0b6b18fa58dca9162fb082e26f94caf6a29f3753e83"
+
+[[review]]
+id = "bq-functions-052"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-score",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Requests met: o004 kba0d31b629d7 AI . SCORE ( 'Rate the weather' ) accepted; o002/o019 k9a58131c8df7 prompt => 'Rate the weather' , connection_id => 'us.c1' , endpoint => 'gemini-3.5-flash-lite' , max_error_ratio => 0.05 refused only 'Not found: Connection c1'. The prompt is a STRING, and the tree keeps prompt, connection_id, endpoint and max_error_ratio as named_argument."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-score" = "bdf32b8a6fc66de38b1fe7aa49e99610ecbcbfdb8a402880858cd5471c86bf50"
+
+[review.definitions]
+"bq.functions.bqml.ai-score" = "471b1a3bdd1931c3af3516454f25947b4c1425078e02ff016ffccb0b4f79e5d6"
+
+[[review]]
+id = "bq-functions-053"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ml-convert-image-type",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Request met: o001/o002 kb85ee7c77458 ML . CONVERT_IMAGE_TYPE ( ( [ 1 , 1 , 3 ] , [ 0.1 , 0.2 , 0.3 ] ) ) accepted: a STRUCT<ARRAY<INT64>, ARRAY<FLOAT64>> whose data has H x W x C = 3 values in [0, 1), as the page types image. Tree keeps the two-array tuple as the one argument."
+
+[review.fingerprints]
+"bq.functions.bqml.ml-convert-image-type" = "7b082605681491cc30954725125fd6522bdb4a5d35781bfa338c9b9aafa375a2"
+
+[review.definitions]
+"bq.functions.bqml.ml-convert-image-type" = "528e65bb6b915086e6ee7fe28a82f1f68cb283d8522bbc4dbf4d441d518192ef"
+
+[[review]]
+id = "bq-functions-054"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ml-decode-image",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Request met: o001/o002/o004 kc052edb1b419 ML . DECODE_IMAGE ( b'a' ) AS a1 accepted: data is a BYTES value as the page types it. Tree keeps the byte_string literal and the alias a1 with its explicit AS."
+
+[review.fingerprints]
+"bq.functions.bqml.ml-decode-image" = "9b834926f12fa653d1057df4cd2511740bb7981efcd7fb871d126ccfc6482cb6"
+
+[review.definitions]
+"bq.functions.bqml.ml-decode-image" = "6727fd50d6d7ab7b59e802d50071d5bece39334d0629e8f7390f1f8f0bf703e2"
+
+[[review]]
+id = "bq-functions-055"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ml-feature-cross",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Requests met: o001/o002/o004 k15e2ade7daed ML . FEATURE_CROSS ( STRUCT ( 'a' AS f1 , 'b' AS f2 ) ) and o003/o006 kb72f567c2214 the same with , 2 accepted: named STRING features as the page's STRUCT<STRING>, and an INT64 degree in [2, 4]. Tree keeps the struct field aliases and the degree as the second argument."
+
+[review.fingerprints]
+"bq.functions.bqml.ml-feature-cross" = "4b2eced7a45e286e0dd463613375c637f77709bfac4a005b67559dac6666ba66"
+
+[review.definitions]
+"bq.functions.bqml.ml-feature-cross" = "a15df93c27923a4f9b095b645d287cca7ac0b68df28f5dda0b23b65fc289eb04"
+
+[[review]]
+id = "bq-functions-056"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ml-polynomial-expand",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Requests met: o001/o002/o004 k4b3e916a5d7c ML . POLYNOMIAL_EXPAND ( STRUCT ( 1 AS f1 , 2 AS f2 ) ) and o003/o006 k07d3619ff34f the same with , 2 accepted: a STRUCT of named numeric features and an INT64 degree in [1, 4], as the page types them. Tree keeps the struct field aliases and the degree as the second argument."
+
+[review.fingerprints]
+"bq.functions.bqml.ml-polynomial-expand" = "24d09ffa448be72510128a566c36410b85bc130cc8d64c26f6c4e5eccec5ab19"
+
+[review.definitions]
+"bq.functions.bqml.ml-polynomial-expand" = "869b2798a2014749c2e3a6428d88c63f9f8872e0a963d51382edbc360d66c806"
+
+[[review]]
+id = "bq-functions-057"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.interval.make-interval",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (a), stricter reading. Fills fixed: no valid case repeats a name, runs take only later parts, all accepted, e.g. o168 MAKE_INTERVAL ( v1 , v1 , v1 , hour => 1 , minute => 5 ). But the new four-positional production { minute => <value> [ , second => <value> ] | second => <value> } has no place for second => 1 , minute => 1, though the page says named arguments need not be in order."
+
+[review.fingerprints]
+"bq.functions.interval.make-interval" = "e566b0d015089da51a576787ebbc82e2034c38572b7e42fe6e2818b7e69213b1"
+
+[review.definitions]
+"bq.functions.interval.make-interval" = "1698e6a62656d0a195fc1eb31874b46bc07203a6f3eb2d27ccf13c2577adc826"
+
+[[review]]
+id = "bq-functions-058"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.objectref.obj-fetch-metadata",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Request met: o001/o002 keac3eab9d320 OBJ . FETCH_METADATA ( OBJ.MAKE_REF ( 'gs://cloud-samples-data/.../crittercuisine_5000_user_manual.pdf' ) ) accepted: an ObjectRef with only uri populated, as the page defines objectref. The reading's reason (ARRAY<objectref> names a type) still holds. Tree nests the MAKE_REF call as the argument."
+
+[review.fingerprints]
+"bq.functions.objectref.obj-fetch-metadata" = "53f80a5441bc6d32c693945028cb982502e2a66d76a1c73f11ecf2ba7baf1675"
+
+[review.definitions]
+"bq.functions.objectref.obj-fetch-metadata" = "c7bdb6b91e08938dc5a7dd547b043ef99c9d9e8d6ada512506d4f463ba380095"
+
+[[review]]
+id = "bq-functions-059"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.objectref.obj-get-read-url",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Request met: o001/o002 kb8abd58d2233 OBJ . GET_READ_URL ( OBJ.MAKE_REF ( 'gs://cloud-samples-data/.../crittercuisine_5000_user_manual.pdf' ) ) accepted: the argument is an ObjectRef value, as the page defines objectref. Tree nests the MAKE_REF call as the argument."
+
+[review.fingerprints]
+"bq.functions.objectref.obj-get-read-url" = "d2b46b60420a29e6f187f77f556e5c7333492b9f5ae78fdccfdd98ea25a69ed8"
+
+[review.definitions]
+"bq.functions.objectref.obj-get-read-url" = "c2206f5c2888390dc13c0eccbbc11274cd57d9c84c918b0aefa707e488828b9e"
+
+[[review]]
+id = "bq-functions-060"
+family = "functions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.objectref.obj-make-ref",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (b) ruling 8: production 3's only valid case, o034/o036 k8c472adb063a OBJ . MAKE_REF ( JSON '{\"uri\": \"gs://...\"}' , 'us.c1' ), is refused: No matching signature, OBJ.MAKE_REF(STRUCT<uri STRING, ...>, STRING) Argument 1: Unable to coerce type JSON. Pass an ObjectRef: OBJ.MAKE_REF ( 'gs://...' ). Met: k9d731f83e6a5, version => '1' k31123abf4577, gcs k3e9d149abdb3 and gdrive ka8c4e321003f apart."
+
+[review.fingerprints]
+"bq.functions.objectref.obj-make-ref" = "9073c9fe2d43551bc00d9edb481eda758ac5cb2c9afa37c2ac915db31799a19a"
+
+[review.definitions]
+"bq.functions.objectref.obj-make-ref" = "33dad47aac5814fdde830399b9debe6c1916025f3068428c25bfee27946c2a6a"

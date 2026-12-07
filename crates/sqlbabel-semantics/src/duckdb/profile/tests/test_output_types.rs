@@ -168,6 +168,7 @@ fn given_duckdb_functions_when_typing_outputs_then_each_has_the_engine_type() {
         rules: HashMap::new(),
         declared: Vec::new(),
         arities: HashMap::new(),
+        types: Vec::new(),
     };
     for test_case in test_cases {
         assert_eq!(
@@ -270,6 +271,7 @@ fn given_json_and_time_zone_expressions_when_typing_outputs_then_both_parsers_gi
         rules: HashMap::new(),
         declared: Vec::new(),
         arities: HashMap::new(),
+        types: Vec::new(),
     };
     for test_case in test_cases {
         let statement = sqlbabel_syntax_duckdb::parse_strict(test_case.sql)

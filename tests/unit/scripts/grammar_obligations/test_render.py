@@ -194,6 +194,27 @@ def test_given_distinct_list_items_when_a_branch_holds_its_own_list_then_that_li
             expected_sql=["SELECT 1 GROUP BY CUBE ( 1 ) , v1 ( 1 , 2 )"],
         ),
         DistinctListTestCase(
+            description="a parenthesised list after a comma in a GROUP BY holds positions",
+            grammar="SELECT 1 GROUP BY 1 , ( <expression> , <expression> )",
+            fills={"expression": "1"},
+            expected_sql=["SELECT 1 GROUP BY 1 , ( 1 , 1 )"],
+        ),
+        DistinctListTestCase(
+            description="a parenthesised list nested in a GROUP BY list holds positions",
+            grammar="SELECT 1 GROUP BY ROLLUP ( 1 , ( <expression> , <expression> ) )",
+            fills={"expression": "1"},
+            expected_sql=["SELECT 1 GROUP BY ROLLUP ( 1 , ( 1 , 1 ) )"],
+        ),
+        DistinctListTestCase(
+            description="each grouping set's parenthesised list holds positions",
+            grammar=(
+                "SELECT 1 GROUP BY GROUPING SETS ( ( <expression> , <expression> ) ,"
+                " ( <expression> , <expression> ) )"
+            ),
+            fills={"expression": "1"},
+            expected_sql=["SELECT 1 GROUP BY GROUPING SETS ( ( 1 , 1 ) , ( 1 , 1 ) )"],
+        ),
+        DistinctListTestCase(
             description="a DISTINCT ON position is copied as it is",
             grammar="SELECT DISTINCT ON ( <expression> [ , ... ] ) 1",
             fills={"expression": "1"},

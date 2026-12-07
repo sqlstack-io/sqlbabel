@@ -18,6 +18,7 @@ from tests.unit.scripts.clutter_guard.helpers import (
     add_delivery_key_in_another_workflow,
     add_delivery_key_with_pull_request_target_trigger,
     add_delivery_key_with_pull_request_trigger,
+    add_freeze_workflow_delivery_key,
     add_github_token,
     add_hex_and_recorded_setup,
     add_home_path,
@@ -210,6 +211,12 @@ _REVIEWER_CLASS: str = "audit" + "or-reference"
         GuardTestCase(
             description="the release workflow reading the delivery App key passes",
             change=add_release_workflow_delivery_key,
+            expected_return_code=0,
+            expected_fragment="passed, 0 findings",
+        ),
+        GuardTestCase(
+            description="the release freeze workflow reading the delivery App key passes",
+            change=add_freeze_workflow_delivery_key,
             expected_return_code=0,
             expected_fragment="passed, 0 findings",
         ),

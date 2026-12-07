@@ -1,0 +1,74 @@
+name: Release Freeze
+
+# Releasable pull requests queued ahead of the release pull request would land first and make it
+# stale, so on its merge group they leave the queue, labelled release-freeze, and Release Please
+# puts them back once the release merges (scripts/release_freeze.sh). A release that leaves the
+# queue without merging pushes nothing to main, so the schedule returns them then. No pull request
+# trigger: the delivery app's key is not exposed to pull request runs, and this does not gate merges.
+on:
+  merge_group:
+  schedule:
+    - cron: "7,37 * * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  hold:
+    name: Hold releasable pull requests queued ahead of the release
+    runs-on: ubuntu-24.04
+    if: ${{ github.event_name == 'merge_group' && vars.CHIO_DELIVERY_APP_ID != '' }}
+    steps:
+      # The scripts run from main's tree, not the queued pull requests' changes, as they hold the
+      # delivery token; the full fetch still brings the group's commits.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.merge_group.base_sha }}
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Create delivery token
+        id: delivery-token
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.CHIO_DELIVERY_APP_ID }}
+          private-key: ${{ secrets.CHIO_DELIVERY_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Hold releasable pull requests queued ahead of the release
+        if: ${{ steps.delivery-token.outputs.token != '' && hashFiles('scripts/release_freeze.sh') != '' }}
+        env:
+          GH_TOKEN: ${{ steps.delivery-token.outputs.token }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: scripts/release_freeze.sh hold "${BASE_SHA}" "${HEAD_SHA}"
+
+  requeue:
+    name: Return held pull requests to the merge queue
+    runs-on: ubuntu-24.04
+    if: ${{ github.event_name == 'schedule' && vars.CHIO_DELIVERY_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/release_freeze.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Create delivery token
+        id: delivery-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.CHIO_DELIVERY_APP_ID }}
+          private-key: ${{ secrets.CHIO_DELIVERY_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Return held pull requests to the merge queue
+        env:
+          GH_TOKEN: ${{ steps.delivery-token.outputs.token }}
+        run: scripts/release_freeze.sh requeue

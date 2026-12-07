@@ -1,7 +1,8 @@
 use crate::bigquery::profile::tests::helpers::bigquery_findings;
 use crate::bigquery::profile::tests::helpers::typed_bigquery_shop_schema;
+use crate::bigquery::profile::tests::test_types::DeclaredTypesTestCase;
 use crate::lineage::tests::helpers::owned_findings;
-use crate::lineage::tests::test_types::QueryFindingsTestCase;
+use crate::lineage::tests::test_types::{QueryFindingsTestCase, TypedShopSchema};
 
 #[test]
 fn given_a_bigquery_query_when_checking_it_then_findings_follow_googlesql() {
@@ -439,6 +440,59 @@ fn given_one_string_spelled_two_ways_when_grouping_then_the_expressions_match() 
     ];
     let schema = typed_bigquery_shop_schema();
     for test_case in test_cases {
+        assert_eq!(
+            bigquery_findings(test_case.sql, &schema),
+            owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_cast_to_a_range_when_checking_then_only_ranges_of_dates_and_times_or_declared_ones_are_known()
+ {
+    let test_cases = [
+        DeclaredTypesTestCase {
+            description: "a range of DATE is a GoogleSQL type",
+            sql: "SELECT CAST(NULL AS RANGE<DATE>) AS r",
+            declared_types: &[],
+            expected_findings: &[],
+        },
+        DeclaredTypesTestCase {
+            description: "a range of DATETIME inside an array is a GoogleSQL type",
+            sql: "SELECT CAST(NULL AS ARRAY<RANGE<DATETIME>>) AS r",
+            declared_types: &[],
+            expected_findings: &[],
+        },
+        DeclaredTypesTestCase {
+            description: "a range of INT64 is no GoogleSQL type",
+            sql: "SELECT CAST(NULL AS RANGE<INT64>) AS r",
+            declared_types: &[],
+            expected_findings: &[("W213", "Unknown cast target type 'RANGE<INT64>'", 0)],
+        },
+        DeclaredTypesTestCase {
+            description: "a range of INT64 in a STRUCT field is found inside it",
+            sql: "SELECT SAFE_CAST(NULL AS STRUCT<a DATE, r RANGE<INT64>>) AS s",
+            declared_types: &[],
+            expected_findings: &[("W213", "Unknown cast target type 'RANGE<INT64>'", 0)],
+        },
+        DeclaredTypesTestCase {
+            description: "the project is asked about the range by its GoogleSQL name",
+            sql: "SELECT CAST(NULL AS RANGE<INT64>) AS r",
+            declared_types: &["RANGE<INT64>"],
+            expected_findings: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let schema = TypedShopSchema {
+            types: test_case
+                .declared_types
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect(),
+            ..typed_bigquery_shop_schema()
+        };
         assert_eq!(
             bigquery_findings(test_case.sql, &schema),
             owned_findings(test_case.expected_findings),
