@@ -3467,3 +3467,96 @@ reason = "CASE <expr> WHEN now fills <expr> and <expr_to_match> with BOOL values
 ids = [
   "bq.expressions.conditional-expressions.case-expr.o015",
 ]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the CALL reading writes OPTIONAL only in its own production, because the page forbids OPTIONAL with PER (); the choice between the two productions now asks for a CALL with and without OPTIONAL, so the optional-part obligations no longer derive"
+ids = [
+  "bq.query.gql-call.call.o002",
+  "bq.query.gql-call.call.o003",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the set operation reading writes each set_operator as its own production's keywords, repeated through the chain, and reads each operand as a simple linear query statement, because the page forbids chaining different kinds of set operations; the set_operator placeholder, its optional chained part and the operand's composite alternatives, which nested another operator inside the chain, no longer derive, and each production's own operator words and chained part derive obligations of their own"
+ids = [
+  "bq.query.gql-set-operation.o005",
+  "bq.query.gql-set-operation.o006",
+  "bq.query.gql-set-operation.o010",
+  "bq.query.gql-set-operation.o011",
+  "bq.query.gql-set-operation.o012",
+  "bq.query.gql-set-operation.o013",
+  "bq.query.gql-set-operation.o014",
+  "bq.query.gql-set-operation.o019",
+  "bq.query.gql-set-operation.o020",
+  "bq.query.gql-set-operation.o021",
+  "bq.query.gql-set-operation.o022",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the graph pattern reading writes the path pattern list's top-level pattern out, as the page defines it, so its prefix and mode choices derive in the form's own production and the obligations that reached them through <path_pattern_list> no longer derive"
+ids = [
+  "bq.query.gql-graph-pattern.graph-pattern.o002",
+  "bq.query.gql-graph-pattern.graph-pattern.o005",
+  "bq.query.gql-graph-pattern.graph-pattern.o006",
+  "bq.query.gql-graph-pattern.graph-pattern.o007",
+  "bq.query.gql-graph-pattern.graph-pattern.o008",
+  "bq.query.gql-graph-pattern.graph-pattern.o009",
+  "bq.query.gql-graph-pattern.graph-pattern.o010",
+  "bq.query.gql-graph-pattern.graph-pattern.o011",
+  "bq.query.gql-graph-pattern.graph-pattern.o012",
+  "bq.query.gql-graph-pattern.graph-pattern.o013",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the element pattern reading writes the node pattern and each of the six edge spellings as its own production with the pattern filler written in, so the choice between <node_pattern> and <edge_pattern> no longer derives, and each production derives obligations of its own"
+ids = [
+  "bq.query.gql-element-pattern.element-pattern.o002",
+  "bq.query.gql-element-pattern.element-pattern.o003",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the label expression reading adds the parentheses for grouping as a sixth branch, so the five-branch choice's alternatives no longer derive under that target, and the six-branch choice derives one alternative per branch"
+ids = [
+  "bq.query.gql-label-expression.label-expression.o013",
+  "bq.query.gql-label-expression.label-expression.o014",
+  "bq.query.gql-label-expression.label-expression.o015",
+  "bq.query.gql-label-expression.label-expression.o016",
+  "bq.query.gql-label-expression.label-expression.o017",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the quantified path reading writes the fixed and bounded quantifiers out as the page defines them, so the <fixed_quantifier> and <bounded_quantifier> placeholders no longer derive, and the written-out quantifiers, with the bounded one's optional lower bound, derive obligations of their own"
+ids = [
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary.o004",
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary.o005",
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary.o006",
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary.o007",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the AI.CLASSIFY reading makes OUTPUT_MODE and EMBEDDINGS each required in a production of its own, since an output mode changes the examples to array labels and embeddings select the optimized mode, which leaves out ENDPOINT; the obligations that treated them as options of one production no longer derive, and each production's required argument derives obligations of its own"
+ids = [
+  "bq.functions.bqml.ai-classify.o017",
+  "bq.functions.bqml.ai-classify.o018",
+  "bq.functions.bqml.ai-classify.o035",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the CREATE PROPERTY GRAPH reading writes the property graph content, element, key, label and property definitions into the statement, and gives IF NOT EXISTS a production of its own because the page says it can't appear with OR REPLACE; the optional IF NOT EXISTS, its keyword neighbours, the <property_graph_content> operand and the label branches reached through it no longer derive, and the written-out parts derive obligations of their own"
+ids = [
+  "bq.ddl.create-property-graph.o004",
+  "bq.ddl.create-property-graph.o005",
+  "bq.ddl.create-property-graph.o010",
+  "bq.ddl.create-property-graph.o014",
+  "bq.ddl.create-property-graph.o015",
+  "bq.ddl.create-property-graph.o019",
+  "bq.ddl.create-property-graph.o020",
+  "bq.ddl.create-property-graph.o021",
+]

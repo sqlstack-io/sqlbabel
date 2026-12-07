@@ -43,7 +43,7 @@ AI_SCORE: str = "bq.functions.bqml.ai-score"
         UnknownFillTestCase(
             description="an option name not read as a keyword would be filled as an identifier",
             dropped_form_fills="",
-            cased_keyword="threshold",
+            cased_keyword="threshold|description|synonyms|extensions",
             expected_found=["bq.query.aggregation-threshold privacy_unit_column ="],
         ),
     ),

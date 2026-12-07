@@ -1485,6 +1485,7 @@ impl Parser {
             nulls_first,
             explicit_asc,
             with_fill,
+            long_direction: false,
         }))
     }
 

@@ -3153,3 +3153,37 @@ note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80)
 
 [review.definitions]
 "bq.functions.graph-gql.source-node-id" = "9c733dea56d3db02d297ee539ca0f4b8d53bdd6a9ce14da8eb4dd863a2c9700c"
+
+[[review]]
+id = "bq-functions-088"
+family = "functions"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-classify",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Request met: both productions carry embeddings and optimization_mode independently, including the output_mode one, so every option set the page allows has a place. o019-o022, o036 restored: k0c25958837e4 (endpoint, embeddings => c1, optimization_mode => 'MAXIMIZE_QUALITY') and kbda20b8214f5 (output_mode => 'single') fail only on 'Not found: Connection c1'; k603e33cfbbd7 and k355118dbbc66 rejected."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-classify" = "505f94095d61fe68d17011fcdc3c75fbf21184ed033969fda96d7de38ddbd74b"
+
+[review.definitions]
+"bq.functions.bqml.ai-classify" = "22b9564914ca0c137b5fddf4b65a4631ce24354be552a5d182d302e3556f1606"
+
+[[review]]
+id = "bq-functions-089"
+family = "functions"
+parser_tree = "1f95b3cc1f1eae9f0156ddee2f12bd2fc97a411b"
+reviewed_utc = "2026-12-07T17:20:59Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-search",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence c429f22f), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Request met: the call without column_to_search carries mode, top_k, distance_type and options, the four the page and BigQuery's own signature for that call give it (AI.SEARCH(TABLE, query_value => T1, [top_k], [distance_type], [options], [mode])). k1f08cf800683 passes all four with documented values (HYBRID, COSINE, the page's fraction_lists_to_search JSON) and fails only on the missing AI index, a missing object; each value omitted (kb80b0fcfdb1b, k522f275b320b, kf151fd16de69, k1c6ad9d64db9) and each name omitted (k2939f60e159b, k1b1c11e0a98f, kdbfd4fd85bbe, k59037dc2f803) is a BigQuery syntax error the parser rejects. Leaving rerank out of that call is right: the page's rerank scores column_to_search text, and receipt ke3c29c8881a4 records 'Named argument rerank not found in signature for call to function AI.SEARCH'; the limit keeps that case observed. The omitted query_value of the shorter call now renders as AI.SEARCH ( TABLE t ), a well-formed call, so the build moves it to the arity class as it does the longer call's, and its old dangling-comma case is removed."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-search" = "0bac8a7894f8e180c95eda05757d20fd9b91c7b425d902ea9bf16cafa16314d1"
+
+[review.definitions]
+"bq.functions.bqml.ai-search" = "e1e05f9f6c2b459f6285f9a71121bf185593ff68fdb7ccb901b9207436379248"

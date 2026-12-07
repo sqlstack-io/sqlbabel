@@ -229,6 +229,18 @@ grammar = ["CREATE [ OR REPLACE ] TABLE [ IF NOT EXISTS ] <table_name> LIKE [ [ 
 reason = "the page writes `...` for the clauses of CREATE TABLE that follow, and says the syntax is otherwise identical to CREATE TABLE's; read as the PARTITION BY and CLUSTER BY clauses, and the AS query_statement the page's details name"
 
 [[reading]]
+form = "bq.ddl.create-property-graph"
+grammar_sha256 = "ce3f2a8924c88225420ec0263a95116d657cf1be4585f88b91cf1fdb8f7f7567"
+grammar = [
+  "CREATE [ OR REPLACE ] PROPERTY GRAPH <property_graph_name> NODE TABLES ( <element_name> [ AS <element_alias> ] [ KEY ( <column_name> [ , ... ] ) ] [ , ... ] )",
+  "CREATE PROPERTY GRAPH IF NOT EXISTS <property_graph_name> NODE TABLES ( <node_table> )",
+  "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> ) EDGE TABLES ( <edge_table> [ AS <element_alias> ] [ KEY ( <column_name> [ , ... ] ) ] SOURCE KEY ( <edge_column> [ , ... ] ) REFERENCES <element_alias_reference> [ ( <node_column> [ , ... ] ) ] DESTINATION KEY ( <edge_column> [ , ... ] ) REFERENCES <element_alias_reference> [ ( <node_column> [ , ... ] ) ] [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] [ , ... ] )",
+  "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> { LABEL <label_name> | DEFAULT LABEL [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] } [ { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUMNS [ EXCEPT ( <column_name> [ , ... ] ) ] | PROPERTIES ( <value_expression> [ AS <property_name> ] [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] [ , ... ] ) | PROPERTIES ( <measured_property> , <measure_expression> AS <property_name> [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] ) } ] [ LABEL <other_label_name> ] [ ... ] )",
+  "CREATE PROPERTY GRAPH <property_graph_name> NODE TABLES ( <node_table> { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUMNS [ EXCEPT ( <column_name> [ , ... ] ) ] | PROPERTIES ( <value_expression> [ AS <property_name> ] [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] [ , ... ] ) | PROPERTIES ( <measured_property> , <measure_expression> AS <property_name> [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] ) } )",
+]
+reason = "the page defines property_graph_content through node_tables, edge_tables, element, element_keys, source_key, destination_key, label_and_properties_list, element_label, element_properties, properties_are, derived_property_list and derived_property (graph-schema-statements.md, Property graph, Element, Label and properties list and Element properties definitions), each a single production; the statement is read with those written in, so each key, alias, label, property spelling and option derives obligations of its own: the node element with its alias and key, IF NOT EXISTS apart because the page says it can't appear with OR REPLACE, the edge element with its source and destination keys over one node table, ending in the element's optional label_and_properties_list or element_properties as every element does (the page's FinGraph example writes LABEL Owns, NO PROPERTIES and LABEL Transfer NO PROPERTIES on edges): a label with or without its properties, NO PROPERTIES or a property list alone, the label chain and the other property spellings being the node element's, derived already, the label list, whose chain is written with a second LABEL before its [ ... ] as the set operation's chain is, the second label's properties being the first's, already derived, and the element properties without a label; a measure is its own production, with its alias required and a property of the element listed before it, as the page says AS property_name is optional unless the property is defined by a measure and writes MEASURE(SUM(amount)) over amount, a property on the node"
+
+[[reading]]
 form = "bq.ddl.drop-schema"
 grammar_sha256 = "6edce6552494f76b817c47d7cdefb72d8319d5fc07338fb725a93478c9dd7df9"
 grammar = ["DROP SCHEMA [ IF EXISTS ] [ <project_name> . ] <dataset_name> [ CASCADE | RESTRICT ]", "DROP EXTERNAL SCHEMA [ IF EXISTS ] [ <project_name> . ] <dataset_name>"]
@@ -338,8 +350,11 @@ reason = "the page writes `SELECT query_expr, ...` where a select-list expressio
 [[reading]]
 form = "bq.functions.bqml.ai-classify"
 grammar_sha256 = "4451a1a30811634d71abe868f6e684f158cd86967033a1f2ea720b9cf9241029"
-grammar = ["AI.CLASSIFY ( [ input => ] <INPUT> , [ categories => ] <CATEGORIES> [ , examples => <EXAMPLES> ] [ , connection_id => 'CONNECTION' ] [ , endpoint => 'ENDPOINT' ] [ , output_mode => 'OUTPUT_MODE' ] [ , embeddings => <EMBEDDINGS> ] [ , optimization_mode => 'OPTIMIZATION_MODE' ] [ , max_error_ratio => <MAX_ERROR_RATIO> ] )"]
-reason = "the page brackets `, categories =>`, comma included, which would make the comma between the two required arguments optional; only the name `categories =>` is optional"
+grammar = [
+  "AI.CLASSIFY ( [ input => ] <INPUT> , [ categories => ] <CATEGORIES> [ , examples => <EXAMPLES> ] [ , connection_id => 'CONNECTION' ] [ , endpoint => 'ENDPOINT' ] [ , embeddings => <EMBEDDINGS> ] [ , optimization_mode => 'OPTIMIZATION_MODE' ] [ , max_error_ratio => <MAX_ERROR_RATIO> ] )",
+  "AI.CLASSIFY ( [ input => ] <INPUT> , [ categories => ] <CATEGORIES> [ , examples => <ARRAY_EXAMPLES> ] [ , connection_id => 'CONNECTION' ] [ , endpoint => 'ENDPOINT' ] , output_mode => 'OUTPUT_MODE' [ , embeddings => <EMBEDDINGS> ] [ , optimization_mode => 'OPTIMIZATION_MODE' ] [ , max_error_ratio => <MAX_ERROR_RATIO> ] )",
+]
+reason = "the page brackets `, categories =>`, comma included, which would make the comma between the two required arguments optional; only the name `categories =>` is optional. Its Output section says specifying an output mode changes the return type to ARRAY<STRING>, and its EXAMPLES argument says examples then take ARRAY<STRUCT<STRING, ARRAY<STRING>>>, so a call with OUTPUT_MODE is its own production whose examples carry array labels (BigQuery refuses string labels with any output mode: The examples argument to ai.classify must be an array of struct with two fields); EMBEDDINGS and OPTIMIZATION_MODE are independent options the page lists for either call, so both productions carry them"
 
 [[reading]]
 form = "bq.functions.bqml.ai-detect-anomalies"
@@ -350,8 +365,11 @@ reason = "the page brackets `, { TABLE ... } ,`, both commas included, which lea
 [[reading]]
 form = "bq.functions.bqml.ai-search"
 grammar_sha256 = "b2529cec83294c4963a6fa311d1dbe75937c7548c884610f4b10a83f61922d92"
-grammar = ["AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <column_to_search> , <query_value> [ , mode => <mode_value> ] [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , rerank => <rerank_value> ] [ , options => <options_value> ] )"]
-reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a query argument of a table-valued function to be parenthesized ('Each subquery argument for table-valued function calls must be enclosed in parentheses'); and mode is optional, as the signature marks it (default AUTO) and the page's first example passes only the table and a search query"
+grammar = [
+  "AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <column_to_search> , <query_value> [ , mode => <mode_value> ] [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , rerank => <rerank_value> ] [ , options => <options_value> ] )",
+  "AI.SEARCH ( { TABLE <base_table> | ( <base_table_query> ) } , <query_value> [ , mode => <mode_value> ] [ , top_k => <top_k_value> ] [ , distance_type => <distance_type_value> ] [ , options => <options_value> ] )",
+]
+reason = "the pinned GoogleSQL parser (google/googlesql 2026.11.1) requires a query argument of a table-valued function to be parenthesized ('Each subquery argument for table-valued function calls must be enclosed in parentheses'); mode is optional, as the signature marks it (default AUTO) and the page's first example passes only the table and a search query; and column_to_search 'isn't required' when the table has an AI index, as that example omits it, so the call without it is its own production, whose options are the first production's but rerank, which BigQuery's signature for that call leaves out (Named argument rerank not found in signature for call to function AI.SEARCH; a hand limit records it)"
 
 [[reading]]
 form = "bq.functions.bqml.ai-generate-embedding"
@@ -432,6 +450,18 @@ grammar = ["ST_REGIONSTATS ( <geography> , <raster_id> [ , [ band => ] <value> ]
 reason = "the page writes `[ [ , band => ] value ]`, which puts the comma inside the optional name; the comma belongs to the optional argument"
 
 [[reading]]
+form = "bq.expressions.data-types.graph-element"
+grammar_sha256 = "dd747ba9d17c782f94f6fe55a6ea5ec5fb0648f56b22e6cc16a5f42d0f7e326c"
+grammar = ["<graph_element_variable>"]
+reason = "the page says a variable with a GRAPH_ELEMENT type is produced by a graph query and gives the type only as the generated GRAPH_ELEMENT<T> that TYPEOF reports (data-types.md, Graph element type); no statement writes GRAPH_ELEMENT as a type, and CAST to it is refused (Type not found), so the form is read where the page shows it, as the element variable a MATCH binds, whose property the page's example returns (RETURN n.name)"
+
+[[reading]]
+form = "bq.expressions.data-types.graph-path"
+grammar_sha256 = "4523eae4a6e3032a7844c7470c16dea8bd41975c7a32cbf2e6a3c9d0804e5379"
+grammar = ["<graph_path_variable>"]
+reason = "the page gives GRAPH_PATH only as the GRAPH_PATH<NODE_TYPE, EDGE_TYPE> of a path a graph query produces (data-types.md, Graph path type); no statement writes GRAPH_PATH as a type, and CAST to it is refused (Type not found), so the form is read as the path variable a MATCH binds, passed to PATH_LENGTH, which takes a GRAPH_PATH (graph-gql-functions, PATH_LENGTH)"
+
+[[reading]]
 form = "bq.expressions.data-types.measure"
 grammar_sha256 = "0bb2241e31a9f7ebb93aa43f08ad5057a9870d0334e00f4887961630198ee551"
 grammar = ["MEASURE ( <measure_expression> )"]
@@ -480,16 +510,54 @@ grammar = ["<query> |> EXCEPT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | [ 
 reason = "the page's description gives the pipe set operators the standard set operators' modifiers (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out: BY NAME or CORRESPONDING, and the mode prefix [ { INNER | [ { FULL | LEFT } [ OUTER ] ] } ], so INNER, LEFT or FULL with or without OUTER, or OUTER alone; `, ...` repeats the parenthesized query; STRICT goes only without a mode, which the pinned parser enforces ('STRICT cannot be used with outer mode in set operations'); a mode adjusts how BY NAME or CORRESPONDING matches columns (query-syntax.md:4155), so the production with a mode requires one of them, and BigQuery refuses a mode without ('FULL in set operations cannot be used without CORRESPONDING')"
 
 [[reading]]
+form = "bq.query.gql-set-operation"
+grammar_sha256 = "78934c0aadbe6c0d235091c6581a09085b9e0b4e8921756dea21b4f90eea6bbe"
+grammar = ["<linear_query_statement> UNION ALL <linear_query_statement> [ UNION ALL <linear_graph_query> ] [ ... ]", "<linear_query_statement> UNION DISTINCT <linear_query_statement> [ UNION DISTINCT <linear_graph_query> ] [ ... ]", "<linear_query_statement> INTERSECT DISTINCT <linear_query_statement> [ INTERSECT DISTINCT <linear_graph_query> ] [ ... ]", "<linear_query_statement> EXCEPT DISTINCT <linear_query_statement> [ EXCEPT DISTINCT <linear_graph_query> ] [ ... ]"]
+reason = "the page says only one type of set operation is allowed per set operation, and that GQL doesn't allow chaining different kinds of set operations in the same set operation (graph-query-statements.md Set operation, Description and Details), so a chain repeats the set_operator it starts with: one production for each of the four"
+
+[[reading]]
+form = "bq.query.gql-graph-pattern.graph-pattern"
+grammar_sha256 = "f64248824c4d26f4f7b6edd55e1fe4bdd665cc1aa30141f4796abacecc579f50"
+grammar = ["[ <path_variable> = ] [ { ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [ PATH | PATHS ] } ] <path_pattern> [ , ... ] [ <where_clause> ]"]
+reason = "the page's path_pattern_list is <top_level_path_pattern> [ , ... ], and a top_level_path_pattern is [ path_variable = ] [ { path_search_prefix | path_mode } ] path_pattern (graph-patterns.md Graph pattern), so the list is read with its top-level pattern written out, the path_search_prefix and path_mode choices as the page defines them, which gives the path variable and the comma list their own obligations"
+
+[[reading]]
+form = "bq.query.gql-call.call"
+grammar_sha256 = "6492419bdbcb644ff9f5d5f1e35eb7afebaa99cab1c13fd4901d1265b0005258"
+grammar = ["CALL [ PER ( ) ] <tvf_name> ( [ <expression> [ , ... ] ] ) [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ]", "OPTIONAL CALL <tvf_name> ( [ <expression> [ , ... ] ] ) [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ]"]
+reason = "the page says you can't use the OPTIONAL clause with the PER () clause, and that CALL PER () doesn't support OPTIONAL (graph-query-statements.md CALL, Definitions and Behavior of CALL PER ()), so OPTIONAL is read only before a CALL without PER ()"
+
+[[reading]]
 form = "bq.query.gql-call.call.call-statement"
 grammar_sha256 = "b01979c0e912a26704134a3e3a7e039bbf0862a23b0af06cb17c83fdb7d1aee5"
 grammar = ["[ OPTIONAL ] CALL ( [ <variable_name> [ , ... ] ] ) \"{\" <gql_query_expr> \"}\""]
-reason = "the braces of CALL are literal, and what they hold is a linear graph query (graph-query-statements.md CALL: `{ linear_graph_query }`), not a SQL subquery"
+reason = "the braces of CALL are literal (graph-query-statements.md: syntax characters enclosed in double quotes are literal and required), and the subquery they hold is a graph query, as every CALL example on the page writes it (`CALL ( p ) { MATCH ( p ) -[: Owns ]- > ( a : Account ) RETURN a . Id AS account_Id }`), not a SQL subquery"
+
+[[reading]]
+form = "bq.query.gql-element-pattern.element-pattern"
+grammar_sha256 = "3d1c8fe68f92f1c0177a4842eb750a849a22b1e1960f29a9ae6b975b1f9e4807"
+grammar = [
+  "( [ <graph_pattern_variable> ] [ { IS | : } <label_expression> ] [ { WHERE <bool_expression> | <property_filters> } ] )",
+  "\"-[\" [ <graph_pattern_variable> ] [ { IS | : } <label_expression> ] [ { WHERE <bool_expression> | <property_filters> } ] [ COST <expression> ] \"]-\"",
+  "\"<-[\" [ <graph_pattern_variable> ] [ { IS | : } <label_expression> ] [ { WHERE <bool_expression> | <property_filters> } ] [ COST <expression> ] \"]-\"",
+  "\"-[\" [ <graph_pattern_variable> ] [ { IS | : } <label_expression> ] [ { WHERE <bool_expression> | <property_filters> } ] [ COST <expression> ] \"]->\"",
+  "\"-\"",
+  "\"<-\"",
+  "\"->\"",
+]
+reason = "the page defines node_pattern as (pattern_filler) and edge_pattern as its six spellings, three that hold a pattern filler and three abbreviated ones, with pattern_filler, is_label_condition, where_clause and property_filters each a single production (graph-patterns.md Element pattern); the element pattern is read with each spelling as its own production and the filler written into it, so each edge direction, IS against :, the WHERE clause against property filters, and COST derive obligations of their own; COST is written on edges only, as the page defines cost_expression as an optional expression for an edge pattern"
 
 [[reading]]
 form = "bq.query.gql-label-expression.label-expression"
 grammar_sha256 = "5901ab831ac97751e95564f7f9d29c183e49b446aada6ae9910bde3d3a5b8179"
-grammar = ["{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> }"]
-reason = "the graph label wildcard `%` (graph-patterns.md:1043), which matches any label, is a label expression the synopsis leaves out"
+grammar = ["{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> | ( <label_expression> ) }"]
+reason = "the graph label wildcard `%` (graph-patterns.md:1043), which matches any label, is a label expression the synopsis leaves out, and so are the parentheses for grouping that the Description names and every or, and and not example writes, as in (p:(Person|(Account|Loan)))"
+
+[[reading]]
+form = "bq.query.gql-quantified-path-pattern.quantified-path-primary"
+grammar_sha256 = "b2d690536d3e06bc467d34aeb5a9bc64633ae6a1a9c1b830391fcacfd779cd68"
+grammar = ["<path_primary> { \"{\" <bound> \"}\" | \"{\" [ <lower_bound> ] , <upper_bound> \"}\" }"]
+reason = "the page defines fixed_quantifier as \"{\" bound \"}\" and bounded_quantifier as \"{\" [ lower_bound ] , upper_bound \"}\" (graph-patterns.md Quantified path pattern), each a single production; the quantifier is read with both written in, so the bounded quantifier's optional lower bound derives obligations of its own"
 
 [[reading]]
 form = "bq.query.gql-let"
@@ -1514,11 +1582,24 @@ reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is
 
 [[suppress]]
 form = "bq.ddl.create-property-graph"
-kind = "required_operand_missing"
-target = "<property_graph_content>"
-note = "omit <property_graph_content>"
-disposition = "observe"
-reason = "observe: omitting the operand leaves a unary operator, a call with fewer arguments or a list with fewer items, which the pinned parser takes but the reference does not document for this form (for example unary minus on a DATE, or a procedure called with no arguments), so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+kind = "negative_neighbour"
+note = "the form without its required { LABEL <label_name> | DEFAULT LABEL [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] }"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the element without its labels is the documented element whose label and properties are left out (graph-schema-statements: label_and_properties_list and element_properties are optional, and DEFAULT LABEL PROPERTIES ARE ALL COLUMNS then applies); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.ddl.create-property-graph"
+kind = "negative_neighbour"
+note = "the form without its required { NO PROPERTIES | PROPERTIES [ ARE ] ALL COLUMNS [ EXCEPT ( <column_name> [ , ... ] ) ] | PROPERTIES ( <value_expression> [ AS <property_name> ] [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] [ , ... ] ) | PROPERTIES ( <measured_property> , <measure_expression> AS <property_name> [ OPTIONS ( [ description = <description_string> ] [ , synonyms = <synonym_array> ] [ , extensions = <extension_array> ] ) ] ) }"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the element without its properties is the documented element whose label and properties are left out (graph-schema-statements: label_and_properties_list and element_properties are optional, and DEFAULT LABEL PROPERTIES ARE ALL COLUMNS then applies); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.ddl.create-property-graph"
+kind = "negative_neighbour"
+note = "the form without its required PROPERTIES after <element_alias_reference> in [ { LABEL <label_name> [ { NO PROPERTIES | PROPERTIES ( <value_expression> [ AS <property_name> ] [ , ... ] ) } ] | NO…"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and without PROPERTIES the edge's ( <value_expression> ) follows REFERENCES <element_alias_reference> as the node column list the production documents there (graph-schema-statements: destination_key is DESTINATION KEY ( edge_column [, ...] ) REFERENCES element_alias_reference [ ( node_column [, ...] ) ]); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
 [[suppress]]
 form = "bq.ddl.create-row-access-policy"
@@ -1788,7 +1869,7 @@ kind = "required_operand_missing"
 target = "<load_option_list>"
 note = "omit <load_option_list>"
 disposition = "observe"
-reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
+reason = "observe: the pinned parser takes an empty FROM FILES ( ) (its option list is `( [ option [, ...] ] )`), but the page makes FROM FILES' format and uris options required, so BigQuery refuses an empty FROM FILES ( ) after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.dml.load-data"
@@ -1796,15 +1877,7 @@ kind = "required_operand_missing"
 target = "<load_option_list> #2"
 note = "omit <load_option_list>"
 disposition = "observe"
-reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
-
-[[suppress]]
-form = "bq.dml.load-data"
-kind = "required_operand_missing"
-target = "<load_option_list> #3"
-note = "omit <load_option_list>"
-disposition = "observe"
-reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
+reason = "observe: the pinned parser takes an empty FROM FILES ( ) (its option list is `( [ option [, ...] ] )`), but the page makes FROM FILES' format and uris options required, so BigQuery refuses an empty FROM FILES ( ) after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.dml.load-data"
@@ -1818,14 +1891,6 @@ reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is
 form = "bq.dml.load-data"
 kind = "required_operand_missing"
 target = "<table_option_list> in [ OPTIONS ( <table_option_list> ) ] #2"
-note = "omit <table_option_list>"
-disposition = "observe"
-reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
-
-[[suppress]]
-form = "bq.dml.load-data"
-kind = "required_operand_missing"
-target = "<table_option_list> in [ OPTIONS ( <table_option_list> ) ] #3"
 note = "omit <table_option_list>"
 disposition = "observe"
 reason = "observe: the pinned parser takes an empty OPTIONS ( ) (options_list is `( [ option [, ...] ] )`), but the reference documents this form's option list with at least one option, so whether BigQuery takes OPTIONS ( ) is not documented. The case stays observed and its receipts settle it"
@@ -3034,7 +3099,14 @@ form = "bq.functions.bqml.ai-search"
 kind = "negative_neighbour"
 note = "the form without its required TABLE after ("
 disposition = "observe"
-reason = "observe: the BigQuery reference documents this table-valued function only with its MODEL or TABLE argument; without the keyword the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
+reason = "observe: the AI.SEARCH page documents its first argument only as TABLE base_table or a parenthesized base_table_query; without TABLE the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-search"
+kind = "negative_neighbour"
+note = "the form without its required TABLE after ( #2"
+disposition = "observe"
+reason = "observe: the AI.SEARCH page documents its first argument only as TABLE base_table or a parenthesized base_table_query; without TABLE the pinned parser reads an ordinary expression argument, which is no documented signature, so BigQuery refuses the call after parsing or reads another signature. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.functions.bqml.ai-search"
@@ -3042,7 +3114,15 @@ kind = "required_operand_missing"
 target = "<base_table>"
 note = "omit <base_table>"
 disposition = "observe"
-reason = "observe: MODEL or TABLE with no name is no documented argument of this table-valued function; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+reason = "observe: TABLE with no table name is no documented first argument of AI.SEARCH; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.functions.bqml.ai-search"
+kind = "required_operand_missing"
+target = "<base_table> #2"
+note = "omit <base_table>"
+disposition = "observe"
+reason = "observe: TABLE with no table name is no documented first argument of AI.SEARCH; the pinned parser reads the keyword as a bare identifier, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.functions.bqml.ml-advanced-weights"
@@ -4916,9 +4996,41 @@ disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the text without the path mode is GRAPH ... MATCH ( n ) RETURN, the documented graph query with its optional path mode left out (graph-queries: the path mode is optional); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
 [[suppress]]
+form = "bq.query.gql-element-pattern.element-pattern"
+kind = "required_operand_missing"
+target = "<expression> in [ COST <expression> ]"
+note = "omit <expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and COST isn't a reserved keyword (lexical, Reserved keywords), so the edge without its cost expression is the documented edge with COST as its graph pattern variable (graph-patterns: the variable is optional and any identifier); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.query.gql-element-pattern.element-pattern"
+kind = "required_operand_missing"
+target = "<expression> in [ COST <expression> ] #3"
+note = "omit <expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and COST isn't a reserved keyword (lexical, Reserved keywords), so the edge without its cost expression is the documented edge with COST as its graph pattern variable (graph-patterns: the variable is optional and any identifier); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.query.gql-element-pattern.element-pattern"
+kind = "required_operand_missing"
+target = "<expression> in [ COST <expression> ] #2"
+note = "omit <expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and COST isn't a reserved keyword (lexical, Reserved keywords), so the edge without its cost expression is the documented edge with COST as its graph pattern variable (graph-patterns: the variable is optional and any identifier); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.query.gql-quantified-path-pattern.quantified-path-primary"
+kind = "required_operand_missing"
+target = "<upper_bound>"
+note = "omit <upper_bound>"
+disposition = "observe"
+reason = "observe: the pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) takes a bounded quantifier with neither bound, { , }, which the page doesn't document, and BigQuery refuses it after parsing (a dry run gives Unbounded quantifier is not supported); the case stays observed and its receipts settle it"
+
+[[suppress]]
 form = "bq.query.gql-quantified-path-pattern.quantified-path-primary"
 kind = "negative_neighbour"
-note = "the form without its required { <fixed_quantifier> | <bounded_quantifier> }"
+note = "the form without its required { \"{\" <bound> \"}\" | \"{\" [ <lower_bound> ] , <upper_bound> \"}\" }"
 disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the text without the quantifier is the documented path pattern ( a ) -[ e ]-> ( b ) (graph-patterns: the quantifier is optional); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
@@ -6269,11 +6381,24 @@ grammar = "<from_item> ::= { <table_name> [ <as_alias> ] [ FOR SYSTEM_TIME AS OF
 reason = "MATCH_RECOGNIZE takes a parenthesised join as its from_item (FROM ( t1 LEFT JOIN t1 ON TRUE ) MATCH_RECOGNIZE ( ... ) parses) but not a bare one (Expected end of input but got keyword MATCH_RECOGNIZE), so the join branches are read as the definition's parenthesised join"
 
 [[definition_reading]]
+form = "bq.query.gql-set-operation"
+definition = "doc.graph-query-statements::linear_query_statement"
+grammar_sha256 = "09abdb2340678adc4cbb6356394f5409cc08c906a26b126992b25705be044697"
+grammar = "<linear_query_statement> ::= <simple_linear_query_statement>"
+reason = "inside a set operation an operand that is itself a composite statement would chain its own set operator into the one around it, and the page says GQL doesn't allow chaining different kinds of set operations in the same set operation nor using parentheses to separate them (graph-query-statements.md Set operation, Details); the chain of the same operator is the form's own [ ... ], so each operand is read as a simple linear query statement"
+
+[[definition_reading]]
 form = "bq.query.set-operators"
 definition = "doc.query-syntax::query_expr"
 grammar_sha256 = "b89da28d4596e7a4069ccde9bed661c07cf95e13d456f43ef17900472a864197"
 grammar = "<query_expr> ::= ( [ WITH [ RECURSIVE ] { <non_recursive_cte> | <recursive_cte> } [ , ... ] ] { <select> | ( <query_expr> ) | <set_operation> } [ ORDER BY <expression> [ { ASC | DESC } ] [ , ... ] ] [ LIMIT <count> [ OFFSET <skip_rows> ] ] )"
 reason = "an ORDER BY inside the unparenthesised left operand of a set operation is refused (Expected end of input but got keyword UNION), while a parenthesised operand takes it (( SELECT 1 ORDER BY 1 ASC ) UNION ALL SELECT 1 parses), so the operand's keyword options are written in a parenthesised operand"
+
+[[reading]]
+form = "bq.query.gql-with"
+grammar_sha256 = "3f05f423b79da3d81379e897d61ebf25cc93a25a78a4b75db53f26b43f94b4db"
+grammar = ["WITH [ { ALL | DISTINCT } ] <return_item> [ , ... ] [ <group_by_clause> ]", "WITH [ { ALL | DISTINCT } ] * [ , <return_item> [ , ... ] ] [ <group_by_clause> ]"]
+reason = "the WITH statement's Definitions give * as returning all columns of the current working table and its example writes WITH *, dst.id, while the Syntax block's return_item has only the expression branch; read as the page's production and a second one that starts with *, as the example does"
 
 [[reading]]
 form = "bq.expressions.date.current-date"
@@ -8132,6 +8257,31 @@ context = "raw"
 reason = "the generated nesting ends in SELECT 1, which has no feature or label column; this one nests t1 and names its label"
 
 [[limit]]
+form = "bq.functions.bqml.ai-search"
+kind = "option_present"
+target = "[ , rerank => <rerank_value> ]"
+note = "rerank in the call without column_to_search, which the reading leaves out: BigQuery's signature for that call has no rerank, so the engine decides"
+anchor = "doc.bigqueryml-syntax-ai-search / Syntax"
+sql = "SELECT * FROM AI . SEARCH ( TABLE SQLQUACK_DATASET.se1 , 'A really fun toy' , rerank => TRUE )"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "bq.functions.bqml.ai-search"
+kind = "nesting_depth"
+note = "query operands nested; no documented bound"
+anchor = "doc.bigqueryml-syntax-ai-search / Syntax"
+depths = [2, 8]
+outer_open = "SELECT * FROM AI . SEARCH ( ("
+open = "SELECT * FROM ("
+core = "SELECT * FROM SQLQUACK_DATASET.se1"
+close = ")"
+outer_close = ") , 'description' , 'A really fun toy' )"
+context = "raw"
+expect = "observe"
+reason = "the generated nesting ends in SELECT 1, which has no column with an embedding generation expression; this one nests the embedding fixture se1. The page allows only SELECT, FROM and WHERE in base_table_query and says a subquery might cause the query to fail, so the engine decides"
+
+[[limit]]
 form = "bq.functions.search.vector-search"
 kind = "nesting_depth"
 note = "query operands nested; no documented bound"
@@ -8216,6 +8366,30 @@ disposition = "observe"
 reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"
 
 [[suppress]]
+form = "bq.expressions.data-types.graph-element"
+kind = "negative_neighbour"
+target = "<graph_element_variable>"
+note = "a string literal in place of <graph_element_variable>"
+disposition = "observe"
+reason = "observe: the pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) takes a string literal's field access, 'v1'.c1, which isn't a graph element, so BigQuery refuses it after parsing if at all (a dry run gives Cannot access field c1 on a value with type STRING); the case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.data-types.graph-path"
+kind = "negative_neighbour"
+target = "<graph_path_variable>"
+note = "a string literal in place of <graph_path_variable>"
+disposition = "observe"
+reason = "observe: the pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) takes PATH_LENGTH ( 'v1' ), a call with a string, which isn't a graph path, so BigQuery refuses it after parsing if at all (a dry run gives No matching signature for PATH_LENGTH); the case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.data-types.graph-path"
+kind = "required_operand_missing"
+target = "<graph_path_variable>"
+note = "omit <graph_path_variable>"
+disposition = "observe"
+reason = "observe: the pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) takes PATH_LENGTH ( ), a call with no arguments, which isn't a graph path, so BigQuery refuses it after parsing if at all (a dry run gives No matching signature for PATH_LENGTH); the case stays observed and its receipts settle it"
+
+[[suppress]]
 form = "bq.expressions.data-types.measure"
 kind = "required_operand_missing"
 target = "<measure_expression>"
@@ -8232,3 +8406,143 @@ anchor = "doc.procedural-language / `CALL`"
 sql = "CALL SQLQUACK_DATASET.p3 ( 1 , 2 )"
 context = "raw"
 expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ ( <partition_column_list> ) ]"
+note = "outside a script, where BigQuery analyses the statement, over the hive layout whose partition column it names"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 FROM FILES ( format = 'PARQUET' , uris = [ 'gs://cloud-samples-data/bigquery/hive-partitioning-samples/autolayout/*' ] , hive_partition_uri_prefix = 'gs://cloud-samples-data/bigquery/hive-partitioning-samples/autolayout' ) WITH PARTITION COLUMNS ( dt STRING )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ ( <partition_column_list> ) ] #2"
+note = "outside a script, where BigQuery analyses the statement, over the hive layout whose partition column it names"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld2 FROM FILES ( format = 'PARQUET' , uris = [ 'gs://cloud-samples-data/bigquery/hive-partitioning-samples/autolayout/*' ] , hive_partition_uri_prefix = 'gs://cloud-samples-data/bigquery/hive-partitioning-samples/autolayout' ) WITH PARTITION COLUMNS ( dt STRING )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ [ <project_name> . ] <dataset_name> . ]"
+note = "outside a script, where BigQuery analyses the statement, with the run's own project"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE `SQLQUACK_PROJECT` . SQLQUACK_DATASET . ld2 ( string_field_0 STRING , string_field_1 STRING ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ [ <project_name> . ] <dataset_name> . ] #2"
+note = "outside a script, where BigQuery analyses the statement, with the run's own project"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO `SQLQUACK_PROJECT` . SQLQUACK_DATASET . ld2 ( string_field_0 STRING , string_field_1 STRING ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "alternative"
+target = "<column_list> in [ ( <column_list> ) ] → <identity_column> ALWAYS"
+note = "over JSON, whose columns load by name, so the file names no identity column: BigQuery refuses a load into a GENERATED ALWAYS column after parsing whatever the file holds"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( name STRING , post_abbr STRING , c1 INT64 GENERATED ALWAYS AS IDENTITY ( ) ) FROM FILES ( format = 'JSON' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.json' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ PARTITION BY <partition_expression> ]"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( string_field_0 STRING , string_field_1 STRING ) PARTITION BY _PARTITIONDATE FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ CLUSTER BY <clustering_column_list> ]"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( string_field_0 STRING , string_field_1 STRING ) CLUSTER BY string_field_0 FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ OPTIONS ( <table_option_list> ) ]"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( string_field_0 STRING , string_field_1 STRING ) OPTIONS ( friendly_name = 'a' ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ WITH CONNECTION <connection_name> ]"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( string_field_0 STRING , string_field_1 STRING ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] ) WITH CONNECTION `SQLQUACK_PROJECT.us.c1`"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ PARTITION BY <partition_expression> ] #2"
+note = "outside a script, where BigQuery analyses the statement, with both clauses, as the partitioned and clustered table it loads into has both"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0 FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ CLUSTER BY <clustering_column_list> ] #2"
+note = "outside a script, where BigQuery analyses the statement, with both clauses, as the partitioned and clustered table it loads into has both"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0 FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ OPTIONS ( <table_option_list> ) ] #2"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) OPTIONS ( friendly_name = 'a' ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ WITH CONNECTION <connection_name> ] #2"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] ) WITH CONNECTION `SQLQUACK_PROJECT.us.c1`"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.query.gql-order-by"
+kind = "option_present"
+target = "[ COLLATE <collation_specification> ]"
+note = "the Definitions name COLLATE collation_specification for expression, which neither the Syntax block nor the ORDER BY clause they point to writes, so the engine decides"
+anchor = "doc.graph-query-statements / `ORDER BY` statement / Definitions"
+sql = "GRAPH SQLQUACK_DATASET.g1 MATCH ( n ) ORDER BY CAST ( n.c1 AS STRING ) COLLATE 'und:ci' LIMIT 1 RETURN n.c1 AS a1"
+context = "raw"
+expect = "observe"

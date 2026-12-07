@@ -1,0 +1,31 @@
+# Recorded statement keys withdrawn for good. The results diff excuses dropping a key only while a
+# reviewer's `retired-statement:<key>` sign-off of its entry is current, refuses any statement recorded
+# under a retired key, and fails when an entry the target lists is removed. Entries stay.
+
+[[retired]]
+key = "translation/functions/bracketsign.toml#t001_types_1"
+reason = "The bracket sign's generated cases were regenerated under new ids from t008 on, each subscript inside its array where it should return a value; this id is withdrawn with them and is never reused."
+
+[[retired]]
+key = "translation/functions/bracketsign.toml#t002_types_2"
+reason = "The bracket sign's generated cases were regenerated under new ids from t008 on, each subscript inside its array where it should return a value; this id is withdrawn with them and is never reused."
+
+[[retired]]
+key = "translation/functions/bracketsign.toml#t003_types_3"
+reason = "The bracket sign's generated cases were regenerated under new ids from t008 on, each subscript inside its array where it should return a value; this id is withdrawn with them and is never reused."
+
+[[retired]]
+key = "translation/functions/bracketsign.toml#t004_null_1"
+reason = "The bracket sign's generated cases were regenerated under new ids from t008 on, each subscript inside its array where it should return a value; this id is withdrawn with them and is never reused."
+
+[[retired]]
+key = "translation/functions/bracketsign.toml#t005_boundary_1"
+reason = "The bracket sign's generated cases were regenerated under new ids from t008 on, each subscript inside its array where it should return a value; this id is withdrawn with them and is never reused."
+
+[[retired]]
+key = "translation/functions/bracketsign.toml#t006_boundary_2"
+reason = "The bracket sign's generated cases were regenerated under new ids from t008 on, each subscript inside its array where it should return a value; this id is withdrawn with them and is never reused."
+
+[[retired]]
+key = "translation/functions/bracketsign.toml#t007_wrong_kind"
+reason = "The bracket sign's generated cases were regenerated under new ids from t008 on, each subscript inside its array where it should return a value; this id is withdrawn with them and is never reused."

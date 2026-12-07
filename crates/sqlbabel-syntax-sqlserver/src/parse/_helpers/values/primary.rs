@@ -554,6 +554,7 @@ impl<'sql> Parser<'sql> {
                 nulls_first: None,
                 explicit_asc,
                 with_fill: None,
+                long_direction: false,
             })
         })
     }

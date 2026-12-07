@@ -1046,6 +1046,9 @@ pub struct Ordered {
     /// ClickHouse WITH FILL clause
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub with_fill: Option<Box<WithFill>>,
+    /// Whether the direction was spelled ASCENDING or DESCENDING rather than ASC or DESC.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub long_direction: bool,
 }
 
 impl Ordered {
@@ -1057,6 +1060,7 @@ impl Ordered {
             nulls_first: None,
             explicit_asc: false,
             with_fill: None,
+            long_direction: false,
         }
     }
 
@@ -1068,6 +1072,7 @@ impl Ordered {
             nulls_first: None,
             explicit_asc: false,
             with_fill: None,
+            long_direction: false,
         }
     }
 }

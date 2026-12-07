@@ -375,6 +375,7 @@ def bigquery_config(root: Path) -> tuple[DialectConfig, Withdrawals]:
                     *FORM_FILLS,
                     *FORM_LITERAL_FILLS,
                     *FORM_CLAUSES,
+                    *DISTINCT_LIST_FORMS,
                     *typed,
                     *shadowed,
                 }
