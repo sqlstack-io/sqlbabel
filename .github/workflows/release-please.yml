@@ -46,6 +46,22 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+      # Pull requests held because they were queued ahead of the release pull request go back in
+      # the merge queue once no release pull request is queued. One it cannot return stays held
+      # for the next push; the release goes on.
+      - uses: actions/checkout@v4
+        if: steps.delivery-token.outputs.token != ''
+        with:
+          sparse-checkout: scripts/release_freeze.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Return held pull requests to the merge queue
+        if: steps.delivery-token.outputs.token != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.delivery-token.outputs.token }}
+        run: scripts/release_freeze.sh requeue
+
       - name: Publish the created release
         if: steps.release.outputs.release_created == 'true'
         env:
