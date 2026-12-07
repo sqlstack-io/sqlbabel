@@ -1,7 +1,7 @@
 //! Differential privacy, aggregation thresholds, WITH expressions and pipe set operators keep their trees.
 
 use crate::parse::main::parse_strict::parse_strict;
-use crate::parse::tests::test_types::TreePairTestCase;
+use crate::parse::tests::test_types::{NullNodeTestCase, TreePairTestCase};
 
 #[test]
 fn given_privacy_clauses_and_pipe_set_operators_when_parsing_then_the_tree_keeps_each_part() {
@@ -102,6 +102,18 @@ fn given_privacy_clauses_and_pipe_set_operators_when_parsing_then_the_tree_keeps
             expected_same: true,
         },
         TreePairTestCase {
+            description: "a leading pipe set operation keeps its outer mode",
+            sql: "|> LEFT UNION ALL BY NAME (SELECT 1 AS c1)",
+            other_sql: "|> FULL UNION ALL BY NAME (SELECT 1 AS c1)",
+            expected_same: false,
+        },
+        TreePairTestCase {
+            description: "a leading pipe set operation keeps its BY NAME column list",
+            sql: "|> OUTER UNION ALL BY NAME ON (c1) (SELECT 1 AS c1)",
+            other_sql: "|> OUTER UNION ALL BY NAME (SELECT 1 AS c1)",
+            expected_same: false,
+        },
+        TreePairTestCase {
             description: "a statement that starts with a pipe operator keeps the operators it chains",
             sql: "|> UNION ALL (SELECT 1) |> WHERE TRUE",
             other_sql: "|> UNION ALL (SELECT 1)",
@@ -132,4 +144,36 @@ fn given_privacy_clauses_and_pipe_set_operators_when_parsing_then_the_tree_keeps
         parse_strict("WITH a AS (SELECT 1), SELECT 1").is_err(),
         "only a pipe WITH takes a trailing comma"
     );
+}
+
+#[test]
+fn given_a_statement_of_pipe_operators_alone_when_parsing_then_no_input_is_invented() {
+    let test_cases = [
+        NullNodeTestCase {
+            description: "a leading pipe set operation has no left input",
+            sql: "|> UNION ALL (SELECT 1)",
+            expected_null_nodes: 0,
+        },
+        NullNodeTestCase {
+            description: "a leading pipe set operation with a mode and two inputs has no left input",
+            sql: "|> FULL OUTER UNION ALL BY NAME ON (c1) (SELECT 1 AS c1), (SELECT 2 AS c1)",
+            expected_null_nodes: 0,
+        },
+        NullNodeTestCase {
+            description: "leading pipe operators list without an input",
+            sql: "|> WHERE TRUE |> SELECT 1",
+            expected_null_nodes: 0,
+        },
+    ];
+    for test_case in test_cases {
+        let parsed = parse_strict(test_case.sql)
+            .unwrap_or_else(|_| panic!("{}: parses", test_case.description));
+        let tree: String = serde_json::to_string(&parsed.statements).expect("the tree serializes");
+        assert_eq!(
+            tree.matches("\"null\"").count(),
+            test_case.expected_null_nodes,
+            "{}: {tree}",
+            test_case.description
+        );
+    }
 }

@@ -35,6 +35,12 @@ AI_SCORE: str = "bq.functions.bqml.ai-score"
             expected_found=[f"{AI_SCORE} <prompt>"],
         ),
         UnknownFillTestCase(
+            description="a statement's operand is checked as a function's is",
+            dropped_form_fills="bq.utility.call",
+            cased_keyword=BQ_CASED_KEYWORD.pattern,
+            expected_found=["bq.utility.call <procedure_argument>"],
+        ),
+        UnknownFillTestCase(
             description="an option name not read as a keyword would be filled as an identifier",
             dropped_form_fills="",
             cased_keyword="threshold",

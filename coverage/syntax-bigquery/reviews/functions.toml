@@ -863,7 +863,7 @@ forms = [
   "bq.functions.time.extract",
   "bq.functions.timestamp.extract",
 ]
-note = "Changes requested (d), ruling 1: EXTRACT is lowered to a plain call. SELECT EXTRACT ( DAY FROM DATE '2026-01-01' ) gives function extract with args [literal string 'DAY', literal date], so FROM is lost and the part becomes a string; TIMESTAMP's AT TIME ZONE 'UTC' becomes a third plain argument; WEEK ( THURSDAY ) becomes the one string 'WEEK(THURSDAY)'. The grammars, fills and receipts are fine. The parser needs an EXTRACT node with its part and source apart, as the DuckDB and Snowflake rulings required."
+note = "Changes requested (d), lowered keyword: EXTRACT is lowered to a plain call. SELECT EXTRACT ( DAY FROM DATE '2026-01-01' ) gives function extract with args [literal string 'DAY', literal date], so FROM is lost and the part becomes a string; TIMESTAMP's AT TIME ZONE 'UTC' becomes a third plain argument; WEEK ( THURSDAY ) becomes the one string 'WEEK(THURSDAY)'. The grammars, fills and receipts are fine. The parser needs an EXTRACT node with its part and source apart, as the DuckDB and Snowflake rulings required."
 
 [review.fingerprints]
 "bq.functions.date.extract" = "dbcf314323721f1887bc7ace8289aa92f830e08f6ca3ebe872216d2743748d4e"
@@ -919,7 +919,7 @@ forms = [
   "bq.functions.dlp.dlp-key-chain",
   "bq.functions.range.range-sessionize",
 ]
-note = "Changes requested (c), ruling 9: an argument the page calls a STRING literal gets identifier cases expected to parse. DLP_KEY_CHAIN ( `'gcp-kms://...' Q` , b'...' ) and DLP_KEY_CHAIN ( `SELECT` , ... ): kms_resource_name is 'A STRING literal' and every page example passes one. RANGE_SESSIONIZE ( TABLE ...h1 , `'r' Q` , [ 'c1' ] ) and the `SELECT` and `[ 'c1' ] Q` cases: range_column is 'A STRING literal' and partitioning_columns 'An ARRAY<STRING> literal'. Drop the identifier_class obligations for these operands, or make their names the wrong kind. Everything else passes, including the FROM context and the TABLE prefix."
+note = "Changes requested (c), string-only argument given a name: an argument the page calls a STRING literal gets identifier cases expected to parse. DLP_KEY_CHAIN ( `'gcp-kms://...' Q` , b'...' ) and DLP_KEY_CHAIN ( `SELECT` , ... ): kms_resource_name is 'A STRING literal' and every page example passes one. RANGE_SESSIONIZE ( TABLE ...h1 , `'r' Q` , [ 'c1' ] ) and the `SELECT` and `[ 'c1' ] Q` cases: range_column is 'A STRING literal' and partitioning_columns 'An ARRAY<STRING> literal'. Drop the identifier_class obligations for these operands, or make their names the wrong kind. Everything else passes, including the FROM context and the TABLE prefix."
 
 [review.fingerprints]
 "bq.functions.dlp.dlp-key-chain" = "1af8300904361680af3fc3dabe5303a9657eace3026672b13739866784753da0"
@@ -1041,7 +1041,7 @@ forms = [
   "bq.functions.bqml.ml-transform",
   "bq.functions.bqml.ml-trial-info",
 ]
-note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Model functions on the session's fixture models, each called in FROM on a model of a kind its page names: ARIMA_PLUS m7 and ARIMA_PLUS_XREG m8 (ML.FORECAST, EXPLAIN_FORECAST, ARIMA_COEFFICIENTS, ARIMA_EVALUATE, HOLIDAY_INFO, DETECT_ANOMALIES with k-means m5), logistic m3 and tuned m4 (PREDICT, FEATURE_INFO, TRAINING_INFO, TRIAL_INFO, ADVANCED_WEIGHTS), PCA m6 (PRINCIPAL_COMPONENTS, PRINCIPAL_COMPONENT_INFO, KEEP_ORIGINAL_COLUMNS), TRANSFORM-trained m5 (ML.TRANSFORM) and contribution analysis m9 (GET_INSIGHTS); accepted. ML.PREDICT's reading (STRUCT optional, as the page's examples call it) matches the page. ML.FEATURE_IMPORTANCE and ML.RECOMMEND are refused only on Not found: Model, which ruling 8 accepts; their STRUCT option values have the documented types. Trees keep the MODEL and TABLE prefixes in table_argument.prefix, the backtick quoting of each name part, the subquery, and each STRUCT field under its name."
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Model functions on the session's fixture models, each called in FROM on a model of a kind its page names: ARIMA_PLUS m7 and ARIMA_PLUS_XREG m8 (ML.FORECAST, EXPLAIN_FORECAST, ARIMA_COEFFICIENTS, ARIMA_EVALUATE, HOLIDAY_INFO, DETECT_ANOMALIES with k-means m5), logistic m3 and tuned m4 (PREDICT, FEATURE_INFO, TRAINING_INFO, TRIAL_INFO, ADVANCED_WEIGHTS), PCA m6 (PRINCIPAL_COMPONENTS, PRINCIPAL_COMPONENT_INFO, KEEP_ORIGINAL_COLUMNS), TRANSFORM-trained m5 (ML.TRANSFORM) and contribution analysis m9 (GET_INSIGHTS); accepted. ML.PREDICT's reading (STRUCT optional, as the page's examples call it) matches the page. ML.FEATURE_IMPORTANCE and ML.RECOMMEND are refused only on Not found: Model, which counts as a missing object, not a fill fault; their STRUCT option values have the documented types. Trees keep the MODEL and TABLE prefixes in table_argument.prefix, the backtick quoting of each name part, the subquery, and each STRUCT field under its name."
 
 [review.fingerprints]
 "bq.functions.bqml.ml-advanced-weights" = "b273b188135f561d9381c12888d9a3f4c9955d1be11ad4220cedd2b6dcd59d2b"
@@ -1203,7 +1203,7 @@ forms = [
   "bq.functions.bqml.ai-similarity",
   "bq.functions.bqml.ai-translate",
 ]
-note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. AI functions over connections and tables. AI.AGG sits in an aggregate position with DISTINCT kept. AI.EMBED, AI.GENERATE and its BOOL, DOUBLE and INT forms, AI.SIMILARITY and AI.TRANSLATE reach analysis and are refused only for the missing connection or an AI API that is not enabled; ruling 8 accepts that. AI.TRANSLATE's model_name is a STRING value ('nmt' accepted), so its identifier cases may pass a name. AI.CAUSAL_EFFECT (all options accepted, o041), AI.COUNT_TOKENS, AI.EVALUATE and AI.CHUNK_DOCUMENT (URI, TABLE and query branches, INPUT_TABLE read as a placeholder as its argument list says) are accepted in FROM. AI.RANK, the re-pin's new form, is accepted in FROM with TABLE and query inputs, its column and query as STRINGs and model => 'semantic-ranker-default@latest' (the printed 'model' copied as printed). Trees keep named arguments by name and TABLE prefixes."
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. AI functions over connections and tables. AI.AGG sits in an aggregate position with DISTINCT kept. AI.EMBED, AI.GENERATE and its BOOL, DOUBLE and INT forms, AI.SIMILARITY and AI.TRANSLATE reach analysis and are refused only for the missing connection or an AI API that is not enabled; fill fault accepts that. AI.TRANSLATE's model_name is a STRING value ('nmt' accepted), so its identifier cases may pass a name. AI.CAUSAL_EFFECT (all options accepted, o041), AI.COUNT_TOKENS, AI.EVALUATE and AI.CHUNK_DOCUMENT (URI, TABLE and query branches, INPUT_TABLE read as a placeholder as its argument list says) are accepted in FROM. AI.RANK, the re-pin's new form, is accepted in FROM with TABLE and query inputs, its column and query as STRINGs and model => 'semantic-ranker-default@latest' (the printed 'model' copied as printed). Trees keep named arguments by name and TABLE prefixes."
 
 [review.fingerprints]
 "bq.functions.bqml.ai-agg" = "f5e16972418ed27a80b215457688de2cec646aab347ececa60f0f6cf13e9e365"
@@ -1370,7 +1370,7 @@ forms = [
   "bq.functions.federated-query.external-query",
   "bq.functions.search.vector-search",
 ]
-note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Changes requested (c): a documented option value is filled with a name, a type name or a placeholder word, so no valid case shows a documented value; Not found: Model hides most of these from BigQuery. bqml.ai-generate-embedding: TASK_TYPE is 'a STRING literal' but its type obligation is filled with INT as 'a valid data_type' (o117, o124: STRUCT ( INT AS TASK_TYPE )); Not found: Model hides it from BigQuery. bqml.ai-generate-table: REQUEST_TYPE is a STRING value (DEDICATED, SHARED, UNSPECIFIED) but is filled with INT as 'a valid data_type' (o069, o081). bqml.ai-generate-text: REQUEST_TYPE is filled with INT (o258, o274); the Gemini block's { params | MODEL_PARAMS } exclusion ('you can't also specify any model parameters') is flattened into one list; and the page's example calls it without the STRUCT the grammar requires. bqml.ml-generate-embedding: TASK_TYPE is 'a STRING literal' (RETRIEVAL_QUERY, ...) but is filled with INT (o148, o153). bqml.ml-generate-text: REQUEST_TYPE is filled with INT (o288, o306) and MODEL_PARAMS, 'a JSON-formatted string literal', with v1 (o286, o302); the page's example calls it without the STRUCT the grammar requires. bqml.ml-annotate-image: VISION_FEATURES is an ARRAY<STRING> of feature names (['label_detection']); its only valid fill is [ v1 ] (o001, o018). bqml.ml-process-document: PROCESS_OPTIONS must be a ProcessOptions resource in JSON; the only case writes JSON 'PROCESS_OPTIONS' (o008), which is not JSON. bqml.ml-transcribe: RECOGNITION_CONFIG must be a RecognitionConfig resource in JSON; the only case writes JSON 'RECOGNITION_CONFIG' (o004). bqml.ml-translate: Every valid case writes 'MODE_NAME' AS TRANSLATE_MODE (o001), and o026 'TARGET_LANGUAGE_CODE'; the page allows TRANSLATE_TEXT or DETECT_LANGUAGE and a language code. bqml.ml-understand-text: ENCODING_TYPE (NONE, UTF8, UTF16, UTF32) is filled with INT as 'a valid data_type' (o038, o042), and every case writes 'OPTION_NAME' AS NLU_OPTION, which is no listed feature. bqml.ai-search: Every valid case is refused 'Unrecognized name: v1' (o001 AI.SEARCH ( TABLE t1 , v1 , 1 , mode => 1 )); column_to_search is 'A STRING literal' yet has identifier_class o035 and o036; mode => 1 is not VECTOR, HYBRID or AUTO. federated-query.external-query: options, 'a string of a JSON format map', is filled with v1 (o005, o008). search.vector-search: o079 fills column_to_search with `'emb' Q`, refused 'Unrecognized name'; the page gives a column name and every example passes it as a string literal, so the stricter reading (ruling 11) applies."
+note = "Review against evidence c364918f and the pinned pages: every source page of this batch is byte-identical to its pin, and the BigQuery ML and objectref re-pin rebuilds from today's fetch with no unreviewed block. Grammars are read under the root's recorded readings: a comma before an optional part is read inside it, and an ML STRUCT option NAME AS name is written <NAME> AS NAME with its optional fields as one list (README); no valid case here depends on a repeated field. Every required obligation is met, every syntax_error receipt is rejected and every other phase accepted. Changes requested (c): a documented option value is filled with a name, a type name or a placeholder word, so no valid case shows a documented value; Not found: Model hides most of these from BigQuery. bqml.ai-generate-embedding: TASK_TYPE is 'a STRING literal' but its type obligation is filled with INT as 'a valid data_type' (o117, o124: STRUCT ( INT AS TASK_TYPE )); Not found: Model hides it from BigQuery. bqml.ai-generate-table: REQUEST_TYPE is a STRING value (DEDICATED, SHARED, UNSPECIFIED) but is filled with INT as 'a valid data_type' (o069, o081). bqml.ai-generate-text: REQUEST_TYPE is filled with INT (o258, o274); the Gemini block's { params | MODEL_PARAMS } exclusion ('you can't also specify any model parameters') is flattened into one list; and the page's example calls it without the STRUCT the grammar requires. bqml.ml-generate-embedding: TASK_TYPE is 'a STRING literal' (RETRIEVAL_QUERY, ...) but is filled with INT (o148, o153). bqml.ml-generate-text: REQUEST_TYPE is filled with INT (o288, o306) and MODEL_PARAMS, 'a JSON-formatted string literal', with v1 (o286, o302); the page's example calls it without the STRUCT the grammar requires. bqml.ml-annotate-image: VISION_FEATURES is an ARRAY<STRING> of feature names (['label_detection']); its only valid fill is [ v1 ] (o001, o018). bqml.ml-process-document: PROCESS_OPTIONS must be a ProcessOptions resource in JSON; the only case writes JSON 'PROCESS_OPTIONS' (o008), which is not JSON. bqml.ml-transcribe: RECOGNITION_CONFIG must be a RecognitionConfig resource in JSON; the only case writes JSON 'RECOGNITION_CONFIG' (o004). bqml.ml-translate: Every valid case writes 'MODE_NAME' AS TRANSLATE_MODE (o001), and o026 'TARGET_LANGUAGE_CODE'; the page allows TRANSLATE_TEXT or DETECT_LANGUAGE and a language code. bqml.ml-understand-text: ENCODING_TYPE (NONE, UTF8, UTF16, UTF32) is filled with INT as 'a valid data_type' (o038, o042), and every case writes 'OPTION_NAME' AS NLU_OPTION, which is no listed feature. bqml.ai-search: Every valid case is refused 'Unrecognized name: v1' (o001 AI.SEARCH ( TABLE t1 , v1 , 1 , mode => 1 )); column_to_search is 'A STRING literal' yet has identifier_class o035 and o036; mode => 1 is not VECTOR, HYBRID or AUTO. federated-query.external-query: options, 'a string of a JSON format map', is filled with v1 (o005, o008). search.vector-search: o079 fills column_to_search with `'emb' Q`, refused 'Unrecognized name'; the page gives a column name and every example passes it as a string literal, so the stricter reading applies."
 
 [review.fingerprints]
 "bq.functions.bqml.ai-generate-embedding" = "f2bbe05b90d0041998517c53b85ccb7684adec970ce025fd661d8b01ccedfa8c"
@@ -2687,10 +2687,469 @@ verdict = "changes_requested"
 forms = [
   "bq.functions.objectref.obj-make-ref",
 ]
-note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (b) ruling 8: production 3's only valid case, o034/o036 k8c472adb063a OBJ . MAKE_REF ( JSON '{\"uri\": \"gs://...\"}' , 'us.c1' ), is refused: No matching signature, OBJ.MAKE_REF(STRUCT<uri STRING, ...>, STRING) Argument 1: Unable to coerce type JSON. Pass an ObjectRef: OBJ.MAKE_REF ( 'gs://...' ). Met: k9d731f83e6a5, version => '1' k31123abf4577, gcs k3e9d149abdb3 and gdrive ka8c4e321003f apart."
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (b) fill fault: production 3's only valid case, o034/o036 k8c472adb063a OBJ . MAKE_REF ( JSON '{\"uri\": \"gs://...\"}' , 'us.c1' ), is refused: No matching signature, OBJ.MAKE_REF(STRUCT<uri STRING, ...>, STRING) Argument 1: Unable to coerce type JSON. Pass an ObjectRef: OBJ.MAKE_REF ( 'gs://...' ). Met: k9d731f83e6a5, version => '1' k31123abf4577, gcs k3e9d149abdb3 and gdrive ka8c4e321003f apart."
 
 [review.fingerprints]
 "bq.functions.objectref.obj-make-ref" = "9073c9fe2d43551bc00d9edb481eda758ac5cb2c9afa37c2ac915db31799a19a"
 
 [review.definitions]
 "bq.functions.objectref.obj-make-ref" = "33dad47aac5814fdde830399b9debe6c1916025f3068428c25bfee27946c2a6a"
+
+[[review]]
+id = "bq-functions-061"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.over",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Right to have no obligations. OVER ( ) is not a form on its own; it is the fixed tail of ML.BAG_OF_WORDS and ML.TF_IDF, whose forms test it in context: ML . BAG_OF_WORDS ( [ c1 , c2 ] ) OVER ( ) is accepted, and OVER ) , OVER ( FROM and ( ) ( ) without OVER are syntax errors. A bare OVER ( ) has nothing to test."
+
+[review.fingerprints]
+"bq.functions.bqml.over" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[review.definitions]
+"bq.functions.bqml.over" = "a176be45e1dad2e028ce3060005a22c9c34e9072e393e1ecda977b796e10de43"
+
+[[review]]
+id = "bq-functions-062"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.destination-node-id",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k6f6521785adc GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = DESTINATION_NODE_ID ( e ) RETURN 1 binds edge e; tree keeps pattern, LET, DESTINATION_NODE_ID args [column e]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:100]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.destination-node-id" = "aa3e19106b41545e279de9388aa44d231d7650575d96ec584d7f377831c8cf3c"
+
+[review.definitions]
+"bq.functions.graph-gql.destination-node-id" = "88b7bd9cc271b9e2d329b2760038fbdc6abe0819463025fa1827a8cc8190ac33"
+
+[[review]]
+id = "bq-functions-063"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.edges",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 kbcc4798fe5fe GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = EDGES ( p ) RETURN 1 binds path p; tree keeps pattern, LET, EDGES args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:86]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.edges" = "7f58446ae28f055ec87f093ec4aaefc278c924e17178fc833997f93d7bb76297"
+
+[review.definitions]
+"bq.functions.graph-gql.edges" = "14d5cded8044cb6fb65182d48a4c57956e7e07e38fdfe49039a7c35623a5676c"
+
+[[review]]
+id = "bq-functions-064"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.element-id",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 kc30018997e8e GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ELEMENT_ID ( n ) RETURN 1 binds node n; tree keeps pattern, LET, ELEMENT_ID args [column n]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:91]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.element-id" = "252b9fef99c3c47ff390d28a03a939b909fafd776eb12f5f37d01d8824067ca7"
+
+[review.definitions]
+"bq.functions.graph-gql.element-id" = "ff895403b5d734889ce6d7665748247d7f9279e6bc742ba993ddbe7a0e277fa0"
+
+[[review]]
+id = "bq-functions-065"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.is-acyclic",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 ke655aa3ed163 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_ACYCLIC ( p ) RETURN 1 binds path p; tree keeps pattern, LET, IS_ACYCLIC args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:91]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-acyclic" = "1fcf9d4f4c31e0a31b8acda121bde6c5005f07ed37f33f46d26ae3e2725ba2df"
+
+[review.definitions]
+"bq.functions.graph-gql.is-acyclic" = "0ece2b92ae9f4f433a1943489ab05390d741a6db81e8d34034c177e12cec5fce"
+
+[[review]]
+id = "bq-functions-066"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.is-simple",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k799d13210ff2 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_SIMPLE ( p ) RETURN 1 binds path p; tree keeps pattern, LET, IS_SIMPLE args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:90]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-simple" = "1b35b5647a487f5794aa65e0ba507e40ef8349ec17283db3288e8626537aa456"
+
+[review.definitions]
+"bq.functions.graph-gql.is-simple" = "cef3251038289b5c66cb94b5d49dcae20a3cd0dabe72df19492515cce8221dad"
+
+[[review]]
+id = "bq-functions-067"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.is-trail",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k2cc860ed8d38 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_TRAIL ( p ) RETURN 1 binds path p; tree keeps pattern, LET, IS_TRAIL args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:89]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-trail" = "c2b8c059c648c69b917757fb3f35f617b9d9c57b91e05f022865028db7c5ef40"
+
+[review.definitions]
+"bq.functions.graph-gql.is-trail" = "99ea07e159ffd751141db9ea6ad9b2347d522974a367e92b766e7a90718999c7"
+
+[[review]]
+id = "bq-functions-068"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.labels",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k865c033ea59f GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = LABELS ( n ) RETURN 1 binds node n; tree keeps pattern, LET, LABELS args [column n]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:87]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.labels" = "75c9fba1977d1672760cb1d95bd436da09a5dd6042fa4a4cf957977acf794ccc"
+
+[review.definitions]
+"bq.functions.graph-gql.labels" = "2a627f6ac4c9ed1b8f380d096c89bf3fafabeea273f5ce30747cb3be8a7863e7"
+
+[[review]]
+id = "bq-functions-069"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.nodes",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 ke11cb3d67cb3 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = NODES ( p ) RETURN 1 binds path p; tree keeps pattern, LET, NODES args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:86]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.nodes" = "e0cc51e984017a4dcb81e9b0a676f5842ee057f1815ea83da55397f31dfdd79d"
+
+[review.definitions]
+"bq.functions.graph-gql.nodes" = "d9ac6847e718bd79f23f2fca4cab828085798c7f7e58f251eb99ccad7833fef1"
+
+[[review]]
+id = "bq-functions-070"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.path-first",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 kf9c568bac71d GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_FIRST ( p ) RETURN 1 binds path p; tree keeps pattern, LET, PATH_FIRST args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:91]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-first" = "be022bde5a6ae2223d0cf287051a7234dfddab6dafe28944e620b0bedf2ce833"
+
+[review.definitions]
+"bq.functions.graph-gql.path-first" = "9d59b06b73ec96327900afd630b188d004e83244a1fed47181d4ad2d8beab934"
+
+[[review]]
+id = "bq-functions-071"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.path-last",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 ke9cd2807470c GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_LAST ( p ) RETURN 1 binds path p; tree keeps pattern, LET, PATH_LAST args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:90]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-last" = "b4ca75129ddad2eea8b0d10bf75e904d706975ebfde974602820cf42db390376"
+
+[review.definitions]
+"bq.functions.graph-gql.path-last" = "64369838c93257bd38a0f7f37f3bde290365f5b76308e9ffd93b33f32b2a9eeb"
+
+[[review]]
+id = "bq-functions-072"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.path-length",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 k6c5abfeb8b60 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_LENGTH ( p ) RETURN 1 binds path p; tree keeps pattern, LET, PATH_LENGTH args [column p]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:92]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-length" = "7845a423def2b2470bda120b6b318bf5b6a94528e3f073df1af7833f764cf4c7"
+
+[review.definitions]
+"bq.functions.graph-gql.path-length" = "5c6a900f4d4519993b52cad5371dbba0830030b45a50a09e45d1ebf746661714"
+
+[[review]]
+id = "bq-functions-073"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.functions.graph-gql.source-node-id",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) Earlier request met in shape: o001/o002 ke0938e4c92b1 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = SOURCE_NODE_ID ( e ) RETURN 1 binds edge e; tree keeps pattern, LET, SOURCE_NODE_ID args [column e]. But BigQuery refuses the case's own fill, not a missing graph: 'A name must be explicitly defined for this column at [1:95]' (RETURN 1, no AS); fill fault in a graph query. Fix: RETURN a1 AS c1"
+
+[review.fingerprints]
+"bq.functions.graph-gql.source-node-id" = "2ea43beb01bd6ecebd3e01174668df04f4b71520051504df8b780971658d9499"
+
+[review.definitions]
+"bq.functions.graph-gql.source-node-id" = "9c733dea56d3db02d297ee539ca0f4b8d53bdd6a9ce14da8eb4dd863a2c9700c"
+
+[[review]]
+id = "bq-functions-074"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.interval.make-interval",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o214/o217 kf7e683b58040 MAKE_INTERVAL ( v1 , v1 , v1 , v1 , second => 1 , minute => 1 ) is accepted, and its tree keeps the named arguments second then minute in written order, apart from minute-first ke05993eac28b. Positional runs before named arguments remain, e.g. MAKE_INTERVAL ( v1 , v1 , day => 1 , minute => 5 ). All 34 valid cases accepted."
+
+[review.fingerprints]
+"bq.functions.interval.make-interval" = "77cc333ad4dd6952c69bdd421360d1fefe2b2256093eca1d7df7881921381897"
+
+[review.definitions]
+"bq.functions.interval.make-interval" = "759935e518fe6f8e4059d24af31fc6ab57701f5aaf48752dea89d07ffb78f191"
+
+[[review]]
+id = "bq-functions-075"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.objectref.obj-make-ref",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o039/o036 kd8e2b0a15c45 OBJ . MAKE_REF ( OBJ.MAKE_REF ( 'gs://...' ) , 'us.c1' ) is refused only because Connection 'us.c1' cannot be found, and the tree keeps the inner call and the authorizer string as separate arguments. JSON form o030 kfa704249ae9d, version => '1', gcs and gdrive details accepted."
+
+[review.fingerprints]
+"bq.functions.objectref.obj-make-ref" = "c60db2a57f9b6c0655efa6ddb5df6b9d67f535cc568728e1bdab463301cec125"
+
+[review.definitions]
+"bq.functions.objectref.obj-make-ref" = "1a49d63ebdea4400b7cb0bd6cdea30a7b2c97812b6470bb8ff29d219f3ded6e6"
+
+[[review]]
+id = "bq-functions-076"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.destination-node-id",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 ke46e687bea80 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = DESTINATION_NODE_ID ( e ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is edge e, as the page types it. Tree: LET alias a1 -> function DESTINATION_NODE_ID args [column e], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.destination-node-id" = "a00733628968ffff5ec2855d45c182a407e0f3892af866ba295f14d4ee301842"
+
+[review.definitions]
+"bq.functions.graph-gql.destination-node-id" = "88b7bd9cc271b9e2d329b2760038fbdc6abe0819463025fa1827a8cc8190ac33"
+
+[[review]]
+id = "bq-functions-077"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.edges",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k3fc34fde0c11 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = EDGES ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function EDGES args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.edges" = "8ff7f0fb7123f65037c289dbc96018c29197212ce11503f7142471b89ee37c16"
+
+[review.definitions]
+"bq.functions.graph-gql.edges" = "14d5cded8044cb6fb65182d48a4c57956e7e07e38fdfe49039a7c35623a5676c"
+
+[[review]]
+id = "bq-functions-078"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.element-id",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 kbcf67ea59fa9 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ELEMENT_ID ( n ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is node n, as the page types it. Tree: LET alias a1 -> function ELEMENT_ID args [column n], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.element-id" = "7ff91ae99222c79cfb73cce41ede5877540a0621b6400fdb6ae2f0c8654f3649"
+
+[review.definitions]
+"bq.functions.graph-gql.element-id" = "ff895403b5d734889ce6d7665748247d7f9279e6bc742ba993ddbe7a0e277fa0"
+
+[[review]]
+id = "bq-functions-079"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.is-acyclic",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k5b45eae469a7 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_ACYCLIC ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function IS_ACYCLIC args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-acyclic" = "e44443acfebb6b2f252656081e57e58615ab60600e975465134ff76c3dee89c8"
+
+[review.definitions]
+"bq.functions.graph-gql.is-acyclic" = "0ece2b92ae9f4f433a1943489ab05390d741a6db81e8d34034c177e12cec5fce"
+
+[[review]]
+id = "bq-functions-080"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.is-simple",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k3f37e6559a54 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_SIMPLE ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function IS_SIMPLE args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-simple" = "2b70d3501e205aea23aa5e6c9eebfe7b57be02dfceb0c50ba7ae5250badbf072"
+
+[review.definitions]
+"bq.functions.graph-gql.is-simple" = "cef3251038289b5c66cb94b5d49dcae20a3cd0dabe72df19492515cce8221dad"
+
+[[review]]
+id = "bq-functions-081"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.is-trail",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 kb5a3ded981e6 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = IS_TRAIL ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function IS_TRAIL args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.is-trail" = "bb98e7ad1f5f1e9a726801dd7b8da1518b28ae9695bb88257b209748b6f8cd58"
+
+[review.definitions]
+"bq.functions.graph-gql.is-trail" = "99ea07e159ffd751141db9ea6ad9b2347d522974a367e92b766e7a90718999c7"
+
+[[review]]
+id = "bq-functions-082"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.labels",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 kdb2dca9ec005 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = LABELS ( n ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is node n, as the page types it. Tree: LET alias a1 -> function LABELS args [column n], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.labels" = "c1e0b94d6df7f0c9793bed6b4b648795b23ad68d8d868e3a75faf94f5ea54158"
+
+[review.definitions]
+"bq.functions.graph-gql.labels" = "2a627f6ac4c9ed1b8f380d096c89bf3fafabeea273f5ce30747cb3be8a7863e7"
+
+[[review]]
+id = "bq-functions-083"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.nodes",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k7758019ebfd1 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = NODES ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function NODES args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.nodes" = "75d37959a0d7c9d1dca5c67ec9ee1f9895e53915f3b9bbad19630d15c20c8801"
+
+[review.definitions]
+"bq.functions.graph-gql.nodes" = "d9ac6847e718bd79f23f2fca4cab828085798c7f7e58f251eb99ccad7833fef1"
+
+[[review]]
+id = "bq-functions-084"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.path-first",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k13fa136e286c GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_FIRST ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function PATH_FIRST args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-first" = "605ef289b9071c862ba9626c92f188504c0fac77c4a80cf2822b394ce2ab7fac"
+
+[review.definitions]
+"bq.functions.graph-gql.path-first" = "9d59b06b73ec96327900afd630b188d004e83244a1fed47181d4ad2d8beab934"
+
+[[review]]
+id = "bq-functions-085"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.path-last",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 kf7baa88b038d GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_LAST ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function PATH_LAST args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-last" = "e7f3319835f6a0f5604601d6e01b9be12d82a882599131a45928799706974f1d"
+
+[review.definitions]
+"bq.functions.graph-gql.path-last" = "64369838c93257bd38a0f7f37f3bde290365f5b76308e9ffd93b33f32b2a9eeb"
+
+[[review]]
+id = "bq-functions-086"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.path-length",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k6e326645f1bb GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = PATH_LENGTH ( p ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is path p, as the page types it. Tree: LET alias a1 -> function PATH_LENGTH args [column p], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.path-length" = "4ef4bfbd083551b59955caefe05da9e33e29852e066438fb87de8d2c7cbf4700"
+
+[review.definitions]
+"bq.functions.graph-gql.path-length" = "5c6a900f4d4519993b52cad5371dbba0830030b45a50a09e45d1ebf746661714"
+
+[[review]]
+id = "bq-functions-087"
+family = "functions"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.functions.graph-gql.source-node-id",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: o001/o002 k3b313f1ab448 GRAPH g1 MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = SOURCE_NODE_ID ( e ) RETURN 1 AS c1 is now accepted by the dry run (was refused for the unnamed RETURN column). Argument is edge e, as the page types it. Tree: LET alias a1 -> function SOURCE_NODE_ID args [column e], RETURN alias c1; only the alias changed. o003/o004 rejected."
+
+[review.fingerprints]
+"bq.functions.graph-gql.source-node-id" = "068a0858f513ca4b7d9851b3473295dabf337f0d59554524af7bee02553e9110"
+
+[review.definitions]
+"bq.functions.graph-gql.source-node-id" = "9c733dea56d3db02d297ee539ca0f4b8d53bdd6a9ce14da8eb4dd863a2c9700c"

@@ -8,7 +8,7 @@ use sqlbabel_syntax::expressions::queries::models::{
 };
 
 use crate::dialects::main::dialect_rules::dialect_rules;
-use crate::lineage::_helpers::checks::issues::{each_child, in_scope};
+use crate::lineage::_helpers::checks::issues::{each_child, graph_query, in_scope};
 use crate::lineage::_helpers::checks::node_checks::{NodeLevel, node_findings};
 use crate::lineage::_helpers::checks::scope_rules::{
     RuleLevel, select_rules, set_order, set_order_by,
@@ -765,6 +765,7 @@ fn clause_findings(
                     nested.extend(inner);
                 }
             }
+            _ if graph_query(node) => {}
             _ => {
                 each_child(node, |child| {
                     if !date_part_argument(node, child, context) {

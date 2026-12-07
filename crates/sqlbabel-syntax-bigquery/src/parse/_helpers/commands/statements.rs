@@ -1,7 +1,6 @@
 //! `sql_statement` (googlesql.tm): the statements this parser builds, and the rest.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::expressions::names::models::Null;
 use sqlbabel_syntax::expressions::queries::models::With;
 
 use crate::parse::_helpers::commands::alters::clause;
@@ -17,12 +16,12 @@ impl Parser<'_> {
                 return parser.query();
             }
             if parser.is_op("|>") {
-                let mut chain: Expression = Expression::Null(Null);
+                let mut operators: Vec<Expression> = Vec::new();
                 while parser.is_op("|>") {
                     parser.at += 1;
-                    chain = parser.deeper(|parser| parser.pipe(chain))?;
+                    operators.push(parser.deeper(|parser| parser.pipe_alone())?);
                 }
-                return Ok(clause(SUBPIPELINE, vec![chain]));
+                return Ok(clause(SUBPIPELINE, operators));
             }
             if parser.is(crate::parse::_helpers::tree::cursor::is_identifier)
                 && parser.char_at(1, ':')
@@ -56,14 +55,7 @@ impl Parser<'_> {
                 "UPDATE" => parser.update_statement(None),
                 "DELETE" => parser.delete_statement(None),
                 "CREATE" => parser.create_statement(),
-                "GRAPH" => {
-                    let start: usize = parser.offset();
-                    parser.skip_statement_rest()?;
-                    parser.gap("graph", start);
-                    Ok(Expression::Null(
-                        sqlbabel_syntax::expressions::names::models::Null,
-                    ))
-                }
+                "GRAPH" => parser.gql_query(),
                 "DROP" => parser.drop_statement(),
                 "ALTER" => parser.alter_statement(),
                 "UNDROP" => parser.undrop_statement(),

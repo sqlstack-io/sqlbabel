@@ -67,6 +67,7 @@ pub(crate) fn parameter(index: u32) -> Expression {
         string_quoted: false,
         expression: None,
         span: SourceSpan::default(),
+        data_type: None,
     }))
 }
 

@@ -403,6 +403,30 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "bq.dml.load-data.o195"
+kind = "option_present"
+required = true
+target = "[ { TEMP | TEMPORARY } TABLE ]"
+
+[[obligation]]
+id = "bq.dml.load-data.o196"
+kind = "option_absent"
+required = true
+target = "[ { TEMP | TEMPORARY } TABLE ]"
+
+[[obligation]]
+id = "bq.dml.load-data.o006"
+kind = "alternative"
+required = true
+target = "{ TEMP | TEMPORARY } → TEMP"
+
+[[obligation]]
+id = "bq.dml.load-data.o007"
+kind = "alternative"
+required = true
+target = "{ TEMP | TEMPORARY } → TEMPORARY"
+
+[[obligation]]
 id = "bq.dml.load-data.o008"
 kind = "option_present"
 required = true
@@ -678,6 +702,30 @@ kind = "negative_neighbour"
 required = true
 target = "<connection_name> in [ WITH CONNECTION <connection_name> ]"
 note = "a string literal in place of <connection_name>"
+
+[[obligation]]
+id = "bq.dml.load-data.o197"
+kind = "option_present"
+required = true
+target = "[ { TEMP | TEMPORARY } TABLE ] #2"
+
+[[obligation]]
+id = "bq.dml.load-data.o198"
+kind = "option_absent"
+required = true
+target = "[ { TEMP | TEMPORARY } TABLE ] #2"
+
+[[obligation]]
+id = "bq.dml.load-data.o199"
+kind = "alternative"
+required = true
+target = "{ TEMP | TEMPORARY } → TEMP #2"
+
+[[obligation]]
+id = "bq.dml.load-data.o200"
+kind = "alternative"
+required = true
+target = "{ TEMP | TEMPORARY } → TEMPORARY #2"
 
 [[obligation]]
 id = "bq.dml.load-data.o093"
@@ -980,271 +1028,6 @@ target = "<connection_name> in [ WITH CONNECTION <connection_name> ] #2"
 note = "a string literal in place of <connection_name>"
 
 [[obligation]]
-id = "bq.dml.load-data.o002"
-kind = "alternative"
-required = true
-target = "{ OVERWRITE | INTO } → OVERWRITE"
-
-[[obligation]]
-id = "bq.dml.load-data.o003"
-kind = "alternative"
-required = true
-target = "{ OVERWRITE | INTO } → INTO"
-
-[[obligation]]
-id = "bq.dml.load-data.o006"
-kind = "alternative"
-required = true
-target = "{ TEMP | TEMPORARY } → TEMP"
-
-[[obligation]]
-id = "bq.dml.load-data.o007"
-kind = "alternative"
-required = true
-target = "{ TEMP | TEMPORARY } → TEMPORARY"
-
-[[obligation]]
-id = "bq.dml.load-data.o130"
-kind = "option_present"
-required = true
-target = "[ [ <project_name> . ] <dataset_name> . ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o131"
-kind = "option_absent"
-required = true
-target = "[ [ <project_name> . ] <dataset_name> . ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o132"
-kind = "option_present"
-required = true
-target = "[ <project_name> . ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o133"
-kind = "option_absent"
-required = true
-target = "[ <project_name> . ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o134"
-kind = "required_operand_missing"
-required = true
-target = "<project_name> in [ <project_name> . ] #3"
-note = "omit <project_name>"
-
-[[obligation]]
-id = "bq.dml.load-data.o135"
-kind = "operand_type_class"
-required = true
-target = "<project_name> in [ <project_name> . ] #3"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.dml.load-data.o136"
-kind = "negative_neighbour"
-required = true
-target = "<project_name> in [ <project_name> . ] #3"
-note = "a string literal in place of <project_name>"
-
-[[obligation]]
-id = "bq.dml.load-data.o137"
-kind = "required_operand_missing"
-required = true
-target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ] #3"
-note = "omit <dataset_name>"
-
-[[obligation]]
-id = "bq.dml.load-data.o138"
-kind = "operand_type_class"
-required = true
-target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ] #3"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.dml.load-data.o139"
-kind = "negative_neighbour"
-required = true
-target = "<dataset_name> in [ [ <project_name> . ] <dataset_name> . ] #3"
-note = "a string literal in place of <dataset_name>"
-
-[[obligation]]
-id = "bq.dml.load-data.o140"
-kind = "required_operand_missing"
-required = true
-target = "<table_name> #3"
-note = "omit <table_name>"
-
-[[obligation]]
-id = "bq.dml.load-data.o141"
-kind = "operand_type_class"
-required = true
-target = "<table_name> #3"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.dml.load-data.o142"
-kind = "negative_neighbour"
-required = true
-target = "<table_name> #3"
-note = "a string literal in place of <table_name>"
-
-[[obligation]]
-id = "bq.dml.load-data.o143"
-kind = "option_present"
-required = true
-target = "[ ( <column_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o144"
-kind = "option_absent"
-required = true
-target = "[ ( <column_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o145"
-kind = "required_operand_missing"
-required = true
-target = "<column_list> in [ ( <column_list> ) ] #3"
-note = "omit <column_list>"
-
-[[obligation]]
-id = "bq.dml.load-data.o146"
-kind = "option_present"
-required = true
-target = "[ PARTITION BY <partition_expression> ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o147"
-kind = "option_absent"
-required = true
-target = "[ PARTITION BY <partition_expression> ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o148"
-kind = "required_operand_missing"
-required = true
-target = "<partition_expression> in [ PARTITION BY <partition_expression> ] #3"
-note = "omit <partition_expression>"
-
-[[obligation]]
-id = "bq.dml.load-data.o149"
-kind = "operand_type_class"
-required = true
-target = "<partition_expression> in [ PARTITION BY <partition_expression> ] #3"
-note = "a valid expression"
-
-[[obligation]]
-id = "bq.dml.load-data.o150"
-kind = "option_present"
-required = true
-target = "[ CLUSTER BY <clustering_column_list> ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o151"
-kind = "option_absent"
-required = true
-target = "[ CLUSTER BY <clustering_column_list> ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o152"
-kind = "required_operand_missing"
-required = true
-target = "<clustering_column_list> in [ CLUSTER BY <clustering_column_list> ] #3"
-note = "omit <clustering_column_list>"
-
-[[obligation]]
-id = "bq.dml.load-data.o153"
-kind = "option_present"
-required = true
-target = "[ OPTIONS ( <table_option_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o154"
-kind = "option_absent"
-required = true
-target = "[ OPTIONS ( <table_option_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o155"
-kind = "required_operand_missing"
-required = true
-target = "<table_option_list> in [ OPTIONS ( <table_option_list> ) ] #3"
-note = "omit <table_option_list>"
-
-[[obligation]]
-id = "bq.dml.load-data.o156"
-kind = "required_operand_missing"
-required = true
-target = "<load_option_list> #3"
-note = "omit <load_option_list>"
-
-[[obligation]]
-id = "bq.dml.load-data.o157"
-kind = "option_present"
-required = true
-target = "[ WITH PARTITION COLUMNS [ ( <partition_column_list> ) ] ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o158"
-kind = "option_absent"
-required = true
-target = "[ WITH PARTITION COLUMNS [ ( <partition_column_list> ) ] ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o159"
-kind = "option_present"
-required = true
-target = "[ ( <partition_column_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o160"
-kind = "option_absent"
-required = true
-target = "[ ( <partition_column_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o161"
-kind = "required_operand_missing"
-required = true
-target = "<partition_column_list> in [ ( <partition_column_list> ) ] #3"
-note = "omit <partition_column_list>"
-
-[[obligation]]
-id = "bq.dml.load-data.o162"
-kind = "option_present"
-required = true
-target = "[ WITH CONNECTION <connection_name> ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o163"
-kind = "option_absent"
-required = true
-target = "[ WITH CONNECTION <connection_name> ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o164"
-kind = "required_operand_missing"
-required = true
-target = "<connection_name> in [ WITH CONNECTION <connection_name> ] #3"
-note = "omit <connection_name>"
-
-[[obligation]]
-id = "bq.dml.load-data.o165"
-kind = "operand_type_class"
-required = true
-target = "<connection_name> in [ WITH CONNECTION <connection_name> ] #3"
-note = "a valid identifier"
-
-[[obligation]]
-id = "bq.dml.load-data.o166"
-kind = "negative_neighbour"
-required = true
-target = "<connection_name> in [ WITH CONNECTION <connection_name> ] #3"
-note = "a string literal in place of <connection_name>"
-
-[[obligation]]
 id = "bq.dml.load-data.o054"
 kind = "negative_neighbour"
 required = true
@@ -1255,6 +1038,12 @@ id = "bq.dml.load-data.o167"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required OVERWRITE"
+
+[[obligation]]
+id = "bq.dml.load-data.o201"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE in [ { TEMP | TEMPORARY } TABLE ]"
 
 [[obligation]]
 id = "bq.dml.load-data.o057"
@@ -1347,6 +1136,12 @@ required = true
 note = "the form without its required INTO"
 
 [[obligation]]
+id = "bq.dml.load-data.o202"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE in [ { TEMP | TEMPORARY } TABLE ] #2"
+
+[[obligation]]
 id = "bq.dml.load-data.o170"
 kind = "negative_neighbour"
 required = true
@@ -1429,96 +1224,6 @@ id = "bq.dml.load-data.o180"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required CONNECTION in [ WITH CONNECTION <connection_name> ] #2"
-
-[[obligation]]
-id = "bq.dml.load-data.o181"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required DATA after LOAD #2"
-
-[[obligation]]
-id = "bq.dml.load-data.o055"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required { OVERWRITE | INTO }"
-
-[[obligation]]
-id = "bq.dml.load-data.o182"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required { TEMP | TEMPORARY }"
-
-[[obligation]]
-id = "bq.dml.load-data.o183"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TABLE"
-
-[[obligation]]
-id = "bq.dml.load-data.o184"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ ( <column_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o185"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required BY in [ PARTITION BY <partition_expression> ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o186"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required BY in [ CLUSTER BY <clustering_column_list> ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o187"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ OPTIONS ( <table_option_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o188"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ OPTIONS ( <table_option_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o189"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM after <table_name> #2"
-
-[[obligation]]
-id = "bq.dml.load-data.o190"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FILES after FROM #2"
-
-[[obligation]]
-id = "bq.dml.load-data.o191"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required PARTITION in [ WITH PARTITION COLUMNS [ ( <partition_column_list> ) ] ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o192"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required COLUMNS in [ WITH PARTITION COLUMNS [ ( <partition_column_list> ) ] ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o193"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ ( <partition_column_list> ) ] #3"
-
-[[obligation]]
-id = "bq.dml.load-data.o194"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CONNECTION in [ WITH CONNECTION <connection_name> ] #3"
 
 [[obligation]]
 id = "bq.dml.load-data.o073"

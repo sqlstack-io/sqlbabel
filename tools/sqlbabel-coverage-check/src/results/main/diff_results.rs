@@ -1,14 +1,12 @@
-//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal, a listed unreached citation or a signed corrected form accounts for the drop.
+//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal, a listed unreached citation, a signed corrected form or a signed retired statement accounts for the drop.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::results::_helpers::diff::{
-    compare, compare_obligations, corrected_moves, declared_moves, form_regresses, listing_changes,
-    newly_not_translatable, statement_moves, statement_regresses,
+    compare, compare_obligations, corrected_moves, form_regresses, listing_changes,
+    newly_not_translatable, statement_diff,
 };
-use crate::results::models::{
-    ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
-};
+use crate::results::models::{ObligationState, ResultState, ResultsBaseline, ResultsDiff};
 
 /// How `head` differs from `base`, reading each statement `moved` lists from its old key to its new one; any regression fails the gate, any change needs a new baseline.
 pub fn diff_results(
@@ -16,20 +14,7 @@ pub fn diff_results(
     head: &ResultsBaseline,
     moved: &BTreeMap<String, String>,
 ) -> ResultsDiff {
-    let moves = declared_moves(base, head);
-    let (relocated, relocations) = statement_moves(base, head, moved);
-    let undeclared = |statements: &BTreeMap<String, StatementOutcome>| {
-        statements
-            .iter()
-            .filter(|(key, _)| !moves.contains(key.as_str()) && !relocated.contains(key.as_str()))
-            .map(|(key, outcome)| (key.clone(), *outcome))
-            .collect::<BTreeMap<String, StatementOutcome>>()
-    };
-    let statements = compare(
-        "statement",
-        (&undeclared(&base.statements), &undeclared(&head.statements)),
-        statement_regresses,
-    );
+    let (declared, statements) = statement_diff(base, head, moved);
     let listed_obligations: BTreeSet<&str> = head
         .unreached_citations
         .iter()
@@ -90,7 +75,6 @@ pub fn diff_results(
     let listings = listing_changes(&base.not_translatable, &head.not_translatable);
     ResultsDiff {
         regressions: [
-            relocations.regressions,
             statements.regressions,
             forms.regressions,
             obligations.regressions,
@@ -99,15 +83,8 @@ pub fn diff_results(
             stale,
         ]
         .concat(),
-        declared: moves
-            .iter()
-            .map(|key| {
-                let before = base.statements.get(*key);
-                format!("statement {key}: {before:?} -> Some(DeclaredDivergence)")
-            })
-            .collect(),
+        declared,
         changes: [
-            relocations.changes,
             statements.changes,
             forms.changes,
             obligations.changes,

@@ -225,11 +225,19 @@ def reply_record(reply: Reply) -> Row:
     return record
 
 
-def execute(
-    *, client: Client, text: str, probe: Reply, database: str, names: dict[int, str]
+def execute(  # noqa: PLR0913
+    *,
+    client: Client,
+    text: str,
+    probe: Reply,
+    database: str,
+    names: dict[int, str],
+    parameters: Row,
 ) -> tuple[Observation | Undecided, Row]:
-    """One statement run in the case database, judged with its probe and its query_log row."""
-    execution: Reply = client.send(sql=text, database=database, seconds=CASE_SECONDS)
+    """One statement run in the case database with its query parameters, judged by its log row."""
+    execution: Reply = client.send(
+        sql=text, database=database, params=parameters, seconds=CASE_SECONDS
+    )
     logged: Logged | None = None
     if not execution.ok and not execution.timed_out:
         logged = logged_of(client=client, query_id=execution.query_id)
@@ -247,8 +255,14 @@ def execute(
     return found, record
 
 
-def observe(
-    *, client: Client, sql: str, setup: list[str], database: str, names: dict[int, str]
+def observe(  # noqa: PLR0913
+    *,
+    client: Client,
+    sql: str,
+    setup: list[str],
+    database: str,
+    names: dict[int, str],
+    parameters: Row,
 ) -> tuple[Observation | Undecided, Row]:
     """The case's phase in a new database holding only its setup, and the evidence for it."""
     try:
@@ -266,7 +280,12 @@ def observe(
         for index in chosen:
             text, probe = pieces[index]
             found, record = execute(
-                client=client, text=text, probe=probe, database=database, names=names
+                client=client,
+                text=text,
+                probe=probe,
+                database=database,
+                names=names,
+                parameters=parameters,
             )
             evidence.append(record)
             if not (isinstance(found, Observation) and found.phase == ACCEPTED):

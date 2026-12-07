@@ -488,3 +488,21 @@ pub(crate) struct UnfittedCaseTestCase {
     /// The start of each problem the measure reports, in order.
     pub(crate) expected_problems: &'static [&'static str],
 }
+
+/// The statements and retired keys of the base and of the head: the diff's regression and change counts.
+pub(crate) struct RetiredStatementDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base: &'static [(&'static str, StatementOutcome)],
+    pub(crate) base_retired: &'static [&'static str],
+    pub(crate) head: &'static [(&'static str, StatementOutcome)],
+    pub(crate) head_retired: &'static [&'static str],
+    pub(crate) expected_counts: (usize, usize),
+}
+
+/// The text of `retired-statements.toml` and of the review file: the retired keys the recorded baseline holds, or the load problems.
+pub(crate) struct RetiredStatementBaselineTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) listed: String,
+    pub(crate) review: String,
+    pub(crate) expected_retired: Result<Vec<&'static str>, Vec<&'static str>>,
+}

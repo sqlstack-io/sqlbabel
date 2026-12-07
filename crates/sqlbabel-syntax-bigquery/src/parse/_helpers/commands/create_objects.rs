@@ -8,7 +8,9 @@ use crate::parse::_helpers::commands::alters::{clause, named, path_operand};
 use crate::parse::_helpers::commands::creates::Head;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{table, tuple, var};
-use crate::parse::constants::{GENERIC_ENTITY_TYPES, INDEX_KIND, SORT_DIRECTIONS, TABLE_WORD};
+use crate::parse::constants::{
+    GENERIC_ENTITY_TYPES, INDEX_KIND, PROPERTY_WORD, SORT_DIRECTIONS, TABLE_WORD,
+};
 
 /// The determinism levels a function may declare.
 const DETERMINISM_LEVELS: [&str; 3] = ["IMMUTABLE", "STABLE", "VOLATILE"];
@@ -47,7 +49,8 @@ impl Parser<'_> {
             word.as_str(),
             "AGGREGATE" | "FUNCTION" | "PROCEDURE" | "EXTERNAL" | "MODEL" | "CONSTANT"
         ) || (word == TABLE_WORD && self.kw_at(1, "FUNCTION"))
-            || (!head.materialized && self.generic_entity_at());
+            || (!head.materialized && self.generic_entity_at())
+            || (word == PROPERTY_WORD && self.kw_at(1, "GRAPH") && !self.kw_at(2, "TYPE"));
         if head.scope.is_some() && !scoped {
             return Some(Err(self.error()));
         }
@@ -63,6 +66,13 @@ impl Parser<'_> {
             "ROW" => self.create_row_access_policy(head),
             "DATA_POLICY" => self.create_data_policy(head),
             "MODEL" => self.create_model(head),
+            "PROPERTY" if self.kw_at(1, "GRAPH") && !self.kw_at(2, "TYPE") => {
+                self.create_property_graph(head)
+            }
+            "PROPERTY" if !self.kw_at(1, "GRAPH") => {
+                self.at += 1;
+                Err(self.error())
+            }
             "CONSTANT" => self.create_constant(head),
             "DATABASE" if !head.or_replace => self.create_database(head),
             _ if self.generic_entity_at() => self.create_entity(head),
@@ -728,6 +738,22 @@ impl Parser<'_> {
     }
 
     /// `MODEL path`: its columns, `TRANSFORM`, connection, `OPTIONS` and training queries.
+    fn create_property_graph(&mut self, head: &Head) -> Parsing<Expression> {
+        self.at += 2;
+        let if_not_exists: bool = self.eat_kws(&["IF", "NOT", "EXISTS"]);
+        let name: TableRef = self.table_path()?;
+        let operands: Vec<Expression> = self.property_graph_parts()?;
+        Ok(created(
+            head,
+            CreateTarget {
+                kind: "PROPERTY GRAPH",
+                if_not_exists,
+                name,
+            },
+            operands,
+        ))
+    }
+
     fn create_model(&mut self, head: &Head) -> Parsing<Expression> {
         self.expect_kw("MODEL")?;
         let if_not_exists: bool = self.eat_kws(&["IF", "NOT", "EXISTS"]);

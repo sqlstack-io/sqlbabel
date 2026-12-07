@@ -111,7 +111,7 @@ def catalogue_fills(root: Path) -> dict[str, str]:
 
 
 def unknown_fills(*, root: Path, config: DialectConfig) -> list[str]:
-    """Unsigned function operands left to the default fill, and lower-case option names."""
+    """Unsigned operands left to the default fill, and lower-case option names."""
     signed: set[str] = {
         str(form["id"]) for form in _toml_rows(path=root / SIGNATURES_FILE, table="form")
     }
@@ -125,12 +125,13 @@ def unknown_fills(*, root: Path, config: DialectConfig) -> list[str]:
             form_id: str = str(form["id"])
             own: dict[str, str] = {**fills, **_merged(form=form_id, table=FORM_FILLS)}
             reading: Row | None = readings.get(form_id)
+            defined: set[str] = {str(name).lower() for name in form.get("uses", [])}
             for line in map(str, reading["grammar"] if reading else form["grammar"]):
-                if form_id.startswith(NO_OVER_PREFIX) and form_id not in signed:
+                if form_id not in signed:
                     names: set[str] = {name.strip().lower() for name in PLACEHOLDER.findall(line)}
                     found += [
                         f"{form_id} <{name}>"
-                        for name in sorted(names - set(own))
+                        for name in sorted(names - set(own) - defined)
                         if shared_grammar.operand_class(name=name, config=config)
                         == shared.DEFAULT_CLASS
                     ]

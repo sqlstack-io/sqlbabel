@@ -43,6 +43,7 @@ pub(crate) fn variable(token: &Token) -> Expression {
         string_quoted: false,
         expression: None,
         span: SourceSpan(Some(token.span)),
+        data_type: None,
     }))
 }
 

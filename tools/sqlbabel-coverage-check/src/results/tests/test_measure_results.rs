@@ -8,14 +8,16 @@ use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
     BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, arity_credits, citing,
     corrected, corrected_signoff, form_state, list, list_signoff, measure, measure_tolerant,
-    measure_with, nothing, obligation, statement, strings, typed_credits, unfitted_problems,
+    measure_with, nothing, obligation, retired, retired_signoff, statement, strings, typed_credits,
+    unfitted_problems,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase, FixtureRefusalTestCase,
     FormStateTestCase, LinkTestCase, ListedMatchTestCase, NotTranslatableBaselineTestCase,
     PendingRefusalTestCase, PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase,
-    ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase, UnfittedCaseTestCase,
+    RetiredStatementBaselineTestCase, ToleranceProblemTestCase, ToleranceTestCase,
+    TypedCallTestCase, UnfittedCaseTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -1200,6 +1202,66 @@ fn given_a_corrected_form_when_recording_the_baseline_then_it_holds_the_entry_on
         assert_eq!(
             !results_baseline(&report).corrected_forms.is_empty(),
             test_case.expected_held,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_retired_statements_when_recording_the_baseline_then_it_holds_only_signed_keys_and_refuses_a_malformed_list()
+ {
+    const KEY: &str = "translation/functions/a.toml#t001";
+    let test_cases = [
+        RetiredStatementBaselineTestCase {
+            description: "a signed entry is held",
+            listed: retired(KEY),
+            review: retired_signoff(KEY),
+            expected_retired: Ok(vec![KEY]),
+        },
+        RetiredStatementBaselineTestCase {
+            description: "an unsigned entry is not",
+            listed: retired(KEY),
+            review: String::new(),
+            expected_retired: Ok(Vec::new()),
+        },
+        RetiredStatementBaselineTestCase {
+            description: "a sign-off of another reason is not current",
+            listed: retired(KEY).replace("another key", "a new key"),
+            review: retired_signoff(KEY),
+            expected_retired: Ok(Vec::new()),
+        },
+        RetiredStatementBaselineTestCase {
+            description: "a key listed twice",
+            listed: retired(KEY).repeat(2),
+            review: retired_signoff(KEY),
+            expected_retired: Err(vec![
+                "retired statements: translation/functions/a.toml#t001 is listed twice",
+            ]),
+        },
+        RetiredStatementBaselineTestCase {
+            description: "an entry without its reason",
+            listed: format!("[[retired]]\nkey = \"{KEY}\"\nreason = \" \"\n"),
+            review: String::new(),
+            expected_retired: Err(vec![
+                "retired statements: \"translation/functions/a.toml#t001\" needs its key and a reason",
+            ]),
+        },
+    ];
+    for test_case in test_cases {
+        let held = measure_with(
+            Vec::new(),
+            (LINKS, "", &test_case.review),
+            &[("retired-statements.toml", &test_case.listed)],
+        )
+        .map(|report| results_baseline(&report).retired_statements);
+
+        assert_eq!(
+            held,
+            test_case
+                .expected_retired
+                .map(|keys| keys.into_iter().map(str::to_owned).collect())
+                .map_err(|problems| problems.into_iter().map(str::to_owned).collect()),
             "{}",
             test_case.description
         );

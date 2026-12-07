@@ -95,11 +95,15 @@ LOWER_CASE_DECISION_NAME_PATTERN: str = (
     r"|(?<=[a-z]-)d[0-9]{2,4}(?![0-9A-Za-z-])"
 )
 STREAM_WORD_PATTERN: str = r"(?<![A-Za-z0-9])L[A]NES?(?![a-z0-9])|\b[lL](?:ANE|ane)[sS]?\b"
-REVIEWER_WORD_PATTERN: str = r"(?<![A-Za-z0-9])[aA][uU][dD][iI][tT][oO][rR][sS]?(?![A-Za-z0-9])"
+REVIEWER_WORD_PATTERN: str = (
+    r"(?<![A-Za-z0-9])(?:[aA][uU][dD][iI][tT][oO][rR]|[cC]oordinat[o]r)[sS]?(?![A-Za-z0-9])"
+)
+NUMBERED_RULING_PATTERN: str = r"(?<![A-Za-z0-9])[Rr]uling[s]? [0-9]+"
 ABSOLUTE_HOME_PATTERN: str = r"/(?<![\w.~-]/)(?:home|Users)/(?!test/)[A-Za-z0-9._-]+/"
 CONTENT_PATTERNS: tuple[tuple[str, str], ...] = (
     (DECISION_REFERENCE, DECISION_NUMBER_PATTERN),
     (DECISION_REFERENCE, LOWER_CASE_DECISION_NAME_PATTERN),
+    (DECISION_REFERENCE, NUMBERED_RULING_PATTERN),
     (STREAM_REFERENCE, STREAM_WORD_PATTERN),
     (REVIEWER_REFERENCE, REVIEWER_WORD_PATTERN),
     (HOME_PATH, ABSOLUTE_HOME_PATTERN),

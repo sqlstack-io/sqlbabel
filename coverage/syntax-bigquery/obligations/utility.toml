@@ -662,13 +662,6 @@ target = "<procedure_argument>"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.utility.call.o007"
-kind = "option_present"
-required = true
-target = "[ , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
 id = "bq.utility.call.o008"
 kind = "option_absent"
 required = true
@@ -701,6 +694,14 @@ required = true
 target = "<procedure_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "bq.utility.call.o007"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+anchor = "doc.procedural-language / `CALL`"
+note = "the list continued at least once"
 
 [[obligation]]
 id = "bq.utility.case.o001"

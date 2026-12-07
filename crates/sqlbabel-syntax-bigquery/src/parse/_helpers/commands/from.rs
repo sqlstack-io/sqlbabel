@@ -433,22 +433,9 @@ impl Parser<'_> {
             return self.parenthesised_relation(is_lateral);
         }
         if self.kw("GRAPH_TABLE") && self.char_at(1, '(') {
-            self.at += 1;
-            let mut depth: usize = 0;
-            loop {
-                if self.is_char('(') {
-                    depth += 1;
-                } else if self.is_char(')') {
-                    depth -= 1;
-                }
-                self.advance()?;
-                if depth == 0 {
-                    break;
-                }
-            }
-            self.gap("graph_table", start);
+            let graph: Expression = self.graph_table()?;
             let alias: Option<TableAlias> = self.table_alias()?;
-            return Ok(aliased(null(), alias));
+            return Ok(aliased(graph, alias));
         }
         if self.kw("UNNEST") && self.char_at(1, '(') {
             self.at += 2;

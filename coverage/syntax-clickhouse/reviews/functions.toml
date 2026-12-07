@@ -2482,3 +2482,3114 @@ note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's 
 
 [review.definitions]
 "ch.functions.rounding.truncate" = "1579bb8351118eb02b7f989222c8bda7ae5c22dcf98ebbb0a2905fd79f45adf6"
+
+[[review]]
+id = "ch-functions-147"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.accuratecast",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault and (c): type argument T must be a type-name string like 'Int32'; every valid case fills it with the bare identifier v1, e.g. o001 case k30b4dc4507d5 `SELECT accurateCast ( 1 , v1 )`, refused with UNKNOWN_IDENTIFIER (47) `v1`. The setup's view v1 is not in expression scope (stricter reading). Every valid obligation fails (b)."
+
+[review.fingerprints]
+"ch.functions.type-conversion.accuratecast" = "e8f31e5530f267e4bea51fff5b9ebd4c8133d6f93a8f8bcfaa6611055c5223c3"
+
+[review.definitions]
+"ch.functions.type-conversion.accuratecast" = "e9c09914cc4e904a85198b42d7f4a3f9482bc6af2a6d2a482264e756cdc390f1"
+
+[[review]]
+id = "ch-functions-148"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.accuratecastordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault and (c): type argument T must be a type-name string like 'Int32'; every valid case fills it with the bare identifier v1, e.g. o001 case ka85df7c73639 `SELECT accurateCastOrDefault ( 1 , v1 )` and option case k5b0508918ff2 `... ( 1 , v1 , 1 )`, refused with UNKNOWN_IDENTIFIER (47) `v1`. The setup's view v1 is not in expression scope (stricter reading). Every valid obligation fails (b)."
+
+[review.fingerprints]
+"ch.functions.type-conversion.accuratecastordefault" = "322a6424bf06788a2c8a534c1cdae8a05e365300e73b0141d0a5d7f48687de4b"
+
+[review.definitions]
+"ch.functions.type-conversion.accuratecastordefault" = "2e20e28f76a3c33ab948920bc34fa6360c60bd20f75b6148a857ea0455b925ed"
+
+[[review]]
+id = "ch-functions-149"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.accuratecastornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault and (c): type argument T must be a type-name string like 'Int32'; every valid case fills it with the bare identifier v1, e.g. o001 case k1e427877aae8 `SELECT accurateCastOrNull ( 1 , v1 )`, refused with UNKNOWN_IDENTIFIER (47) `v1`. The setup's view v1 is not in expression scope (stricter reading). Every valid obligation fails (b)."
+
+[review.fingerprints]
+"ch.functions.type-conversion.accuratecastornull" = "8fd2915ccf91a3f45cc9a1a745ffa99b61ea7f93eb6942827154f0b625496099"
+
+[review.definitions]
+"ch.functions.type-conversion.accuratecastornull" = "3ba1e1d282c33cc26dc488def09687322761881b2aaf25c8012dc2f69dc500c6"
+
+[[review]]
+id = "ch-functions-150"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.formatrow",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: the format name is a string argument ('TSV') but the only valid case, o001 k5349ba8ee815 `SELECT formatRow ( TSV , 1 , 2 )`, passes bare TSV, refused with UNKNOWN_IDENTIFIER (47) `TSV`. Obligations o001, o003, o005, o007 all rest on that case, so they fail (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.formatrow" = "7d2216b28f01dd7d36183159b3fc56a3185ea4dedb8c393b472b1b8dbe6cb9e5"
+
+[review.definitions]
+"ch.functions.type-conversion.formatrow" = "2440e87b7fd06abfaa6ff278b279b8c0e011fb5310b272ab171dafc9fb8e1c39"
+
+[[review]]
+id = "ch-functions-151"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.formatrownonewline",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: the format name is a string argument ('TSV') but the only valid case, o001 kd34eabe68405 `SELECT formatRowNoNewline ( TSV , 1 , 2 )`, passes bare TSV, refused with UNKNOWN_IDENTIFIER (47) `TSV`. Obligations o001, o003, o005, o007 all rest on that case, so they fail (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.formatrownonewline" = "d6084f99b48ec80f1c310db35c0b259770916ae296a67a9cb9282dc7ed13daca"
+
+[review.definitions]
+"ch.functions.type-conversion.formatrownonewline" = "0f8356adb2fa7686cc9d6da7285acc4bda651e7045a58f19d4a0d103a4f6b6f4"
+
+[[review]]
+id = "ch-functions-152"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.fromunixtimestamp64micro",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.fromunixtimestamp64micro" = "cb33636914680c9ac32a5dec88e3e19ce2d7db47e3c58048a221ecd89c7e61c2"
+
+[review.definitions]
+"ch.functions.type-conversion.fromunixtimestamp64micro" = "8b4c2cdcf8582865b821998354dcb287ba1f1df7c0126035ad830e5268d3f3bc"
+
+[[review]]
+id = "ch-functions-153"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.fromunixtimestamp64milli",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.fromunixtimestamp64milli" = "05ce48cadc423cf7da3ad4e555b55908a61b4c39871aac77f7e0653475a899c2"
+
+[review.definitions]
+"ch.functions.type-conversion.fromunixtimestamp64milli" = "d857aa1678553b854b5ffc2e1ffc7413338c7bff6ee98796cf446f49458a9285"
+
+[[review]]
+id = "ch-functions-154"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.fromunixtimestamp64nano",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.fromunixtimestamp64nano" = "305a7ba6eb89ef39594795c524d81c581e219f05666a8154318d4bbdab5e4b52"
+
+[review.definitions]
+"ch.functions.type-conversion.fromunixtimestamp64nano" = "dc7dc132614fc6ff2e5240e7ae6a958fa02db6b227fb7379e5f7c98b883f5984"
+
+[[review]]
+id = "ch-functions-155"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.fromunixtimestamp64second",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.fromunixtimestamp64second" = "35cd5360455966aedf9dfac62b7e85911199ddca698b3a4f71ef6e9812c5b662"
+
+[review.definitions]
+"ch.functions.type-conversion.fromunixtimestamp64second" = "830478f98050dcff8e17980a320d939ee74a31713bf0c16021567057a5f8f3f2"
+
+[[review]]
+id = "ch-functions-156"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 k94b3f59ef4c7 `SELECT parseDateTime ( 'm' , TSV )` and o005 k12235c5fc898 `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime" = "8349e333c402d70aec4817cb0534fe783ed0a7e6865d49a00ae3af11b0476f22"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime" = "0e8edd7803c3b7fd7432b5aceaf196fa8b76d7130bb3b8b90c49f5b418f4cc20"
+
+[[review]]
+id = "ch-functions-157"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime32besteffort",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault: every valid case passes the unparseable time_string 'm', e.g. o001 case k8301ca49c6da `SELECT parseDateTime32BestEffort ( 'm' )` and option case k132ec345912c `... ( 'm' , 'UTC' )`; the server refuses each with CANNOT_PARSE_DATETIME (41) 'Cannot read DateTime: unexpected alphabetical character'. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime32besteffort" = "c248bd134651caec23bfcf6cc0872721467d752fd743a9ae28dc81f70f31e90b"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime32besteffort" = "433f915dae6f477b73b85c2f50d4c6b9b9216ed510daf477d22054b4f09dad12"
+
+[[review]]
+id = "ch-functions-158"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetime32besteffortornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime32besteffortornull" = "2b88bb74945ba143e0171363a214c3159f03d4f0b4033b8bd872ade751dc3e6e"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime32besteffortornull" = "5871e0988617ecbb9fc8aa430c2a93445bf3c79fc135e25a26de619dff89867f"
+
+[[review]]
+id = "ch-functions-159"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetime32besteffortorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime32besteffortorzero" = "3640049ed402604af5641bcc84552997a768470f1d2f42aa65165e388076e82b"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime32besteffortorzero" = "9168e9ea605c3f263dbbd51ecd36e421acabb9dce7cf117213894b7f18596755"
+
+[[review]]
+id = "ch-functions-160"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 k90e06351fd3f `SELECT parseDateTime64 ( 'm' , TSV )` and o005 k39bf52291c0c `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64" = "528a778ec6d744b8d89c59996a733d5d7933fd828d8150c8ccf8d200b6b863bc"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64" = "cb334c94e889a53c009115c5f570b70da5067fe1252705b6bff85d6aabd34827"
+
+[[review]]
+id = "ch-functions-161"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64besteffort",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault: every valid case passes the unparseable time_string 'm', e.g. o001 case k641d8150c135 `SELECT parseDateTime64BestEffort ( 'm' )` and option case kf7a434c4e049 `... ( 'm' , 3 , 'UTC' )`; the server refuses each with CANNOT_PARSE_DATETIME (41) 'Cannot read DateTime: unexpected alphabetical character'. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64besteffort" = "0a38f586a0f168678984152f36c97bc4d47b140b89b8e32d7a0b1ccb8893d194"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64besteffort" = "e1a8eb8c407aed089978da82e9f5ec7efc2f7d1e74c345eeba44628133a2f6f0"
+
+[[review]]
+id = "ch-functions-162"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64besteffortornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64besteffortornull" = "79ff3c8a46de724fbf9f4952afa7f0a50760fab9edebe25544bb6bfb5e8ab52e"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64besteffortornull" = "01ffe2d50e4dcd5c0dc004d1041dd7b48a36eb380f83330f8baf3b6f695bf27c"
+
+[[review]]
+id = "ch-functions-163"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64besteffortorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64besteffortorzero" = "aebb2cb0d73d975543f1529f6ef046e6d141b6df3ec76812f734562343aa33c0"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64besteffortorzero" = "edf6852b8e76e44ef650da13b8e0bb485e560a27274d8e9baba4e99220252ec6"
+
+[[review]]
+id = "ch-functions-164"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64besteffortus",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault: every valid case passes the unparseable time_string 'm', e.g. o001 case kf584f4f4c3e1 `SELECT parseDateTime64BestEffortUS ( 'm' )` and option case kf1b61c147822 `... ( 'm' , 3 , 'UTC' )`; the server refuses each with CANNOT_PARSE_DATETIME (41) 'Cannot read DateTime: unexpected alphabetical character'. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64besteffortus" = "01074cc952a6f5d91b848c39d19a6f590d2ea20e15de10a4d65d2bfa558369e2"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64besteffortus" = "66c4acb711520960993f775d727ed8249ef10d4da5b9361c31eb42160442c3f0"
+
+[[review]]
+id = "ch-functions-165"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64besteffortusornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64besteffortusornull" = "a7e42768e4d1f9c24bec903f3ced2a6a75200ce37a769cff93a15addc86c11f9"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64besteffortusornull" = "948c35eddc27cf23068bb25d79ad287152f0164a95e46b86c7e681e0b567c239"
+
+[[review]]
+id = "ch-functions-166"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64besteffortusorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64besteffortusorzero" = "e5157eecede9e8e876af7c4d873f9c1f3f79024470cd5c29b6c7a81ad29f9921"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64besteffortusorzero" = "e2f539bacb7f5e77b1ad99dd18185e2a76f1df576a902047b4276274caef0f8b"
+
+[[review]]
+id = "ch-functions-167"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64injodasyntax",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 k577ab4c7661b `SELECT parseDateTime64InJodaSyntax ( 'm' , TSV )` and o005 k6a1ff0d309c5 `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64injodasyntax" = "a07826fbd94453fde836590415dfc8726925c535a2f781009068200569c9f562"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64injodasyntax" = "5b9799d08767081d098d7742f4705fe3ab3ac4e008458408ea6649a488cee9af"
+
+[[review]]
+id = "ch-functions-168"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64injodasyntaxornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 k792cc9691def `SELECT parseDateTime64InJodaSyntaxOrNull ( 'm' , TSV )` and o005 k2cdbe3ef39a6 `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64injodasyntaxornull" = "ee5d1f508f03f0d49bd333c34d432b9963810d7a4b8eed66b13328cdaae86878"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64injodasyntaxornull" = "f04d7d508afe32b92b75567f0713c7b2f74e5809df064659eca5fa532b2ebac4"
+
+[[review]]
+id = "ch-functions-169"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64injodasyntaxorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 k7beafffd0b2a `SELECT parseDateTime64InJodaSyntaxOrZero ( 'm' , TSV )` and o005 k02c1e29a2712 `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64injodasyntaxorzero" = "30cb98a75a863ee86c319c009f024368358ca654e14b7454bc020488c44a37df"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64injodasyntaxorzero" = "7995489a8e881464790538de2e26c31cd5e6074cc4c40a5ed8af462dc5580630"
+
+[[review]]
+id = "ch-functions-170"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 k965746fe6639 `SELECT parseDateTime64OrNull ( 'm' , TSV )` and o005 k0c3b280200cc `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64ornull" = "1637a9d01d7f3ab5375469a4530e9380c0176edd243c2923fec25eff34c43edb"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64ornull" = "697ddea0f61164f5cc73c11329a25aa6ecaf60d167359d5f82e5a8dcad0f963d"
+
+[[review]]
+id = "ch-functions-171"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetime64orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 kc458f5c43da5 `SELECT parseDateTime64OrZero ( 'm' , TSV )` and o005 kd104f7d659b2 `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetime64orzero" = "8800796aa556babd8ec6dccf8050ffc5d99387cbfb8c2fd9a8986b6e9d325f95"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetime64orzero" = "b5edf3f0e054e26200a17fe25245426ef702ed17bf777243c99853a37b3b3acf"
+
+[[review]]
+id = "ch-functions-172"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetimebesteffort",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault: every valid case passes the unparseable time_string 'm', e.g. o001 case k3c50256f80a4 `SELECT parseDateTimeBestEffort ( 'm' )` and option case k4e997d32fba9 `... ( 'm' , 'UTC' )`; the server refuses each with CANNOT_PARSE_DATETIME (41) 'Cannot read DateTime: unexpected alphabetical character'. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimebesteffort" = "e4cdc14c70500f3ebb549a7757d028b8233c6b51b33803b29784963ca5a4145d"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimebesteffort" = "db121c8f20b4a4e283930c13106987e711cf66ce350ec45cb6f1bfb3f1fc7f66"
+
+[[review]]
+id = "ch-functions-173"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetimebesteffortornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimebesteffortornull" = "e1a2fff38195fc8fed0f949ea2b1f8476bc14418b12c70d5aa4be2e078921e03"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimebesteffortornull" = "a7e6d13ac7230264b62e7106f110d67f1b74b9c342dc36e1e0a6f2c1a97d70d2"
+
+[[review]]
+id = "ch-functions-174"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetimebesteffortorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimebesteffortorzero" = "30ccbc5ed4445cd223baec19817d3396c68ee7a4bde82400db85f2e9053c61dc"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimebesteffortorzero" = "0a27cdde9149a8abb4ea85e9b548da016ca39c3c89d253720e55e2359394219c"
+
+[[review]]
+id = "ch-functions-175"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetimebesteffortus",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault: every valid case passes the unparseable time_string 'm', e.g. o001 case k1c63c9a8a580 `SELECT parseDateTimeBestEffortUS ( 'm' )` and option case k45526c5a5cee `... ( 'm' , 'UTC' )`; the server refuses each with CANNOT_PARSE_DATETIME (41) 'Cannot read DateTime: unexpected alphabetical character'. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimebesteffortus" = "8da3505754cf862232ad0a4a007a082dddf34926b29ffa0afb596861cd6f35cd"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimebesteffortus" = "4d42d1a2b517a1f769fff7980e3f2bb8605c3a35f9055ed3be1e911457fbe298"
+
+[[review]]
+id = "ch-functions-176"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetimebesteffortusornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimebesteffortusornull" = "8097c7bcaaf70b4088e9a492ecb18b7597f7fb0bc610b53cb5db6fd4d59cf277"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimebesteffortusornull" = "ca96f8b6f7974df5a48a82da20c05b726c4817b06da718048ddf9c1a250e1f96"
+
+[[review]]
+id = "ch-functions-177"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.parsedatetimebesteffortusorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimebesteffortusorzero" = "536de87ebe27a6ceb79aa4c582aa88a6a26f7d6ee53e1be0373ec123be4c998b"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimebesteffortusorzero" = "672fddb93e6346fec20d75dfe5a283e1809ae1a9938cddcbd38aef30e06e7ced"
+
+[[review]]
+id = "ch-functions-178"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetimeinjodasyntax",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 k359ecf42e678 `SELECT parseDateTimeInJodaSyntax ( 'm' , TSV )` and o005 k0f54b46a3df7 `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimeinjodasyntax" = "0968385f9a533ab05db1c8420727a9396e625d6f329bae0de4a7cd5a8e97d7e7"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimeinjodasyntax" = "b4294866fe3f70c4cdd42b4bb60d516a290789886e068686875d26ee8fd76dcc"
+
+[[review]]
+id = "ch-functions-179"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetimeinjodasyntaxornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 kee9f1f9c215c `SELECT parseDateTimeInJodaSyntaxOrNull ( 'm' , TSV )` and o005 k11f91031b815 `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimeinjodasyntaxornull" = "890cf2a91ec40a59fd5c88b34635f5dcffdbf327f4d270ecbddd17266b61bc4f"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimeinjodasyntaxornull" = "7a8ba7f801e188ac32978227c4e1857fe1517ed4996368c0826016cd5ea12e3c"
+
+[[review]]
+id = "ch-functions-180"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetimeinjodasyntaxorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 k644dba4684bc `SELECT parseDateTimeInJodaSyntaxOrZero ( 'm' , TSV )` and o005 k71cb071ae2fb `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimeinjodasyntaxorzero" = "b07b6dfd5b6469f5f3c0419a92c20ab81eb64e712957f2cfe87170a2c7e32f9e"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimeinjodasyntaxorzero" = "6f9fa9cd4a980ce6af19d7a52e13f1d2455b302fb8c9cd4395d00b233ccfb0df"
+
+[[review]]
+id = "ch-functions-181"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetimeornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 kd36d84ac7c89 `SELECT parseDateTimeOrNull ( 'm' , TSV )` and o005 k0c0082130c2e `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimeornull" = "66b934977643f3f3a74e1f27bf6eaef285e851726e9aace5e8fa108217569677"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimeornull" = "27cd1f296c4c3872938064831e9ba26e74e683300d0132f393032deb2abdec43"
+
+[[review]]
+id = "ch-functions-182"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.parsedatetimeorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (c), string-only argument given a name and fill fault: format is a format string but every valid case passes bare TSV: o001 kf6e34be20142 `SELECT parseDateTimeOrZero ( 'm' , TSV )` and o005 k76caffb94fe2 `... ( 'm' , TSV , 'UTC' )`, both refused with UNKNOWN_IDENTIFIER (47) `TSV`. Every valid obligation fails (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.parsedatetimeorzero" = "803d170ca81b43feb1b3aa4787e92dbc4ec942e6a6c492a9546bdac1e3d8930a"
+
+[review.definitions]
+"ch.functions.type-conversion.parsedatetimeorzero" = "64b3c49be46aefc853535a71e1e1d15fdc632f07fbdcc1a8fae4fbff7e2358f2"
+
+[[review]]
+id = "ch-functions-183"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.reinterpret",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Fill fault and (c): the type argument must be a type-name string such as 'Int32', but the only valid case o001 k862c8f6e6356 `SELECT reinterpret ( 1 , Int32 )` passes a bare identifier, refused with UNKNOWN_IDENTIFIER (47) `Int32`. Obligations o001, o003, o005 fail (b) and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpret" = "5bfc6b460b88c6ba6ece580f15c724dbc5c461d43ed53dfd75902eca024d2791"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpret" = "ec5597da25788e1631aae65f5fb5202b268efcbc4183699ae802c7d7306e6024"
+
+[[review]]
+id = "ch-functions-184"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasdate",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasdate" = "d33328f94011815edc18e09046bf0867d135e0fb0fd6dd4f14c820e43248425d"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasdate" = "a2cf6379679158f36357879eb1cb798ceaafe0bdc2a03a31ce9c133d48fd0223"
+
+[[review]]
+id = "ch-functions-185"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasdatetime",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasdatetime" = "a6186561a601a0aa22768a91f7247116622421d70e7875fe82a859304a382219"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasdatetime" = "40d83debf06b5db6f340726ac5515dc10355371c705f86bbfe3def5c5c672dd0"
+
+[[review]]
+id = "ch-functions-186"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasfixedstring",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasfixedstring" = "7654f6f943f15b9b54011dd72e9509e4e8075c5dd6519b3bbfd7c9dbd3a439f2"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasfixedstring" = "ccec571a7301265b1d357e88de3d95bd62ab64f24180ee44acb9a79de8098518"
+
+[[review]]
+id = "ch-functions-187"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasfloat32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasfloat32" = "de574c9527d8a751435cea1355dd26c912e22d6dabdb5abeb5fc38df7b810e43"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasfloat32" = "4704cab4b71091a5b0d7b920d5bdf4ccad314132446a87c1e30849d4667ec3d4"
+
+[[review]]
+id = "ch-functions-188"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasfloat64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasfloat64" = "e02b680822070335a55f1cf0b53319e9368b055350e86cd4315879486e4fd67d"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasfloat64" = "777fcf83a56605a3f102cae96a4cae48e91e70d4d421449c83dd0a8f96a83723"
+
+[[review]]
+id = "ch-functions-189"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasint128",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasint128" = "d459b8586c80bf4af65a07e133455b968475d6198ad6b9346aa884b8abc7163e"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasint128" = "7eb62f97040dce8b2d0e6f839ab58b2c892d4f8f3deec18e2e7295c74425fe45"
+
+[[review]]
+id = "ch-functions-190"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasint16",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasint16" = "d10dba0adef6325cbcf4c800c5114ce84641b2641a8875b2d472b15c8e87bcc7"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasint16" = "590b8a423e700ee1bea10d624ba62000cb08f837ed405619d04def9cb4c2d013"
+
+[[review]]
+id = "ch-functions-191"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasint256",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; every listed obligation has a fitting case; valid cases are accepted by the server; trees keep each argument in order with string and number literals intact."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasint256" = "08f77224cb1feb29e67078dd7bdfd0478dd06798b7192a86e76b2f1f91c81a71"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasint256" = "cc7b7b6c5b7d4a59f1ea74ec4ec9daa764e3f2862f0d942baf00aa1015c0f6fe"
+
+[[review]]
+id = "ch-functions-192"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasint32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasint32" = "caf3df6ad5ffbae74db48fbca9956029901900e8e9892c6c742baa0274224d2e"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasint32" = "9cab2585a4bd50c1666bb64c2042ce97092796c56d9469dce093a5028523a3dc"
+
+[[review]]
+id = "ch-functions-193"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasint64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasint64" = "7909d94e3483eb684ea61f115df9d05a747ac58aab78bf4ca3aa7ebb72264472"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasint64" = "04f62395b894856c8b3e8d446e9a017da9d00509b2c5194ca99f9e9140c856f6"
+
+[[review]]
+id = "ch-functions-194"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasint8",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasint8" = "3f6513a393e5f9c2a3f5025c2c65c07213eeb441270a4b5c603926f259035020"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasint8" = "0176fff37e2190c52c77656dd3a4f1861f79989a8e77e08ed5ce5d6aa798c684"
+
+[[review]]
+id = "ch-functions-195"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasstring",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasstring" = "4c41d5ed8df1ea7f704a72ec8dea3aeeed7652b9246ca3f14f91e3730b16927a"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasstring" = "0a4e511a8e979c858ef6bf78aeb89e37d4679fbf96724d320c4ea0b82f1cac65"
+
+[[review]]
+id = "ch-functions-196"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasuint128",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasuint128" = "974d755c280cc91e1c083799637e4e62adc7645ce4c8cb038d2f386e306d8ce5"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasuint128" = "7d1f845631e1e9955289ceb97f56ba8ed023753e58e13f5cecf8550ca0ea5281"
+
+[[review]]
+id = "ch-functions-197"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasuint16",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasuint16" = "fd6170cc757719ee4eab921bdba880ab37b4d32bef52558970d669616fad7972"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasuint16" = "9009a8d657b074beb1726adecc92284ed78db5ef0a922db6dd967e02c7c3a816"
+
+[[review]]
+id = "ch-functions-198"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasuint256",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasuint256" = "ad7fe41a50895ad04bf95a941eee3e2306e194d580a6a882f271c95bfba8d4a2"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasuint256" = "04a81f8ec29f9d4e0c8d87f406c2247677898bc7bcefddb7346969455ce74afb"
+
+[[review]]
+id = "ch-functions-199"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasuint32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasuint32" = "6182ce0f55b26c2ab9e02d5a76f46d9b429d541ccdce48c11e7617ed527ed756"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasuint32" = "6be1aaf02e05ed14a0f8fcb6873b6adbcfef911c048efc02d5762b747d1474e8"
+
+[[review]]
+id = "ch-functions-200"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasuint64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasuint64" = "74492a9d8c1836d10278ab3355e850281a0b0360f86c38d7b2d781949a979c3b"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasuint64" = "76a1ee4f9447daaff07db5335d618984a192d9d66bf646fe1e336c7fd35ce956"
+
+[[review]]
+id = "ch-functions-201"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasuint8",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasuint8" = "2a349d1698e3953bb5635480eae780258857e0dcacbe2c03a3490973a8e76f93"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasuint8" = "389bea73d33dfb6b9dd1029fff01e08546e5afd5c975baf7c91e86465a2c5a18"
+
+[[review]]
+id = "ch-functions-202"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.reinterpretasuuid",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.reinterpretasuuid" = "0ec4e0f75d387589c076761e9d8be64728e59d25682de52f8ef7edd345250e32"
+
+[review.definitions]
+"ch.functions.type-conversion.reinterpretasuuid" = "af4f8c2ae905ab10dd0dba5910de843465d4af587834c8a041b145496c026369"
+
+[[review]]
+id = "ch-functions-203"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.str-to-date",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 9/(c) and rule 8/(b): the format string is filled with bare identifier TSV in every valid case (k45a4257e302d SELECT str_to_date ( 'm' , TSV ); k5f509db61cdb same with , 'UTC'), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `TSV`. o001, o003-o006, o008 have no accepted case. Grammar and alias are fine."
+
+[review.fingerprints]
+"ch.functions.type-conversion.str-to-date" = "55c8d3637e4eaa2dde3246187f72f0f2ea60392f55b6e8f593fd7c76821b91b1"
+
+[review.definitions]
+"ch.functions.type-conversion.str-to-date" = "9315096437ea224af2aaf1fcc505c86e41a27c0876ec8bb847a3b88b24137028"
+
+[[review]]
+id = "ch-functions-204"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.to-unixtime",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 9/(c) and rule 8/(b): the format string is filled with bare identifier TSV in every valid case (kf2bc279bf397 SELECT TO_UNIXTIME ( 'm' , TSV ); k09abbc5da7bf same with , 'UTC'), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `TSV`. o001, o003-o006, o008 have no accepted case. Grammar and alias are fine."
+
+[review.fingerprints]
+"ch.functions.type-conversion.to-unixtime" = "ad897804266e466633cbcd7373e62f8d8b36f2f2f7e9fb370be4af8b215f5b36"
+
+[review.definitions]
+"ch.functions.type-conversion.to-unixtime" = "3191159282505e6d72458203909edfd8105ea8793e34041a3f01df0d1dae2e5b"
+
+[[review]]
+id = "ch-functions-205"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tobfloat16",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tobfloat16" = "4e1137dacc41824edaa381c89a63a600c51efde19c3df0fbc5b40e267b542d66"
+
+[review.definitions]
+"ch.functions.type-conversion.tobfloat16" = "94b658840c1f187342ad85dc5af9c8cf68109b6dc3d838474859df4c9caeb7f3"
+
+[[review]]
+id = "ch-functions-206"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tobfloat16ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only k398f37694d67 SELECT toBFloat16OrNull ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: Illegal type UInt8 of first argument of function toBFloat16OrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tobfloat16ornull" = "a813ca5c376c7838c168074e0b584b102edcd96329d3064679a1c6fe53663d0a"
+
+[review.definitions]
+"ch.functions.type-conversion.tobfloat16ornull" = "ef5e2264c86849ba8d3a887180a285045260ceb861c91b1a652f748cb221d91f"
+
+[[review]]
+id = "ch-functions-207"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tobfloat16orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only kbd3727c5a700 SELECT toBFloat16OrZero ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: Illegal type UInt8 of first argument of function toBFloat16OrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tobfloat16orzero" = "c96ecc36acbd20daa760bc87c00902157c7ddbbb390c52312aa8af57d7c1b72c"
+
+[review.definitions]
+"ch.functions.type-conversion.tobfloat16orzero" = "93e094378eda93fb254914c599d534086ab75fdd351213d88bf596b746477ef3"
+
+[[review]]
+id = "ch-functions-208"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tobool",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tobool" = "993eff2e0bcecdafc2a89ea902aab9c7f2e9df7a9974477a68aa6e00505cf78e"
+
+[review.definitions]
+"ch.functions.type-conversion.tobool" = "0582b26c2f9a16e91557e803ec076c1564caa8e752728f6099b83cb9fb6d8333"
+
+[[review]]
+id = "ch-functions-209"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.todate",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todate" = "eca2080f1f9a017547e59e57efe98fe8409121741d46e025e7662700c8231bab"
+
+[review.definitions]
+"ch.functions.type-conversion.todate" = "b97ffc42da69e6c456978728e1dd7a49f47d8e65fdd1b2edae1bbcf0a8b102ca"
+
+[[review]]
+id = "ch-functions-210"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.todate32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block; obligations covered; valid case accepted by ClickHouse; tree keeps each argument as its own literal node."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todate32" = "04020fb9b80fdbd3d5fd3b4bfd8b3646ab38a4b02d43821a71128180228e4e12"
+
+[review.definitions]
+"ch.functions.type-conversion.todate32" = "07f427290af9f3a3aba51f456dfddb3d2c66e8cdcfeca3a9bc5954ab871e26aa"
+
+[[review]]
+id = "ch-functions-211"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todate32ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o003 (default present) and o006 (default kind) list only kb42b5e835f97 SELECT toDate32OrDefault ( 1 , 0 ), refused 36 BAD_ARGUMENTS: Default value type should be same as cast type. Expected Date32. Actual UInt8. The default-present branch has no case ClickHouse accepts; other obligations pass."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todate32ordefault" = "551ef942620f81708ee555672ef72e1bd2620784d969184d3f9df0501b143ad1"
+
+[review.definitions]
+"ch.functions.type-conversion.todate32ordefault" = "307fa18fb986ef3ff5aad2e581f8278cc89dcb07856bea03e80e4596eb1f9eca"
+
+[[review]]
+id = "ch-functions-212"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todate32ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only kccda9c9deb10 SELECT toDate32OrNull ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: Illegal type UInt8 of first argument of function toDate32OrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todate32ornull" = "8f164f9ab7c19904975de963f0e8599c3e67c8082092f0d61412af6e8750ad07"
+
+[review.definitions]
+"ch.functions.type-conversion.todate32ornull" = "3c4b56033b9a0ce12a72fd7ae1ff93b513f1ef7b95c519444193039a11c2f030"
+
+[[review]]
+id = "ch-functions-213"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todate32orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only k016973e63161 SELECT toDate32OrZero ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: Illegal type UInt8 of first argument of function toDate32OrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todate32orzero" = "45c340bdd2768b80dfeb60805c64220f2b7dd69d3a1127a004e440279587d049"
+
+[review.definitions]
+"ch.functions.type-conversion.todate32orzero" = "79e222534fbdc37c70daa0a026df2808a435b82b8ea69fad8cc0b803c780414e"
+
+[[review]]
+id = "ch-functions-214"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todateordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o003 (default present) and o006 (default kind) list only k63468dd12541 SELECT toDateOrDefault ( 1 , 0 ), refused 36 BAD_ARGUMENTS: Default value type should be same as cast type. Expected Date. Actual UInt8. The default-present branch has no case ClickHouse accepts; other obligations pass."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todateordefault" = "0db20948f71310f7c66f90ca336441a6db6cc2d4396dc40222e749608cf8bc38"
+
+[review.definitions]
+"ch.functions.type-conversion.todateordefault" = "261c8669f8fdbd4e7e616e2966e08968d7b6fcee78bde51e12bf48677028a04f"
+
+[[review]]
+id = "ch-functions-215"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todateornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only k22a68539f378 SELECT toDateOrNull ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: Illegal type UInt8 of first argument of function toDateOrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todateornull" = "c260b03c92dc1407c8cdca25f63dbcf9289e3daca1ffb66abb2243c787d2c4b8"
+
+[review.definitions]
+"ch.functions.type-conversion.todateornull" = "662f738f320921558bf9daca6841f2491aef9bf76b3f7c43f8833e6d414d1572"
+
+[[review]]
+id = "ch-functions-216"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todateorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only k05a8ae4e1aad SELECT toDateOrZero ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: Illegal type UInt8 of first argument of function toDateOrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todateorzero" = "aadf9311df5443f7b78d2351ae07ce34440f73bc57f67ecc59844d0d9166695e"
+
+[review.definitions]
+"ch.functions.type-conversion.todateorzero" = "a525ab548d9eadf0f1dfab1443f3a183c9972dc0c9140e11552edc6c01064543"
+
+[[review]]
+id = "ch-functions-217"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.todatetime",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block including the optional time zone; obligations covered; valid cases accepted, time zone filled as string literal; trees keep every argument."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetime" = "e32dc0bc6e82fb196bea0758bdd4d0668f2afa6aaca30f87b73ccd23dbc62542"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetime" = "0a5a96e4274a1818c2dfa99d72e24c3962d7f4f3e5e065433fa9960fc5767f89"
+
+[[review]]
+id = "ch-functions-218"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.todatetime32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax block including the optional time zone; obligations covered; valid cases accepted, time zone filled as string literal; trees keep every argument."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetime32" = "3c271e6ac2b706d83fd9b039c13e0910140f8577c8b0bc887375db6e33534e34"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetime32" = "a5230fe68a51965fe0b7df2aabc35b94faa0c81d633a11492e6f7ca7b1d0afaa"
+
+[[review]]
+id = "ch-functions-219"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todatetime64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: k39a9e5eba611, k9f9090b62be1 SELECT toDateTime64 ( 1 , v1 [, 'UTC'] ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003-o006, o008 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetime64" = "ca4deb88bfa7c5f091faf9aee56360e489bd3fa021da9892f7ecc2540941bcd7"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetime64" = "3b0d3b09443c44e3f6a3f8374bb801ead5fc6f1e0ea067bb5772f81faca2a680"
+
+[[review]]
+id = "ch-functions-220"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todatetime64ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: kfdaa76105e21, k606ef8d0b287 SELECT toDateTime64OrDefault ( 1 , v1 [, 'UTC' , 0] ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003-o006, o008, o010 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetime64ordefault" = "87af2afeb2ef4435159bdb8146b6af551e6a09975591373356b88099eae82e5e"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetime64ordefault" = "134f051ca0986d124b7f2c4dd90981935ae98ad3969e63f833c7d398cb9219b0"
+
+[[review]]
+id = "ch-functions-221"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todatetime64ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only kc9548aac7c72 SELECT toDateTime64OrNull ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: illegal type provided as 1st argument 'string' to function 'toDateTime64OrNull'. Expected: String or FixedString, got: UInt8. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetime64ornull" = "6f6f7cc1be803a6db80956625e36473f4cce28bbcd60c12d0f89e0630390355c"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetime64ornull" = "bd6bead01d37aa4eecfaf19003d574b142e415c0f4df7bf7dfbfbd45331ea872"
+
+[[review]]
+id = "ch-functions-222"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todatetime64orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only kde3e85dd1ad1 SELECT toDateTime64OrZero ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: illegal type provided as 1st argument 'string' to function 'toDateTime64OrZero'. Expected: String or FixedString, got: UInt8. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetime64orzero" = "cbe5852d1b4127c45cd10843c7b45a062036f0785416faf909e28d1ec66b6787"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetime64orzero" = "8caddf623f12d89ae2c6e54705bc7c183e872f166eff42be878e49f88fee43e4"
+
+[[review]]
+id = "ch-functions-223"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todatetimeordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o003, o006 and o008 list only k6ec539e3038f SELECT toDateTimeOrDefault ( 1 , 'UTC' , 0 ), refused 36 BAD_ARGUMENTS: Default value type should be same as cast type. Expected DateTime('UTC'). Actual UInt8. The default-present branch has no case ClickHouse accepts; other obligations pass."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetimeordefault" = "0a1f038f1230583bef8f49f0ef6c7df3f0713a21231d230bc71766f80710b9bc"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetimeordefault" = "a7fc4168a7e75a0359a662beda6abe7162a9b824d361140c0457ffd0c189259f"
+
+[[review]]
+id = "ch-functions-224"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todatetimeornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only ka7288e093120 SELECT toDateTimeOrNull ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: Illegal type UInt8 of first argument of function toDateTimeOrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetimeornull" = "caa3a963dac444d09f415222e62eb13adca54ed394714fc34263652798d8f6b6"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetimeornull" = "526b87794fbea522aec038d764cd5e4a275c4d33d76d004fe4faf2cd2eeb3ef9"
+
+[[review]]
+id = "ch-functions-225"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todatetimeorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): o001 and o002 list only k19ecf464493e SELECT toDateTimeOrZero ( 1 ), refused 43 ILLEGAL_TYPE_OF_ARGUMENT: Illegal type UInt8 of first argument of function toDateTimeOrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. The form has no valid case ClickHouse accepts."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todatetimeorzero" = "5e0b6501ddd441bbdcf3eda954275f19f52a99eca1fcff6f15ddb922920d1a07"
+
+[review.definitions]
+"ch.functions.type-conversion.todatetimeorzero" = "fbf02914f71d7ac5b1406535d6c80d1dc5f46d1e1d3343075145d51d017f7d4f"
+
+[[review]]
+id = "ch-functions-226"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal128",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: k5acbcfa8e01d SELECT toDecimal128 ( 1 , v1 ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003, o005 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal128" = "4e6559bf4a9e4349f91258d680e669769ef89ea4af5fea18fa6e5526b18cfe89"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal128" = "a45c7767e2ceac5830b6499735e8ea14a529a09800f59a55c81a32d4817b7bdb"
+
+[[review]]
+id = "ch-functions-227"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal128ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: k8d00fe037ec2, kc02188d23952 SELECT toDecimal128OrDefault ( 1 , v1 [, 0] ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003-o006, o008 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal128ordefault" = "66733ea4a017e2706937c52615fee836c7577a707c55b64cc9f69659815e09b3"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal128ordefault" = "6422846e3644e7b5a3a57531b2c0e66b3615ccdf74d5d1379d3333b748196c22"
+
+[[review]]
+id = "ch-functions-228"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal128ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: k035fd860a6f3 SELECT toDecimal128OrNull ( 1 , v1 ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003, o005 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal128ornull" = "0bbdcac1a6e0e2a3b839ba2ff340a626ab7963b248f73e5ecdc18cd96fa1416f"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal128ornull" = "d9bcfcb37055128d0de6019e8cd3d65c17e6d63e05d847d4846c09b943b93a0d"
+
+[[review]]
+id = "ch-functions-229"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal128orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: k4ada048a8cc9 SELECT toDecimal128OrZero ( 1 , v1 ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003, o005 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal128orzero" = "89f3e42e16778d86b3a944484cba228b5a033529de51f8e0dcdb014d24114493"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal128orzero" = "a10cfb67273315ba72d3fe63fbb27ae91c9fe5306daa25a727b696a1406b8588"
+
+[[review]]
+id = "ch-functions-230"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal256",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: kd7a95acb4bf3 SELECT toDecimal256 ( 1 , v1 ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003, o005 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal256" = "c7a910aa170ee137afd0f1c4c7c4649057e8f0c53ce08e63786c84e080eb2029"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal256" = "425e1e66f64554cc4e332c64df24c7a60cfb37aeb68dad5f60cd633b8f5f192b"
+
+[[review]]
+id = "ch-functions-231"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal256ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: kd754aae749ab, kc8e22490a759 SELECT toDecimal256OrDefault ( 1 , v1 [, 0] ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003-o006, o008 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal256ordefault" = "8b12732f816e8858131700376458e02f5621aa9046d53529d4c8d63021fab896"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal256ordefault" = "62f30a5411d54e67849e4fe424284db71e3d5e6956f7f199c7a90d1a0307fffe"
+
+[[review]]
+id = "ch-functions-232"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal256ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: kc32ecb2b7874 SELECT toDecimal256OrNull ( 1 , v1 ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003, o005 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal256ornull" = "efc1fa0d06224e25ef7c5c9e0e33d0937fcd9333d644f67300efa058ead8e16d"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal256ornull" = "e3e2ac3bd115a78d52379b66f8ac5c87ea5c16126209b2b0b6bcb4e800c1933e"
+
+[[review]]
+id = "ch-functions-233"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal256orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: kd45ae8733238 SELECT toDecimal256OrZero ( 1 , v1 ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003, o005 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal256orzero" = "06c3e9f6c69c102d8ae1469ffda324308e5d6f77a81b37a263125f11018e582c"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal256orzero" = "1b03ece07f0aade5697693af2603873199aa6f9008eb6e4860c5ce1456c6dbf3"
+
+[[review]]
+id = "ch-functions-234"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: k8b7f1a970a23 SELECT toDecimal32 ( 1 , v1 ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003, o005 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal32" = "6fbfd511f1038ecc1280f5a389ddedda3db2808c08bd85eb13abe050f995aad6"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal32" = "17c4e2ea95d3fc2f185ef30dcabc0d64c3137605206aa169463f588fb2a4d932"
+
+[[review]]
+id = "ch-functions-235"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal32ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: k555c3687015e, k3793074b0d48 SELECT toDecimal32OrDefault ( 1 , v1 [, 0] ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003-o006, o008 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal32ordefault" = "2252a14baf8c20b18dd47a379ce0111e6234f3a7f1f77deea8c85d21ef0c63ec"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal32ordefault" = "c187669e5fd577e2bdb196cbd8d241f561dc46686d84ef6c20f61c378079e983"
+
+[[review]]
+id = "ch-functions-236"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal32ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. rule 8/(b): every valid case is refused for its own fill: k2c70d8a457eb SELECT toDecimal32OrNull ( 1 , v1 ), refused 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1`. The scale is a bare v1 that no FROM, WITH or setup column declares. Obligations o001, o003, o005 have no accepted case, nor does the form."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal32ornull" = "2e4a119d6a1f30c18116dc332d0173560f03dc2af759a0faf2f6a9b44387596e"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal32ornull" = "d10b63d26a59700a465216899984b7cb8b5416ae0b82d52bde8289c53f2750cb"
+
+[[review]]
+id = "ch-functions-237"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal32orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k523d6f78fc1d `SELECT toDecimal32OrZero ( 1 , v1 )` is refused at analysis for its own fill: UNKNOWN_IDENTIFIER, `v1` is undeclared (no FROM/WITH; setup only makes a view). It is the sole valid case for o001/o003/o005, so each fails and no valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal32orzero" = "e50d9f301aef9573a89c70a82b44747392daac751e43cc94aeb6a172af5888f9"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal32orzero" = "f0a1b312dcd236550386ab3eebb5a261a74bfc6141f3ee11fbc17a97ff2043d3"
+
+[[review]]
+id = "ch-functions-238"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case kdd30696532d2 `SELECT toDecimal64 ( 1 , v1 )` is refused at analysis for its own fill: UNKNOWN_IDENTIFIER, `v1` is undeclared (no FROM/WITH; setup only makes a view). It is the sole valid case for o001/o003/o005, so each fails and no valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal64" = "6ae39b1f029dbe50759403073e07f24d543ef00ad4a36bd9ed3f74b867573d4a"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal64" = "ca8df212164efacb7aa5dd8a4412dd32f4b239b05f05c92c256ccd31fcd041ae"
+
+[[review]]
+id = "ch-functions-239"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal64ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: both valid cases are refused for their own fill with UNKNOWN_IDENTIFIER on undeclared `v1` in the S slot: k540c7453217c `SELECT toDecimal64OrDefault ( 1 , v1 )` (o001/o003/o004/o006) and k73302e9945dd `SELECT toDecimal64OrDefault ( 1 , v1 , 0 )` (o005/o008). Every obligation with a valid case fails and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal64ordefault" = "83823bc979d7fb8b4ef36b5ca53e3482df5e95730659b78670d4a7423894938f"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal64ordefault" = "866c261c0f8390cc1f81070b52a07b0953e8a17381f7eeb55543284edde7f509"
+
+[[review]]
+id = "ch-functions-240"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal64ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k47dd2b62b5c5 `SELECT toDecimal64OrNull ( 1 , v1 )` is refused at analysis for its own fill: UNKNOWN_IDENTIFIER, `v1` is undeclared (no FROM/WITH; setup only makes a view). It is the sole valid case for o001/o003/o005, so each fails and no valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal64ornull" = "2b7fd2e44d5e7ba0eb36617f9397d5efdaba3a77e29f8f83087028eda0178bc5"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal64ornull" = "8c826b9758ad9ef64f0abe38cdc6f4985ceed332aadcd40d6edced533d84c045"
+
+[[review]]
+id = "ch-functions-241"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimal64orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k7abaa03d2667 `SELECT toDecimal64OrZero ( 1 , v1 )` is refused at analysis for its own fill: UNKNOWN_IDENTIFIER, `v1` is undeclared (no FROM/WITH; setup only makes a view). It is the sole valid case for o001/o003/o005, so each fails and no valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimal64orzero" = "f0a06df1b56a8ad181b21bcd960e3a34e6823468e41366334414449f366f4384"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimal64orzero" = "42beeab490919b1d3dda0e6ba814ce0a6fdc5062dd3570b368f7b7a46caa94b2"
+
+[[review]]
+id = "ch-functions-242"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.todecimalstring",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case keecb3910e0d0 `SELECT toDecimalString ( 1 , v1 )` is refused at analysis for its own fill: UNKNOWN_IDENTIFIER, `v1` is undeclared (no FROM/WITH; setup only makes a view). It is the sole valid case for o001/o003/o005, so each fails and no valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.todecimalstring" = "0dbb47d7fe226711d95a9fa567a7d7ee26e36ecb3504dd6084785dcafe88fdfc"
+
+[review.definitions]
+"ch.functions.type-conversion.todecimalstring" = "08161826b043ac7475cc81061a0b8496b2d3a51dd41c9a7764acdc5ef5f37833"
+
+[[review]]
+id = "ch-functions-243"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tofixedstring",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k73e9d95fb5c4 `SELECT toFixedString ( v1 , 1 )` is refused at analysis for its own fill: UNKNOWN_IDENTIFIER, `v1` is undeclared (no FROM/WITH; setup only makes a view). It is the sole valid case for o001/o003/o005, so each fails and no valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofixedstring" = "8d0c16ec94570344b930b8a1ade1265eb8159e26920f4481ab42d06a510fe2e1"
+
+[review.definitions]
+"ch.functions.type-conversion.tofixedstring" = "1f2d34ac80a131962f95f0c14fd72797e62e4815b24b527d51fd45961b27ce7c"
+
+[[review]]
+id = "ch-functions-244"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tofloat32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofloat32" = "2b2d8b1c872075174b1efe489d6684fb7e13351633273db396c7fd1e71c2042b"
+
+[review.definitions]
+"ch.functions.type-conversion.tofloat32" = "5cfddef8d6e958a785cdfa7c9e5623cf80b3750fad1054711e8fd945a48191c0"
+
+[[review]]
+id = "ch-functions-245"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tofloat32ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003 (option_present) and o006 (operand_type_class of default) list only k0c0a70b551d3 `SELECT toFloat32OrDefault ( 1 , 0 )`, refused BAD_ARGUMENTS (36) 'Default value type should be same as cast type. Expected Float32. Actual UInt8' - a fault of the case's fill, so both obligations fail. The no-default case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofloat32ordefault" = "9fd1d8ab38bc001c021bbee4559d22f8b5b7562f5e850f033797b75fe3f72b79"
+
+[review.definitions]
+"ch.functions.type-conversion.tofloat32ordefault" = "c9627e5357f650fd7469e4e64a4cc746489e4aa764f5b5d7880f10a3cc08e67e"
+
+[[review]]
+id = "ch-functions-246"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tofloat32ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k9c4354cf2f9e `SELECT toFloat32OrNull ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofloat32ornull" = "48e6ef3feb9f17ff001f8f537ab6dd3442aef6863dbb8736999a693c53041c00"
+
+[review.definitions]
+"ch.functions.type-conversion.tofloat32ornull" = "f5f8593855c05be0a27cecdab2da389a45885171ff1eda821570bb6c70e7dcb9"
+
+[[review]]
+id = "ch-functions-247"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tofloat32orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k34f40fabfc5c `SELECT toFloat32OrZero ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofloat32orzero" = "055469827bfeb42c8a877d98fb27e5b3c574a4afdf3b1c8380a4b8f7a5d0c8b3"
+
+[review.definitions]
+"ch.functions.type-conversion.tofloat32orzero" = "6e758ef881f728674c88d495e6aa65f50766bb966dce2fddc0bd1f64b4a7b786"
+
+[[review]]
+id = "ch-functions-248"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tofloat64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofloat64" = "d22dcdd1f9d4624fb3e9d3dd2335a7e0c96e6590fcaf0445e9394324a393a2e0"
+
+[review.definitions]
+"ch.functions.type-conversion.tofloat64" = "1d44b890d8dc615aaf2e1606b9921a46a8105e6c0502eefb85a2dfe6a607428f"
+
+[[review]]
+id = "ch-functions-249"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tofloat64ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003 (option_present) and o006 (operand_type_class of default) list only ke89bd615872d `SELECT toFloat64OrDefault ( 1 , 0 )`, refused BAD_ARGUMENTS (36) 'Default value type should be same as cast type. Expected Float64. Actual UInt8' - a fault of the case's fill, so both obligations fail. The no-default case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofloat64ordefault" = "015672e5d306c9def9e68bba2082313481e28502ace1a7e50756e2881ac9f541"
+
+[review.definitions]
+"ch.functions.type-conversion.tofloat64ordefault" = "321fb0a522d37beefffb913837152f38a0365f27b6390a4091f0f51a38d2c10d"
+
+[[review]]
+id = "ch-functions-250"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tofloat64ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k7c33f7007080 `SELECT toFloat64OrNull ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofloat64ornull" = "18eb1e55e53242a79660cd569dc3ee991efa8fe4ea61a5de44a18790fab188c3"
+
+[review.definitions]
+"ch.functions.type-conversion.tofloat64ornull" = "a31e8ad75b1281838572059ac2f1a07127b1240384f3065a9c073a50e0fe0405"
+
+[[review]]
+id = "ch-functions-251"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tofloat64orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k146ecbe9d23e `SELECT toFloat64OrZero ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tofloat64orzero" = "d3eb501302f34bce81df846ba4bb1e78fb6d7485756369454b033840ff208a21"
+
+[review.definitions]
+"ch.functions.type-conversion.tofloat64orzero" = "f779c1356278ec35940224e3dd6cef617e97daed0c227033d4ce7ac096b7ae20"
+
+[[review]]
+id = "ch-functions-252"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.toint128",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint128" = "ae5bd65d80298eb134e7e2e6524384b8e0291fa967efe5f7b149292f0bd2dcc4"
+
+[review.definitions]
+"ch.functions.type-conversion.toint128" = "f248e0b59dc8fb91ac78f79c6add79e3b7f18f9ecf1e1f41687be0798cb4f99d"
+
+[[review]]
+id = "ch-functions-253"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint128ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003 (option_present) and o006 (operand_type_class of default) list only k88a781344dce `SELECT toInt128OrDefault ( 1 , 0 )`, refused BAD_ARGUMENTS (36) 'Default value type should be same as cast type. Expected Int128. Actual UInt8' - a fault of the case's fill, so both obligations fail. The no-default case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint128ordefault" = "faa1af7abb59255f74eceef803fc0bc08f487e89ada8c2377d0cfe7fe60126ca"
+
+[review.definitions]
+"ch.functions.type-conversion.toint128ordefault" = "17c20a2f4b3defc5612844b99fd10c1142d0320e96e6e600577d76ef94be5fab"
+
+[[review]]
+id = "ch-functions-254"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint128ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k15f78fa99c2c `SELECT toInt128OrNull ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint128ornull" = "25ded7befcfd4982cff2b02b7ec622c6e0ce824982af09754739935dd9ea3e15"
+
+[review.definitions]
+"ch.functions.type-conversion.toint128ornull" = "f1bdca42036f8b4a0c86b1b9c2901629cc3665cdd221d518b52e508d34e028ce"
+
+[[review]]
+id = "ch-functions-255"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint128orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k9cfc58d63b99 `SELECT toInt128OrZero ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint128orzero" = "e2b2e2d26b641afcad3362acb7f5d4c97500649a976e2b2e677db716a410a6db"
+
+[review.definitions]
+"ch.functions.type-conversion.toint128orzero" = "0279fc5c2b2b4c9fd1ca63c36246bb6e56665dac33db6d90a697a5b9bb2ccd38"
+
+[[review]]
+id = "ch-functions-256"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.toint16",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint16" = "071c64922236c53735c6978fb37bba0189a4648527f05ee1edbf0fda8c7a09c7"
+
+[review.definitions]
+"ch.functions.type-conversion.toint16" = "8dcb96d6b018ea73b2781c9d2b4cf288d68bbc1c31f525d9f6a3e4dad2e7ba67"
+
+[[review]]
+id = "ch-functions-257"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint16ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003 (option_present) and o006 (operand_type_class of default) list only ka7a01c91e172 `SELECT toInt16OrDefault ( 1 , 0 )`, refused BAD_ARGUMENTS (36) 'Default value type should be same as cast type. Expected Int16. Actual UInt8' - a fault of the case's fill, so both obligations fail. The no-default case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint16ordefault" = "f2a2489c4cfedbc130370aae24c12265032c5bf4782d8db1436827aedea25600"
+
+[review.definitions]
+"ch.functions.type-conversion.toint16ordefault" = "47558aeb9a4aefd13e550a98705ea38bf5f7f6480d21a28a584f7201ad9ac374"
+
+[[review]]
+id = "ch-functions-258"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint16ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case kaf4502cbf943 `SELECT toInt16OrNull ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint16ornull" = "5fae4c9bc649e9690f85fd1575bde3904d248208aa2fe0118cdf73367c84831f"
+
+[review.definitions]
+"ch.functions.type-conversion.toint16ornull" = "5b884b506a9ceeabc591f1583cf88a6c24cea7e7b7f3dd728c44625338a9bdd3"
+
+[[review]]
+id = "ch-functions-259"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint16orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case kcf18adb63d9e `SELECT toInt16OrZero ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint16orzero" = "6f4d54606c65cdf38b80dcaff70e6999d6c71f03784c6fa0f1a3e4696246b8b2"
+
+[review.definitions]
+"ch.functions.type-conversion.toint16orzero" = "803a6b13f3c4379d0691cf5b11cf5c98f096cda92ef85dca1fc28b7dd851d2c1"
+
+[[review]]
+id = "ch-functions-260"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.toint256",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint256" = "62087a78d036cffffbcfc59509d41d6fd2800b124701ed5175bebfcf0112d8bd"
+
+[review.definitions]
+"ch.functions.type-conversion.toint256" = "c1b7a61f53f93ccca8aabe22badd2e55b7d86e46653e975106008ec1aa7e7c84"
+
+[[review]]
+id = "ch-functions-261"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint256ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003 (option_present) and o006 (operand_type_class of default) list only k6cb66098665d `SELECT toInt256OrDefault ( 1 , 0 )`, refused BAD_ARGUMENTS (36) 'Default value type should be same as cast type. Expected Int256. Actual UInt8' - a fault of the case's fill, so both obligations fail. The no-default case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint256ordefault" = "974177dc6098f651992fb5fe3e078d3699e0025324da275f7a582ab39e025afe"
+
+[review.definitions]
+"ch.functions.type-conversion.toint256ordefault" = "9f3f13892e9b7d5dad9d37274c32922401c06ce57ad224c2606f93104b64d065"
+
+[[review]]
+id = "ch-functions-262"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint256ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case ka861860387e8 `SELECT toInt256OrNull ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint256ornull" = "f1cc38b553db4a33ebac4913c4ecd2743a085737a0fea62c6d12988e8f5001d0"
+
+[review.definitions]
+"ch.functions.type-conversion.toint256ornull" = "f175261c37f628704309f188605a9030c6eef6dc69aa432d7dc226f03458a60a"
+
+[[review]]
+id = "ch-functions-263"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint256orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k7f92bd828b73 `SELECT toInt256OrZero ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint256orzero" = "905585e299b9c5c9cb54069e21b0481f1c4fa448c29c51af1bc1bc31cf52bb12"
+
+[review.definitions]
+"ch.functions.type-conversion.toint256orzero" = "f5028115c3df15dbdea01dfc538d44d4e0948300304cdb4e1bf5279dba8d901a"
+
+[[review]]
+id = "ch-functions-264"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.toint32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint32" = "977deea278185702dc7cf748477696ab6ac99895df1bbc23042e8ad1160c97e8"
+
+[review.definitions]
+"ch.functions.type-conversion.toint32" = "d8b402f14c1a9c05fdd8b8b286d286da0777d6864a1835cba2b95c2a677b19ba"
+
+[[review]]
+id = "ch-functions-265"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint32ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003 (option_present) and o006 (operand_type_class of default) list only kc8f1c87dc76b `SELECT toInt32OrDefault ( 1 , 0 )`, refused BAD_ARGUMENTS (36) 'Default value type should be same as cast type. Expected Int32. Actual UInt8' - a fault of the case's fill, so both obligations fail. The no-default case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint32ordefault" = "ed5b3688f8fcc7824516c47cc636dacf01ba5f652a63cc5607b37bebfb6e476e"
+
+[review.definitions]
+"ch.functions.type-conversion.toint32ordefault" = "3131de1df5dca2ed1a5a30ee3ed0631c2efe3787e6b65d57b1e95cd2e646f732"
+
+[[review]]
+id = "ch-functions-266"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint32ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case kff966b6157dc `SELECT toInt32OrNull ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint32ornull" = "619c708321fc4047c4d4f6d2705e7d94bf6695b18b73f4075365e6c2c2526d33"
+
+[review.definitions]
+"ch.functions.type-conversion.toint32ornull" = "78c77699a0624a598e971be759362946e474c0ab87c10bb2bda15ff7bf33966b"
+
+[[review]]
+id = "ch-functions-267"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint32orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case kdb4622bbd7ec `SELECT toInt32OrZero ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint32orzero" = "48448607d27f910c1ad8fbbe6e86e672d23113cb6776311c42d766bd73da8998"
+
+[review.definitions]
+"ch.functions.type-conversion.toint32orzero" = "a2f6fecd5ed1b28576933fd717cb54d4ae69c0683f5cc3fa45c92da136f4ad90"
+
+[[review]]
+id = "ch-functions-268"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.toint64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint64" = "c84814a7c3ccfc540de030d235f414be4576501036ad721179b375a515a69b10"
+
+[review.definitions]
+"ch.functions.type-conversion.toint64" = "e446297d1c0e639acf228ba5f7f2193fe2e0adbccd8a1c18729496f5a4195db8"
+
+[[review]]
+id = "ch-functions-269"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint64ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003 (option_present) and o006 (operand_type_class of default) list only kea2902c07e0e `SELECT toInt64OrDefault ( 1 , 0 )`, refused BAD_ARGUMENTS (36) 'Default value type should be same as cast type. Expected Int64. Actual UInt8' - a fault of the case's fill, so both obligations fail. The no-default case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint64ordefault" = "e7af86e548f9d79bb71ac7970b70e8c03f96d3558ba74ebf0473a0635e30b102"
+
+[review.definitions]
+"ch.functions.type-conversion.toint64ordefault" = "655f9c9581ad6b7d52eb26fa09100f40ae94de4b681530b173592e3cd217fa4f"
+
+[[review]]
+id = "ch-functions-270"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint64ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k292e71181f0e `SELECT toInt64OrNull ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint64ornull" = "4396e71a89e899b9f9e24a70f83553dc7d9242de2b9b06d006ce05e77554badc"
+
+[review.definitions]
+"ch.functions.type-conversion.toint64ornull" = "71dbfc9f647e279bec2fece72ee4c0d93f76fb901ed233bcd53da90ea7e0e229"
+
+[[review]]
+id = "ch-functions-271"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint64orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case kd23390de1787 `SELECT toInt64OrZero ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint64orzero" = "65e033cff67ee23b398e3ca9d33eb14e868041879d238e83ffa007c28f281deb"
+
+[review.definitions]
+"ch.functions.type-conversion.toint64orzero" = "fa8be27d7a705d0b1f095c3b5b95f85175fc79d86552b0f802eba6a216ba7f9c"
+
+[[review]]
+id = "ch-functions-272"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.toint8",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint8" = "d85c42167ee23a3211884887ac3ffbdc54400fe2e00f35e7f0c1cf430b9d1e0d"
+
+[review.definitions]
+"ch.functions.type-conversion.toint8" = "5e3409b7b303173678bb8af4f1ae3080a9614fffddefbfe44b605bcc66b8a494"
+
+[[review]]
+id = "ch-functions-273"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint8ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003 (option_present) and o006 (operand_type_class of default) list only k015b6a7db076 `SELECT toInt8OrDefault ( 1 , 0 )`, refused BAD_ARGUMENTS (36) 'Default value type should be same as cast type. Expected Int8. Actual UInt8' - a fault of the case's fill, so both obligations fail. The no-default case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint8ordefault" = "4ebd9ba0ee3a2d98365af672f0c833dbb39aeb88f07cf0ef0d7da09dd6baa06e"
+
+[review.definitions]
+"ch.functions.type-conversion.toint8ordefault" = "7bf0062c23d2b834dd9b1a919e25dcf533dc17d894cb29090419196412f734d9"
+
+[[review]]
+id = "ch-functions-274"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint8ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case kdf6181f11189 `SELECT toInt8OrNull ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint8ornull" = "f69f2bbd5cb821e0fa4be9bebdbd13231ef3d90f1434be9693d33412bdf590a7"
+
+[review.definitions]
+"ch.functions.type-conversion.toint8ornull" = "76293b2352b4bfe64f5e7fe43cf1c633ff0edf25a78a2ad107dfa7e95b0b8f54"
+
+[[review]]
+id = "ch-functions-275"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.toint8orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case k24fc5ca4758d `SELECT toInt8OrZero ( 1 )` (o001, o002) is refused ILLEGAL_TYPE_OF_ARGUMENT (43): 'Illegal type UInt8 of first argument ... OrZero or OrNull should take String argument'. The fill (a number instead of a string) is the case's fault, so both obligations fail and no valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.toint8orzero" = "dc1dbfcadeb0a560fc75719fd2f5ec030639c10b9d86d522ea161ada11121b29"
+
+[review.definitions]
+"ch.functions.type-conversion.toint8orzero" = "b97978586894cb5fc7ca2dfeba13a85ccfa4e00daac966a2a25a467c5e63b4bb"
+
+[[review]]
+id = "ch-functions-276"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tointerval",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: the only valid case kc67aad7f4b32 `SELECT toInterval ( 1 , v1 )` is refused at analysis for its own fill: UNKNOWN_IDENTIFIER, `v1` is undeclared (no FROM/WITH; setup only makes a view). It is the sole valid case for o001/o003/o005, so each fails and no valid case of the documented use is accepted. Stricter reading: unit is string-only, so a bare name also fails (c)."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointerval" = "7eeb54081546e1331032f4a80623815559ce015f944d1a677cf265f4ad249773"
+
+[review.definitions]
+"ch.functions.type-conversion.tointerval" = "13f096ea5ab362deb48e235f4914db76e47dd4c9d7cff188e7810d2a1816d54f"
+
+[[review]]
+id = "ch-functions-277"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalday",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalday" = "dd0306d0017e2af467b81e59376d6c01a2b03b79d9f5b95e4e7515f8d5d2c65b"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalday" = "ec62bb04d82866e2d383909065dfe53330f661d34fed5fafe90390978b8aaa06"
+
+[[review]]
+id = "ch-functions-278"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalhour",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalhour" = "8fcf8408d028efe1fb5a283d85da40eec63fca45636e9452b33b987eb4de818f"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalhour" = "2d3d94ddce73344bebabafed693056f4d3496b2be850b6bfbcb36836b798e777"
+
+[[review]]
+id = "ch-functions-279"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalmicrosecond",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalmicrosecond" = "115a927c11dcfe39376c249a802bb9de4cb1f7572cf2b8103a6eb88ae647697c"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalmicrosecond" = "af3a0d33192a079fb96dbf1ceffa85ee5c3dc762e1d4cb4d2088ebab50ab7a00"
+
+[[review]]
+id = "ch-functions-280"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalmillisecond",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalmillisecond" = "d92f27699ea7ed14dfbbd7d66e7be2578b519a7a2d26a2b37a1aaa7dd8b2b89f"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalmillisecond" = "1f6e7aa5d196bd0e2bd81603a30318aecc3bf76aba44341b937b05efcf593931"
+
+[[review]]
+id = "ch-functions-281"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalminute",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the valid case is accepted by ClickHouse and its tree keeps the name and the argument; negative neighbours are refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalminute" = "d9ed748424f230b13ead317c1fcda2406eafd2873e59792296666b56e84e95f9"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalminute" = "15476e545acec7a08b96217ce778d196d91328a68a56c9510a5bf532cbbca46e"
+
+[[review]]
+id = "ch-functions-282"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalmonth",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalmonth" = "3bb00a8aecc4460f7b2d0b7394bb851dbe8df60d479841f1ced6460d7476c81c"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalmonth" = "44e3cdbc69b88482e722d3cc5d36f2247b6184e69e053947cdba771e464f5346"
+
+[[review]]
+id = "ch-functions-283"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalnanosecond",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalnanosecond" = "0c3a7207a5e8318368e1f5fb8cae48e83601fd0ff6c3331e2b4dd29e3ecfc623"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalnanosecond" = "05515dc78eb932d2e99973f0161384bfd7b0703c2d6efacb3c396c271e2ac7ff"
+
+[[review]]
+id = "ch-functions-284"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalquarter",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalquarter" = "47b681a0c4e4c0206e7ce6f68722ae19fd65c23c8891d12580e2a2965d59b422"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalquarter" = "9042b745d7333a18be018b67a2d2bb09d60a26d8e53332999b52223bbc5d2da0"
+
+[[review]]
+id = "ch-functions-285"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalsecond",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalsecond" = "1547121df9ab8e9215eaacf6f303367a8cc86a5ef430967258e25050c47e750a"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalsecond" = "1e2fd7bf86c3c8a5120622d42fa0972857532249d5015907fa9ba8b834f9ca7a"
+
+[[review]]
+id = "ch-functions-286"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalweek",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalweek" = "daac10760f655e17f7c06a6e6d2f91fc20af02821fedeb06aee8fd7997ea5766"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalweek" = "87a8065a31c72f20082ea1260da5055ea67f5bd8e008f80681a1d28075ac7010"
+
+[[review]]
+id = "ch-functions-287"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tointervalyear",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tointervalyear" = "54165047bc2c433024a003b45b90076c3b74f4c792ee7bea7ab90e9214b8d2a3"
+
+[review.definitions]
+"ch.functions.type-conversion.tointervalyear" = "d3812c9e1d1d0f763ef5f3931eb2640fd899ab1f302afab8e2f0054784d80f54"
+
+[[review]]
+id = "ch-functions-288"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.tolowcardinality",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tolowcardinality" = "17c8b7cf29965b86f15762adb40d07108669bb9a4c3fc5d1c0a31fe0717038ac"
+
+[review.definitions]
+"ch.functions.type-conversion.tolowcardinality" = "08cd99368ffcf7c39b7091aa19ab96a46f949c7e6e1640f6bc754fe8aafe1fa1"
+
+[[review]]
+id = "ch-functions-289"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tostring",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003, o006 each rely only on k4faaf8e59eb0 `SELECT toString ( 1 , 'UTC' )`, refused at analysis for its own fill: NUMBER_OF_ARGUMENTS_DOESNT_MATCH (42): An incorrect number of arguments was specified for function 'toString'. Expected 1 argument, got 2 arguments. The page says only a DateTime value takes the time zone, so the fill needed a DateTime first argument."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tostring" = "c9fb31272554a4e00a3dca7ba7a4b90e9b5526087d46341dfcf8f5fb91bef1dd"
+
+[review.definitions]
+"ch.functions.type-conversion.tostring" = "677c4efa2ea400b3c2a1aaeade4cb031c760796676b36e89e65d1453feeb63c4"
+
+[[review]]
+id = "ch-functions-290"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tostringcuttozero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k40cf998bcf26 `SELECT toStringCutToZero ( v1 )`, refused at analysis for its own fill: UNKNOWN_IDENTIFIER (47): Unknown expression or function identifier `v1` in scope SELECT toStringCutToZero(v1). No valid case accepted. The setup's v1 is a view, not a value, and no FROM provides it."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tostringcuttozero" = "2bce188e86c8c7f3820444a88c5af0fab96659e3aaba0aa6dccfbb7fb56c7769"
+
+[review.definitions]
+"ch.functions.type-conversion.tostringcuttozero" = "c557db8bb80c03c972e4756d8a5f964520ca4761ae592645439067269c43e437"
+
+[[review]]
+id = "ch-functions-291"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.totime",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kbb54246bcde8 `SELECT toTime ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of argument of function toTimeWithFixedDate. Should be Date, Date32, DateTime or DateTime64. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.totime" = "2f90e6e2f826ff407c536ab282594c48b566bdb9cb5ea2e5e3c19d6748e84144"
+
+[review.definitions]
+"ch.functions.type-conversion.totime" = "f3276f74f88553bd7cddbe56d8628648a5ee9c0c9d0bcad2954f1979c7f30a42"
+
+[[review]]
+id = "ch-functions-292"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.totime64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on ka5ce0e037d9c `SELECT toTime64 ( 1 )`, refused at analysis for its own fill: NUMBER_OF_ARGUMENTS_DOESNT_MATCH (42): An incorrect number of arguments was specified for function 'toTime64'. Expected 2 arguments, got 1 argument. No valid case accepted. Stricter reading: the page shows only toTime64(x), but the engine wants a second (scale) argument."
+
+[review.fingerprints]
+"ch.functions.type-conversion.totime64" = "98396e53e51b3e5b85f3f8894109d30559aff9df9b860333ce02956c0fb914f5"
+
+[review.definitions]
+"ch.functions.type-conversion.totime64" = "18d92d38f4655b6aac169b9adfa44df2f510f63ce61efdf23a3b0d00071a84da"
+
+[[review]]
+id = "ch-functions-293"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.totime64ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kd322d9d5942e `SELECT toTime64OrNull ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): A value of illegal type was provided as 1st argument 'string' to function 'toTime64OrNull'. Expected: String or FixedString, got: UInt8. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.totime64ornull" = "cc903024e462e459193f54114ccfc9d3671de32fc3c374ef8c77171f1cf73c2a"
+
+[review.definitions]
+"ch.functions.type-conversion.totime64ornull" = "19820362686c62d4fe08675d92e69a657a01b6fb8ffc943052090581c001e6c5"
+
+[[review]]
+id = "ch-functions-294"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.totime64orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k86f1e0f8c7ec `SELECT toTime64OrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): A value of illegal type was provided as 1st argument 'string' to function 'toTime64OrZero'. Expected: String or FixedString, got: UInt8. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.totime64orzero" = "a464f81032549f4a6441c3d744730ceadbe32dbbdfc18721791794b2b4379dff"
+
+[review.definitions]
+"ch.functions.type-conversion.totime64orzero" = "b5766d6091ae934b5e42b380f080eb7258a5e60357f7651ff1c4a4797e6aadb2"
+
+[[review]]
+id = "ch-functions-295"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.totimeornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k79b15f923431 `SELECT toTimeOrNull ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toTimeOrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.totimeornull" = "8554be6f7d6827b486c749d43a714ee8b4badaabf5d085021817f0b062c05c4d"
+
+[review.definitions]
+"ch.functions.type-conversion.totimeornull" = "3053fb87e789d90e71f3b89eb25621c78051c1dad9bbc63b840e713bec8f2e42"
+
+[[review]]
+id = "ch-functions-296"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.totimeorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kaa2a3e420dae `SELECT toTimeOrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toTimeOrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.totimeorzero" = "213b88b8aceabd1d010357d1087911b7c4157c7fe27fd2b50730e2b13aaa33f3"
+
+[review.definitions]
+"ch.functions.type-conversion.totimeorzero" = "dcf884f64d05311d82c5019c315936e3d37856ea3ccde2bafbc5831e9032df3c"
+
+[[review]]
+id = "ch-functions-297"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.touint128",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint128" = "c57d5dd0366d8afd2458fb798a169eef01c3c44564d6f6befb051e08664f5425"
+
+[review.definitions]
+"ch.functions.type-conversion.touint128" = "8b71edaae1c2ad307a9677dc8b00130440e9c52f7eccf58a0f9d256bda54b427"
+
+[[review]]
+id = "ch-functions-298"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint128ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003, o006 each rely only on k38f256007ac1 `SELECT toUInt128OrDefault ( 1 , 0 )`, refused at analysis for its own fill: BAD_ARGUMENTS (36): Default value type should be same as cast type. Expected UInt128. Actual UInt8. Only the bare call is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint128ordefault" = "c0c334ea80973dbf3249895ab16663d0b25f44612c0c1a54a76469fd2d293522"
+
+[review.definitions]
+"ch.functions.type-conversion.touint128ordefault" = "5b44e461001ba25700ee2153c02ee46d89973fc7775aeca08000e582e761ff0c"
+
+[[review]]
+id = "ch-functions-299"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint128ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k34f7a1f1db53 `SELECT toUInt128OrNull ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt128OrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint128ornull" = "d351c4a145c2468566b60533b98d39b20f7015a9de8e2615c4b80fdbbbe573bd"
+
+[review.definitions]
+"ch.functions.type-conversion.touint128ornull" = "75ef48f0be88fd1a618585ad9c8525c59dbb069ac888d8d59418b65b563ae239"
+
+[[review]]
+id = "ch-functions-300"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint128orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k632243b4fc40 `SELECT toUInt128OrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt128OrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint128orzero" = "7533631fc93d88ea46f964ded4cdf7edda4726041846959fe528a911943aa09b"
+
+[review.definitions]
+"ch.functions.type-conversion.touint128orzero" = "dd692f58fdd977575f765ed8a54dd095ee7fab97f7f03d44e93646ea69097127"
+
+[[review]]
+id = "ch-functions-301"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.touint16",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint16" = "9ce6dbae87d160c94ad83e0b3d50aa11d4887cf7565d60fbd04e5f811a08eb59"
+
+[review.definitions]
+"ch.functions.type-conversion.touint16" = "841cf8c48e3c70eb8f5cdc82871de20f515f8a50948182123a3ab179af481b45"
+
+[[review]]
+id = "ch-functions-302"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint16ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003, o006 each rely only on k58113c87d669 `SELECT toUInt16OrDefault ( 1 , 0 )`, refused at analysis for its own fill: BAD_ARGUMENTS (36): Default value type should be same as cast type. Expected UInt16. Actual UInt8. Only the bare call is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint16ordefault" = "ae0435ab41bbe137a09bb9e0507729e37146b00eadda93c6d256ec7c10adfe77"
+
+[review.definitions]
+"ch.functions.type-conversion.touint16ordefault" = "ca304256c54df4d92fe183d94eb4390183f4bc91ab580fc79bce6a2732a8f453"
+
+[[review]]
+id = "ch-functions-303"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint16ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k7c0551acf267 `SELECT toUInt16OrNull ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt16OrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint16ornull" = "44dd80ee4e2dd7613a2e9902706eb393a8ffa1fa81100074cc1ad273f6379705"
+
+[review.definitions]
+"ch.functions.type-conversion.touint16ornull" = "82a64e4dab23d4cabb7368f6dd532397a1e374b7542f5f98e18cd3a0b8eecf1f"
+
+[[review]]
+id = "ch-functions-304"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint16orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kdcafc8b185cc `SELECT toUInt16OrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt16OrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint16orzero" = "1855b0044b8b212de160a0b0a8b4af9dda4de60675597b590cb23040d3344b2d"
+
+[review.definitions]
+"ch.functions.type-conversion.touint16orzero" = "df7377d562cd208a90ff359998c991ddde67f93639f2b80a17fdc1cee41a8342"
+
+[[review]]
+id = "ch-functions-305"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.touint256",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint256" = "1f81ccde4128d1e4c797eb626935f6fe9634b971101f3e8b799caccaea916a8f"
+
+[review.definitions]
+"ch.functions.type-conversion.touint256" = "63f46ac3d14a270c1347b384ffcf2c54db08386168cfb2df73e86763b01f2961"
+
+[[review]]
+id = "ch-functions-306"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint256ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003, o006 each rely only on kfa5823aca9ca `SELECT toUInt256OrDefault ( 1 , 0 )`, refused at analysis for its own fill: BAD_ARGUMENTS (36): Default value type should be same as cast type. Expected UInt256. Actual UInt8. Only the bare call is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint256ordefault" = "6974701c71bc133885e48407031d80fc5145b7379b3ed68c366b319376bdb9c0"
+
+[review.definitions]
+"ch.functions.type-conversion.touint256ordefault" = "0a31edd102432b7e4efd5e5b58d29667a48fa86e1ad45bf19ff74e9592a3e0fb"
+
+[[review]]
+id = "ch-functions-307"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint256ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kb1bd6f821253 `SELECT toUInt256OrNull ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt256OrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint256ornull" = "2d1f3c6e8fae25bbfb3d0526e5a8d0b9295a6ac74718b266c38d792459daa04e"
+
+[review.definitions]
+"ch.functions.type-conversion.touint256ornull" = "f419f472b61c32e691827a20f571694240c68f4223a3c694dc6a9c239c633f0a"
+
+[[review]]
+id = "ch-functions-308"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint256orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k25e7b1fdcac8 `SELECT toUInt256OrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt256OrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint256orzero" = "5d3b0e2341f9b8e1e8de2e3ea919b658965beec41fb65ef4044ffb7eee73a75b"
+
+[review.definitions]
+"ch.functions.type-conversion.touint256orzero" = "1f3a0e7f46d5c02dc7d2c760986d497833c0b281cee87958c1fad40669d84995"
+
+[[review]]
+id = "ch-functions-309"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.touint32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint32" = "efe49c0e07fd97c2f661ce03b6c0b7b8fe20d54415af01e2c5e913e08036f05f"
+
+[review.definitions]
+"ch.functions.type-conversion.touint32" = "bafbd86d385f39abf127c7537b58f3fdfc5ad4af4f3eeb2ad96f88d08e23733d"
+
+[[review]]
+id = "ch-functions-310"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint32ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003, o006 each rely only on kf5bc4b145388 `SELECT toUInt32OrDefault ( 1 , 0 )`, refused at analysis for its own fill: BAD_ARGUMENTS (36): Default value type should be same as cast type. Expected UInt32. Actual UInt8. Only the bare call is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint32ordefault" = "11d30cf71c454e5b43767685fbec248b5ac073a6d7ab3ce481e78e91d19d4808"
+
+[review.definitions]
+"ch.functions.type-conversion.touint32ordefault" = "412ce30dfa53f6776043d463b8e291dd352e7f75f3eef8c9393b0462132dd050"
+
+[[review]]
+id = "ch-functions-311"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint32ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k7cdd184b8d84 `SELECT toUInt32OrNull ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt32OrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint32ornull" = "f3aea6af5c333bda369e1f290816fd231403c2bbbbee8d0ae098ffa9b83e7bd4"
+
+[review.definitions]
+"ch.functions.type-conversion.touint32ornull" = "955803dba72304afc5ac0ad794c68f325b220a86a59fe3ef095104a7d333cf29"
+
+[[review]]
+id = "ch-functions-312"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint32orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kc554cc1b3004 `SELECT toUInt32OrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt32OrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint32orzero" = "012b9bfb1a11561c6d0947641145585f56ce7ee23afd570332b1d853091f16ed"
+
+[review.definitions]
+"ch.functions.type-conversion.touint32orzero" = "33f5349a607167f29662e8cfb5f8a55a08dfd99e3599600bba6537cc944bb312"
+
+[[review]]
+id = "ch-functions-313"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.touint64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint64" = "49308050cd978fb21f5c8c1702258c6b4024689092e693a9e93fb99edb10d094"
+
+[review.definitions]
+"ch.functions.type-conversion.touint64" = "b74069d0cd23699006e199254fd15c93474c575950e589add5eeb97feb61324c"
+
+[[review]]
+id = "ch-functions-314"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint64ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o003, o006 each rely only on k7b26b1a97693 `SELECT toUInt64OrDefault ( 1 , 0 )`, refused at analysis for its own fill: BAD_ARGUMENTS (36): Default value type should be same as cast type. Expected UInt64. Actual UInt8. Only the bare call is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint64ordefault" = "ad6e96d7157071f831bc092102a90f28afc917eba5e3d984ec3b625efd523b07"
+
+[review.definitions]
+"ch.functions.type-conversion.touint64ordefault" = "10f9b4bbc30036220a28f547a8b89daf21581e6a1507f021a1f7b57498a3b68f"
+
+[[review]]
+id = "ch-functions-315"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint64ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k5e90e8286e38 `SELECT toUInt64OrNull ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt64OrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint64ornull" = "57bbcb6c47e1f4afd03b49cbc746c9ffae3cad7224f2c54fc6d6155995b35938"
+
+[review.definitions]
+"ch.functions.type-conversion.touint64ornull" = "d0d53619d6012675a7806ab9338a3e561762e0ef2bd2ed74fd297c4b229108d3"
+
+[[review]]
+id = "ch-functions-316"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint64orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k16c01c5e7a80 `SELECT toUInt64OrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt64OrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint64orzero" = "c6a480bc605ba795deb41d7fa98077741c005f886032acc6e4ed6736a0350058"
+
+[review.definitions]
+"ch.functions.type-conversion.touint64orzero" = "aa46858eaecbb555848eec25532048f5c7d36067041191b8af85f91750328937"
+
+[[review]]
+id = "ch-functions-317"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.touint8",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint8" = "bbe7d4fa45c107221886582598e94a7628aba6bd608dc97ee35b5d692b3f9aad"
+
+[review.definitions]
+"ch.functions.type-conversion.touint8" = "1ee15a8200f92bba8546bb8bdc8a837f85e9a7e66b25baaf47842838c54484f8"
+
+[[review]]
+id = "ch-functions-318"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.touint8ordefault",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page Syntax line token for token; valid case accepted by ClickHouse; plain call tree keeps every argument; negatives refused by both."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint8ordefault" = "03175b594561992b6a8cc21c4334d3d1e81029f4a777275a1907ac266c5f9695"
+
+[review.definitions]
+"ch.functions.type-conversion.touint8ordefault" = "32f42eec94a8008c177baf2d1bb6a925ce71f27974216b85ae3e247aaa67d192"
+
+[[review]]
+id = "ch-functions-319"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint8ornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kf23eae5142be `SELECT toUInt8OrNull ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt8OrNull. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint8ornull" = "e8a9439bacce64a5fdb170577a146b08befc1ae93cbdcc77f3b5c94c5f8291a4"
+
+[review.definitions]
+"ch.functions.type-conversion.touint8ornull" = "68cc33e59e01c1d87a9611e8d7e7f3609c05b9e1711ca77de5c1a4481abcebfe"
+
+[[review]]
+id = "ch-functions-320"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touint8orzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on ka3e4c6de3353 `SELECT toUInt8OrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUInt8OrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touint8orzero" = "08e711fe54c571186f2f42bb08afa863beb39bb68660983cc1d600cafa3b7ac7"
+
+[review.definitions]
+"ch.functions.type-conversion.touint8orzero" = "0b8868c27010260ff2051acfe40804b98044e18ce01192d09eaa6b22cbc8ae0d"
+
+[[review]]
+id = "ch-functions-321"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tounixtimestamp64micro",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k53b55fe1a839 `SELECT toUnixTimestamp64Micro ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): A value of illegal type was provided as 1st argument 'value' to function 'toUnixTimestamp64Micro'. Expected: DateTime64, got: UInt8. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tounixtimestamp64micro" = "6106a1675858decb23109061f4bc4278a799cd30d57d6f75e36951393a7e0c3c"
+
+[review.definitions]
+"ch.functions.type-conversion.tounixtimestamp64micro" = "0ab43f8e8aefc877bddc805ff2e66285978f96060c626c86a09299147fb07dd4"
+
+[[review]]
+id = "ch-functions-322"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tounixtimestamp64milli",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kc4af665f54fb `SELECT toUnixTimestamp64Milli ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): A value of illegal type was provided as 1st argument 'value' to function 'toUnixTimestamp64Milli'. Expected: DateTime64, got: UInt8. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tounixtimestamp64milli" = "dbbb75270fffc4ce134820961b3fd6429d850916a2472dae4af82040db02f96f"
+
+[review.definitions]
+"ch.functions.type-conversion.tounixtimestamp64milli" = "8556d208728ac42b9255f2931bc3f4fadbf21b7e89909be83fb6b8b56ea9a735"
+
+[[review]]
+id = "ch-functions-323"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tounixtimestamp64nano",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k5ae17de4970a `SELECT toUnixTimestamp64Nano ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): A value of illegal type was provided as 1st argument 'value' to function 'toUnixTimestamp64Nano'. Expected: DateTime64, got: UInt8. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tounixtimestamp64nano" = "7ad23dda38ed08f3d249fbe34e8b41f0bfe1e02e0192d41be3d8d926b18b8d5b"
+
+[review.definitions]
+"ch.functions.type-conversion.tounixtimestamp64nano" = "7a3c2fce3b7311b1003ab36f124aec295b48d8df03aab72d2dc0bb5f63467287"
+
+[[review]]
+id = "ch-functions-324"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.tounixtimestamp64second",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on kdefd52bcdd11 `SELECT toUnixTimestamp64Second ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): A value of illegal type was provided as 1st argument 'value' to function 'toUnixTimestamp64Second'. Expected: DateTime64, got: UInt8. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.tounixtimestamp64second" = "63bb1f7ea78e182e60d28eae6119dcf20af476d63a8e0a07765fdb23c21eaa1a"
+
+[review.definitions]
+"ch.functions.type-conversion.tounixtimestamp64second" = "42d1aca1c8871f3069709253597f1651c449a56500bb0552a27ae0b5111382b2"
+
+[[review]]
+id = "ch-functions-325"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touuid",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k90f3f3bcc898 `SELECT toUUID ( 'a' )`, refused at analysis for its own fill: CANNOT_PARSE_UUID (376): Cannot parse uuid a: Cannot parse UUID from String. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touuid" = "42a57bad143c2920e1b750b173e28e28af1f1e9e7a6b8cb86e9cd11f7318c395"
+
+[review.definitions]
+"ch.functions.type-conversion.touuid" = "a9a8207032db473fa8d2da3c7eb9bf0f2bb921472b8c65da7591c670ddf9623a"
+
+[[review]]
+id = "ch-functions-326"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:56:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.touuidorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002 each rely only on k0d359890aa71 `SELECT toUUIDOrZero ( 1 )`, refused at analysis for its own fill: ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of first argument of function toUUIDOrZero. Conversion functions with postfix 'OrZero' or 'OrNull' should take String argument. No valid case of the documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.type-conversion.touuidorzero" = "d6b6d22378afefe446f947a1dd39ca0e548cdc6065fe34fdd9770f8eedb3dc17"
+
+[review.definitions]
+"ch.functions.type-conversion.touuidorzero" = "9f58a0d922ac6ef06c062ab3137db729aae35357fc804043a6367850d83291e9"
+
+[[review]]
+id = "ch-functions-327"
+family = "functions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.cast",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) same tree for both spellings: o001 case kb6eec2fabe0d SELECT CAST ( 1 , 'Int32' ) and cast-as case k3bb9b306bd12 SELECT CAST ( 1 AS Int32 ) both give cast{to:{custom \"Int32\"}, double_colon_syntax:false}, the same apart from spans. The comma form's string literal turns into a type with no flag. A parameterised type string would also stay one raw string."
+
+[review.fingerprints]
+"ch.functions.type-conversion.cast" = "9eebb2e019e684395ab0b96ad6346111fdc109f82d0709de4a685335d32a2b2a"
+
+[review.definitions]
+"ch.functions.type-conversion.cast" = "cf3f1632fbbc637abcccaa8a3836739a2418e60d47ac976cff8142631c5b96f0"
+
+[[review]]
+id = "ch-functions-328"
+family = "functions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.cast-as",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) same tree for both spellings: o001 case k3bb9b306bd12 SELECT CAST ( 1 AS Int32 ) gives cast{to:{custom \"Int32\"}, double_colon_syntax:false}, the same apart from spans as the comma form's case kb6eec2fabe0d SELECT CAST ( 1 , 'Int32' ). Nothing records whether the SQL wrote AS and a type name, or a comma and a string."
+
+[review.fingerprints]
+"ch.functions.type-conversion.cast-as" = "71159569d377f04e6e6ca50b96fed29c181971ae2991dc5bc3046673b630eef8"
+
+[review.definitions]
+"ch.functions.type-conversion.cast-as" = "d81e5159d8c21081bd7bb17042485dfdc4dd09b15866ab45b860605c788b84fb"
+
+[[review]]
+id = "ch-functions-329"
+family = "functions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.double-colon",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches x::T. The valid case runs, the missing-operand and string-type cases are refused, and the tree keeps double_colon_syntax:true, so it differs from both CAST(...) spellings."
+
+[review.fingerprints]
+"ch.functions.type-conversion.double-colon" = "2468cbee989f7d9c989b2790f406ad6191ac6af5ad73266677fefd5938228cd8"
+
+[review.definitions]
+"ch.functions.type-conversion.double-colon" = "8a6379c64fa7a17a7ec1129f268aadcb0e89e68cb96a9e70154ba674dc27531c"

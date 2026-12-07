@@ -427,6 +427,13 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture(name="t1", ddl=f"CREATE TABLE {DATASET_TOKEN}.t1 {FIXTURE_COLUMNS}"),
     Fixture(name="t2", ddl=f"CREATE TABLE {DATASET_TOKEN}.t2 {FIXTURE_COLUMNS}"),
     Fixture(
+        name="ld1",
+        ddl=(
+            f"CREATE TABLE {DATASET_TOKEN}.ld1 ( string_field_0 STRING , string_field_1 STRING ) "
+            "PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0"
+        ),
+    ),
+    Fixture(
         name="h1",
         ddl=(
             f"CREATE TABLE {TIME_SERIES_TABLE} ( ts TIMESTAMP , r RANGE<DATE> , c1 INT64 , "
@@ -449,6 +456,10 @@ FIXTURES: tuple[Fixture, ...] = (
         name="f1", ddl=f"CREATE FUNCTION {DATASET_TOKEN}.f1 ( x INT64 ) RETURNS INT64 AS ( x )"
     ),
     Fixture(name="p1", ddl=f"CREATE PROCEDURE {DATASET_TOKEN}.p1 ( x INT64 ) BEGIN SELECT x ; END"),
+    Fixture(
+        name="p3",
+        ddl=f"CREATE PROCEDURE {DATASET_TOKEN}.p3 ( x INT64 , y INT64 ) BEGIN SELECT x + y ; END",
+    ),
     Fixture(
         name="m2",
         ddl=(
@@ -636,6 +647,7 @@ ABSENT_OBJECTS: dict[str, str] = {
     "f2": "the function a CREATE FUNCTION case creates, which must not exist yet",
     "p2": "the procedure a CREATE PROCEDURE case creates, which must not exist yet",
     "v2": "the view a SECURE_CONTEXT case defines, which must not exist yet",
+    "ld2": "the table a LOAD DATA case creates or replaces, which must not exist yet",
     "m1": "a model needs paid training, a remote connection or model files in a bucket",
     DATASET_TOKEN: "a dataset token where the object name goes, to test the path reading",
     "SELECT": "a reserved keyword where the object name goes, to test identifier quoting",
