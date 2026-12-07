@@ -12,6 +12,15 @@ pub(crate) const TABLE_FUNCTION_COLUMNS: [(&str, &[&str]); 3] = [
 pub(crate) const SHAPE_COSMETIC_FIELDS: [&str; 2] = ["span", "double_colon_syntax"];
 /// The suffix of serialized comment fields, which group-key shapes drop.
 pub(crate) const SHAPE_COMMENT_SUFFIX: &str = "comments";
+/// The keyword tags BigQuery's parser gives graph queries, scopes lineage does not enter.
+pub(crate) const GRAPH_QUERY_TAGS: [&str; 6] = [
+    "GRAPH",
+    "GRAPH_TABLE",
+    "EXISTS GRAPH",
+    "IN GRAPH",
+    "VALUE GRAPH",
+    "ARRAY GRAPH",
+];
 /// BigQuery's array-flattening table function.
 pub(crate) const UNNEST_FUNCTION: &str = "UNNEST";
 /// The call name an array literal `[...]` parses to.

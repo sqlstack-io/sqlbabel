@@ -8,7 +8,9 @@ use sqlbabel_syntax::expressions::names::models::{Column, Identifier, Literal};
 use sqlbabel_syntax::expressions::queries::models::{OrderBy, Select};
 
 use crate::dialects::main::dialect_rules::dialect_rules;
-use crate::lineage::_helpers::checks::issues::{each_child, in_scope, issue, rule_location};
+use crate::lineage::_helpers::checks::issues::{
+    each_child, graph_query, in_scope, issue, rule_location,
+};
 use crate::lineage::_helpers::findings::checks::keyword_function;
 use crate::lineage::_helpers::tracing::expressions::is_aggregate;
 use crate::lineage::_helpers::tracing::resolution::key;
@@ -627,7 +629,7 @@ fn query_start(node: &Expression) -> bool {
             | Expression::Union(_)
             | Expression::Intersect(_)
             | Expression::Except(_)
-    )
+    ) || graph_query(node)
 }
 
 /// Aggregates and windows where the clause allows none, or inside another.

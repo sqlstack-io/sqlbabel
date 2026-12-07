@@ -328,6 +328,21 @@ fn given_a_bigquery_query_when_checking_it_then_findings_follow_googlesql() {
             sql: "SELECT WITH(a AS quantity, a) + a AS v FROM orders",
             expected_findings: &[("E201", "Unknown column 'a' in table 'orders'", 32)],
         },
+        QueryFindingsTestCase {
+            description: "a graph subquery's pattern variables are its graph's, not the query's columns",
+            sql: "SELECT EXISTS { GRAPH g1 MATCH (n) RETURN n } AS e FROM orders",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "an unknown column beside a graph subquery is still reported",
+            sql: "SELECT EXISTS { GRAPH g1 MATCH (n) RETURN n } AS e, nope FROM orders",
+            expected_findings: &[("E201", "Unknown column 'nope' in table 'orders'", 52)],
+        },
+        QueryFindingsTestCase {
+            description: "an aggregate inside a graph subquery does not aggregate the query",
+            sql: "SELECT status, VALUE { GRAPH g1 MATCH (n) RETURN COUNT(n) AS c } AS v FROM orders",
+            expected_findings: &[],
+        },
     ];
     let schema = typed_bigquery_shop_schema();
     for test_case in test_cases {
