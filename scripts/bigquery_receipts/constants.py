@@ -427,6 +427,13 @@ FIXTURES: tuple[Fixture, ...] = (
     Fixture(name="t1", ddl=f"CREATE TABLE {DATASET_TOKEN}.t1 {FIXTURE_COLUMNS}"),
     Fixture(name="t2", ddl=f"CREATE TABLE {DATASET_TOKEN}.t2 {FIXTURE_COLUMNS}"),
     Fixture(
+        name="ld1",
+        ddl=(
+            f"CREATE TABLE {DATASET_TOKEN}.ld1 ( c1 STRING , c2 STRING ) "
+            "PARTITION BY _PARTITIONDATE CLUSTER BY c1"
+        ),
+    ),
+    Fixture(
         name="h1",
         ddl=(
             f"CREATE TABLE {TIME_SERIES_TABLE} ( ts TIMESTAMP , r RANGE<DATE> , c1 INT64 , "

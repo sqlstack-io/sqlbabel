@@ -1809,9 +1809,9 @@ fn given_deep_nesting_when_parsing_on_a_small_stack_then_it_parses_or_is_refused
             expected_refusal: too_deep,
         },
         NestingTestCase {
-            description: "a statement of 100,000 leading pipe operators nests too deep",
+            description: "a statement of 100,000 leading pipe operators lists them without nesting",
             sql: || "|> WHERE true ".repeat(100_000),
-            expected_refusal: too_deep,
+            expected_refusal: None,
         },
     ];
     for test_case in test_cases {

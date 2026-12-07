@@ -498,6 +498,10 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.query.qualify": {"bool_expression": "ROW_NUMBER ( ) OVER ( ORDER BY c1 ) = 1"},
     "bq.query.aggregation-threshold": {"threshold_amount": "3"},
+    **dict.fromkeys(
+        ("bq.query.union-pipe", "bq.query.intersect-pipe", "bq.query.except-pipe"),
+        {"query": "SELECT 1 AS c1"},
+    ),
     "bq.query.select.select": {
         "differential_privacy_clause": "DIFFERENTIAL_PRIVACY OPTIONS "
         "( epsilon = 1 , delta = 0.01 , privacy_unit_column = c1 )",
@@ -523,6 +527,11 @@ SCRIPT_FORM_FILLS: dict[str, dict[str, str]] = {
         "column_list": "c1 STRING , c2 STRING",
         "partition_column_list": "v1 STRING",
         "table_option_list": "friendly_name = 'a'",
+        "table_name": f"{DATASET_TOKEN}.ld1",
+        "partition_column_name": "_PARTITIONTIME",
+        "partition_value": "TIMESTAMP '2016-01-01'",
+        "partition_expression": "_PARTITIONTIME",
+        "clustering_column_list": "c1",
     },
     "bq.utility.declare": {"variable_type": "INT64"},
     "bq.functions.aggregate-dp.": {
@@ -1185,6 +1194,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "authorizer": AI_CONNECTION,
         "version_value": "'1'",
         "objectref": f"""JSON '{{"uri": "{SAMPLE_PDF}"}}'""",
+        "objectref_value": f"OBJ.MAKE_REF ( '{SAMPLE_PDF}' )",
         "gcs_metadata": """JSON '{"gcs_metadata": {"content_type": "application/pdf"}}'""",
         "gdrive_metadata": """JSON '{"gdrive_metadata": {"content_type": "application/pdf"}}'""",
     },
@@ -1488,6 +1498,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "bq.expressions.functions-reference.named-arguments": ("SELECT f1 ( ", " )"),
     "bq.functions.aggregate-dp.": DP_CONTEXT,
     "bq.utility.lexical.statement-separator": ("/* c */ ", ""),
+    "bq.dml.load-data": ("BEGIN ", " ; END"),
     "bq.functions.graph-gql.": (
         f"{GRAPH_PREFIX}MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ",
         " RETURN 1",
