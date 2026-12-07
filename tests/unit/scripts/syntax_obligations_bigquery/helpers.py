@@ -80,7 +80,7 @@ GRAPH_FIXTURE: str = "g1"
 
 @cache
 def graph_cases() -> tuple[str, ...]:
-    """Every accepted case of every catalogued form that runs in a graph query, as its reading writes it."""
+    """Every accepted case of every catalogued form in a graph query, as its reading writes it."""
     config, _ = bigquery_config(ROOT)
     readings: dict[str, list[str]] = {
         row["form"]: row["grammar"]
