@@ -51,5 +51,5 @@ replaced_by = ["db.functions.bracketsign.t014"]
 [[retired]]
 id = "db.functions.bracketsign.t012"
 form = "db.functions.bracketsign"
-reason = "Its case passed a STRING as the subscripted value in `SELECT x1 \\ AS r`, which does not parse: the generator read the page's escaped brackets as an optional part. The regenerated wrong-kind case writes `x1[x2]` with an integral key and meets the replacing obligation."
+reason = "Its case passed a STRING as the subscripted value in `SELECT x1 \\ AS r`, which does not parse: the generator read the page's escaped brackets as an optional part. The regenerated wrong-kind case writes `x1[x2]` with an integral key and carries the replacing obligation, unmet while no rule converts a subscript of a STRING."
 replaced_by = ["db.functions.bracketsign.t016"]
