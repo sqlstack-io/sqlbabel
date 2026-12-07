@@ -19375,6 +19375,32 @@ uses = []
 status = "catalogued"
 
 [[form]]
+id = "ch.functions.type-conversion.cast"
+family = "functions"
+source = "doc.functions.type-conversion-functions"
+anchor = "CAST"
+kind = "call"
+grammar = [
+  "CAST ( <x> , <t> )",
+]
+grammar_sha256 = "7ff1cfb6d1759d2479c7ad4ef1bf7df8c58dcc023ad6b66b3f9364c6d3332694"
+uses = []
+status = "catalogued"
+
+[[form]]
+id = "ch.functions.type-conversion.cast-as"
+family = "functions"
+source = "doc.functions.type-conversion-functions"
+anchor = "CAST"
+kind = "special"
+grammar = [
+  "CAST ( <x> AS <t> )",
+]
+grammar_sha256 = "0cdddc84e6dc9b271d24fda4a5e5501a2a08475ec79281dffd7c937077aa9522"
+uses = []
+status = "catalogued"
+
+[[form]]
 id = "ch.functions.type-conversion.cast-cast-as"
 family = "functions"
 source = "doc.functions.type-conversion-functions"
@@ -19384,6 +19410,19 @@ grammar = [
   "CAST ( <x> , <t> ) <or> CAST ( <x> AS <t> ) <or> <x> :: <t>",
 ]
 grammar_sha256 = "96017a17afa479058dc36f8024f0de43cbcbd358d2055078815e4fec0f74a9ba"
+uses = []
+status = "absent_from_source"
+
+[[form]]
+id = "ch.functions.type-conversion.double-colon"
+family = "functions"
+source = "doc.functions.type-conversion-functions"
+anchor = "CAST"
+kind = "special"
+grammar = [
+  "<x> :: <t>",
+]
+grammar_sha256 = "0d3a291a64924182c3bd5e59659f7adf15e27b80aee3b70e78b006afa03f7a9e"
 uses = []
 status = "catalogued"
 

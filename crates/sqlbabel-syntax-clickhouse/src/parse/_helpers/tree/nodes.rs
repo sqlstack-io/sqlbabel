@@ -78,20 +78,17 @@ pub(crate) fn joined(mut parts: Vec<Identifier>) -> Identifier {
     }
 }
 
-/// `?` (no name) or `:name`.
-pub(crate) fn parameter(name: Option<String>) -> Expression {
-    let style: ParameterStyle = match name {
-        Some(_) => ParameterStyle::Colon,
-        None => ParameterStyle::Question,
-    };
+/// A query parameter `{name: Type}`.
+pub(crate) fn parameter(name: String, data_type: DataType) -> Expression {
     Expression::Parameter(Box::new(Parameter {
-        name,
+        name: Some(name),
         index: None,
-        style,
+        style: ParameterStyle::Brace,
         quoted: false,
         string_quoted: false,
         expression: None,
         span: SourceSpan::default(),
+        data_type: Some(data_type),
     }))
 }
 

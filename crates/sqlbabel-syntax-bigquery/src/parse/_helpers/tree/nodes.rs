@@ -92,6 +92,7 @@ pub(crate) fn parameter(name: Option<Identifier>, style: ParameterStyle) -> Expr
         string_quoted: false,
         expression: None,
         span: SourceSpan::default(),
+        data_type: None,
     }))
 }
 

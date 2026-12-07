@@ -931,6 +931,7 @@ pub(crate) fn expanded_star(
         stored_relation: None,
         from_values: false,
         written_name: None,
+        resolved_name: None,
         function_name: None,
         open_reads: only.and_then(|only| only.query.open_reads.clone()),
         rows: RowReads::default(),

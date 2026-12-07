@@ -10,7 +10,9 @@ use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
     boolean, call, case, column_from, literal, null, star, string, subquery, tuple,
 };
-use crate::parse::constants::{COLUMN_NAME_PARTS, INTERVAL_UNITS, TRUE_KEYWORD};
+use crate::parse::constants::{
+    COLUMN_NAME_PARTS, IDENTIFIER_PARAMETER_TYPE, INTERVAL_UNITS, TRUE_KEYWORD,
+};
 use crate::scan::main::scan::scan;
 use crate::scan::main::unquote::unquote;
 use crate::scan::models::{Token, TokenKind};
@@ -173,6 +175,11 @@ impl Parser<'_> {
                 self.at += 1;
                 Ok(Some(boolean(word == TRUE_KEYWORD)))
             }
+            "INF" | "INFINITY" | "NAN" => {
+                let text: String = self.tokens[self.at].value.clone();
+                self.at += 1;
+                Ok(Some(literal(Literal::Number(text))))
+            }
             _ => Ok(None),
         }
     }
@@ -255,7 +262,12 @@ impl Parser<'_> {
 
     /// A name: a call when `(` follows, a qualified asterisk, or a compound identifier.
     fn name_operand(&mut self) -> Parsing<Expression> {
+        let start: usize = self.offset();
         let parts: Vec<Identifier> = self.compound_identifier()?;
+        if parts.len() > 1 && self.json_array_subcolumn() {
+            self.gap("json_array_subcolumn", start);
+            return Ok(column_from(parts));
+        }
         if self.is(TokenKind::OpeningRoundBracket) {
             self.at += 1;
             return self.function_layer(parts);
@@ -273,18 +285,41 @@ impl Parser<'_> {
         Ok(column_from(parts))
     }
 
-    /// `ParserSubstitution`: a query parameter `{name: Type}`, which the shared tree lacks.
+    /// After a dotted name, `[]` and the path past it: a JSON `Array(JSON)` subcolumn, consumed.
+    fn json_array_subcolumn(&mut self) -> bool {
+        let mut found: bool = false;
+        loop {
+            if self.is(TokenKind::OpeningSquareBracket)
+                && self.kind_at(1, TokenKind::ClosingSquareBracket)
+            {
+                self.at += 2;
+                found = true;
+            } else if found
+                && self.is(TokenKind::Dot)
+                && self.is_at(1, crate::parse::_helpers::tree::cursor::is_identifier)
+            {
+                self.at += 2;
+            } else {
+                return found;
+            }
+        }
+    }
+
+    /// `ParserSubstitution`: a query parameter `{name: Type}`.
     fn substitution(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kind(TokenKind::OpeningCurlyBrace)?;
         let name: Identifier = self.ident()?;
         self.expect_kind(TokenKind::Colon)?;
-        self.data_type()?;
+        let data_type = self.data_type()?;
         self.expect_kind(TokenKind::ClosingCurlyBrace)?;
-        self.gap("query_parameter", start);
-        Ok(crate::parse::_helpers::tree::nodes::parameter(Some(
-            name.name,
-        )))
+        if matches!(&data_type, sqlbabel_syntax::DataType::Custom { name } if name == IDENTIFIER_PARAMETER_TYPE)
+        {
+            self.gap("identifier_parameter", start);
+        }
+        Ok(crate::parse::_helpers::tree::nodes::parameter(
+            name.name, data_type,
+        ))
     }
 
     /// Whether `(` at `offset` opens a subquery: past any further `(`, a query keyword is next.
