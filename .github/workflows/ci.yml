@@ -63,6 +63,9 @@ jobs:
   site:
     name: Website
     needs: changes
+    permissions:
+      contents: read
+      actions: read
     if: needs.changes.outputs.site == 'true'
     uses: ./.github/workflows/website-build.yml
 
