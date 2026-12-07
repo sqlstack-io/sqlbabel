@@ -1292,3 +1292,224 @@ note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's 
 
 [review.definitions]
 "ch.expressions.type.variant" = "d4cd0933d3361173c8bdb426d8947dca924dc5e88e23b66d1e0df7cac992b4df"
+
+[[review]]
+id = "ch-expressions-077"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.all",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. The grammar now takes a comparison operator before ALL, as the page's `a > ALL (subquery)` example writes it. k49294409bf98 `1 > ALL (SELECT 1)` and kff9c06364c54 `1 = ALL (SELECT 1)` are accepted by ClickHouse and give all{op:Gt} and all{op:Eq}. k0f0b96963721 with no operator is a syntax error. The <, <= and >= operators parse but have no case."
+
+[review.fingerprints]
+"ch.expressions.operator.all" = "edad0e1b18ebb409cf71e0826b80ece920aa0b24c6e9f134de040661bfe7eb58"
+
+[review.definitions]
+"ch.expressions.operator.all" = "7b6ddde3a101cc1db17c44a1da99656b14ddd8048ff23cceb78f0c3cd377863c"
+
+[[review]]
+id = "ch-expressions-078"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.all.notin-subquery-function",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches `a != ALL (subquery)`. Valid cases are accepted by ClickHouse and give all{op:Neq}, which differs from the = ALL and != ANY trees. The negative cases are syntax errors."
+
+[review.fingerprints]
+"ch.expressions.operator.all.notin-subquery-function" = "16f21c04908335d288c57f364c21b81ba7ac4fd4a145a7495270e0bafb214d29"
+
+[review.definitions]
+"ch.expressions.operator.all.notin-subquery-function" = "a19073e3559e001e6dfeae961721f929aa6e6f7fc15a13b888fbaeff4c562588"
+
+[[review]]
+id = "ch-expressions-079"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.any",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. The grammar now takes a comparison operator before ANY, as the page's `a > ANY (subquery)` example writes it. k84f30a02caa8 `1 > ANY (SELECT 1)` and kfb99d1aad3d3 `1 = ANY (SELECT 1)` are accepted by ClickHouse and give any{op:Gt} and any{op:Eq}. k096e58d4efa6 with no operator is a syntax error. The <, <= and >= operators parse but have no case."
+
+[review.fingerprints]
+"ch.expressions.operator.any" = "6cdcb52658ba8ee42c3a729fa7af613545578ea316dd7af6e6d66a848d3afdc3"
+
+[review.definitions]
+"ch.expressions.operator.any" = "f49b47bb0d745dcf3187b4b45f21f1dc615a0206d8d55dd090e02fd970e02ae4"
+
+[[review]]
+id = "ch-expressions-080"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.any.notin-subquery-function",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches `a != ANY (subquery)`. Valid cases are accepted by ClickHouse and give any{op:Neq}, which differs from the = ANY and != ALL trees. The negative cases are syntax errors."
+
+[review.fingerprints]
+"ch.expressions.operator.any.notin-subquery-function" = "fcc2dabd482a32cd095c8550b404d80776bb69d3e8a905cdc04e71eb3ca073cc"
+
+[review.definitions]
+"ch.expressions.operator.any.notin-subquery-function" = "91ead96b8ec1227086aa942e715f8fcb1aea2c9278887ab18cb24886cdb04a24"
+
+[[review]]
+id = "ch-expressions-081"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.arrow",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches `x -> expr`. k13ee54c5f862 `SELECT arrayMap ( x -> 1 , [ 1 ] )` is accepted by ClickHouse in its documented higher-order context. The tree keeps a lambda node with its parameter x (quoted flag) and its body, not a lowered call. Leaving out x or expr, or dropping the arrow, is a syntax error."
+
+[review.fingerprints]
+"ch.expressions.operator.arrow" = "954bfc011356b28b20121c3693f51e8f946210a6eb1ec778919e94ff0f86ad73"
+
+[review.definitions]
+"ch.expressions.operator.arrow" = "67f8bd6b380319d0dd92e32cd17f7f204f6c9731185ac80cbf9072d2e1d32758"
+
+[[review]]
+id = "ch-expressions-082"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.case-when-then-end",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page block. Every obligation has a fitting case, and both valid cases run. The tree is a case node with operand, whens and else_ in their own fields, so cases with and without the operand, the extra WHEN and ELSE give different trees."
+
+[review.fingerprints]
+"ch.expressions.operator.case-when-then-end" = "b4fd15d1f949769125c9556e0af34ba2c79fc6fb3b5f93dc5810db897ca3f37c"
+
+[review.definitions]
+"ch.expressions.operator.case-when-then-end" = "e99e8c39d5def7481e40e63074796d6536baa9d983fe78431334fad955424b9e"
+
+[[review]]
+id = "ch-expressions-083"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.extract-from",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. `EXTRACT(DAY FROM today())` now builds an extract node with field Day instead of a plain call that drops FROM, and the regex call extract('ab','a') still parses as the function. The two are told apart by the parser, not by case. All 8 obligations are met by cases ClickHouse accepts or refuses as the page says."
+
+[review.fingerprints]
+"ch.expressions.operator.extract-from" = "04a1b388120647f30ee6339cb98321c56d919fd1dbbdb514c56e0438511d0848"
+
+[review.definitions]
+"ch.expressions.operator.extract-from" = "212e3402f61364cbf72fab76f83ddfa369fc98d0c66706cdafd76c95348f7c15"
+
+[[review]]
+id = "ch-expressions-084"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.alias",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. The grammar now marks AS as optional, as the page says. k37cf0372f97f `SELECT 1 AS a1` and k14155ba6f06f `SELECT 1 a1` are accepted and keep alias_explicit_as true and false; quoted k52bc5f6a27a5 and kb77467a72a6f and bare keyword k54e106d1dd52 `SELECT 1 SELECT` are accepted with the quoted flag kept. k73f1a19e54e5 `SELECT 1 1` is a syntax error."
+
+[review.fingerprints]
+"ch.expressions.syntax.alias" = "36c2f555009b4b7f21ef27f2bc9e890fbfe2b2b5c201cc38b66f90679166f485"
+
+[review.definitions]
+"ch.expressions.syntax.alias" = "90127b2c4e64426bc6561a0fba50be7ee761a562ae9b8085e67496353b620601"
+
+[[review]]
+id = "ch-expressions-085"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.query-parameter",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Case k3b56b4bc9085 `SELECT {p1: UInt32}` now runs with param_p1 set to 1 and ClickHouse accepts it; the old refusal for the missing value is withdrawn. The tree is a parameter with type UInt32. k69e163210beb `SELECT {p1}` with no type is a syntax error. Both obligations are met."
+
+[review.fingerprints]
+"ch.expressions.syntax.query-parameter" = "7a128f07d8ca78d9511f5d077ab177c104caedc13a2ece3dea661bad8729e647"
+
+[review.definitions]
+"ch.expressions.syntax.query-parameter" = "b7b1908f9aff2154e3558d7af210d8576dc3e78ba77ac4d804257df3c6aadc54"
+
+[[review]]
+id = "ch-expressions-086"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.type.map.map-subscript",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page's m[k] usage. The valid case runs, the missing-key case is refused, and the tree keeps a subscript node with the map and the key in their own fields."
+
+[review.fingerprints]
+"ch.expressions.type.map.map-subscript" = "9b42813dbf5eb8ea5188cfe15cfb95c0c6afe8f0ec6160f38e97d754083c2049"
+
+[review.definitions]
+"ch.expressions.type.map.map-subscript" = "2c6fb110345d2ebd320aa036321ba8fab57d5b02f16053d144723e39d7967c39"
+
+[[review]]
+id = "ch-expressions-087"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) type kept as a raw string: o001 case k638d397d7e43 CREATE TABLE t3 ( c3 JSON ( max_dynamic_paths = 10 , ... , a . b String , SKIP b . c . d , SKIP REGEXP 'paths_regexp' ) ) gives data_type custom name \"JSON ( max_dynamic_paths = 10 , ... )\"; no parameter, type hint or SKIP gets a field. Stricter (a): the page marks all five parameters optional, the grammar requires each."
+
+[review.fingerprints]
+"ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip" = "319f73dbf0865bc18a1471fc8f92a1386c659a7fc1d44d71448bec2a7a04a15f"
+
+[review.definitions]
+"ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip" = "1467d45adcfa1001be9736a42526b894bde6250b1b45396edb56c503911f5bc4"
+
+[[review]]
+id = "ch-expressions-088"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.newjson.select-from",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) whole statement kept as opaque text: o001 case ka7400d7060a6 SELECT c1 . a . b [ ] . c , c1 . a . b [ ] . f , c1 . a . b [ ] . d FROM ( SELECT CAST ( ... AS JSON ) AS c1 ) gives {\"command\":{\"this\":\"SELECT c1 . a . b [ ] . c , ...\"}}, with no select list, path, [] subcolumn or FROM field, so the documented use is never checked. The three omit <b> suppressions look sound."
+
+[review.fingerprints]
+"ch.expressions.type.newjson.select-from" = "988a1045a4c3765902b0afa8710fec6064a9dacc0eaf67a571dcae506e31c06c"
+
+[review.definitions]
+"ch.expressions.type.newjson.select-from" = "b728f43d89cfbdc36d5e1824cd9e64df371646a497455058b661153252da405b"
+
+[[review]]
+id = "ch-expressions-089"
+family = "expressions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.string.string",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) type kept as a raw string: every valid case casts to Nullable(alias) and the tree keeps the whole type as one string, e.g. o001 case k0f394eb18a83 SELECT CAST ( NULL AS Nullable ( String ) ) gives custom name \"Nullable ( String )\"; o002 k9dfe88a9a705 gives \"Nullable ( VARCHAR ( 1 ) )\". Stricter (a): the grammar adds VARCHAR2, NCHAR, NVARCHAR, CHARACTER, BYTEA, which the page does not list."
+
+[review.fingerprints]
+"ch.expressions.type.string.string" = "3924d6428e2af491c4238832184855a22c11f52d24093163f74aa18686cdae08"
+
+[review.definitions]
+"ch.expressions.type.string.string" = "6e42473638a88547ed2a819cbd399885a88e3f74caf4761088416f42c02ee5de"
