@@ -1569,3 +1569,37 @@ note = "Read against the pinned BigQuery pages (evidence cf41735d), the form's o
 
 [review.definitions]
 "bq.query.gql-with" = "4bf93bbecb9d30fbe3fc22f30516c2198052d3c9e9c12482a3f0cfd663045a0e"
+
+[[review]]
+id = "bq-query-085"
+family = "query"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-element-pattern.element-pattern",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (d) request met: IS and : now differ in all four pairs. o014 ( IS % ) is (NODE null (IS %) ...) and o015 ( :% ) is (NODE null (: %) ...). Same for o031/o032 -[ ]-, o051/o052 <-[ ]- and o071/o072 -[ ]->. The other changed trees differ from last round only by this wrapper. Directions, WHERE vs { c1 :1 } slots and COST 1 are unchanged. All accepted."
+
+[review.fingerprints]
+"bq.query.gql-element-pattern.element-pattern" = "6f19a36855e4c7c2924be0d81c6e32acbd6a7ea538ba1fc2525a8f4fb3dd9513"
+
+[review.definitions]
+"bq.query.gql-element-pattern.element-pattern" = "8f9caa7c7a0c557a12646c61dbad1bf9fb0338b2b03dfaa6f0f7d82258c89894"
+
+[[review]]
+id = "bq-query-086"
+family = "query"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.query.gql-label-expression.label-expression",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. (d) request met: o023 ( n : ( t1 | t1 ) ) is (: (() (| t1 t1))) and o020 ( n : t1 | t1 ) is (: (| t1 t1)), so they now differ. Both are accepted. Still kept: & (o021), ! (o022), % (o019), quoted `t1 Q` and `SELECT` with the quoted flag (o011, o012; refused only as Label not found). Changed trees differ from last round only by the : and () wrappers."
+
+[review.fingerprints]
+"bq.query.gql-label-expression.label-expression" = "913141e7d4bd9c94789e461eb0ba24df0f7adb03675342beb9092af7af11ec24"
+
+[review.definitions]
+"bq.query.gql-label-expression.label-expression" = "f11013694a054b55d1f9dd81ecd2627197b3dea1390b6a4f4c6e2558c91d457c"

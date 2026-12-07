@@ -3153,3 +3153,20 @@ note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80)
 
 [review.definitions]
 "bq.functions.graph-gql.source-node-id" = "9c733dea56d3db02d297ee539ca0f4b8d53bdd6a9ce14da8eb4dd863a2c9700c"
+
+[[review]]
+id = "bq-functions-088"
+family = "functions"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.functions.bqml.ai-classify",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Request met: both productions carry embeddings and optimization_mode independently, including the output_mode one, so every option set the page allows has a place. o019-o022, o036 restored: k0c25958837e4 (endpoint, embeddings => c1, optimization_mode => 'MAXIMIZE_QUALITY') and kbda20b8214f5 (output_mode => 'single') fail only on 'Not found: Connection c1'; k603e33cfbbd7 and k355118dbbc66 rejected."
+
+[review.fingerprints]
+"bq.functions.bqml.ai-classify" = "505f94095d61fe68d17011fcdc3c75fbf21184ed033969fda96d7de38ddbd74b"
+
+[review.definitions]
+"bq.functions.bqml.ai-classify" = "22b9564914ca0c137b5fddf4b65a4631ce24354be552a5d182d302e3556f1606"
