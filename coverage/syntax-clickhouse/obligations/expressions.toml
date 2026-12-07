@@ -1053,6 +1053,13 @@ target = "<subquery>"
 note = "a valid query"
 
 [[obligation]]
+id = "ch.expressions.operator.in.o036"
+kind = "negative_neighbour"
+required = true
+target = "<subquery>"
+note = "a bare literal in place of <subquery>"
+
+[[obligation]]
 id = "ch.expressions.operator.in.o017"
 kind = "option_present"
 required = true
@@ -4768,6 +4775,13 @@ kind = "negative_neighbour"
 required = true
 target = "<name1>"
 note = "a numeric literal in place of <name1>"
+
+[[obligation]]
+id = "ch.expressions.type.tuple.tuple-type.o017"
+kind = "required_operand_missing"
+required = true
+target = "<t1> #2"
+note = "omit <t1>"
 
 [[obligation]]
 id = "ch.expressions.type.tuple.tuple-type.o008"
