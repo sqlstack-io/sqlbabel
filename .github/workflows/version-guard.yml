@@ -71,26 +71,3 @@ jobs:
             git fetch --quiet --filter=blob:none --unshallow origin
           fi
           python -m scripts.check_release_pr_current --base "${BASE_SHA}" --head "${HEAD_SHA}"
-
-      # Releasable pull requests queued ahead of the release pull request would land first and make
-      # it stale, so on its own merge group they leave the queue, labelled release-freeze, and
-      # Release Please puts them back once the release merges. Runs after the check above fails.
-      - name: Create delivery token
-        id: delivery-token
-        if: ${{ !cancelled() && github.event_name == 'merge_group' && vars.CHIO_DELIVERY_APP_ID != '' }}
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.CHIO_DELIVERY_APP_ID }}
-          private-key: ${{ secrets.CHIO_DELIVERY_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ github.event.repository.name }}
-          permission-contents: write
-          permission-pull-requests: write
-
-      - name: Hold releasable pull requests queued ahead of the release
-        if: ${{ !cancelled() && github.event_name == 'merge_group' && steps.delivery-token.outputs.token != '' }}
-        env:
-          GH_TOKEN: ${{ steps.delivery-token.outputs.token }}
-          BASE_SHA: ${{ github.event.merge_group.base_sha }}
-          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
-        run: scripts/release_freeze.sh hold "${BASE_SHA}" "${HEAD_SHA}"

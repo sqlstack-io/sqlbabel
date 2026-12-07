@@ -249,6 +249,15 @@ def add_release_workflow_delivery_key(repository: Path) -> None:
     )
 
 
+def add_freeze_workflow_delivery_key(repository: Path) -> None:
+    """Adds the delivery App key to the release freeze workflow, on merge groups only."""
+    _write(
+        repository,
+        ".github/workflows/release-freeze.yml",
+        _delivery_workflow("  merge_group:"),
+    )
+
+
 def add_delivery_key_in_another_workflow(repository: Path) -> None:
     """Adds the delivery App key to a workflow other than the release workflow."""
     _write(repository, ".github/workflows/ci.yml", _delivery_workflow("  push:"))

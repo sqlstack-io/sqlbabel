@@ -135,8 +135,10 @@ BEFORE_LINE_START_ASSIGNMENT_PATTERN: str = r"^\s*(?:export\s+)?$"
 AFTER_ASSIGNMENT_PATTERN: str = r"^(?:=|\s*[?:+]=|:\s*[\"']?\$)"
 ENVIRONMENT_VARIABLE_PROSE_PATTERN: str = r"(?i)\benv(?:ironment)?[ _-]?var(?:iable)?s?\b"
 ALLOWED_SECRET_NAMES: frozenset[str] = frozenset({"GITHUB_TOKEN", "GH_TOKEN"})
-WORKFLOW_SECRET_NAMES: dict[str, str] = {
-    "CHIO_DELIVERY_PRIVATE_KEY": ".github/workflows/release-please.yml",
+WORKFLOW_SECRET_NAMES: dict[str, frozenset[str]] = {
+    "CHIO_DELIVERY_PRIVATE_KEY": frozenset(
+        {".github/workflows/release-please.yml", ".github/workflows/release-freeze.yml"}
+    ),
 }
 PULL_REQUEST_TRIGGER_PATTERN: str = (
     r"(?m)^(?:on:\s*(?:\[[^\]\n]*\bpull_request|pull_request)"
