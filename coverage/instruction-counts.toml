@@ -15,5 +15,5 @@ rustc = "rustc 1.99.1 (58cf8f9c3 2026-10-13)"
 tolerance_percent = 2
 
 [counts]
-analysis = 182110245
-parse = 246355409
+analysis = 185771098
+parse = 246903163
