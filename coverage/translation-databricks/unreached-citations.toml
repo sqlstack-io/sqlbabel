@@ -6,30 +6,5 @@ obligation = "db.expressions.object-type.t001"
 case = "cases/translation/expressions/object-type.pa.hand.toml#p001"
 
 [[citation]]
-obligation = "db.functions.bracketsign.t008"
-case = "cases/translation/functions/bracketsign.toml#t001_types_1"
-
-[[citation]]
-obligation = "db.functions.bracketsign.t009"
-case = "cases/translation/functions/bracketsign.toml#t002_types_2"
-
-[[citation]]
-obligation = "db.functions.bracketsign.t010"
-case = "cases/translation/functions/bracketsign.toml#t003_types_3"
-
-[[citation]]
-obligation = "db.functions.bracketsign.t011"
-case = "cases/translation/functions/bracketsign.toml#t004_null_1"
-
-[[citation]]
-obligation = "db.functions.bracketsign.t012"
-case = "cases/translation/functions/bracketsign.toml#t007_wrong_kind"
-
-
-[[citation]]
-obligation = "db.query.pipeline.table.t001"
-case = "cases/translation/query/pipeline.from.pa.hand.toml#p001"
-
-[[citation]]
 obligation = "db.query.select-column-list.t001"
 case = "cases/translation/query/names.pa.hand.toml#p001"

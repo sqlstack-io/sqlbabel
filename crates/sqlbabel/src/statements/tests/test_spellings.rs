@@ -1344,7 +1344,7 @@ fn given_databricks_stars_when_reading_spellings_then_only_one_in_a_select_list_
 }
 
 #[test]
-fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with_table_keys_the_table_pipeline()
+fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with_table_or_from_keys_the_table_pipeline()
  {
     let test_cases = [
         EffectSpellingsTestCase {
@@ -1360,8 +1360,68 @@ fn given_databricks_pipelines_when_reading_spellings_then_only_one_starting_with
             expected_absent_keys: &[],
         },
         EffectSpellingsTestCase {
-            description: "a pipeline starting FROM or SELECT, and a TABLE statement without a pipe, key no table pipeline",
-            sql: "FROM t |> WHERE a > 0;\nSELECT * FROM t |> WHERE a > 0;\nTABLE t",
+            description: "a pipeline starting FROM keys it too",
+            sql: "FROM t |> WHERE a > 0",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a FROM pipeline whose first pipe rebuilds the query, as AS does, keys it too",
+            sql: "FROM t |> AS q |> WHERE a > 0",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a pipeline starting SELECT keys no table pipeline",
+            sql: "SELECT * FROM t |> WHERE a > 0",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:table_pipeline"],
+        },
+        EffectSpellingsTestCase {
+            description: "a TABLE pipeline whose first pipe rebuilds the query keys it too",
+            sql: "TABLE t |> AS q |> WHERE a > 0",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a FROM pipeline whose first pipe is SELECT keys it too",
+            sql: "FROM t |> SELECT a |> WHERE a > 0",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a FROM pipeline with a later SELECT pipe keys it too",
+            sql: "FROM t |> WHERE a > 0 |> SELECT a",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a FROM pipeline in a subquery keys it too",
+            sql: "SELECT * FROM (FROM t |> WHERE a > 0 |> SELECT a) AS q",
+            expected_keys: &["spelling:table_pipeline"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a FROM query with its own SELECT before the pipe keys no table pipeline",
+            sql: "FROM t SELECT * |> WHERE a > 0",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:table_pipeline"],
+        },
+        EffectSpellingsTestCase {
+            description: "a FROM query selecting columns before the pipe keys no table pipeline",
+            sql: "FROM t SELECT a |> WHERE a > 0",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:table_pipeline"],
+        },
+        EffectSpellingsTestCase {
+            description: "a written SELECT's pipe over a FROM subquery without a pipe keys no table pipeline",
+            sql: "SELECT * FROM (FROM t) AS q |> WHERE a > 0",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:table_pipeline"],
+        },
+        EffectSpellingsTestCase {
+            description: "a TABLE or FROM statement without a pipe keys no table pipeline",
+            sql: "TABLE t;\nFROM t;\nFROM t SELECT a",
             expected_keys: &[],
             expected_absent_keys: &["spelling:table_pipeline"],
         },

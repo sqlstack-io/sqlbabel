@@ -215,7 +215,7 @@ forms = ["db.query.select-groupby.subscript-dot"]
 constructs = ["spelling:pipe_operator"]
 forms = ["db.query.select-pipeop"]
 
-# A pipeline starting `TABLE relation`, the shape the pipeline.table.syntax obligations cite.
+# A pipeline starting `TABLE relation` or `FROM relation`; both start the pipeline form's grammar.
 [[link]]
 constructs = ["spelling:table_pipeline"]
 forms = ["db.query.pipeline.table", "db.query.pipeline.table.syntax"]

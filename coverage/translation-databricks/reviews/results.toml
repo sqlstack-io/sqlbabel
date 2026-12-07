@@ -171,9 +171,9 @@ reviewed_utc = "2026-12-04T11:29:15Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "22d7e1797586d12fdec0ab63809a3e881fb49a36b9d3712379fc46b964684629"
+sha256 = "68d3533e18bf398a855c693fc894a43a596a70e64b09121225f908a0f44a5f48"
 scope = "full"
-reviewed_utc = "2026-12-07T07:08:12Z"
+reviewed_utc = "2026-12-07T08:40:43Z"
 
 [[signoff]]
 subject = "function-links"
@@ -192,3 +192,45 @@ subject = "rule-change:type-obligations-observe-rows"
 sha256 = "5f2b596d976feabf06fbe4db3e48a7fd2afa8bacf406d20ecc26ce3bf395952c"
 scope = "full"
 reviewed_utc = "2026-12-07T12:30:00Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/bracketsign.toml#t001_types_1"
+sha256 = "a4b7e8838a234f80fb6a16ad7acd0c0e572862deb5b3ee064adba5ba8e3ea5cf"
+scope = "full"
+reviewed_utc = "2026-12-07T13:00:00Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/bracketsign.toml#t002_types_2"
+sha256 = "960d1e4a4c882768c4dbb24d093e066da6a44914ddbe2d9c65acaf5e2e3a8bdc"
+scope = "full"
+reviewed_utc = "2026-12-07T13:00:00Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/bracketsign.toml#t003_types_3"
+sha256 = "5952940aa8178df28561feed6592af1bc77e2c68aa7912a57870c2c7ae22437d"
+scope = "full"
+reviewed_utc = "2026-12-07T13:00:00Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/bracketsign.toml#t004_null_1"
+sha256 = "bda908aaa67abe32dd386a6decd610d871f481f64dba42c9ea859826ad80fdfe"
+scope = "full"
+reviewed_utc = "2026-12-07T13:00:00Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/bracketsign.toml#t005_boundary_1"
+sha256 = "baae74fcc446f27f8eb8bb90d1b4c57c4a91e9e014a413f59d5a8f003969a3c2"
+scope = "full"
+reviewed_utc = "2026-12-07T13:00:00Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/bracketsign.toml#t006_boundary_2"
+sha256 = "90320fb388489fb3791b9a31c0e52c751f3bf1e7e55ae660f8b6639ad820faa4"
+scope = "full"
+reviewed_utc = "2026-12-07T13:00:00Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/bracketsign.toml#t007_wrong_kind"
+sha256 = "26545e52861f545a81a1cc4c1a4d1e2829f886da6f1230edac2a3d139caf84da"
+scope = "full"
+reviewed_utc = "2026-12-07T13:00:00Z"
