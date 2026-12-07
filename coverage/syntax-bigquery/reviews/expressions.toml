@@ -818,3 +818,71 @@ note = "Fixes-only check of bq-expressions-018, -022 and -023 against evidence 9
 "bq.expressions.operators.op-concat" = "5cd7e5f6792e9b9e1436172dfaf7abb4fbdeaa119f49ab98c44aff40a4236c49"
 "bq.expressions.operators.struct-subscript-operator" = "7e1418db3659b882ba890b0d201b54c02782d58e87f264ad26d20264d6b06da1"
 "bq.expressions.window-function-calls.window-function-syntax" = "b7e62ed159861fd89ee956c91a46260fff30dc08d0ab053b4458625d87bd973d"
+
+[[review]]
+id = "bq-expressions-026"
+family = "expressions"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax",
+]
+note = "DISTINCT, WHERE, LIMIT, OVER and the in-call GROUP BY and HAVING are met only by cases that write every option together with OVER ( ) and no FROM, such as SELECT ( f1 ( DISTINCT v1 IGNORE NULLS WHERE TRUE HAVING MAX TRUE ORDER BY 'k' ASC , 'k' ASC LIMIT 1 ) OVER ( ) ). The page says DISTINCT and ORDER BY are not supported with OVER, and BigQuery refuses them with Analytic function not allowed in SELECT without FROM clause. Give the options a case without OVER, and OVER its own case with a FROM."
+
+[review.fingerprints]
+"bq.expressions.aggregate-function-calls.aggregate-function-call-syntax" = "9ca2cdfc361b21b6b3ffc57e97e04676ea5db6bd5970b7e7e2468b042c618c3b"
+
+[review.definitions]
+"bq.expressions.aggregate-function-calls.aggregate-function-call-syntax" = "19207e0d7c2e4d17b12985b3b80dc95400c1a9c04e1972550c1c6378402019e0"
+
+[[review]]
+id = "bq-expressions-027"
+family = "expressions"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.expressions.operators.with-expression",
+]
+note = "WITH ( a AS 1 , b AS 2 , b ) and the nested WITH ( a AS 1 , WITH ( b AS 2 , b ) ) give the same tree: each variable after the first is wrapped in a new WITH tuple and lambda, so the one WITH the SQL wrote becomes several. Keep the variables as one ordered list beside the result expression. The list case WITH ( a1 AS 1 , a1 AS 1 , 1 ) also repeats a1, where the page requires distinct names; use a1 and a2."
+
+[review.fingerprints]
+"bq.expressions.operators.with-expression" = "a174ddc1120d2990517669ee37184e5ad952726e38f30b2b760fa8ffdee43958"
+
+[review.definitions]
+"bq.expressions.operators.with-expression" = "11c97cec77bc104098b70f1f1af780e27e23715280e3ba76dbf9a5f8f13c86bd"
+
+[[review]]
+id = "bq-expressions-028"
+family = "expressions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Requests met. The two productions match the page: with OVER, DISTINCT, ORDER BY and the other clauses go, the NULLS modifier stays. Every valid case has FROM and passes the parser (Function not found: f1): k570bfbda148c f1 ( DISTINCT v1 IGNORE NULLS WHERE TRUE HAVING MAX TRUE ORDER BY 'k' ASC , 'k' ASC LIMIT 1 ), k7cb45c50803d (GROUP BY 1 , 1 HAVING TRUE), k8ada74fa8fb2 f1 ( v1 ) OVER ( )."
+
+[review.fingerprints]
+"bq.expressions.aggregate-function-calls.aggregate-function-call-syntax" = "bd57d75af86178d68151accf4a6e9f8c025f85fc525d904d2d7ad3f9c993467a"
+
+[review.definitions]
+"bq.expressions.aggregate-function-calls.aggregate-function-call-syntax" = "621316000b849286788cb6ca40350017eaabf963dfb73ff696295e0560c60f28"
+
+[[review]]
+id = "bq-expressions-029"
+family = "expressions"
+parser_tree = "6b7eca3f066faf037ef4a47f097a308988df0b7d"
+reviewed_utc = "2026-12-07T05:30:00Z"
+verdict = "approved"
+forms = [
+  "bq.expressions.operators.with-expression",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Earlier requests met. o003 k6963e471124e SELECT ( WITH ( a1 AS 1 , a2 AS 1 , 1 ) ) uses a1, a2 (accepted, dry run): tuple[var WITH, alias a1, alias a2, result], one WITH, variables in written order, result last and apart. A nested WITH ( a AS 1 , WITH ( b AS 2 , b ) ) puts a second WITH tuple in the result, so it differs. Later values and the result sit in lambdas that only record scope."
+
+[review.fingerprints]
+"bq.expressions.operators.with-expression" = "0f27dc82ed96812296a7827f41c959e81d436f15f7fea9016995ec451eaf016e"
+
+[review.definitions]
+"bq.expressions.operators.with-expression" = "11c97cec77bc104098b70f1f1af780e27e23715280e3ba76dbf9a5f8f13c86bd"

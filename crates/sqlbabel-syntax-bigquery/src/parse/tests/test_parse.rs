@@ -211,6 +211,11 @@ fn given_sql_when_parsing_then_the_verdict_is_googlesql() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "a star is no parenthesised value",
+            sql: "SELECT WITH COUNT (*) FROM t",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
             description: "the select modifier comes before DISTINCT",
             sql: "SELECT DISTINCT WITH DIFFERENTIAL_PRIVACY 1",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
@@ -228,7 +233,7 @@ fn given_sql_when_parsing_then_the_verdict_is_googlesql() {
         VerdictTestCase {
             description: "a statement of pipe operators alone",
             sql: "|> WHERE TRUE |> SELECT 1",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a table's WITH CONNECTION comes after CLUSTER BY",
@@ -1804,9 +1809,9 @@ fn given_deep_nesting_when_parsing_on_a_small_stack_then_it_parses_or_is_refused
             expected_refusal: too_deep,
         },
         NestingTestCase {
-            description: "a statement of 100,000 leading pipe operators parses as a gap",
+            description: "a statement of 100,000 leading pipe operators nests too deep",
             sql: || "|> WHERE true ".repeat(100_000),
-            expected_refusal: None,
+            expected_refusal: too_deep,
         },
     ];
     for test_case in test_cases {

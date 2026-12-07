@@ -26,12 +26,14 @@ from scripts.grammar_obligations.models import DialectConfig, Draft, FormStyle, 
 from scripts.grammar_obligations.types import Key, Row
 from scripts.syntax_obligations_bigquery.classes.withdrawals import Withdrawals
 from scripts.syntax_obligations_bigquery.constants import (
+    BQ_CASED_KEYWORD,
     BQ_CLASS_RULES,
     BQ_TOKEN,
     CATALOGUE_DIR,
     COERCIONS,
     DISPOSITION_DOCUMENTED,
     DISPOSITION_KEY,
+    DISTINCT_LIST_FORMS,
     FAMILIES,
     FAMILY_CONTEXTS,
     FILL_TYPES,
@@ -42,8 +44,10 @@ from scripts.syntax_obligations_bigquery.constants import (
     FORM_FILLS,
     FORM_LITERAL_FILLS,
     FORM_PREFIX,
+    LIMITS_FILE,
     NO_OVER_NOTE,
     NO_OVER_PREFIX,
+    OPTION_NAME,
     OVER_PART,
     PATTERN_FILLS,
     PLACEHOLDER,
@@ -56,6 +60,7 @@ from scripts.syntax_obligations_bigquery.constants import (
     TEMPLATE_TYPE,
     TEMPLATE_TYPES,
     TYPE_FILLS,
+    UNKNOWN_FILL_TYPE,
 )
 
 _shared_existing_ids: Callable[[Path], dict[Key, str]] = ids.existing_ids
@@ -103,6 +108,50 @@ def catalogue_fills(root: Path) -> dict[str, str]:
         if found:
             fills[name] = found
     return {**fills, **FILLS}
+
+
+def unknown_fills(*, root: Path, config: DialectConfig) -> list[str]:
+    """Unsigned function operands left to the default fill, and lower-case option names."""
+    signed: set[str] = {
+        str(form["id"]) for form in _toml_rows(path=root / SIGNATURES_FILE, table="form")
+    }
+    readings: dict[str, Row] = {
+        str(row["form"]): row for row in _toml_rows(path=root / LIMITS_FILE, table="reading")
+    }
+    fills: dict[str, str] = catalogue_fills(root)
+    found: list[str] = []
+    for path in sorted((root / CATALOGUE_DIR).glob("*.toml")):
+        for form in tomllib.loads(path.read_text()).get("form", []):
+            form_id: str = str(form["id"])
+            own: dict[str, str] = {**fills, **_merged(form=form_id, table=FORM_FILLS)}
+            reading: Row | None = readings.get(form_id)
+            for line in map(str, reading["grammar"] if reading else form["grammar"]):
+                if form_id.startswith(NO_OVER_PREFIX) and form_id not in signed:
+                    names: set[str] = {name.strip().lower() for name in PLACEHOLDER.findall(line)}
+                    found += [
+                        f"{form_id} <{name}>"
+                        for name in sorted(names - set(own))
+                        if shared_grammar.operand_class(name=name, config=config)
+                        == shared.DEFAULT_CLASS
+                    ]
+                found += [
+                    f"{form_id} {name} ="
+                    for name in OPTION_NAME.findall(line)
+                    if not BQ_CASED_KEYWORD.fullmatch(name)
+                ]
+    return found
+
+
+def _toml_rows(*, path: Path, table: str) -> list[Row]:
+    """The rows of one array table in a TOML file; none when the root has no such file."""
+    return tomllib.loads(path.read_text()).get(table, []) if path.exists() else []
+
+
+def refuse_unknown_fills(*, root: Path, config: DialectConfig) -> None:
+    """Stop the build when an operand would take the default fill, not its documented type."""
+    found: list[str] = unknown_fills(root=root, config=config)
+    if found:
+        raise ObligationError(UNKNOWN_FILL_TYPE + "\n".join(found))
 
 
 def fill_type(fill: str) -> str:
@@ -166,7 +215,7 @@ def style(*, form: str, family: str, fills: dict[str, str]) -> FormStyle:
         literal_fills=_merged(form=form, table=FORM_LITERAL_FILLS),
         clauses=_merged(form=form, table=FORM_CLAUSES),
         terminate=False,
-        distinct_list_items=form.startswith(SETTING_LIST_PREFIX),
+        distinct_list_items=form.startswith(SETTING_LIST_PREFIX) or form in DISTINCT_LIST_FORMS,
     )
 
 
@@ -334,6 +383,7 @@ def bigquery_config(root: Path) -> tuple[DialectConfig, Withdrawals]:
     config: DialectConfig = dataclasses.replace(
         base,
         token=BQ_TOKEN,
+        cased_keyword=BQ_CASED_KEYWORD,
         class_rules=(*BQ_CLASS_RULES, *base.class_rules),
         family_styles=with_styles(config=base, styles=styles),
         derive_trees=bq_derive_trees,

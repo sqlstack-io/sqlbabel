@@ -247,6 +247,13 @@ required = true
 target = "[ TRANSACTION ]"
 
 [[obligation]]
+id = "bq.transaction_session.transactions.begin.o004"
+kind = "positive"
+required = true
+anchor = "doc.procedural-language / Transactions / `BEGIN TRANSACTION`"
+note = "a transaction the script begins and commits"
+
+[[obligation]]
 id = "bq.transaction_session.transactions.commit.o001"
 kind = "positive"
 required = true
@@ -265,6 +272,13 @@ required = true
 target = "[ TRANSACTION ]"
 
 [[obligation]]
+id = "bq.transaction_session.transactions.commit.o004"
+kind = "positive"
+required = true
+anchor = "doc.procedural-language / Transactions / `COMMIT TRANSACTION`"
+note = "a transaction the script begins and commits"
+
+[[obligation]]
 id = "bq.transaction_session.transactions.rollback.o001"
 kind = "positive"
 required = true
@@ -281,3 +295,10 @@ id = "bq.transaction_session.transactions.rollback.o003"
 kind = "option_absent"
 required = true
 target = "[ TRANSACTION ]"
+
+[[obligation]]
+id = "bq.transaction_session.transactions.rollback.o004"
+kind = "positive"
+required = true
+anchor = "doc.procedural-language / Transactions / `ROLLBACK TRANSACTION`"
+note = "a transaction the script begins and rolls back"

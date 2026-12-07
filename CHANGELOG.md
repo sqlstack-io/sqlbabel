@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.59.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.58.0...v0.59.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** parse pipe syntax, privacy clauses and AI, ML and ObjectRef functions ([#551](https://github.com/sqlstack-io/sqlbabel/issues/551)) ([28d8083](https://github.com/sqlstack-io/sqlbabel/commit/28d8083dff1a6528e0614c2662da4e7dbdddfb64))
+
+## [0.58.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.57.0...v0.58.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** parse scripting, session, export and load statements ([#546](https://github.com/sqlstack-io/sqlbabel/issues/546)) ([fc808ad](https://github.com/sqlstack-io/sqlbabel/commit/fc808ad9d94290295123fac21fc84ccc5380e464))
+
+
+### Bug Fixes
+
+* **ci:** hold releasable pull requests queued ahead of the release pull request ([#549](https://github.com/sqlstack-io/sqlbabel/issues/549)) ([ebf8724](https://github.com/sqlstack-io/sqlbabel/commit/ebf8724309653aa46b1eb428ef1cb3ffea9984f5))
+* **coverage:** keep a parenthesised list after a comma or parenthesis a position group ([#545](https://github.com/sqlstack-io/sqlbabel/issues/545)) ([b9cd762](https://github.com/sqlstack-io/sqlbabel/commit/b9cd7628adc00aaeba9e8cd14fb45e8c8e41c7c0))
+* **semantics:** check a BigQuery range's element type as a cast target ([#547](https://github.com/sqlstack-io/sqlbabel/issues/547)) ([c352a44](https://github.com/sqlstack-io/sqlbabel/commit/c352a4431d515dee33f4e11b8369def19d6d9b68))
+* **snowflake:** aggregate FLOATs made VARIANTs into an object that keeps them ([#548](https://github.com/sqlstack-io/sqlbabel/issues/548)) ([8615427](https://github.com/sqlstack-io/sqlbabel/commit/861542760b01a247f413063f30bfebc0f6467497))
+
 ## [0.57.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.56.0...v0.57.0) (2026-12-07)
 
 

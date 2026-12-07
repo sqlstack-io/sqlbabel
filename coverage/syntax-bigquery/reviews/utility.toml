@@ -265,3 +265,47 @@ note = "The page's Terminating semicolons section says a single statement may en
 
 [review.definitions]
 "bq.utility.lexical.statement-separator" = "ee317902b6b2fa3bb065fe345bd0a1d03214992c4592bc9a7bf9582e609d049b"
+
+[[review]]
+id = "bq-utility-012"
+family = "utility"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.assert",
+  "bq.utility.declare",
+  "bq.utility.execute-immediate",
+  "bq.utility.labels.repeat-until-end-repeat",
+  "bq.utility.loops.break",
+  "bq.utility.loops.continue",
+  "bq.utility.loops.repeat-until-end-repeat",
+  "bq.utility.procedural-language.iterate",
+  "bq.utility.procedural-language.leave",
+  "bq.utility.raise",
+]
+note = "Read against the pinned BigQuery documentation pages (candidate evidence 5939e142), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, name and quoted name survives in the tree. Re-read after bq-utility-006 to -010: ASSERT TRUE, EXECUTE IMMEDIATE 'SELECT 1', UNTIL TRUE, DECLARE v1 INT64 and DECLARE v1 , v2 INT64 DEFAULT 1 now fill each slot with the type the page gives and run, and the DECLARE reading now quotes the page. BREAK, CONTINUE, LEAVE and ITERATE run inside LOOP ... END LOOP, and RAISE without a message inside BEGIN ... EXCEPTION WHEN ERROR THEN RAISE ; END. BREAK and LEAVE, CONTINUE and ITERATE give different trees, labels before and after END are kept apart, and DECLARE keeps INT64 as written."
+
+[review.fingerprints]
+"bq.utility.assert" = "ad643fac2201d9f741e7eec7c5f37646edcb2352264602a85c657aec13d2899c"
+"bq.utility.declare" = "37320e7da56c87cbacefe2d653e884b986b6b22e82d07f5c1c430f2ed983f0e2"
+"bq.utility.execute-immediate" = "a549237cf6543012340dc353e01716ec805863f5dc84c1d6b98b21c99cd96924"
+"bq.utility.labels.repeat-until-end-repeat" = "5385e195fd29180c748d75151085dfc061d19bc609e7ca3791b9cf519cdf538f"
+"bq.utility.loops.break" = "cef3b5b1668b055a8292f5dee3f4ba48b5f67007551f1532327b671e5aa9d4f4"
+"bq.utility.loops.continue" = "26446ca77fea176c55c07d77e7cc095db0c9d85ce37f61d0fcd108320079eb04"
+"bq.utility.loops.repeat-until-end-repeat" = "31f9bae1f67f2f2a95acb1b739851107417523bbc82f35593fef10b481dae3e2"
+"bq.utility.procedural-language.iterate" = "e98d3a0a29cdacadc290ba3208a811425584c128e634c21bf45c18e0dde7cc5e"
+"bq.utility.procedural-language.leave" = "1c3fa5744b5d8c259ea77bc96c29bee4bc781c2835584e9ba378cac66d002976"
+"bq.utility.raise" = "4901efd6d465258dee8b69bdf203690e847e8bde603c11833d040500da1cc2a7"
+
+[review.definitions]
+"bq.utility.assert" = "40a3ebf56191dcef1afb7860aba90da9868a688d60b5b85503d8d79ef305f6ea"
+"bq.utility.declare" = "8a4971fee4cf9565baaf964175e4fdc55a58ac3e1da69bd3c79b939008ca4616"
+"bq.utility.execute-immediate" = "c83192a63d5ee2c0aa6e28fc92d2b454ed962d952b557163217beeef7881ddd9"
+"bq.utility.labels.repeat-until-end-repeat" = "3acb5bd83c3b5222e2a4984b947ad703b78f6839b13fae39f1c71731204a9bc2"
+"bq.utility.loops.break" = "a852dc4a6deb8254548b32157a66e61477d8186d5194b46f0b0954146d90572b"
+"bq.utility.loops.continue" = "30c7cc5794dc090f976fd5c1be76b9a2f6c0c2c8133373290cc2a629bcd2ead8"
+"bq.utility.loops.repeat-until-end-repeat" = "fdd818679a5290f6c4de14b4ff959cd95f0574fe7734a822f74cddcc0e5b0b68"
+"bq.utility.procedural-language.iterate" = "0f1367f540776e2d1dd361a82a30472b5598ca68ebf6ac4c3cc639ef3f834fef"
+"bq.utility.procedural-language.leave" = "a97706b0c32ad6805a026a19afa5129ca0b8edf92be7921ad1a5574ad5a64202"
+"bq.utility.raise" = "3b20e8f06864c881685506a977394eda21f4d522a14ef5a3ea35d6f52791d5b2"

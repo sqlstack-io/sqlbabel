@@ -60,3 +60,29 @@ note = "The only valid fill for o001, o003 and o006 is SET @@ time_zone = 1, whi
 
 [review.definitions]
 "bq.transaction_session.system-variables.set-system-variable" = "8d4bfc8f76e62338240ddd14a5d8d43dbb688995d56d4cb73ac75a92ba8052ce"
+
+[[review]]
+id = "bq-transaction_session-004"
+family = "transaction_session"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.transaction_session.system-variables.set-system-variable",
+  "bq.transaction_session.transactions.begin",
+  "bq.transaction_session.transactions.commit",
+  "bq.transaction_session.transactions.rollback",
+]
+note = "Read against the pinned BigQuery documentation pages (candidate evidence 5939e142), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, name and quoted name survives in the tree. Re-read after bq-transaction_session-002 and -003: SET @@ time_zone = 'UTC' fills the STRING variable with a string and runs; BEGIN TRANSACTION ; SELECT 1 ; COMMIT TRANSACTION and BEGIN TRANSACTION ; SELECT 1 ; ROLLBACK TRANSACTION run each statement inside a script, and COMMIT's in-script obligation is met by the first. TRANSACTION written or not gives different trees."
+
+[review.fingerprints]
+"bq.transaction_session.system-variables.set-system-variable" = "95ac01bab3d4adf087a6e4ea6b7172c95c7453ca7dd1fcd61a3eeb0a948c61cb"
+"bq.transaction_session.transactions.begin" = "4ef666b76c4d2d0e72dbc492ee9ac9e806e67f87afe60c27325e6878b3666692"
+"bq.transaction_session.transactions.commit" = "2e8610fbaed1ec13610a468e25dc0471de74e3636ac6be50a7fb019ee12a346b"
+"bq.transaction_session.transactions.rollback" = "f2b0c2c7d05418186b97ae9badf653942d5beafe5056110e9b84d59f71f04e96"
+
+[review.definitions]
+"bq.transaction_session.system-variables.set-system-variable" = "8d4bfc8f76e62338240ddd14a5d8d43dbb688995d56d4cb73ac75a92ba8052ce"
+"bq.transaction_session.transactions.begin" = "7dd48befe6d52feca8193446dbccebce43bb2885b9c41265c0058e6064a2ba15"
+"bq.transaction_session.transactions.commit" = "4c6fcb89d6255a420d8da36ca3e026c9005ad3a2ae675619211f5652b57a1f2b"
+"bq.transaction_session.transactions.rollback" = "8066f5d4ac6dd4b3a3c422291fcf51ecdf93405576514a08d627e4415f109d2d"

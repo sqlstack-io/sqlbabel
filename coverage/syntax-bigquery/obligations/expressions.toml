@@ -304,22 +304,69 @@ target = "<n> in [ LIMIT <n> ]"
 note = "a string literal in place of <n>"
 
 [[obligation]]
-id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o048"
-kind = "option_present"
-required = true
-target = "[ OVER <over_clause> ]"
-
-[[obligation]]
-id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o049"
-kind = "option_absent"
-required = true
-target = "[ OVER <over_clause> ]"
-
-[[obligation]]
-id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o050"
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o066"
 kind = "required_operand_missing"
 required = true
-target = "<over_clause> in [ OVER <over_clause> ]"
+target = "<function_name> #2"
+note = "omit <function_name>"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o067"
+kind = "operand_type_class"
+required = true
+target = "<function_name> #2"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o068"
+kind = "negative_neighbour"
+required = true
+target = "<function_name> #2"
+note = "a string literal in place of <function_name>"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o069"
+kind = "required_operand_missing"
+required = true
+target = "<function_arguments> #2"
+note = "omit <function_arguments>"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o070"
+kind = "operand_type_class"
+required = true
+target = "<function_arguments> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o071"
+kind = "option_present"
+required = true
+target = "[ { IGNORE | RESPECT } NULLS ] #2"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o072"
+kind = "option_absent"
+required = true
+target = "[ { IGNORE | RESPECT } NULLS ] #2"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o073"
+kind = "alternative"
+required = true
+target = "{ IGNORE | RESPECT } → IGNORE #2"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o074"
+kind = "alternative"
+required = true
+target = "{ IGNORE | RESPECT } → RESPECT #2"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o075"
+kind = "required_operand_missing"
+required = true
+target = "<over_clause>"
 note = "omit <over_clause>"
 
 [[obligation]]
@@ -369,6 +416,18 @@ id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o05
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o076"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required NULLS in [ { IGNORE | RESPECT } NULLS ] #2"
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o077"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required OVER"
 
 [[obligation]]
 id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.o059"

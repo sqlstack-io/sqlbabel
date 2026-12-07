@@ -314,6 +314,21 @@ fn given_a_bigquery_query_when_checking_it_then_findings_follow_googlesql() {
             sql: "SELECT DATE_ADD(ordered_on, INTERVAL '1' DAY) AS v FROM orders",
             expected_findings: &[],
         },
+        QueryFindingsTestCase {
+            description: "a statement that starts with a pipe operator (analyzer: rejected)",
+            sql: "|> UNION ALL (SELECT 1)",
+            expected_findings: &[("E289", "Statement not supported: SubpipelineStatement", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "a WITH expression's variables read its bindings (analyzer: accepted)",
+            sql: "SELECT WITH(a AS quantity, b AS a + 1, b * 2) AS v FROM orders",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a WITH expression's variable is unknown after it (analyzer: rejected)",
+            sql: "SELECT WITH(a AS quantity, a) + a AS v FROM orders",
+            expected_findings: &[("E201", "Unknown column 'a' in table 'orders'", 32)],
+        },
     ];
     let schema = typed_bigquery_shop_schema();
     for test_case in test_cases {

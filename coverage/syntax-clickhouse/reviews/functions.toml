@@ -1,0 +1,2484 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "ch-functions-001"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.abs",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.abs" = "aa121a9b5b16aa405adfd8bdd26922da64f0fb6e6c86c76ccc45e7a2619a7a69"
+
+[review.definitions]
+"ch.functions.arithmetic.abs" = "fec95ef03b44342a207ecba2ec56df435e13005e6cd16db0b3ea8d97c7134a06"
+
+[[review]]
+id = "ch-functions-002"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.arithmetic.avg2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o005 rest only on kc22a3475b759 SELECT avg2 ( v1 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'; no valid case is accepted. Close call, stricter reading: (a) page block reads avg2(x1, x2]) with a stray ], and the grammar avg2 ( <x1> , <x2> ) drops it without a note."
+
+[review.fingerprints]
+"ch.functions.arithmetic.avg2" = "f2645f22ab9ca72a1f1b7d20d5f62b12821a36e84dc4bc73778421bec71bb860"
+
+[review.definitions]
+"ch.functions.arithmetic.avg2" = "0ee856ecd5805346ca4feae3d24c0466be2e2dc7ac9e5942e225a7ef3e63b174"
+
+[[review]]
+id = "ch-functions-003"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.byteswap",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.byteswap" = "c7817e1687ec98a779fbdf88b39aa5d8447c4c53681782f9dfce95a7616a4182"
+
+[review.definitions]
+"ch.functions.arithmetic.byteswap" = "c25c6bda56ebfcb44531b331e7cfcfebbf940731cc2b2f8cf64dfc0f8b4cd981"
+
+[[review]]
+id = "ch-functions-004"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.divide",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.divide" = "17769a1cc557b878bc2a332805ffc4fd18fab6eeb77ed7665052d631c68cb52b"
+
+[review.definitions]
+"ch.functions.arithmetic.divide" = "2655af8b650d511aa732df13a2815cc20599bd5b0d27d85617aefe24ef6ac603"
+
+[[review]]
+id = "ch-functions-005"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.arithmetic.dividedecimal",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on k01c759fac9ab SELECT divideDecimal ( 1 , 2 ), refused ILLEGAL_TYPE_OF_ARGUMENT (43) 'Arguments for divideDecimal function must be Decimal'; o005, o008 rest only on kee76bfac1df7 SELECT divideDecimal ( 1 , 2 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.arithmetic.dividedecimal" = "1c264b1073f1dc16ffa9613e4fba998ce80523a3066b10362bc80b347c859654"
+
+[review.definitions]
+"ch.functions.arithmetic.dividedecimal" = "a3aa9273245c727fb069deefee11fb2a8059e6204ab483efe373b6edf13c50b9"
+
+[[review]]
+id = "ch-functions-006"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.divideornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.divideornull" = "a2bcc2a61f1ae0f5d3087b4b549f408eb701e974df3218982e44559b173037e5"
+
+[review.definitions]
+"ch.functions.arithmetic.divideornull" = "e8247e56a59b6d553862f4f79ea4b4402b8a38b6e62aa5f19a6636ef5013d259"
+
+[[review]]
+id = "ch-functions-007"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.gcd",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.gcd" = "261a400dba3e6a598cf6b22e5da424a3740ac7ce645b37a460047e7f94e1de8c"
+
+[review.definitions]
+"ch.functions.arithmetic.gcd" = "ac37e45d0c65aeb611b70fe55b87fd5c2b098695a5ced7f1181a967721020375"
+
+[[review]]
+id = "ch-functions-008"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.ifnotfinite",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.ifnotfinite" = "7f87b11daf70153cb6b03e801e9b1ca555396e24234bd1f62f18db2d5d533ab7"
+
+[review.definitions]
+"ch.functions.arithmetic.ifnotfinite" = "25b28667243cbdd024342b6a632c39fd4adff612c301a0ea3fdacbbde35ddbf6"
+
+[[review]]
+id = "ch-functions-009"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.intdiv",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.intdiv" = "93ee07de41580fed0f107cbf9f6100f16595ee4bd998d44733010f2132d5ff4d"
+
+[review.definitions]
+"ch.functions.arithmetic.intdiv" = "3cdaf96ce3b3f45eb635c3d67e9fa1af4df63eb76afca882c94d23d994248a1e"
+
+[[review]]
+id = "ch-functions-010"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.intdivornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.intdivornull" = "18d537b21c4c8396ccfae97a3a8c0ef48ea7dc3c8da33b6aba203d374315864e"
+
+[review.definitions]
+"ch.functions.arithmetic.intdivornull" = "4fe0b8d72bda5e478022beacd7f7a551936495efd534b1f1e2d0c59d830fc7b4"
+
+[[review]]
+id = "ch-functions-011"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.intdivorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.intdivorzero" = "22f7f293455d6be2f790e2de2aaeb91b34d6da568a3fd0d153c8ee41d68d247c"
+
+[review.definitions]
+"ch.functions.arithmetic.intdivorzero" = "4005188c883c06e1f110f812398a5589d94415af66b89941fc843a72d9338718"
+
+[[review]]
+id = "ch-functions-012"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.isfinite",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.isfinite" = "8c2d55c27826a0f4a354880d4155f01e0ff97b50e8004aaa0fdbd7b8297399e2"
+
+[review.definitions]
+"ch.functions.arithmetic.isfinite" = "4b0cc09a07a9383d8df96129451870c2d0a4e8f25b0edc5a0f5222c31443547d"
+
+[[review]]
+id = "ch-functions-013"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.isinfinite",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.isinfinite" = "006591c1f55f089bac4c971cbd39db446105f5e17bcf55f87c057c5465334258"
+
+[review.definitions]
+"ch.functions.arithmetic.isinfinite" = "780c6bd09471452061c1664f1bc868787627c285cf9bd7f8a99b99e0392b54df"
+
+[[review]]
+id = "ch-functions-014"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.isnan",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.isnan" = "f31f298a7dc5b9e1bdf6c5103055eae5f5371f437b6b87273e068ecc072742a1"
+
+[review.definitions]
+"ch.functions.arithmetic.isnan" = "73640bf599e1a92e5afef7191c26c9062d053577cc480fb339df23372e7c34ed"
+
+[[review]]
+id = "ch-functions-015"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.lcm",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.lcm" = "2e33f2477db2c54135631a5772454bbfd91c9696d0c339dbd46c56b8d4b74cc8"
+
+[review.definitions]
+"ch.functions.arithmetic.lcm" = "7cad20dfddc20994b3a55ba6edbccd1ef804f5a01e810221a7bd797e5b34497b"
+
+[[review]]
+id = "ch-functions-016"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.max2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.max2" = "bf64dba405380b33a678674a26e0709ff0e6f3b1512834e032fef50032b53cf4"
+
+[review.definitions]
+"ch.functions.arithmetic.max2" = "c1d334f9b6055f99239620a878ae31ea6b6256bf34bcfcdec3f7370677a1f1cc"
+
+[[review]]
+id = "ch-functions-017"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.arithmetic.midpoint",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o002, o004 rest only on kcb614e7f37d5 SELECT midpoint ( v1 ) and o003 only on k33cc071467cd SELECT midpoint ( v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.arithmetic.midpoint" = "d40a9407c3305645636ec1a0dcb3d17c387592606e06348cee82dfaae4899c40"
+
+[review.definitions]
+"ch.functions.arithmetic.midpoint" = "269633b51114127d859c6c1dba74547b9068629f78736df0c5f47ec23cc7f496"
+
+[[review]]
+id = "ch-functions-018"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.min2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.min2" = "2e18f1d609b7c43abb739eb05066ea3887866b7b95236971bf5b0dda2673747f"
+
+[review.definitions]
+"ch.functions.arithmetic.min2" = "e38bdc5e14e55cfabc2d77d4080dc7dc2a825452929b850c5e635fcdb17aeceb"
+
+[[review]]
+id = "ch-functions-019"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.minus",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.minus" = "2bb7a401ca2a6e9632c7d6cb6493a28aed5445ca7d62ba9b638e7f5fe1d745b9"
+
+[review.definitions]
+"ch.functions.arithmetic.minus" = "2ac497ebe464768cd4f4b1b3d4cacca8b6afe8f0b9b4d07886381d5868e09f27"
+
+[[review]]
+id = "ch-functions-020"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.mod",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Alias form documented by 'Aliases: mod' under modulo. Grammar matches modulo(a, b) with the alias name; case accepted and the tree keeps the name mod."
+
+[review.fingerprints]
+"ch.functions.arithmetic.mod" = "4fb3612b3d8402bd2b47576059903cf14d693526c5a1d8f5b14272f6a0f75144"
+
+[review.definitions]
+"ch.functions.arithmetic.mod" = "6f90e1d92d5b4202085a8a7e4b66d21377b617817f8de9bdb42cce9b8a96e9fc"
+
+[[review]]
+id = "ch-functions-021"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.modornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Alias form documented by 'Aliases: modOrNull'. Grammar matches moduloOrNull(x, y) with the alias name; case accepted and the tree keeps the name modOrNull."
+
+[review.fingerprints]
+"ch.functions.arithmetic.modornull" = "d856f403979e0f206f5639ebc3e82f10a39f0e944c093c956d14ece457c7b607"
+
+[review.definitions]
+"ch.functions.arithmetic.modornull" = "502f1ea6c9aaf676e698aad0834e17f42d4ef64ac3d7aec710f28941722eea02"
+
+[[review]]
+id = "ch-functions-022"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.modulo",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the page's alias mod has its own catalogued form with an accepted case, so it has a place. Valid cases use literals and ClickHouse accepts them; the tree keeps the call name and both arguments."
+
+[review.fingerprints]
+"ch.functions.arithmetic.modulo" = "9e81e910318c56065a55ce8d8f1fca80f63d2a531d0f15aeb46e4d41439ad305"
+
+[review.definitions]
+"ch.functions.arithmetic.modulo" = "40a5fc1bfab6505345f1f213eb07645261b3b857c4b9842583c1f8a1a29eb684"
+
+[[review]]
+id = "ch-functions-023"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.moduloornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the page's alias modOrNull has its own catalogued form with an accepted case, so it has a place. Valid cases use literals and ClickHouse accepts them; the tree keeps the call name and both arguments."
+
+[review.fingerprints]
+"ch.functions.arithmetic.moduloornull" = "d5f2d50ca60c6b2a127b4a837d5a8ce47e741685aaad7e6c17417c9cb3cde8c3"
+
+[review.definitions]
+"ch.functions.arithmetic.moduloornull" = "9c61f8a3707bbea8f0492d9e77c43b715b1558ec5ce91102744e6a6898df1c2a"
+
+[[review]]
+id = "ch-functions-024"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.moduloorzero",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.moduloorzero" = "216299c1e080f857640ef6ade6c7920b5e8d6ec741c869e287eab39fe27ca8e1"
+
+[review.definitions]
+"ch.functions.arithmetic.moduloorzero" = "3fabc2c76f75552afe89c5e95a6b8d2ca4e8a5e176f0bb6594727a50f2e16784"
+
+[[review]]
+id = "ch-functions-025"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.multiply",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.multiply" = "ad3ba21041f69a208802fa1df6196578e0be55be9e538338106583ac58833660"
+
+[review.definitions]
+"ch.functions.arithmetic.multiply" = "3debc3ab84e482e33d1db8a0b229dcc413e4be94cef73720fc1eee25c19e4723"
+
+[[review]]
+id = "ch-functions-026"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.arithmetic.multiplydecimal",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on k0ae9b6e2a9e0 SELECT multiplyDecimal ( 1 , 2 ), refused ILLEGAL_TYPE_OF_ARGUMENT (43) 'Arguments for multiplyDecimal function must be Decimal'; o005, o008 rest only on k312602a4e62a SELECT multiplyDecimal ( 1 , 2 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.arithmetic.multiplydecimal" = "fbea6e080fc084982608c55d40c56d6bf16ebfed1e8caf966a08f2ce35eb6625"
+
+[review.definitions]
+"ch.functions.arithmetic.multiplydecimal" = "b2ce7a7de84769a9d7e9c06ee1a02a979115b4e68454f8149c0b556309809c28"
+
+[[review]]
+id = "ch-functions-027"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.negate",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.negate" = "fb5de67abeb181c74b4f445dc081a7ec27adc9796d95573003d6c71a048e1bbf"
+
+[review.definitions]
+"ch.functions.arithmetic.negate" = "bc1791cc9fa0ab314409613c155f25c4a104173ef71c5cef826d2530e5643ca2"
+
+[[review]]
+id = "ch-functions-028"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.plus",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.arithmetic.plus" = "0af93fb7f129bd07628aa1c218fafa17286c6515f8a2e8a83816de7ada9e50a5"
+
+[review.definitions]
+"ch.functions.arithmetic.plus" = "bed438e7d9ac24aa3eef64df6ceaaa827b0d8306ad27a0349281bf911421f1fe"
+
+[[review]]
+id = "ch-functions-029"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.pmod",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Alias form documented by 'Aliases: pmod' under positiveModulo. Grammar matches with the alias name; case accepted and the tree keeps the name pmod."
+
+[review.fingerprints]
+"ch.functions.arithmetic.pmod" = "ae9739175c1f5f9954e7ecd48c7743ae81fde8a72d28a5e492f62a4a85d208d1"
+
+[review.definitions]
+"ch.functions.arithmetic.pmod" = "1395cc6cda0531755152d55e9912460f3cd4f50fb6bcafa6dd1591966a57978f"
+
+[[review]]
+id = "ch-functions-030"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.pmodornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Alias form documented by 'Aliases: pmodOrNull' under positiveModuloOrNull. Grammar matches with the alias name; case accepted and the tree keeps the name."
+
+[review.fingerprints]
+"ch.functions.arithmetic.pmodornull" = "82253df0fc08943fb0a4a8cd18e6f72bddf374ae0bc89928a201680bc8b4be3d"
+
+[review.definitions]
+"ch.functions.arithmetic.pmodornull" = "10e58a33658b1c423c9b127a46da26560063e331b2423a6d9f114b443d301844"
+
+[[review]]
+id = "ch-functions-031"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.positive-modulo",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Alias form documented by 'Aliases: positive_modulo' under positiveModulo. Grammar matches with the alias name; case accepted and the tree keeps the name."
+
+[review.fingerprints]
+"ch.functions.arithmetic.positive-modulo" = "d1668dbbc3bf70c1c87bb6c7967a20520d84449d41cecc89a06cfb87b0b3e919"
+
+[review.definitions]
+"ch.functions.arithmetic.positive-modulo" = "3aed93f36fb52c8fb0f2371fb5c28a875cf86c3a8edf3bbbe1629ab40818fea0"
+
+[[review]]
+id = "ch-functions-032"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.positive-modulo-or-null",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Alias form documented by 'Aliases: positive_modulo_or_null'. Grammar matches with the alias name; case accepted and the tree keeps the name."
+
+[review.fingerprints]
+"ch.functions.arithmetic.positive-modulo-or-null" = "e0b69d737f29fd8a17422e6c81ccbfb1f4ec92dbe3cf2171c2950e5e8b0aac0e"
+
+[review.definitions]
+"ch.functions.arithmetic.positive-modulo-or-null" = "72f58b5dd0a6db1884eede94d2664ecb2c7cac048b480b931a316c6cea801615"
+
+[[review]]
+id = "ch-functions-033"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.positivemodulo",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the page's alias pmod and positive_modulo has its own catalogued form with an accepted case, so it has a place. Valid cases use literals and ClickHouse accepts them; the tree keeps the call name and both arguments."
+
+[review.fingerprints]
+"ch.functions.arithmetic.positivemodulo" = "284cbe1a5be672ca36e15dd8a5b530bdab9bac932f5f069d99e24527235932a6"
+
+[review.definitions]
+"ch.functions.arithmetic.positivemodulo" = "d38782e60da201c5f1c874668f304e579b6b22f21f16b9ac03936899a7e89b1a"
+
+[[review]]
+id = "ch-functions-034"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.arithmetic.positivemoduloornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the page's alias pmodOrNull and positive_modulo_or_null has its own catalogued form with an accepted case, so it has a place. Valid cases use literals and ClickHouse accepts them; the tree keeps the call name and both arguments."
+
+[review.fingerprints]
+"ch.functions.arithmetic.positivemoduloornull" = "fd78a20e41b6b6954de9d14a4731b08715d65781876c4b99dcb1e5a43f79332d"
+
+[review.definitions]
+"ch.functions.arithmetic.positivemoduloornull" = "89f82dd644d483a494f1205f97bf6931b3ae95dea5a6ea3b34e8c056496b4a87"
+
+[[review]]
+id = "ch-functions-035"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitand",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitand" = "99baa474d0701f723148fec363f7d23cd7cc50e7e4258f363da263c3bf6cb9eb"
+
+[review.definitions]
+"ch.functions.bit.bitand" = "f5491857952bf7ae90e0f1def13f737661c41443e2fd427536251bf5d68d424b"
+
+[[review]]
+id = "ch-functions-036"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitcount",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitcount" = "a3fb24abf8bd278a1992996134d53a50397628b0a17966ef35daa270a52d6dc5"
+
+[review.definitions]
+"ch.functions.bit.bitcount" = "ad2010ec22a56528d9d7f7602ee87f006dfaaa44d8f6c00decfb67e0ca83ddfe"
+
+[[review]]
+id = "ch-functions-037"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bithammingdistance",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bithammingdistance" = "d211b6ba6b055b6926d22e6586318c6812fce2555666fe49a1d78526e20bc9ce"
+
+[review.definitions]
+"ch.functions.bit.bithammingdistance" = "64d3f5643753e6a8687a3ee47a1ffaaa0f739da3175f8f93b2d2b6cc8c087256"
+
+[[review]]
+id = "ch-functions-038"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitnot",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitnot" = "ff36294d5725b2eaba3e3065a6643c5523f82b3a7328906518900090b38d8aac"
+
+[review.definitions]
+"ch.functions.bit.bitnot" = "5669bbc0fd93fbab22a2f5bae9269cec3f5ee317167af8301662601f47f2052c"
+
+[[review]]
+id = "ch-functions-039"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitor",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitor" = "57c07288081fa8efbae4f16d2eea9c3b2cdcec1d624af04d0206383048337953"
+
+[review.definitions]
+"ch.functions.bit.bitor" = "3e2d515d89031a721a9160f71717331090c8e27b90b495f7499b22acf9b5806c"
+
+[[review]]
+id = "ch-functions-040"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitrotateleft",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitrotateleft" = "b1c78ca40c434c3006365a44308e467074c15254020359a90c3fabe39bb61b40"
+
+[review.definitions]
+"ch.functions.bit.bitrotateleft" = "4d6f89fc25c5a8028f2318a334c968f53563304dbf41f76ada46e133e871f978"
+
+[[review]]
+id = "ch-functions-041"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitrotateright",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitrotateright" = "346a70fe864113c9bebcbef133717f6197517bd9b5ae8cabf402c8305589a8da"
+
+[review.definitions]
+"ch.functions.bit.bitrotateright" = "6efa747ae33c2437d6d5a094f945df6979597d71158f7eac34193b6ac18e3802"
+
+[[review]]
+id = "ch-functions-042"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitshiftleft",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitshiftleft" = "7855e762563c8bf6a014843205461ad5453813e575e3f73a2b1069ef480de7d1"
+
+[review.definitions]
+"ch.functions.bit.bitshiftleft" = "5faa33d81f8e2dffacc940ad54856d3286c0354408fafd5d20faece305cbfafb"
+
+[[review]]
+id = "ch-functions-043"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitshiftright",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitshiftright" = "970396b59c3c4e93b09c8e52c0760a356f03dae79ed8ad4679080ba774646456"
+
+[review.definitions]
+"ch.functions.bit.bitshiftright" = "1252edbacf9570c05c6a1bede0f41e5a0e495a1e6ca68a4134aa22ea678f1f9f"
+
+[[review]]
+id = "ch-functions-044"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.bit.bitslice",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on ke06687237539 SELECT bitSlice ( v1 , 1 ) and o005, o008 only on k991ce6fe3a9c SELECT bitSlice ( v1 , 1 , 1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.bit.bitslice" = "425ccfefd593c4ba3c0517031d0031bafe301c90d1343e52eea393cbc7af553e"
+
+[review.definitions]
+"ch.functions.bit.bitslice" = "56137b69d55ca1c34b06f962f47d4235e3abbbd3a7a5b771f2784e50e0bfd85e"
+
+[[review]]
+id = "ch-functions-045"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.bit.bittest",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o005 rest only on kbe48f4869f32 SELECT bitTest ( 1 , v1 ), refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.bit.bittest" = "124c48d38f21ee29dfebcdba24ff73c740df88d42bca41922cca27f3c039ad1e"
+
+[review.definitions]
+"ch.functions.bit.bittest" = "6f44e861b3c2d4526712ef2c6d90b446521eb21ab6ae64718f108deeafd25bfa"
+
+[[review]]
+id = "ch-functions-046"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.bit.bittestall",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on k5aace532b2a6 SELECT bitTestAll ( 1 , v1 ) and o005 only on k7f1b7b161019 SELECT bitTestAll ( 1 , v1 , v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.bit.bittestall" = "9d0fcecd5d34a572c22d1b21cbb986285ffd808f8d54ca9e919597328704ffb1"
+
+[review.definitions]
+"ch.functions.bit.bittestall" = "2defa5d2d43c434379edda9469e9a428ed327f082d041336127259172ccf9703"
+
+[[review]]
+id = "ch-functions-047"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.bit.bittestany",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), fill fault: o001, o003, o004, o006 rest only on k2cbd6ad68f5e SELECT bitTestAny ( 1 , v1 ) and o005 only on kcc641b89c31a SELECT bitTestAny ( 1 , v1 , v1 , v1 ); both refused UNKNOWN_IDENTIFIER (47) 'Unknown expression or function identifier `v1`'. No valid case is accepted."
+
+[review.fingerprints]
+"ch.functions.bit.bittestany" = "5398e341835271211750a51ce4f48b5dd4877f0dc41d63015e1437d5a53414a0"
+
+[review.definitions]
+"ch.functions.bit.bittestany" = "ab471747986a423c49d4956d224be119f418201231d75b8e5ba2421ad008aff8"
+
+[[review]]
+id = "ch-functions-048"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.bit.bitxor",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block token for token and the page has no Arguments list or alias. Valid case uses literals, ClickHouse accepts it, and the tree is a plain call with every argument in place."
+
+[review.fingerprints]
+"ch.functions.bit.bitxor" = "93b1bfe5233c6b61691186a13149bef28a3bd7afa3c24d23b2e79bdeb939971f"
+
+[review.definitions]
+"ch.functions.bit.bitxor" = "0896212188fb5f4eef7996117c91a7b0beb2feae01fd65c1a9f6b0340d0780ed"
+
+[[review]]
+id = "ch-functions-049"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.comparison.equals",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) alias the grammar omits: the Syntax block names a = b and a == b. Each has its own operator form, but both are sent back because = and == give identical eq trees (same tree for both spellings), so neither spelling is verified anywhere. Cases and trees for equals ( a , b ) itself are fine."
+
+[review.fingerprints]
+"ch.functions.comparison.equals" = "21ca85918ca47257205325b17ef6001d3c41b7a6ffb3ed158ba9dbeef017d702"
+
+[review.definitions]
+"ch.functions.comparison.equals" = "c6a4dd3f5928d9f7ca5b426714aa03229d229c4bf53b30587f8ec395dfefb3ce"
+
+[[review]]
+id = "ch-functions-050"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.comparison.greater",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the operator spelling a > b the block names has its own catalogued operator form with an accepted case, so it has a place. Valid cases are accepted and the tree keeps the call name and both arguments."
+
+[review.fingerprints]
+"ch.functions.comparison.greater" = "41307d9a5af568997012d8841e9b2d610c0996dc6f2bc49b77c7c2bc910f6282"
+
+[review.definitions]
+"ch.functions.comparison.greater" = "74b1ad57ed4cf897eeb3b8b2290eb779df5bfd77c88bc6a3366b4db95823414a"
+
+[[review]]
+id = "ch-functions-051"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.comparison.greaterorequals",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the operator spelling a >= b the block names has its own catalogued operator form with an accepted case, so it has a place. Valid cases are accepted and the tree keeps the call name and both arguments."
+
+[review.fingerprints]
+"ch.functions.comparison.greaterorequals" = "89641acb308bfc352f13b31f4665090a6dcd1f913784ccb521919e670f4c90f3"
+
+[review.definitions]
+"ch.functions.comparison.greaterorequals" = "ffc1318a282e76a4706221e7c0e23e6cc19affcbeecfe139279d588829630fa7"
+
+[[review]]
+id = "ch-functions-052"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.comparison.isdistinctfrom",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; missing-operand and neighbour cases are rejected; isDistinctFrom(1, 2) is accepted with both arguments as nodes."
+
+[review.fingerprints]
+"ch.functions.comparison.isdistinctfrom" = "e86de86ee72b658d130542fe5314295050df9da1cf1328b886f64c49e162b70e"
+
+[review.definitions]
+"ch.functions.comparison.isdistinctfrom" = "68bfba9e893019c38c8eab50217367d40fb1a1561f452ceea0dfa115ec6c6bb3"
+
+[[review]]
+id = "ch-functions-053"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.comparison.isnotdistinctfrom",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; missing-operand and neighbour cases are rejected; isNotDistinctFrom(1, 2) is accepted with both arguments as nodes."
+
+[review.fingerprints]
+"ch.functions.comparison.isnotdistinctfrom" = "349776ee8e5c7546978858079044d3243da7bf5c75903ddf7d07b0ebbbf856e6"
+
+[review.definitions]
+"ch.functions.comparison.isnotdistinctfrom" = "466456deb093a5fc3d18593ac93c63c10c1e6c2b415da3bf7c01dc2b3bb43508"
+
+[[review]]
+id = "ch-functions-054"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.comparison.less",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the operator spelling a < b the block names has its own catalogued operator form with an accepted case, so it has a place. Valid cases are accepted and the tree keeps the call name and both arguments."
+
+[review.fingerprints]
+"ch.functions.comparison.less" = "d8e2d4e8239934f65cee60dc8f472ae638559f367431e60c42f3dfb8a4262e8a"
+
+[review.definitions]
+"ch.functions.comparison.less" = "3df51a105f03240643c9ed2a71410f7440bc3c2f3f64b27d6b21410b1f9be128"
+
+[[review]]
+id = "ch-functions-055"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.comparison.lessorequals",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; the operator spelling a <= b the block names has its own catalogued operator form with an accepted case, so it has a place. Valid cases are accepted and the tree keeps the call name and both arguments."
+
+[review.fingerprints]
+"ch.functions.comparison.lessorequals" = "b7511370fc6e461b0feb6d9eaa9cfd52391e928617c4c4e5bbefe7504ae6b2eb"
+
+[review.definitions]
+"ch.functions.comparison.lessorequals" = "9e8b45fe0d806f96d826a8cfb3019f0936eb17ca59bf78f2f46d942822b9b285"
+
+[[review]]
+id = "ch-functions-056"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.comparison.notequals",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) alias the grammar omits: the Syntax block names a != b and a <> b. Each has its own operator form, but both are sent back because != and <> give identical neq trees (same tree for both spellings), so neither spelling is verified anywhere. Cases and trees for notEquals ( a , b ) itself are fine."
+
+[review.fingerprints]
+"ch.functions.comparison.notequals" = "21c81dd08497e66355377e4bee47bfa171528fd3e3dd3e3377b515f1ef16fcdb"
+
+[review.definitions]
+"ch.functions.comparison.notequals" = "45859a298c5293a56b9513bf7e447b446dc58126abd559d200351c61c4c1dd32"
+
+[[review]]
+id = "ch-functions-057"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.conditional.casewithoutexpr",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.casewithoutexpr.k1b3ab7085d6e `SELECT caseWithoutExpr(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+
+[review.fingerprints]
+"ch.functions.conditional.casewithoutexpr" = "844f47df995e4244c414ab5366765bedbd4fb363654847eda76173313e04dd31"
+
+[review.definitions]
+"ch.functions.conditional.casewithoutexpr" = "8e368337c3b6671186e5c67dcd7d75dfe0ffc8cb8d09024b62ff2af08e4ead27"
+
+[[review]]
+id = "ch-functions-058"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.conditional.casewithoutexpression",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.casewithoutexpression.k657afc15c005 `SELECT caseWithoutExpression(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+
+[review.fingerprints]
+"ch.functions.conditional.casewithoutexpression" = "96f34238962f9ac8f3189aac5bcdc638b57b1c4c6e3fc1db6bd8f86b98f966d2"
+
+[review.definitions]
+"ch.functions.conditional.casewithoutexpression" = "1588d2dc83d40288b356dbf0426dd3c7ca2e8b275ecbe1f9cdd88b573a112da3"
+
+[[review]]
+id = "ch-functions-059"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.conditional.clamp",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.clamp.k8ab00207099d `SELECT clamp(1, v1, v1)` (o001/o003/o005/o007) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+
+[review.fingerprints]
+"ch.functions.conditional.clamp" = "a46d280f098597ca8da32dd93bd7bf6e9e0ec12324a3456b8ec741370fa92c5b"
+
+[review.definitions]
+"ch.functions.conditional.clamp" = "927e2203bd66b219758f8e113cfd9763f0ee2885f84499c426bb6ee2e1f3db36"
+
+[[review]]
+id = "ch-functions-060"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.conditional.greatest",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.greatest.k35486fea5dc2 `SELECT greatest(v1)` (o001/o002/o004) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case. o003 greatest(v1, v1) is refused the same way."
+
+[review.fingerprints]
+"ch.functions.conditional.greatest" = "93303b562739e77eba3ad008c86f523389efe38f4a3fbce4f3bef32dd8a5bd9c"
+
+[review.definitions]
+"ch.functions.conditional.greatest" = "35722ee5401f2066088402bf7b45ba82c331bbc92c44d4a51a3dc6e0777a0297"
+
+[[review]]
+id = "ch-functions-061"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.conditional.if",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.if.k08e3ba4040bf `SELECT if(v1, v1, v1)` (o001/o003/o005/o007) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+
+[review.fingerprints]
+"ch.functions.conditional.if" = "53e68cc59fde013cd36a0de42e176e80085f473657191143a60f8b5422216606"
+
+[review.definitions]
+"ch.functions.conditional.if" = "158a8076615ca7ba5b39bc9c5ab7c33c10a7913e7bc32850b8760fb2a7e2ea0c"
+
+[[review]]
+id = "ch-functions-062"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.conditional.least",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.least.kca8efccaa731 `SELECT least(v1)` (o001/o002/o004) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case. o003 least(v1, v1) is refused the same way."
+
+[review.fingerprints]
+"ch.functions.conditional.least" = "ce775f84b4b010144571d7b3862e921211c08f774401d6e84a0d1e8a6854ee2d"
+
+[review.definitions]
+"ch.functions.conditional.least" = "eb5e5c5669af07df800b3801c53040d11c4a99335b0c020c39e6f7bbbae8da21"
+
+[[review]]
+id = "ch-functions-063"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.conditional.multiif",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case ch.functions.conditional.multiif.kd183d0dae650 `SELECT multiIf(v1, v1, v1, v1, v1)` (o001/o003/o005/o007/o009/o011) is refused 47 'Unknown expression or function identifier `v1`'; v1 is a setup view, not a column, so no FROM or WITH declares it. No obligation has an accepted valid case."
+
+[review.fingerprints]
+"ch.functions.conditional.multiif" = "7540041b45135d0a50a7f940c2ada7686802a897c5f1df3bde9e716ce27c3d16"
+
+[review.definitions]
+"ch.functions.conditional.multiif" = "0cf17bb7218fbb9d35b88a155e9937040d71866178d0d13f09d0549cc369b2b3"
+
+[[review]]
+id = "ch-functions-064"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.bech32decode",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k37989b19900d `SELECT bech32Decode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.bech32decode" = "7e961b5005d9a11fdecab28b94c8f0e2bd111992388dd2672073eae15a517578"
+
+[review.definitions]
+"ch.functions.encoding.bech32decode" = "0bf2cfa4fb6f6546430c86a26f6f25e33511840d322feb537bcd524f8c5bd507"
+
+[[review]]
+id = "ch-functions-065"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.bech32encode",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k5751e4e27be8 `SELECT bech32Encode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for witver case kb8a98fa97274."
+
+[review.fingerprints]
+"ch.functions.encoding.bech32encode" = "b8535e51d59c2e94f7f2aea5c3dbe0278f444f0ff92bc588433ae7e4757e2d7f"
+
+[review.definitions]
+"ch.functions.encoding.bech32encode" = "7ed4a8ecebe25d434ae9b0ac20f55737550b94430662944eecaeaf2c0220b318"
+
+[[review]]
+id = "ch-functions-066"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.bin",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k8663ae1ef947 `SELECT bin ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.bin" = "6ad9f628a9a72a3fa8c022a3626cae665ad2a8bd17ba39bb810a08b95df7ef71"
+
+[review.definitions]
+"ch.functions.encoding.bin" = "d1607137ebe0ee72be8576150e6e092c611668e84848a3e15691f77597005755"
+
+[[review]]
+id = "ch-functions-067"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encoding.bitmasktoarray",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.encoding.bitmasktoarray" = "4d76af1a0ea81ebcdebdb4ff86abbb9140cef41d7f8278d76553513dacce4777"
+
+[review.definitions]
+"ch.functions.encoding.bitmasktoarray" = "dbb08b3e5122d8c64e2639d0cc31a32a8265f29d6c3f13b1af76f84b6080702c"
+
+[[review]]
+id = "ch-functions-068"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encoding.bitmasktolist",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.encoding.bitmasktolist" = "8290c9f18e50e7133e2d311cbae5fadd6e8b73ad80565338378d446109880407"
+
+[review.definitions]
+"ch.functions.encoding.bitmasktolist" = "8cce5cd520f1598da57c6516fbe00ab0b2a2a0dd550f234828a87e4aa9e2c554"
+
+[[review]]
+id = "ch-functions-069"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.bitpositionstoarray",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kfaea18c82d1b `SELECT bitPositionsToArray ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.bitpositionstoarray" = "136a5eeed29895ce2d3cf4c5c1cc6eb7e9b99e8f031d6d333250c171775d0cba"
+
+[review.definitions]
+"ch.functions.encoding.bitpositionstoarray" = "48a64139d25e1e4a99ecc300c956b23d3b46b40e38fc97e9ae76c17da95e126d"
+
+[[review]]
+id = "ch-functions-070"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.encoding.char",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.encoding.char" = "cbebaf8b61918dd54b7ab6789ff535c028e888ff62a6f559f86b49ffa2e9fa69"
+
+[review.definitions]
+"ch.functions.encoding.char" = "6ab16e8433268dfc987e5c65cc9034c0630de4b4fd26f6f3f61406b5505603c7"
+
+[[review]]
+id = "ch-functions-071"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.hex",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kea42c4a958d1 `SELECT hex ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.hex" = "6e30a72e874c253278e0e867541419057511ece700872a0d8ae4839b623206ca"
+
+[review.definitions]
+"ch.functions.encoding.hex" = "9fd030975906a35cb9c99498ca90cef3192236bff342567323c6960f813a5329"
+
+[[review]]
+id = "ch-functions-072"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.hilbertdecode",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k619d7ab2270f `SELECT hilbertDecode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.hilbertdecode" = "49e3f0f9bcd28dd5a8b9fcd7c396824dff9ffb8fe7aeb040a64cf0b3ca3e2ab2"
+
+[review.definitions]
+"ch.functions.encoding.hilbertdecode" = "dffd96da4c1c9ea09e0bae27583977a8e5fc19e444bdd8fc9d0ee99b52f9ac29"
+
+[[review]]
+id = "ch-functions-073"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.hilbertencode",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k26fc4f72458f `SELECT hilbertEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k9e893bb2f223."
+
+[review.fingerprints]
+"ch.functions.encoding.hilbertencode" = "e492fa6f24b842d021b3b8ed6be777a1a1770b0cc1ccfb43f7630639e128aceb"
+
+[review.definitions]
+"ch.functions.encoding.hilbertencode" = "b3e89bd425a55a619bae30f54cf81488b93cbdbde151baade39e21511c19f81f"
+
+[[review]]
+id = "ch-functions-074"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.mortondecode",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb4da6b5ef5b0 `SELECT mortonDecode ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.mortondecode" = "20a4d237c615fb502673afe47c6157be1f17d0d82673c78fe98e3f81686ff9bc"
+
+[review.definitions]
+"ch.functions.encoding.mortondecode" = "ae79123ed1a2d8bdb1a70ce837274a4dc2934192db5c170b0c3df9ca6d33e247"
+
+[[review]]
+id = "ch-functions-075"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.mortonencode",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k8ec38d9d9d6c `SELECT mortonEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kb5564a58d82e."
+
+[review.fingerprints]
+"ch.functions.encoding.mortonencode" = "0783eb9677ce79a8b53359b31ec82cb07f390b1c96fe130e1700e9632e2dc6fb"
+
+[review.definitions]
+"ch.functions.encoding.mortonencode" = "99146d8f2bc55e9e8577a3069eff71af285d696f156ce7f7e97f85176d255411"
+
+[[review]]
+id = "ch-functions-076"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.sqid",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kdc559cfdc519 `SELECT sqid ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k6defe47e46bc."
+
+[review.fingerprints]
+"ch.functions.encoding.sqid" = "40fdc26d13ceba20ea7c3e9821f0338119439bcc9743dd915690c31635661ae2"
+
+[review.definitions]
+"ch.functions.encoding.sqid" = "f96bb169795f39cf2f1d68017139e966b4bc0bbdcd53e9bb4ad57e375fd8ce64"
+
+[[review]]
+id = "ch-functions-077"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.sqiddecode",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k21ac509d2e19 `SELECT sqidDecode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.sqiddecode" = "5b9d7ec1b66c9feef5657355dd84f1c63730c21954f8813b2c54ae6543e50b0c"
+
+[review.definitions]
+"ch.functions.encoding.sqiddecode" = "40f1df842a550f4b8873323bfea6f7b9e2dd556ca925786e001da136436b51d9"
+
+[[review]]
+id = "ch-functions-078"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.sqidencode",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k2b43afd11ecd `SELECT sqidEncode ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k2e06ad1f02b6."
+
+[review.fingerprints]
+"ch.functions.encoding.sqidencode" = "3920ea785e4853e7e0cd7019c90bedc309bcd92693fc999a2dd88ac7ca2ef08a"
+
+[review.definitions]
+"ch.functions.encoding.sqidencode" = "77954893abeef0777124347f9387b107fec3d753e2c56021ff830ccc5f8d5ea2"
+
+[[review]]
+id = "ch-functions-079"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.unbin",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kd80be1d45591 `SELECT unbin ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.unbin" = "295ff628d6f0f8e2ed66206e3efc2844cf7dfe75a673316b5a1aece090dd3ac4"
+
+[review.definitions]
+"ch.functions.encoding.unbin" = "6f4bc882a6519833bf8d8d54b7b72057cfc62ce9e98cca4625a469feb1deba6e"
+
+[[review]]
+id = "ch-functions-080"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.encoding.unhex",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb157686488f9 `SELECT unhex ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.encoding.unhex" = "8d79cffa2e09b1c21f553274b94d997cfba3bd561897fac2755225f81161f44c"
+
+[review.definitions]
+"ch.functions.encoding.unhex" = "8208b10cfc6cdab2456c94500f37fa5c9a64f86a24ec7faffb27ee1136159526"
+
+[[review]]
+id = "ch-functions-081"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.financial.financialinternalrateofreturn",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k993c083ae89c `SELECT financialInternalRateOfReturn ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kae747130a91e."
+
+[review.fingerprints]
+"ch.functions.financial.financialinternalrateofreturn" = "7681af8a085bfa913807c9f3625fce4b9967a2d63a282f9cf89a77528fb17356"
+
+[review.definitions]
+"ch.functions.financial.financialinternalrateofreturn" = "e1a1adb27ed89aecf17dcb4c085de29fb074fda9059ffc93667623a17adfda04"
+
+[[review]]
+id = "ch-functions-082"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.financial.financialinternalrateofreturnextended",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kbaae6822dff6 `SELECT financialInternalRateOfReturnExtended ( v1 , today ( ) )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for ka2c60c513420."
+
+[review.fingerprints]
+"ch.functions.financial.financialinternalrateofreturnextended" = "c90ab51247747e7b3deaa0b7abe1817fa60aea1156f45667b5f048d2dd76e961"
+
+[review.definitions]
+"ch.functions.financial.financialinternalrateofreturnextended" = "77815e82343d2e8a9a8e6e1cb33d4a811431de20aa302a238a11383c67845ffd"
+
+[[review]]
+id = "ch-functions-083"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.financial.financialnetpresentvalue",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kd5c9846d86d6 `SELECT financialNetPresentValue ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kbcf66aede169."
+
+[review.fingerprints]
+"ch.functions.financial.financialnetpresentvalue" = "e1ab62ea5e17db2f9e7e86908d28775a9f98bceec1fa04089f786cebdec95e70"
+
+[review.definitions]
+"ch.functions.financial.financialnetpresentvalue" = "2abb72758c4c59747d00418278c07027a75c7a36035b6aefed89c38c2c6d6f47"
+
+[[review]]
+id = "ch-functions-084"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.financial.financialnetpresentvalueextended",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kfbe466203f25 `SELECT financialNetPresentValueExtended ( v1 , v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for kf7ad505c13d8."
+
+[review.fingerprints]
+"ch.functions.financial.financialnetpresentvalueextended" = "0f60904b4b488b63a67ed210760254adc654917a6b355d4e9f89c5f19c4eb0f6"
+
+[review.definitions]
+"ch.functions.financial.financialnetpresentvalueextended" = "1779c36589c66cb46517ab1b60f6bf464c358fcf8af5408909327bf00cc662cc"
+
+[[review]]
+id = "ch-functions-085"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.functions-for-nulls.assumenotnull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.assumenotnull" = "270deb30267b11d9aed75ef9aa33f818bd12b9762b405413b56bb2eb5ccec7b8"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.assumenotnull" = "3b02b37c449e3a7deb82248788e933ff89bba595b426fb55b176d3d17a0f9662"
+
+[[review]]
+id = "ch-functions-086"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.functions-for-nulls.coalesce",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.coalesce" = "74d76eec194424e8f5ddfbdddf1af303907b15538d1228da73a0b711d7f94c61"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.coalesce" = "70135dcd69b29463f4845bd2a331c4b8feddcf1e42a953766881a2ccb7f08962"
+
+[[review]]
+id = "ch-functions-087"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.functions-for-nulls.ifnull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k7657ff866bcc `SELECT ifNull ( 1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.ifnull" = "bc5d1b9992b8f82be6635c63574c712a662c27c1fbcd3f2b84bb3cda351dc8d8"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.ifnull" = "b1f82839693e62cb02e8c36a8e215213939c5c467f446d9c69ce53d9c6b8abc2"
+
+[[review]]
+id = "ch-functions-088"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.functions-for-nulls.isnotnull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.isnotnull" = "2f4998b59beb404e71b1ad30833db71c375b3949eb88d60397ab5e0070d55a34"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.isnotnull" = "e6025f4d98ee15286531169570e39a66d9539b97c532ea4b9ab591fa4f25c6dd"
+
+[[review]]
+id = "ch-functions-089"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.functions-for-nulls.isnull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.isnull" = "79cae82460440ad5228d70629d8d91aed9786f27566c97770a771a7749c99d98"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.isnull" = "abc1f6f75e146eefe201a607376c7b88297754947f02dac802927cb95c5d9164"
+
+[[review]]
+id = "ch-functions-090"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.functions-for-nulls.isnullable",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.isnullable" = "f5b64ff94e7960f80b6721049dd3b378950876a25bde1147ed173976a7346983"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.isnullable" = "f9c3cd33e32c7cb3cdf5e4e579a47adeb527d40a8d5efc1b314c29c25d84689f"
+
+[[review]]
+id = "ch-functions-091"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.functions-for-nulls.iszeroornull",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.iszeroornull" = "5a36bf79ddab67a2ab934e81b10f6f68a6fcfe0cfd361e16c0e6e18a43abf538"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.iszeroornull" = "081919b905cf3e5e1a8dc9d3eaa2b15a49e7b50d0dcffdb73301fd2f2b6693fd"
+
+[[review]]
+id = "ch-functions-092"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.functions-for-nulls.nullif",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.nullif" = "c2fdeebcb9ec1b5a9d5e4b76ceaf5e482666760c4da7cad38d66e7334993d90b"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.nullif" = "b4e6b8e1b42f545ef5264db8d7f871c9ebec4687a64b99b7c9b001d701bda487"
+
+[[review]]
+id = "ch-functions-093"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.functions-for-nulls.tonullable",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block; valid cases are accepted by ClickHouse; trees keep each argument."
+
+[review.fingerprints]
+"ch.functions.functions-for-nulls.tonullable" = "c18291ee21f8a9585e5fa7d1d99d12781468b11fad141295e86ace2bef2f1a38"
+
+[review.definitions]
+"ch.functions.functions-for-nulls.tonullable" = "5fd9e9e06d7dcc6dc7b3e98483ecedb281aa1a24f4cbee995ebadeef994ec450"
+
+[[review]]
+id = "ch-functions-094"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.logical.and",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb66cbedbe830 `SELECT and ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k0a748326ba00."
+
+[review.fingerprints]
+"ch.functions.logical.and" = "3cc6ea76443c7913614e15f7b71936b6a0b42f1850043bd028f605669eeec483"
+
+[review.definitions]
+"ch.functions.logical.and" = "ca05ad242a4444d26f2dec43bb78065c641b4f47f347ba92a07a1c5baa913bc1"
+
+[[review]]
+id = "ch-functions-095"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.logical.not",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. ke37d91a167e5 `SELECT not ( v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value)."
+
+[review.fingerprints]
+"ch.functions.logical.not" = "fcf6f1cbb9f6ef3357fe4fc12010d7aa4df0dd932d4bb35e59795181d3223825"
+
+[review.definitions]
+"ch.functions.logical.not" = "86e3f7e98977420275e8dd9a34887466ec487d0dfab1106192ec8394bf81c1ff"
+
+[[review]]
+id = "ch-functions-096"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.logical.or",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. k60d4e56aad3b `SELECT or ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for k1d2034096602."
+
+[review.fingerprints]
+"ch.functions.logical.or" = "34bd0f32c9b4d3257acf5cbe350eaf1af37668f842db648c3b1d44ff1114f119"
+
+[review.definitions]
+"ch.functions.logical.or" = "2efbb4848d42cc68e34c65730005be3dd454ebc1704049c923ef25436f3019b9"
+
+[[review]]
+id = "ch-functions-097"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.logical.xor",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: every valid case is refused for its own fill, so no obligation has a usable valid case and no valid case is accepted. kb80d71e7e4ce `SELECT xor ( v1 , v1 )` gets receipt 47 UNKNOWN_IDENTIFIER: Unknown expression or function identifier `v1` (setup makes v1 a view, not a value). Same for ka81ab14cb666."
+
+[review.fingerprints]
+"ch.functions.logical.xor" = "e08dada4f5e0936a3f2da2f1d6cfb3232c63c93570d19fae59ab56ca232683e7"
+
+[review.definitions]
+"ch.functions.logical.xor" = "a61f62fe5d2f209d8a0cc1bad395c20c51d33cd7f47037edb54dbf160bd10da8"
+
+[[review]]
+id = "ch-functions-098"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.acos",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.acos" = "a30a78ecb40d9f87aff56199cb555717c53f42c16dabc94bad7b5b4f6e9e9ddc"
+
+[review.definitions]
+"ch.functions.math.acos" = "fdf6c6fba00c8176e0001596d925c70bc6a57cf0557ed1550b781d9d2e4ec485"
+
+[[review]]
+id = "ch-functions-099"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.acosh",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.acosh" = "20fd92b413bb3f4ed8134451cbb2364df0d6d28b9fa1115d84ca2daa69417185"
+
+[review.definitions]
+"ch.functions.math.acosh" = "c52f0a34707f189906937103025e9adb9e841a0536b5cc8e1e9f585f6a913d36"
+
+[[review]]
+id = "ch-functions-100"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.asin",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.asin" = "55707ad93b3cec33fd87db9d68581a52b34ecfe59d4732441ab069a4ada5856b"
+
+[review.definitions]
+"ch.functions.math.asin" = "f69749f03a8b6b7323c94db8408a5f953ae2363f8b5885da854029d36d659c02"
+
+[[review]]
+id = "ch-functions-101"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.asinh",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.asinh" = "e74ae5ba6df82671aa41732ef58813abea9644037870172b9a447ab7e456a08b"
+
+[review.definitions]
+"ch.functions.math.asinh" = "fbc1e97365171cad1f6c64cf4f8249a01db00cf65cd51e01188ad2c61bc8368f"
+
+[[review]]
+id = "ch-functions-102"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.atan",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.atan" = "fa1b69114150b1411b8ed67c24ec2cc3dd3ccb8a373ee131f7b103fb146f943e"
+
+[review.definitions]
+"ch.functions.math.atan" = "118bc91aa49cd67cb9b388de10df1612f1c40cc8957fe9099968e8f8a7d2bb2b"
+
+[[review]]
+id = "ch-functions-103"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.atan2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.atan2" = "04e819af14799df09ac79b1e698cfd8f5d291e3fca4ca7ae6ace06b3fb67a19c"
+
+[review.definitions]
+"ch.functions.math.atan2" = "337834d8edc15971f8965cbbe793e81c6d00dd12ccf7185c920d725bb8f7cbb5"
+
+[[review]]
+id = "ch-functions-104"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.atanh",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.atanh" = "8f77b6750d5391f3649b20515e18915890330e87b6cdffcf56188613f7809ac6"
+
+[review.definitions]
+"ch.functions.math.atanh" = "171798ec0d88a4bc6283a79cfde34c864a3f2bffc52e63ffda7a66e85eb13677"
+
+[[review]]
+id = "ch-functions-105"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.cbrt",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.cbrt" = "c3f1a742e9201c887b3641a25b03cbe95231720f3e3c5c2ff4fe3a56e4e14887"
+
+[review.definitions]
+"ch.functions.math.cbrt" = "f6c65b309127afc62546c0e2bf2f68bb8a32c5b657ec42733f1d51663e814119"
+
+[[review]]
+id = "ch-functions-106"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.cos",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.cos" = "713aea9009704902e48c4d55e1271a1cd99b2b330a6af6d9eaebcffe442ab86f"
+
+[review.definitions]
+"ch.functions.math.cos" = "528a3a63595e3c55ed708db9eef20108bdf93e963b653bf865bbb864434d4d07"
+
+[[review]]
+id = "ch-functions-107"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.cosh",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.cosh" = "2b4d9dd9ef789fb7cd479f731a0bcf777727a58365aab92e2176861e18b39f20"
+
+[review.definitions]
+"ch.functions.math.cosh" = "012bb2b1b7890d4e637c1c7b1ecaf7a967514f63d73ae846cfa65e6f051e6a7d"
+
+[[review]]
+id = "ch-functions-108"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.degrees",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.degrees" = "54ce3e5fcc60d297b44e03c1609d32f7789dc533c519c6b8e1579fb94ce770c4"
+
+[review.definitions]
+"ch.functions.math.degrees" = "e1c581e3f774fbded422ef829aaac4db41f4f4a8bb3b584b7659103bd3dfac73"
+
+[[review]]
+id = "ch-functions-109"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.e",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.e" = "4eaeb2b0fbb3f14b13267a7b39b537d4b3ffbdb1ac33af6f2a9e9b4fd4b2982a"
+
+[review.definitions]
+"ch.functions.math.e" = "787bcd9ce03cabaef6f803ed071d7dcb2793e8638cbc5e58e5f8f0b691d64552"
+
+[[review]]
+id = "ch-functions-110"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.erf",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.erf" = "47c8fe15a3b02f72906088982d6d0b6237277dce48b99700dc7ecd9e25201c08"
+
+[review.definitions]
+"ch.functions.math.erf" = "0d175bfbee6a564c3a531b2f2c7d1cd81ddbaf41427abbfd1280be8fe153f24b"
+
+[[review]]
+id = "ch-functions-111"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.erfc",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.erfc" = "64b8e9eec91325bf5e1c24803d4e02f5822409794b978a368e1cb177c18d860d"
+
+[review.definitions]
+"ch.functions.math.erfc" = "be103406461ef1d9025875704e4e971c42fff2774bcb528b71fe2eb07fb512b0"
+
+[[review]]
+id = "ch-functions-112"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.exp",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.exp" = "86abf98c68c2881732345c28022aee12519afffa3b42fe423859c278d3d6b2c6"
+
+[review.definitions]
+"ch.functions.math.exp" = "ebd9f755a153f8bec816f8464eb966a668e49c705076053d0d84dc2d67b022e6"
+
+[[review]]
+id = "ch-functions-113"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.exp10",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.exp10" = "baeaec1b19aff7bdd262bd52a1f25ededa0c475731d5c2816ff800eef8f5c91f"
+
+[review.definitions]
+"ch.functions.math.exp10" = "1793e8d8bce3cf4ac58d5f3f9ef40e50e2e5c2663ef4538a538171de369bcd70"
+
+[[review]]
+id = "ch-functions-114"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.exp2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.exp2" = "b5bbba0fc60ac82350a3ed89d334a806f474b1f00a06b913c43eddf39888b77e"
+
+[review.definitions]
+"ch.functions.math.exp2" = "2bfd720247c31d1f5d2bb95808454172004e5045e77ac7cd338d8eca8ef02169"
+
+[[review]]
+id = "ch-functions-115"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.factorial",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.factorial" = "aac9f8fcd805297c123300cf4d3346e5af023e14627f5afdefd17c33a8f48a3e"
+
+[review.definitions]
+"ch.functions.math.factorial" = "aa0bbb7777b48e72e8fdc765aac72f543a4bc83ffe8587e58b6c2ba514086768"
+
+[[review]]
+id = "ch-functions-116"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.hypot",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.hypot" = "18b788492fd0c4c69e01080f8ce79816c06af7449ede9235c3d933b7f8009c78"
+
+[review.definitions]
+"ch.functions.math.hypot" = "1dbfd306970ae51e4059a31de31c365cbd2b1966f0a098e2e75e6c47db16abac"
+
+[[review]]
+id = "ch-functions-117"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.intexp10",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.intexp10" = "01dc9b7f71468ca4d05d709b42af933692868d4885dd7586dca53fb67ac48566"
+
+[review.definitions]
+"ch.functions.math.intexp10" = "2d5c28975141164cab7a9eede264558352ee81921d2ba34a4d6e7bc0fddf0f10"
+
+[[review]]
+id = "ch-functions-118"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.intexp2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.intexp2" = "10bc9f80f1634a441ea3ffba6918bc1bbd1c96de00793f92e9fd45d2aed1dcd0"
+
+[review.definitions]
+"ch.functions.math.intexp2" = "89e7d4cec926effef318131a64aa7f6af7015ea50c4fff9d1f3126ea34adb575"
+
+[[review]]
+id = "ch-functions-119"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.lgamma",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.lgamma" = "af2674d71827c05a2194c0c820ca5fb4046be9faf4955d5fff9b5388a97d76cb"
+
+[review.definitions]
+"ch.functions.math.lgamma" = "afe3b10cd6eaf40f6b836cee5e66cd3235508b59e06e47cb944a530f01bb7427"
+
+[[review]]
+id = "ch-functions-120"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.ln",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar is the page's log(x) under its documented alias ln (Aliases: ln); valid case accepted; tree keeps name ln, distinct from log."
+
+[review.fingerprints]
+"ch.functions.math.ln" = "84d1901db4a7faba940eaac9dce93fa4fe3259e9f3dd3307e28190ecef6f2eff"
+
+[review.definitions]
+"ch.functions.math.ln" = "ebac43bf537582754212bff18a12d0362aa58f14cf481842934d57a82edab506"
+
+[[review]]
+id = "ch-functions-121"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.log",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches 'log(x)'; alias ln has its own form; valid case accepted; tree keeps name and argument."
+
+[review.fingerprints]
+"ch.functions.math.log" = "7aa6c1fb068106ccb3dcb6ac3d76554e1a4def7f4b7aeae8bf884ebba1c7834f"
+
+[review.definitions]
+"ch.functions.math.log" = "5580ea2058fcc2f02a44d2d5dbab3ff2500322ac3690dda4407ff09cbb54d456"
+
+[[review]]
+id = "ch-functions-122"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.log10",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.log10" = "55c3367069dcc648fbca6fcee8bd88e87a92303a18c41a80786aa19e8fff9291"
+
+[review.definitions]
+"ch.functions.math.log10" = "d6f26dbed81c997fe23dd96b7aa1e5b709e73396ac652b5fe38c57cccad48b23"
+
+[[review]]
+id = "ch-functions-123"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.log1p",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.log1p" = "ddb87ed8b838b9321c1d13d0404e62ea4248564bfeb332f3679e696c7250a0f4"
+
+[review.definitions]
+"ch.functions.math.log1p" = "8342cd850b369f0603cab3888704bc4230bc13fa07ba86ac919d6cc29c527886"
+
+[[review]]
+id = "ch-functions-124"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.log2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.log2" = "73df51bf7770461923d6b997b02a73281b4841dd099234575719a00361110767"
+
+[review.definitions]
+"ch.functions.math.log2" = "e0e5ef9e11b39e0fbbfd4d3db6a29ea7231e4315466aa253984c2e49a78e4236"
+
+[[review]]
+id = "ch-functions-125"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.pi",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.pi" = "d4f38041aa33e559d9a8cc762751a548843b59ff6ec84cb5f6d547b711f4b552"
+
+[review.definitions]
+"ch.functions.math.pi" = "e0791a42ba855d6a41801c1de6de2b8c38529fc158cc742e250f386b53de4e45"
+
+[[review]]
+id = "ch-functions-126"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.pow",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches 'pow(x, y)'; alias power has its own form; valid case accepted; tree keeps name and both arguments."
+
+[review.fingerprints]
+"ch.functions.math.pow" = "b6d60d2e753c83b632fb043dd93aec4debf3ce17eb2fe1b11e2903567ae05eb4"
+
+[review.definitions]
+"ch.functions.math.pow" = "4635c1b8373b6fc167d512720d239f228317c2ae10f6bd142deaed8684b5cba3"
+
+[[review]]
+id = "ch-functions-127"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.power",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar is the page's pow(x, y) under its documented alias power; valid case accepted; tree keeps name power, distinct from pow."
+
+[review.fingerprints]
+"ch.functions.math.power" = "b8b725435862687542a48eaa7ab644d1950d9a15b97a6edf64d465aa51c1623e"
+
+[review.definitions]
+"ch.functions.math.power" = "bf006d57929876ce0c0d2335e2948d571cf473bf11b13c21a82463153334d3d3"
+
+[[review]]
+id = "ch-functions-128"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.radians",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.radians" = "7c1c7d44df54fedfe08ba9a50d58f5c47ae424f55c2945cd79be85248973acfb"
+
+[review.definitions]
+"ch.functions.math.radians" = "7e84f8081162218ec3bc8b0aed0b96363e8a76937d2d7c0eb3a7cf6fa05b2977"
+
+[[review]]
+id = "ch-functions-129"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.sign",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.sign" = "e95376a008e32f828e2e0c1e8def60dc9d317430c59a4db518db7993c78c5c71"
+
+[review.definitions]
+"ch.functions.math.sign" = "54d4c0399bdf242575ecbf235c601b1e9a4ce40bb574e77d0650521fa088ca82"
+
+[[review]]
+id = "ch-functions-130"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.sin",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.sin" = "606f4521487d4afde5001249c9e6d56fb99efc7ce1365dc1415ff48b8fea75e0"
+
+[review.definitions]
+"ch.functions.math.sin" = "c582551f39d7b0d744bd29e6cc3cceb8b550d0a4c46348d5fba8780d68cfead3"
+
+[[review]]
+id = "ch-functions-131"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.sinh",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.sinh" = "6f0ae251356f00f5d032f7a208199c632854b93d116eb17e4bb0ff7243bea6f9"
+
+[review.definitions]
+"ch.functions.math.sinh" = "8e06054260712951739e425145c6ba5d757ae91535900db02511dba77fe36458"
+
+[[review]]
+id = "ch-functions-132"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.sqrt",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.sqrt" = "26376ed075338035d54717887811bd9438a4b332bc04a1d50f5b5fb6ce5a25be"
+
+[review.definitions]
+"ch.functions.math.sqrt" = "7d42630c1dc300dc9a4c7744e4b55ced5241a88fa75a2f9deaf0996fdc049353"
+
+[[review]]
+id = "ch-functions-133"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.tan",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.tan" = "2e1987963b8d743674e5fd00a2997a1c6f736663e353fd44767b6f86097b7cfc"
+
+[review.definitions]
+"ch.functions.math.tan" = "4633b8346c6b2ec36d18c910f9b49122b6db503c108a5084749b627da5ee4200"
+
+[[review]]
+id = "ch-functions-134"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.tanh",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.tanh" = "d63439322a5d9d5e6d0d7d31c3892dd5afd8c3a21cc2ccd958ac4918fe52cadd"
+
+[review.definitions]
+"ch.functions.math.tanh" = "c0502c2b6a91d3d2b3590bf53a83fd91df2a0b85c9b9cac87c751c93e15974c6"
+
+[[review]]
+id = "ch-functions-135"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.math.tgamma",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.math.tgamma" = "71a314b07c8eb07be2d00b7247b73eb4296140d1f642b960a19e144afde824af"
+
+[review.definitions]
+"ch.functions.math.tgamma" = "eef57b1d84631da668ff5b9926b7f73954ca610bf2d11e9254577caac4881211"
+
+[[review]]
+id = "ch-functions-136"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.math.width-bucket",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case, kb5c06e0d0f60 'SELECT width_bucket ( v1 , v1 , v1 , 1 )', serves o001/o003/o005/o007/o009 and is refused for its own fill: 'Unknown expression or function identifier `v1` in scope SELECT width_bucket(v1, v1, v1, 1). (UNKNOWN_IDENTIFIER)'. No FROM, WITH or setup declares v1, so every listed valid obligation fails and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.math.width-bucket" = "4bdbcdd6eec6687e9308b4ae1d3e23e2a021bb6f92d07e8c5bb39d164e3bce65"
+
+[review.definitions]
+"ch.functions.math.width-bucket" = "4f7777154832ad8fd5843eb9068bddfb097ba38688add74ee084178f5bc15b73"
+
+[[review]]
+id = "ch-functions-137"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.math.widthbucket",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) fill fault: the only valid case, k2ed6d46eda72 'SELECT widthBucket ( v1 , v1 , v1 , 1 )', serves o001/o003/o005/o007/o009 and is refused for its own fill: 'Unknown expression or function identifier `v1` in scope SELECT widthBucket(v1, v1, v1, 1). (UNKNOWN_IDENTIFIER)'. No FROM, WITH or setup declares v1, so every listed valid obligation fails and no documented use is accepted."
+
+[review.fingerprints]
+"ch.functions.math.widthbucket" = "cb8f768e8689f8cd549126066e1dcefaeebc5ec1e3173c54612722243dd06959"
+
+[review.definitions]
+"ch.functions.math.widthbucket" = "a16a4b8c5b212b885697eacc17ed4d9b8496358d124cd47d0a1c0498fe22fa1a"
+
+[[review]]
+id = "ch-functions-138"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.rounding.ceiling",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) alias the grammar omits, stricter reading: the section is headed 'ceil' with 'Aliases: ceiling' and Syntax 'ceiling(x[, N])'. The grammar 'ceiling ( <x> [ , <n> ] )' has no place for the function's own documented spelling ceil, and no other form covers it (no case anywhere writes ceil). Arguments, trees and receipts are otherwise fine."
+
+[review.fingerprints]
+"ch.functions.rounding.ceiling" = "aa7f4d35348089d47917ed768a84b566ba4109f2a7b7ba7bb73cfa2b23de4c23"
+
+[review.definitions]
+"ch.functions.rounding.ceiling" = "8d93fdbd1072b2fe9983dd768a83df960e7f4cda5be8cf3bcef7f9100d1bc61f"
+
+[[review]]
+id = "ch-functions-139"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.floor",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.rounding.floor" = "7fdf823b600a5b2b06450669efcce297aa8f22fabb9c42bec7d4128d32e2a273"
+
+[review.definitions]
+"ch.functions.rounding.floor" = "6ecfde8e2d05e75fc9e7cae160ff6b6427903d2fdfdb2855e3b4115e2241d08c"
+
+[[review]]
+id = "ch-functions-140"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.round",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.rounding.round" = "1bbe3b9a50067bb82947e778a124ee62665b1fae6411ceb47f32c11cd50dbc13"
+
+[review.definitions]
+"ch.functions.rounding.round" = "da29002c9293c22979d7147bfdc61c82c32924c80ee9878984dcb84a5bc47a85"
+
+[[review]]
+id = "ch-functions-141"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.roundage",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.rounding.roundage" = "3a08b72433a548c4cfa725e3f1211ec4dbfa067efb614b09541ecdc8bade3e24"
+
+[review.definitions]
+"ch.functions.rounding.roundage" = "b4e6a417fbe36e8d55b045311cb4f87f61cd5ebdb0ed8d783e49af73a47dd06f"
+
+[[review]]
+id = "ch-functions-142"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.roundbankers",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.rounding.roundbankers" = "9d066a851151cee812752e4db675c8df985a1b5d05875b217fae5fef6119a2f0"
+
+[review.definitions]
+"ch.functions.rounding.roundbankers" = "dba1818b94bfea6ba2ede340610fe078f5280b0291d2acd827a301ff4280964d"
+
+[[review]]
+id = "ch-functions-143"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.rounddown",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.rounding.rounddown" = "c01f5753b47e65b7432ff8dfc99d72cd86da6b4f4edcc6481af6c9c9d5b55066"
+
+[review.definitions]
+"ch.functions.rounding.rounddown" = "879ed63bf21a981e152f8cd2507c7003bb65ea517167b63961eabb483459f797"
+
+[[review]]
+id = "ch-functions-144"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.roundduration",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.rounding.roundduration" = "88ed1997d07edc2538d1f784527789cf9523bdc627bac4b6df7ac31ab8cdecf2"
+
+[review.definitions]
+"ch.functions.rounding.roundduration" = "79252c8587f78126c9a166148cd4d3707c40443f171c608b7f106b9f247c76dd"
+
+[[review]]
+id = "ch-functions-145"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.rounding.roundtoexp2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Syntax block (page lists no Arguments or Alias for it); obligations covered; valid case accepted; tree keeps name and every argument."
+
+[review.fingerprints]
+"ch.functions.rounding.roundtoexp2" = "4f973f8ed8cd8c02e5fa0a1a23a1ba9359aa489bc10fce26ad8c05a77c4026ea"
+
+[review.definitions]
+"ch.functions.rounding.roundtoexp2" = "dbc4a1d768cd5d25a28c73f461bfb2a1f66600b86ed6a1953d74772efc4e76d5"
+
+[[review]]
+id = "ch-functions-146"
+family = "functions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.rounding.truncate",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a) alias the grammar omits, stricter reading: the section is headed 'trunc' with 'Aliases: truncate' and Syntax 'truncate(x[, N])'. The grammar 'truncate ( <x> [ , <n> ] )' has no place for the function's own documented spelling trunc, and no other form covers it (no case anywhere writes trunc). Arguments, trees and receipts are otherwise fine."
+
+[review.fingerprints]
+"ch.functions.rounding.truncate" = "ccdffbd4e461e042b7ebaf2200d692898095dc5331f51c16fb6e2a540c069537"
+
+[review.definitions]
+"ch.functions.rounding.truncate" = "1579bb8351118eb02b7f989222c8bda7ae5c22dcf98ebbb0a2905fd79f45adf6"

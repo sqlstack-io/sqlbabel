@@ -4,9 +4,10 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Null;
 use sqlbabel_syntax::expressions::queries::models::With;
 
+use crate::parse::_helpers::commands::alters::clause;
 use crate::parse::_helpers::commands::scripting::{CONTROL_WORDS, top_level};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::constants::{STATEMENT_STARTS, STATEMENT_STARTS_MORE};
+use crate::parse::constants::{STATEMENT_STARTS, STATEMENT_STARTS_MORE, SUBPIPELINE};
 
 impl Parser<'_> {
     /// One statement.
@@ -16,13 +17,12 @@ impl Parser<'_> {
                 return parser.query();
             }
             if parser.is_op("|>") {
-                let start: usize = parser.offset();
+                let mut chain: Expression = Expression::Null(Null);
                 while parser.is_op("|>") {
                     parser.at += 1;
-                    parser.deeper(|parser| parser.pipe(Expression::Null(Null)))?;
+                    chain = parser.deeper(|parser| parser.pipe(chain))?;
                 }
-                parser.gap("subpipeline_statement", start);
-                return Ok(Expression::Null(Null));
+                return Ok(clause(SUBPIPELINE, vec![chain]));
             }
             if parser.is(crate::parse::_helpers::tree::cursor::is_identifier)
                 && parser.char_at(1, ':')
