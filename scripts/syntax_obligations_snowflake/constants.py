@@ -28,6 +28,7 @@ BUILDER_PATHS: tuple[str, ...] = (
     "scripts/build_syntax_obligations_snowflake.py",
     "scripts/syntax_obligations_snowflake/",
     "scripts/grammar_obligations/",
+    "scripts/define_qualification/",
     "scripts/grammar_catalogue/",
 )
 CATALOGUE_DIR: str = "catalogue"
