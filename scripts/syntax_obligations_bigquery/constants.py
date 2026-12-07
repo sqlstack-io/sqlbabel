@@ -535,7 +535,7 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "assignment_id": "a1",
         "capacity_commitment_id": "cc1",
     },
-    "bq.utility.call": {"procedure_argument": "v1"},
+    "bq.utility.call": {"procedure_argument": "1"},
     "bq.expressions.data-types.measure": {"measure_expression": "SUM ( population )"},
     **dict.fromkeys(
         ("bq.query.union-pipe", "bq.query.intersect-pipe", "bq.query.except-pipe"),

@@ -457,6 +457,10 @@ FIXTURES: tuple[Fixture, ...] = (
     ),
     Fixture(name="p1", ddl=f"CREATE PROCEDURE {DATASET_TOKEN}.p1 ( x INT64 ) BEGIN SELECT x ; END"),
     Fixture(
+        name="p3",
+        ddl=f"CREATE PROCEDURE {DATASET_TOKEN}.p3 ( x INT64 , y INT64 ) BEGIN SELECT x + y ; END",
+    ),
+    Fixture(
         name="m2",
         ddl=(
             f"CREATE MODEL {DATASET_TOKEN}.m2 OPTIONS ( MODEL_TYPE = 'LINEAR_REG' , "

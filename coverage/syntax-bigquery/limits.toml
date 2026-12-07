@@ -8222,3 +8222,13 @@ target = "<measure_expression>"
 note = "omit <measure_expression>"
 disposition = "observe"
 reason = "observe: the pinned parser takes MEASURE ( ) as a call with no arguments, but the page defines a measure by its expression, so BigQuery refuses it after parsing if at all. The case stays observed and its receipts settle it"
+
+[[limit]]
+form = "bq.utility.call"
+kind = "option_present"
+target = "[ , ... ]"
+note = "the list continued at least once"
+anchor = "doc.procedural-language / `CALL`"
+sql = "CALL SQLQUACK_DATASET.p3 ( 1 , 2 )"
+context = "raw"
+expect = "accept"
