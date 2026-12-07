@@ -1,6 +1,6 @@
 //! The holding types of the check's tables, and the text it recognises.
 
-/// The DuckDB type semi-structured Snowflake values are held in (decision 3: JSON, not VARIANT).
+/// The DuckDB type semi-structured Snowflake values are held in: JSON, as DuckDB has no VARIANT.
 pub const SEMI_STRUCTURED_HOLDING_TYPE: &str = "JSON";
 
 /// The keyword opening a DuckDB lambda in emitted SQL.

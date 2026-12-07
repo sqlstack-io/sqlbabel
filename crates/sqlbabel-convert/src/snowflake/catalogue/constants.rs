@@ -179,7 +179,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: ORDER_BY,
         constructs: &["clause:order_by"],
-        conditions: "NULL placement is spelled out as Snowflake's default: last ascending, first descending. An unqualified name that is both a select alias and a FROM column means the alias, bare or in an expression (batch 11); in a grouped query or beside an aggregate, window or subquery it is refused. HAVING and QUALIFY read the FROM column (batch 11).",
+        conditions: "NULL placement is spelled out as Snowflake's default: last ascending, first descending. An unqualified name that is both a select alias and a FROM column means the alias, bare or in an expression (recorded); in a grouped query or beside an aggregate, window or subquery it is refused. HAVING and QUALIFY read the FROM column (recorded).",
         failures: &[],
     },
     RuleSpec {
@@ -237,7 +237,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: NOT_IN_SUBQUERY,
         constructs: &["node:in"],
-        conditions: "NOT IN with a one-column subquery, a set operation only when every branch has a FROM (batches 9 and 10 recorded NOT IN (SELECT 1 UNION ALL SELECT NULL) keeping rows, as if the NULL were absent, while branches reading relations and derived tables follow SQL's rules), in a WHERE condition outside any call, or elsewhere when the subquery's column is proven to hold no NULL: VALUES rows of non-NULL text or number literals, read through casts, plain projections and filters without joins or grouping (otherwise Snowflake raises error 2031 in a projection, as recorded): NULL when the operand is NULL or the subquery holds a NULL and no match, false on a match, true otherwise; true for an empty subquery.",
+        conditions: "NOT IN with a one-column subquery, a set operation only when every branch has a FROM (recordings show NOT IN (SELECT 1 UNION ALL SELECT NULL) keeping rows, as if the NULL were absent, while branches reading relations and derived tables follow SQL's rules), in a WHERE condition outside any call, or elsewhere when the subquery's column is proven to hold no NULL: VALUES rows of non-NULL text or number literals, read through casts, plain projections and filters without joins or grouping (otherwise Snowflake raises error 2031 in a projection, as recorded): NULL when the operand is NULL or the subquery holds a NULL and no match, false on a match, true otherwise; true for an empty subquery.",
         failures: &[],
     },
     RuleSpec {
@@ -652,7 +652,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: PROJECT_FUNCTION_CALL,
         constructs: &["fn:<udf>"],
-        conditions: "A project function the schema declares, with as many arguments as parameters: each argument of the parameter's type, NULL, or a NUMBER widened to a NUMBER or FLOAT parameter; the result cast to the declared type. A SQL function declared to return NUMBER converts only when its body is of exactly that type, since batch 9 recorded Snowflake returning the body's type and value uncast. Python functions take VARCHAR, NUMBER, FLOAT and BOOLEAN and return those or VARIANT; they convert only under the project_udf assumption (--python-runtime), as a call to the bare name SQLBabel's Python runtime registers, relying on python_value_crossing: the runtime raises for result types and VARIANT leaves the recordings do not show crossing. A VARIANT result is JSON text read through the PARSE_JSON guards. The schema's volatility (VOLATILE by default) and NULL input (CALLED ON NULL INPUT by default) are registered with the function, so volatile calls are never folded or shared; a statement whose DuckDB SQL would call a volatile function more often than its source refuses; vectorized handlers refuse.",
+        conditions: "A project function the schema declares, with as many arguments as parameters: each argument of the parameter's type, NULL, or a NUMBER widened to a NUMBER or FLOAT parameter; the result cast to the declared type. A SQL function declared to return NUMBER converts only when its body is of exactly that type, since recordings show Snowflake returning the body's type and value uncast. Python functions take VARCHAR, NUMBER, FLOAT and BOOLEAN and return those or VARIANT; they convert only under the project_udf assumption (--python-runtime), as a call to the bare name SQLBabel's Python runtime registers, relying on python_value_crossing: the runtime raises for result types and VARIANT leaves the recordings do not show crossing. A VARIANT result is JSON text read through the PARSE_JSON guards. The schema's volatility (VOLATILE by default) and NULL input (CALLED ON NULL INPUT by default) are registered with the function, so volatile calls are never folded or shared; a statement whose DuckDB SQL would call a volatile function more often than its source refuses; vectorized handlers refuse.",
         failures: &[],
     },
     RuleSpec {
@@ -664,7 +664,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: PROJECT_TABLE_FUNCTION,
         constructs: &["fn:TABLE"],
-        conditions: "TABLE(f(...)) of a project table function the schema declares, each argument of exactly its parameter's type and free of column references (batch 10 recorded error 1044 for a NUMBER(2,0) literal to a NUMBER(10,2) parameter); each column cast to its declared type.",
+        conditions: "TABLE(f(...)) of a project table function the schema declares, each argument of exactly its parameter's type and free of column references (recordings show error 1044 for a NUMBER(2,0) literal to a NUMBER(10,2) parameter); each column cast to its declared type.",
         failures: &[],
     },
     RuleSpec {
@@ -787,7 +787,7 @@ pub const RULES: &[RuleSpec] = &[
     RuleSpec {
         id: VARIANT_KIND_CAST,
         constructs: &["node:cast"],
-        conditions: "A VARIANT cast to OBJECT or ARRAY: a value of that kind unchanged, SQL NULL and JSON null give SQL NULL; another value raises for OBJECT and becomes a one-element array for ARRAY, as batch 9 recorded.",
+        conditions: "A VARIANT cast to OBJECT or ARRAY: a value of that kind unchanged, SQL NULL and JSON null give SQL NULL; another value raises for OBJECT and becomes a one-element array for ARRAY, as recorded.",
         failures: &[FailureMode {
             kind: ErrorKind::VariantCast,
             snowflake: &[VARIANT_NOT_CAST],
