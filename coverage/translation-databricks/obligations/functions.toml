@@ -4456,7 +4456,7 @@ target = "ARRAY<INT>, INT"
 note = "bracketsign with arguments of type ARRAY<INT>, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.toml#t001_types_1"]
+cases = ["cases/translation/functions/bracketsign.toml#t008_types_1"]
 required = true
 
 [[obligation]]
@@ -4467,7 +4467,7 @@ target = "MAP<STRING,INT>, INT"
 note = "bracketsign with arguments of type MAP<STRING,INT>, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/bracketsign.toml#t009_types_2"]
 required = true
 
 [[obligation]]
@@ -4478,7 +4478,7 @@ target = "ARRAY<STRING>, INT"
 note = "bracketsign with arguments of type ARRAY<STRING>, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/bracketsign.toml#t010_types_3"]
 required = true
 
 [[obligation]]
@@ -4489,7 +4489,7 @@ target = "ARRAY<INT>, BIGINT"
 note = "bracketsign with arguments of type ARRAY<INT>, BIGINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.toml#t004_types_4"]
+cases = ["cases/translation/functions/bracketsign.toml#t011_types_4"]
 required = true
 
 [[obligation]]
@@ -4500,7 +4500,7 @@ target = "ARRAY<INT>, INT"
 note = "bracketsign with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.toml#t005_null_1"]
+cases = ["cases/translation/functions/bracketsign.toml#t012_null_1"]
 required = true
 
 [[obligation]]
@@ -4511,7 +4511,7 @@ target = "ARRAY<INT>, INT"
 note = "bracketsign with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.toml#t006_null_2"]
+cases = ["cases/translation/functions/bracketsign.toml#t013_null_2"]
 required = true
 
 [[obligation]]
@@ -4522,7 +4522,7 @@ target = "STRING, INT"
 note = "bracketsign with a STRING value where the page documents ARRAY<INT>."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.toml#t011_wrong_kind"]
+cases = ["cases/translation/functions/bracketsign.toml#t018_wrong_kind"]
 required = true
 
 [[obligation]]
