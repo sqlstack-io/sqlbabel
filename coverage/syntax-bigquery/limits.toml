@@ -432,6 +432,18 @@ grammar = ["ST_REGIONSTATS ( <geography> , <raster_id> [ , [ band => ] <value> ]
 reason = "the page writes `[ [ , band => ] value ]`, which puts the comma inside the optional name; the comma belongs to the optional argument"
 
 [[reading]]
+form = "bq.expressions.data-types.graph-element"
+grammar_sha256 = "dd747ba9d17c782f94f6fe55a6ea5ec5fb0648f56b22e6cc16a5f42d0f7e326c"
+grammar = ["<graph_element_variable>"]
+reason = "the page says a variable with a GRAPH_ELEMENT type is produced by a graph query and gives the type only as the generated GRAPH_ELEMENT<T> that TYPEOF reports (data-types.md, Graph element type); no statement writes GRAPH_ELEMENT as a type, and CAST to it is refused (Type not found), so the form is read where the page shows it, as the element variable a MATCH binds, whose property the page's example returns (RETURN n.name)"
+
+[[reading]]
+form = "bq.expressions.data-types.graph-path"
+grammar_sha256 = "4523eae4a6e3032a7844c7470c16dea8bd41975c7a32cbf2e6a3c9d0804e5379"
+grammar = ["<graph_path_variable>"]
+reason = "the page gives GRAPH_PATH only as the GRAPH_PATH<NODE_TYPE, EDGE_TYPE> of a path a graph query produces (data-types.md, Graph path type); no statement writes GRAPH_PATH as a type, and CAST to it is refused (Type not found), so the form is read as the path variable a MATCH binds, passed to PATH_LENGTH, which takes a GRAPH_PATH (graph-gql-functions, PATH_LENGTH)"
+
+[[reading]]
 form = "bq.expressions.data-types.measure"
 grammar_sha256 = "0bb2241e31a9f7ebb93aa43f08ad5057a9870d0334e00f4887961630198ee551"
 grammar = ["MEASURE ( <measure_expression> )"]
@@ -8297,6 +8309,30 @@ kind = "negative_neighbour"
 note = "the form without its required { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] }"
 disposition = "observe"
 reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.data-types.graph-element"
+kind = "negative_neighbour"
+target = "<graph_element_variable>"
+note = "a string literal in place of <graph_element_variable>"
+disposition = "observe"
+reason = "observe: the pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) takes a string literal's field access, 'v1'.c1, which isn't a graph element, so BigQuery refuses it after parsing if at all (a dry run gives Cannot access field c1 on a value with type STRING); the case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.data-types.graph-path"
+kind = "negative_neighbour"
+target = "<graph_path_variable>"
+note = "a string literal in place of <graph_path_variable>"
+disposition = "observe"
+reason = "observe: the pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) takes PATH_LENGTH ( 'v1' ), a call with a string, which isn't a graph path, so BigQuery refuses it after parsing if at all (a dry run gives No matching signature for PATH_LENGTH); the case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.expressions.data-types.graph-path"
+kind = "required_operand_missing"
+target = "<graph_path_variable>"
+note = "omit <graph_path_variable>"
+disposition = "observe"
+reason = "observe: the pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) takes PATH_LENGTH ( ), a call with no arguments, which isn't a graph path, so BigQuery refuses it after parsing if at all (a dry run gives No matching signature for PATH_LENGTH); the case stays observed and its receipts settle it"
 
 [[suppress]]
 form = "bq.expressions.data-types.measure"

@@ -540,6 +540,8 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.utility.call": {"procedure_argument": "1"},
     "bq.expressions.data-types.measure": {"measure_expression": "SUM ( population )"},
+    "bq.expressions.data-types.graph-element": {"graph_element_variable": "n"},
+    "bq.expressions.data-types.graph-path": {"graph_path_variable": "p"},
     **dict.fromkeys(
         ("bq.query.union-pipe", "bq.query.intersect-pipe", "bq.query.except-pipe"),
         {"query": "SELECT 1 AS c1"},
@@ -1600,13 +1602,10 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         f"{GRAPH_PREFIX}MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ",
         LET_RETURN,
     ),
-    "bq.expressions.data-types.graph-element": (
-        f"{GRAPH_PREFIX}MATCH ( n ) LET a1 = CAST ( n AS ",
-        f" ){LET_RETURN}",
-    ),
+    "bq.expressions.data-types.graph-element": (f"{GRAPH_PREFIX}MATCH ( n ) RETURN ", ".c1 AS a1"),
     "bq.expressions.data-types.graph-path": (
-        f"{GRAPH_PREFIX}MATCH p = ( n ) LET a1 = CAST ( p AS ",
-        f" ){LET_RETURN}",
+        f"{GRAPH_PREFIX}MATCH p = ( n ) RETURN PATH_LENGTH ( ",
+        " ) AS a1",
     ),
     "bq.query.select.select": ("", f" FROM {TABLE_FILL}"),
     "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax": (
