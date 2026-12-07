@@ -1487,6 +1487,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     ),
     "bq.expressions.functions-reference.named-arguments": ("SELECT f1 ( ", " )"),
     "bq.functions.aggregate-dp.": DP_CONTEXT,
+    "bq.utility.lexical.statement-separator": ("/* c */ ", ""),
     "bq.functions.graph-gql.": (
         f"{GRAPH_PREFIX}MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ",
         " RETURN 1",
