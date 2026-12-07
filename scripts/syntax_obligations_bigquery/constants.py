@@ -535,7 +535,7 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "select_list": "COUNT ( * )",
     },
 }
-LOAD_SAMPLE_URI: str = "'gs://cloud-samples-data/bigquery/us-states/us-states.csv'"
+LOAD_SAMPLE_PREFIX: str = "gs://cloud-samples-data/bigquery/us-states"
 SCRIPT_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.utility.assert": {"expression": "TRUE"},
     "bq.utility.execute-immediate": {"sql_expression": "'SELECT 1'"},
@@ -549,7 +549,10 @@ SCRIPT_FORM_FILLS: dict[str, dict[str, str]] = {
         "location": "'us'",
     },
     "bq.dml.load-data": {
-        "load_option_list": f"format = 'CSV' , uris = [ {LOAD_SAMPLE_URI} ]",
+        "load_option_list": (
+            f"format = 'CSV' , uris = [ '{LOAD_SAMPLE_PREFIX}/*' ] , "
+            f"hive_partition_uri_prefix = '{LOAD_SAMPLE_PREFIX}'"
+        ),
         "column_schema": "INT64",
         "column_list": "c1 STRING , c2 STRING",
         "partition_column_list": "v1 STRING",
