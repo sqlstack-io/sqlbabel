@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::results::_helpers::files::signed_raising;
 use crate::results::_helpers::links::{FunctionIndex, link_statement, misfits};
 use crate::results::_helpers::no_overload::{
     no_overload_problems, reaching_group, statements_by_case,
@@ -15,7 +16,8 @@ use crate::results::constants::{
 };
 use crate::results::models::{
     CaseFileHeader, FormLink, LinksFile, ObligationKind, ObligationState, ObligationsFile,
-    RecordedCall, RecordedStatement, ResultsFiles, RetiredFile, TranslationObligation,
+    RecordedCall, RecordedStatement, ResultsFiles, RetiredFile, StatementOutcome,
+    TranslationObligation,
 };
 
 /// Every obligation under `directory/obligations`, its cited cases under `cases`, and retired ids.
@@ -293,17 +295,14 @@ fn obligation_problems(
     problems
 }
 
-/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count. An obligation whose every credited case is in `refused`, a signed-off declared convert-refusal group, is a declared refusal, never met; one citing other cases too judges each, so a refused case leaves it unmet.
+/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A type obligation citing a case that matches only an error (the source and DuckDB raised the same kind of error, taken as raising on the case's values) is met only when a cited case that counts for it also returns rows, unless its form is in `raising`, documented to raise and signed off; cases the source refused to compile meet it without rows when none of its cases matches only an error. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count. An obligation whose every credited case is in `refused`, a signed-off declared convert-refusal group, is a declared refusal, never met; one citing other cases too judges each, so a refused case leaves it unmet.
 pub(crate) fn obligation_states(
-    obligations: &[TranslationObligation],
+    files: &ResultsFiles,
     statements: &[RecordedStatement],
-    (links, charged, refused): (
-        &LinksFile,
-        &BTreeMap<&str, BTreeSet<String>>,
-        &BTreeSet<&str>,
-    ),
-    unreached: &BTreeSet<String>,
+    (charged, refused): (&BTreeMap<&str, BTreeSet<String>>, &BTreeSet<&str>),
 ) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
+    let (obligations, links, unreached) = (&files.obligations, &files.links, &files.unreached);
+    let raising = &signed_raising(files);
     let outcomes: BTreeMap<&str, _> = statements
         .iter()
         .map(|statement| (statement.reference.as_str(), statement.outcome))
@@ -346,6 +345,23 @@ pub(crate) fn obligation_states(
             .cases
             .iter()
             .any(|case| unreached.contains(&format!("{} {case}", obligation.id)));
+        if obligation.kind == ObligationKind::TypeCombination
+            && !declared
+            && !raising.contains(obligation.form.as_str())
+        {
+            let outcome = |reference: &&str| outcomes.get(reference).copied();
+            let errs = credited
+                .iter()
+                .any(|reference| outcome(reference) == Some(StatementOutcome::MatchingError));
+            let rows = credited.iter().any(|reference| {
+                !neutral(reference)
+                    && matches!(
+                        outcome(reference),
+                        Some(StatementOutcome::Matching | StatementOutcome::MatchingWithinUlps)
+                    )
+            });
+            met &= !errs || rows;
+        }
         let all_uncredited = credited.is_empty() && !references.is_empty();
         let state = match (obligation.required, obligation.held.is_some(), met) {
             (false, _, _) => ObligationState::Unmeasured,

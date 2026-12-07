@@ -180,3 +180,15 @@ subject = "function-links"
 sha256 = "137ad6b40b57869ff038340e6ce85ed73b6684812f51067989c6ce4bfa9d5aaf"
 scope = "full"
 reviewed_utc = "2026-12-06T12:52:38Z"
+
+[[signoff]]
+subject = "raising-form:db.functions.raise-error"
+sha256 = "265afafcb18320d14d3454c78120289e40313ad75ae14674bf2e22ac29a85907"
+scope = "full"
+reviewed_utc = "2026-12-07T11:00:00Z"
+
+[[signoff]]
+subject = "rule-change:type-obligations-observe-rows"
+sha256 = "5f2b596d976feabf06fbe4db3e48a7fd2afa8bacf406d20ecc26ce3bf395952c"
+scope = "full"
+reviewed_utc = "2026-12-07T12:30:00Z"

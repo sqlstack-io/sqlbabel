@@ -123,6 +123,9 @@ pub(crate) fn list_signoff(form: &str) -> String {
     )
 }
 
+/// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
+pub(crate) const MATCHING: &str = "translation/functions/count-if.toml#t009";
+
 /// The reason of the fixture's one corrected form.
 const CORRECTED_REASON: &str = "its statements took the other overload";
 
@@ -565,6 +568,46 @@ pub(crate) fn measure_tolerant(
     write(&translation, "form-links.toml", links);
     write(&translation, "obligations/functions.toml", obligations);
     write(&translation, "retired-obligations.toml", retired);
+    count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let mut files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    files.tolerance = tolerance.iter().map(|key| (*key).to_owned()).collect();
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements,
+        },
+    )
+}
+
+/// The fixture's raising entry for COUNT_IF, citing its catalogue source.
+pub(crate) const RAISING: &str =
+    "[[form]]\nid = \"sf.functions.count-if\"\nsource = \"doc.select\"\nquote = \"It raises.\"\n";
+
+/// A reviewer's sign-off of the entry `RAISING` writes.
+pub(crate) fn raising_signoff() -> String {
+    format!(
+        "[[signoff]]\nsubject = \"raising-form:sf.functions.count-if\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-12-07T10:00:00Z\"\n",
+        sha256("sf.functions.count-if\ndoc.select\nIt raises.")
+    )
+}
+
+/// As `measure_tolerant` over the fixture links, with `raising` as `raising-forms.toml` and `review` as the results sign-offs.
+pub(crate) fn measure_raising(
+    statements: Vec<RecordedStatement>,
+    (obligations, raising, review): (&str, &str, &str),
+    tolerance: &[&str],
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", LINKS);
+    write(&translation, "obligations/functions.toml", obligations);
+    write(&translation, "raising-forms.toml", raising);
+    write(&translation, "reviews/results.toml", review);
     count_if_cases(directory.path());
     let coverage = load_coverage(&root, None).expect("coverage loads");
     let mut files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;

@@ -8,6 +8,8 @@ pub const BASELINE_FORMAT: &str = "sqlbabel-translation-results/1";
 pub const LINKS_FILE: &str = "form-links.toml";
 /// Forms DuckDB has no meaningful equivalent for, with their reasons.
 pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
+/// Forms documented to raise, in the translation directory.
+pub const RAISING_FORMS_FILE: &str = "raising-forms.toml";
 /// The type families of the first argument of function forms that share a name, in the translation directory; optional.
 pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 /// The citations whose case reaches no form of its obligation yet, each counted unmet, in the translation directory; optional, and may only shrink.
@@ -26,8 +28,14 @@ pub const RETIRED_STATEMENTS_FILE: &str = "retired-statements.toml";
 pub const RETIRED_STATEMENT_SUBJECT: &str = "retired-statement:";
 /// Forms whose state at the base was an over-credit, each moving to a fail-closed state at the head, with a reason a reviewer signs off; optional and interim, until the baseline records which statements credit each form.
 pub const CORRECTED_FORMS_FILE: &str = "corrected-forms.toml";
+/// The sign-off subject prefix of a raising form, before its form id: an entry of `raising-forms.toml` takes effect only signed off.
+pub const RAISING_FORM_SUBJECT: &str = "raising-form:";
 /// The sign-off subject prefix of a corrected form, before its form id.
 pub const CORRECTED_FORM_SUBJECT: &str = "corrected-form:";
+/// A measure rule's change, each entry naming the SHA-256s of the baselines before and after it and how many obligations and forms it moves, with a reason a reviewer signs off; optional.
+pub const RULE_CHANGES_FILE: &str = "rule-changes.toml";
+/// The sign-off subject prefix of a rule change, before its id.
+pub const RULE_CHANGE_SUBJECT: &str = "rule-change:";
 /// The reviewers' sign-offs of the links and the list.
 pub const RESULTS_REVIEW_FILE: &str = "reviews/results.toml";
 /// The committed outcomes the gate compares with.
