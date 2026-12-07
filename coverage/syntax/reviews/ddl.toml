@@ -7057,3 +7057,26 @@ note = "Re-approval after the cases were regenerated with distinct list items. s
 "sf.ddl.create-application-package" = "7d4735907f5fa41d7d90297585f0121384e0b25253d127e5f67810274aaf8c00"
 "sf.ddl.create-external-volume" = "76d700c59c12bdfb21662791cab09990093945977e2747eab2cd5b5cc5e7d36d"
 "sf.ddl.show-columns" = "95e849a9ba2b55ef10b046314b667bf7b84ed5091acebc4fd1e2ff95c83bb9a2"
+
+[[review]]
+id = "ddl-133"
+family = "ddl"
+parser_tree = "a72ca37c62b851fdc01f4568c86002c2c2ab3a68"
+reviewed_utc = "2026-12-07T21:55:14Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-application.application-package",
+  "sf.ddl.create-application.application-package-using",
+  "sf.ddl.create-application.listing",
+]
+note = "Re-approval after the cases were regenerated with distinct list items: each keeps the obligations, the cited SQL up to numbering, the receipt phases and the local verdicts of its approved review (ddl-103, ddl-104, ddl-105), under the same parser tree. Each gained a CREATE APPLICATION case with two tags, which Snowflake answered as a semantic error with no statement completed (errnos 2003 and 3005), so it parses. Every obligation is met."
+
+[review.fingerprints]
+"sf.ddl.create-application.application-package" = "09745383a5c31235ae71242b023e46f0503a301d95845a8515ad5af9ba6252ab"
+"sf.ddl.create-application.application-package-using" = "160305316abe4eac352e39c2ac06857a98cd5914ca80928d40dda33baa5661f9"
+"sf.ddl.create-application.listing" = "624befb99996d611eb359861706fdfe53d147f45a5ac85259ba7563e1d2cf1f1"
+
+[review.definitions]
+"sf.ddl.create-application.application-package" = "15b90d1b7db7f60153a53c3214113bd530ca43d8760ef4a96ef54846f837c829"
+"sf.ddl.create-application.application-package-using" = "2a846689e5e26f3e0e877105a310a43c0420a81d45f49137da1c0a64351d41c0"
+"sf.ddl.create-application.listing" = "f7bc89f6c56a2f37aa85f8d51b80ef00be8246d4e1a1ffcc1b29db402fefc6c7"
