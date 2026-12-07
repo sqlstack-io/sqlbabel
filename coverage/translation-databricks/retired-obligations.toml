@@ -41,3 +41,15 @@ id = "db.query.select-join.t003"
 form = "db.query.select-join"
 reason = "Its case is a comma join, `FROM a, b`, which the SELECT grammar's `FROM table_reference [, ...]` writes; this form's grammar is JOIN, NATURAL JOIN and CROSS JOIN only. The case is filed under db.query.select with its recording unchanged; the form keeps its JOIN cases."
 replaced_by = ["db.query.select.t008"]
+
+[[retired]]
+id = "db.functions.bracketsign.t011"
+form = "db.functions.bracketsign"
+reason = "Its case passed NULL as the subscripted value in `SELECT x1 \\ AS r`, which does not parse: the generator read the page's escaped brackets as an optional part. The regenerated case writes `x1[x2]` with an integral key, a NULL value and a NULL key now each have a case, and the NULL value's case meets the replacing obligation."
+replaced_by = ["db.functions.bracketsign.t014"]
+
+[[retired]]
+id = "db.functions.bracketsign.t012"
+form = "db.functions.bracketsign"
+reason = "Its case passed a STRING as the subscripted value in `SELECT x1 \\ AS r`, which does not parse: the generator read the page's escaped brackets as an optional part. The regenerated wrong-kind case writes `x1[x2]` with an integral key and meets the replacing obligation."
+replaced_by = ["db.functions.bracketsign.t016"]
