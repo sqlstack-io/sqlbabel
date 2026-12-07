@@ -82,10 +82,12 @@ pub(crate) fn float_value(constant: &Constant) -> Option<f64> {
     match constant {
         Constant::Int(value) => Some(*value as f64),
         Constant::Float(value) => Some(*value),
-        Constant::Numeric(text) => match text.parse::<f64>() {
-            Ok(value) => Some(value),
-            Err(_) => None,
-        },
+        Constant::Numeric(text) => {
+            let Ok(value) = text.parse::<f64>() else {
+                return None;
+            };
+            Some(value)
+        }
         _ => None,
     }
 }

@@ -55,9 +55,8 @@ pub(crate) fn imported(test_case: &ImportTestCase) -> ImportCounts {
     std::fs::create_dir_all(&results).expect("results directory");
     write_pending(&cases, &results, &pending, "v2.0.0").expect("pending written");
     let sql = test_case
-        .answers_case
-        .then(|| cases[0].source_sql.clone())
-        .unwrap_or_else(|| "SELECT 1".to_owned());
+        .other_sql
+        .map_or_else(|| cases[0].source_sql.clone(), str::to_owned);
     let mut line = test_case.line.clone();
     line["sql_sha256"] = json!(content_sha256(sql.as_bytes()));
     let journal = root.join("journal.jsonl");

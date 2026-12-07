@@ -101,10 +101,7 @@ pub(crate) fn number(text: &str) -> Result<Emitted, Refusal> {
 fn signed_int(text: &str, negative: bool, magnitude: u64) -> Result<Emitted, Refusal> {
     let value = match negative {
         true => 0i64.checked_sub_unsigned(magnitude),
-        false => match i64::try_from(magnitude) {
-            Ok(value) => Some(value),
-            Err(_) => None,
-        },
+        false => 0i64.checked_add_unsigned(magnitude),
     };
     match value {
         Some(value) => Ok(int(value)),

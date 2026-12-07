@@ -19,7 +19,7 @@ fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the
         ImportTestCase {
             description: "rows answering the case's SQL record",
             line: answered(rows()),
-            answers_case: true,
+            other_sql: None,
             expected_counts: ImportCounts {
                 rows: 1,
                 errors: 0,
@@ -33,7 +33,7 @@ fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the
                 "state": "FAILED",
                 "error": { "reason": "invalidQuery", "message": "Integer Overflow" },
             })),
-            answers_case: true,
+            other_sql: None,
             expected_counts: ImportCounts {
                 rows: 0,
                 errors: 1,
@@ -47,7 +47,7 @@ fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the
                 "state": "FAILED",
                 "error": { "reason": "quotaExceeded", "message": "Quota exceeded" },
             })),
-            answers_case: true,
+            other_sql: None,
             expected_counts: ImportCounts {
                 rows: 0,
                 errors: 0,
@@ -62,7 +62,7 @@ fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the
                 line["bytes_billed"] = json!(10_485_760);
                 line
             },
-            answers_case: true,
+            other_sql: None,
             expected_counts: ImportCounts {
                 rows: 0,
                 errors: 0,
@@ -77,7 +77,7 @@ fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the
                 line["rows"] = json!([["43.5"], [null]]);
                 line
             },
-            answers_case: true,
+            other_sql: None,
             expected_counts: ImportCounts {
                 rows: 0,
                 errors: 0,
@@ -88,7 +88,7 @@ fn given_a_bigquery_journal_line_when_imported_then_only_unbilled_answers_to_the
         ImportTestCase {
             description: "a line no pending case's SQL matches is unmatched",
             line: answered(rows()),
-            answers_case: false,
+            other_sql: Some("SELECT 1"),
             expected_counts: ImportCounts {
                 rows: 0,
                 errors: 0,

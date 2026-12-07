@@ -110,8 +110,8 @@ pub(crate) fn rounded_int(scaled: i128) -> Option<i64> {
         true => (scaled - half) / UNIT,
         false => (scaled + half) / UNIT,
     };
-    match i64::try_from(rounded) {
-        Ok(value) => Some(value),
-        Err(_) => None,
-    }
+    let Ok(value) = i64::try_from(rounded) else {
+        return None;
+    };
+    Some(value)
 }

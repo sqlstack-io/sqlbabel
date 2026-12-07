@@ -356,10 +356,7 @@ fn integer(text: &str) -> Option<i64> {
     };
     match negative {
         true => 0i64.checked_sub_unsigned(magnitude),
-        false => match i64::try_from(magnitude) {
-            Ok(value) => Some(value),
-            Err(_) => None,
-        },
+        false => 0i64.checked_add_unsigned(magnitude),
     }
 }
 

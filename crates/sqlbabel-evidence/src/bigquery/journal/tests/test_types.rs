@@ -2,7 +2,7 @@
 pub(crate) struct ImportTestCase {
     pub(crate) description: &'static str,
     pub(crate) line: serde_json::Value,
-    pub(crate) answers_case: bool,
+    pub(crate) other_sql: Option<&'static str>,
     pub(crate) expected_counts: ImportCounts,
 }
 
