@@ -394,3 +394,20 @@ note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80)
 
 [review.definitions]
 "bq.utility.call" = "f8bb2dcb5ea808ffe1f5fc99790043ccc23151b8c28562eedfd8d5c96e028082"
+
+[[review]]
+id = "bq-utility-018"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T07:11:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.call",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 6553e005), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003/o006/o008 k63ea3627f0d6 'CALL SQLQUACK_DATASET.p1 ( 1 )' executes; o007 k46679bfc764d 'CALL SQLQUACK_DATASET.p3 ( 1 , 2 )' on p3 ( x INT64 , y INT64 ) executes, tree keeps both arguments. o011/o012 quoted names fail only procedure lookup; o013 'CALL p1 ( )' is the asked omission, refused on argument count. Negatives o002/o004/o009/o010 are syntax errors the parser rejects."
+
+[review.fingerprints]
+"bq.utility.call" = "b410fa14917ca5669ced951100d3a3e398def041b5772f8f9e1ca4656cc8b27e"
+
+[review.definitions]
+"bq.utility.call" = "fdf2e2d7fd514f932f2da6d36e5e6b7fa75457146c19c3c12522113ccb1d0317"
