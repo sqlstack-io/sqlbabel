@@ -1,0 +1,1294 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "ch-expressions-001"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.addition-and-subtraction-operators",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the a + b block; minus is a separate operator with its own form. Case ka59115667c58 SELECT ( 1 + 2 ) accepted, tree add{left,right}; missing-operand case rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.addition-and-subtraction-operators" = "c5ab8df3e9257e9adc4c393846ee5881b6b532a893f519ed24b1feb7be5296f9"
+
+[review.definitions]
+"ch.expressions.operator.addition-and-subtraction-operators" = "3c2baad739aa66d85d68e65627ef7c11dc39237ac28c89914edb2679b19775c2"
+
+[[review]]
+id = "ch-expressions-002"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the a - b block. Case kaaf7a10796e1 SELECT ( 1 - 2 ) accepted, tree sub{left,right}, distinct from add; missing-operand case rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators" = "d33bb9a2a3ddbd26d1d45f9386219a965721051af7f6bcb11e7d84987e19ef79"
+
+[review.definitions]
+"ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators" = "3c5d76a5e305273051cbd67447ea11dd7514cdd28017bf6fb08f4f101396fa4e"
+
+[[review]]
+id = "ch-expressions-003"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.bang",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 13: the page gives a != b and a <> b as two spellings; grammar has only != and no uses. o001 case k97eac09ac246 SELECT ( 1 != 2 ) and the <> form's case k6369089d530b SELECT ( 1 <> 2 ) give identical trees neq{left,right}, with no flag recording which spelling was written."
+
+[review.fingerprints]
+"ch.expressions.operator.bang" = "7048ce4f38c681dd32e5f4e4374c8ceadfd170c6085ba4ecd778a19f623ba4be"
+
+[review.definitions]
+"ch.expressions.operator.bang" = "00dae8dad6df963c38d8f43ffded523b54adca5e42a74f7416075102fb7f3896"
+
+[[review]]
+id = "ch-expressions-004"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.between-and",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a BETWEEN b AND c. Case k1c985d3b14df accepted, tree between{this,low,high} with no NOT; NOT BETWEEN form sets not:true, so the two differ. Missing-operand and neighbour cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.between-and" = "9caf3fcb480210353fa357a5393646612e0b751cfc7989ad89488f75d1c7ca19"
+
+[review.definitions]
+"ch.expressions.operator.between-and" = "78f97f8a445ce32624b80c94c26e488804b5ad6f6480115c8ed2429eec48b4f2"
+
+[[review]]
+id = "ch-expressions-005"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.colon",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 1: the ternary is lowered to a plain call. o001 case ka99c9f3b80e9 SELECT ( 1 ? 2 :3 ) gives function{name:if,args:[1,2,3],use_bracket_syntax:false,no_parens:false}, the same shape as an if(...) call; the ? : syntax the SQL wrote is lost."
+
+[review.fingerprints]
+"ch.expressions.operator.colon" = "d9e2f937d7d18e04881ac0711063813888b8557fb65cc195f24a3fd9d6f707dd"
+
+[review.definitions]
+"ch.expressions.operator.colon" = "980d345128b7e5e973642e013b58251fa299211f81e885525453762deff4dd52"
+
+[[review]]
+id = "ch-expressions-006"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.concat",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), ruling 8: every valid case is refused for its own fill. o001/o003/o005 rely only on k0126bcb86000 SELECT ( v1 || v1 ), refused with UNKNOWN_IDENTIFIER (47) because no FROM or WITH provides a column v1 (setup only has a view v1). No case of s1 || s2 runs, so no accepted documented use."
+
+[review.fingerprints]
+"ch.expressions.operator.concat" = "a71d97173eb889787fea2912d8c741815410bcb122a1a6b9e32c3eca8cfb27c4"
+
+[review.definitions]
+"ch.expressions.operator.concat" = "02e9bd164f929c386198bd5b5d1948ff95c8b8df716e5725f69230b4c334dae9"
+
+[[review]]
+id = "ch-expressions-007"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.dot",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 1: o001 case k8e63ac8542c1 SELECT ( 1 . 1 ) gives function{name:tupleElement,args:[1,1]}, the same as a tupleElement(...) call, so the a.N syntax is lost. Also (b), ruling 8: the only valid case is refused with ILLEGAL_TYPE_OF_ARGUMENT (43), first argument must be Tuple, actual UInt8."
+
+[review.fingerprints]
+"ch.expressions.operator.dot" = "cd668228df5c8adb5831ec941716e254c772a35bfd29ca43042c8d73104fb5d1"
+
+[review.definitions]
+"ch.expressions.operator.dot" = "1a36466fbacbcd2f2c17f9b2827c9c3c732bb25042c5acb50abf4d3f19e8bc3d"
+
+[[review]]
+id = "ch-expressions-008"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.dot.tuple-creation-operator",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), ruling 8: o001/o003/o005 rely only on kd10956c68bbd SELECT ( ( v1 , v1 ) ), refused with UNKNOWN_IDENTIFIER (47) for v1, which no FROM or WITH provides (setup's v1 is a view, not a column). No accepted case of the tuple operator."
+
+[review.fingerprints]
+"ch.expressions.operator.dot.tuple-creation-operator" = "45c0130334e30beba37c87eb2674477d9263f7a8b203bf764afe1df87f65353f"
+
+[review.definitions]
+"ch.expressions.operator.dot.tuple-creation-operator" = "55d97c97d03a62bd31e35ab9aa9bae7a19a9f615444846c607c7dc25576c2cad"
+
+[[review]]
+id = "ch-expressions-009"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.equals-function",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 13: the page gives a = b and a == b under one heading; grammar has only = and no uses. o001 case k245f1060dd0d SELECT ( 1 = 2 ) and the == form's case kf8f31209da6c SELECT ( 1 == 2 ) give identical trees eq{left,right}, with no flag recording the spelling."
+
+[review.fingerprints]
+"ch.expressions.operator.equals-function" = "fbe442fd88cd221401588ea9372f4123b1309eec14f62b767e1f6c233f17c18f"
+
+[review.definitions]
+"ch.expressions.operator.equals-function" = "b84c1c295193af1cffc56eed0953b27f0f233c65768e9205ba551010635f3ad5"
+
+[[review]]
+id = "ch-expressions-010"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.equals-function.equals-function",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 13: grammar has only a == b and no uses for the a = b spelling on the same heading. o001 case kf8f31209da6c SELECT ( 1 == 2 ) gives eq{left,right}, identical to k245f1060dd0d SELECT ( 1 = 2 ); which spelling was written is lost."
+
+[review.fingerprints]
+"ch.expressions.operator.equals-function.equals-function" = "41b956e8ec14b287443c5a4f662ee65c58ef631f46ab40ed1400e19b1c1aa3e3"
+
+[review.definitions]
+"ch.expressions.operator.equals-function.equals-function" = "375ceb7fd9378c8018d38938c0b5396a85dbabf57e97e132f528fdf400ab5f04"
+
+[[review]]
+id = "ch-expressions-011"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.exists",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches EXISTS(subquery). k6fffaf4caddd and nesting case k6e4962878b06 accepted with exists{this:subquery}; empty, non-subquery, unparenthesised and unclosed cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.exists" = "312162191dffbd0e6e0e0e561263599691756e2640b464435a9b90c470aee233"
+
+[review.definitions]
+"ch.expressions.operator.exists" = "6fae5777df8a72cfa5abfe459f2dd62b40679c4be165820579c8fdd8dde2829c"
+
+[[review]]
+id = "ch-expressions-012"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.global-in",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a GLOBAL IN ... Case kfd1835c350b2 SELECT ( 1 GLOBAL IN ( 1 , 2 ) ) accepted, tree in{this,expressions,global:true}; neighbour case rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.global-in" = "e6ae7f3de0dbf9e9aba87b2a8651c1a82e479bb85102fd473af4212a2dde632b"
+
+[review.definitions]
+"ch.expressions.operator.global-in" = "1756e71166d6f6ce84b43fb9c327ccae0f780e4a3906e3381b98b230dae2c06c"
+
+[[review]]
+id = "ch-expressions-013"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.global-not-in",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a GLOBAL NOT IN ... Case kcd25a75ca06d accepted, tree in{not:true,global:true}; neighbour case rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.global-not-in" = "8ef8cf481d58ab91dd74f8f42a7f9594a80f1582a64bb3106f321b3d17a8c090"
+
+[review.definitions]
+"ch.expressions.operator.global-not-in" = "1283943695fcf4a00251218311f048aba9cadc779108ee0d8deafaf3749a5de8"
+
+[[review]]
+id = "ch-expressions-014"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.greater-function",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a > b. Case k4ec2fb135ddb accepted, tree gt{left,right}; missing-operand cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.greater-function" = "1c1ef04bee37a835675f095c28143f6b830303c0ab9d0214324550183e7e134e"
+
+[review.definitions]
+"ch.expressions.operator.greater-function" = "7d4b69c7094ffe6213a61b525e7d9d1be887b30effe61afe1cae08f5347713f5"
+
+[[review]]
+id = "ch-expressions-015"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.greaterorequals-function",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a >= b. Case kccf28dfeb60d accepted, tree gte{left,right}; missing-operand cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.greaterorequals-function" = "796ac0703ff730666cc439a5cb1b60b06cdd8200bcea4b43fca45e7ee1db90a2"
+
+[review.definitions]
+"ch.expressions.operator.greaterorequals-function" = "decbf2f68888a211be036c822ab20f5eb595e238c03bb6e5603bea8ab23fd7a1"
+
+[[review]]
+id = "ch-expressions-016"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.ilike",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), ruling 8: o001/o003/o005 rely only on kaf8140c49401 SELECT ( 1 ILIKE 2 ), refused with ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of argument of function ilike. The string operands are filled with numbers, so no case of a ILIKE b is accepted."
+
+[review.fingerprints]
+"ch.expressions.operator.ilike" = "2345eb45afc4d6468c5f02164e174d536f27d40aa85682863846a088ada05d0a"
+
+[review.definitions]
+"ch.expressions.operator.ilike" = "a4fe162c37c6ddb0b740b4124f3be6ac52144980a2f2f98cb2b526d8871711bb"
+
+[[review]]
+id = "ch-expressions-017"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.in",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), stricter reading: the table operand reads as a column. o010/o018 case k5c3d9f458798 SELECT ( 1 IN t1 ) gives expressions:[column{name:t1}]; o017 case k5f6551970fe7 IN default . t1 gives column{name:t1,table:default}, putting db in the table field and the table in the column name. Also o010/o018/o034 only case fails at run: column count 1 vs 2 (t1's own fill)."
+
+[review.fingerprints]
+"ch.expressions.operator.in" = "29e2683186ec34c5455b8be064695db8d919e7b3168760083ab68fc7fec6291b"
+
+[review.definitions]
+"ch.expressions.operator.in" = "ad1687fe0fe3a7b377f5c928b50432650a0330d8b65b55dccf6051949ac73a7b"
+
+[[review]]
+id = "ch-expressions-018"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.in.in-function",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a IN ... Case k15e674d83f52 SELECT ( 1 IN ( 1 , 2 ) ) accepted, tree in{this,expressions}."
+
+[review.fingerprints]
+"ch.expressions.operator.in.in-function" = "0a0f75d3b3e0755ce4ed5290e0a7d0ec0ff9a312f1b1d3566d0e09c73da74247"
+
+[review.definitions]
+"ch.expressions.operator.in.in-function" = "02fb62d425aa25d8949b7088ddc54eae840da597f8c3a965902fede22ac35a81"
+
+[[review]]
+id = "ch-expressions-019"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.is-not-distinct-from",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 13: the page heading names <=> as equivalent to IS NOT DISTINCT FROM; grammar has neither <=> nor a uses entry. o001 case kbd9a77ceaa0a SELECT ( 1 IS NOT DISTINCT FROM 2 ) and the <=> form's k294cc96fd513 SELECT ( 1 <=> 2 ) give identical null_safe_eq{left,right} trees; the keyword spelling is lost."
+
+[review.fingerprints]
+"ch.expressions.operator.is-not-distinct-from" = "dd179e8f61be09d194852c327272c1e263b3a9b2a534b78a5af9f7601d0d2f69"
+
+[review.definitions]
+"ch.expressions.operator.is-not-distinct-from" = "4835f328535f426ca244604c1f9ffeaeae1c52a4dd034ca7720d5f51488c2ff1"
+
+[[review]]
+id = "ch-expressions-020"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.is-not-null",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the IS NOT NULL prose. k639b5f347053 accepted, tree is_null{this,not:true}, distinct from IS NULL; missing-operand and neighbour cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.is-not-null" = "b3506a2ad4db183374dc41c65849d5fa324048575d646d7ffb9da6cdc803c814"
+
+[review.definitions]
+"ch.expressions.operator.is-not-null" = "a7cce9f4b735f0db106a07a72200c1c3cbbb35f3f0249bd52205dbfbcdee3048"
+
+[[review]]
+id = "ch-expressions-021"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.is-null",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the IS NULL prose. k091320efa9cf accepted, tree is_null{this}; missing-operand and neighbour cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.is-null" = "a39adbbe51cfa9e90cd57ab8ce1113a944476ae27d436f4538f08008619af7a4"
+
+[review.definitions]
+"ch.expressions.operator.is-null" = "94309ee1303f9a7194ebf34940ed60f7f2b8636dd7116662805d561d480e61ca"
+
+[[review]]
+id = "ch-expressions-022"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.less-function",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a < b. Case kf7cf56957e67 accepted, tree lt{left,right}; missing-operand cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.less-function" = "71ba5d65515bf9befc619bb9451d29962f69ace9d4494b64a54b2703e81f4dde"
+
+[review.definitions]
+"ch.expressions.operator.less-function" = "56825553b10c9f50c907ac19582b7dc520b3d837a8eceae2551f0b6b703a6290"
+
+[[review]]
+id = "ch-expressions-023"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.lessorequals-function",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a <= b. Case k95afc68cd401 accepted, tree lte{left,right}; missing-operand cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.lessorequals-function" = "c2521363140377ff9389649023861c78796e289f5fc79da55b67096da635dd57"
+
+[review.definitions]
+"ch.expressions.operator.lessorequals-function" = "c392e2d1bb8dc118c27d63986173f96ad816b1576ab1ab79c167a9dc66336aab"
+
+[[review]]
+id = "ch-expressions-024"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.like",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), ruling 8: o001/o003/o005 rely only on kade049004d11 SELECT ( 1 LIKE 2 ), refused with ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of argument of function like. No case of a LIKE b with string operands is accepted."
+
+[review.fingerprints]
+"ch.expressions.operator.like" = "ae5c8fcab6fa3761e5ba6c47a3d17a7b17485a2a4a6ddd10696c4c5d52a7de78"
+
+[review.definitions]
+"ch.expressions.operator.like" = "ca51cb367337fb8b8905d87aa0207dc13c1e8c86a4d1b4f93ef9504b56b5a6e1"
+
+[[review]]
+id = "ch-expressions-025"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.multiplication-and-division-operators",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a * b; / and % are separate operators with their own forms. k7740f7f7f1fd accepted, tree mul{left,right}; missing-operand cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.multiplication-and-division-operators" = "c6aec814e3564b7fe9b62f0c32ddf28f7a6d8ab760882873e41af756e3498b49"
+
+[review.definitions]
+"ch.expressions.operator.multiplication-and-division-operators" = "9822a9f1583c7f0c2a725091f8a79e8a8dd9fd795a0014dc09753a3e27a51112"
+
+[[review]]
+id = "ch-expressions-026"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.multiplication-and-division-operators-2",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a % b. kd2620163a4e4 accepted, tree mod{left,right}; missing-operand cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.multiplication-and-division-operators-2" = "04bdc43496d4520681eba0ac2a382a0b20a62521e423f7f5aca030daeca0dcf9"
+
+[review.definitions]
+"ch.expressions.operator.multiplication-and-division-operators-2" = "9c4e0e157e289ff660a84e5ff4554e27049209f72db5d0f56bf06bb78accc81e"
+
+[[review]]
+id = "ch-expressions-027"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a / b. k9d3183dc005c accepted, tree div{left,right}; missing-operand cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators" = "63c125d01781e4b66795e0cb8f1a4e91521ae39d750d9ecd1048ae24a70e5067"
+
+[review.definitions]
+"ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators" = "d07d86216712fd1f39ada81d4791e9eba9aeeb9ce2a689438cfe5ea758413bf1"
+
+[[review]]
+id = "ch-expressions-028"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.not-between-and",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a NOT BETWEEN b AND c. kb04a36278159 accepted, tree between{this,low,high,not:true}; missing-operand and neighbour cases rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.not-between-and" = "c2c585ce226f3b5d902328f23029479e58bde75717a2110e9814759962491b27"
+
+[review.definitions]
+"ch.expressions.operator.not-between-and" = "1ccc572f3bb09f4706ed4f65fec29284075a92515d28e79c89b8fdcd2aea5994"
+
+[[review]]
+id = "ch-expressions-029"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.not-in",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches a NOT IN ... k43e814eda788 accepted, tree in{this,expressions,not:true}; neighbour case rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.not-in" = "6054be28946c07e4cc9c99e2e17d105b7c55a6065ac24edccca40d4ba07d8dc7"
+
+[review.definitions]
+"ch.expressions.operator.not-in" = "e39c2b32f38fca13c78fd7e10ed95b44e50a4e5b5c7282604aab55ff7ceac4b8"
+
+[[review]]
+id = "ch-expressions-030"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.not-like",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), ruling 8: o001/o003/o005 rely only on k3687f0671d7b SELECT ( 1 NOT LIKE 2 ), refused with ILLEGAL_TYPE_OF_ARGUMENT (43): Illegal type UInt8 of argument of function notLike. No case of a NOT LIKE b is accepted."
+
+[review.fingerprints]
+"ch.expressions.operator.not-like" = "07efaa9d7c7907530c608e5a927d0c479d43c5b650d188e3e3f9b11b9df584b1"
+
+[review.definitions]
+"ch.expressions.operator.not-like" = "393a9198c805a9541dbd9afaa8a8260fc635ec48d2989e9d31650b4b6c7e1dd1"
+
+[[review]]
+id = "ch-expressions-031"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.notequals-function",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 13: grammar has only a <> b and no uses for the a != b spelling on the same heading. o001 case k6369089d530b SELECT ( 1 <> 2 ) gives neq{left,right}, identical to k97eac09ac246 SELECT ( 1 != 2 ); which spelling was written is lost."
+
+[review.fingerprints]
+"ch.expressions.operator.notequals-function" = "547190bcdd8417cff96830567a8cfef056de125925951e25231a2877799f719d"
+
+[review.definitions]
+"ch.expressions.operator.notequals-function" = "13e180953f8503afff5ad3b554c78c04d35d7ac26c6cebfcf5566131f2e72118"
+
+[[review]]
+id = "ch-expressions-032"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.null-safe-equals",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 13: grammar has only <=> and no uses for the IS NOT DISTINCT FROM spelling the page names as equivalent. o001 case k294cc96fd513 SELECT ( 1 <=> 2 ) gives null_safe_eq{left,right}, identical to kbd9a77ceaa0a SELECT ( 1 IS NOT DISTINCT FROM 2 )."
+
+[review.fingerprints]
+"ch.expressions.operator.null-safe-equals" = "57a991aa77c62d1b26cbcdc46d5114e5bd1ac8478c1ad780cbcffea9adc87e59"
+
+[review.definitions]
+"ch.expressions.operator.null-safe-equals" = "0f7174808cdfc6bec66ed9f56f9d676bcc3d104d0c89f6ac78274739b49f2d91"
+
+[[review]]
+id = "ch-expressions-033"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.operator.numeric-negation-operator",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches -a. k04fa3db0f78a SELECT ( - 1 ) accepted, tree neg{this}; missing-operand case rejected."
+
+[review.fingerprints]
+"ch.expressions.operator.numeric-negation-operator" = "2befc26db9ca344429a3968e3566e04df3cba00702a28d5fccf29447b203474a"
+
+[review.definitions]
+"ch.expressions.operator.numeric-negation-operator" = "e2b953bc36bf105c44f89f63087a5712e6521d8d5b054f48f5c094719e487c4a"
+
+[[review]]
+id = "ch-expressions-034"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.subscript",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), ruling 8: o001/o002/o004 rely only on kf5b9fb8f3a75 SELECT ( 1 [ 1 ] ), refused with ILLEGAL_TYPE_OF_ARGUMENT (43): first argument for arrayElement must be array, got UInt8. No accepted case of a[N]. The subscript{this,index} tree itself is fine."
+
+[review.fingerprints]
+"ch.expressions.operator.subscript" = "7df3f1e071e0d62d2e46c993e7b5f55ded2b63e53ba72a1dab6752b121168151"
+
+[review.definitions]
+"ch.expressions.operator.subscript" = "461ba264b9c074447a4e565d7d15a4362cc76fa7541e47d2c0367a843e24f848"
+
+[[review]]
+id = "ch-expressions-035"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.operator.subscript-dot",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), ruling 8: o001/o003/o004/o005 rely only on kbf417c074881 SELECT ( [ v1 ] ) and ka324276102c8 SELECT ( [ v1 , v1 ] ), both refused with UNKNOWN_IDENTIFIER (47) for v1, which no FROM or WITH provides. No accepted case of the array creation operator."
+
+[review.fingerprints]
+"ch.expressions.operator.subscript-dot" = "7fa3f83732f768a5a65bc160ecd749707d0f0473da58e8b7c9ac57404ee1ea03"
+
+[review.definitions]
+"ch.expressions.operator.subscript-dot" = "52586a2f638537637d09dbc66e1f1d3a4c633c08a0509f2f6021c4db28babf53"
+
+[[review]]
+id = "ch-expressions-036"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.asterisk",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar * matches the prose. k60050f5b0dc4 SELECT * FROM t1 accepted, tree star in expressions with the table in from."
+
+[review.fingerprints]
+"ch.expressions.syntax.asterisk" = "da79b35cd1f5174dcc41a57a3284cbf9cd6b4434c5ecaf5f3ffde68419d6b9ca"
+
+[review.definitions]
+"ch.expressions.syntax.asterisk" = "fb162f5359c61058131b24c722f7af1f534f0e9c85dce2a9ddf168625610461d"
+
+[[review]]
+id = "ch-expressions-037"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.syntax.comments",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 13: the comments are dropped. k5e032752a66b SELECT 1 -- c, k7f73ddb5f7e4 SELECT 1 #! c, kfff1ba04f838 SELECT 1 # c and kd3712eb6b3ca SELECT /* c */ 1 give identical trees, with empty comment fields; each is the same as plain SELECT 1 (ke004ebd5b553). Neither the comment text nor its style survives."
+
+[review.fingerprints]
+"ch.expressions.syntax.comments" = "1fac8b94a2a0ae26dfe2dfc3ab168e3c1f8e7be097d4508b50cbf9d3c966b587"
+
+[review.definitions]
+"ch.expressions.syntax.comments" = "23ed30ff54fb62c2e22795179531f64c59d2170f49befd1918f5ebbdc4c62e8e"
+
+[[review]]
+id = "ch-expressions-038"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.compound-literal",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the Compound prose (array of one or more items, tuple of two or more). Cases [1], [1,1], (1,1), (1,1,1) accepted with array and tuple trees; missing-first-element and unclosed tuple rejected."
+
+[review.fingerprints]
+"ch.expressions.syntax.compound-literal" = "b886ecdb07fc2e1b9885eabb54cb37ab3f280c3731ebbd4c27ff2f6624e5e24a"
+
+[review.definitions]
+"ch.expressions.syntax.compound-literal" = "fd659db4345fff82426f1efc03b09fc01cc348b6ab94bbe833e11fe6287fd8a5"
+
+[[review]]
+id = "ch-expressions-039"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.syntax.heredoc",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), stricter reading: o001 case k64e0671ef0b0 SELECT $h$a 'b'$h$ gives literal{literal_type:string,value:\"a 'b'\"}, with no heredoc flag and no tag. It is indistinguishable from an ordinary quoted string, and the tag h the SQL wrote is lost."
+
+[review.fingerprints]
+"ch.expressions.syntax.heredoc" = "fd2ad0fd994edecb7615eec57c099c98eddd8a9dd2c6d1087e59d6d99d3f8584"
+
+[review.definitions]
+"ch.expressions.syntax.heredoc" = "7ebf3334cdc2614a57e9e9034abc7b42c2271f991b5de8d9206db11c2ffbd1a8"
+
+[[review]]
+id = "ch-expressions-040"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.null",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar NULL matches the prose. ke50032d8288f SELECT ( NULL ) accepted, tree null node."
+
+[review.fingerprints]
+"ch.expressions.syntax.null" = "4a34fb8ea25ed0feddf9de0dcb86e29122c16e9b49bc344db808a9735b339683"
+
+[review.definitions]
+"ch.expressions.syntax.null" = "2b3b67cf0780aac731edcb49b41da12f278bdd3488a8713b599ae0faa36a0835"
+
+[[review]]
+id = "ch-expressions-041"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.syntax.numeric-literal",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d): o005 case k509b40e982bf SELECT inf and o006 case k918ae2a79810 SELECT nan give column{name:inf} and column{name:nan}. The page lists inf and nan as floating-point literals, but the tree reads them as column references."
+
+[review.fingerprints]
+"ch.expressions.syntax.numeric-literal" = "653b4bdee1cb0a49520488c2b3548af358774012b0cb9b980c3420c3cf46f1c7"
+
+[review.definitions]
+"ch.expressions.syntax.numeric-literal" = "ab7bad646723e8aea980820674ddfda3f18a643b35e36b11bc7793f17856c7f0"
+
+[[review]]
+id = "ch-expressions-042"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.syntax.quoted-identifier",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d), ruling 13, stricter reading: the page offers double quotes or backticks. o001 case k162f046c8af5 SELECT 1 AS \"c 1\" and o002 case kf5d68bc03f72 SELECT 1 AS `c 1` give identical trees, alias{name:'c 1',quoted:true}. The quoted flag survives but which quote was written does not."
+
+[review.fingerprints]
+"ch.expressions.syntax.quoted-identifier" = "0a645c83718380951820a830825d33cb8f49ea64474f9927060d6d53bc8931cb"
+
+[review.definitions]
+"ch.expressions.syntax.quoted-identifier" = "70025476918cc7043141ac003aea22ba9f4eb069ad0d0b17d4c8afba530cc0b8"
+
+[[review]]
+id = "ch-expressions-043"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "approved"
+forms = [
+  "ch.expressions.syntax.string-literal",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the String prose. 'a''b' and 'a\\tb' accepted, trees are string literals with the escapes decoded; the unclosed string is rejected."
+
+[review.fingerprints]
+"ch.expressions.syntax.string-literal" = "98d6c041a042aca6f3222fa3ade6d55f0cfaa0388bfba7840a0d968027217a1f"
+
+[review.definitions]
+"ch.expressions.syntax.string-literal" = "0a84fef66f154126afb9a2c4ae788dd67398040981b50fc4aecac840e6d12c4c"
+
+[[review]]
+id = "ch-expressions-044"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.aggregatefunction",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.aggregatefunction.k319f2247d024 `CAST(NULL AS Nullable(AggregateFunction(v1, v1)))` gives one raw string name 'Nullable ( AggregateFunction ( v1 , v1 ) )'. (b) ruling 8: that is the only valid case for o001/o006/o011 and is refused 50 'Unknown data type family: v1' for its own fill; no accepted valid case."
+
+[review.fingerprints]
+"ch.expressions.type.aggregatefunction" = "8417e0f6cadc72d74be5958c95927f20da1d06402ab08e6f857858c2d530c12d"
+
+[review.definitions]
+"ch.expressions.type.aggregatefunction" = "b4d504144af7bd55a10af0381b86dc71fe8a82acbdc40a0b1595f8c8b506bf91"
+
+[[review]]
+id = "ch-expressions-045"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.array.array",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 7/8: the page's array(T) under Creating an Array is the array-building function, but case ch.expressions.type.array.array.k38aa48b0252a uses it as a type, `CAST(NULL AS Nullable(array(v1)))`, refused 50 'Unknown data type family: array'; no accepted valid case. (a): the page's `[]` spelling has no place. (d) ruling 3: raw string 'Nullable ( array ( v1 ) )'."
+
+[review.fingerprints]
+"ch.expressions.type.array.array" = "d74f8984b4089c47bd19272e72c8ff46666cdd7427d86a3b81ceccfb1f584a15"
+
+[review.definitions]
+"ch.expressions.type.array.array" = "b5f90f0d0ca93cdd906f67ba8ae78cec3c9a0a9150a1f78348565b1e297fa0e4"
+
+[[review]]
+id = "ch-expressions-046"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.array.array-type",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.array.array-type.k43ca178067f2 `CAST(NULL AS Nullable(Array(v1)))` gives one raw string name 'Nullable ( Array ( v1 ) )'; T is not a node. (b) ruling 8: it is the only valid case for o001/o003 and is refused 50 'Unknown data type family: v1' for its own fill; no accepted valid case."
+
+[review.fingerprints]
+"ch.expressions.type.array.array-type" = "4bb792fcbae027d3933c5463545a6e13a20f1670ca9101d2b2f3d276960943d2"
+
+[review.definitions]
+"ch.expressions.type.array.array-type" = "08966c0a2957cdd6a681c17708af6c62da6c5d7edd4ca945f0e31b59728af960"
+
+[[review]]
+id = "ch-expressions-047"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.boolean",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.boolean.ke1ea274f6eae `CAST(NULL AS Nullable(Bool))` stores the type as one raw string {data_type: custom, name: 'Nullable ( Bool )'}; the Nullable wrapper and its inner type are not typed parts."
+
+[review.fingerprints]
+"ch.expressions.type.boolean" = "eaf3e3e45d82476df80a3e510aa9fd3d48055667e60059f273732c9b8d7c0db1"
+
+[review.definitions]
+"ch.expressions.type.boolean" = "e1da709eaee8938e76f33a52a6d5bdae94512ca16f3960af238430ada8d6590f"
+
+[[review]]
+id = "ch-expressions-048"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.date",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.date.k32470f8bdc0a `CAST(NULL AS Nullable(Date))` stores the type as one raw string {data_type: custom, name: 'Nullable ( Date )'}; the Nullable wrapper and its inner type are not typed parts."
+
+[review.fingerprints]
+"ch.expressions.type.date" = "e8ab96272d38227eb404c1f3a59351fc5396e4be1f35a13a6396ef90175e4099"
+
+[review.definitions]
+"ch.expressions.type.date" = "f3161c0f677cbbb8c4dd0332f5bd26e31a49389def4dce27b2e6488fcd0d0a84"
+
+[[review]]
+id = "ch-expressions-049"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.date32",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.date32.k5b485ef85141 `CAST(NULL AS Nullable(Date32))` stores the type as one raw string {data_type: custom, name: 'Nullable ( Date32 )'}; the Nullable wrapper and its inner type are not typed parts."
+
+[review.fingerprints]
+"ch.expressions.type.date32" = "d668ea00ce0f25e228b212d52d663fb656993d637bf7894b0ed6d011935a560e"
+
+[review.definitions]
+"ch.expressions.type.date32" = "b01f885a86bb7611f13467944eb9af485ebe539f9d5c4c781c49830a6470875d"
+
+[[review]]
+id = "ch-expressions-050"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.datetime",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.datetime.kf476156e81d2 `CAST(NULL AS Nullable(DateTime('UTC')))` (o002/o004) gives one raw string name \"Nullable ( DateTime ( 'UTC' ) )\"; the timezone parameter is not a node. o001 `DateTime()` is likewise raw text."
+
+[review.fingerprints]
+"ch.expressions.type.datetime" = "7c66e9c92fad8eac34a76f0b30e3c667dca1287bf80fb4e1394679848e9e0d06"
+
+[review.definitions]
+"ch.expressions.type.datetime" = "eaab8d01f4af5cd8215a3b79f4332dc1bcc1b3ceb7aba2af0e5bd718921e2225"
+
+[[review]]
+id = "ch-expressions-051"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.datetime64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.datetime64.k8216132fa62c `CAST(NULL AS Nullable(DateTime64(3, 'UTC')))` (o004/o006) gives one raw string name \"Nullable ( DateTime64 ( 3 , 'UTC' ) )\"; precision and timezone are not nodes."
+
+[review.fingerprints]
+"ch.expressions.type.datetime64" = "6cc04d6bfb4f88342451ec61b7c676f46888283c59a62da9a643d89fdc13b758"
+
+[review.definitions]
+"ch.expressions.type.datetime64" = "84fe5741a0f4de4929ec1980f28a724c1161e090a36e3d9a034756143ace0012"
+
+[[review]]
+id = "ch-expressions-052"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.decimal",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.decimal.k13abb85ac48e `CAST(NULL AS Nullable(Decimal(v1, v1)))` gives raw string 'Nullable ( Decimal ( v1 , v1 ) )'. (b) ruling 8: o006/o007/o009 and o011/o013/o015/o017 each have only cases filling P/S with identifier v1, refused 43 ('Decimal argument precision is invalid'; for Decimal32(v1) 'must have a one number as its argument')."
+
+[review.fingerprints]
+"ch.expressions.type.decimal" = "86ee6fceaa06efa7cd5f17410f3dca3be602658f8f49b736a6024733bfb6d35f"
+
+[review.definitions]
+"ch.expressions.type.decimal" = "f1e6d291030aafa1c1135465aa2525cdac8e3726760428578c53c76e0a0b00f1"
+
+[[review]]
+id = "ch-expressions-053"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.dynamic",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a): page writes `Dynamic(max_types=N)` with max_types a keyword and N optional (default 32); grammar makes it a placeholder <max_types> and has no slot for bare Dynamic (ruling 6). (b) ruling 8: every valid case, e.g. ch.expressions.type.dynamic.k27e0f2c55368 `c1 Dynamic(v1 = 1)`, is refused 223 'argument should be in a form max_types=N'. (d) ruling 3: raw 'Dynamic ( v1 = 1 )'."
+
+[review.fingerprints]
+"ch.expressions.type.dynamic" = "161299a0f3aef1d1961c3249f65abb2e12572b40532d7d4e5e2931649166663e"
+
+[review.definitions]
+"ch.expressions.type.dynamic" = "af0e456ccbde89de2b290998900ed7f068911ff75ab17112db28a3694db4c984"
+
+[[review]]
+id = "ch-expressions-054"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.enum",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.enum.kb5205a153199 `CAST(NULL AS Nullable(Enum('m' = 1, 'm' = 1)))` gives one raw string name; names and values are not nodes. (b) ruling 8: it is the only case for o005/o008/o009/o031 (Enum8 o014/o017/o018, Enum16 o023/o026/o027 likewise) and is refused 'Duplicate names in enum' (62 at analysis), a duplicate the case wrote."
+
+[review.fingerprints]
+"ch.expressions.type.enum" = "47402ac0f5ecc9261f73440b8f9abf0318ac9c4ddceaba53bee4d91d138a5213"
+
+[review.definitions]
+"ch.expressions.type.enum" = "de8b47c143931d8430bf9232d98fb21feb287e13cfd513efe55e71e848cfe29d"
+
+[[review]]
+id = "ch-expressions-055"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.fixedstring",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.fixedstring.k4b94a7d9f306 `CREATE TABLE t3 (c1 FixedString(1)) ENGINE = Memory` stores the column type as one raw string {data_type: custom, name: 'FixedString ( 1 )'}; N is not a node."
+
+[review.fingerprints]
+"ch.expressions.type.fixedstring" = "ecf696cea03c097de1aba99739e7f1e16898e9e6eb166051f92afbb0adc676a3"
+
+[review.definitions]
+"ch.expressions.type.fixedstring" = "d7495667cc94ca561ae6b8e4688b69e691a8f9abd24e00a263a1a8d64326fff4"
+
+[[review]]
+id = "ch-expressions-056"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.float",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: types are raw strings, e.g. case ch.expressions.type.float.kc5d458aae267 `CAST(NULL AS Nullable(FLOAT(v1, v1)))` gives name 'Nullable ( FLOAT ( v1 , v1 ) )'; the Nullable wrapper and the p/s parameters are not typed parts. Aliases FLOAT, REAL, SINGLE, DOUBLE, DOUBLE PRECISION all have a place."
+
+[review.fingerprints]
+"ch.expressions.type.float" = "42a7fb9e8552137309020b10b22518c4538379f8b32b9e8ca14ee4983e909d37"
+
+[review.definitions]
+"ch.expressions.type.float" = "1688434b58b0347929129a77eba605c2ad5982b9f7b2d4cb74ec220d4c8ff0e4"
+
+[[review]]
+id = "ch-expressions-057"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.geo",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused for the case's own Nullable wrapper: ch.expressions.type.geo.kcabe632edaef Nullable(Point) 44 'Nullable Tuple type is not allowed'; ch.expressions.type.geo.kafe954f53a93 Nullable(Ring) and the other five 43 'cannot be inside Nullable type'; no accepted case. (d) ruling 3: raw string 'Nullable ( Point )'."
+
+[review.fingerprints]
+"ch.expressions.type.geo" = "e6689bccac7fc2b284755beefcaf0411ccfcf15e5611bcc65bc0634e13f6bd3b"
+
+[review.definitions]
+"ch.expressions.type.geo" = "0e2e988f915fbc32a159b676036ec658d55e7a76cf432eb415280a9bc5a476d0"
+
+[[review]]
+id = "ch-expressions-058"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.int-uint",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.int-uint.k9c8b8699c704 `CAST(NULL AS Nullable(Int8))` stores the type as one raw string {data_type: custom, name: 'Nullable ( Int8 )'}; the Nullable wrapper and its inner type are not typed parts. Same for all 12 accepted cases. Aliases are covered here and in the integer-aliases form."
+
+[review.fingerprints]
+"ch.expressions.type.int-uint" = "974f7edf3aaf67efb06c710b25a1cd19a1d29f7a56ff4150228a42042a8fd77e"
+
+[review.definitions]
+"ch.expressions.type.int-uint" = "9366bec224dd67132b2793e7c5e83becfefe38fd4cc98ca9722ac4b913e21f9f"
+
+[[review]]
+id = "ch-expressions-059"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.int-uint.integer-aliases",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.int-uint.integer-aliases.ka1fecd0322a0 `CAST(NULL AS Nullable(TINYINT UNSIGNED))` stores the type as one raw string {data_type: custom, name: 'Nullable ( TINYINT UNSIGNED )'}; the Nullable wrapper and its inner type are not typed parts. Same for all 23 alias cases; every page alias has a place."
+
+[review.fingerprints]
+"ch.expressions.type.int-uint.integer-aliases" = "2980e8a2508ce0993b8d23a4eb149cab06070e398e93931d66940f1ca8d66c03"
+
+[review.definitions]
+"ch.expressions.type.int-uint.integer-aliases" = "f9d833116ccb5918f9e99bb825ccfaf20dd8871ef0c66218f83887222f083e70"
+
+[[review]]
+id = "ch-expressions-060"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.ipv4",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.ipv4.k079cfd790da4 `CAST(NULL AS Nullable(IPv4))` stores the type as one raw string {data_type: custom, name: 'Nullable ( IPv4 )'}; the Nullable wrapper and its inner type are not typed parts."
+
+[review.fingerprints]
+"ch.expressions.type.ipv4" = "b98d03727a95098e8f3d727f5e1bae78cc3621b8c212009d62d861dc6d0b2ec0"
+
+[review.definitions]
+"ch.expressions.type.ipv4" = "00da67491d22742c249d9fb0179779eeed1b6e286ff777b689026c710a2496f4"
+
+[[review]]
+id = "ch-expressions-061"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.ipv6",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.ipv6.k7047181e5e3a `CAST(NULL AS Nullable(IPv6))` stores the type as one raw string {data_type: custom, name: 'Nullable ( IPv6 )'}; the Nullable wrapper and its inner type are not typed parts."
+
+[review.fingerprints]
+"ch.expressions.type.ipv6" = "bd9068672b84bf3fe201e0aa0e9bc94d67753f216809dd366a115b44717e0f43"
+
+[review.definitions]
+"ch.expressions.type.ipv6" = "4f1bae6bc2b82f5647fc45f768859748d13a91f37e02051fcb45404e35e8add8"
+
+[[review]]
+id = "ch-expressions-062"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.lowcardinality",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.expressions.type.lowcardinality.kc6288d69d014 `CAST(NULL AS Nullable(LowCardinality(Int32)))` (o001/o003) is refused 43 'Nested type LowCardinality(Int32) cannot be inside Nullable type', its own wrapper. (d) ruling 3: raw string 'Nullable ( LowCardinality ( Int32 ) )'."
+
+[review.fingerprints]
+"ch.expressions.type.lowcardinality" = "6ed83130b33a744341c121bde5e9cf3c2a12b0e3e4420ebe1bd02ca473758674"
+
+[review.definitions]
+"ch.expressions.type.lowcardinality" = "eb7438f4fb2245cbd6078be2e9430a1968c83cd57fe00a9a8151e1f18665b022"
+
+[[review]]
+id = "ch-expressions-063"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.map.map",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.expressions.type.map.map.kda0cd711236c `CAST(NULL AS Nullable(Map(INT, INT)))` (o001/o003/o006) is refused 43 'Nested type Map(Int32, Int32) cannot be inside Nullable type', its own wrapper. (d) ruling 3: raw string 'Nullable ( Map ( INT , INT ) )'; K and V are not nodes."
+
+[review.fingerprints]
+"ch.expressions.type.map.map" = "c2a08d94a78e207e2000fc06dc46c0dd3963836aed9c4f209bd888b7753d8c6d"
+
+[review.definitions]
+"ch.expressions.type.map.map" = "6ffacff289e86af616617049876cc385a6afe5755834d86bd5c3e534c69d0300"
+
+[[review]]
+id = "ch-expressions-064"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.nested-data-structures",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused 43 'cannot be inside Nullable type' (own wrapper); o008 case ch.expressions.type.nested-data-structures.kc1f1449601b1 `Nested(v1 INT, v1 INT)` also 15 duplicate v1. (d) rulings 2/3: case ch.expressions.type.nested-data-structures.k6ef145e8b197 gives raw string 'Nullable ( Nested ( \"v1 Q\" INT ) )'; no quoted flag."
+
+[review.fingerprints]
+"ch.expressions.type.nested-data-structures" = "b0d87be4071d91cc086af6403b5cbedd1eac610b9187a51a878100009b63cf08"
+
+[review.definitions]
+"ch.expressions.type.nested-data-structures" = "74535b79539e68e32407dfc3eb81e8087ef5be0b86ec6f7f929087e54e49dd3e"
+
+[[review]]
+id = "ch-expressions-065"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.nullable",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.expressions.type.nullable.ke94e2bff9176 `CAST(NULL AS Nullable(Nullable(Int32)))` (o001/o003) is refused 43 'Nested type Nullable(Int32) cannot be inside Nullable type', its own fill. (d) ruling 3: raw string 'Nullable ( Nullable ( Int32 ) )'."
+
+[review.fingerprints]
+"ch.expressions.type.nullable" = "7fae8fa197ce60a86908da8302b56dd52b479095eb615412aada438d8ea49895"
+
+[review.definitions]
+"ch.expressions.type.nullable" = "0f9d824e94a26ee8f347d0938c1be0fd62d4b39dc958ec85452411ee285d524e"
+
+[[review]]
+id = "ch-expressions-066"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.qbit",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case, e.g. ch.expressions.type.qbit.k4d3a5ade919d `CREATE TABLE t3 (c1 QBit(INT, v1)) ENGINE = Memory`, is refused 43 'QBit data type only supports BFloat16, Float32, or Float64 as element type. Got: Int32'; dimension is filled with identifier v1. (d) ruling 3: raw string 'QBit ( INT , v1 )'."
+
+[review.fingerprints]
+"ch.expressions.type.qbit" = "9a341711fb4c4bbbf92a0c6e8ea38c23660af7cfd0cd9287c70d35ce5754c64f"
+
+[review.definitions]
+"ch.expressions.type.qbit" = "abb37075d3f6496d0a634108fbaa6c203b2bcc18bc6fcf9f59d641039f3dcf8a"
+
+[[review]]
+id = "ch-expressions-067"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.simpleaggregatefunction",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: every valid case is refused 50 'Unknown data type family: v1' for its own fill. (d) rulings 2/3: case ch.expressions.type.simpleaggregatefunction.kdf3e01f86122 `...SimpleAggregateFunction(\"v1 Q\", v1)...` gives one raw string 'Nullable ( SimpleAggregateFunction ( \"v1 Q\" , v1 ) )'; no quoted flag, no nodes."
+
+[review.fingerprints]
+"ch.expressions.type.simpleaggregatefunction" = "5b234039eb2e8f71431e00b0055de69da22e27b880e5c4cc4c77df87beef8c71"
+
+[review.definitions]
+"ch.expressions.type.simpleaggregatefunction" = "ea14e7df005caab1e3c80c37ee8b037f055d6397e554e1b27b612f66265cfc9a"
+
+[[review]]
+id = "ch-expressions-068"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.special-data-types.interval",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a), close call: the page documents the Interval data types, one per unit (e.g. IntervalDay for DAY); the grammar only covers the INTERVAL operator expression, so no Interval type name has a place and no case uses one as a type. Trees are otherwise fine, e.g. ch.expressions.type.special-data-types.interval.kcefd0fde835c unit Nanosecond."
+
+[review.fingerprints]
+"ch.expressions.type.special-data-types.interval" = "2b78e297c9a485dfa98d2eaf7fac925a68bbe474add9a6b5792e52052f2c4eec"
+
+[review.definitions]
+"ch.expressions.type.special-data-types.interval" = "d01e96d32b5d3a5c4d076cc6a74ce99411c0f3ad640cae96bdc21016818b97b8"
+
+[[review]]
+id = "ch-expressions-069"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.special-data-types.nothing",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 8: the only valid case ch.expressions.type.special-data-types.nothing.k0a7388c9d254 `CAST(NULL AS Nullable(Nullable(Nothing)))` is refused 43 'Nested type Nullable(Nothing) cannot be inside Nullable type', its own wrapper; no accepted case, and Array(Nothing) has no valid case. (d) ruling 3: raw string 'Nullable ( Nullable ( Nothing ) )'."
+
+[review.fingerprints]
+"ch.expressions.type.special-data-types.nothing" = "8223b5decc98d0e1b904552ca1f8ecd8e0fa319fd5f83cee35a0adca4dcd4b4e"
+
+[review.definitions]
+"ch.expressions.type.special-data-types.nothing" = "efdc9a2f088123a80799f591c63edabfb8ae7c7f2ec4d81d20e77384cb29ec42"
+
+[[review]]
+id = "ch-expressions-070"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.string.string-aliases",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.string.kfc0d36ed4bdb `CAST(NULL AS Nullable(VARCHAR))` gives one raw string name 'Nullable ( VARCHAR )' (same for all 23). (a) ruling 6: the page says numeric parameters may be set, e.g. VARCHAR(255); the grammar has no optional ( <n> ) slot."
+
+[review.fingerprints]
+"ch.expressions.type.string.string-aliases" = "768f9be5fb3009dc710b599438dcee60b69b89dfc332003c5457dfc10b253a52"
+
+[review.definitions]
+"ch.expressions.type.string.string-aliases" = "8335d448f318ddc52bb85bab9f8fce73909157337fc7f49378b77ecb2111347b"
+
+[[review]]
+id = "ch-expressions-071"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.time",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.time.k0d0c6a53e7ae `CAST(NULL AS Nullable(Time))` stores the type as one raw string {data_type: custom, name: 'Nullable ( Time )'}; the Nullable wrapper and its inner type are not typed parts."
+
+[review.fingerprints]
+"ch.expressions.type.time" = "d875f1ab55cc193d2d03a802373283e426f2b476bf8ed5f8d9d8d02d75020f19"
+
+[review.definitions]
+"ch.expressions.type.time" = "1e6e284ff12dcb478e7ac5f99092d33fc28dcf1c73e4373d897e0576367fe713"
+
+[[review]]
+id = "ch-expressions-072"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.time64",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.time64.k7aab8b99d736 `CAST(NULL AS Nullable(Time64(3)))` gives one raw string name 'Nullable ( Time64 ( 3 ) )'; precision is not a node."
+
+[review.fingerprints]
+"ch.expressions.type.time64" = "037a0c85a582fb036a7c0a643caecdb8e35f9dce08949c374013f9766b21d6c0"
+
+[review.definitions]
+"ch.expressions.type.time64" = "c0640390474a3cf41e68f34226e85282f7eae75d6b939d90e554144b85846f5c"
+
+[[review]]
+id = "ch-expressions-073"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.tuple.tuple",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b) ruling 7/8: the page's tuple(T1, T2, ...) is the tuple-building function, but case ch.expressions.type.tuple.tuple.k98223eed7783 uses it as a type, `CAST(NULL AS Nullable(tuple(v1, v1)))`, refused 50 'Unknown data type family: tuple'; no accepted case. (a): the page's `(tuple_element1, tuple_element2)` syntax has no place. (d) ruling 3: raw string."
+
+[review.fingerprints]
+"ch.expressions.type.tuple.tuple" = "a15613f297e4d6facdac60c3006a858ccf4a2216367e70ca1581d6083748dc84"
+
+[review.definitions]
+"ch.expressions.type.tuple.tuple" = "552b028cdbcdc8fe94e7522a176c4b603bc5c88a7c253c6e137c2e53c92d8d9a"
+
+[[review]]
+id = "ch-expressions-074"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.tuple.tuple-type",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) rulings 2/3: case ch.expressions.type.tuple.tuple-type.kc272a41bc499 `...Nullable(Tuple(v1 v1))` gives raw string 'Nullable ( Tuple ( v1 v1 ) )' (element name vs type not separated); ch.expressions.type.tuple.tuple-type.k3006a63d993c keeps \"v1 Q\" only as text. (b) ruling 8: every valid case is refused 50 'Unknown data type family: v1'."
+
+[review.fingerprints]
+"ch.expressions.type.tuple.tuple-type" = "acaaede95521af8b21c4237feab61278b73f68dcbc5eeef77b4b6324054a233f"
+
+[review.definitions]
+"ch.expressions.type.tuple.tuple-type" = "7a26427cabab021312d9042a1a98509b9974e86a8c965ca80ea888a8e5428dd2"
+
+[[review]]
+id = "ch-expressions-075"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.uuid",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.uuid.ke92c66ce4658 `CAST(NULL AS Nullable(UUID))` stores the type as one raw string {data_type: custom, name: 'Nullable ( UUID )'}; the Nullable wrapper and its inner type are not typed parts."
+
+[review.fingerprints]
+"ch.expressions.type.uuid" = "5d3547c6423a3bed3a7cb09bb45fb2cafda7b72ce8dfab54a472ec0e768b6230"
+
+[review.definitions]
+"ch.expressions.type.uuid" = "4fad87a4d63edef2d1ebe6978c5e6a15ad450d482d97531cf6ab517feaf85e49"
+
+[[review]]
+id = "ch-expressions-076"
+family = "expressions"
+parser_tree = "09cdb934278f8c72f660730c6900613066fef678"
+reviewed_utc = "2026-12-07T07:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.expressions.type.variant",
+]
+note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) ruling 3: case ch.expressions.type.variant.k629458af6e9d `CAST(NULL AS Nullable(Variant(v1, v1)))` gives raw string 'Nullable ( Variant ( v1 , v1 ) )'. (b) ruling 8: every valid case (o001/o003/o005/o006/o007) is refused 50 'Unknown data type family: v1' for its own fill; no accepted valid case."
+
+[review.fingerprints]
+"ch.expressions.type.variant" = "e170308f579f0148959cd156fd2178916cfdc0c70607082d17db0f51296935d1"
+
+[review.definitions]
+"ch.expressions.type.variant" = "d4cd0933d3361173c8bdb426d8947dca924dc5e88e23b66d1e0df7cac992b4df"
