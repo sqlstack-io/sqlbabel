@@ -200,6 +200,9 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         if let (EvidenceDialect::Databricks, Some(written)) = (dialect, type_spelling(node)) {
             keys.insert(format!("{SPELLING}{written}"));
         }
+        if dialect == EvidenceDialect::Databricks && selects_star(node) {
+            keys.insert(format!("{SPELLING}select_star"));
+        }
         if dialect == EvidenceDialect::Databricks && orders_by_lcase(node) {
             keys.insert(format!("{SPELLING}order_by_collate_utf8_lcase"));
         }
@@ -391,6 +394,12 @@ fn name_spellings(node: &Expression) -> Vec<&'static str> {
         }
         _ => Vec::new(),
     }
+}
+
+/// Databricks: whether a block's select list holds a `*` of its own, as the star clause writes it; a `*` that is a function's argument, as in `COUNT(*)`, is not one.
+fn selects_star(node: &Expression) -> bool {
+    matches!(node, Expression::Select(select)
+        if select.expressions.iter().any(|item| matches!(item, Expression::Star(_))))
 }
 
 /// Whether a block reads a function's rows as a relation in `FROM` or a join.

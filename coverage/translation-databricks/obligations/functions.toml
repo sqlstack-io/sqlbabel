@@ -24029,6 +24029,17 @@ cases = ["cases/translation/functions/pipepipesign.hand.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "db.functions.pipepipesign.t006"
+form = "db.functions.pipepipesign"
+kind = "type_combination"
+target = "INT, STRING"
+note = "|| of an INT and a STRING operand. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/pipepipesign.mixed.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.pipepipesign.t004"
 form = "db.functions.pipepipesign"
 kind = "type_combination"
@@ -24040,14 +24051,14 @@ cases = ["cases/translation/functions/pipepipesign.pc.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.functions.pipesign.syntax.t001"
-form = "db.functions.pipesign.syntax"
+id = "db.functions.pipepipesign.t005"
+form = "db.functions.pipepipesign"
 kind = "type_combination"
 target = "STRING, STRING"
 note = "|| of two STRING operands, one NULL. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/pipesign.strings.pa.hand.toml#p001"]
+cases = ["cases/translation/functions/pipepipesign.strings.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -24103,17 +24114,6 @@ note = "pipesign with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/pipesign.syntax.toml#t007_wrong_kind"]
-required = true
-
-[[obligation]]
-id = "db.functions.pipesign.syntax.syntax.t001"
-form = "db.functions.pipesign.syntax.syntax"
-kind = "type_combination"
-target = "INT, STRING"
-note = "|| of an INT and a STRING operand. Hand-written for the phase-2 recording."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/pipesign.mixed.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]

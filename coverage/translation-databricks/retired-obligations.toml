@@ -17,3 +17,33 @@ id = "db.functions.min-by.min-by.syntax.t001"
 form = "db.functions.min-by.min-by.syntax"
 reason = "Its case t001_pairs calls min_by with two arguments, and this form's grammar takes three (the count it adds), so unfitted-cases.toml lists it and the generator cites it nowhere. The case stays recorded for min-by; t002 (t002_n) still meets this form."
 replaced_by = ["db.functions.min-by.min-by.syntax.t002"]
+
+[[retired]]
+id = "db.functions.pipesign.syntax.t001"
+form = "db.functions.pipesign.syntax"
+reason = "Its case runs `x1 || x2`, the string concatenation operator, which is db.functions.pipepipesign; this form is the `|` operator. The case is filed under pipepipesign with its recording unchanged; the form keeps its own `|` cases."
+replaced_by = ["db.functions.pipepipesign.t005"]
+
+[[retired]]
+id = "db.functions.pipesign.syntax.syntax.t001"
+form = "db.functions.pipesign.syntax.syntax"
+reason = "Its case runs `x1 || x2`, the string concatenation operator, which is db.functions.pipepipesign; this form is the `|` operator. The case is filed under pipepipesign with its recording unchanged; the form keeps its own `|` cases."
+replaced_by = ["db.functions.pipepipesign.t006"]
+
+[[retired]]
+id = "db.query.select-column-list.t001"
+form = "db.query.select-column-list"
+reason = "Its case is a plain `SELECT x1 FROM input`, which every SELECT writes, so nothing in it shows this form apart from db.query.select. Its file, with the two cases on how Databricks names unaliased columns, is filed under db.query.select with the recordings unchanged; the form keeps its DISTINCT cases."
+replaced_by = ["db.query.select.t010"]
+
+[[retired]]
+id = "db.query.select-hints.join-hint-alias.t001"
+form = "db.query.select-hints.join-hint-alias"
+reason = "Its case writes BROADCAST, and this form's grammar is only the aliases BROADCASTJOIN, MAPJOIN, SHUFFLE_MERGE and MERGEJOIN. The case is filed under db.query.select-hints with its recording unchanged; the form keeps its BROADCASTJOIN case."
+replaced_by = ["db.query.select-hints.t003"]
+
+[[retired]]
+id = "db.query.select-join.t003"
+form = "db.query.select-join"
+reason = "Its case is a comma join, `FROM a, b`, which the SELECT grammar's `FROM table_reference [, ...]` writes; this form's grammar is JOIN, NATURAL JOIN and CROSS JOIN only. The case is filed under db.query.select with its recording unchanged; the form keeps its JOIN cases."
+replaced_by = ["db.query.select.t009"]

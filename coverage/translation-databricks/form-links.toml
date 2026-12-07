@@ -60,6 +60,10 @@ constructs = ["fn:ROLLUP"]
 forms = ["db.query.select-groupby.group-by-rollup-cube"]
 
 [[link]]
+constructs = ["fn:CUBE"]
+forms = ["db.query.select-groupby.group-by-rollup-cube"]
+
+[[link]]
 constructs = ["clause:union_all"]
 forms = ["db.query.select-setops"]
 
@@ -214,6 +218,12 @@ forms = ["db.query.select-pipeop"]
 [[link]]
 constructs = ["spelling:table_pipeline"]
 forms = ["db.query.pipeline.table", "db.query.pipeline.table.syntax"]
+
+# A `*` written in a select list, plain, qualified or with EXCEPT; a `*` as a function's argument, as in
+# COUNT(*), keys no select star.
+[[link]]
+constructs = ["spelling:select_star"]
+forms = ["db.query.star"]
 
 [[link]]
 constructs = ["spelling:qualified_star"]
@@ -410,6 +420,12 @@ forms = ["db.functions.rlike"]
 [[link]]
 constructs = ["fn:RLIKE", "spelling:regexp"]
 forms = ["db.functions.regexp"]
+
+# COUNTER_DIFF names one form, whose grammar calls it with OVER; a call without OVER, which Databricks
+# rejects, is that form's negative case.
+[[link]]
+constructs = ["fn:COUNTER_DIFF", "call:COUNTER_DIFF"]
+forms = ["db.functions.counter-diff"]
 
 # RLIKE and LIST_FILES called with positional arguments, a shape their grammar does not write.
 [[link]]

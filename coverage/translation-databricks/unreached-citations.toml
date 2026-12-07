@@ -27,42 +27,5 @@ case = "cases/translation/functions/bracketsign.toml#t007_wrong_kind"
 
 
 [[citation]]
-obligation = "db.functions.counter-diff.t006"
-case = "cases/translation/functions/counter-diff.pta.hand.toml#p001"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.syntax.t001"
-case = "cases/translation/functions/pipesign.mixed.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.functions.pipesign.syntax.t001"
-case = "cases/translation/functions/pipesign.strings.pa.hand.toml#p001"
-
-[[citation]]
 obligation = "db.query.pipeline.table.t001"
 case = "cases/translation/query/pipeline.from.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.query.select-column-list.t001"
-case = "cases/translation/query/names.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.query.select-groupby.group-by-rollup-cube.t001"
-case = "cases/translation/query/group-by-rollup-cube.cube.pe.hand.toml#p001"
-
-[[citation]]
-obligation = "db.query.select-hints.join-hint-alias.t001"
-case = "cases/translation/query/select-hints.join.pe.hand.toml#p001"
-
-[[citation]]
-obligation = "db.query.select-join.t003"
-case = "cases/translation/query/select-join.comma.pe.hand.toml#p001"
-
-[[citation]]
-obligation = "db.query.star.t001"
-case = "cases/translation/query/star.all.pe.hand.toml#p001"
-
-[[citation]]
-obligation = "db.query.star.t002"
-case = "cases/translation/query/star.all.pe.hand.toml#p002"
-
