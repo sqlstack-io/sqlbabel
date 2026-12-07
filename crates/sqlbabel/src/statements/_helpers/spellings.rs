@@ -297,7 +297,7 @@ fn clause_spelling(node: &Expression) -> Option<&'static str> {
         Expression::Interval(interval) => interval_qualifier(interval),
         Expression::WindowFunction(window) if window.over.frame.is_some() => Some("window_frame"),
         Expression::Select(select)
-            if select.table_statement && !select.pipe_operators.is_empty() =>
+            if !select.pipe_operators.is_empty() && starts_pipeline(select) =>
         {
             Some("table_pipeline")
         }
@@ -400,6 +400,33 @@ fn name_spellings(node: &Expression) -> Vec<&'static str> {
 fn selects_star(node: &Expression) -> bool {
     matches!(node, Expression::Select(select)
         if select.expressions.iter().any(|item| matches!(item, Expression::Star(_))))
+}
+
+/// Databricks: whether a block's pipes start from `TABLE relation` or `FROM relation`, as the pipeline form writes
+/// both: a block marked as one, unless a `SELECT` written before its first pipe makes it a query; or a block a pipe
+/// built around its input, as `|> AS` does, with no `SELECT` of its own and one subquery to read, which starts where
+/// that input starts.
+fn starts_pipeline(select: &Select) -> bool {
+    if select.table_statement {
+        return true;
+    }
+    if select.from_first {
+        let first_pipe_selects = select
+            .pipe_operators
+            .first()
+            .is_some_and(|mark| mark.ends_with(" SELECT"));
+        return select.select_span.is_absent() || first_pipe_selects;
+    }
+    let sources = select.from.iter().flat_map(|from| &from.expressions);
+    match (
+        select.select_span.is_absent(),
+        sources.collect::<Vec<_>>().as_slice(),
+    ) {
+        (true, [Expression::Subquery(input)]) if select.joins.is_empty() => {
+            matches!(&input.this, Expression::Select(inner) if starts_pipeline(inner))
+        }
+        _ => false,
+    }
 }
 
 /// Whether a block reads a function's rows as a relation in `FROM` or a join.
