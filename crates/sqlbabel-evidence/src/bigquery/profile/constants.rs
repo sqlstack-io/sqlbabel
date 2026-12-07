@@ -63,6 +63,11 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Position must be non-zero", ErrorKind::InvalidArgument),
+    ("Duplicate character", ErrorKind::InvalidArgument),
+    (
+        "max_distance must be non-negative",
+        ErrorKind::InvalidArgument,
+    ),
     ("Occurrence must be positive", ErrorKind::InvalidArgument),
     (
         "Cannot parse regular expression",

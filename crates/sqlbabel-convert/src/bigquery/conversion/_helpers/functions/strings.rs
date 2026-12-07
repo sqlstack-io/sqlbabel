@@ -15,13 +15,15 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, outside_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    ASCII_ERROR, ASCII_LIMIT, BASE64_ERROR, BASE64_MAX_PADDING, BASE64_PATTERN, BASE64_QUAD,
+    ASCII_ERROR, ASCII_FORMAT_ERROR, ASCII_LIMIT, BASE32_ALPHABET, BASE32_BITS, BASE32_ERROR,
+    BASE32_GROUP, BASE32_TAILS, BASE64_ERROR, BASE64_MAX_PADDING, BASE64_PATTERN, BASE64_QUAD,
     BASE64_SPACE_CLASS, BYTES_CASE_FOLDING_DIVERGENCE, CASE_FLAG_PATTERN, CODEPOINT_ERROR,
-    HEX_ERROR, HEX_PATTERN, LEFT_ERROR, NON_ASCII_PATTERN, OCCURRENCE_ERROR, OUTPUT_LIMIT,
+    EDIT_ALPHABET, EDIT_ALPHABET_DIVERGENCE, HEX_ERROR, HEX_PATTERN, INITCAP_DELIMITERS,
+    LEFT_ERROR, MAX_DISTANCE_ERROR, NON_ASCII_PATTERN, OCCURRENCE_ERROR, OUTPUT_LIMIT,
     PAD_EMPTY_ERROR, PAD_OUTPUT_ERROR, PAD_SIZE_ERROR, POSITION_ERROR, POSITION_PARAMETER,
     REPEAT_ERROR, REPEAT_OUTPUT_ERROR, RIGHT_ERROR, SPECIAL_CASING_CONSTRUCT_LOWER,
     SPECIAL_CASING_CONSTRUCT_UPPER, SPECIAL_CASING_DIVERGENCE, STRING_FUNCTIONS, STRING_RULE,
-    SUBSTR_ERROR, TRIM_SPACE_CLASS, UNICODE_MAX, UNICODE_SURROGATES, UTF8_WIDTH,
+    SUBSTR_ERROR, TRANSLATE_ERROR, TRIM_SPACE_CLASS, UNICODE_MAX, UNICODE_SURROGATES, UTF8_WIDTH,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -106,6 +108,19 @@ pub(crate) fn string_call(
             format!("regexp_replace({}, {}, {}, 'g')", x.sql, r.sql, s.sql),
             Text,
         )),
+        ("TRANSLATE", [Text, Text, Text] | [Bytes, Bytes, Bytes], [x, from, to]) => {
+            Ok(translated(x, from, to))
+        }
+        ("INITCAP", [Text], [x]) => Ok(capitalized(x, None, site)),
+        ("INITCAP", [Text, Text], [x, delimiters]) => Ok(capitalized(x, Some(delimiters), site)),
+        ("EDIT_DISTANCE", [Text, Text] | [Bytes, Bytes], [x, y]) => {
+            Ok(edit_distance(x, y, None, site))
+        }
+        ("EDIT_DISTANCE", [Text, Text, Int64] | [Bytes, Bytes, Int64], [x, y, most]) => {
+            Ok(edit_distance(x, y, Some(most), site))
+        }
+        ("TO_BASE32", [Bytes], [x]) => Ok(to_base32(x)),
+        ("FROM_BASE32", [Text], [x]) => Ok(from_base32(x)),
         ("TYPEOF", [_], [x]) => Ok(typed(quoted_text(x.data_type.name()), Text)),
         ("LEFT" | "RIGHT", [Text | Bytes, Int64], [x, n]) => Ok(guarded(
             vec![(negative(n), side_error(name))],
@@ -827,4 +842,282 @@ pub(crate) fn like(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .map(|pattern| format!("{} {operator} {} ESCAPE '\\'", text(&value), text(pattern)))
         .collect();
     Ok(typed(format!("({})", each.join(joiner)), Bool))
+}
+
+/// A lambda parameter named `base`, lengthened until no SQL in `around` holds it.
+fn parameter(base: &str, around: &[&str]) -> String {
+    let mut name = base.to_owned();
+    while around.iter().any(|sql| sql.contains(&name)) {
+        name.push('_');
+    }
+    name
+}
+
+/// The characters of the text `sql`, newlines included.
+fn characters(sql: &str) -> String {
+    format!("regexp_extract_all({sql}, '(?s).')")
+}
+
+/// `TRANSLATE(x, from, to)`: DuckDB's translate, over each byte's character for BYTES, raising where `from` holds a character twice.
+fn translated(x: &Emitted, from: &Emitted, to: &Emitted) -> Emitted {
+    let bytes = x.data_type == Bytes;
+    let text = |item: &Emitted| match bytes {
+        true => latin1(item),
+        false => item.sql.clone(),
+    };
+    let twice = conditions(vec![part(
+        from,
+        |constant| match constant {
+            Constant::Text(text) => {
+                text.chars()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()
+                    < text.chars().count()
+            }
+            Constant::Bytes(bytes) => {
+                bytes
+                    .iter()
+                    .collect::<std::collections::BTreeSet<_>>()
+                    .len()
+                    < bytes.len()
+            }
+            _ => false,
+        },
+        format!(
+            "len(list_distinct({0})) < len({0})",
+            characters(&text(from))
+        ),
+    )]);
+    let result = format!("translate({}, {}, {})", text(x), text(from), text(to));
+    match bytes {
+        true => guarded(
+            vec![(twice, TRANSLATE_ERROR)],
+            from_latin1(result),
+            Bytes,
+            false,
+        ),
+        false => guarded(vec![(twice, TRANSLATE_ERROR)], result, Text, false),
+    }
+}
+
+/// `INITCAP(x [, delimiters])`: each character after a delimiter, or first, by DuckDB's upper and the rest by its lower, raising `special_casing` where BigQuery's simple mappings could differ.
+fn capitalized(x: &Emitted, delimiters: Option<&Emitted>, site: Site<'_>) -> Emitted {
+    let around: Vec<&str> = [Some(x), delimiters]
+        .into_iter()
+        .flatten()
+        .map(|item| item.sql.as_str())
+        .collect();
+    let i = parameter(POSITION_PARAMETER, &around);
+    let previous = format!("substring({}, {i} - 1, 1)", x.sql);
+    let current = format!("substring({}, {i}, 1)", x.sql);
+    let (unchanged, after) = match delimiters {
+        Some(delimiters) => (
+            format!(
+                "WHEN contains({0}, {current}) THEN {current} ",
+                delimiters.sql
+            ),
+            format!("contains({}, {previous})", delimiters.sql),
+        ),
+        None => (
+            String::new(),
+            format!(
+                "regexp_matches({previous}, '{}')",
+                TRIM_SPACE_CLASS.replacen('[', &format!("[{INITCAP_DELIMITERS}"), 1)
+            ),
+        ),
+    };
+    let result = format!(
+        "array_to_string(list_transform(range(1, length({0}) + 1), lambda {i}: CASE {unchanged}WHEN {i} = 1 OR {after} THEN upper({current}) ELSE lower({current}) END), '')",
+        x.sql
+    );
+    let special: Vec<(u32, u32)> = UPPER_SPECIAL.iter().chain(LOWER_SPECIAL).copied().collect();
+    let test = conditions(vec![part(
+        x,
+        |constant| matches!(constant, Constant::Text(text) if text.chars().any(|character| in_ranges(character, &special))),
+        format!("regexp_matches({}, '{}')", x.sql, character_class(&special)),
+    )]);
+    if test.is_some() {
+        site.log.divergence(SPECIAL_CASING_DIVERGENCE, "fn:INITCAP");
+    }
+    let message =
+        format!("{SPECIAL_CASING_DIVERGENCE}: INITCAP of a character DuckDB cases otherwise");
+    let checked = guarded(vec![(test, &message)], result, Text, false);
+    match delimiters.filter(|delimiters| delimiters.constant.is_none()) {
+        Some(delimiters) => typed(
+            format!(
+                "(CASE WHEN {} IS NULL THEN NULL ELSE {} END)",
+                delimiters.sql, checked.sql
+            ),
+            Text,
+        ),
+        None => checked,
+    }
+}
+
+/// The Levenshtein distance between two literal sequences.
+fn levenshtein<T: PartialEq>(x: &[T], y: &[T]) -> i64 {
+    let mut row: Vec<usize> = (0..=y.len()).collect();
+    for (i, a) in x.iter().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, b) in y.iter().enumerate() {
+            let above = row[j + 1];
+            row[j + 1] = (above + 1)
+                .min(row[j] + 1)
+                .min(diagonal + usize::from(a != b));
+            diagonal = above;
+        }
+    }
+    i64::try_from(row[y.len()]).unwrap_or(i64::MAX)
+}
+
+/// `EDIT_DISTANCE(x, y [, max_distance])` by characters or bytes: DuckDB's byte-wise levenshtein over one one-byte character per distinct character, folded for literals.
+fn edit_distance(x: &Emitted, y: &Emitted, most: Option<&Emitted>, site: Site<'_>) -> Emitted {
+    let folded = match (&x.constant, &y.constant) {
+        (Some(Constant::Text(a)), Some(Constant::Text(b))) => Some(levenshtein(
+            &a.chars().collect::<Vec<_>>(),
+            &b.chars().collect::<Vec<_>>(),
+        )),
+        (Some(Constant::Bytes(a)), Some(Constant::Bytes(b))) => Some(levenshtein(a, b)),
+        _ => None,
+    };
+    let (distance, alphabet) = match folded {
+        Some(distance) => (distance.to_string(), None),
+        None => {
+            let text = |item: &Emitted| match item.data_type {
+                Bytes => latin1(item),
+                _ => item.sql.clone(),
+            };
+            let (a, b) = (text(x), text(y));
+            let c = parameter("c", &[&a, &b]);
+            let distinct = format!(
+                "list_sort(list_distinct({}))",
+                characters(&format!("{a} || {b}"))
+            );
+            let mapped = |sql: &str| {
+                format!(
+                    "array_to_string(list_transform({}, lambda {c}: chr(list_position({distinct}, {c}))), '')",
+                    characters(sql)
+                )
+            };
+            site.log
+                .divergence(EDIT_ALPHABET_DIVERGENCE, "fn:EDIT_DISTANCE");
+            (
+                format!("levenshtein({}, {})", mapped(&a), mapped(&b)),
+                Some(vec![format!("len({distinct}) > {EDIT_ALPHABET}")]),
+            )
+        }
+    };
+    let message = format!(
+        "{EDIT_ALPHABET_DIVERGENCE}: EDIT_DISTANCE of more than {EDIT_ALPHABET} distinct characters"
+    );
+    let Some(most) = most else {
+        return guarded(vec![(alphabet, &message)], distance, Int64, false);
+    };
+    let negative_most = conditions(vec![part(
+        most,
+        |constant| matches!(constant, Constant::Int(value) if *value < 0),
+        format!("{} < 0", most.sql),
+    )]);
+    let bounded = format!("least({distance}, {})", most.sql);
+    let checked = guarded(
+        vec![(negative_most, MAX_DISTANCE_ERROR), (alphabet, &message)],
+        bounded,
+        Int64,
+        false,
+    );
+    let nulls: Vec<String> = [x, y, most]
+        .into_iter()
+        .filter(|item| item.constant.is_none())
+        .map(|item| format!("{} IS NULL", item.sql))
+        .collect();
+    match nulls.is_empty() {
+        true => checked,
+        false => typed(
+            format!(
+                "(CASE WHEN {} THEN NULL ELSE {} END)",
+                nulls.join(" OR "),
+                checked.sql
+            ),
+            Int64,
+        ),
+    }
+}
+
+/// `TO_BASE32(x)`: the bits of `x` in groups of five as base32 digits, padded with `=` to whole groups of eight.
+fn to_base32(x: &Emitted) -> Emitted {
+    let g = parameter("g", &[&x.sql]);
+    let bits = format!("CAST(CAST({} AS BIT) AS VARCHAR)", x.sql);
+    let digits = format!("CAST(ceil(length({bits}) / {BASE32_BITS}) AS INTEGER)");
+    typed(
+        format!(
+            "(CASE WHEN octet_length({x}) = 0 THEN '' ELSE rpad(array_to_string(list_transform(regexp_extract_all(rpad({bits}, {digits} * {BASE32_BITS}, '0'), '.{{{BASE32_BITS}}}'), lambda {g}: substring('{BASE32_ALPHABET}', CAST(('0b' || {g}) AS INTEGER) + 1, 1)), ''), CAST(ceil({digits} / {BASE32_GROUP}) AS INTEGER) * {BASE32_GROUP}, '=') END)",
+            x = x.sql
+        ),
+        Text,
+    )
+}
+
+/// `FROM_BASE32(x)`: digits of either case in whole groups or ending in 2, 4, 5 or 7, padded to a whole group or not at all, the bits left over zero; otherwise BigQuery's error.
+fn from_base32(x: &Emitted) -> Emitted {
+    let digits = format!("rtrim(upper({}), '=')", x.sql);
+    let c = parameter("c", &[&x.sql]);
+    let bits = format!(
+        "array_to_string(list_transform(regexp_extract_all({digits}, '.'), lambda {c}: lpad(bin(strpos('{BASE32_ALPHABET}', {c}) - 1), {BASE32_BITS}, '0')), '')"
+    );
+    let whole = format!("(length({digits}) * {BASE32_BITS} // 8 * 8)");
+    let invalid = format!(
+        "NOT regexp_full_match(upper({x}), '[A-Z2-7]*=*') OR length({digits}) % {BASE32_GROUP} NOT IN {BASE32_TAILS} OR length({x}) NOT IN (length({digits}), length({digits}) + ({BASE32_GROUP} - length({digits}) % {BASE32_GROUP}) % {BASE32_GROUP}) OR contains(substring({bits}, {whole} + 1), '1')",
+        x = x.sql
+    );
+    let result = format!(
+        "(CASE WHEN {whole} = 0 THEN CAST('' AS BLOB) ELSE CAST(CAST(substring({bits}, 1, {whole}) AS BIT) AS BLOB) END)"
+    );
+    guarded(
+        vec![(conditions(vec![part(x, |_| false, invalid)]), BASE32_ERROR)],
+        result,
+        Bytes,
+        false,
+    )
+}
+
+/// `CAST(value AS target FORMAT format)` between BYTES and STRING for the formats with a rule; `None` for any other.
+pub(crate) fn formatted(value: &Emitted, target: BigqueryType, format: &str) -> Option<Emitted> {
+    let format = format.to_ascii_uppercase();
+    Some(match (value.data_type, target, format.as_str()) {
+        (Bytes, Text, "HEX" | "BASE16") => typed(format!("lower(hex({}))", value.sql), Text),
+        (Bytes, Text, "BASE64") => typed(format!("to_base64({})", value.sql), Text),
+        (Bytes, Text, "BASE32") => to_base32(value),
+        (Bytes, Text, "ASCII") => guarded(
+            vec![(
+                conditions(vec![part(
+                    value,
+                    |constant| matches!(constant, Constant::Bytes(bytes) if !bytes.is_ascii()),
+                    format!("regexp_matches(hex({}), '^(?:..)*[89A-F]')", value.sql),
+                )]),
+                ASCII_FORMAT_ERROR,
+            )],
+            format!("decode({})", value.sql),
+            Text,
+            false,
+        ),
+        (Text, Bytes, "HEX" | "BASE16") => from_hex(value),
+        (Text, Bytes, "BASE64") => from_base64(value),
+        (Text, Bytes, "BASE32") => from_base32(value),
+        (Text, Bytes, "UTF-8" | "UTF8") => typed(format!("encode({})", value.sql), Bytes),
+        (Text, Bytes, "ASCII") => guarded(
+            vec![(
+                conditions(vec![part(
+                    value,
+                    |constant| matches!(constant, Constant::Text(text) if !text.is_ascii()),
+                    format!("regexp_matches({}, '{NON_ASCII_PATTERN}')", value.sql),
+                )]),
+                ASCII_FORMAT_ERROR,
+            )],
+            format!("encode({})", value.sql),
+            Bytes,
+            false,
+        ),
+        _ => return None,
+    })
 }

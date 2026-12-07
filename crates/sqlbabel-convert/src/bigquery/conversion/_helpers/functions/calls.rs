@@ -18,12 +18,12 @@ use crate::bigquery::conversion::_helpers::support::guards::{
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
-    field, identifier, list, outside_function, refused_function, understood,
+    field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
     CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE, MOD_NAME,
-    NUMBER_TEXT_ERROR, NUMERIC_PATTERN, ROUND_EXTRA_ARGUMENTS, SAFE_PREFIX, SAFE_QUALIFIER,
-    SAFE_RULE, SQRT_ERROR,
+    NAMED_ARGUMENTS, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, ROUND_EXTRA_ARGUMENTS, SAFE_PREFIX,
+    SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -113,7 +113,8 @@ pub(crate) fn call(
     let name = name.to_ascii_uppercase();
     let values: Vec<Emitted> = arguments
         .iter()
-        .map(|argument| expression(argument, site))
+        .enumerate()
+        .map(|(index, argument)| expression(positional(&name, index, argument), site))
         .collect::<Result<_, _>>()?;
     let _safe_rule = safe.then(|| site.log.rule(SAFE_RULE));
     if let Some(plain) = name.strip_prefix(SAFE_PREFIX) {
@@ -651,4 +652,20 @@ fn extreme(name: &str, values: &[Emitted]) -> Result<Emitted, Refusal> {
         },
         data_type,
     ))
+}
+
+/// The value of a named argument `name` takes at `index`, or `argument` itself.
+fn positional<'a>(name: &str, index: usize, argument: &'a Value) -> &'a Value {
+    let Some(("named_argument", named)) = node_kind(argument) else {
+        return argument;
+    };
+    let parameter = named
+        .get("name")
+        .and_then(|name| name.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    match NAMED_ARGUMENTS.contains(&(name, parameter, index)) {
+        true => named.get("value").unwrap_or(argument),
+        false => argument,
+    }
 }

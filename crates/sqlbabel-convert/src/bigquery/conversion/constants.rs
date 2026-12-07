@@ -141,6 +141,11 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "REGEXP_CONTAINS",
     "REGEXP_REPLACE",
     "TYPEOF",
+    "TRANSLATE",
+    "INITCAP",
+    "EDIT_DISTANCE",
+    "TO_BASE32",
+    "FROM_BASE32",
 ];
 /// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
@@ -185,6 +190,31 @@ pub const PAD_SIZE_ERROR: &str =
 /// The message of a guard raising for an empty LPAD or RPAD pattern.
 pub const PAD_EMPTY_ERROR: &str =
     "argument rejected: Third argument (pad pattern) for LPAD/RPAD cannot be empty";
+/// The message of a guard raising for bytes or text above 0x7F under FORMAT 'ASCII'.
+pub const ASCII_FORMAT_ERROR: &str = "argument rejected: Failed to decode invalid ASCII string";
+/// The message of a guard raising for a character twice in TRANSLATE's source.
+pub const TRANSLATE_ERROR: &str =
+    "argument rejected: Duplicate character in TRANSLATE source characters";
+/// The message of a guard raising for a negative EDIT_DISTANCE max_distance.
+pub const MAX_DISTANCE_ERROR: &str = "argument rejected: max_distance must be non-negative";
+/// The message of a guard raising for text that is no base32.
+pub const BASE32_ERROR: &str = "argument rejected: Failed to decode invalid base32 string";
+/// Base32's digits, in value order.
+pub const BASE32_ALPHABET: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+/// The bits one base32 digit holds.
+pub const BASE32_BITS: usize = 5;
+/// The digits of one padded base32 group.
+pub const BASE32_GROUP: usize = 8;
+/// The digit counts a base32 group may end with.
+pub const BASE32_TAILS: &str = "(0, 2, 4, 5, 7)";
+/// The most distinct characters EDIT_DISTANCE maps to one-byte characters for DuckDB's byte-wise levenshtein.
+pub const EDIT_ALPHABET: i64 = 127;
+/// The divergence EDIT_DISTANCE raises past EDIT_ALPHABET distinct characters.
+pub const EDIT_ALPHABET_DIVERGENCE: &str = "edit_distance_alphabet";
+/// INITCAP's default word delimiters besides whitespace, escaped for a regular expression class.
+pub const INITCAP_DELIMITERS: &str = "\\[\\](){}/|\\\\<>!?@\"^#$&~_,.:;*%+\\-";
+/// The named arguments a call takes, by function, name and position.
+pub const NAMED_ARGUMENTS: &[(&str, &str, usize)] = &[("EDIT_DISTANCE", "max_distance", 2)];
 /// The message of a guard raising for an INSTR position of 0.
 pub const POSITION_ERROR: &str = "argument rejected: Position must be non-zero";
 /// The message of a guard raising for an INSTR occurrence below 1.
