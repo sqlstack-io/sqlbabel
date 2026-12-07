@@ -34,9 +34,12 @@ hold() {
   fi
   [[ -n "${number}" ]] || return 0
   # This runs beside the group's other checks; once the release has left the queue, the pull
-  # requests ahead of it should simply merge.
+  # requests ahead of it should simply merge, and any held earlier go back.
   entry="$(queue_entry "${number}")" || return 0
-  [[ "${entry#* }" == "true" ]] || return 0
+  if [[ "${entry#* }" != "true" ]]; then
+    requeue
+    return 0
+  fi
   # The release commit is the squashed release pull request; commits before it in the group were
   # queued ahead of it, and those after it land after it.
   release="$(git log --format='%H %s' "${base}..${head}" \

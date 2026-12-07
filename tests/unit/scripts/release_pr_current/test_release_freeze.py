@@ -159,3 +159,26 @@ def test_given_held_pull_requests_when_requeueing_then_they_return_once_no_relea
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert tuple(logged(log, _REQUEUED)) == test_case.expected_requeued
+
+
+def test_given_the_release_left_the_queue_when_a_group_holds_then_held_pull_requests_go_back(
+    tmp_path: Path,
+) -> None:
+    repo: Path = tmp_path / "repo"
+    repo.mkdir()
+    commits: tuple[HistoryCommit, ...] = (_PREVIOUS_RELEASE, _VARIANT, _CI)
+    shas: dict[str, str] = build_history(repo=repo, commits=commits)
+    result, log = run_freeze(
+        repo=repo,
+        bin_dir=tmp_path / "bin",
+        state={
+            "release": 367,
+            "release_draft": False,
+            "release_queued": False,
+            "queued": [365],
+            "held": [363, 364],
+        },
+        arguments=("hold", shas["variant"], shas["ci"]),
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert tuple(logged(log, _REQUEUED)) == ("363", "364")
