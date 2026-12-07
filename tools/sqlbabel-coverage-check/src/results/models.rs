@@ -461,6 +461,8 @@ pub struct ResultsFiles {
     pub moved: BTreeMap<String, String>,
     /// The entries `corrected-forms.toml` lists.
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The entries `retired-statements.toml` lists.
+    pub retired_statements: Vec<RetiredStatement>,
     /// The link subjects `unsigned-signoffs.toml` lists: each may stay unsigned.
     pub unsigned_signoffs: BTreeSet<String>,
 }
@@ -497,6 +499,22 @@ pub struct CorrectedForm {
     pub form: String,
     pub base: ResultState,
     pub head: ResultState,
+    pub reason: String,
+}
+
+/// `retired-statements.toml`: recorded statement keys withdrawn for good.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetiredStatementsFile {
+    #[serde(default, rename = "retired")]
+    pub entries: Vec<RetiredStatement>,
+}
+
+/// One retired statement key and why its case was withdrawn. Its sign-off subject is `retired-statement:<key>`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RetiredStatement {
+    pub key: String,
     pub reason: String,
 }
 
@@ -719,6 +737,9 @@ pub struct ResultsReport {
     /// The entries `corrected-forms.toml` lists, signed or not.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The entries `retired-statements.toml` lists, signed or not.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub retired_statements: Vec<RetiredStatement>,
     /// The link subjects `unsigned-signoffs.toml` lists.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub unsigned_signoffs: Vec<String>,
@@ -756,6 +777,9 @@ pub struct ResultsBaseline {
     /// The corrected forms a reviewer signed off; leaving its base state for exactly its fail-closed head state is no regression. Never written: the diff reads only the measured head's.
     #[serde(skip)]
     pub corrected_forms: Vec<CorrectedForm>,
+    /// The statement keys a signed `retired-statements.toml` entry withdraws; a later baseline may only add keys, and records no statement with one.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub retired_statements: BTreeSet<String>,
 }
 
 /// How a report differs from the baseline.

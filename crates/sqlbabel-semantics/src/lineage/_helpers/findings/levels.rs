@@ -15,8 +15,8 @@ use crate::lineage::_helpers::checks::scope_rules::{
 };
 use crate::lineage::_helpers::checks::sets::{Branches, set_findings};
 use crate::lineage::_helpers::findings::checks::{
-    Level, alias_count_findings, column_finding, columns_pattern_finding, level_outputs,
-    unpivot_findings, using_findings,
+    Level, alias_count_findings, column_finding, columns_pattern_finding, field_access_finding,
+    level_outputs, unpivot_findings, using_findings,
 };
 use crate::lineage::_helpers::tracing::expressions::date_part_argument;
 use crate::lineage::_helpers::tracing::queries::{
@@ -700,11 +700,17 @@ fn clause_findings(
                     context,
                 ));
             }
-            Expression::Dot(dot) => {
-                if !matches!(unannotated(&dot.this), Expression::Column(_)) {
-                    pending.push(&dot.this);
+            Expression::Dot(dot) => match unannotated(&dot.this) {
+                Expression::Column(column) => {
+                    own.extend(field_access_finding(
+                        column,
+                        &dot.field,
+                        (level, &bound),
+                        context,
+                    ));
                 }
-            }
+                _ => pending.push(&dot.this),
+            },
             Expression::Comprehension(comprehension) => {
                 for variable in [
                     Some(&comprehension.expression),

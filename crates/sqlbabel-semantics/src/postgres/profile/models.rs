@@ -13,7 +13,9 @@ use crate::lineage::models::{Lineage, LineageContext, NameFinding};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
 use crate::postgres::profile::_helpers::names::postgres_name;
-use crate::postgres::profile::_helpers::rules::{out_of_range_group_keys, statement_rules};
+use crate::postgres::profile::_helpers::rules::{
+    out_of_range_group_keys, statement_rules, without_missing_from_qualifiers,
+};
 use crate::postgres::profile::_helpers::typing::{
     called, postgres_cast_spelling, postgres_literal_type, postgres_merge_converts,
     postgres_set_type, postgres_type, window_function,
@@ -262,6 +264,14 @@ impl DialectRules for PostgresRules {
     /// Whether `expression` calls a function PostgreSQL's catalogue runs only with OVER.
     fn window_only(&self, expression: &Expression) -> bool {
         called(expression).is_some_and(|(name, _)| window_function(&name))
+    }
+
+    fn reported_findings(
+        &self,
+        statement: &Expression,
+        found: Vec<NameFinding>,
+    ) -> Vec<NameFinding> {
+        without_missing_from_qualifiers(statement, found)
     }
 
     fn statement_refusals(

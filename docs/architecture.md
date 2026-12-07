@@ -249,7 +249,7 @@ Snowflake does, rather than using DuckDB's rounding casts. CONVERT_TIMEZONE from
 reads a repeated wall time as its earlier instant and a skipped one with the offset before the
 transition, as Snowflake does; DuckDB alone takes the later instant, so `duckdb.zone_to_zone`
 tries the offset in effect a day earlier first. `json_fidelity` covers semi-structured values, held as DuckDB `JSON`
-(decision 3). DuckDB keeps non-integer numbers as doubles, reads a different set of lenient
+(DuckDB has no VARIANT). DuckDB keeps non-integer numbers as doubles, reads a different set of lenient
 spellings, accepts repeated keys and keeps keys in input order; Snowflake keeps exact decimals,
 reads single quotes, NaN and undefined, rejects repeated keys and writes keys sorted. So
 `duckdb.json_guarded` raises for any text DuckDB might read differently: text DuckDB does not
@@ -273,7 +273,7 @@ statement relying on the assumption. Values a statement builds itself are tracke
 comparison by text of a value not proven free of typed leaves is refused where a DATE or timestamp
 enters a VARIANT in the statement, or where it reads a model's VARIANT column that may hold one. Documents the guard passes convert exactly. Snowflake writes a
 VARIANT as text with every object's keys in UTF-8 byte order, at every depth, and array elements
-in order (batch 12 recorded mixed case, non-ASCII and supplementary-plane keys, prefixes, empty
+in order (recordings cover mixed case, non-ASCII and supplementary-plane keys, prefixes, empty
 containers, escaped keys and thirteen levels of nesting). The writer behind `::VARCHAR`, TO_VARCHAR,
 TO_JSON, HASH and VARIANT result columns keeps DuckDB's text for sorted documents and resorts
 others through DuckDB's `VARIANT`, which keeps every object's keys in byte order; it raises when
@@ -281,9 +281,8 @@ that would rewrite a number, such as an integer beyond 64 bits. Its SQL is one e
 size does not depend on nesting, so composed VARIANT expressions grow linearly. Strings take the recorded
 escapes: `\"`, `\\`, `\b`, `\t`, `\n`, `\f` and `\r`, and `\u00xx` in lower case for every other
 control character and DEL; `/` and U+2028 are written as they are. VARIANT
-result columns convert (user decision of 2026-10-25, superseding that part of decision 3):
-`duckdb.json_output` writes them as DuckDB `JSON` text written this way, and verify compares them
-with Snowflake's JSON text without whitespace outside strings. OBJECT_CONSTRUCT, OBJECT_INSERT and
+result columns convert: `duckdb.json_output` writes them as DuckDB `JSON` text written this
+way, and verify compares them with Snowflake's JSON text without whitespace outside strings. OBJECT_CONSTRUCT, OBJECT_INSERT and
 OBJECT_DELETE rebuild objects with keys in byte order, as Snowflake keeps them; keys are matched
 exactly and never read as paths. OBJECT_CONSTRUCT and OBJECT_CONSTRUCT_KEEP_NULL of `*` or
 `alias.*`, with an optional EXCLUDE list, take the columns as keys named as resolved. A NUMBER
@@ -297,7 +296,7 @@ back. VARIANT keys in ORDER BY, GROUP BY and PARTITION BY are refused.
 
 `variant_typed_values` covers DATE, TIMESTAMP_NTZ and TIMESTAMP_LTZ values put in a VARIANT (by
 TO_VARIANT, `::VARIANT` or an object constructor): DuckDB stores the JSON string Snowflake writes
-for them (batch 8 recorded `YYYY-MM-DD`, `YYYY-MM-DD HH:MI:SS.FFF` and an LTZ suffix ` Z` in UTC),
+for them (recordings show `YYYY-MM-DD`, `YYYY-MM-DD HH:MI:SS.FFF` and an LTZ suffix ` Z` in UTC),
 so text output, paths and casts back match, and raises where that text drops sub-millisecond
 digits or a non-UTC offset. TYPEOF and IS_DATE-style checks of a string in such a text raise
 instead of answering VARCHAR or false. TIMESTAMP_TZ (DuckDB keeps no offset), TIME and BINARY (its

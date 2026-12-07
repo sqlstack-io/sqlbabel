@@ -17,6 +17,8 @@ _STREAM: str = "la" + "ne"
 _REVIEWER: str = "audit" + "or"
 _COORDINATOR: str = "coordin" + "ator"
 _RULING: str = "rul" + "ing 8"
+_NUMBERED_DECISION: str = "decis" + "ion 3"
+_NUMBERED_BATCH: str = "bat" + "ch 9"
 _HOME: str = "/" + "home/alice/"
 _SECRET_NAME: str = "SERVICE_" + "TOKEN"
 _GITHUB_SECRET_NAME: str = "GITHUB_" + "TOKEN"
@@ -213,6 +215,33 @@ def add_numbered_ruling(repository: Path) -> None:
         repository,
         "coverage/syntax-duckdb/reviews/ddl.toml",
         f'note = "Changes requested (b), {_RULING}: the only valid case is refused."\n',
+    )
+
+
+def add_numbered_decision(repository: Path) -> None:
+    """Adds a doc comment citing a decision by its number in a list kept elsewhere."""
+    _write(
+        repository,
+        "crates/demo/src/constants.rs",
+        f'/// Values are held as JSON ({_NUMBERED_DECISION}).\npub const HELD: &str = "JSON";\n',
+    )
+
+
+def add_dated_decision(repository: Path) -> None:
+    """Adds a policy reason naming a decision by its date, which says when it was made."""
+    _write(
+        repository,
+        "crates/demo/policy.toml",
+        'reason = "User decision 2026-10-25: results compare as JSON text."\n',
+    )
+
+
+def add_numbered_batch(repository: Path) -> None:
+    """Adds a reason citing a private recording batch by its number."""
+    _write(
+        repository,
+        "coverage/syntax/limits.toml",
+        f'reason = "the page says so; {_NUMBERED_BATCH} recorded it"\n',
     )
 
 

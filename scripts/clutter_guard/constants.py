@@ -99,11 +99,15 @@ REVIEWER_WORD_PATTERN: str = (
     r"(?<![A-Za-z0-9])(?:[aA][uU][dD][iI][tT][oO][rR]|[cC]oordinat[o]r)[sS]?(?![A-Za-z0-9])"
 )
 NUMBERED_RULING_PATTERN: str = r"(?<![A-Za-z0-9])[Rr]uling[s]? [0-9]+"
+NUMBERED_DECISION_PATTERN: str = r"(?<![A-Za-z0-9])[Dd]ecisions? [0-9]+(?![0-9-])"
+NUMBERED_BATCH_PATTERN: str = r"(?<![A-Za-z0-9])[Bb]atch(?:es)? [0-9]+(?![0-9-])"
 ABSOLUTE_HOME_PATTERN: str = r"/(?<![\w.~-]/)(?:home|Users)/(?!test/)[A-Za-z0-9._-]+/"
 CONTENT_PATTERNS: tuple[tuple[str, str], ...] = (
     (DECISION_REFERENCE, DECISION_NUMBER_PATTERN),
     (DECISION_REFERENCE, LOWER_CASE_DECISION_NAME_PATTERN),
     (DECISION_REFERENCE, NUMBERED_RULING_PATTERN),
+    (DECISION_REFERENCE, NUMBERED_DECISION_PATTERN),
+    (DECISION_REFERENCE, NUMBERED_BATCH_PATTERN),
     (STREAM_REFERENCE, STREAM_WORD_PATTERN),
     (REVIEWER_REFERENCE, REVIEWER_WORD_PATTERN),
     (HOME_PATH, ABSOLUTE_HOME_PATTERN),
