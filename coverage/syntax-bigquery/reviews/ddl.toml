@@ -915,3 +915,20 @@ note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's o
 
 [review.definitions]
 "bq.ddl.drop-vector-index" = "ad7b82a4b9e2f157f7c58e93ac7a7a57c283f0902745cf2b481fb089d80f61ba"
+
+[[review]]
+id = "bq-ddl-037"
+family = "ddl"
+parser_tree = "1f95b3cc1f1eae9f0156ddee2f12bd2fc97a411b"
+reviewed_utc = "2026-12-07T17:20:59Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.create-property-graph",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence c429f22f), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Request met: the edge element now ends in label_and_properties_list or element_properties as the page's Property graph and Element properties definitions give them, and the page's own FinGraph edge shapes NO PROPERTIES and LABEL Transfer NO PROPERTIES are accepted cases (k4c0b41b28810, kdd3216f543b2), as are LABEL l1 alone (kd507ad6923ff), LABEL l1 PROPERTIES ( c2 ) (k53b1f81c7afb) and PROPERTIES ( c2 ) alone (kff14bf1ca901); the strict parser's trees keep each tail distinct (LABEL, LABEL then NO PROPERTIES, NO PROPERTIES, PROPERTIES list). DEFAULT LABEL, the label chain, options and PROPERTIES ARE ALL COLUMNS [ EXCEPT ] are read as the node element's, derived there. The tail's negatives are BigQuery syntax errors the parser also rejects: LABEL l1 PROPERTIES and PROPERTIES with no list (k37df40656b55, kbf2e7028d50b), LABEL l1 NO and NO alone (kabf0926d42e2, kc150020e9203, 'Expected keyword PROPERTIES'), LABEL l1 ( c2 ), PROPERTIES c2 ), an unclosed list, an empty list, AS with no name, a string or reserved property name, with `SELECT` quoted accepted (k3029504917ff). The label condition is spelled IS or : and never both: the parser now rejects IS : on a node, an edge and in GRAPH_TABLE, with tests, and no cited tree moved."
+
+[review.fingerprints]
+"bq.ddl.create-property-graph" = "570cd121dcd85d2ec9a6548bf68db4e8f34c522d7c725fa7cfd9f12443142bcf"
+
+[review.definitions]
+"bq.ddl.create-property-graph" = "1fa317a50bebea89c9b842bf724f8f23194bf7b4630461b99a4ec638c57c5762"

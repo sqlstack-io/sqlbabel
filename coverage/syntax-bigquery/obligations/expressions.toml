@@ -1007,10 +1007,84 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "bq.expressions.data-types.graph-element.o002"
+kind = "required_operand_missing"
+required = true
+target = "<graph_element_variable>"
+note = "omit <graph_element_variable>"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-element.o003"
+kind = "operand_type_class"
+required = true
+target = "<graph_element_variable>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-element.o004"
+kind = "negative_neighbour"
+required = true
+target = "<graph_element_variable>"
+note = "a string literal in place of <graph_element_variable>"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-element.o005"
+kind = "identifier_class"
+required = true
+target = "<graph_element_variable>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-element.o006"
+kind = "identifier_class"
+required = true
+target = "<graph_element_variable>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
 id = "bq.expressions.data-types.graph-path.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-path.o002"
+kind = "required_operand_missing"
+required = true
+target = "<graph_path_variable>"
+note = "omit <graph_path_variable>"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-path.o003"
+kind = "operand_type_class"
+required = true
+target = "<graph_path_variable>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-path.o004"
+kind = "negative_neighbour"
+required = true
+target = "<graph_path_variable>"
+note = "a string literal in place of <graph_path_variable>"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-path.o005"
+kind = "identifier_class"
+required = true
+target = "<graph_path_variable>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.expressions.data-types.graph-path.o006"
+kind = "identifier_class"
+required = true
+target = "<graph_path_variable>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.expressions.data-types.int64.o001"

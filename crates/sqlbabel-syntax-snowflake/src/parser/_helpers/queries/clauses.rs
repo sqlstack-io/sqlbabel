@@ -529,6 +529,7 @@ impl Parser {
                 nulls_first,
                 explicit_asc,
                 with_fill,
+                long_direction: false,
             });
 
             if !self.match_token(TokenType::Comma) {
@@ -866,6 +867,7 @@ impl Parser {
                 nulls_first,
                 explicit_asc,
                 with_fill: None,
+                long_direction: false,
             });
 
             if !self.match_token(TokenType::Comma) {
@@ -912,6 +914,7 @@ impl Parser {
                 nulls_first: None,
                 explicit_asc,
                 with_fill: None,
+                long_direction: false,
             });
 
             if !self.match_token(TokenType::Comma) {
@@ -957,6 +960,7 @@ impl Parser {
                 nulls_first,
                 explicit_asc,
                 with_fill: None,
+                long_direction: false,
             });
 
             if !self.match_token(TokenType::Comma) {

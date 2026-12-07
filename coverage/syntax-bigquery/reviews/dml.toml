@@ -131,3 +131,20 @@ note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80)
 
 [review.definitions]
 "bq.dml.load-data" = "456fc552e15d819af75eb7648ccec19d2ca3a1aa55fc73d4368dce2be3ea88b3"
+
+[[review]]
+id = "bq-dml-008"
+family = "dml"
+parser_tree = "72498d2fe1483a63a4f5bd2d8d955a4e71d79659"
+reviewed_utc = "2026-12-07T16:52:43Z"
+verdict = "approved"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence da4b3548), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking each earlier request. Met: o211/o212 WITH PARTITION COLUMNS ( dt STRING ) under OVERWRITE ke0e3def59e38 and INTO k1c5b610372f1, o213/o214 `SQLQUACK_PROJECT`.dataset.ld2 k8293d66e646e/kb48e08b50fe4 accepted outside a script. o091: CSV kddcdccd528ba and JSON o215 k6beece63d441 (file has no c1) both get 'Cannot explicitly write to GENERATED ALWAYS identity column': the ALWAYS mode itself. Stale #3 suppressions gone."
+
+[review.fingerprints]
+"bq.dml.load-data" = "eb5eb368f713e424392df616a4cfe5aacafeb5292bf51d54a3bba3c34906bb15"
+
+[review.definitions]
+"bq.dml.load-data" = "6ec716f37b8878290ecb0bb88994bce3388edca3d88fdf62453f2382c2aa184a"
