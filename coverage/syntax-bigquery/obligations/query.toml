@@ -3093,44 +3093,6 @@ target = "<linear_query_statement>"
 note = "omit <linear_query_statement>"
 
 [[obligation]]
-id = "bq.query.gql-set-operation.o019"
-kind = "alternative"
-required = true
-target = "<linear_query_statement> → <set_operator> UNION ALL"
-
-[[obligation]]
-id = "bq.query.gql-set-operation.o020"
-kind = "alternative"
-required = true
-target = "<linear_query_statement> → <set_operator> UNION DISTINCT"
-
-[[obligation]]
-id = "bq.query.gql-set-operation.o021"
-kind = "alternative"
-required = true
-target = "<linear_query_statement> → <set_operator> INTERSECT DISTINCT"
-
-[[obligation]]
-id = "bq.query.gql-set-operation.o022"
-kind = "alternative"
-required = true
-target = "<linear_query_statement> → <set_operator> EXCEPT DISTINCT"
-
-[[obligation]]
-id = "bq.query.gql-set-operation.o005"
-kind = "required_operand_missing"
-required = true
-target = "<set_operator>"
-note = "omit <set_operator>"
-
-[[obligation]]
-id = "bq.query.gql-set-operation.o006"
-kind = "operand_type_class"
-required = true
-target = "<set_operator>"
-note = "a valid operand"
-
-[[obligation]]
 id = "bq.query.gql-set-operation.o007"
 kind = "required_operand_missing"
 required = true
@@ -3138,37 +3100,194 @@ target = "<linear_query_statement> #2"
 note = "omit <linear_query_statement>"
 
 [[obligation]]
-id = "bq.query.gql-set-operation.o010"
+id = "bq.query.gql-set-operation.o023"
 kind = "option_present"
 required = true
-target = "[ <set_operator> <linear_graph_query> ]"
+target = "[ UNION ALL <linear_graph_query> ]"
 
 [[obligation]]
-id = "bq.query.gql-set-operation.o011"
+id = "bq.query.gql-set-operation.o024"
 kind = "option_absent"
 required = true
-target = "[ <set_operator> <linear_graph_query> ]"
+target = "[ UNION ALL <linear_graph_query> ]"
 
 [[obligation]]
-id = "bq.query.gql-set-operation.o012"
+id = "bq.query.gql-set-operation.o025"
 kind = "required_operand_missing"
 required = true
-target = "<set_operator> in [ <set_operator> <linear_graph_query> ]"
-note = "omit <set_operator>"
-
-[[obligation]]
-id = "bq.query.gql-set-operation.o013"
-kind = "operand_type_class"
-required = true
-target = "<set_operator> in [ <set_operator> <linear_graph_query> ]"
-note = "a valid operand"
-
-[[obligation]]
-id = "bq.query.gql-set-operation.o014"
-kind = "required_operand_missing"
-required = true
-target = "<linear_graph_query> in [ <set_operator> <linear_graph_query> ]"
+target = "<linear_graph_query> in [ UNION ALL <linear_graph_query> ]"
 note = "omit <linear_graph_query>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o026"
+kind = "required_operand_missing"
+required = true
+target = "<linear_query_statement> #3"
+note = "omit <linear_query_statement>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o027"
+kind = "required_operand_missing"
+required = true
+target = "<linear_query_statement> #4"
+note = "omit <linear_query_statement>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o028"
+kind = "option_present"
+required = true
+target = "[ UNION DISTINCT <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o029"
+kind = "option_absent"
+required = true
+target = "[ UNION DISTINCT <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o030"
+kind = "required_operand_missing"
+required = true
+target = "<linear_graph_query> in [ UNION DISTINCT <linear_graph_query> ]"
+note = "omit <linear_graph_query>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o031"
+kind = "required_operand_missing"
+required = true
+target = "<linear_query_statement> #5"
+note = "omit <linear_query_statement>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o032"
+kind = "required_operand_missing"
+required = true
+target = "<linear_query_statement> #6"
+note = "omit <linear_query_statement>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o033"
+kind = "option_present"
+required = true
+target = "[ INTERSECT DISTINCT <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o034"
+kind = "option_absent"
+required = true
+target = "[ INTERSECT DISTINCT <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o035"
+kind = "required_operand_missing"
+required = true
+target = "<linear_graph_query> in [ INTERSECT DISTINCT <linear_graph_query> ]"
+note = "omit <linear_graph_query>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o036"
+kind = "required_operand_missing"
+required = true
+target = "<linear_query_statement> #7"
+note = "omit <linear_query_statement>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o037"
+kind = "required_operand_missing"
+required = true
+target = "<linear_query_statement> #8"
+note = "omit <linear_query_statement>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o038"
+kind = "option_present"
+required = true
+target = "[ EXCEPT DISTINCT <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o039"
+kind = "option_absent"
+required = true
+target = "[ EXCEPT DISTINCT <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o040"
+kind = "required_operand_missing"
+required = true
+target = "<linear_graph_query> in [ EXCEPT DISTINCT <linear_graph_query> ]"
+note = "omit <linear_graph_query>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o041"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required UNION"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o042"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ALL"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o043"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ALL in [ UNION ALL <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o044"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required UNION after <linear_query_statement>"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o045"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DISTINCT"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o046"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DISTINCT in [ UNION DISTINCT <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o047"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required INTERSECT"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o048"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DISTINCT after INTERSECT"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o049"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DISTINCT in [ INTERSECT DISTINCT <linear_graph_query> ]"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o050"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required EXCEPT"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o051"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DISTINCT after EXCEPT"
+
+[[obligation]]
+id = "bq.query.gql-set-operation.o052"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DISTINCT in [ EXCEPT DISTINCT <linear_graph_query> ]"
 
 [[obligation]]
 id = "bq.query.gql-skip.o001"

@@ -480,6 +480,12 @@ grammar = ["<query> |> EXCEPT DISTINCT [ { BY NAME [ ON ( <column_list> ) ] | [ 
 reason = "the page's description gives the pipe set operators the standard set operators' modifiers (pipe-syntax.md:1072-1074, :1184-1185, :1322), which its synopsis leaves out: BY NAME or CORRESPONDING, and the mode prefix [ { INNER | [ { FULL | LEFT } [ OUTER ] ] } ], so INNER, LEFT or FULL with or without OUTER, or OUTER alone; `, ...` repeats the parenthesized query; STRICT goes only without a mode, which the pinned parser enforces ('STRICT cannot be used with outer mode in set operations'); a mode adjusts how BY NAME or CORRESPONDING matches columns (query-syntax.md:4155), so the production with a mode requires one of them, and BigQuery refuses a mode without ('FULL in set operations cannot be used without CORRESPONDING')"
 
 [[reading]]
+form = "bq.query.gql-set-operation"
+grammar_sha256 = "78934c0aadbe6c0d235091c6581a09085b9e0b4e8921756dea21b4f90eea6bbe"
+grammar = ["<linear_query_statement> UNION ALL <linear_query_statement> [ UNION ALL <linear_graph_query> ] [ ... ]", "<linear_query_statement> UNION DISTINCT <linear_query_statement> [ UNION DISTINCT <linear_graph_query> ] [ ... ]", "<linear_query_statement> INTERSECT DISTINCT <linear_query_statement> [ INTERSECT DISTINCT <linear_graph_query> ] [ ... ]", "<linear_query_statement> EXCEPT DISTINCT <linear_query_statement> [ EXCEPT DISTINCT <linear_graph_query> ] [ ... ]"]
+reason = "the page says only one type of set operation is allowed per set operation, and that GQL doesn't allow chaining different kinds of set operations in the same set operation (graph-query-statements.md Set operation, Description and Details), so a chain repeats the set_operator it starts with: one production for each of the four"
+
+[[reading]]
 form = "bq.query.gql-call.call"
 grammar_sha256 = "6492419bdbcb644ff9f5d5f1e35eb7afebaa99cab1c13fd4901d1265b0005258"
 grammar = ["CALL [ PER ( ) ] <tvf_name> ( [ <expression> [ , ... ] ] ) [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ]", "OPTIONAL CALL <tvf_name> ( [ <expression> [ , ... ] ] ) [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ]"]
@@ -6273,6 +6279,13 @@ definition = "doc.query-syntax::from_item"
 grammar_sha256 = "bc37fc3d9d3fd144e438099421b7726b0c473152a83e54a1d777e684d85d0c4c"
 grammar = "<from_item> ::= { <table_name> [ <as_alias> ] [ FOR SYSTEM_TIME AS OF <timestamp_expression> ] | ( <join_operation> ) | ( <query_expr> ) [ <as_alias> ] | <field_path> | <unnest_operator> | <cte_name> [ <as_alias> ] | <graph_table_operator> [ <as_alias> ] }"
 reason = "MATCH_RECOGNIZE takes a parenthesised join as its from_item (FROM ( t1 LEFT JOIN t1 ON TRUE ) MATCH_RECOGNIZE ( ... ) parses) but not a bare one (Expected end of input but got keyword MATCH_RECOGNIZE), so the join branches are read as the definition's parenthesised join"
+
+[[definition_reading]]
+form = "bq.query.gql-set-operation"
+definition = "doc.graph-query-statements::linear_query_statement"
+grammar_sha256 = "09abdb2340678adc4cbb6356394f5409cc08c906a26b126992b25705be044697"
+grammar = "<linear_query_statement> ::= <simple_linear_query_statement>"
+reason = "inside a set operation an operand that is itself a composite statement would chain its own set operator into the one around it, and the page says GQL doesn't allow chaining different kinds of set operations in the same set operation nor using parentheses to separate them (graph-query-statements.md Set operation, Details); the chain of the same operator is the form's own [ ... ], so each operand is read as a simple linear query statement"
 
 [[definition_reading]]
 form = "bq.query.set-operators"
