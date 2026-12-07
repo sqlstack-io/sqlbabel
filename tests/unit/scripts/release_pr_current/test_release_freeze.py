@@ -161,8 +161,19 @@ def test_given_held_pull_requests_when_requeueing_then_they_return_once_no_relea
     assert tuple(logged(log, _REQUEUED)) == test_case.expected_requeued
 
 
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        RequeueTestCase(
+            description="the release left the queue, so a merge group returns held pull requests",
+            release_queued=False,
+            expected_requeued=("363", "364"),
+        ),
+    ],
+    ids=lambda case: case.description,
+)
 def test_given_the_release_left_the_queue_when_a_group_holds_then_held_pull_requests_go_back(
-    tmp_path: Path,
+    tmp_path: Path, test_case: RequeueTestCase
 ) -> None:
     repo: Path = tmp_path / "repo"
     repo.mkdir()
@@ -174,11 +185,11 @@ def test_given_the_release_left_the_queue_when_a_group_holds_then_held_pull_requ
         state={
             "release": 367,
             "release_draft": False,
-            "release_queued": False,
+            "release_queued": test_case.release_queued,
             "queued": [365],
             "held": [363, 364],
         },
         arguments=("hold", shas["variant"], shas["ci"]),
     )
     assert result.returncode == 0, result.stdout + result.stderr
-    assert tuple(logged(log, _REQUEUED)) == ("363", "364")
+    assert tuple(logged(log, _REQUEUED)) == test_case.expected_requeued
