@@ -12,6 +12,7 @@ IMAGE_DIGEST: str = "sha256:97507649d69317701a18907a9679b0bc717e66f72de63bee3f7a
 RECEIPT_FORMAT: str = "sqlquack-syntax-receipt/2"
 RUN_AUDIT_FORMAT: str = "sqlbabel-clickhouse-run-audit/1"
 CAPTURE: str = "execute_autocommit_in_throwaway_database"
+QUERY_PARAMETER_PREFIX: str = "param_"
 PARSER_CHECK: str = "whole_text"
 RUN_PREFIX: str = "clickhouse-26.1.12.23-"
 DATABASE_PREFIX: str = "chref_"

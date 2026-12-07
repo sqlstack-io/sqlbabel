@@ -106,6 +106,7 @@ impl Parser {
                 string_quoted: false,
                 expression: None,
                 span: SourceSpan::default(),
+                data_type: None,
             })));
         }
         if self.check(TokenType::String)

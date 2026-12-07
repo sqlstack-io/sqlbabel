@@ -5542,3 +5542,54 @@ note = "Read against the pinned ClickHouse page (evidence 8fa4e1c4), the form's 
 
 [review.definitions]
 "ch.functions.type-conversion.touuidorzero" = "9f58a0d922ac6ef06c062ab3137db729aae35357fc804043a6367850d83291e9"
+
+[[review]]
+id = "ch-functions-327"
+family = "functions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.cast",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) same tree for both spellings: o001 case kb6eec2fabe0d SELECT CAST ( 1 , 'Int32' ) and cast-as case k3bb9b306bd12 SELECT CAST ( 1 AS Int32 ) both give cast{to:{custom \"Int32\"}, double_colon_syntax:false}, the same apart from spans. The comma form's string literal turns into a type with no flag. A parameterised type string would also stay one raw string."
+
+[review.fingerprints]
+"ch.functions.type-conversion.cast" = "9eebb2e019e684395ab0b96ad6346111fdc109f82d0709de4a685335d32a2b2a"
+
+[review.definitions]
+"ch.functions.type-conversion.cast" = "cf3f1632fbbc637abcccaa8a3836739a2418e60d47ac976cff8142631c5b96f0"
+
+[[review]]
+id = "ch-functions-328"
+family = "functions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "changes_requested"
+forms = [
+  "ch.functions.type-conversion.cast-as",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d) same tree for both spellings: o001 case k3bb9b306bd12 SELECT CAST ( 1 AS Int32 ) gives cast{to:{custom \"Int32\"}, double_colon_syntax:false}, the same apart from spans as the comma form's case kb6eec2fabe0d SELECT CAST ( 1 , 'Int32' ). Nothing records whether the SQL wrote AS and a type name, or a comma and a string."
+
+[review.fingerprints]
+"ch.functions.type-conversion.cast-as" = "71159569d377f04e6e6ca50b96fed29c181971ae2991dc5bc3046673b630eef8"
+
+[review.definitions]
+"ch.functions.type-conversion.cast-as" = "d81e5159d8c21081bd7bb17042485dfdc4dd09b15866ab45b860605c788b84fb"
+
+[[review]]
+id = "ch-functions-329"
+family = "functions"
+parser_tree = "169f647e3fb3fa6fd375ba25f1f7f329119cbf8a"
+reviewed_utc = "2026-12-07T10:50:00Z"
+verdict = "approved"
+forms = [
+  "ch.functions.type-conversion.double-colon",
+]
+note = "Read against the pinned ClickHouse page (evidence fba8a8c9), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches x::T. The valid case runs, the missing-operand and string-type cases are refused, and the tree keeps double_colon_syntax:true, so it differs from both CAST(...) spellings."
+
+[review.fingerprints]
+"ch.functions.type-conversion.double-colon" = "2468cbee989f7d9c989b2790f406ad6191ac6af5ad73266677fefd5938228cd8"
+
+[review.definitions]
+"ch.functions.type-conversion.double-colon" = "8a6379c64fa7a17a7ec1129f268aadcb0e89e68cb96a9e70154ba674dc27531c"

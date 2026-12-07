@@ -33,6 +33,7 @@ from scripts.clickhouse_receipts.constants import (
     DATABASE_PREFIX,
     ERROR_NAMES_SQL,
     PROGRESS_EVERY,
+    QUERY_PARAMETER_PREFIX,
     RUN_PREFIX,
     SERVER_STATE,
     UNDECIDED_REASONS_KEY,
@@ -50,9 +51,21 @@ def read_cases(paths: list[Path]) -> list[Row]:
     wrong: list[str] = [str(case["case_id"]) for case in cases if case["capture"] != CAPTURE]
     if wrong:
         raise RefereeError(f"cases with a capture other than {CAPTURE}: {wrong[:5]}")
-    if any(case["session"] for case in cases):
-        raise RefereeError("a case sets session parameters, which this referee does not apply")
+    unapplied: list[str] = [
+        str(case["case_id"])
+        for case in cases
+        if not _query_parameters_only(cast(Row, case["session"]))
+    ]
+    if unapplied:
+        raise RefereeError(
+            f"cases set session settings other than query parameters: {unapplied[:5]}"
+        )
     return cases
+
+
+def _query_parameters_only(session: Row) -> bool:
+    """Whether a case's session sets only query parameters, which are sent with the query."""
+    return all(name.startswith(QUERY_PARAMETER_PREFIX) for name in session)
 
 
 def form_of(obligation: str) -> str:
@@ -139,6 +152,7 @@ class _Recorder:
             setup=list(cast("list[str]", case["setup"])),
             database=database,
             names=self.names,
+            parameters=dict(cast(Row, case["session"])),
         )
         self.evidence: Row = evidence
         if isinstance(found, Observation):
