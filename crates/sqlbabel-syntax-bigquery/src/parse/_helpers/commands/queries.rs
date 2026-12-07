@@ -39,7 +39,7 @@ struct SetModifiers {
 }
 
 /// A set operation's header: what `set_operation` and the modifiers make of each pair of inputs.
-struct SetOperator {
+pub(crate) struct SetOperator {
     operator_span: SourceSpan,
     quantifier: (bool, bool),
     side: Option<String>,
@@ -50,7 +50,7 @@ struct SetOperator {
 
 impl SetOperator {
     /// `left` and `right` joined by this operation, its modifiers on the node.
-    fn node(&self, left: Expression, right: Expression) -> Expression {
+    pub(crate) fn node(&self, left: Expression, right: Expression) -> Expression {
         let operator: &str = &self.signature.operation.0;
         let modifiers: &SetModifiers = &self.signature.modifiers;
         let mut node: Expression =
@@ -77,6 +77,31 @@ impl SetOperator {
             _ => {}
         }
         node
+    }
+
+    /// The words written for this operation, from its outer mode to its column-matching keywords.
+    fn words(&self) -> String {
+        let modifiers: &SetModifiers = &self.signature.modifiers;
+        let listed: bool = !self.on.is_empty();
+        let quantifier: &str = match self.quantifier.0 {
+            true => "ALL",
+            false => "DISTINCT",
+        };
+        [
+            self.side.as_deref(),
+            self.outer_written.then_some(OUTER_WORD),
+            Some(self.signature.operation.0.as_str()),
+            Some(quantifier),
+            modifiers.strict.then_some("STRICT"),
+            modifiers.by_name.then_some("BY NAME"),
+            (modifiers.by_name && listed).then_some("ON"),
+            modifiers.corresponding.then_some("CORRESPONDING"),
+            (modifiers.corresponding && listed).then_some("BY"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<&str>>()
+        .join(" ")
     }
 }
 
@@ -440,7 +465,7 @@ impl Parser<'_> {
     }
 
     /// A set operation's words up to its first input: outer mode, operator, quantifier and modifiers.
-    fn set_operator(&mut self) -> Parsing<SetOperator> {
+    pub(crate) fn set_operator(&mut self) -> Parsing<SetOperator> {
         let outer: usize = self.set_outer_mode_width();
         let operator: String = self.word_at(outer).unwrap_or_default();
         let side: Option<String> = match self.word_at(0) {
@@ -951,6 +976,34 @@ impl Parser<'_> {
             _ => return Err(self.error()),
         };
         Ok(piped(left, operator))
+    }
+
+    /// A pipe operator after `|>` with no input, as a statement of pipe operators alone writes it.
+    pub(crate) fn pipe_alone(&mut self) -> Parsing<Expression> {
+        if !self.pipe_set_ahead() {
+            let Expression::PipeOperator(mut node) = self.pipe(null())? else {
+                return Err(self.error());
+            };
+            return Ok(std::mem::replace(&mut node.expression, null()));
+        }
+        let header: SetOperator = self.set_operator()?;
+        let mut operands: Vec<Expression> = match header.on.is_empty() {
+            true => Vec::new(),
+            false => vec![tuple(
+                header
+                    .on
+                    .iter()
+                    .cloned()
+                    .map(Expression::Identifier)
+                    .collect(),
+            )],
+        };
+        loop {
+            operands.push(self.deeper(|parser| parser.query_primary())?);
+            if !self.eat_char(',') || self.terminal_at(0) {
+                return Ok(clause(&header.words(), operands));
+            }
+        }
     }
 
     /// A pipe set operation, so `|> UNION ALL (a), (b)` is `left UNION ALL a UNION ALL b`.

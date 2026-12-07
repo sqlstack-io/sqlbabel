@@ -309,3 +309,105 @@ note = "Read against the pinned BigQuery documentation pages (candidate evidence
 "bq.utility.procedural-language.iterate" = "0f1367f540776e2d1dd361a82a30472b5598ca68ebf6ac4c3cc639ef3f834fef"
 "bq.utility.procedural-language.leave" = "a97706b0c32ad6805a026a19afa5129ca0b8edf92be7921ad1a5574ad5a64202"
 "bq.utility.raise" = "3b20e8f06864c881685506a977394eda21f4d522a14ef5a3ea35d6f52791d5b2"
+
+[[review]]
+id = "bq-utility-013"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.bq-show-graph-expand-schema",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault in a graph query: the output fill is now right (DECLARE s1 STRING ; ... , s1 ), but no valid case is accepted or fails only on a missing graph. kcc47511f4037 (o001), k62885913acc3 (o018) and k0215d4c72219 (o019) all fail: Cycle detected in graph relationships. Fixture g1's edge t2 runs from t1 to t1, and the page requires an acyclic graph for GRAPH_EXPAND. Use an acyclic fixture."
+
+[review.fingerprints]
+"bq.utility.bq-show-graph-expand-schema" = "94798d531ef0b40850ee7648b47211db6283ffa1ffa6f1a2f3098b3b5005e48d"
+
+[review.definitions]
+"bq.utility.bq-show-graph-expand-schema" = "bcf6903e4eb37a123eeb3689b13c4110128074755cfbc1b8341809735a99ae1a"
+
+[[review]]
+id = "bq-utility-014"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.call",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b) fill fault, on the stricter reading: fills changed from v1 to 1, and o001 k63ea3627f0d6 CALL SQLQUACK_DATASET.p1 ( 1 ) now executes. But the list-continued case o007 kd2150420c5c8 CALL SQLQUACK_DATASET.p1 ( 1 , 1 ) is refused for its signature: Procedure SQLQUACK_DATASET.p1 expects 1 argument(s), 2 provided. Use a two-parameter procedure fixture for it."
+
+[review.fingerprints]
+"bq.utility.call" = "4ea8f5efcb80b512630b13d4368d0319c16bbf4a3fc1e0ac395a1511973e9cad"
+
+[review.definitions]
+"bq.utility.call" = "f8bb2dcb5ea808ffe1f5fc99790043ccc23151b8c28562eedfd8d5c96e028082"
+
+[[review]]
+id = "bq-utility-015"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.lexical.statement-separator",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Earlier request met: grammar is now <statement> [ ; <statement> ] [ ... ] [ ; ], and the suppression for 'SELECT 1 ;' now cites the page's optional final semicolon. New o002 '/* c */' gets syntax_error 'Unexpected end of statement', parser rejects; empty-script observe reason true. 'SELECT 1 ; SELECT 1 ;' gives two statements in order; BEGIN nesting kept."
+
+[review.fingerprints]
+"bq.utility.lexical.statement-separator" = "45d1b0a079804fe6953a4558067c7ee4924489842704ea200d3a8e54c22af87e"
+
+[review.definitions]
+"bq.utility.lexical.statement-separator" = "ed3939f4165b89d9d45bfd4b1b48c99fab218c2315f661e2ae2430d9423f6b3b"
+
+[[review]]
+id = "bq-utility-016"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.bq-show-graph-expand-schema",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: acyclic g2 (one node table t1, no edges). o001 kc6b426910d33 \"DECLARE s1 STRING ; CALL BQ . SHOW_GRAPH_EXPAND_SCHEMA ( 'SQLQUACK_DATASET.g2' , s1 )\" executes without error, as do o018 ka0e1e516758d (… , 't1' , TRUE , s1 ) and o019 kdc125a3b9b48 (… , 't1' , s1 ). Trees keep DECLARE and each argument in order."
+
+[review.fingerprints]
+"bq.utility.bq-show-graph-expand-schema" = "cc075c6d1c29b7d99348368ff0afa4753866c8d18a8c3a1f0c637a664222b135"
+
+[review.definitions]
+"bq.utility.bq-show-graph-expand-schema" = "bcf6903e4eb37a123eeb3689b13c4110128074755cfbc1b8341809735a99ae1a"
+
+[[review]]
+id = "bq-utility-017"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.utility.call",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), fill fault. Earlier request unmet and o001 regressed: o001 k0f9d527d6a5a 'CALL SQLQUACK_DATASET.p1 ( v1 )' is refused 'Unrecognized name: v1' (its '( 1 )' fill executed last round), and o007 k14e7a75f4c0d 'CALL SQLQUACK_DATASET.p1 ( v1 , v1 )' is refused 'expects 1 argument(s), 2 provided'. Fill 1 or declare v1, and give o007 a two-parameter procedure."
+
+[review.fingerprints]
+"bq.utility.call" = "28122a2ad99892d50a0cd99f9220a37b2c8bea8247f66eaeb1f187f3c6d90643"
+
+[review.definitions]
+"bq.utility.call" = "f8bb2dcb5ea808ffe1f5fc99790043ccc23151b8c28562eedfd8d5c96e028082"
+
+[[review]]
+id = "bq-utility-018"
+family = "utility"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T07:11:00Z"
+verdict = "approved"
+forms = [
+  "bq.utility.call",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 6553e005), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Request met: o001/o003/o006/o008 k63ea3627f0d6 'CALL SQLQUACK_DATASET.p1 ( 1 )' executes; o007 k46679bfc764d 'CALL SQLQUACK_DATASET.p3 ( 1 , 2 )' on p3 ( x INT64 , y INT64 ) executes, tree keeps both arguments. o011/o012 quoted names fail only procedure lookup; o013 'CALL p1 ( )' is the asked omission, refused on argument count. Negatives o002/o004/o009/o010 are syntax errors the parser rejects."
+
+[review.fingerprints]
+"bq.utility.call" = "b410fa14917ca5669ced951100d3a3e398def041b5772f8f9e1ca4656cc8b27e"
+
+[review.definitions]
+"bq.utility.call" = "fdf2e2d7fd514f932f2da6d36e5e6b7fa75457146c19c3c12522113ccb1d0317"

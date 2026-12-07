@@ -5,6 +5,7 @@ use sqlbabel_syntax::tokens::models::Span;
 use sqlbabel_syntax::traversal::types::AstNode;
 
 use crate::lineage::_helpers::tracing::queries::takes_clauses;
+use crate::lineage::constants::GRAPH_QUERY_TAGS;
 use crate::lineage::models::NameFinding;
 
 /// A finding about `node`, at `span`.
@@ -79,6 +80,14 @@ pub(crate) fn query_boundary(node: &Expression) -> bool {
         | Expression::Except(_)
         | Expression::Cte(_) => true,
         Expression::Subquery(subquery) => subquery.alias.is_some() || takes_clauses(subquery),
-        _ => false,
+        _ => graph_query(node),
     }
+}
+
+/// Whether `node` is a graph query, whose names and lineage are its graph's, not the query's around it.
+pub(crate) fn graph_query(node: &Expression) -> bool {
+    let Expression::Tuple(tuple) = node else {
+        return false;
+    };
+    matches!(tuple.expressions.first(), Some(Expression::Var(tag)) if GRAPH_QUERY_TAGS.contains(&tag.this.as_str()))
 }

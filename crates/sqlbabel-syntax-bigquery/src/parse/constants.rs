@@ -361,6 +361,12 @@ pub(crate) const JOIN_CONDITION_COUNT: &str = "Syntax error: The number of join 
 
 /// The word that begins `TABLE FUNCTION` among the `CREATE` kinds.
 pub(crate) const TABLE_WORD: &str = "TABLE";
+/// The word `CREATE PROPERTY GRAPH` starts its object kind with.
+pub(crate) const PROPERTY_WORD: &str = "PROPERTY";
+/// The graph operator word that `BY` must follow, as `ORDER BY`.
+pub(crate) const ORDER_WORD: &str = "ORDER";
+/// The path search prefix that may take a bound, as `ANY 2`.
+pub(crate) const ANY_WORD: &str = "ANY";
 
 /// The plain index kind, written without a `SEARCH`, `VECTOR` or `AI` prefix.
 pub(crate) const INDEX_KIND: &str = "INDEX";
@@ -430,3 +436,20 @@ pub(crate) const MAX_JOIN_PREFIX: usize = 4;
 
 /// The keyword tag of a statement that starts with a pipe operator, which BigQuery parses and refuses.
 pub(crate) const SUBPIPELINE: &str = "SUBPIPELINE";
+/// The keyword tag of a graph query, `GRAPH path ...`, and of the braced graph subqueries after their keyword.
+pub(crate) const GRAPH_QUERY: &str = "GRAPH";
+/// The keyword tag of a `GRAPH_TABLE` table expression.
+pub(crate) const GRAPH_TABLE: &str = "GRAPH_TABLE";
+/// The words that start a linear graph operator other than `OPTIONAL` and `RETURN`.
+pub(crate) const GRAPH_OPERATOR_WORDS: [&str; 10] = [
+    "MATCH", "CALL", "LET", "FILTER", "ORDER", "OFFSET", "SKIP", "LIMIT", "WITH", "FOR",
+];
+/// `graph_path_mode`.
+pub(crate) const GRAPH_PATH_MODES: [&str; 4] = ["WALK", "TRAIL", "SIMPLE", "ACYCLIC"];
+/// The words a path pattern reserves, which no graph element takes as its name.
+pub(crate) const GRAPH_PATH_WORDS: [&str; 6] =
+    ["WALK", "TRAIL", "SIMPLE", "ACYCLIC", "PATH", "PATHS"];
+/// The searches a path's prefix names after `ANY` or `ALL`, or before a count.
+pub(crate) const GRAPH_SEARCH_COSTS: [&str; 2] = ["SHORTEST", "CHEAPEST"];
+/// The abbreviated edge patterns: any direction, pointing left, pointing right.
+pub(crate) const GRAPH_EDGE_ENDS: [&str; 3] = ["-", "<-", "->"];

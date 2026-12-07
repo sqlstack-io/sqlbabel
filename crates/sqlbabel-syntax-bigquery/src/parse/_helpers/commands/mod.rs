@@ -8,6 +8,7 @@ pub(crate) mod drops;
 pub(crate) mod exports;
 pub(crate) mod from;
 pub(crate) mod grants;
+pub(crate) mod graphs;
 pub(crate) mod queries;
 pub(crate) mod routines;
 pub(crate) mod scripting;

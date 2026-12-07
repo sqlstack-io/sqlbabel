@@ -162,10 +162,10 @@ FILLS: dict[str, str] = {
     "graph_path": "( n )",
     "node": "( n )",
     "edge": "-[ e ]->",
-    "gql_query_expr": "MATCH ( n ) RETURN n",
-    "linear_query_statement": "MATCH ( n ) RETURN n",
-    "multi_linear_query_statement": "MATCH ( n ) RETURN n",
-    "linear_graph_query": "MATCH ( n ) RETURN n",
+    "gql_query_expr": "MATCH ( n ) RETURN n.c1 AS a1",
+    "linear_query_statement": "MATCH ( n ) RETURN n.c1 AS a1",
+    "multi_linear_query_statement": "MATCH ( n ) RETURN n.c1 AS a1",
+    "linear_graph_query": "MATCH ( n ) RETURN n.c1 AS a1",
     "set_operator": "UNION ALL",
     "node_pattern": "( n )",
     "edge_pattern": "-[ e ]->",
@@ -173,7 +173,7 @@ FILLS: dict[str, str] = {
     "path_primary": "-[ e ]->",
     "fixed_quantifier": "{ 2 }",
     "bounded_quantifier": "{ 1 , 2 }",
-    "return_item": "n",
+    "return_item": "n.c1",
     "element_name": "x",
     "linear_graph_variable": "x = 1",
     "tvf_name": "f1",
@@ -278,7 +278,7 @@ GRAPH_PREDICATE_FORMS: tuple[str, ...] = (
     "bq.expressions.operators.is-source-predicate",
     "bq.expressions.operators.is-destination-predicate",
 )
-GRAPH_LABEL_FILLS: dict[str, str] = {"x": "l1", "y": "l2"}
+GRAPH_LABEL_FILLS: dict[str, str] = {"x": "t1", "y": "t1"}
 BOOL_OPERAND: dict[str, str] = {"x": "TRUE", "y": "TRUE"}
 STRING_OPERAND: dict[str, str] = {"x": "'a'", "y": "'a'"}
 NUMBER_OPERAND: dict[str, str] = {"x": "1", "y": "1", "z": "1"}
@@ -481,9 +481,10 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.query.graph-expand": {"graph_name": f"'{DATASET_TOKEN}.g2'", "start_node_name": "'t1'"},
     "bq.utility.bq-show-graph-expand-schema": {
-        "graph_name": f"'{DATASET_TOKEN}.g1'",
+        "graph_name": f"'{DATASET_TOKEN}.g2'",
         "start_node": "'t1'",
         "flatten_results": "TRUE",
+        "output_schema": "s1",
     },
     "bq.utility.bq-": {
         "session_id": "'s1'",
@@ -498,13 +499,66 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.query.qualify": {"bool_expression": "ROW_NUMBER ( ) OVER ( ORDER BY c1 ) = 1"},
     "bq.query.aggregation-threshold": {"threshold_amount": "3"},
+    "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax": {
+        "function_arguments": "c1"
+    },
+    **dict.fromkeys(
+        (
+            "bq.expressions.conditional-expressions.case",
+            "bq.expressions.conditional-expressions.case-expr",
+        ),
+        {"result": "1", "else_result": "2"},
+    ),
+    "bq.expressions.conditional-expressions.case-expr": {
+        "result": "1",
+        "else_result": "2",
+        "expr": "TRUE",
+        "expr_to_match": "TRUE",
+    },
+    "bq.expressions.functions-reference.chained-function-calls": {
+        "expression": "'a'",
+        "argument": "'a'",
+        "function_name": "CONCAT",
+        "function_path": "SAFE.CONCAT",
+    },
+    "bq.expressions.operators.array-subscript-operator": {
+        "array_expression": "[ 1 , 2 ]",
+        "array_subscript_specifier": "1",
+        "index": "1",
+    },
+    "bq.expressions.operators.json-subscript-operator": {"array_element_id": "0"},
+    "bq.query.call-pipe": {"argument": "1"},
+    "bq.query.lexical.trailing-comma": {"select_item": "1"},
+    "bq.query.pivot-pipe": {"prefix": "a1"},
+    "bq.security_admin.drop-": {
+        "reservation_id": "r1",
+        "assignment_id": "a1",
+        "capacity_commitment_id": "cc1",
+    },
+    "bq.utility.call": {"procedure_argument": "1"},
+    "bq.expressions.data-types.measure": {"measure_expression": "SUM ( population )"},
+    **dict.fromkeys(
+        ("bq.query.union-pipe", "bq.query.intersect-pipe", "bq.query.except-pipe"),
+        {"query": "SELECT 1 AS c1"},
+    ),
     "bq.query.select.select": {
         "differential_privacy_clause": "DIFFERENTIAL_PRIVACY OPTIONS "
         "( epsilon = 1 , delta = 0.01 , privacy_unit_column = c1 )",
         "select_list": "COUNT ( * )",
     },
 }
-LOAD_SAMPLE_URI: str = "'gs://cloud-samples-data/bigquery/us-states/us-states.csv'"
+HIVE_SAMPLE: str = "gs://cloud-samples-data/bigquery/hive-partitioning-samples/autolayout"
+LOAD_OPTIONS: str = (
+    "format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ]"
+)
+HIVE_LOAD_OPTIONS: str = (
+    f"format = 'PARQUET' , uris = [ '{HIVE_SAMPLE}/*' ] , "
+    f"hive_partition_uri_prefix = '{HIVE_SAMPLE}'"
+)
+HIVE_PARTITIONS: str = "WITH PARTITION COLUMNS"
+LOAD_TABLE: re.Pattern[str] = re.compile(r"(?<![\w])ld2(?![\w])")
+PARTITIONED_LOAD: str = " PARTITIONS ( "
+PARTITIONED_TABLE: str = "ld1"
 SCRIPT_FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.utility.assert": {"expression": "TRUE"},
     "bq.utility.execute-immediate": {"sql_expression": "'SELECT 1'"},
@@ -518,11 +572,16 @@ SCRIPT_FORM_FILLS: dict[str, dict[str, str]] = {
         "location": "'us'",
     },
     "bq.dml.load-data": {
-        "load_option_list": f"format = 'CSV' , uris = [ {LOAD_SAMPLE_URI} ]",
+        "load_option_list": LOAD_OPTIONS,
         "column_schema": "INT64",
-        "column_list": "c1 STRING , c2 STRING",
-        "partition_column_list": "v1 STRING",
+        "column_list": "string_field_0 STRING , string_field_1 STRING",
+        "partition_column_list": "dt STRING",
         "table_option_list": "friendly_name = 'a'",
+        "table_name": f"{DATASET_TOKEN}.ld2",
+        "partition_column_name": "_PARTITIONTIME",
+        "partition_value": "TIMESTAMP '2016-01-01'",
+        "partition_expression": "_PARTITIONTIME",
+        "clustering_column_list": "string_field_0",
     },
     "bq.utility.declare": {"variable_type": "INT64"},
     "bq.functions.aggregate-dp.": {
@@ -1062,6 +1121,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.functions.bqml.": {"input": "'a'"},
     **dict.fromkeys(BQML_OPTION_FORMS, BQML_OPTION_FILLS),
     "bq.functions.compression.": {"level": "1", "size_limit": "1024"},
+    "bq.functions.graph-gql.": {"element": "n", "edge_element": "e", "graph_path": "p"},
     "bq.functions.federated-query.external-query": {
         "connection_id": f"'{PROJECT_TOKEN}.us.c1'",
         "options": """'{"default_type_for_decimal_columns":"numeric"}'""",
@@ -1076,11 +1136,13 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "bq.query.gql-": {
         "element_pattern": "( n )",
-        "primitive_query_statement": "MATCH ( n ) RETURN n",
-        "group_by_clause": "GROUP BY n",
-        "order_by_clause": "ORDER BY n",
+        "primitive_query_statement": "MATCH ( n ) RETURN n.c1 AS a1",
+        "group_by_clause": "GROUP BY n.c1",
+        "order_by_clause": "ORDER BY n.c1",
+        "order_by_specification": "n.c1",
+        "label_name": "t1",
         "limit_and_offset_clauses": "LIMIT 1",
-        "subquery": "MATCH ( m ) RETURN m",
+        "subquery": "MATCH ( m ) RETURN m.c1 AS a1",
     },
     "bq.functions.aggregate.grouping": {"groupable_value": "c1"},
     "bq.functions.hll.hll-count-init": {"input": "1"},
@@ -1103,11 +1165,23 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.expressions.operators.op-or.graph-logical-operators": GRAPH_LABEL_FILLS,
     "bq.expressions.operators.op-not.graph-logical-operators": GRAPH_LABEL_FILLS,
     "bq.query.gql-label-expression": {
-        "or_expression": "l1 | l2",
-        "and_expression": "l1 & l2",
-        "not_expression": "! l1",
+        "or_expression": "t1 | t1",
+        "and_expression": "t1 & t1",
+        "not_expression": "! t1",
     },
     **dict.fromkeys(GRAPH_PREDICATE_FORMS, {"node": "n", "edge": "e"}),
+    **dict.fromkeys(
+        (
+            "bq.expressions.graph-subqueries.exists-subquery-2",
+            "bq.expressions.graph-subqueries.exists-subquery.exists-subquery",
+        ),
+        {
+            "graph_pattern": "( n2 ) WHERE n2.c1 = n.c1",
+            "match_statement": "MATCH ( n2 ) WHERE n2.c1 = n.c1",
+        },
+    ),
+    "bq.query.gql-with": {"return_item": "n", "group_by_clause": "GROUP BY n"},
+    "bq.query.gql-order-by": {"expression": "n.c1"},
     "bq.expressions.operators.with-expression": {"variable_assignment": "a1 AS 1"},
     "bq.functions.navigation.": WINDOW_ORDERED,
     "bq.functions.numbering.": WINDOW_ORDERED,
@@ -1184,6 +1258,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "authorizer": AI_CONNECTION,
         "version_value": "'1'",
         "objectref": f"""JSON '{{"uri": "{SAMPLE_PDF}"}}'""",
+        "objectref_value": f"OBJ.MAKE_REF ( '{SAMPLE_PDF}' )",
         "gcs_metadata": """JSON '{"gcs_metadata": {"content_type": "application/pdf"}}'""",
         "gdrive_metadata": """JSON '{"gdrive_metadata": {"content_type": "application/pdf"}}'""",
     },
@@ -1307,13 +1382,19 @@ BQ_TOKEN: re.Pattern[str] = re.compile(
     r"|(?P<keyword>[A-Za-z_][A-Za-z0-9_$]*|\d+[A-Za-z][A-Za-z0-9_]*)"
     r"|(?P<punct>\|>|:=|::|=>|->>|->|<<|>>|--|\+=|-=|<>|!=|<=|>=|\|\||@@|\S))"
 )
-PLACEHOLDER: re.Pattern[str] = re.compile(r"<([^<>]+)>")
+PLACEHOLDER: re.Pattern[str] = re.compile(r'<([^<>"]+)>')
 BQ_CASED_KEYWORD: re.Pattern[str] = re.compile(r"threshold|privacy_unit_column")
 TYPE_CONTEXT: tuple[str, str] = ("SELECT CAST ( NULL AS ", " )")
 EXPRESSION_CONTEXT: tuple[str, str] = ("SELECT ( ", " )")
 CLAUSE_CONTEXT: tuple[str, str] = (f"SELECT 1 FROM {TABLE_FILL} ", "")
 PIPE_CONTEXT: tuple[str, str] = (f"FROM {TABLE_FILL} ", "")
+PIVOT_INPUT: str = "FROM ( SELECT 1 AS c1 , 1 AS v1 , 1 AS `v1 Q` , 1 AS `SELECT` ) "
+SCRIPT_ONLY: re.Pattern[str] = re.compile(r"^LOAD DATA (?:INTO|OVERWRITE) TEMP(?:ORARY)? TABLE ")
+SCRIPT_CONTEXT: tuple[str, str] = ("BEGIN ", " ; END")
 GRAPH_PREFIX: str = f"GRAPH {DATASET_TOKEN}.g1 "
+GRAPH_RETURN: str = " RETURN 1 AS a1"
+LET_RETURN: str = " RETURN 1 AS c1"
+GRAPH_NODE_RETURN: str = "RETURN n.c1 AS a1"
 NO_OVER_PREFIX: str = "bq.functions."
 OPTION_NAME: re.Pattern[str] = re.compile(r"(?<![\w<'`.\"])([a-z][a-z0-9_]*) =(?!>)")
 UNKNOWN_FILL_TYPE: str = (
@@ -1325,7 +1406,7 @@ NO_OVER_NOTE: str = (
     "every independent option of one production together, without OVER, which BigQuery "
     "refuses beside some of them"
 )
-GRAPH_CLAUSE_CONTEXT: tuple[str, str] = (f"{GRAPH_PREFIX}MATCH ( n ) ", " RETURN n")
+GRAPH_CLAUSE_CONTEXT: tuple[str, str] = (f"{GRAPH_PREFIX}MATCH ( n ) ", f" {GRAPH_NODE_RETURN}")
 PIPE_FORMS: tuple[str, ...] = tuple(
     f"bq.query.{name}-pipe"
     for name in (
@@ -1486,6 +1567,25 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     ),
     "bq.expressions.functions-reference.named-arguments": ("SELECT f1 ( ", " )"),
     "bq.functions.aggregate-dp.": DP_CONTEXT,
+    "bq.utility.lexical.statement-separator": ("/* c */ ", ""),
+    "bq.utility.bq-show-graph-expand-schema": ("DECLARE s1 STRING ; ", ""),
+    "bq.expressions.data-types.measure": (
+        f"CREATE OR REPLACE PROPERTY GRAPH {DATASET_TOKEN}.{MEASURE_GRAPH} NODE TABLES ( "
+        f"{DATASET_TOKEN}.gl1 KEY ( id ) PROPERTIES ( id , population , ",
+        " AS m2 ) )",
+    ),
+    "bq.functions.graph-gql.": (
+        f"{GRAPH_PREFIX}MATCH p = ( n ) -[ e ]-> ( m ) LET a1 = ",
+        LET_RETURN,
+    ),
+    "bq.expressions.data-types.graph-element": (
+        f"{GRAPH_PREFIX}MATCH ( n ) LET a1 = CAST ( n AS ",
+        f" ){LET_RETURN}",
+    ),
+    "bq.expressions.data-types.graph-path": (
+        f"{GRAPH_PREFIX}MATCH p = ( n ) LET a1 = CAST ( p AS ",
+        f" ){LET_RETURN}",
+    ),
     "bq.query.select.select": ("", f" FROM {TABLE_FILL}"),
     "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax": (
         "SELECT ( ",
@@ -1496,14 +1596,14 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         f" AS c1 FROM {TABLE_FILL}",
     ),
     **dict.fromkeys(
-        GRAPH_PREDICATE_FORMS, (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", " RETURN 1")
+        GRAPH_PREDICATE_FORMS, (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", GRAPH_RETURN)
     ),
     **dict.fromkeys(
         (
             "bq.expressions.graph-subqueries.exists-subquery-2",
             "bq.expressions.graph-subqueries.exists-subquery.exists-subquery",
         ),
-        (f"{GRAPH_PREFIX}MATCH ( n ) WHERE ", " RETURN 1"),
+        (f"{GRAPH_PREFIX}MATCH ( n ) WHERE ", GRAPH_RETURN),
     ),
     **dict.fromkeys(
         (
@@ -1523,6 +1623,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "bq.expressions.window-function-calls.referencing-a-named-window": STATEMENT_CONTEXT,
     "bq.expressions.lexical.dashed-table-name": TABLE_FUNCTION_CONTEXT,
     **dict.fromkeys(PIPE_FORMS, PIPE_CONTEXT),
+    "bq.query.pivot-pipe": (PIVOT_INPUT, ""),
     **dict.fromkeys(
         (
             "bq.query.where",
@@ -1543,7 +1644,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
             "bq.expressions.operators.all-different-predicate",
             "bq.expressions.operators.same-predicate",
         ),
-        (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", " RETURN 1 AS a1"),
+        (f"{GRAPH_PREFIX}MATCH ( n ) -[ e ]-> ( m ) WHERE ", GRAPH_RETURN),
     ),
     "bq.functions.aggregate.grouping": ("SELECT ", f" FROM {TABLE_FILL} GROUP BY ROLLUP ( c1 )"),
     "bq.expressions.window-function-calls.window-function-syntax": (
@@ -1562,13 +1663,15 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "bq.query.with*": ("", " SELECT 1"),
     "bq.query.graph-expand": ("SELECT * FROM ", ""),
     **dict.fromkeys(GRAPH_CLAUSE_FORMS, GRAPH_CLAUSE_CONTEXT),
-    **dict.fromkeys(("bq.query.gql-match", "bq.query.gql-call"), (GRAPH_PREFIX, " RETURN 1")),
+    **dict.fromkeys(("bq.query.gql-match", "bq.query.gql-call"), (GRAPH_PREFIX, GRAPH_RETURN)),
     "bq.query.gql-return": (f"{GRAPH_PREFIX}MATCH ( n ) ", ""),
+    "bq.query.gql-return.return": (f"{GRAPH_PREFIX}MATCH ( n ) ", f" NEXT{GRAPH_RETURN}"),
+    "bq.query.gql-return.return.return-statement": (f"{GRAPH_PREFIX}MATCH ( n ) ", ""),
     "bq.query.gql-set-operation": (GRAPH_PREFIX, ""),
-    "bq.query.gql-next": (f"{GRAPH_PREFIX}MATCH ( n ) RETURN n ", " MATCH ( m ) RETURN m"),
+    "bq.query.gql-next": (f"{GRAPH_PREFIX}MATCH ( n ) RETURN n ", " MATCH ( m ) RETURN m.c1 AS a1"),
     **dict.fromkeys(
         ("bq.query.gql-element-pattern", "bq.query.gql-graph-pattern"),
-        (f"{GRAPH_PREFIX}MATCH ", " RETURN 1"),
+        (f"{GRAPH_PREFIX}MATCH ", GRAPH_RETURN),
     ),
     **dict.fromkeys(
         (
@@ -1577,13 +1680,16 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
             "bq.expressions.operators.op-or.graph-logical-operators",
             "bq.expressions.operators.op-not.graph-logical-operators",
         ),
-        (f"{GRAPH_PREFIX}MATCH ( n IS ", " ) RETURN 1"),
+        (f"{GRAPH_PREFIX}MATCH ( n IS ", f" ){GRAPH_RETURN}"),
     ),
     **dict.fromkeys(
         ("bq.query.gql-path-mode", "bq.query.gql-path-search-prefix"),
-        (f"{GRAPH_PREFIX}MATCH ", " ( n ) RETURN 1"),
+        (f"{GRAPH_PREFIX}MATCH ", f" ( n ){GRAPH_RETURN}"),
     ),
-    "bq.query.gql-quantified-path-pattern": (f"{GRAPH_PREFIX}MATCH ( a ) ", " ( b ) RETURN 1"),
+    "bq.query.gql-quantified-path-pattern": (
+        f"{GRAPH_PREFIX}MATCH ( a ) ",
+        f" ( b ){GRAPH_RETURN}",
+    ),
     **BQML_FORM_CONTEXTS,
 }
 FAMILY_CONTEXTS: dict[str, tuple[str, str]] = {

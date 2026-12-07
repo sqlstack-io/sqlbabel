@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::dialects::constants::BIGQUERY;
 use crate::lineage::_helpers::findings::statement::statement_findings;
 use crate::lineage::main::statement_lineage::statement_lineage;
-use crate::lineage::models::LineageContext;
+use crate::lineage::models::{LineageContext, QueryLineage};
 use crate::lineage::tests::helpers::typed_column;
 use crate::lineage::tests::test_types::TypedShopSchema;
 use crate::lineage::types::LineageSchema;
@@ -30,6 +30,18 @@ pub(crate) fn bigquery_findings(
             )
         })
         .collect()
+}
+
+/// The lineage of `sql`, parsed by the BigQuery parser.
+pub(crate) fn bigquery_lineage(sql: &str, schema: &dyn LineageSchema) -> QueryLineage {
+    let context = LineageContext {
+        profile: &BIGQUERY,
+        schema,
+        sql: Some(sql),
+    };
+    let parsed =
+        sqlbabel_syntax_bigquery::parse(sql).unwrap_or_else(|error| panic!("{sql}: {error:?}"));
+    statement_lineage(&parsed.statements[0], context)
 }
 
 /// The first output's type under the BigQuery profile.

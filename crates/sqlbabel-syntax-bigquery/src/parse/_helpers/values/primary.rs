@@ -208,22 +208,6 @@ impl Parser<'_> {
         }
     }
 
-    /// `{ GRAPH ... }`, a graph query in braces, kept as a gap.
-    pub(crate) fn graph_subquery(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
-        self.expect_char('{')?;
-        let mut depth: usize = 1;
-        while depth > 0 {
-            match self.advance()?.kind {
-                TokenKind::Char('{') => depth += 1,
-                TokenKind::Char('}') => depth -= 1,
-                _ => {}
-            }
-        }
-        self.gap("graph_subquery", start);
-        Ok(null())
-    }
-
     /// The elements of `[ expression, ... ]`, possibly empty, with or without the ARRAY keyword before it.
     fn array_items(&mut self) -> Parsing<Vec<Expression>> {
         self.expect_char('[')?;
@@ -292,8 +276,9 @@ impl Parser<'_> {
             }
             "INTERVAL" => return self.interval(),
             "ARRAY" | "EXISTS" | "VALUE" if self.char_at(1, '{') => {
+                let kind: String = word.to_owned();
                 self.at += 1;
-                return self.graph_subquery();
+                return self.graph_subquery(&kind);
             }
             "WITH" if call_follows => {
                 self.at += 2;

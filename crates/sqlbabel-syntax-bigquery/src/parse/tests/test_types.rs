@@ -56,6 +56,13 @@ pub(crate) struct StrictFailureTestCase {
     pub(crate) expected_syntax: Option<bool>,
 }
 
+/// An input and how many NULL nodes its tree holds.
+pub(crate) struct NullNodeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_null_nodes: usize,
+}
+
 /// Two inputs, and whether they parse to the same statements (or the same error).
 pub(crate) struct TreePairTestCase {
     pub(crate) description: &'static str,

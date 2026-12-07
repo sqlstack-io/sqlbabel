@@ -161,3 +161,54 @@ note = "Read against the pinned BigQuery documentation pages (evidence 8d00804b)
 [review.definitions]
 "bq.security_admin.drop-row-access-policy.all-row-access-policies" = "544f84784552f2a7d9bf70469423c6f32cdfb672223e2f2379510cd9387a7e26"
 "bq.security_admin.drop-row-access-policy.row-access-policy-on" = "600204fb032a9deaa412be1d749a2357460f1a23af8a2745c9e5c2521ba41458"
+
+[[review]]
+id = "bq-security_admin-008"
+family = "security_admin"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.security_admin.drop-assignment",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Fills for reservation_id and assignment_id changed from v1 . v1 to r1 . a1: o001 k831df1c36d27 and o002 k89701dc8357f (IF EXISTS) are dry-run accepted and held. Tree keeps schema r1, name a1 and if_exists false/true. Negatives fail at the same tokens. project.location is still kept as delimited text `SQLQUACK_PROJECT`.`region-us`, as the last approval accepted. Basis holds."
+
+[review.fingerprints]
+"bq.security_admin.drop-assignment" = "ac2cc67c3c8d447f18b42212cd9b675f37c3ecf8fc9b1d582a2ea098c7470390"
+
+[review.definitions]
+"bq.security_admin.drop-assignment" = "7d16bceaafc797afbbfb6dc7c07918a88370f8212f9b658c4693e591ba84489f"
+
+[[review]]
+id = "bq-security_admin-009"
+family = "security_admin"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.security_admin.drop-capacity",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Fill for capacity_commitment_id changed from v1 to cc1: o001 k63a515a2827f and o002 ke678a22373a5 (IF EXISTS) are accepted and held. Tree keeps catalog SQLQUACK_PROJECT and schema region-us with quoted:true, and name cc1. The earlier (a) request is still met by the reading's single placeholder. Negatives o004, o006, o014 and o015 are still syntax errors at the same tokens."
+
+[review.fingerprints]
+"bq.security_admin.drop-capacity" = "e80e6f1699d7481e64ed55fb2d7194c1143be93d28ca8013217f2bf2a4decfb9"
+
+[review.definitions]
+"bq.security_admin.drop-capacity" = "97daeb42af6f311ce0dd78cbc8c1736386bf90fea66455ddb700274e2ca075b0"
+
+[[review]]
+id = "bq-security_admin-010"
+family = "security_admin"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "approved"
+forms = [
+  "bq.security_admin.drop-reservation",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. Fill for reservation_id changed from v1 to r1: o001 k32ee65423f0a and o002 k655f14aa08dd (IF EXISTS) are accepted and held. Tree keeps the quoted catalog and schema, name r1 and if_exists. o010 now has k5311b8ba72a0 DROP `SQLQUACK_PROJECT` . `region-us` . r1, refused as not a supported object type and rejected. Basis holds."
+
+[review.fingerprints]
+"bq.security_admin.drop-reservation" = "97d0dc20c0b18493436912b81e4ec36961334f46fba758464f366751defe9ef8"
+
+[review.definitions]
+"bq.security_admin.drop-reservation" = "957b9de64ced0cc9f189e56129dc97caee888db4f0e304272e8e759aca45d7b2"

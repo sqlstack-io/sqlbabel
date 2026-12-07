@@ -97,3 +97,37 @@ note = "Fixes-only re-read against the pinned BigQuery pages (evidence bdff10a9)
 
 [review.definitions]
 "bq.dml.load-data" = "e32d02c44f5460a84cf7ec88d3246cea564bfba6badac77155ef867a8849738d"
+
+[[review]]
+id = "bq-dml-006"
+family = "dml"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T05:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Read against the pinned BigQuery pages (evidence 7b959644), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), missing statement context and fill fault. Request met: every WITH PARTITION COLUMNS case now writes hive_partition_uri_prefix, and the tree keeps it. But all 34 valid cases still pass only as held dry runs inside BEGIN ... END, which skip analysis: k0363b3ede484 FROM FILES ( ) with no uris and kff6842abae3c's unqualified `SELECT` table are accepted. Run non-TEMP cases standalone; keep the script for TEMP."
+
+[review.fingerprints]
+"bq.dml.load-data" = "2e63211a9eb5f256ee15e721178720a556af377de24246797f4c986671d7c2cc"
+
+[review.definitions]
+"bq.dml.load-data" = "456fc552e15d819af75eb7648ccec19d2ca3a1aa55fc73d4368dce2be3ea88b3"
+
+[[review]]
+id = "bq-dml-007"
+family = "dml"
+parser_tree = "322ef59079ac3aa27ae2898bd55ce229c00204dd"
+reviewed_utc = "2026-12-07T06:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "bq.dml.load-data",
+]
+note = "Fixes-only re-read against the pinned BigQuery pages (evidence 222f0d80), the form's obligations, its cases with their BigQuery receipts, and the strict parser's trees at this tree, checking any earlier request. (b), fill fault. Met: non-TEMP cases run alone and are analysed (o086 FROM FILES ( ) refused 'required option uris missing'). Open: o087 ( c1 STRUCT < f1 INT64 > ) and o088 ( c1 ARRAY < INT64 > ) over CSV are refused 'Unsupported field type: RECORD' / 'REPEATED'; use JSON or Parquet. PARTITION BY, CLUSTER BY, OPTIONS and connection obligations rest only on TEMP script cases, unanalysed."
+
+[review.fingerprints]
+"bq.dml.load-data" = "55824041e7479b8839304b6fd36a54f97b9f527461ce4c774906b28576bf9efe"
+
+[review.definitions]
+"bq.dml.load-data" = "456fc552e15d819af75eb7648ccec19d2ca3a1aa55fc73d4368dce2be3ea88b3"
