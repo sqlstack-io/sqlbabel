@@ -52,7 +52,9 @@ def read_cases(paths: list[Path]) -> list[Row]:
     if wrong:
         raise RefereeError(f"cases with a capture other than {CAPTURE}: {wrong[:5]}")
     unapplied: list[str] = [
-        str(case["case_id"]) for case in cases if not _query_parameters_only(case["session"])
+        str(case["case_id"])
+        for case in cases
+        if not _query_parameters_only(cast(Row, case["session"]))
     ]
     if unapplied:
         raise RefereeError(
@@ -150,7 +152,7 @@ class _Recorder:
             setup=list(cast("list[str]", case["setup"])),
             database=database,
             names=self.names,
-            parameters=dict(cast("dict[str, str]", case["session"])),
+            parameters=dict(cast(Row, case["session"])),
         )
         self.evidence: Row = evidence
         if isinstance(found, Observation):

@@ -232,7 +232,7 @@ def execute(  # noqa: PLR0913
     probe: Reply,
     database: str,
     names: dict[int, str],
-    parameters: dict[str, str],
+    parameters: Row,
 ) -> tuple[Observation | Undecided, Row]:
     """One statement run in the case database with its query parameters, judged by its log row."""
     execution: Reply = client.send(
@@ -262,7 +262,7 @@ def observe(  # noqa: PLR0913
     setup: list[str],
     database: str,
     names: dict[int, str],
-    parameters: dict[str, str],
+    parameters: Row,
 ) -> tuple[Observation | Undecided, Row]:
     """The case's phase in a new database holding only its setup, and the evidence for it."""
     try:
