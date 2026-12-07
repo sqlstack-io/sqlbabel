@@ -84786,6 +84786,12 @@ required = true
 note = "the form without its required DEFAULT after DROP"
 
 [[obligation]]
+id = "sf.ddl.alter-table-column.drop-default-set-default.o205"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SET after <col1_name>"
+
+[[obligation]]
 id = "sf.ddl.alter-table-column.drop-default-set-default.o196"
 kind = "negative_neighbour"
 required = true

@@ -21,7 +21,7 @@ from scripts.syntax_obligations_snowflake.constants import (
 
 
 def snowflake_config() -> DialectConfig:
-    """Classify operands, widen the integer rule, read templates and numbers, walk lists."""
+    """Classify operands, widen the integer rule, read templates and numbers, number list items."""
     shared: DialectConfig = shared_config()
     return dataclasses.replace(
         shared,
@@ -34,6 +34,13 @@ def snowflake_config() -> DialectConfig:
         clause_callees=shared.clause_callees | CLAUSE_CALLEES,
         quote_mixed_case=True,
         one_of_options=True,
+        family_styles={
+            family: {
+                key: dataclasses.replace(style, distinct_list_items=True)
+                for key, style in styles.items()
+            }
+            for family, styles in shared.family_styles.items()
+        },
         class_rules=(
             (re.compile(IDENTIFIER_NAMES), IDENTIFIER_CLASS),
             (re.compile(WORD_NAMES), WORD_CLASS),

@@ -231,6 +231,36 @@ def test_given_distinct_list_items_when_a_list_continues_then_it_names_a_distinc
     assert sql == test_case.expected_sql, test_case.description
 
 
+def test_given_a_clause_that_references_a_placeholder_when_its_list_continues_then_each_item_reuses_the_declared_name() -> (
+    None
+):
+    grammar: str = (
+        "G TABLES ( <table_alias> AS <table_name> ) METRICS ( <table_alias> . <metric> [ , ... ] )"
+    )
+    _, trees, _ = derive_trees(config=shared_config(), form="sf.functions.g", grammar=[grammar])
+    style: FormStyle = FormStyle(
+        prefix="",
+        suffix="",
+        fills={"metric": "m1"},
+        terminate=False,
+        distinct_list_items=True,
+        references={"METRICS": frozenset({"table_alias"})},
+    )
+
+    sql: list[str] = [
+        case.sql
+        for case in submissions(
+            config=shared_config(),
+            trees=trees,
+            style=style,
+            spec=Spec(ACTION_ALL_OPTIONS, 0),
+            depths=(),
+        )
+    ]
+
+    assert sql == ["G TABLES ( v1 AS v1 ) METRICS ( v1 . m1 , v1 . m2 )"]
+
+
 @pytest.mark.parametrize(
     "test_case",
     (

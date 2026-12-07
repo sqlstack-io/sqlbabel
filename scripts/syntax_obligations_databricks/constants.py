@@ -269,6 +269,8 @@ FILLS: dict[str, str] = {
 }
 DB_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("table_name", "t1"): "t2",
+    ("file_name", "'f1.parquet'"): "'f2.parquet'",
+    ("copy_option", "'mergeSchema'"): "'force'",
     ("column_name", "c1"): "c2",
     ("col_name", "c1"): "c2",
     ("col1", "c1"): "c2",

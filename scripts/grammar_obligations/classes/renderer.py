@@ -532,7 +532,10 @@ class Renderer:
         return clause.removeprefix(LIST_SEPARATOR).split() == self._last_choice[2]
 
     def _copy(self, item: list[str]) -> list[str]:
-        """A copied list item; under `distinct_list_items` its names take the next number."""
+        """A copied list item; under `distinct_list_items` its names take the next number.
+
+        A name a referencing clause took from its declaration stays as it is.
+        """
         if not self.style.distinct_list_items:
             return [self._repeat(text) for text in item]
         position: bool = self._position()
@@ -540,7 +543,11 @@ class Renderer:
             text for text in item if text in self._names and not (position and text.isdigit())
         }
         distinct: list[str] = [
-            self._next_copy(text) if text in named - self._fixed else self._repeat(text)
+            text
+            if isinstance(text, _Reference)
+            else self._next_copy(text)
+            if text in named - self._fixed
+            else self._repeat(text)
             for text in item
         ]
         kept: set[str] = {
@@ -595,6 +602,13 @@ class Renderer:
             fill = step
         return fill
 
+    def _opening_clause(self) -> str:
+        """The clause word that opened the innermost open parentheses, or the empty string."""
+        marks: list[int] = [
+            index for index, word in enumerate(self._clause) if word in (OPEN_PAREN, CALL_PAREN)
+        ]
+        return self._clause[marks[-1] - 1] if marks and marks[-1] > 0 else ""
+
     def _next_copy(self, text: str) -> str:
         """A copied name with its next number, else its REPEAT_FILLS value: `+` to `-`."""
         numbered: str = _next_name(text)
@@ -636,7 +650,11 @@ class Renderer:
         if position:
             value = False
             later = False
-        if self._in_other_branch or later:
+        reference: bool = name in self.style.references.get(self._opening_clause(), frozenset())
+        if reference:
+            later = False
+            fill = next(iter(self._used.get(name, [])), fill)
+        elif self._in_other_branch or later:
             fill = self._unused(
                 name=name,
                 fill=fill,
@@ -655,7 +673,13 @@ class Renderer:
             self._names.add(fill)
         self._used.setdefault(name, []).append(fill)
         self._placeholder_of[fill] = name
-        return fill
+        return _Reference(fill) if reference else fill
+
+
+class _Reference(str):
+    """A name a referencing clause took from its declaration; a copied list item keeps it."""
+
+    __slots__ = ()
 
 
 def _stage_glued(text: str) -> str:

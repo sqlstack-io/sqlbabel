@@ -982,6 +982,13 @@ QUERY_FRAGMENT_PREFIXES: dict[str, str] = {
     "sf.query.semantic-view": "SELECT * FROM ",
 }
 
+QUERY_FRAGMENT_FILLS: dict[str, dict[str, str]] = {
+    "sf.query.match-recognize.match-recognize-pattern-define-as": {
+        "symbol": "a1",
+        "symbols_and_operators": "a1 a2",
+    },
+}
+
 QUERY_FORM_FILLS: dict[str, dict[str, str]] = dict.fromkeys(
     (
         "sf.query.group-by.groupitem",
@@ -1005,7 +1012,7 @@ QUERY_STYLES: dict[str, FormStyle] = {
         form: FormStyle(
             prefix=prefix,
             suffix="",
-            fills=QUERY_PLACEHOLDER_FILLS,
+            fills={**QUERY_PLACEHOLDER_FILLS, **QUERY_FRAGMENT_FILLS.get(form, {})},
             clauses=QUERY_CLAUSES,
             elisions=QUERY_FILLS,
         )
@@ -1528,6 +1535,17 @@ REPEAT_FILLS: Mapping[tuple[str, str], str] = MappingProxyType(
 
 ALERT_PAGES: tuple[str, ...] = ("sf.ddl.create-alert", "sf.ddl.alter-alert")
 
+SEMANTIC_VIEW_PAGES: tuple[str, ...] = (
+    "sf.ddl.create-semantic-view.create-or-alter-semantic",
+    "sf.ddl.create-semantic-view.create-semantic-view-tables",
+)
+
+SEMANTIC_VIEW_REFERENCES: dict[str, frozenset[str]] = dict.fromkeys(
+    ("FACTS", "DIMENSIONS", "METRICS"), frozenset({"table_alias"})
+)
+
+SEMANTIC_VIEW_FILLS: dict[str, str] = {"fact": "f1", "dimension": "d1", "metric": "m1"}
+
 SECURITY_ADMIN_FILLS: dict[str, str] = {
     **DDL_FILLS,
     "client_type": "GO_DRIVER",
@@ -1843,6 +1861,17 @@ FAMILY_STYLE_TABLES: dict[str, dict[str, FormStyle]] = {
                 observe_empty_properties=True,
             )
             for prefix in ALERT_PAGES
+        },
+        **{
+            prefix: FormStyle(
+                prefix="",
+                suffix="",
+                fills={**DDL_FILLS, **SEMANTIC_VIEW_FILLS},
+                literal_fills=DDL_LITERAL_FILLS,
+                observe_empty_properties=True,
+                references=SEMANTIC_VIEW_REFERENCES,
+            )
+            for prefix in SEMANTIC_VIEW_PAGES
         },
         **{
             prefix: FormStyle(
