@@ -396,10 +396,11 @@ fn name_spellings(node: &Expression) -> Vec<&'static str> {
     }
 }
 
-/// Databricks: whether a block's select list holds a `*` of its own, as the star clause writes it; a `*` that is a function's argument, as in `COUNT(*)`, is not one.
+/// Databricks: whether a block's written select list holds a `*`, as the star clause writes it. A `*` that is a function's argument, as in `COUNT(*)`, is not one, nor is the `*` the parser puts in a list the SQL never wrote, as for `TABLE t`, `FROM t` and the pipe operators that keep every column: only a list after a `SELECT` keyword records that keyword's range.
 fn selects_star(node: &Expression) -> bool {
     matches!(node, Expression::Select(select)
-        if select.expressions.iter().any(|item| matches!(item, Expression::Star(_))))
+        if !select.select_span.is_absent()
+            && select.expressions.iter().any(|item| matches!(item, Expression::Star(_))))
 }
 
 /// Databricks: whether a block's pipes start from `TABLE relation` or `FROM relation`, as the pipeline form writes

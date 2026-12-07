@@ -24029,7 +24029,7 @@ cases = ["cases/translation/functions/pipepipesign.hand.toml#t003_null"]
 required = true
 
 [[obligation]]
-id = "db.functions.pipepipesign.t006"
+id = "db.functions.pipepipesign.t005"
 form = "db.functions.pipepipesign"
 kind = "type_combination"
 target = "INT, STRING"
@@ -24051,7 +24051,7 @@ cases = ["cases/translation/functions/pipepipesign.pc.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.functions.pipepipesign.t005"
+id = "db.functions.pipepipesign.t006"
 form = "db.functions.pipepipesign"
 kind = "type_combination"
 target = "STRING, STRING"

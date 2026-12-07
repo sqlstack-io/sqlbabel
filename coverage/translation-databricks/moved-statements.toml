@@ -13,18 +13,6 @@ from = "translation/functions/pipesign.strings.pa.hand.toml#p001"
 to = "translation/functions/pipepipesign.strings.pa.hand.toml#p001"
 
 [[moved]]
-from = "translation/query/names.pa.hand.toml#p001"
-to = "translation/query/select.names.pa.hand.toml#p001"
-
-[[moved]]
-from = "translation/query/names.pa.hand.toml#p002"
-to = "translation/query/select.names.pa.hand.toml#p002"
-
-[[moved]]
-from = "translation/query/names.pa.hand.toml#p003"
-to = "translation/query/select.names.pa.hand.toml#p003"
-
-[[moved]]
 from = "translation/query/select-hints.join.pe.hand.toml#p001"
 to = "translation/query/select-hints.broadcast.pe.hand.toml#p001"
 

@@ -59,8 +59,9 @@ forms = ["db.query.select-column-list"]
 constructs = ["fn:ROLLUP"]
 forms = ["db.query.select-groupby.group-by-rollup-cube"]
 
+# CUBE in a GROUP BY; a CUBE called as a scalar function, which Databricks rejects, writes no grouping.
 [[link]]
-constructs = ["fn:CUBE"]
+constructs = ["fn:CUBE", "clause:group_by"]
 forms = ["db.query.select-groupby.group-by-rollup-cube"]
 
 [[link]]

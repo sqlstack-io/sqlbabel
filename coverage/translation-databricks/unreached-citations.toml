@@ -29,3 +29,7 @@ case = "cases/translation/functions/bracketsign.toml#t007_wrong_kind"
 [[citation]]
 obligation = "db.query.pipeline.table.t001"
 case = "cases/translation/query/pipeline.from.pa.hand.toml#p001"
+
+[[citation]]
+obligation = "db.query.select-column-list.t001"
+case = "cases/translation/query/names.pa.hand.toml#p001"
