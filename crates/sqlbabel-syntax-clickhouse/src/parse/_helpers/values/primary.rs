@@ -273,18 +273,16 @@ impl Parser<'_> {
         Ok(column_from(parts))
     }
 
-    /// `ParserSubstitution`: a query parameter `{name: Type}`, which the shared tree lacks.
+    /// `ParserSubstitution`: a query parameter `{name: Type}`.
     fn substitution(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.expect_kind(TokenKind::OpeningCurlyBrace)?;
         let name: Identifier = self.ident()?;
         self.expect_kind(TokenKind::Colon)?;
-        self.data_type()?;
+        let data_type = self.data_type()?;
         self.expect_kind(TokenKind::ClosingCurlyBrace)?;
-        self.gap("query_parameter", start);
-        Ok(crate::parse::_helpers::tree::nodes::parameter(Some(
-            name.name,
-        )))
+        Ok(crate::parse::_helpers::tree::nodes::parameter(
+            name.name, data_type,
+        ))
     }
 
     /// Whether `(` at `offset` opens a subquery: past any further `(`, a query keyword is next.

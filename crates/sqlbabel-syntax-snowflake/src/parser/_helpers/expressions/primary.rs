@@ -390,6 +390,7 @@ impl Parser {
                     string_quoted: false,
                     expression: None,
                     span: SourceSpan::default(),
+                    data_type: None,
                 }));
                 let result = self.parse_colon_json_path(param)?;
                 return self.maybe_parse_subscript(result);
@@ -1591,6 +1592,7 @@ impl Parser {
                     string_quoted: false,
                     expression: None,
                     span: SourceSpan::default(),
+                    data_type: None,
                 }))));
             } else {
                 return Err(self.parse_error("Expected parameter name after %("));
@@ -1606,6 +1608,7 @@ impl Parser {
                 string_quoted: false,
                 expression: None,
                 span: SourceSpan::default(),
+                data_type: None,
             }))));
         }
         self.current -= 1;
@@ -1736,6 +1739,7 @@ impl Parser {
             string_quoted: false,
             expression: None,
             span: SourceSpan::default(),
+            data_type: None,
         })))
     }
 
@@ -1767,6 +1771,7 @@ impl Parser {
             string_quoted,
             expression: None,
             span: SourceSpan::default(),
+            data_type: None,
         })))
     }
 
@@ -1782,6 +1787,7 @@ impl Parser {
                     string_quoted: false,
                     expression: None,
                     span: SourceSpan::default(),
+                    data_type: None,
                 })));
             }
             return Err(self.parse_error(format!("Invalid colon parameter: :{}", num_token.text)));
@@ -1803,6 +1809,7 @@ impl Parser {
                 string_quoted: false,
                 expression: None,
                 span: SourceSpan::default(),
+                data_type: None,
             })))
         } else {
             Err(self.parse_error("Expected parameter name after :"))
@@ -1832,6 +1839,7 @@ impl Parser {
                     string_quoted: false,
                     expression,
                     span: SourceSpan::default(),
+                    data_type: None,
                 })));
             } else {
                 return Err(self.parse_error("Expected identifier after ${"));
@@ -1848,6 +1856,7 @@ impl Parser {
                     string_quoted: false,
                     expression: None,
                     span: SourceSpan::default(),
+                    data_type: None,
                 }));
                 let result = self.parse_colon_json_path(param_expr)?;
                 return self.maybe_parse_subscript(result);
@@ -1876,6 +1885,7 @@ impl Parser {
                 string_quoted: false,
                 expression: None,
                 span: SourceSpan::default(),
+                data_type: None,
             })));
         }
         Err(self.parse_error("Expected number or identifier after $"))
@@ -1897,6 +1907,7 @@ impl Parser {
                     string_quoted: false,
                     expression: None,
                     span: SourceSpan::default(),
+                    data_type: None,
                 })));
             } else {
                 return Err(self.parse_error("Expected parameter name after %("));
@@ -1912,6 +1923,7 @@ impl Parser {
                 string_quoted: false,
                 expression: None,
                 span: SourceSpan::default(),
+                data_type: None,
             })));
         }
         Err(self.parse_error("Expected 's' or '(' after % for parameter"))

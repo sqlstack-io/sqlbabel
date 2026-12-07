@@ -319,7 +319,7 @@ Disagreement 359 forms (the parser contradicts a receipt), OpaqueFallback 268, U
 The 90 forms whose receipt contradicts a case's expectation are all expected accepted and refused
 as syntax. Each has one of three reasons.
 
-Documentation errors, 17 forms (57 cases): the page documents a spelling or order the server
+Documentation errors, 16 forms (56 cases): the page documents a spelling or order the server
 refuses, and the corrected spelling parses.
 
 - `ch.ddl.alter.database-comment` (4): the synopsis qualifies the database name, `[db.]name`; a database has no qualifier.
@@ -330,7 +330,6 @@ refuses, and the corrected spelling parses.
 - `ch.ddl.drop.quota` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
 - `ch.ddl.drop.role` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
 - `ch.ddl.drop.user` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
-- `ch.expressions.type.string` (1): the page lists NATIONAL CHAR LARGE OBJECT as an alias; the parser does not read it.
 - `ch.query.select.except.except-from` (17): the page writes `SELECT col EXCEPT (cols)`; the parser reads EXCEPT after a column as the set operator, and the modifier only after `*` or COLUMNS(...).
 - `ch.query.select.into-outfile` (1): the synopsis puts APPEND after AND STDOUT; the parser refuses that order.
 - `ch.security_admin.move` (1): the synopsis gives ROW POLICY no `ON <table>`; the parser requires it.

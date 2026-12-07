@@ -76202,158 +76202,150 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o001"
+id = "ch.functions.type-conversion.cast.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o002"
+id = "ch.functions.type-conversion.cast.o002"
 kind = "required_operand_missing"
 required = true
 target = "<x>"
 note = "omit <x>"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o003"
+id = "ch.functions.type-conversion.cast.o003"
 kind = "operand_type_class"
 required = true
 target = "<x>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o004"
+id = "ch.functions.type-conversion.cast.o004"
 kind = "required_operand_missing"
 required = true
 target = "<t>"
 note = "omit <t>"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o005"
+id = "ch.functions.type-conversion.cast.o005"
 kind = "operand_type_class"
 required = true
 target = "<t>"
-note = "a valid operand"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o006"
-kind = "required_operand_missing"
-required = true
-target = "<or>"
-note = "omit <or>"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o007"
-kind = "operand_type_class"
-required = true
-target = "<or>"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o008"
-kind = "required_operand_missing"
-required = true
-target = "<x> #2"
-note = "omit <x>"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o009"
-kind = "operand_type_class"
-required = true
-target = "<x> #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o010"
-kind = "required_operand_missing"
-required = true
-target = "<t> #2"
-note = "omit <t>"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o011"
-kind = "operand_type_class"
-required = true
-target = "<t> #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o012"
-kind = "required_operand_missing"
-required = true
-target = "<or> #2"
-note = "omit <or>"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o013"
-kind = "operand_type_class"
-required = true
-target = "<or> #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o014"
-kind = "required_operand_missing"
-required = true
-target = "<x> #3"
-note = "omit <x>"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o015"
-kind = "operand_type_class"
-required = true
-target = "<x> #3"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o016"
-kind = "required_operand_missing"
-required = true
-target = "<t> #3"
-note = "omit <t>"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o017"
-kind = "operand_type_class"
-required = true
-target = "<t> #3"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o018"
+id = "ch.functions.type-conversion.cast.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o019"
+id = "ch.functions.type-conversion.cast.o007"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o020"
-kind = "negative_neighbour"
+id = "ch.functions.type-conversion.cast-as.o001"
+kind = "positive"
 required = true
-note = "the form without its required CAST"
+note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o021"
-kind = "negative_neighbour"
+id = "ch.functions.type-conversion.cast-as.o002"
+kind = "required_operand_missing"
 required = true
-note = "the form without its required ( #2"
+target = "<x>"
+note = "omit <x>"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o022"
+id = "ch.functions.type-conversion.cast-as.o003"
+kind = "operand_type_class"
+required = true
+target = "<x>"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.type-conversion.cast-as.o004"
+kind = "required_operand_missing"
+required = true
+target = "<t>"
+note = "omit <t>"
+
+[[obligation]]
+id = "ch.functions.type-conversion.cast-as.o005"
+kind = "operand_type_class"
+required = true
+target = "<t>"
+note = "a valid data_type"
+
+[[obligation]]
+id = "ch.functions.type-conversion.cast-as.o006"
+kind = "negative_neighbour"
+required = true
+target = "<t>"
+note = "a string literal in place of <t>"
+
+[[obligation]]
+id = "ch.functions.type-conversion.cast-as.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "ch.functions.type-conversion.cast-as.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required AS"
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.o023"
+id = "ch.functions.type-conversion.cast-as.o009"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ) #2"
+note = "the form without its required )"
+
+[[obligation]]
+id = "ch.functions.type-conversion.double-colon.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "ch.functions.type-conversion.double-colon.o002"
+kind = "required_operand_missing"
+required = true
+target = "<x>"
+note = "omit <x>"
+
+[[obligation]]
+id = "ch.functions.type-conversion.double-colon.o003"
+kind = "operand_type_class"
+required = true
+target = "<x>"
+note = "a valid operand"
+
+[[obligation]]
+id = "ch.functions.type-conversion.double-colon.o004"
+kind = "required_operand_missing"
+required = true
+target = "<t>"
+note = "omit <t>"
+
+[[obligation]]
+id = "ch.functions.type-conversion.double-colon.o005"
+kind = "operand_type_class"
+required = true
+target = "<t>"
+note = "a valid data_type"
+
+[[obligation]]
+id = "ch.functions.type-conversion.double-colon.o006"
+kind = "negative_neighbour"
+required = true
+target = "<t>"
+note = "a string literal in place of <t>"
 
 [[obligation]]
 id = "ch.functions.type-conversion.formatrow.o001"

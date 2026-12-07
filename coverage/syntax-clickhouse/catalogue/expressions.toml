@@ -1032,6 +1032,19 @@ uses = []
 status = "catalogued"
 
 [[form]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip"
+family = "expressions"
+source = "doc.data-types.newjson"
+anchor = "Syntax"
+kind = "special"
+grammar = [
+  "<column_name> JSON ( max_dynamic_paths = <n> , max_dynamic_types = <m> , <some> . <path> <type_name> , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )",
+]
+grammar_sha256 = "e10a6dc0976620e48d737cc062699aeb2ea499e7eb01b1565f6cfad6e13c8306"
+uses = []
+status = "catalogued"
+
+[[form]]
 id = "ch.expressions.type.newjson.json-typename-skip-skip"
 family = "expressions"
 source = "doc.data-types.newjson"
@@ -1042,7 +1055,7 @@ grammar = [
 ]
 grammar_sha256 = "58f0080d3255ac852625d998b1b95c079ef78d0915d26f7aafaeccdc1323acda"
 uses = []
-status = "catalogued"
+status = "absent_from_source"
 
 [[form]]
 id = "ch.expressions.type.newjson.select-from"
@@ -1161,6 +1174,47 @@ grammar = [
   "BYTEA",
 ]
 grammar_sha256 = "6c9e55902bfbd6dda041931a1ead20024b62a0883a3bb04e3587535ec80e2b31"
+uses = []
+status = "absent_from_source"
+
+[[form]]
+id = "ch.expressions.type.string.string"
+family = "expressions"
+source = "doc.data-types.string"
+anchor = "String"
+kind = "special"
+grammar = [
+  "String",
+  "VARCHAR [ ( <n> ) ]",
+  "TEXT",
+  "BLOB",
+  "CHAR",
+  "LONGTEXT",
+  "MEDIUMTEXT",
+  "TINYTEXT",
+  "LONGBLOB",
+  "MEDIUMBLOB",
+  "TINYBLOB",
+  "CHAR LARGE OBJECT",
+  "CHAR VARYING",
+  "CHARACTER LARGE OBJECT",
+  "CHARACTER VARYING",
+  "NATIONAL CHARACTER LARGE OBJECT",
+  "NATIONAL CHARACTER VARYING",
+  "NATIONAL CHAR VARYING",
+  "NATIONAL CHARACTER",
+  "NATIONAL CHAR",
+  "BINARY LARGE OBJECT",
+  "BINARY VARYING",
+  "VARCHAR2",
+  "NCHAR LARGE OBJECT",
+  "NCHAR VARYING",
+  "NCHAR",
+  "NVARCHAR",
+  "CHARACTER",
+  "BYTEA",
+]
+grammar_sha256 = "d4d76e628486baec3735cb5cc3708ac89567c5167a92d4f6fbb03407340bad9d"
 uses = []
 status = "catalogued"
 

@@ -136,11 +136,34 @@ fn given_sql_when_parsing_then_the_verdict_is_clickhouses() {
             },
         },
         VerdictTestCase {
-            description: "a query parameter needs a binding, so it is a gap",
+            description: "a query parameter is kept with its type",
             sql: "SELECT {p:String}",
-            expected_verdict: ExpectedVerdict::Accepted {
-                gap: Some("query_parameter"),
-            },
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "= ANY takes a subquery",
+            sql: "SELECT 1 = ANY (SELECT 1)",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "ANY with no subquery after = is a call",
+            sql: "SELECT 1 = ANY (1)",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "== ALL takes a doubly bracketed subquery",
+            sql: "SELECT 1 == ALL ((SELECT 1))",
+            expected_verdict: ExpectedVerdict::Accepted { gap: None },
+        },
+        VerdictTestCase {
+            description: "<=> has no ANY form",
+            sql: "SELECT 1 <=> ANY (SELECT 1)",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "AS needs a name after it",
+            sql: "SELECT 1 AS",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
             description: "GLOBAL and ANY on a join are a gap",
@@ -452,6 +475,48 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_clickhouse_parsed() {
             sql: "SELECT quantiles(0.5)(x) FROM t",
             pointer: "/0/select/expressions/0/parameterized_agg/params/0/literal/value",
             expected_json: "\"0.5\"",
+        },
+        ValueTestCase {
+            description: "a query parameter is a Brace parameter",
+            sql: "SELECT {p1: UInt32}",
+            pointer: "/0/select/expressions/0/parameter/style",
+            expected_json: "\"Brace\"",
+        },
+        ValueTestCase {
+            description: "a query parameter keeps its type",
+            sql: "SELECT {p1: UInt32}",
+            pointer: "/0/select/expressions/0/parameter/data_type/name",
+            expected_json: "\"UInt32\"",
+        },
+        ValueTestCase {
+            description: "a nested query parameter type is kept whole",
+            sql: "SELECT {p: Array(Nullable(String))}",
+            pointer: "/0/select/expressions/0/parameter/data_type/name",
+            expected_json: "\"Array(Nullable(String))\"",
+        },
+        ValueTestCase {
+            description: "!= ALL keeps its operator",
+            sql: "SELECT 1 != ALL (SELECT 1)",
+            pointer: "/0/select/expressions/0/all/op",
+            expected_json: "\"Neq\"",
+        },
+        ValueTestCase {
+            description: "= ANY keeps its query",
+            sql: "SELECT 1 = any (SELECT 2)",
+            pointer: "/0/select/expressions/0/any/subquery/select/expressions/0/literal/value",
+            expected_json: "\"2\"",
+        },
+        ValueTestCase {
+            description: "any without a subquery after = is the function",
+            sql: "SELECT 1 = any(x) FROM t",
+            pointer: "/0/select/expressions/0/eq/right/function/name",
+            expected_json: "\"any\"",
+        },
+        ValueTestCase {
+            description: "a comparison binds before the quantified node is used",
+            sql: "SELECT 1 + 1 >= ALL (SELECT 1)",
+            pointer: "/0/select/expressions/0/all/this/add/left/literal/value",
+            expected_json: "\"1\"",
         },
         ValueTestCase {
             description: "a :: cast keeps its type as written",

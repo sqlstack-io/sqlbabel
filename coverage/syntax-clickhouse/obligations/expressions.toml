@@ -3411,223 +3411,222 @@ anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o001"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o002"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o002"
 kind = "required_operand_missing"
 required = true
 target = "<column_name>"
 note = "omit <column_name>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o003"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o003"
 kind = "operand_type_class"
 required = true
 target = "<column_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o035"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o004"
 kind = "negative_neighbour"
 required = true
 target = "<column_name>"
 note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o005"
-kind = "required_operand_missing"
-required = true
-target = "<max_dynamic_paths>"
-note = "omit <max_dynamic_paths>"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o006"
-kind = "operand_type_class"
-required = true
-target = "<max_dynamic_paths>"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o007"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o005"
 kind = "required_operand_missing"
 required = true
 target = "<n>"
 note = "omit <n>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o008"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o006"
 kind = "operand_type_class"
 required = true
 target = "<n>"
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o009"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o007"
 kind = "negative_neighbour"
 required = true
 target = "<n>"
 note = "a string literal in place of <n>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o010"
-kind = "required_operand_missing"
-required = true
-target = "<max_dynamic_types>"
-note = "omit <max_dynamic_types>"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o011"
-kind = "operand_type_class"
-required = true
-target = "<max_dynamic_types>"
-note = "a valid operand"
-
-[[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o012"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o008"
 kind = "required_operand_missing"
 required = true
 target = "<m>"
 note = "omit <m>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o013"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o009"
 kind = "operand_type_class"
 required = true
 target = "<m>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o014"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o010"
 kind = "required_operand_missing"
 required = true
 target = "<some>"
 note = "omit <some>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o015"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o011"
 kind = "operand_type_class"
 required = true
 target = "<some>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o016"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o012"
 kind = "required_operand_missing"
 required = true
 target = "<path>"
 note = "omit <path>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o017"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o013"
 kind = "operand_type_class"
 required = true
 target = "<path>"
-note = "a valid string_literal"
+note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o018"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o014"
 kind = "negative_neighbour"
 required = true
 target = "<path>"
-note = "an unquoted identifier in place of <path>"
+note = "a numeric literal in place of <path>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o019"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o015"
+kind = "required_operand_missing"
+required = true
+target = "<type_name>"
+note = "omit <type_name>"
+
+[[obligation]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o016"
+kind = "operand_type_class"
+required = true
+target = "<type_name>"
+note = "a valid data_type"
+
+[[obligation]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o017"
+kind = "negative_neighbour"
+required = true
+target = "<type_name>"
+note = "a string literal in place of <type_name>"
+
+[[obligation]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o018"
 kind = "required_operand_missing"
 required = true
 target = "<path> #2"
 note = "omit <path>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o020"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o019"
 kind = "operand_type_class"
 required = true
 target = "<path> #2"
-note = "a valid string_literal"
+note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o021"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o020"
 kind = "negative_neighbour"
 required = true
 target = "<path> #2"
-note = "an unquoted identifier in place of <path>"
+note = "a numeric literal in place of <path>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o022"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o021"
 kind = "required_operand_missing"
 required = true
 target = "<to>"
 note = "omit <to>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o023"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o022"
 kind = "operand_type_class"
 required = true
 target = "<to>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o024"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o023"
 kind = "required_operand_missing"
 required = true
 target = "<skip>"
 note = "omit <skip>"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o025"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o024"
 kind = "operand_type_class"
 required = true
 target = "<skip>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o026"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o025"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required JSON"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o027"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o026"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o028"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o027"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required TypeName"
+note = "the form without its required max_dynamic_paths"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o029"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o028"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required max_dynamic_types"
+
+[[obligation]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o029"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required SKIP"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o030"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o030"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required SKIP #2"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o031"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o031"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required REGEXP"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o032"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o032"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o033"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o033"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
@@ -3635,10 +3634,26 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o036"
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o034"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o035"
+kind = "identifier_class"
+required = true
+target = "<path>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip.o036"
+kind = "identifier_class"
+required = true
+target = "<path>"
 anchor = "doc.identifiers-syntax"
 note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
@@ -4172,299 +4187,331 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.expressions.type.string.o001"
+id = "ch.expressions.type.string.string.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.type.string.o002"
+id = "ch.expressions.type.string.string.o002"
 kind = "option_present"
 required = true
 target = "[ ( <n> ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.string.o003"
+id = "ch.expressions.type.string.string.o003"
 kind = "option_absent"
 required = true
 target = "[ ( <n> ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.string.o005"
+id = "ch.expressions.type.string.string.o004"
+kind = "required_operand_missing"
+required = true
+target = "<n> in [ ( <n> ) ]"
+note = "omit <n>"
+
+[[obligation]]
+id = "ch.expressions.type.string.string.o005"
 kind = "operand_type_class"
 required = true
 target = "<n> in [ ( <n> ) ]"
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.expressions.type.string.o007"
+id = "ch.expressions.type.string.string.o006"
+kind = "negative_neighbour"
+required = true
+target = "<n> in [ ( <n> ) ]"
+note = "a string literal in place of <n>"
+
+[[obligation]]
+id = "ch.expressions.type.string.string.o007"
 kind = "alternative"
 required = true
 target = "TEXT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o008"
+id = "ch.expressions.type.string.string.o008"
 kind = "alternative"
 required = true
 target = "BLOB"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o009"
+id = "ch.expressions.type.string.string.o009"
 kind = "alternative"
 required = true
 target = "CHAR"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o010"
+id = "ch.expressions.type.string.string.o010"
 kind = "alternative"
 required = true
 target = "LONGTEXT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o011"
+id = "ch.expressions.type.string.string.o011"
 kind = "alternative"
 required = true
 target = "MEDIUMTEXT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o012"
+id = "ch.expressions.type.string.string.o012"
 kind = "alternative"
 required = true
 target = "TINYTEXT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o013"
+id = "ch.expressions.type.string.string.o013"
 kind = "alternative"
 required = true
 target = "LONGBLOB"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o014"
+id = "ch.expressions.type.string.string.o014"
 kind = "alternative"
 required = true
 target = "MEDIUMBLOB"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o015"
+id = "ch.expressions.type.string.string.o015"
 kind = "alternative"
 required = true
 target = "TINYBLOB"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o016"
+id = "ch.expressions.type.string.string.o016"
 kind = "alternative"
 required = true
 target = "CHAR LARGE OBJECT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o017"
+id = "ch.expressions.type.string.string.o017"
 kind = "alternative"
 required = true
 target = "CHAR VARYING"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o018"
+id = "ch.expressions.type.string.string.o018"
 kind = "alternative"
 required = true
 target = "CHARACTER LARGE OBJECT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o019"
+id = "ch.expressions.type.string.string.o019"
 kind = "alternative"
 required = true
 target = "CHARACTER VARYING"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o020"
+id = "ch.expressions.type.string.string.o020"
 kind = "alternative"
 required = true
-target = "NATIONAL CHAR LARGE OBJECT"
+target = "NATIONAL CHARACTER LARGE OBJECT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o021"
+id = "ch.expressions.type.string.string.o021"
 kind = "alternative"
 required = true
 target = "NATIONAL CHARACTER VARYING"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o022"
+id = "ch.expressions.type.string.string.o022"
 kind = "alternative"
 required = true
 target = "NATIONAL CHAR VARYING"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o023"
+id = "ch.expressions.type.string.string.o023"
 kind = "alternative"
 required = true
 target = "NATIONAL CHARACTER"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o024"
+id = "ch.expressions.type.string.string.o024"
 kind = "alternative"
 required = true
 target = "NATIONAL CHAR"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o025"
+id = "ch.expressions.type.string.string.o025"
 kind = "alternative"
 required = true
 target = "BINARY LARGE OBJECT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o026"
+id = "ch.expressions.type.string.string.o026"
 kind = "alternative"
 required = true
 target = "BINARY VARYING"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o027"
+id = "ch.expressions.type.string.string.o027"
 kind = "alternative"
 required = true
 target = "VARCHAR2"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o028"
+id = "ch.expressions.type.string.string.o028"
 kind = "alternative"
 required = true
 target = "NCHAR LARGE OBJECT"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o029"
+id = "ch.expressions.type.string.string.o029"
 kind = "alternative"
 required = true
 target = "NCHAR VARYING"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o030"
+id = "ch.expressions.type.string.string.o030"
 kind = "alternative"
 required = true
 target = "NCHAR"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o031"
+id = "ch.expressions.type.string.string.o031"
 kind = "alternative"
 required = true
 target = "NVARCHAR"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o032"
+id = "ch.expressions.type.string.string.o032"
 kind = "alternative"
 required = true
 target = "CHARACTER"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o033"
+id = "ch.expressions.type.string.string.o033"
 kind = "alternative"
 required = true
 target = "BYTEA"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
-id = "ch.expressions.type.string.o034"
+id = "ch.expressions.type.string.string.o034"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) in [ ( <n> ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.string.o035"
+id = "ch.expressions.type.string.string.o035"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required LARGE"
 
 [[obligation]]
-id = "ch.expressions.type.string.o036"
+id = "ch.expressions.type.string.string.o036"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required OBJECT"
 
 [[obligation]]
-id = "ch.expressions.type.string.o037"
+id = "ch.expressions.type.string.string.o037"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required LARGE after CHARACTER"
 
 [[obligation]]
-id = "ch.expressions.type.string.o038"
+id = "ch.expressions.type.string.string.o038"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required OBJECT after LARGE"
 
 [[obligation]]
-id = "ch.expressions.type.string.o039"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CHAR"
-
-[[obligation]]
-id = "ch.expressions.type.string.o040"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required LARGE after CHAR"
-
-[[obligation]]
-id = "ch.expressions.type.string.o041"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required OBJECT after LARGE #2"
-
-[[obligation]]
-id = "ch.expressions.type.string.o042"
+id = "ch.expressions.type.string.string.o039"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required CHARACTER"
 
 [[obligation]]
-id = "ch.expressions.type.string.o043"
+id = "ch.expressions.type.string.string.o040"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required LARGE after CHARACTER #2"
+
+[[obligation]]
+id = "ch.expressions.type.string.string.o041"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required OBJECT after LARGE #2"
+
+[[obligation]]
+id = "ch.expressions.type.string.string.o042"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CHARACTER after NATIONAL"
+
+[[obligation]]
+id = "ch.expressions.type.string.string.o043"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CHAR"
+
+[[obligation]]
+id = "ch.expressions.type.string.string.o044"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CHARACTER after NATIONAL #2"
+
+[[obligation]]
+id = "ch.expressions.type.string.string.o045"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required CHAR after NATIONAL"
 
 [[obligation]]
-id = "ch.expressions.type.string.o046"
+id = "ch.expressions.type.string.string.o046"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required LARGE after BINARY"
 
 [[obligation]]
-id = "ch.expressions.type.string.o047"
+id = "ch.expressions.type.string.string.o047"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required OBJECT after LARGE #3"
 
 [[obligation]]
-id = "ch.expressions.type.string.o049"
+id = "ch.expressions.type.string.string.o048"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required VARYING after BINARY"
+
+[[obligation]]
+id = "ch.expressions.type.string.string.o049"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required LARGE after NCHAR"
 
 [[obligation]]
-id = "ch.expressions.type.string.o050"
+id = "ch.expressions.type.string.string.o050"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required OBJECT after LARGE #4"

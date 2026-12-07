@@ -1021,7 +1021,7 @@ grammar = [
   "CHAR VARYING",
   "CHARACTER LARGE OBJECT",
   "CHARACTER VARYING",
-  "NATIONAL CHAR LARGE OBJECT",
+  "NATIONAL CHARACTER LARGE OBJECT",
   "NATIONAL CHARACTER VARYING",
   "NATIONAL CHAR VARYING",
   "NATIONAL CHARACTER",
@@ -1564,6 +1564,24 @@ page = "statements/select/intersect"
 written = "SELECT <column1> [ , <column2> ] FROM <table2> [ WHERE <condition> ]"
 read = []
 reason = "the page writes a set operation over three lines; read as one statement"
+
+[[reading]]
+page = "functions/type-conversion-functions"
+written = "CAST ( <x> , <t> ) <or> CAST ( <x> AS <t> ) <or> <x> :: <t>"
+read = [
+  "CAST ( <x> , <t> )",
+  "CAST ( <x> AS <t> )",
+  "<x> :: <t>",
+]
+reason = "the page gives three spellings joined by the word or; read as three alternatives"
+
+[[reading]]
+page = "data-types/newjson"
+written = "<column_name> JSON ( <max_dynamic_paths> = <n> , <max_dynamic_types> = <m> , <some> . <path> TypeName , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )"
+read = [
+  "<column_name> JSON ( max_dynamic_paths = <n> , max_dynamic_types = <m> , <some> . <path> <type_name> , SKIP <path> . <to> . <skip> , SKIP REGEXP 'paths_regexp' )",
+]
+reason = "max_dynamic_paths and max_dynamic_types are the parameters' own names, and TypeName stands for a type"
 
 [[block]]
 block = "data-types/decimal § Operations and Result Type § d4142f6c67cb"

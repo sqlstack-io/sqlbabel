@@ -2,7 +2,9 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
-use sqlbabel_syntax::expressions::operators::models::{LikeOp, UnaryOp};
+use sqlbabel_syntax::expressions::operators::models::{
+    BinaryOp, LikeOp, QuantifiedExpr, QuantifiedOp, UnaryOp,
+};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::{
@@ -21,6 +23,7 @@ enum Form {
     Lambda,
     Ternary,
     Binary(fn(Box<sqlbabel_syntax::expressions::operators::models::BinaryOp>) -> Expression),
+    Compare(Comparison),
     Named(&'static str),
     NotDistinct(bool),
     IsNull(bool),
@@ -60,6 +63,55 @@ fn lambda_parameters(left: &Expression) -> Option<Vec<Identifier>> {
     }
 }
 
+/// A comparison operator: `ClickHouse`'s `OperatorType::Comparison`.
+#[derive(Clone, Copy)]
+enum Comparison {
+    Eq,
+    Neq,
+    Lt,
+    Lte,
+    Gt,
+    Gte,
+    NullSafe,
+}
+
+impl Comparison {
+    fn node(self, left: Expression, right: Expression) -> Expression {
+        let kind: fn(Box<BinaryOp>) -> Expression = match self {
+            Self::Eq => Expression::Eq,
+            Self::Neq => Expression::Neq,
+            Self::Lt => Expression::Lt,
+            Self::Lte => Expression::Lte,
+            Self::Gt => Expression::Gt,
+            Self::Gte => Expression::Gte,
+            Self::NullSafe => Expression::NullSafeEq,
+        };
+        binary(kind, left, right)
+    }
+
+    /// `x op ANY (query)` or `x op ALL (query)`; `<=>` has none, as `modifyAST` refuses it.
+    fn quantified(self, this: Expression, subquery: Expression, all: bool) -> Option<Expression> {
+        let op: QuantifiedOp = match self {
+            Self::Eq => QuantifiedOp::Eq,
+            Self::Neq => QuantifiedOp::Neq,
+            Self::Lt => QuantifiedOp::Lt,
+            Self::Lte => QuantifiedOp::Lte,
+            Self::Gt => QuantifiedOp::Gt,
+            Self::Gte => QuantifiedOp::Gte,
+            Self::NullSafe => return None,
+        };
+        let node = Box::new(QuantifiedExpr {
+            this,
+            subquery,
+            op: Some(op),
+        });
+        Some(match all {
+            true => Expression::All(node),
+            false => Expression::Any(node),
+        })
+    }
+}
+
 impl Parser<'_> {
     /// `ParserExpression`: an expression with no alias at its top.
     pub(crate) fn expression(&mut self) -> Parsing<Expression> {
@@ -92,7 +144,10 @@ impl Parser<'_> {
 
     /// `ParserAlias`: `AS name`, or with `bare` a name that is quoted or no restricted keyword.
     pub(crate) fn alias_name(&mut self, bare: bool) -> Parsing<Option<(Identifier, bool)>> {
-        if self.kw("AS") && self.is_at(1, crate::parse::_helpers::tree::cursor::is_identifier) {
+        if self.kw("AS") {
+            if !self.is_at(1, crate::parse::_helpers::tree::cursor::is_identifier) {
+                return Ok(None);
+            }
             self.at += 1;
             return Ok(Some((self.ident()?, true)));
         }
@@ -116,13 +171,13 @@ impl Parser<'_> {
         let operator: Operator = match token.kind {
             TokenKind::Arrow => (PRIORITY_LAMBDA, 1, Form::Lambda),
             TokenKind::QuestionMark => (PRIORITY_TERNARY, 1, Form::Ternary),
-            TokenKind::Equals => (PRIORITY_COMPARE, 1, Form::Binary(Expression::Eq)),
-            TokenKind::NotEquals => (PRIORITY_COMPARE, 1, Form::Binary(Expression::Neq)),
-            TokenKind::Spaceship => (PRIORITY_COMPARE, 1, Form::NotDistinct(true)),
-            TokenKind::LessOrEquals => (PRIORITY_COMPARE, 1, Form::Binary(Expression::Lte)),
-            TokenKind::GreaterOrEquals => (PRIORITY_COMPARE, 1, Form::Binary(Expression::Gte)),
-            TokenKind::Less => (PRIORITY_COMPARE, 1, Form::Binary(Expression::Lt)),
-            TokenKind::Greater => (PRIORITY_COMPARE, 1, Form::Binary(Expression::Gt)),
+            TokenKind::Equals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Eq)),
+            TokenKind::NotEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Neq)),
+            TokenKind::Spaceship => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::NullSafe)),
+            TokenKind::LessOrEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lte)),
+            TokenKind::GreaterOrEquals => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gte)),
+            TokenKind::Less => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Lt)),
+            TokenKind::Greater => (PRIORITY_COMPARE, 1, Form::Compare(Comparison::Gt)),
             TokenKind::Concatenation => (PRIORITY_CONCAT, 1, Form::Binary(Expression::Concat)),
             TokenKind::Plus => (PRIORITY_ADD, 1, Form::Binary(Expression::Add)),
             TokenKind::Minus => (PRIORITY_ADD, 1, Form::Binary(Expression::Sub)),
@@ -188,7 +243,7 @@ impl Parser<'_> {
                 return Err(self.error());
             }
             after_ternary = matches!(form, Form::Ternary);
-            if !matches!(form, Form::Binary(_) | Form::NotDistinct(_)) {
+            if !matches!(form, Form::Binary(_) | Form::Compare(_) | Form::NotDistinct(_)) {
                 links += 1;
                 self.within_depth(links)?;
             }
@@ -224,6 +279,15 @@ impl Parser<'_> {
                     self.deeper(|parser| parser.climb(PRIORITY_FINISH_BETWEEN))?;
                 Ok(between(left, low, high, not))
             }
+            Form::Compare(comparison) => match self.quantified_subquery() {
+                Some((all, query)) => comparison
+                    .quantified(left, query, all)
+                    .ok_or_else(|| self.error()),
+                None => {
+                    let right: Expression = self.deeper(|parser| parser.climb(priority))?;
+                    Ok(comparison.node(left, right))
+                }
+            },
             Form::Dot => self.tuple_element(left),
             Form::Subscript => {
                 let index: Expression = self.expression()?;
@@ -270,6 +334,21 @@ impl Parser<'_> {
             }
             _ => left,
         }
+    }
+
+    /// After a comparison, `ANY` or `ALL` and a parenthesised query, rewound when they do not parse.
+    fn quantified_subquery(&mut self) -> Option<(bool, Expression)> {
+        self.optional(|parser| {
+            let all: bool = match (parser.eat_kw("ANY"), parser.eat_kw("ALL")) {
+                (true, _) => false,
+                (false, true) => true,
+                (false, false) => return Err(parser.error()),
+            };
+            parser.expect_kind(TokenKind::OpeningRoundBracket)?;
+            let query: Expression = parser.select_with_union()?;
+            parser.expect_kind(TokenKind::ClosingRoundBracket)?;
+            Ok((all, query))
+        })
     }
 
     /// After `.`: `*`, a field name, or any operand, as `tupleElement`.

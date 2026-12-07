@@ -243,6 +243,31 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "ch.query.select.array-join": {"left_subquery": "t1"},
     "ch.security_admin.alter.quota": QUOTA_FILLS,
     "ch.security_admin.create.quota": QUOTA_FILLS,
+    "ch.expressions.operator.arrow": {"x": "x"},
+    "ch.expressions.operator.extract-from": {"part": "DAY", "date": "today ( )"},
+    "ch.expressions.type.map.map-subscript": {"map": "map ( 'a' , 1 )", "key": "'a'"},
+    "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip": {
+        "column_name": "c3",
+        "n": "10",
+        "m": "2",
+        "some": "a",
+        "path": "b",
+        "to": "c",
+        "skip": "d",
+        "type_name": "String",
+    },
+    "ch.expressions.type.newjson.select-from": {
+        "json": "c1",
+        "a": "a",
+        "b": "b",
+        "c": "c",
+        "d": "d",
+        "f": "f",
+        "test": "t1",
+    },
+    "ch.functions.type-conversion.cast": {"x": "1", "t": "'Int32'"},
+    "ch.functions.type-conversion.cast-as": {"x": "1", "t": "Int32"},
+    "ch.functions.type-conversion.double-colon": {"x": "1", "t": "Int32"},
 }
 ELISIONS: dict[str, str] = {
     "SELECT": "1",
@@ -256,6 +281,7 @@ ELISIONS: dict[str, str] = {
     "IN": "( 1 , 2 )",
 }
 FORM_ELISIONS: dict[str, dict[str, str]] = {
+    "ch.expressions.operator.case-when-then-end": {"WHEN": "2", "THEN": "3"},
     "ch.ddl.create.view.alter-table-modify-refresh": {
         "EVERY": "1 HOUR",
         "AFTER": "1 HOUR",
@@ -331,6 +357,9 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "ch.functions.table.loop.": ("", ""),
     "ch.functions.table": ("", ""),
     "ch.expressions.type.special-data-types.interval": EXPRESSION_CONTEXT,
+    "ch.expressions.type.map.map-subscript": EXPRESSION_CONTEXT,
+    "ch.expressions.type.newjson.select-from": ("", ""),
+    "ch.expressions.operator.arrow": ("SELECT arrayMap ( ", " , [ 1 ] )"),
 }
 FAMILY_CONTEXTS: dict[str, tuple[str, str]] = {
     **dict.fromkeys(STATEMENT_FAMILIES, ("", "")),
@@ -422,4 +451,11 @@ FORM_CLASSES: dict[str, dict[str, str]] = {
     "ch.functions.table.remote.": {"table": "expression", "db": "expression"},
     "ch.functions.table.cluster": {"table": "expression", "db": "expression"},
     "ch.expressions.type.aggregatefunction": {"aggregate_function_name": "expression"},
+    "ch.expressions.type.newjson.json-max-dynamic-paths-max-dynamic-types-skip": {
+        "path": "identifier",
+        "type_name": "data_type",
+    },
+    "ch.functions.type-conversion.cast": {"t": "string_literal"},
+    "ch.functions.type-conversion.cast-as": {"t": "data_type"},
+    "ch.functions.type-conversion.double-colon": {"t": "data_type"},
 }

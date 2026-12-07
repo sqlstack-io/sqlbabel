@@ -253,6 +253,7 @@ impl Parser<'_> {
                 string_quoted: false,
                 expression: None,
                 span: SourceSpan::default(),
+                data_type: None,
             }))),
             None => {
                 self.gap("parameter", token.start);
