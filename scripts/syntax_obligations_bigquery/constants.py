@@ -1529,7 +1529,7 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "bq.utility.bq-show-graph-expand-schema": ("DECLARE s1 STRING ; ", ""),
     "bq.expressions.data-types.measure": (
         f"CREATE OR REPLACE PROPERTY GRAPH {DATASET_TOKEN}.{MEASURE_GRAPH} NODE TABLES ( "
-        f"{DATASET_TOKEN}.gl1 KEY ( id ) PROPERTIES ( id , ",
+        f"{DATASET_TOKEN}.gl1 KEY ( id ) PROPERTIES ( id , population , ",
         " AS m2 ) )",
     ),
     "bq.functions.graph-gql.": (
