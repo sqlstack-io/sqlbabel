@@ -484,6 +484,9 @@ pub struct ExecuteImmediate {
     /// DRY_RUN after FROM, when given.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dry_run: Option<bool>,
+    /// BigQuery: the variables INTO names, in written order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub into: Vec<Identifier>,
 }
 
 /// Named parameter in EXEC statement: @name=value

@@ -470,6 +470,9 @@ TYPED_FORM_FILLS: dict[str, dict[str, str]] = {
         "epsilon": "1",
         "minimum_geographies": "1",
     },
+    "bq.functions.geography.st-geogfromwkb": {
+        "wkb_hex_string_expression": "'0101000000000000000000F03F000000000000F03F'"
+    },
     "bq.functions.navigation.lag": {"offset": "1"},
     "bq.functions.navigation.lead": {"offset": "1"},
     "bq.functions.navigation.percentile-cont": {"percentile": "0.5", "over_clause": "( )"},

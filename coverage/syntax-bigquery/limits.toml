@@ -422,8 +422,8 @@ reason = "the page writes `[ [ , band => ] value ]`, which puts the comma inside
 [[reading]]
 form = "bq.functions.interval.make-interval"
 grammar_sha256 = "d5fa3c763102661f39364b317ac11c3da058a2115307cc80c920514efb30e875"
-grammar = ["MAKE_INTERVAL ( [ <year> [ , <month> [ , <day> [ , <hour> [ , <minute> [ , <second> ] ] ] ] ] ] )", "MAKE_INTERVAL ( { year => <value> | month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )"]
-reason = "the page writes each argument as `[ [ , name => ] value ]`, which puts the comma inside the optional name and makes every argument optional and unseparated; the arguments are positional (year, month, day, hour, minute, second, in order) or named in any order"
+grammar = ["MAKE_INTERVAL ( [ <year> [ , <month> [ , <day> [ , <hour> [ , <minute> [ , <second> ] ] ] ] ] ] )", "MAKE_INTERVAL ( { year => <value> | month => <value> | day => <value> | hour => <value> | minute => <value> | second => <value> } [ , ... ] )", "MAKE_INTERVAL ( <year> [ , <month> [ , <day> [ , <hour> [ , <minute> ] ] ] ] , { second => <value> | minute => <value> | hour => <value> | day => <value> | month => <value> } [ , ... ] )"]
+reason = "the page writes each argument as `[ , [ name => ] value ]` and the catalogue moves the comma inside the optional name, which makes every argument optional and unseparated; the arguments are positional (year, month, day, hour, minute, second, in order), named in any order, or positional followed by named ones, as the page's example MAKE_INTERVAL(1, minute => 5, day => 2) passes them"
 
 [[reading]]
 form = "bq.functions.objectref.obj-fetch-metadata"

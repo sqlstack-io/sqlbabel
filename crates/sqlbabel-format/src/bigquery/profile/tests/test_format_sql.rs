@@ -126,8 +126,15 @@ fn given_sql_whose_spacing_carries_meaning_when_formatting_then_it_is_kept_or_re
             expected_outcome: Ok("SELECT\n  ARRAY[1, 2] AS a,\n  ARRAY[1][OFFSET(0)] AS b"),
         },
         test_types::FormatSqlTestCase {
-            description: "a BigQuery script statement is refused",
+            description: "a BigQuery script statement is laid out with its type as written",
             sql: "declare x int64",
+            line_width: None,
+            dialect: FormatDialect::BigQuery,
+            expected_outcome: Ok("DECLARE x int64"),
+        },
+        test_types::FormatSqlTestCase {
+            description: "a BigQuery statement the parser keeps as opaque text is refused",
+            sql: "undrop schema d for system_time as of current_timestamp()",
             line_width: None,
             dialect: FormatDialect::BigQuery,
             expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),

@@ -141,3 +141,23 @@ note = "Answers bq-security_admin-004: the form is read through limits.toml's re
 
 [review.definitions]
 "bq.security_admin.drop-capacity" = "97daeb42af6f311ce0dd78cbc8c1736386bf90fea66455ddb700274e2ca075b0"
+
+[[review]]
+id = "bq-security_admin-007"
+family = "security_admin"
+parser_tree = "7fc593c4e6b99b3b30d00598de4907f45de1a507"
+reviewed_utc = "2026-12-06T23:53:30Z"
+verdict = "approved"
+forms = [
+  "bq.security_admin.drop-row-access-policy.all-row-access-policies",
+  "bq.security_admin.drop-row-access-policy.row-access-policy-on",
+]
+note = "Read against the pinned BigQuery documentation pages (evidence 8d00804b), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, label and quoted name survives in the tree. IF EXISTS is a flag, the policy name and the ON table are kept apart, and DROP ALL ROW POLICIES and DROP ALL ROW ACCESS POLICIES give different kinds."
+
+[review.fingerprints]
+"bq.security_admin.drop-row-access-policy.all-row-access-policies" = "3d5ca315689d55ee233bc12c5039397c4262c23759408bb0974c962e9c3b969f"
+"bq.security_admin.drop-row-access-policy.row-access-policy-on" = "e7c554997d17a2fe77731b5e3a23dba1bf47c4f26706abac8000d24501abec61"
+
+[review.definitions]
+"bq.security_admin.drop-row-access-policy.all-row-access-policies" = "544f84784552f2a7d9bf70469423c6f32cdfb672223e2f2379510cd9387a7e26"
+"bq.security_admin.drop-row-access-policy.row-access-policy-on" = "600204fb032a9deaa412be1d749a2357460f1a23af8a2745c9e5c2521ba41458"

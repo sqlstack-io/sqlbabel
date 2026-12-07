@@ -369,6 +369,7 @@ use crate::expressions::schema_objects::models::GrantPrincipal;
 use crate::expressions::schema_objects::models::Raise;
 use crate::expressions::schema_objects::models::Revoke;
 use crate::expressions::scripting::models::ScriptingBlock;
+use crate::expressions::scripting::models::ScriptingStatement;
 use crate::expressions::stages::models::PutStmt;
 use crate::expressions::stages::models::StageCommand;
 use crate::expressions::stages::models::StageReference;
@@ -1235,6 +1236,8 @@ pub enum Expression {
 
     Command(Box<Command>),
     ScriptingBlock(Box<ScriptingBlock>),
+    /// BigQuery: a control statement written at the top of a script, outside any block.
+    ScriptingStatement(Box<ScriptingStatement>),
     Kill(Box<Kill>),
     /// PREPARE statement (PostgreSQL/generic prepared statement definition)
     Prepare(Box<PrepareStatement>),

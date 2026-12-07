@@ -326,6 +326,8 @@ impl Parser<'_> {
             name,
             if_exists: false,
             rename_to: None,
+            if_not_exists: false,
+            properties: Vec::new(),
         })))
     }
 

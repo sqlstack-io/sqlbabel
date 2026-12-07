@@ -71,6 +71,7 @@ impl Parser {
             from,
             using,
             dry_run,
+            into: Vec::new(),
         })))
     }
 

@@ -3297,3 +3297,21 @@ ids = [
   "bq.utility.bq-refresh-materialized-view.o010",
   "bq.utility.bq-refresh-materialized-view.o012",
 ]
+
+[[retired]]
+retired_in = "readings and fills of the #542 review"
+reason = "the geography functions page says naming level, num_seg_quarter_circle and tolerance_meters is optional, and its examples pass the last two by position, so each argument's name is read as optional: the obligations of the named-only argument are replaced by those of the argument with and without its name"
+ids = [
+  "bq.functions.geography.s2-cellidfrompoint.o003",
+  "bq.functions.geography.s2-cellidfrompoint.o004",
+  "bq.functions.geography.s2-cellidfrompoint.o005",
+  "bq.functions.geography.s2-cellidfrompoint.o006",
+  "bq.functions.geography.s2-cellidfrompoint.o008",
+  "bq.functions.geography.st-buffer.o005",
+  "bq.functions.geography.st-buffer.o006",
+  "bq.functions.geography.st-buffer.o007",
+  "bq.functions.geography.st-buffer.o008",
+  "bq.functions.geography.st-buffer.o022",
+  "bq.functions.geography.st-bufferwithtolerance.o006",
+  "bq.functions.geography.st-bufferwithtolerance.o021",
+]

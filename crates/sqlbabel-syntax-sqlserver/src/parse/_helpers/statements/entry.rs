@@ -257,6 +257,7 @@ impl<'sql> Parser<'sql> {
                     ScriptingStatement::Raise(ScriptingRaise {
                         span: SourceSpan(None),
                         exception: None,
+                        message: None,
                     }),
                 ]))))
             }

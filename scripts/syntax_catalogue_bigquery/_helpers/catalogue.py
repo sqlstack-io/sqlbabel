@@ -16,6 +16,7 @@ from scripts.syntax_catalogue_bigquery._helpers.groups import (
     call_name,
     converted,
     operator_groups,
+    optional_names,
     page_placeholders,
     section_label,
     suspect,
@@ -170,6 +171,7 @@ class _PageReader:
         self.page: BigQueryPage = page
         self.hand: HandInputs = hand
         self.placeholders: frozenset[str] = page_placeholders(page)
+        self.unnamed: frozenset[str] = optional_names(page)
         self.build: PageBuild = PageBuild()
         self.calls: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
         self.used_reviews: set[tuple[str, str]] = set()
@@ -240,7 +242,9 @@ class _PageReader:
                 self.build.problems.append(f"{key}: unknown block status {review.status}")
             if review.status == BLOCK_NOTATION:
                 self.build.decisions.add(DECISION_REVIEWED_NOTATION)
-                grammars = converted(text=block.text, placeholders=self.placeholders)
+                grammars = converted(
+                    text=block.text, placeholders=self.placeholders, unnamed=self.unnamed
+                )
                 self.place(grammars=grammars, heading=block.heading, family=review.family)
                 return
             if review.status != BLOCK_CORRECTED:
@@ -252,7 +256,7 @@ class _PageReader:
             grammars = [corrected_line(line) for line in review.grammar]
             self.place(grammars=grammars, heading=block.heading, family=review.family)
             return
-        grammars = converted(text=block.text, placeholders=self.placeholders)
+        grammars = converted(text=block.text, placeholders=self.placeholders, unnamed=self.unnamed)
         why: str = suspect(text=unlinked(block.text), grammars=grammars)
         if not why and block.where == POSITION_OTHER:
             why = "follows prose, so it may be an example"
@@ -298,7 +302,7 @@ class _PageReader:
         spelled: set[str] = spelled_words(self.build.syntax)
         for sha, text in self.restated_blocks:
             converted_lines: list[tuple[str, str]] = converted(
-                text=text, placeholders=self.placeholders
+                text=text, placeholders=self.placeholders, unnamed=self.unnamed
             )
             words: set[str] = spelled_words([g for _, g in converted_lines])
             if not words <= spelled:

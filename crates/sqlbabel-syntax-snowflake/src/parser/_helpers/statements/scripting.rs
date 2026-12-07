@@ -544,6 +544,7 @@ impl Parser {
         Ok(ScriptingStatement::Raise(ScriptingRaise {
             span: self.source_range(start),
             exception,
+            message: None,
         }))
     }
 

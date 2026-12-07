@@ -400,6 +400,12 @@ pub struct Undrop {
     /// Snowflake: optional RENAME TO target
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rename_to: Option<TableRef>,
+    /// BigQuery: IF NOT EXISTS
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub if_not_exists: bool,
+    /// BigQuery: the clauses after the name in written order, such as OPTIONS
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub properties: Vec<Expression>,
 }
 
 /// Partition scope for a TiDB `SPLIT TABLE` statement.

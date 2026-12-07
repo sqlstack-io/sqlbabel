@@ -23,6 +23,7 @@ from scripts.syntax_catalogue_bigquery.constants import (
     DOUBLED_COMMA,
     GRAPH_HEADING,
     IS_PREFIX,
+    LOWER_CODE_WORD,
     LOWER_KEYWORD_PLACEHOLDERS,
     MISPAIRED_QUOTE,
     ML_PREFIX,
@@ -30,6 +31,7 @@ from scripts.syntax_catalogue_bigquery.constants import (
     OPERATOR_SHAPES,
     OPERATOR_TABLE_CELLS,
     OPERATOR_TABLE_HEADER,
+    OPTIONAL_NAME_BULLET,
     PAREN_CLOSE,
     PAREN_DEPTH,
     PLACEHOLDER_OPEN,
@@ -57,17 +59,35 @@ def page_placeholders(page: BigQueryPage) -> frozenset[str]:
     return frozenset(ARGUMENT_BULLET.findall(page.text))
 
 
-def converted(*, text: str, placeholders: frozenset[str]) -> list[tuple[str, str]]:
+def optional_names(page: BigQueryPage) -> frozenset[str]:
+    """Argument names a page's bullets say naming is optional for."""
+    bullets: str = "\n".join(OPTIONAL_NAME_BULLET.findall(page.text))
+    return frozenset(LOWER_CODE_WORD.findall(bullets))
+
+
+def converted(
+    *, text: str, placeholders: frozenset[str], unnamed: frozenset[str]
+) -> list[tuple[str, str]]:
     """(definition name or "", grammar) of each production of a block, in catalogue notation."""
     return [
         (
             name,
-            array_arguments(
-                struct_fields(single_commas(convert(text=body, placeholders=placeholders)))
+            name_optional(
+                grammar=array_arguments(
+                    struct_fields(single_commas(convert(text=body, placeholders=placeholders)))
+                ),
+                names=unnamed,
             ),
         )
         for name, body in productions(text)
     ]
+
+
+def name_optional(*, grammar: str, names: frozenset[str]) -> str:
+    """The grammar with `name => <v>` read as `[ name => ] <v>` for each name in `names`."""
+    for name in sorted(names):
+        grammar = re.sub(rf"(?<!\[ )\b{name} => ", f"[ {name} => ] ", grammar)
+    return grammar
 
 
 def struct_fields(grammar: str) -> str:

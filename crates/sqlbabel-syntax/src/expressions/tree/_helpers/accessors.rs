@@ -285,6 +285,7 @@ impl Expression {
             | Expression::Unpivot(_)
             | Expression::Command(_)
             | Expression::ScriptingBlock(_)
+            | Expression::ScriptingStatement(_)
             | Expression::Raw(_)
             | Expression::CreateTask(_)
             | Expression::ReturnStmt(_) => true,

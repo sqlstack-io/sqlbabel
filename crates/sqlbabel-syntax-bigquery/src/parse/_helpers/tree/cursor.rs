@@ -336,52 +336,6 @@ impl<'sql> Parser<'sql> {
         Ok(())
     }
 
-    /// Skips a script block through its `END [word]`, nested blocks and `CASE ... END` included.
-    pub(crate) fn skip_block(&mut self) -> Parsing<()> {
-        let mut blocks: usize = 0;
-        let mut cases: usize = 0;
-        let mut statement_start: bool = true;
-        while let Some(token) = self.peek() {
-            if let TokenKind::Fault(_) = token.kind {
-                return Err(self.error());
-            }
-            let word: Option<String> = self.word_at(0);
-            let opens: bool = statement_start
-                && match word.as_deref() {
-                    Some("BEGIN") => !(self.kw_at(1, "TRANSACTION") || self.ends_at(1)),
-                    Some("IF" | "LOOP" | "WHILE" | "REPEAT" | "FOR" | "CASE") => true,
-                    _ => false,
-                };
-            if opens {
-                blocks += 1;
-            } else if word.as_deref() == Some("CASE") {
-                cases += 1;
-            } else if word.as_deref() == Some("END") {
-                if cases > 0 {
-                    cases -= 1;
-                } else {
-                    blocks = blocks.saturating_sub(1);
-                    if self.kw_in(1, &["IF", "LOOP", "WHILE", "REPEAT", "FOR", "CASE"]) {
-                        self.at += 1;
-                    }
-                    if blocks == 0 {
-                        self.at += 1;
-                        while self.is(is_identifier) {
-                            self.at += 1;
-                        }
-                        return Ok(());
-                    }
-                }
-            }
-            statement_start = self.is_char(';')
-                || self.kw_in(0, &["THEN", "ELSE", "DO", "LOOP", "REPEAT"])
-                || (opens && word.as_deref() == Some("BEGIN"))
-                || self.is_char(':');
-            self.at += 1;
-        }
-        Err(self.error())
-    }
-
     /// Whether a pipe set operation starts here: `[FULL|LEFT|INNER [OUTER]] UNION|EXCEPT|INTERSECT`.
     pub(crate) fn pipe_set_ahead(&self) -> bool {
         const SETS: [&str; 3] = ["UNION", "EXCEPT", "INTERSECT"];
