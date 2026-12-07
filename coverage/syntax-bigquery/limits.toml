@@ -8257,3 +8257,83 @@ anchor = "doc.procedural-language / `CALL`"
 sql = "CALL SQLQUACK_DATASET.p3 ( 1 , 2 )"
 context = "raw"
 expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ PARTITION BY <partition_expression> ]"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( string_field_0 STRING , string_field_1 STRING ) PARTITION BY _PARTITIONDATE FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ CLUSTER BY <clustering_column_list> ]"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( string_field_0 STRING , string_field_1 STRING ) CLUSTER BY string_field_0 FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ OPTIONS ( <table_option_list> ) ]"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( string_field_0 STRING , string_field_1 STRING ) OPTIONS ( friendly_name = 'a' ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ WITH CONNECTION <connection_name> ]"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA OVERWRITE SQLQUACK_DATASET.ld2 ( string_field_0 STRING , string_field_1 STRING ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] ) WITH CONNECTION `SQLQUACK_PROJECT.us.c1`"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ PARTITION BY <partition_expression> ] #2"
+note = "outside a script, where BigQuery analyses the statement, with both clauses, as the partitioned and clustered table it loads into has both"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0 FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ CLUSTER BY <clustering_column_list> ] #2"
+note = "outside a script, where BigQuery analyses the statement, with both clauses, as the partitioned and clustered table it loads into has both"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0 FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ OPTIONS ( <table_option_list> ) ] #2"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) OPTIONS ( friendly_name = 'a' ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] )"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "bq.dml.load-data"
+kind = "option_present"
+target = "[ WITH CONNECTION <connection_name> ] #2"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+sql = "LOAD DATA INTO SQLQUACK_DATASET.ld1 ( string_field_0 STRING , string_field_1 STRING ) OVERWRITE PARTITIONS ( _PARTITIONTIME = TIMESTAMP '2016-01-01' ) FROM FILES ( format = 'CSV' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.csv' ] ) WITH CONNECTION `SQLQUACK_PROJECT.us.c1`"
+context = "raw"
+expect = "accept"

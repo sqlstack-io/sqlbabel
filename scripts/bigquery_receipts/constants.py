@@ -430,7 +430,7 @@ FIXTURES: tuple[Fixture, ...] = (
         name="ld1",
         ddl=(
             f"CREATE TABLE {DATASET_TOKEN}.ld1 ( string_field_0 STRING , string_field_1 STRING ) "
-            "PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0"
+            "PARTITION BY _PARTITIONDATE CLUSTER BY string_field_0 OPTIONS ( friendly_name = 'a' )"
         ),
     ),
     Fixture(

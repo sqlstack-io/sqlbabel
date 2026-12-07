@@ -1312,6 +1312,70 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "bq.dml.load-data.o203"
+kind = "option_present"
+required = true
+target = "[ PARTITION BY <partition_expression> ]"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+
+[[obligation]]
+id = "bq.dml.load-data.o204"
+kind = "option_present"
+required = true
+target = "[ CLUSTER BY <clustering_column_list> ]"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+
+[[obligation]]
+id = "bq.dml.load-data.o205"
+kind = "option_present"
+required = true
+target = "[ OPTIONS ( <table_option_list> ) ]"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+
+[[obligation]]
+id = "bq.dml.load-data.o206"
+kind = "option_present"
+required = true
+target = "[ WITH CONNECTION <connection_name> ]"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+
+[[obligation]]
+id = "bq.dml.load-data.o207"
+kind = "option_present"
+required = true
+target = "[ PARTITION BY <partition_expression> ] #2"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+
+[[obligation]]
+id = "bq.dml.load-data.o208"
+kind = "option_present"
+required = true
+target = "[ CLUSTER BY <clustering_column_list> ] #2"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+
+[[obligation]]
+id = "bq.dml.load-data.o209"
+kind = "option_present"
+required = true
+target = "[ OPTIONS ( <table_option_list> ) ] #2"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+
+[[obligation]]
+id = "bq.dml.load-data.o210"
+kind = "option_present"
+required = true
+target = "[ WITH CONNECTION <connection_name> ] #2"
+anchor = "doc.load-statements / `LOAD DATA` statement / Syntax"
+note = "outside a script, where BigQuery analyses the statement; a temporary table's cases run only in a script"
+
+[[obligation]]
 id = "bq.dml.merge.o001"
 kind = "positive"
 required = true

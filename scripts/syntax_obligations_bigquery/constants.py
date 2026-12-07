@@ -555,6 +555,10 @@ HIVE_LOAD_OPTIONS: str = (
     f"format = 'PARQUET' , uris = [ '{HIVE_SAMPLE}/*' ] , "
     f"hive_partition_uri_prefix = '{HIVE_SAMPLE}'"
 )
+JSON_LOAD_OPTIONS: str = (
+    "format = 'JSON' , uris = [ 'gs://cloud-samples-data/bigquery/us-states/us-states.json' ]"
+)
+NESTED_COLUMN: re.Pattern[str] = re.compile(r"\b(?:STRUCT|ARRAY) <")
 HIVE_PARTITIONS: str = "WITH PARTITION COLUMNS"
 LOAD_TABLE: re.Pattern[str] = re.compile(r"(?<![\w])ld2(?![\w])")
 PARTITIONED_LOAD: str = " PARTITIONS ( "
@@ -580,7 +584,7 @@ SCRIPT_FORM_FILLS: dict[str, dict[str, str]] = {
         "table_name": f"{DATASET_TOKEN}.ld2",
         "partition_column_name": "_PARTITIONTIME",
         "partition_value": "TIMESTAMP '2016-01-01'",
-        "partition_expression": "_PARTITIONTIME",
+        "partition_expression": "_PARTITIONDATE",
         "clustering_column_list": "string_field_0",
     },
     "bq.utility.declare": {"variable_type": "INT64"},
