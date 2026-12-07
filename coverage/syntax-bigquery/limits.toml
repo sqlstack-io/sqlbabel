@@ -486,6 +486,12 @@ grammar = ["<linear_query_statement> UNION ALL <linear_query_statement> [ UNION 
 reason = "the page says only one type of set operation is allowed per set operation, and that GQL doesn't allow chaining different kinds of set operations in the same set operation (graph-query-statements.md Set operation, Description and Details), so a chain repeats the set_operator it starts with: one production for each of the four"
 
 [[reading]]
+form = "bq.query.gql-graph-pattern.graph-pattern"
+grammar_sha256 = "f64248824c4d26f4f7b6edd55e1fe4bdd665cc1aa30141f4796abacecc579f50"
+grammar = ["[ <path_variable> = ] [ { ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [ PATH | PATHS ] } ] <path_pattern> [ , ... ] [ <where_clause> ]"]
+reason = "the page's path_pattern_list is <top_level_path_pattern> [ , ... ], and a top_level_path_pattern is [ path_variable = ] [ { path_search_prefix | path_mode } ] path_pattern (graph-patterns.md Graph pattern), so the list is read with its top-level pattern written out, the path_search_prefix and path_mode choices as the page defines them, which gives the path variable and the comma list their own obligations"
+
+[[reading]]
 form = "bq.query.gql-call.call"
 grammar_sha256 = "6492419bdbcb644ff9f5d5f1e35eb7afebaa99cab1c13fd4901d1265b0005258"
 grammar = ["CALL [ PER ( ) ] <tvf_name> ( [ <expression> [ , ... ] ] ) [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ]", "OPTIONAL CALL <tvf_name> ( [ <expression> [ , ... ] ] ) [ YIELD <tvf_column> [ AS <alias> ] [ , ... ] ]"]

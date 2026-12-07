@@ -3492,3 +3492,19 @@ ids = [
   "bq.query.gql-set-operation.o021",
   "bq.query.gql-set-operation.o022",
 ]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the graph pattern reading writes the path pattern list's top-level pattern out, as the page defines it, so its prefix and mode choices derive in the form's own production and the obligations that reached them through <path_pattern_list> no longer derive"
+ids = [
+  "bq.query.gql-graph-pattern.graph-pattern.o002",
+  "bq.query.gql-graph-pattern.graph-pattern.o005",
+  "bq.query.gql-graph-pattern.graph-pattern.o006",
+  "bq.query.gql-graph-pattern.graph-pattern.o007",
+  "bq.query.gql-graph-pattern.graph-pattern.o008",
+  "bq.query.gql-graph-pattern.graph-pattern.o009",
+  "bq.query.gql-graph-pattern.graph-pattern.o010",
+  "bq.query.gql-graph-pattern.graph-pattern.o011",
+  "bq.query.gql-graph-pattern.graph-pattern.o012",
+  "bq.query.gql-graph-pattern.graph-pattern.o013",
+]

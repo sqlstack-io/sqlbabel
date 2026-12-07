@@ -2358,65 +2358,213 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o002"
+id = "bq.query.gql-graph-pattern.graph-pattern.o014"
+kind = "option_present"
+required = true
+target = "[ <path_variable> = ]"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o015"
+kind = "option_absent"
+required = true
+target = "[ <path_variable> = ]"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o016"
 kind = "required_operand_missing"
 required = true
-target = "<path_pattern_list>"
-note = "omit <path_pattern_list>"
+target = "<path_variable> in [ <path_variable> = ]"
+note = "omit <path_variable>"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o005"
-kind = "alternative"
+id = "bq.query.gql-graph-pattern.graph-pattern.o017"
+kind = "operand_type_class"
 required = true
-target = "<path_pattern_list> → <path_search_prefix> ALL"
+target = "<path_variable> in [ <path_variable> = ]"
+note = "a valid identifier"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o006"
-kind = "alternative"
+id = "bq.query.gql-graph-pattern.graph-pattern.o018"
+kind = "negative_neighbour"
 required = true
-target = "<path_pattern_list> → <path_search_prefix> ANY"
+target = "<path_variable> in [ <path_variable> = ]"
+note = "a string literal in place of <path_variable>"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o007"
-kind = "alternative"
+id = "bq.query.gql-graph-pattern.graph-pattern.o019"
+kind = "option_present"
 required = true
-target = "<path_pattern_list> → <path_search_prefix> ANY SHORTEST"
+target = "[ { ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [ PATH | PATHS ]…"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o008"
-kind = "alternative"
+id = "bq.query.gql-graph-pattern.graph-pattern.o020"
+kind = "option_absent"
 required = true
-target = "<path_pattern_list> → <path_search_prefix> ANY CHEAPEST"
+target = "[ { ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [ PATH | PATHS ]…"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o009"
+id = "bq.query.gql-graph-pattern.graph-pattern.o021"
 kind = "alternative"
 required = true
-target = "<path_pattern_list> → <path_mode> WALK"
+target = "{ ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [ PATH |… → ALL"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o010"
+id = "bq.query.gql-graph-pattern.graph-pattern.o022"
 kind = "alternative"
 required = true
-target = "<path_pattern_list> → <path_mode> ACYCLIC"
+target = "{ ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [ PATH |… → ANY"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o011"
+id = "bq.query.gql-graph-pattern.graph-pattern.o023"
 kind = "alternative"
 required = true
-target = "<path_pattern_list> → <path_mode> TRAIL"
+target = "{ ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [… → ANY SHORTEST"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o012"
+id = "bq.query.gql-graph-pattern.graph-pattern.o024"
 kind = "alternative"
 required = true
-target = "<path_pattern_list> → <path_mode> PATH"
+target = "{ ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [… → ANY CHEAPEST"
 
 [[obligation]]
-id = "bq.query.gql-graph-pattern.graph-pattern.o013"
+id = "bq.query.gql-graph-pattern.graph-pattern.o025"
 kind = "alternative"
 required = true
-target = "<path_pattern_list> → <path_mode> PATHS"
+target = "{ ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] |… → WALK [ PATH | PATHS ]"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o026"
+kind = "alternative"
+required = true
+target = "{ ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ]… → ACYCLIC [ PATH | PATHS ]"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o027"
+kind = "alternative"
+required = true
+target = "{ ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] |… → TRAIL [ PATH | PATHS ]"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o028"
+kind = "option_present"
+required = true
+target = "[ PATH | PATHS ]"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o029"
+kind = "option_absent"
+required = true
+target = "[ PATH | PATHS ]"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o030"
+kind = "alternative"
+required = true
+target = "[ PATH | PATHS ] → PATH"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o031"
+kind = "alternative"
+required = true
+target = "[ PATH | PATHS ] → PATHS"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o032"
+kind = "option_present"
+required = true
+target = "[ PATH | PATHS ] #2"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o033"
+kind = "option_absent"
+required = true
+target = "[ PATH | PATHS ] #2"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o034"
+kind = "alternative"
+required = true
+target = "[ PATH | PATHS ] → PATH #2"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o035"
+kind = "alternative"
+required = true
+target = "[ PATH | PATHS ] → PATHS #2"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o036"
+kind = "option_present"
+required = true
+target = "[ PATH | PATHS ] #3"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o037"
+kind = "option_absent"
+required = true
+target = "[ PATH | PATHS ] #3"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o038"
+kind = "alternative"
+required = true
+target = "[ PATH | PATHS ] → PATH #3"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o039"
+kind = "alternative"
+required = true
+target = "[ PATH | PATHS ] → PATHS #3"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o040"
+kind = "required_operand_missing"
+required = true
+target = "<path_pattern>"
+note = "omit <path_pattern>"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o041"
+kind = "alternative"
+required = true
+target = "<path_pattern> → <path_mode> WALK"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o042"
+kind = "alternative"
+required = true
+target = "<path_pattern> → <path_mode> ACYCLIC"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o043"
+kind = "alternative"
+required = true
+target = "<path_pattern> → <path_mode> TRAIL"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o044"
+kind = "alternative"
+required = true
+target = "<path_pattern> → <path_mode> PATH"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o045"
+kind = "alternative"
+required = true
+target = "<path_pattern> → <path_mode> PATHS"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o046"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o047"
+kind = "option_absent"
+required = true
+target = "[ , ... ]"
 
 [[obligation]]
 id = "bq.query.gql-graph-pattern.graph-pattern.o003"
@@ -2429,6 +2577,40 @@ id = "bq.query.gql-graph-pattern.graph-pattern.o004"
 kind = "option_absent"
 required = true
 target = "[ <where_clause> ]"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o048"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ANY after  in [ { ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [ PATH | PATHS ]…"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o049"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ANY after  in [ { ALL | ANY | ANY SHORTEST | ANY CHEAPEST | WALK [ PATH | PATHS ] | ACYCLIC [ PATH | PATHS ] | TRAIL [ PATH | PATHS ]… #2"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o050"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o051"
+kind = "identifier_class"
+required = true
+target = "<path_variable>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.query.gql-graph-pattern.graph-pattern.o052"
+kind = "identifier_class"
+required = true
+target = "<path_variable>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.query.gql-label-expression.label-expression.o001"

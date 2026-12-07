@@ -1145,6 +1145,10 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "subquery": "MATCH ( m ) RETURN m.c1 AS a1",
     },
     "bq.query.gql-return.return.return-statement": {"group_by_clause": "GROUP BY n.c1 , n.c2"},
+    "bq.query.gql-graph-pattern.graph-pattern": {
+        "path_variable": "p1",
+        "path_pattern": "( n ) -[ e1 COST 1 ]-> ( m )",
+    },
     "bq.functions.aggregate.grouping": {"groupable_value": "c1"},
     "bq.functions.hll.hll-count-init": {"input": "1"},
     "bq.functions.kll.kll-quantiles-init-int64": {"input": "1", "input_weight": "1"},
@@ -1689,9 +1693,10 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ),
         (f"{GRAPH_PREFIX}MATCH ( n IS ", f" ){GRAPH_RETURN}"),
     ),
-    **dict.fromkeys(
-        ("bq.query.gql-path-mode", "bq.query.gql-path-search-prefix"),
-        (f"{GRAPH_PREFIX}MATCH ", f" ( n ){GRAPH_RETURN}"),
+    "bq.query.gql-path-mode": (f"{GRAPH_PREFIX}MATCH ", f" ( n ){GRAPH_RETURN}"),
+    "bq.query.gql-path-search-prefix": (
+        f"{GRAPH_PREFIX}MATCH ",
+        f" ( n ) -[ e1 COST 1 ]-> ( m ){GRAPH_RETURN}",
     ),
     "bq.query.gql-quantified-path-pattern": (
         f"{GRAPH_PREFIX}MATCH ( a ) ",
@@ -1776,6 +1781,7 @@ DISTINCT_LIST_FORMS: frozenset[str] = frozenset(
         "bq.query.gql-return.return.return-statement",
         "bq.query.gql-call.call",
         "bq.query.gql-call.call.call-statement",
+        "bq.query.gql-graph-pattern.graph-pattern",
     }
 )
 ALIAS_KEYWORD: str = "AS"
