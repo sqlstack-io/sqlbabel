@@ -8166,3 +8166,45 @@ close = ")"
 outer_close = ") )"
 context = "raw"
 reason = "the generated nesting ends in SELECT 1, which has no ref or parsed_document column to chunk; this one nests a parsed_document"
+
+[[suppress]]
+form = "bq.query.except-pipe"
+kind = "negative_neighbour"
+note = "the form without its required CORRESPONDING after DISTINCT"
+disposition = "observe"
+reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.query.except-pipe"
+kind = "negative_neighbour"
+note = "the form without its required { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] }"
+disposition = "observe"
+reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.query.intersect-pipe"
+kind = "negative_neighbour"
+note = "the form without its required CORRESPONDING after DISTINCT"
+disposition = "observe"
+reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.query.intersect-pipe"
+kind = "negative_neighbour"
+note = "the form without its required { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] }"
+disposition = "observe"
+reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.query.union-pipe"
+kind = "negative_neighbour"
+note = "the form without its required CORRESPONDING after DISTINCT"
+disposition = "observe"
+reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"
+
+[[suppress]]
+form = "bq.query.union-pipe"
+kind = "negative_neighbour"
+note = "the form without its required { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] }"
+disposition = "observe"
+reason = "observe: the production with a mode needs BY NAME or CORRESPONDING, but the pinned parser takes a mode without either and BigQuery's analyzer refuses it after parsing ('INNER in set operations cannot be used without CORRESPONDING'). The case stays observed and its receipts settle it"

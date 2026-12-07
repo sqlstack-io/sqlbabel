@@ -1097,34 +1097,28 @@ target = "<query> #3"
 note = "a bare literal in place of <query>"
 
 [[obligation]]
-id = "bq.query.except-pipe.o078"
+id = "bq.query.except-pipe.o082"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → INNER"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → INNER"
 
 [[obligation]]
-id = "bq.query.except-pipe.o079"
+id = "bq.query.except-pipe.o083"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → { LEFT | FULL } [ OUTER ]"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → LEFT [ OUTER ]"
 
 [[obligation]]
-id = "bq.query.except-pipe.o080"
+id = "bq.query.except-pipe.o084"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → OUTER"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → FULL [ OUTER ]"
 
 [[obligation]]
-id = "bq.query.except-pipe.o034"
+id = "bq.query.except-pipe.o085"
 kind = "alternative"
 required = true
-target = "{ LEFT | FULL } → LEFT"
-
-[[obligation]]
-id = "bq.query.except-pipe.o035"
-kind = "alternative"
-required = true
-target = "{ LEFT | FULL } → FULL"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → OUTER"
 
 [[obligation]]
 id = "bq.query.except-pipe.o036"
@@ -1139,16 +1133,16 @@ required = true
 target = "[ OUTER ]"
 
 [[obligation]]
-id = "bq.query.except-pipe.o038"
+id = "bq.query.except-pipe.o086"
 kind = "option_present"
 required = true
-target = "[ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+target = "[ OUTER ] #2"
 
 [[obligation]]
-id = "bq.query.except-pipe.o039"
+id = "bq.query.except-pipe.o087"
 kind = "option_absent"
 required = true
-target = "[ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+target = "[ OUTER ] #2"
 
 [[obligation]]
 id = "bq.query.except-pipe.o040"
@@ -1339,16 +1333,16 @@ required = true
 note = "the form without its required DISTINCT after EXCEPT"
 
 [[obligation]]
-id = "bq.query.except-pipe.o066"
+id = "bq.query.except-pipe.o088"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required BY after DISTINCT in [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+note = "the form without its required BY after DISTINCT"
 
 [[obligation]]
-id = "bq.query.except-pipe.o067"
+id = "bq.query.except-pipe.o089"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required NAME in [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+note = "the form without its required NAME"
 
 [[obligation]]
 id = "bq.query.except-pipe.o068"
@@ -1363,6 +1357,12 @@ required = true
 note = "the form without its required ) in [ ON ( <column_list> ) ] #2"
 
 [[obligation]]
+id = "bq.query.except-pipe.o090"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CORRESPONDING after DISTINCT"
+
+[[obligation]]
 id = "bq.query.except-pipe.o070"
 kind = "negative_neighbour"
 required = true
@@ -1373,6 +1373,12 @@ id = "bq.query.except-pipe.o071"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) in [ BY ( <column_list> ) ] #2"
+
+[[obligation]]
+id = "bq.query.except-pipe.o091"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] }"
 
 [[obligation]]
 id = "bq.query.except-pipe.o072"
@@ -3782,34 +3788,28 @@ target = "<query> #3"
 note = "a bare literal in place of <query>"
 
 [[obligation]]
-id = "bq.query.intersect-pipe.o078"
+id = "bq.query.intersect-pipe.o082"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → INNER"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → INNER"
 
 [[obligation]]
-id = "bq.query.intersect-pipe.o079"
+id = "bq.query.intersect-pipe.o083"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → { LEFT | FULL } [ OUTER ]"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → LEFT [ OUTER ]"
 
 [[obligation]]
-id = "bq.query.intersect-pipe.o080"
+id = "bq.query.intersect-pipe.o084"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → OUTER"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → FULL [ OUTER ]"
 
 [[obligation]]
-id = "bq.query.intersect-pipe.o034"
+id = "bq.query.intersect-pipe.o085"
 kind = "alternative"
 required = true
-target = "{ LEFT | FULL } → LEFT"
-
-[[obligation]]
-id = "bq.query.intersect-pipe.o035"
-kind = "alternative"
-required = true
-target = "{ LEFT | FULL } → FULL"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → OUTER"
 
 [[obligation]]
 id = "bq.query.intersect-pipe.o036"
@@ -3824,16 +3824,16 @@ required = true
 target = "[ OUTER ]"
 
 [[obligation]]
-id = "bq.query.intersect-pipe.o038"
+id = "bq.query.intersect-pipe.o086"
 kind = "option_present"
 required = true
-target = "[ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+target = "[ OUTER ] #2"
 
 [[obligation]]
-id = "bq.query.intersect-pipe.o039"
+id = "bq.query.intersect-pipe.o087"
 kind = "option_absent"
 required = true
-target = "[ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+target = "[ OUTER ] #2"
 
 [[obligation]]
 id = "bq.query.intersect-pipe.o040"
@@ -4024,16 +4024,16 @@ required = true
 note = "the form without its required DISTINCT after INTERSECT"
 
 [[obligation]]
-id = "bq.query.intersect-pipe.o066"
+id = "bq.query.intersect-pipe.o088"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required BY after DISTINCT in [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+note = "the form without its required BY after DISTINCT"
 
 [[obligation]]
-id = "bq.query.intersect-pipe.o067"
+id = "bq.query.intersect-pipe.o089"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required NAME in [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+note = "the form without its required NAME"
 
 [[obligation]]
 id = "bq.query.intersect-pipe.o068"
@@ -4048,6 +4048,12 @@ required = true
 note = "the form without its required ) in [ ON ( <column_list> ) ] #2"
 
 [[obligation]]
+id = "bq.query.intersect-pipe.o090"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CORRESPONDING after DISTINCT"
+
+[[obligation]]
 id = "bq.query.intersect-pipe.o070"
 kind = "negative_neighbour"
 required = true
@@ -4058,6 +4064,12 @@ id = "bq.query.intersect-pipe.o071"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) in [ BY ( <column_list> ) ] #2"
+
+[[obligation]]
+id = "bq.query.intersect-pipe.o091"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] }"
 
 [[obligation]]
 id = "bq.query.intersect-pipe.o072"
@@ -8250,34 +8262,28 @@ target = "<query> #3"
 note = "a bare literal in place of <query>"
 
 [[obligation]]
-id = "bq.query.union-pipe.o081"
+id = "bq.query.union-pipe.o085"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → INNER"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → INNER"
 
 [[obligation]]
-id = "bq.query.union-pipe.o082"
+id = "bq.query.union-pipe.o086"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → { LEFT | FULL } [ OUTER ]"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → LEFT [ OUTER ]"
 
 [[obligation]]
-id = "bq.query.union-pipe.o083"
+id = "bq.query.union-pipe.o087"
 kind = "alternative"
 required = true
-target = "{ INNER | { LEFT | FULL } [ OUTER ] | OUTER } → OUTER"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → FULL [ OUTER ]"
 
 [[obligation]]
-id = "bq.query.union-pipe.o036"
+id = "bq.query.union-pipe.o088"
 kind = "alternative"
 required = true
-target = "{ LEFT | FULL } → LEFT"
-
-[[obligation]]
-id = "bq.query.union-pipe.o037"
-kind = "alternative"
-required = true
-target = "{ LEFT | FULL } → FULL"
+target = "{ INNER | LEFT [ OUTER ] | FULL [ OUTER ] | OUTER } → OUTER"
 
 [[obligation]]
 id = "bq.query.union-pipe.o038"
@@ -8292,6 +8298,18 @@ required = true
 target = "[ OUTER ]"
 
 [[obligation]]
+id = "bq.query.union-pipe.o089"
+kind = "option_present"
+required = true
+target = "[ OUTER ] #2"
+
+[[obligation]]
+id = "bq.query.union-pipe.o090"
+kind = "option_absent"
+required = true
+target = "[ OUTER ] #2"
+
+[[obligation]]
 id = "bq.query.union-pipe.o040"
 kind = "alternative"
 required = true
@@ -8302,18 +8320,6 @@ id = "bq.query.union-pipe.o041"
 kind = "alternative"
 required = true
 target = "{ ALL | DISTINCT } → DISTINCT #2"
-
-[[obligation]]
-id = "bq.query.union-pipe.o042"
-kind = "option_present"
-required = true
-target = "[ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
-
-[[obligation]]
-id = "bq.query.union-pipe.o043"
-kind = "option_absent"
-required = true
-target = "[ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
 
 [[obligation]]
 id = "bq.query.union-pipe.o044"
@@ -8498,16 +8504,16 @@ required = true
 note = "the form without its required UNION after OUTER"
 
 [[obligation]]
-id = "bq.query.union-pipe.o069"
+id = "bq.query.union-pipe.o091"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required BY after DISTINCT in [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+note = "the form without its required BY after DISTINCT"
 
 [[obligation]]
-id = "bq.query.union-pipe.o070"
+id = "bq.query.union-pipe.o092"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required NAME in [ { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] } ]"
+note = "the form without its required NAME"
 
 [[obligation]]
 id = "bq.query.union-pipe.o071"
@@ -8522,6 +8528,12 @@ required = true
 note = "the form without its required ) in [ ON ( <column_list> ) ] #2"
 
 [[obligation]]
+id = "bq.query.union-pipe.o093"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CORRESPONDING after DISTINCT"
+
+[[obligation]]
 id = "bq.query.union-pipe.o073"
 kind = "negative_neighbour"
 required = true
@@ -8532,6 +8544,12 @@ id = "bq.query.union-pipe.o074"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ) in [ BY ( <column_list> ) ] #2"
+
+[[obligation]]
+id = "bq.query.union-pipe.o094"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { BY NAME [ ON ( <column_list> ) ] | CORRESPONDING [ BY ( <column_list> ) ] }"
 
 [[obligation]]
 id = "bq.query.union-pipe.o075"
