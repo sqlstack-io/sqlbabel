@@ -6549,3 +6549,488 @@ note = "Read in full under review brief version 1 against the documentation page
 
 [review.definitions]
 "sf.ddl.create-external-function.function-returns-api-integration-as" = "e00395c24075e22be5b24a771d284b255a63c5e3bc4923e86e34f13bc7d4313b"
+
+[[review]]
+id = "ddl-131"
+family = "ddl"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-agent.set-tag",
+  "sf.ddl.alter-agent.unset-tag",
+  "sf.ddl.alter-alert.set-tag",
+  "sf.ddl.alter-alert.unset-tag",
+  "sf.ddl.alter-application-package-release-channel.modify-release-channel-add.syntax",
+  "sf.ddl.alter-application-package-release-channel.modify-release-channel-remove",
+  "sf.ddl.alter-application-package-release-channel.modify-release-channel-set",
+  "sf.ddl.alter-application-package.set-tag",
+  "sf.ddl.alter-application-package.unset-tag",
+  "sf.ddl.alter-application-service.set",
+  "sf.ddl.alter-application-set-app-spec.external-access-label-description-host-ports",
+  "sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type",
+  "sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-authorization-code",
+  "sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-jwt-bearer",
+  "sf.ddl.alter-application.set-tag",
+  "sf.ddl.alter-application.unset-tag",
+  "sf.ddl.alter-artifact-repository.set-tag",
+  "sf.ddl.alter-artifact-repository.unset-tag",
+  "sf.ddl.alter-backup-set.set-tag",
+  "sf.ddl.alter-backup-set.unset-tag",
+  "sf.ddl.alter-contact.set",
+  "sf.ddl.alter-database-catalog-linked.update-linked-catalog-add-to",
+  "sf.ddl.alter-database-catalog-linked.update-linked-catalog-add-to.syntax",
+  "sf.ddl.alter-database-catalog-linked.update-linked-catalog-remove-from",
+  "sf.ddl.alter-database-catalog-linked.update-linked-catalog-remove-from.syntax",
+  "sf.ddl.alter-database.disable-failover",
+  "sf.ddl.alter-database.disable-replication",
+  "sf.ddl.alter-database.set-tag",
+  "sf.ddl.alter-database.unset-tag",
+  "sf.ddl.alter-dbt-project.set",
+  "sf.ddl.alter-dynamic-table.refresh",
+  "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction",
+  "sf.ddl.alter-dynamic-table.tablecolumncommentaction",
+  "sf.ddl.alter-external-table.add-partition-location",
+  "sf.ddl.alter-file-format.set",
+  "sf.ddl.alter-function-dmf.set-tag",
+  "sf.ddl.alter-function-dmf.unset-tag",
+  "sf.ddl.alter-function.set-headers",
+  "sf.ddl.alter-function.set-tag",
+  "sf.ddl.alter-function.unset-tag",
+  "sf.ddl.alter-git-repository.set-tag",
+  "sf.ddl.alter-git-repository.unset-tag",
+  "sf.ddl.alter-iceberg-table.searchoptimizationaction",
+  "sf.ddl.alter-materialized-view.rename-to-cluster-by",
+  "sf.ddl.alter-model.set-tag",
+  "sf.ddl.alter-model.unset-tag",
+  "sf.ddl.alter-notebook.set",
+  "sf.ddl.alter-pipe.set-tag",
+  "sf.ddl.alter-pipe.unset-comment",
+  "sf.ddl.alter-pipe.unset-tag",
+  "sf.ddl.alter-procedure.set-tag",
+  "sf.ddl.alter-procedure.unset-tag",
+  "sf.ddl.alter-schema.set-tag",
+  "sf.ddl.alter-schema.unset-tag",
+  "sf.ddl.alter-semantic-view.add-materialization-warehouse-as",
+  "sf.ddl.alter-semantic-view.set-tag",
+  "sf.ddl.alter-semantic-view.unset-tag",
+  "sf.ddl.alter-service.fromspecification-fromspecificationtemplate",
+  "sf.ddl.alter-service.set",
+  "sf.ddl.alter-service.set.syntax",
+  "sf.ddl.alter-snapshot-set.set-tag",
+  "sf.ddl.alter-snapshot-set.unset-tag",
+  "sf.ddl.alter-stage.set",
+  "sf.ddl.alter-stage.set-tag",
+  "sf.ddl.alter-stage.set.syntax",
+  "sf.ddl.alter-stage.unset-tag",
+  "sf.ddl.alter-stream.set-tag",
+  "sf.ddl.alter-stream.unset-tag",
+  "sf.ddl.alter-streamlit.set",
+  "sf.ddl.alter-streamlit.set.syntax",
+  "sf.ddl.alter-table-column.datagovnpolicytagaction",
+  "sf.ddl.alter-table.add-storage-lifecycle-policy",
+  "sf.ddl.alter-table.datametricfunctionaction",
+  "sf.ddl.alter-table.searchoptimizationaction",
+  "sf.ddl.alter-table.tablecolumnaction",
+  "sf.ddl.alter-tag.add-drop-allowed-values",
+  "sf.ddl.alter-task-graph.set",
+  "sf.ddl.alter-task-graph.set-contact",
+  "sf.ddl.alter-task-graph.set-tag",
+  "sf.ddl.alter-task-graph.set-task-defaults",
+  "sf.ddl.alter-task-graph.unset-tag",
+  "sf.ddl.alter-task.remove-after-add-after",
+  "sf.ddl.alter-task.set-tag",
+  "sf.ddl.alter-task.unset-tag",
+  "sf.ddl.alter-view.datagovnpolicytagaction",
+  "sf.ddl.alter-view.datametricfunctionaction",
+  "sf.ddl.alter-warehouse.set-tag",
+  "sf.ddl.alter-warehouse.unset",
+  "sf.ddl.alter-warehouse.unset-tag",
+  "sf.ddl.create-ai-function.as",
+  "sf.ddl.create-ai-function.from-experiment-run",
+  "sf.ddl.create-alert.create-alert-from-template",
+  "sf.ddl.create-backup-set.backup-set-for-database",
+  "sf.ddl.create-backup-set.backup-set-for-schema",
+  "sf.ddl.create-contact",
+  "sf.ddl.create-data-metric-function.create-data-metric-function",
+  "sf.ddl.create-data-metric-function.define-data-metric-function",
+  "sf.ddl.create-dbt-project",
+  "sf.ddl.create-dynamic-table.create-dynamic-iceberg-table",
+  "sf.ddl.create-dynamic-table.create-dynamic-table-target-lag",
+  "sf.ddl.create-dynamic-table.create-or-alter-dynamic",
+  "sf.ddl.create-dynamic-table.create-or-alter-dynamic-iceberg-table",
+  "sf.ddl.create-dynamic-table.define-dynamic-table",
+  "sf.ddl.create-external-function.function-returns-api-integration-as",
+  "sf.ddl.create-file-format.create-file-format",
+  "sf.ddl.create-file-format.create-or-alter-file",
+  "sf.ddl.create-file-format.define-file-format",
+  "sf.ddl.create-function-spcs.function-returns-service-endpoint",
+  "sf.ddl.create-function.create-function-returns-language",
+  "sf.ddl.create-function.create-function-returns-language.scala-handler",
+  "sf.ddl.create-function.create-function-returns-table",
+  "sf.ddl.create-function.create-function-returns-table-2",
+  "sf.ddl.create-function.create-function-returns-table.javascript-handler",
+  "sf.ddl.create-function.create-function-returns-table.python-handler",
+  "sf.ddl.create-git-repository",
+  "sf.ddl.create-hybrid-table.table-as",
+  "sf.ddl.create-iceberg-table-aws-glue",
+  "sf.ddl.create-iceberg-table-snowflake.table-masking-policy-row",
+  "sf.ddl.create-iceberg-table.table-as-select",
+  "sf.ddl.create-iceberg-table.table-base-location",
+  "sf.ddl.create-iceberg-table.table-catalog-table-name",
+  "sf.ddl.create-iceberg-table.table-like",
+  "sf.ddl.create-iceberg-table.table-metadata-file-path",
+  "sf.ddl.create-image-repository",
+  "sf.ddl.create-procedure.create-procedure-returns-language",
+  "sf.ddl.create-procedure.create-procedure-scoped-temp",
+  "sf.ddl.create-snapshot",
+  "sf.ddl.create-snapshot-set.database",
+  "sf.ddl.create-snapshot-set.schema",
+  "sf.ddl.create-snapshot-set.table",
+  "sf.ddl.create-stage.create-or-alter-stage",
+  "sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage",
+  "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams",
+  "sf.ddl.create-stage.define-stage",
+  "sf.ddl.create-stream.create-stream-on-dynamic",
+  "sf.ddl.create-stream.create-stream-on-event",
+  "sf.ddl.create-stream.create-stream-on-external",
+  "sf.ddl.create-stream.create-stream-on-stage",
+  "sf.ddl.create-stream.create-stream-on-table",
+  "sf.ddl.create-stream.create-stream-on-view",
+  "sf.ddl.create-streamlit.create-streamlit",
+  "sf.ddl.create-streamlit.create-streamlit-root-location-main-file",
+  "sf.ddl.create-streamlit.define-streamlit",
+  "sf.ddl.create-table-constraint.alter-table-add-outoflineuniquepk",
+  "sf.ddl.create-table.create-table-as",
+  "sf.ddl.create-table.create-table-like",
+  "sf.ddl.create-table.create-table-masking-policy",
+  "sf.ddl.create-table.define-table",
+  "sf.ddl.create-tag.create-or-alter-tag",
+  "sf.ddl.create-tag.create-tag",
+  "sf.ddl.create-tag.define-tag",
+  "sf.ddl.create-task-graph.create-or-alter-task",
+  "sf.ddl.create-task-graph.create-task-graph",
+  "sf.ddl.create-task-graph.define-task-graph",
+  "sf.ddl.create-task.create-or-alter-task",
+  "sf.ddl.create-task.create-task-as",
+  "sf.ddl.create-task.define-task",
+]
+note = "Re-approval of 157 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met. sf.ddl.create-table.define-table now names v2 in PRIMARY KEY and UNIQUE without defining it, so two of its accepted cases became semantic errors; they still parse and meet their obligations."
+
+[review.fingerprints]
+"sf.ddl.alter-agent.set-tag" = "df223337c5dd9f4a790d401508c708396363f1d9e622d492d7eebaed4338c9a5"
+"sf.ddl.alter-agent.unset-tag" = "f0ee3c56551c26a44afad55239f4209ee2342d92d9ca3ff36c7c6a85b1011eb5"
+"sf.ddl.alter-alert.set-tag" = "f921f26f2c565980bcebecc958c9b4270f1de01767c34a06048867e423cfc5b8"
+"sf.ddl.alter-alert.unset-tag" = "fcf67d86b08fcaf8d6f3a8d20a04111a9875204f56137a6b2bf9ea2b4dd12671"
+"sf.ddl.alter-application-package-release-channel.modify-release-channel-add.syntax" = "c09aab9bf4d570004c0edfb8c5d7f3f2567bf14c44edb9ade4100305046b511c"
+"sf.ddl.alter-application-package-release-channel.modify-release-channel-remove" = "8ac0cff8966eb010d1aafb0b57d9eb965015a030f043b056cdcc00aa29488dd0"
+"sf.ddl.alter-application-package-release-channel.modify-release-channel-set" = "50471b3df7be2cbbabb3c5c3cacfc59d3283745b027057a425afd19dec75415d"
+"sf.ddl.alter-application-package.set-tag" = "3e46645b87ce90c952c98e594cf7ece34b9952f21c2d2adbce55304f668c0a18"
+"sf.ddl.alter-application-package.unset-tag" = "667a035d63d9c0db96376c367e28463534861b4429ccd7e62dd3c5cd2d48adec"
+"sf.ddl.alter-application-service.set" = "3525eeacbbe5951c329fe863374a9654ea1fb4f3fa65ea7c88208ee0b1949fdf"
+"sf.ddl.alter-application-set-app-spec.external-access-label-description-host-ports" = "63e97142725d7e415ca2eee63d3e559c199af02c620fd8cfec970a98aa95a8ee"
+"sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type" = "c85937f134f47f1bcf103a82f9a3d2590dfe2a9cd97600982caf81f605491252"
+"sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-authorization-code" = "3d9ca78eac396fdab62bca5b1b90408b5935880622e5272f1e72b5f76f4933cf"
+"sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-jwt-bearer" = "56cf085530a74e8c4e384f4477fb63b4d82339ac478dca5e2101ff2df42ef181"
+"sf.ddl.alter-application.set-tag" = "a96cdb6473600c7263139e8a30c04745b3d33e922eafd1db3b7c06f8fd7c4b71"
+"sf.ddl.alter-application.unset-tag" = "e0cf830a4e0e7d014345ea984b153ec41cbaab9df4a34fd930657c41a3fb0c6f"
+"sf.ddl.alter-artifact-repository.set-tag" = "3cdd464c36a56f7d67c12cb0f20158706b92cc14fcc7962b044a355375cbe1f1"
+"sf.ddl.alter-artifact-repository.unset-tag" = "e99fced8de0f4f5fe744466f9ecc9e555b105e33b0c6eb62091e8feb5ea75b5b"
+"sf.ddl.alter-backup-set.set-tag" = "bc5b46cdf1bca729ca96e9cd2cb5770e792d9d9e61d33a449d9612570e181a52"
+"sf.ddl.alter-backup-set.unset-tag" = "f601317dd36021551db34236ebd6a8bcd465743a379a3d261420973b3556f9d5"
+"sf.ddl.alter-contact.set" = "60a557f773c389a50ee124f0e9b6698f6747d7d9444628c341e3221fdf924f5b"
+"sf.ddl.alter-database-catalog-linked.update-linked-catalog-add-to" = "2a97b835004a7794e7effc12013060caf2018937ebd6be65dbe0e716a7d5d7a6"
+"sf.ddl.alter-database-catalog-linked.update-linked-catalog-add-to.syntax" = "3c1f840ede6d4d9c89a50aebfcc38a9025bf50772fe5f312ac67f037fbd5009d"
+"sf.ddl.alter-database-catalog-linked.update-linked-catalog-remove-from" = "4a038590dd3407e75e9e4f09078210b7195cabbd8b61b44b356d0ac5a72ad033"
+"sf.ddl.alter-database-catalog-linked.update-linked-catalog-remove-from.syntax" = "17d42ec2d4f6db4b126646e3c27646d85169722a61478c9949f9c691e555a19a"
+"sf.ddl.alter-database.disable-failover" = "78b15cca1419d2c5f0bbbb05109540b819d28e0adaa1b2f05db1318db6241fc3"
+"sf.ddl.alter-database.disable-replication" = "337277dc4ec2685fb0bf3b82e92beb710fa2c8da9666c1a55521bc46ad531371"
+"sf.ddl.alter-database.set-tag" = "13b5eaaa70a97b5c0f5775881d5370b0a4175d40079aa4e0afc3ea5925feec44"
+"sf.ddl.alter-database.unset-tag" = "0e4a8f235e784e21d773cb8a6a8fdcc335f204872c8a39462a035b3ea9ce6bc7"
+"sf.ddl.alter-dbt-project.set" = "b9b9fbc0045a283bc2afd7f9703ab3eb5f8ba5de237dcee48ce9d68259222a48"
+"sf.ddl.alter-dynamic-table.refresh" = "1ebed6e0b1518f4063c1bf64f2ec7e28fc7095c87a94b94f220f300b65daf578"
+"sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction" = "f0d5e9eed250803677be100c4b1682d3c834b19163e99a6a24ea098ea5709f09"
+"sf.ddl.alter-dynamic-table.tablecolumncommentaction" = "808aadae1cbec6530d5bcb4aba612bf392cf8dcf615f4bdc215be83dcab0a4ed"
+"sf.ddl.alter-external-table.add-partition-location" = "27341ffed5c2b380af32cafdf13f7a26e0be452c5bd6191ecfa97d27c862591c"
+"sf.ddl.alter-file-format.set" = "cb0136faa0b93aefcd51cd7fcbbe034e285bc94bc9e3e1e01231827e1c98a6b0"
+"sf.ddl.alter-function-dmf.set-tag" = "68cc483ccca3a3f94b29fee59677bb3e80e6cb8bfce1f85826540a525d4759ef"
+"sf.ddl.alter-function-dmf.unset-tag" = "5b220fd5775aa0cc4c25060ac91f5a21af133f81b132a49bf406a18f325fd9cc"
+"sf.ddl.alter-function.set-headers" = "46b71579aa86ff4d61829aa4ded0c3e0b9c24f95776738bd27dcb72d15a210ac"
+"sf.ddl.alter-function.set-tag" = "e532bf383c54e0d72b0aee86f2346108dd8ff4584703533a74f69719797065b8"
+"sf.ddl.alter-function.unset-tag" = "af84f90ff02f1037ac2ac8bd9c76db791348f0370977463171643cb14a41aef3"
+"sf.ddl.alter-git-repository.set-tag" = "895be53f0d3ec2fd6d194afaf6136df20443b5c5399299f6d7c22caa32e13326"
+"sf.ddl.alter-git-repository.unset-tag" = "9fd9aa80737d99fc8bdcd1dfcfa0b7625d07d1e3479a5de8b01b901f242203d9"
+"sf.ddl.alter-iceberg-table.searchoptimizationaction" = "0918d286a20c1777d8cb22dec8598cec16f0abb3cb98d992c3a6ce104d8ffea7"
+"sf.ddl.alter-materialized-view.rename-to-cluster-by" = "5b2f9346f7fb7e92f11de1a0ab146b370cc26a22065430d4cc9ea4c648481fae"
+"sf.ddl.alter-model.set-tag" = "8b9d3e4d671107c47a56beee885522058a301c6255437da08f12dd31136f6913"
+"sf.ddl.alter-model.unset-tag" = "7c9a1fb01cf39343ab38af9afb6483d6386adb97f3881261a159a9434ee7971f"
+"sf.ddl.alter-notebook.set" = "abeaee2b6507a70f1bb0ce0ff1e832bf6b5f25cede2deb33dde1650abc95fa26"
+"sf.ddl.alter-pipe.set-tag" = "de08fefdf9f6b090ef38f4f33615f88f61285c67006ab006ea496db2e5eca42d"
+"sf.ddl.alter-pipe.unset-comment" = "1d1d044fd9e9c98498bd77f763b9c7e9fadb707ca2a5ec1fb03671475dbf7537"
+"sf.ddl.alter-pipe.unset-tag" = "f28d0e390146aa87e4a3cbf16d05080e4fed817c019a1ddebbae400535bd3654"
+"sf.ddl.alter-procedure.set-tag" = "901d503ed4176d56e645c0d78e4fe1dcd0e05943c3a3e7d6695e7ffe334b61bd"
+"sf.ddl.alter-procedure.unset-tag" = "5be4d300d2dd9b7335193a60c80a30b5fbd183fc335940a4a152e16f7c2fde4f"
+"sf.ddl.alter-schema.set-tag" = "f295e22e2e49c574b0a0916c9bbc42a079ca18d4d5922344c79f3c7df486e5f9"
+"sf.ddl.alter-schema.unset-tag" = "9f8df05354a28cb8e43dd88026ce9077e4615d1bb630402c483e5b5fddf0643b"
+"sf.ddl.alter-semantic-view.add-materialization-warehouse-as" = "0f6fb062dce1f62054bf388d0c4a861d20a3e1234925ae6679e418e4d12d1faa"
+"sf.ddl.alter-semantic-view.set-tag" = "a5680af945befd293eee35a4c4edbfa87535e0926cd4e4fd88232639914ce995"
+"sf.ddl.alter-semantic-view.unset-tag" = "409192dd0160e6c3df8be490ba486d6704d419edbd2aaef8f28a194a0b174d34"
+"sf.ddl.alter-service.fromspecification-fromspecificationtemplate" = "17f49370041faeeb8284585f6389e2e4f6d0f4db272bba323c5d28876b13281d"
+"sf.ddl.alter-service.set" = "bed41de484b2a1ea4aacee5752744b6e0ccfbbce027fae52a497d2e7b61657f0"
+"sf.ddl.alter-service.set.syntax" = "d5252c55ac05035c970621a5c0f53c098000b925874029333b777ecd55a5c75d"
+"sf.ddl.alter-snapshot-set.set-tag" = "0bbdbf38955e68923de469d0b6976a9948a263960a9d664221572cd5077000f9"
+"sf.ddl.alter-snapshot-set.unset-tag" = "f13294d4effcf8def187e1ee1b8a4bae22a5db3179cc979a93ed7dd3548f23c6"
+"sf.ddl.alter-stage.set" = "205ffcc313c43fea4ac618e9a48c02edb2f0c0fdfd761e2cc1be4d6daebd135a"
+"sf.ddl.alter-stage.set-tag" = "e2b7a2cada2497c0f03d7520f918fb4e51b45652342342f64a49fda88fc9fd86"
+"sf.ddl.alter-stage.set.syntax" = "f062b113a90d351face38cdd834ec1ff1299ffe04b2559ff8802e22b81b49c09"
+"sf.ddl.alter-stage.unset-tag" = "c4c4e4e21e62f2062cc3b430fe6f3ddfdaa62a4cd2a24dbf0fbf6897a67d0854"
+"sf.ddl.alter-stream.set-tag" = "f4b9605ebe8aeb85759c119e69fc642659ccd05192e7e41c5d423c7f1e06a209"
+"sf.ddl.alter-stream.unset-tag" = "95f6bca4ba01a8de69f49342a5c9ceacdc7c65f50c9308fbeb3b4356dca3bb4e"
+"sf.ddl.alter-streamlit.set" = "eb0d3708e36bb54ec9716534017c6257a1c7c67e2105f66752a9e32edf02cb22"
+"sf.ddl.alter-streamlit.set.syntax" = "efcdefc817bbcc6ac989fc47f9b14f4b608b41f2278b8e554de1f1814a5bfc68"
+"sf.ddl.alter-table-column.datagovnpolicytagaction" = "e22e1c307f1d0f7ddcb79afb6eeea6e397716e2289a22ee748a11cffe30a0631"
+"sf.ddl.alter-table.add-storage-lifecycle-policy" = "d44ac8acfad6272986725fb0c0e522944a9969020ebb003369c73dcef0dad6b4"
+"sf.ddl.alter-table.datametricfunctionaction" = "315b0eb6e700915f2aca80fabf74e7ec9673834d84a50d89fac880d3f036011c"
+"sf.ddl.alter-table.searchoptimizationaction" = "6eead1a0f2d930e82175ca1e13a5b4e594cab6140b36e276b2a23ff3427bc494"
+"sf.ddl.alter-table.tablecolumnaction" = "318b4437a7906e64fd40daec2e1964c24ae04cc9d13ac61ecda1724f32815f2c"
+"sf.ddl.alter-tag.add-drop-allowed-values" = "b73f67f2991eca79756242202646f74f23a71d7a47084be4bf5fb6279ed128c0"
+"sf.ddl.alter-task-graph.set" = "266c25491b5ecf4417bd32e34af3ed553acc888d2e07d510cff6e2eb5e75a36b"
+"sf.ddl.alter-task-graph.set-contact" = "5b8610e3a18a2579c0eefc599cb4921b1d802b897d02fbcd7ac01caf675946e6"
+"sf.ddl.alter-task-graph.set-tag" = "e64acf2a8c846b26da8d5f6b1d189ab9a6f70fde563cf4f17bfc53da00d16b32"
+"sf.ddl.alter-task-graph.set-task-defaults" = "b46be089573938ba48ceb94be21e7337453f092d5674fc94e2a4cd4d9f961771"
+"sf.ddl.alter-task-graph.unset-tag" = "ea709edaa2881b63b989203f0a3eecd47ebbb3f6c82e9c85ea21db6fe3c5f7e8"
+"sf.ddl.alter-task.remove-after-add-after" = "162a1d6ff7b33ff97a226f9eaff14ddc62edac5b3df1ca0f47ce930844d0ff89"
+"sf.ddl.alter-task.set-tag" = "0ff6ec9769247cdc5dc969c41e3eda8e406afad5e571420a9e59c20f5dfe2a6a"
+"sf.ddl.alter-task.unset-tag" = "0f9f397e8c921e2d2d03f5ba9fe90e97be25d296f32b377746eab9d0f9328a34"
+"sf.ddl.alter-view.datagovnpolicytagaction" = "b0fcb18040789b48a00e13cf7b2cd70120f5d318d10b148b3d77596f5b124754"
+"sf.ddl.alter-view.datametricfunctionaction" = "3943a8e3d469090e82f76af2493271825a2659dcee7eee5477fa02647511d6db"
+"sf.ddl.alter-warehouse.set-tag" = "034daffd5e69fe7de060b5aa328cc508862ca7aba30e1d86fdacf578341f8fd0"
+"sf.ddl.alter-warehouse.unset" = "d6c723df40f0e2d7a4dff7862695c637adb33a0316a1eed9dace20404aaa5047"
+"sf.ddl.alter-warehouse.unset-tag" = "53a68ee4f6e72f1a112766bcc9e7604b8d1dee0bcd2bf719c178cc28cdf18ad2"
+"sf.ddl.create-ai-function.as" = "93e1af82cba1f9afc4fdb610dcb2bc5651adf784789c9237a4ce57b50a4ead73"
+"sf.ddl.create-ai-function.from-experiment-run" = "147e4ab6e426b7cac8dc3f3c0377cf7d43eff9354f50fb139fa069ea72b8c4e3"
+"sf.ddl.create-alert.create-alert-from-template" = "70bcab982c67208fddc35d31aa5208c99c198443d3dc8ccc68515db5480ab312"
+"sf.ddl.create-backup-set.backup-set-for-database" = "bf2f929a8d19a5e4aa299b6d685dade22dd3625c0dddf21c61e79e684b4436e1"
+"sf.ddl.create-backup-set.backup-set-for-schema" = "bbdc456e091ecc566f9716857370dad45fd26f08de8ac48b604f95401b301ad3"
+"sf.ddl.create-contact" = "b765a9dc9d1702f436c9febef29026b4d1c53372313dfbd5fa07b94f59955ce0"
+"sf.ddl.create-data-metric-function.create-data-metric-function" = "50726e0c198eac1c2192b871792b58e1bb1bad1e93896cfc88296eb2d9c7db0b"
+"sf.ddl.create-data-metric-function.define-data-metric-function" = "23709cea64d0738c7a201a5d1c6b3bf2a68623a7c7523a5e5ebd28d701b4e92b"
+"sf.ddl.create-dbt-project" = "e5e0f1628ff0c661ed0815853e19bfa643ce509f17b96d203dd16990554fc194"
+"sf.ddl.create-dynamic-table.create-dynamic-iceberg-table" = "695ae433118bc6498b9868a28a1611c04013f5f2d348d35d2c5d3c740304d09e"
+"sf.ddl.create-dynamic-table.create-dynamic-table-target-lag" = "c348fa965a6890f6ae5d8023ebd8919c9126a88ad4fa696415e4f9d4ac2a4d42"
+"sf.ddl.create-dynamic-table.create-or-alter-dynamic" = "5d551ce313eee5b452046ed0220e3c5721165a1c5df66eb77e55288666a98534"
+"sf.ddl.create-dynamic-table.create-or-alter-dynamic-iceberg-table" = "2579c5ecaad7aff496e685473e8946aac9ea9bace328a1f481081183bb2a83e0"
+"sf.ddl.create-dynamic-table.define-dynamic-table" = "d228ed759a77c27fc4ddff6b5e6a8184bd69451dfc70f2bd3e0c05bfcde844f4"
+"sf.ddl.create-external-function.function-returns-api-integration-as" = "4ca98d59c4f9522ded3023643244de02aacdd5b1704bc023c9367008987f44fa"
+"sf.ddl.create-file-format.create-file-format" = "f59db9f94e4892868bcecbf26710950c1308667abb4ecf97414aa10e64b87d8a"
+"sf.ddl.create-file-format.create-or-alter-file" = "e0d8e460af9bc8fe2d815c7c8f5bbf16f0c3c890b0df4ad895ca00960d6c2faa"
+"sf.ddl.create-file-format.define-file-format" = "564a369c98cdc669362267ba21a26faa2f30ae373ece96b50ab3fa3ad51b9597"
+"sf.ddl.create-function-spcs.function-returns-service-endpoint" = "2f10ce9d220f6f06103d67221bfc14badcd78264266e3bcb05317ae9e0d42c31"
+"sf.ddl.create-function.create-function-returns-language" = "3fdf15793d5ee52b457ee0f66662c9e6f76af6083303e22d256d6d147d46cd93"
+"sf.ddl.create-function.create-function-returns-language.scala-handler" = "bcf6c4b12ffd70c76d01667c4c7d88b1b4065fc6f3fdecb3a0205840677f52a0"
+"sf.ddl.create-function.create-function-returns-table" = "3cf17d0c5e1b7ea819aa93bbff6aa650af3a48a343636695f3cf1fd702bfbbd2"
+"sf.ddl.create-function.create-function-returns-table-2" = "30b05ed1cf7b96fcf071060186eddd59590b153a2f729e6943c6a2c716000614"
+"sf.ddl.create-function.create-function-returns-table.javascript-handler" = "dc2671ef84832d05f287836dfe8cda24e363beba29cdc13d95bb4e667c2965e5"
+"sf.ddl.create-function.create-function-returns-table.python-handler" = "515b1c53f681e4651c1f1f0dfe0d83fc5ad847207e7755bb3b600d1fd1f6187d"
+"sf.ddl.create-git-repository" = "48b998985b650ee75c8d6fe2678afdeefa4b93e0d0ac0d929bb025cddebb32bf"
+"sf.ddl.create-hybrid-table.table-as" = "c2a07f9a2a3a968fa4f1d7939aa7d63e83b6f3ac123747e6959358c8feebf58e"
+"sf.ddl.create-iceberg-table-aws-glue" = "2bd56ef181772dcb8f9c36912f67b36b167e0c24187708398e955cf52cf1c0bb"
+"sf.ddl.create-iceberg-table-snowflake.table-masking-policy-row" = "22de043f3f2fde56b8f4996b2bf0de331589569dd1aaa6f2abe4afeca902cb2d"
+"sf.ddl.create-iceberg-table.table-as-select" = "bf40169ff73f0d9044d94397842694ab52ac1d06d2ed49024a8d2be8abb196ca"
+"sf.ddl.create-iceberg-table.table-base-location" = "435921a03a164eb2eb9c9f09bc2730ea9313935f79c88a22af5aca1c5d2f9b37"
+"sf.ddl.create-iceberg-table.table-catalog-table-name" = "a1af1104117d700b025fd0874280ce97e9fbddb5c444ff6bfaefa9e63172293d"
+"sf.ddl.create-iceberg-table.table-like" = "b49953a582a9fa61eeb41b8ebd938ba1c5fb076903189c502aa87098c9e24fc8"
+"sf.ddl.create-iceberg-table.table-metadata-file-path" = "194488b776b0fa04b32d5fb933c4bdfd06eabbc0c37e4224e5e30ed95ae6b14f"
+"sf.ddl.create-image-repository" = "605a1da01939b2c57bd31800f8bb45fe62869fab700f1607975e96151f53e262"
+"sf.ddl.create-procedure.create-procedure-returns-language" = "edcd600c8891d27c7a385a7787befdd67ab1b74cf140c8c92ffb4a46a8cdc76e"
+"sf.ddl.create-procedure.create-procedure-scoped-temp" = "e25b5f69993e2af0ee2ae7df5fbdb2638e57ec5e3b2e30c5af59921f097bd47a"
+"sf.ddl.create-snapshot" = "7557a86de6c8755c5095afbeca53a7aa36ceb0b06c72afa87e6b53e2f60e48c3"
+"sf.ddl.create-snapshot-set.database" = "ca6a3dd710c8dadd29c546ac577d827abc0ef421400de7359946ce800bf185ec"
+"sf.ddl.create-snapshot-set.schema" = "2ad47d365da29ae44fe24bbebd18d8f6d935b985258c985d4f574cd64603690e"
+"sf.ddl.create-snapshot-set.table" = "0ccef5e81f2ddc742d5ae026dc97687838a6447e39670f7f89b37932d5e0c440"
+"sf.ddl.create-stage.create-or-alter-stage" = "af5e7f442cf2a6e57045d9a52b2eef564a336af154fd7886052dbe1162f39f81"
+"sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage" = "f7ff0e29e8cd6ed656febe6b31b03731013cf5f0e5a4b4895fada06daab2bace"
+"sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams" = "ebb086cfee175a404f94c251f426763ac4ce1fbed0ee718a4e10ca1f10ef6e90"
+"sf.ddl.create-stage.define-stage" = "fbacd6c2455d258f63717be75bb9c3e88a90518f0568579a4a723cd1d7417690"
+"sf.ddl.create-stream.create-stream-on-dynamic" = "22f663bd8a30827abec86506454217a6dc096e537c077937f3a260429f4333a7"
+"sf.ddl.create-stream.create-stream-on-event" = "4fbae70fb3582544701c036fd301857996d8a63a5c20f4d1d85b02618f3a9081"
+"sf.ddl.create-stream.create-stream-on-external" = "5cf7d0f857c8197fa002cbe55cfea4405e25998df606c652b8c25e57d1c81d1a"
+"sf.ddl.create-stream.create-stream-on-stage" = "166196319964829287eb67bb037c153479d25ec397914083126c221dd5cdfee9"
+"sf.ddl.create-stream.create-stream-on-table" = "4155a4989f82731ad14e7af96bba1b9d3cd04475bedc42015707442be111b22b"
+"sf.ddl.create-stream.create-stream-on-view" = "43c73dbc0f7bd65a4ce3145d69f5beb3ebd9804c151dd3328d96f53a7d41cd74"
+"sf.ddl.create-streamlit.create-streamlit" = "c730a14221076dc412f34d91b7f0cd99d945ee1146ba9eaf3dd9bd279b90508d"
+"sf.ddl.create-streamlit.create-streamlit-root-location-main-file" = "25e42f7d5e272190efe27cbdb5bd61826bca90d05cbbabf09aebf27adf05b282"
+"sf.ddl.create-streamlit.define-streamlit" = "de46a80e6e724e376c792ea9e21c6e9e0a47c32e430a94df92e6ac134cf197ec"
+"sf.ddl.create-table-constraint.alter-table-add-outoflineuniquepk" = "36994a26e8064d855d58873b964e3676345888f97ee40923d60f17f77d6bc0b3"
+"sf.ddl.create-table.create-table-as" = "783f384431ead380dcca72563f8cf9129c5c659151a5d155fe92e6f7a49abadc"
+"sf.ddl.create-table.create-table-like" = "d80a27e3dc152d8066851b9a887dc8a06fbbde7b3cbbf5dce5a003167eff432c"
+"sf.ddl.create-table.create-table-masking-policy" = "b7c7c3216c3715e1bcbb55c31f029972efdd509dd25fd8b682c5d38827a1df4f"
+"sf.ddl.create-table.define-table" = "b006ded458bab0e334a6d687abc5fc55b865619b7248324090d3a011a4d3f055"
+"sf.ddl.create-tag.create-or-alter-tag" = "c5f2bf6d9215d1b5d25b7d59801523e5fefa2c9b26a18b20784e4f4e91b560e9"
+"sf.ddl.create-tag.create-tag" = "9c7b21dfe9dda227dce8cfdc4d0e04578771257efd8aaa05feaf31c0074ab838"
+"sf.ddl.create-tag.define-tag" = "3350504e1c8d0bebc4af7de251b8507a967c87f9868c8bfd9db43942c4ba8870"
+"sf.ddl.create-task-graph.create-or-alter-task" = "0b4584cd8ebb104c24f1c8b051198bfd4e3dbdb1aaae5f57e953a704cbef609c"
+"sf.ddl.create-task-graph.create-task-graph" = "c1cf8dd6f9fbfdff3a6d3573329ad3d7574493146ee3799389f2ae3e67e13607"
+"sf.ddl.create-task-graph.define-task-graph" = "61ae0ed3b27c18530219edc20aab41217661e07c72323f5923d219f67cbdb394"
+"sf.ddl.create-task.create-or-alter-task" = "d955f72860cae1bda7d7ea9d8ef644d36c66c371a7c97d2d31ac61cb5a6991ba"
+"sf.ddl.create-task.create-task-as" = "9fa2a689a140fbb43dd87ceaa86cbb3eae01f971925ea72815ba7860364c8b8d"
+"sf.ddl.create-task.define-task" = "ac99965a07dc9636eadbf54323c33e0c43ab5b8574047ac90afce31ab2622829"
+
+[review.definitions]
+"sf.ddl.alter-agent.set-tag" = "5b2bbff09f6c7673a2a52c2cbac612301abc3133471dc3aa57c3971e92786fb5"
+"sf.ddl.alter-agent.unset-tag" = "0d3bc99ef98f494cae4ddd859f92be548889a51bf4c3751ea4907504fe9ada65"
+"sf.ddl.alter-alert.set-tag" = "f8236a7bdcb4e08b38025c0744e3c2f3b0abe35fcb8f3e1180bfe1a3a93c004b"
+"sf.ddl.alter-alert.unset-tag" = "087c77a4d2decb6cd67ca6b0588834ececb0612715741211c2c8d9da3564b225"
+"sf.ddl.alter-application-package-release-channel.modify-release-channel-add.syntax" = "c26f4735536bba0578031f2ae7c7dbb7d54e8b337343a6bfd98f74066791a2fd"
+"sf.ddl.alter-application-package-release-channel.modify-release-channel-remove" = "c52bae563b396f7347bc0fdae7f04b3c105ef95724f3019a058c8db71914b846"
+"sf.ddl.alter-application-package-release-channel.modify-release-channel-set" = "bc04ba7d5808f6147c3e4c5b870c7285e53c6401944d1bd56524621ba3017f09"
+"sf.ddl.alter-application-package.set-tag" = "b058180343bc2be315ee197a17786fe5d58a110289d8e7c678daa69c2bed3c4b"
+"sf.ddl.alter-application-package.unset-tag" = "c9aceb3fc0d062c9eb6e2db78180db24716ff4b99b796e957ca05fc7cad47ca3"
+"sf.ddl.alter-application-service.set" = "25546b545afdebb8e8f8b16989b3e0a315820c928e2cd28a779434f38f1e3407"
+"sf.ddl.alter-application-set-app-spec.external-access-label-description-host-ports" = "2e44b7fc78318642ee75856db242870ae6c8e8db15a2fa6ea8c41b8e25bc3cde"
+"sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type" = "cbd041bed8d77864d70bbfaf170b07beb638f958ea0bfc5607b5e715b5988afe"
+"sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-authorization-code" = "efcae35db876aca4e9861ac6e462e1b9c2b78af9bfb5028fbae5f26c36ff5083"
+"sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-jwt-bearer" = "acb93eb36d5eb7c867339fa4c2edb7dbfd08551a4dc4c696c8e94a982c61ccae"
+"sf.ddl.alter-application.set-tag" = "c30d279c4814c09320287261889e75d6fa96cc2962ed48b92b8722508bcd6d08"
+"sf.ddl.alter-application.unset-tag" = "4228e62d1c9ce908cd156751275f24ca43db8d831c16a927e16848631a423772"
+"sf.ddl.alter-artifact-repository.set-tag" = "12ad6217f048a1a19ad30d151a503a73e0c06da203d82d8fd7ba10f242a24fc2"
+"sf.ddl.alter-artifact-repository.unset-tag" = "2493bd79c5fc3d503ee31383fd23fa7ec2630914cd14123f649864326ab34ed4"
+"sf.ddl.alter-backup-set.set-tag" = "6f38c589c1aeff9f0c15a3a0a752d4c9145ca3fce58fa58f7c173f20c0011954"
+"sf.ddl.alter-backup-set.unset-tag" = "7e1a0fe66da3efd365a1aa9f3aa55ba31a7bc44d21cfcdbf6fee11a823ae8e1d"
+"sf.ddl.alter-contact.set" = "6a4768983b5b6186ed25e2e778e37c57a70c05340026a8f2a9f72ba2b59f3d80"
+"sf.ddl.alter-database-catalog-linked.update-linked-catalog-add-to" = "fbeb26146c8301697d6333be502dcdeb81aaa3656aa79c71e277082ed6825199"
+"sf.ddl.alter-database-catalog-linked.update-linked-catalog-add-to.syntax" = "cf42b668f067d79427a1c900a2c5506c11598eccadb881f2c0022f013861726c"
+"sf.ddl.alter-database-catalog-linked.update-linked-catalog-remove-from" = "fda141b3c4d05b732d54eb9a803dba91464e282cef5fe115b21a9e975a6be24a"
+"sf.ddl.alter-database-catalog-linked.update-linked-catalog-remove-from.syntax" = "fb4e9147454f47683c725c6d9ff8a3bb2255a32d1f1e2c882943b32176022f65"
+"sf.ddl.alter-database.disable-failover" = "94905b301e252ec7b8cfde72c52b2675d0ff8799c3edf25ba85aaf7c0066ae15"
+"sf.ddl.alter-database.disable-replication" = "33e862a5926fec9357230e36d38af84cae7356dc1413fdc0a34e774780d0f914"
+"sf.ddl.alter-database.set-tag" = "c3cf006729650a8378824849955d8e9cdb8338c8098db302dd5f7c79c8460671"
+"sf.ddl.alter-database.unset-tag" = "f5d8742c6fa3bb3c70915747bc4ec9dff6b1e37784c5697c771a17149a39d845"
+"sf.ddl.alter-dbt-project.set" = "5590b7301753945ecf215cb18eed47e1f9ab4278c353aeb580f65f152f9354f5"
+"sf.ddl.alter-dynamic-table.refresh" = "e485ddb092c7b86580bd4236831202c9e0452b74055ca0d838d7a0b0a3c45906"
+"sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction" = "5985cb4b612e3c6d0374bfe48869449f4d40903ed3658a69b525a87704ef1566"
+"sf.ddl.alter-dynamic-table.tablecolumncommentaction" = "0b8ff8077cc417d5ce13cff12721f11111ecd39416fa84e62fc63c372a6f032b"
+"sf.ddl.alter-external-table.add-partition-location" = "f8ed56a9909cf04119a8d6d1406dec64947bda4fb5519211980d770f76ee9df4"
+"sf.ddl.alter-file-format.set" = "8972676ad72f38a9e23daa63672b9668db838e2a185737d13f9008e0b4f08a51"
+"sf.ddl.alter-function-dmf.set-tag" = "6439c5a23c3d5960a068ec2010195ccf363b01ef92684d2631029ce685445ced"
+"sf.ddl.alter-function-dmf.unset-tag" = "0c1d9de63c8f590da92cac4dfa151301e31f745024184bcf146470a77c3426b3"
+"sf.ddl.alter-function.set-headers" = "38995b57b10cdd3eb7510950e16fe5484ba90ab156b9a8220f8b76dd51e22b2f"
+"sf.ddl.alter-function.set-tag" = "b32756be791584e22c0504cef61e1d4d6af042cf077abf838ae317845b4bb046"
+"sf.ddl.alter-function.unset-tag" = "4d27629f0c9609293087ad1ef1a27c70e5fac0fd59682a4c2539fcbb0cf6e869"
+"sf.ddl.alter-git-repository.set-tag" = "67d39d07fd74802d2906406afd6a2f4265f7e4822731cf354ccf7a57b4ba86b0"
+"sf.ddl.alter-git-repository.unset-tag" = "ea01eeb7ddbfc0bf6431e1ffb722b240511977425700fa30aaf32d6570c0d9dd"
+"sf.ddl.alter-iceberg-table.searchoptimizationaction" = "9ea473800c28d5d92bdf2ca2150a17eb8db5f1deed163f5262ce1c68d8749a89"
+"sf.ddl.alter-materialized-view.rename-to-cluster-by" = "a3373346def34ab3b8b0cb35fa88e153741637db335f6dcddbe07e52229d4ce2"
+"sf.ddl.alter-model.set-tag" = "888ae97e8474790bb43e2de9123b6dc886de1aadf5a3dbb56b42086bcd1a1c21"
+"sf.ddl.alter-model.unset-tag" = "b7f831c747a1fd40cee1bd08ac7997d31c91d6cb1ac23a1501b0b61f430e3cfd"
+"sf.ddl.alter-notebook.set" = "38e59f22dd421ef3c6cabe9571f8d7e555520689592b222ac6e0cc3f2d291c99"
+"sf.ddl.alter-pipe.set-tag" = "2e1ff5f465114ad0075192ed527971b7927f3baffda2bdf7b5fd0948e2da9cae"
+"sf.ddl.alter-pipe.unset-comment" = "e2b84d6ad8bf14a4a21e2075e0555630dd8e3e82e17b9cfd10f1e49029009223"
+"sf.ddl.alter-pipe.unset-tag" = "0d16f7bad6b2f7d8a78bc98cf450dfd236444ab389fbafae0e4a98945e572c8e"
+"sf.ddl.alter-procedure.set-tag" = "ddc3b8108c2cd792f7f539be39da5123b769f7065e2793fe8c349a65f04bc2dc"
+"sf.ddl.alter-procedure.unset-tag" = "b366a007e85b6bd825dfefe3614abdb68032a80c2c54bf2b6ceba5f85c531186"
+"sf.ddl.alter-schema.set-tag" = "fdafac03d9e112c0e476e14b2f9b2cec38ddf204ae576026dec50fcb0caccf52"
+"sf.ddl.alter-schema.unset-tag" = "0ab7e275705ec64c8332791ff08c31ae681c41ab60a92a783aa4651d87ed5618"
+"sf.ddl.alter-semantic-view.add-materialization-warehouse-as" = "acf9d51c7bd194d3a8a9d60125ca7dcee7d7f79e2eebe5782f57d841f47996cf"
+"sf.ddl.alter-semantic-view.set-tag" = "e2bf1ee90c462476ce71ff3c1643e557dc3bacfd811090a6ad2508e797326d84"
+"sf.ddl.alter-semantic-view.unset-tag" = "b2ee2f531e6170e35f440515d21e4563d4ee6730f75d720452d6ef8881c0bc54"
+"sf.ddl.alter-service.fromspecification-fromspecificationtemplate" = "e056da280443d8ffe942530dda82de2c17f85e62e5c8481f057f72e7b122d27a"
+"sf.ddl.alter-service.set" = "ff09f6a84697872918ab0272ab81b654c51edc423c31aac2942435d83246ba7c"
+"sf.ddl.alter-service.set.syntax" = "7273b409e0a8613a2333d8cf0e92ea8edc6ca730a4f48669f9c6204ebe1df974"
+"sf.ddl.alter-snapshot-set.set-tag" = "b163f10c9ce036d92eabb55053bcc9314be31cf2afd057b04f61a6fbf80c73e8"
+"sf.ddl.alter-snapshot-set.unset-tag" = "f38a59eaa40c83dce1ca208fd16645e2d7eecaa4fe1a9b8646fb5e80a8a13e77"
+"sf.ddl.alter-stage.set" = "4036d1cf417bcef8312e0799e586abd3db1b78b8921662a0dfd1026589239025"
+"sf.ddl.alter-stage.set-tag" = "d12b9282c7c5ccfd18bad736039a205a5abf13ec8e1426104d57f1ed7009662a"
+"sf.ddl.alter-stage.set.syntax" = "ecab30f186011f1230caf76dbd7ebe1a692fed672c87f5374f55e701d119fee9"
+"sf.ddl.alter-stage.unset-tag" = "e3b921785887c09ae3ace78803322e6bdd2b73acfd4a8749a2646ebe3460e9c7"
+"sf.ddl.alter-stream.set-tag" = "c111213f7926e57fe6855444c916f3e985d57e96aec511b699b6354b0afc0ed0"
+"sf.ddl.alter-stream.unset-tag" = "f8738d14e1083619d5857b42ad0d5edd5fc3f05629837968b243ff35d2f00d07"
+"sf.ddl.alter-streamlit.set" = "45b8399d75296b8c2b509e468c64e91bc06ecca8b842f60430d2ad655430a64a"
+"sf.ddl.alter-streamlit.set.syntax" = "102665e39bbc652e73c7e8951d723bcb080f3a2c8ff2d950f38927390da3b57b"
+"sf.ddl.alter-table-column.datagovnpolicytagaction" = "e3455befa97a0a364b6426c644b8f77e472a65383598bcb4be379acf7ab69472"
+"sf.ddl.alter-table.add-storage-lifecycle-policy" = "ab53ca8f15d7236fc48e60c1cbcecabe6303f8a7da3858041e98b073fe858a2f"
+"sf.ddl.alter-table.datametricfunctionaction" = "fa414cd2f6de1ea869afcb8c544b0720c1091efec954398641e2745062b5d25e"
+"sf.ddl.alter-table.searchoptimizationaction" = "659ef6dee0347c232f186964b63d8bc5c88b9d02600fab7507ccc2ea662d5aa9"
+"sf.ddl.alter-table.tablecolumnaction" = "991c379a6235d3ab6996315dbeaca667170406c8c1cbf813c6398744c9995d7a"
+"sf.ddl.alter-tag.add-drop-allowed-values" = "c661638ba21249a8d305625250bb7835fcb2652752ffdbe59c4550e57e87c7ae"
+"sf.ddl.alter-task-graph.set" = "df24e5884852d0a5f276e39dd099284f846338ca6a943e3c8155811662984b9f"
+"sf.ddl.alter-task-graph.set-contact" = "e36762f98272956773a8f77f244c09e6cbff6bd914c77763d38e5689be5966c5"
+"sf.ddl.alter-task-graph.set-tag" = "19b462c131719748b1690b01dcc616bab8082b2327b26f5a39b4c3645b1da2f8"
+"sf.ddl.alter-task-graph.set-task-defaults" = "a5181f88632399f626df901d54e64de739976252a3a90eb85287ffb91da9933b"
+"sf.ddl.alter-task-graph.unset-tag" = "96aadd299f0a9d5005f65efd21de52cedcf21e3a70fe6c43e4eb5418b1a9c374"
+"sf.ddl.alter-task.remove-after-add-after" = "3d941773e56afaaf89cc641043212d410ac5c9e6b77fdf77a28c2fc4db8a79b5"
+"sf.ddl.alter-task.set-tag" = "54fbf1cfee9e702a2382b24ca314b77fc68a9a654dc25448d460b4f613664e92"
+"sf.ddl.alter-task.unset-tag" = "d83391c002a9cdf6e0115c3b909942a9d57f012c545a6ad8f85ac9083e2e27a6"
+"sf.ddl.alter-view.datagovnpolicytagaction" = "cfad69601d9df342a955ff5b1b67be5b14426845d41f4874d573acf6a004c7c1"
+"sf.ddl.alter-view.datametricfunctionaction" = "b5d5d0a9f41d43eaca8e508a1b4ef0ae4654a90721e2caed1d0d698f8b69b2aa"
+"sf.ddl.alter-warehouse.set-tag" = "c260058e9a918e99419f7e29f4f1d15b69fb61aafd97383bd1a7adbf728238b5"
+"sf.ddl.alter-warehouse.unset" = "aafacfbef5978f0429e9f6c6ec287c9b14f18e0d083c0d4bd2932b6612a3e68e"
+"sf.ddl.alter-warehouse.unset-tag" = "62517306bb1121fc5c074f6e9f921e25b50fe7b7f1f3f43b3ded68acd70bb15f"
+"sf.ddl.create-ai-function.as" = "8fa12f88f80bb31cc6b8caedba3312f3baa40301f11267d94afc4ec6a575c8f4"
+"sf.ddl.create-ai-function.from-experiment-run" = "58308f3772fd79188e5ca0d8c4e5cca7db950f64c46aff3a69e58e0ba4c5a455"
+"sf.ddl.create-alert.create-alert-from-template" = "1d369294854b07e9c2a3e5c2c818d31e3ffb867287d70a235590075054264bdf"
+"sf.ddl.create-backup-set.backup-set-for-database" = "93db41d5f73f43f2130f70ed29f5e19600ac8794c6f03a7fd2fd55c48111a9b3"
+"sf.ddl.create-backup-set.backup-set-for-schema" = "483233aa17ffaf784ed07a7459daee95daa419c2008e52876c0b7ebf8db2b607"
+"sf.ddl.create-contact" = "bd6a416ec7d7dae2ff786cb22a0f957f531a1198a59046cfd03ae52eefcec30f"
+"sf.ddl.create-data-metric-function.create-data-metric-function" = "a48ed3c2e490240f96a0effd9c71ba735a93d9677fac7a331596b58be98c09fd"
+"sf.ddl.create-data-metric-function.define-data-metric-function" = "148e192c0f260438a7c64cb792bd3c298189cfd5a574270c930f50dd54006940"
+"sf.ddl.create-dbt-project" = "48270575618d04d6a18f3a6e17875790142116efe203c9c61863da1db2e16369"
+"sf.ddl.create-dynamic-table.create-dynamic-iceberg-table" = "2ef80bcb71a701f660d8a613bc1477b7ec51ef5e01ece134bcb55e5fe84b5d0c"
+"sf.ddl.create-dynamic-table.create-dynamic-table-target-lag" = "511a4a60a8bc60ae8ffcc37581e0500dfd1c4d1978341886b0933463bf88a0c1"
+"sf.ddl.create-dynamic-table.create-or-alter-dynamic" = "affa889628d66751ca70cd4c2f1f077ba6ca99e1b8e02eaedf20d50d509cd39f"
+"sf.ddl.create-dynamic-table.create-or-alter-dynamic-iceberg-table" = "b9a8cafc0b361764575bbba18f26b2aa5fbfa528fc1a7def09fa5321e1b606c0"
+"sf.ddl.create-dynamic-table.define-dynamic-table" = "b70959a6031ad8a75cc67b7fdfd78770058f777ac85995d2d3b74cad99a8a750"
+"sf.ddl.create-external-function.function-returns-api-integration-as" = "e00395c24075e22be5b24a771d284b255a63c5e3bc4923e86e34f13bc7d4313b"
+"sf.ddl.create-file-format.create-file-format" = "9a0d3d9dae6010ba8f511f4f2c1ab460924cb66e5063f08c9574411f2970b8cb"
+"sf.ddl.create-file-format.create-or-alter-file" = "db0df9a29d9963a7a03b70fe93087bde100a475038ab55456276e379a742b9c5"
+"sf.ddl.create-file-format.define-file-format" = "fffd0188e636b94a8bdb65189010df3eae95e03f74ed6faa9b1ed11a6d0e1a15"
+"sf.ddl.create-function-spcs.function-returns-service-endpoint" = "4839747a65417ff3148cdbad94ffc64249872a8ebf89acffe47c5c6abd8d1193"
+"sf.ddl.create-function.create-function-returns-language" = "446dea35dfc8bc476a9ff0c982e333a3e83a14d9302b5ddb7b418ca56038260b"
+"sf.ddl.create-function.create-function-returns-language.scala-handler" = "d175cd733cfb02ea67ff1f4124c4c477f17dc9e42e3829761ec010ae6baea71c"
+"sf.ddl.create-function.create-function-returns-table" = "586099fb246a45217126b1c52d2bb1ebb900e2f6efb4d3028d082ccb39d34ed8"
+"sf.ddl.create-function.create-function-returns-table-2" = "272e17e0bd56300dbf76532cc5d67f245b5c5eab03a18a99ff35929b7caf0c16"
+"sf.ddl.create-function.create-function-returns-table.javascript-handler" = "6291311667f470061f3222fb2c2f8d17d52f5a1b0a306bb01158520a0ebbd4c2"
+"sf.ddl.create-function.create-function-returns-table.python-handler" = "069033087eccaa5bf622fcde1ac5a9d99bb48576ee356b12afd69f2da9cdd082"
+"sf.ddl.create-git-repository" = "73f67a632bf39f46c8ec4c25dbfbbcdc8898b369834ef8f507f7474eb450594e"
+"sf.ddl.create-hybrid-table.table-as" = "9bd310152736b6ece38b62a2b5d1bd14a20e310a718de51ad3fbb958307612b8"
+"sf.ddl.create-iceberg-table-aws-glue" = "3309dbc193b10f2ff273836e3952dc10d485d14da589390f93bc81f55ed4e8ab"
+"sf.ddl.create-iceberg-table-snowflake.table-masking-policy-row" = "e16a4738b1850522bf9ffca9a1b00fa551270333d28bd4071142c412ba1b4332"
+"sf.ddl.create-iceberg-table.table-as-select" = "b65407063f89aef74ccd683a9359996fb82c91e906d2f450f5167a3625d4c610"
+"sf.ddl.create-iceberg-table.table-base-location" = "38f78f836722ecf44dc61875d51813162af9c8a1cb293eb1c6a4d9e2ee311a99"
+"sf.ddl.create-iceberg-table.table-catalog-table-name" = "60503f6b5eb308ac59589ba02d04f03198d299161a1d253801902cb00e80b976"
+"sf.ddl.create-iceberg-table.table-like" = "56341a88c34014cdee4f515bcc11ce118aa189d5f8b82653fcbac69f35d85fa4"
+"sf.ddl.create-iceberg-table.table-metadata-file-path" = "1d87de8a4958f7c69c1a41c00988db8283159e926b0eca2d91c90cc93675b393"
+"sf.ddl.create-image-repository" = "fb867b643d3f32aa943b6c73e1425903af415265696db756fb604833ee243306"
+"sf.ddl.create-procedure.create-procedure-returns-language" = "14a78f6bf90e55c84e4565f3987f295376649dc8f7f2197b61ce74785eb5ef04"
+"sf.ddl.create-procedure.create-procedure-scoped-temp" = "0f19cca3c66940dbb1d9174aa012d2d5f3c64e1ac88d97d86696686a4bd460f6"
+"sf.ddl.create-snapshot" = "6552ba5d3a125d36d8c223cb701e02068940db6ac23660810cdb9c22617a7d60"
+"sf.ddl.create-snapshot-set.database" = "eedc8f80d3b4196fb1dfa27d345345b2b958b4318f3b36b12963c307fce88dd5"
+"sf.ddl.create-snapshot-set.schema" = "1bd3762a125f56b93fb2635a2f7fc201f33e8879e6b0501e6d57cbb7f773036f"
+"sf.ddl.create-snapshot-set.table" = "c2ec294ce565eecf28b95a88ef7749a70f5ffb2496783fbe3eaf7234266374b7"
+"sf.ddl.create-stage.create-or-alter-stage" = "b506c35887120beee27328d2a5e3591b49f10d09613b8f633c8e2d8a132b9da7"
+"sf.ddl.create-stage.create-or-alter-stage.create-or-alter-stage" = "b517564bcd6e54927a278d7af7f60abe8d49b517476deec831e6a4ec521f6bfa"
+"sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams" = "5e16976fd169fc50cf47fb35fed2c6ffb124249d0f0a55d88901aac1bccb86ff"
+"sf.ddl.create-stage.define-stage" = "68fc2dfb5eea59483fb65707aacfc327405a6c6020e74d30a7a745a4cd41547e"
+"sf.ddl.create-stream.create-stream-on-dynamic" = "3835271f7e37f8a848f36d65d702b4ce3a5b794e215d3b828d37bdf799fe3879"
+"sf.ddl.create-stream.create-stream-on-event" = "01b396e31986d86d372d748083055fbc0f2806dadbd6931e8e9c022e9e42b322"
+"sf.ddl.create-stream.create-stream-on-external" = "9117dc64d36deb17bb230560f0b29929f0dab58fcc068ab5ebc6e14a44af3ca5"
+"sf.ddl.create-stream.create-stream-on-stage" = "ed5d5151ca309a1f394f6a7d5377aca1ca12a62e76b5672811c200b908c48959"
+"sf.ddl.create-stream.create-stream-on-table" = "bf6c534efadaef32d337367d1514a0bb31a02b3b57426ef871816a628fcb502e"
+"sf.ddl.create-stream.create-stream-on-view" = "8685809b0e39b3b28a91ac2205f87c65a3f2b4fd3569657f79371149945e4d17"
+"sf.ddl.create-streamlit.create-streamlit" = "1dc0a603e8ea7a7c7113ccbebbe0fbb308a2ac7be7305e74e56754fbc6d32b27"
+"sf.ddl.create-streamlit.create-streamlit-root-location-main-file" = "25e3b2b845db945762a7596bd3df698d2f999edbe93ab5a9a53785b0cbe21daa"
+"sf.ddl.create-streamlit.define-streamlit" = "e0cc75a886f2d0f5cc8ea1328b4d762e201e74dbba12a8627a4d3cf45a0a919f"
+"sf.ddl.create-table-constraint.alter-table-add-outoflineuniquepk" = "d4c4d4a4cd0353ffe9749ee7137e43ef51aef8ed6f858d992817c7254d762ae1"
+"sf.ddl.create-table.create-table-as" = "e1f68667ebc955f73c83493fac45f65a39f4e8fb8e5906f9a0fe6df9fa63130c"
+"sf.ddl.create-table.create-table-like" = "7f6460dd0f4eb8f49ff6dfa7280c38c58ef42c59bf47d9049be8bf74007a3e1c"
+"sf.ddl.create-table.create-table-masking-policy" = "3a7d99f378999b6f8290108caa708536d483e000dd03836bf94683f575637cd3"
+"sf.ddl.create-table.define-table" = "1962391005227425a8d722a9daa59a5dfad8e86e92a29cfaffefd14e9d06c030"
+"sf.ddl.create-tag.create-or-alter-tag" = "f74d01b117b8d452610ea15bb7fcf12d1a1772429f419ef296ad25c4ebb3317a"
+"sf.ddl.create-tag.create-tag" = "de0a5be09a77428042872373bb8f65a46d55b36381c81ddc510f538ace70fe45"
+"sf.ddl.create-tag.define-tag" = "c06a7e2a43b138c68a477cdd8139898f4a60c9b7a915aa05e8d2c83879a8fd42"
+"sf.ddl.create-task-graph.create-or-alter-task" = "3851c5d728bdf1fbb56589f884c514752b1fa6edc44f0787af41e2f19de8c4e7"
+"sf.ddl.create-task-graph.create-task-graph" = "8b62936b02a2cd9b55c54dcd50f8431570dcb2f9ef97d716348b3d4ae98686e7"
+"sf.ddl.create-task-graph.define-task-graph" = "54ea964cba8ba2ce3acbd4918671d9b90c495e9c434dbddea93fcb71161c5475"
+"sf.ddl.create-task.create-or-alter-task" = "7dd07c6b425f9863a616d7cae41233f83004baf3a72a4bc71e8ac93765c5b495"
+"sf.ddl.create-task.create-task-as" = "2720ef84da37da594cea9fa3f4b6949f7fad32e4ae3696ae17558a30a69a18a6"
+"sf.ddl.create-task.define-task" = "5e03ac8008710722eb6109bfdeffda1d7c0aadae9e258ee2c01955226e7c4b5d"

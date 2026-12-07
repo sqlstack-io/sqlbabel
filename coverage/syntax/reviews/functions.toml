@@ -11633,3 +11633,299 @@ note = "Re-read after a wording-only change to the reading reason, which still m
 
 [review.definitions]
 "sf.functions.last-day" = "d85743f10ea42e9bb88b843efcf2bea3d35c5ccc45c90b76d3e1f09991e9a69b"
+
+[[review]]
+id = "functions-130"
+family = "functions"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.functions.alert-history",
+  "sf.functions.approx-count-distinct.approx-count-distinct",
+  "sf.functions.approx-count-distinct.approx-count-distinct-over",
+  "sf.functions.approx-count-distinct.approx-count-distinct-over.syntax",
+  "sf.functions.approximate-jaccard-index.approximate-jaccard-index",
+  "sf.functions.approximate-similarity.approximate-similarity",
+  "sf.functions.array-construct",
+  "sf.functions.array-construct-compact",
+  "sf.functions.array-construct-structured",
+  "sf.functions.arrays-zip",
+  "sf.functions.auto-refresh-registration-history",
+  "sf.functions.automatic-clustering-history",
+  "sf.functions.complete-task-graphs",
+  "sf.functions.concat-ws",
+  "sf.functions.concat.concat",
+  "sf.functions.copy-history",
+  "sf.functions.cortex-search-batch",
+  "sf.functions.cortex-search-refresh-history",
+  "sf.functions.count.count",
+  "sf.functions.current-task-graphs",
+  "sf.functions.data-metric-function-expectations",
+  "sf.functions.data-metric-function-references.ref-entity-name-ref-entity-domain",
+  "sf.functions.data-quality-monitoring-expectation-status",
+  "sf.functions.data-quality-monitoring-results",
+  "sf.functions.data-transfer-history",
+  "sf.functions.database-replication-usage-history",
+  "sf.functions.database-storage-usage-history",
+  "sf.functions.dcm-deployment-history",
+  "sf.functions.dynamic-table-graph-history",
+  "sf.functions.dynamic-table-refresh-history",
+  "sf.functions.evaluate-candidate-network-policy",
+  "sf.functions.external-functions-history",
+  "sf.functions.functions-window-syntax",
+  "sf.functions.get-job-history",
+  "sf.functions.get-object-references",
+  "sf.functions.hash",
+  "sf.functions.hash-agg.hash-agg",
+  "sf.functions.hash-agg.hash-agg-over.syntax",
+  "sf.functions.hll.hll",
+  "sf.functions.hll.hll-over",
+  "sf.functions.infer-schema",
+  "sf.functions.is-role-activated",
+  "sf.functions.login-history.login-history",
+  "sf.functions.login-history.login-history-by-user",
+  "sf.functions.materialized-view-refresh-history",
+  "sf.functions.minhash.minhash",
+  "sf.functions.notification-history",
+  "sf.functions.object-construct",
+  "sf.functions.object-construct-keep-null",
+  "sf.functions.object-construct-keep-null-structured",
+  "sf.functions.online-feature-table-refresh-history",
+  "sf.functions.pipe-usage-history",
+  "sf.functions.policy-context",
+  "sf.functions.policy-references.ref-entity-name-ref-entity-domain",
+  "sf.functions.query-acceleration-history",
+  "sf.functions.query-history.query-history",
+  "sf.functions.query-history.query-history-by-session",
+  "sf.functions.query-history.query-history-by-user",
+  "sf.functions.query-history.query-history-by-warehouse",
+  "sf.functions.replication-group-lag-history",
+  "sf.functions.replication-group-refresh-history.replication-group-refresh-history",
+  "sf.functions.replication-group-refresh-history.replication-group-refresh-history-all",
+  "sf.functions.replication-group-refresh-progress.replication-group-refresh-progress-all",
+  "sf.functions.replication-group-usage-history",
+  "sf.functions.replication-usage-history",
+  "sf.functions.rest-event-history",
+  "sf.functions.search",
+  "sf.functions.search-ip",
+  "sf.functions.search-optimization-history",
+  "sf.functions.serverless-alert-history",
+  "sf.functions.serverless-task-history",
+  "sf.functions.spcs-get-events",
+  "sf.functions.spcs-get-logs",
+  "sf.functions.spcs-get-metrics",
+  "sf.functions.stage-storage-usage-history",
+  "sf.functions.storage-lifecycle-policy-history.policy-name",
+  "sf.functions.storage-lifecycle-policy-history.ref-entity-name-ref-entity-domain",
+  "sf.functions.sys-context",
+  "sf.functions.sys-context-snowflake-application",
+  "sf.functions.system-encode-cke-primary-key",
+  "sf.functions.system-wait-for-openflow-connector-status",
+  "sf.functions.system-wait-for-openflow-deployment-status",
+  "sf.functions.system-wait-for-openflow-runtime-status",
+  "sf.functions.system-wait-for-stable-openflow-connectors",
+  "sf.functions.system-wait-for-stable-openflow-deployments",
+  "sf.functions.system-wait-for-stable-openflow-runtimes",
+  "sf.functions.task-history",
+  "sf.functions.validate-pipe-load",
+  "sf.functions.vector-cosine-similarity",
+  "sf.functions.vector-inner-product",
+  "sf.functions.vector-l1-distance",
+  "sf.functions.vector-l2-distance",
+  "sf.functions.warehouse-load-history",
+  "sf.functions.warehouse-metering-history",
+]
+note = "Re-approval of 94 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met."
+
+[review.fingerprints]
+"sf.functions.alert-history" = "c13a0b9fbb12666785e60de6e256bd986e86071a8159770046c89eec29871105"
+"sf.functions.approx-count-distinct.approx-count-distinct" = "3ff3bb80e8fc764ad9066cf7058db0525c3c4a7544a219bd60992db349ab639c"
+"sf.functions.approx-count-distinct.approx-count-distinct-over" = "5d4934e4b2bc89e589e75c238a70c20cb02f0a9a54b80f3effe315c7696316d2"
+"sf.functions.approx-count-distinct.approx-count-distinct-over.syntax" = "cc498d32158f402606364566cad448eb74093fe161eea504fee93bb2a6e4dfbb"
+"sf.functions.approximate-jaccard-index.approximate-jaccard-index" = "7f478d91e52bbc7a7d6e0f66310f6660778d3b6becbf1472c8b882c680aa8d85"
+"sf.functions.approximate-similarity.approximate-similarity" = "669b5488d262b427bf511dfe4bb8690007c025c4d3ffb1988b82b0813aa0ae11"
+"sf.functions.array-construct" = "5ddebce530bc450fa3d40d5438206e08bc7438b4f7526bd8014e8cb8a17a1b51"
+"sf.functions.array-construct-compact" = "dfed857090b9f4ec261f2848213f8d1a8e80627f4b06ec23d66898248f805a02"
+"sf.functions.array-construct-structured" = "c82f1846a62c7608b059e5a046052ce8b921f2ccbdc627c11c5566ccdd833893"
+"sf.functions.arrays-zip" = "56fa566ee7d2a20503268b1cd92bebc8c3ec78eecfbb9e023072f99769ea5672"
+"sf.functions.auto-refresh-registration-history" = "0fd71b040bbe235b02ebc4df15e7093fad68a4aec3834e701dba2dabbb817d15"
+"sf.functions.automatic-clustering-history" = "d6e098485740518b20288dbdd26c5264646ed71fa5f9722fdc44643488f3c571"
+"sf.functions.complete-task-graphs" = "5a5e2247b18bcd5c97dc9f11cd38de90b45ea5d928bf30ba51532173e24f5cdb"
+"sf.functions.concat-ws" = "be78f7c8ec5efab99a970adf65ffa17c021cbfddee2b16c956f50e9be3e3743c"
+"sf.functions.concat.concat" = "f6b3004270ab8a4240532697334211c75a951c3520b4a03432f4d3f012d7a3e1"
+"sf.functions.copy-history" = "aa1b7ac20f5331a3fe290a692c9b5eea96c9752c515423fde5302052249fa47e"
+"sf.functions.cortex-search-batch" = "5eaef1abc5a4088bea68a4786e1a1e5936d229ba94aa69c6471be843b69f14f7"
+"sf.functions.cortex-search-refresh-history" = "ace3e16bdf5cf7790bcb5ea9b03bdb6caad7d882881d5280665c4967bdd81df5"
+"sf.functions.count.count" = "f22bd5f25f48ab09ddf42ee7f7e6bd4c6e7d637e8021ba6c7cacd71bc8fc4886"
+"sf.functions.current-task-graphs" = "5df27ca62ece50fe43f2055150ae52b229c752cdde3ab52025f10d2dbaa6c731"
+"sf.functions.data-metric-function-expectations" = "f862ac8ec88ec516baf8b64d22e1db401e169bad3191fe9fb13b3ab6739e8ad9"
+"sf.functions.data-metric-function-references.ref-entity-name-ref-entity-domain" = "b857cdc6f4969b7eb472b3f46ba15af4cabbae69b194b353a0e97a8f69bf4fc7"
+"sf.functions.data-quality-monitoring-expectation-status" = "cd3ac4a752ec5253f1dad8245d65efac1d4a61649bc33560d03134bdae65304f"
+"sf.functions.data-quality-monitoring-results" = "b8e15fbd737f2d622784bbadf978cebcfa5a9f8d7bff876c746b13f9e74cd990"
+"sf.functions.data-transfer-history" = "3af26000b1515abab79a1878e6119509e7530116bb1bfad7f67b12f2c9b829ed"
+"sf.functions.database-replication-usage-history" = "eb78f80bac55de05fcc7ff592de3b9e0f212030fee2030f95033f443b806d6c6"
+"sf.functions.database-storage-usage-history" = "382b4a880d1b252f40f3a61c5b25be2d72585ba49db0637bc9a2dea8e9105419"
+"sf.functions.dcm-deployment-history" = "c1d105144d939f5edaac5e3114018b2b004efd973377767c34e6003a2462923b"
+"sf.functions.dynamic-table-graph-history" = "8f7cfc71a82209cd78aca664121360de81cf3db3bfdb2a08330766d9e68cd1c1"
+"sf.functions.dynamic-table-refresh-history" = "738b2ae9d238884ea03f71404c16fb7af5c8b460082608fe2383a6280eb814fa"
+"sf.functions.evaluate-candidate-network-policy" = "21e5d87be150c55f01136cfe33076461916b698922c423784a838809e4960f19"
+"sf.functions.external-functions-history" = "3c63ff41ca21823234bd53a8b4e3be43b67bc37cba3b74dcbbd3f2db933da340"
+"sf.functions.functions-window-syntax" = "fafd6df97cc5daaaa017ee92cba4147af6feb9ee28bc2d70702c08b587830a5f"
+"sf.functions.get-job-history" = "8e7b37287a02944c0dfd4185a71ba6faad3bfbefcc071fffadc6005ab8ff1920"
+"sf.functions.get-object-references" = "72f6c3b4aba0a58813a703aff70facbe951380be671a81d05baa9b57f607463c"
+"sf.functions.hash" = "e1024816f7b7303ad2be460360deb42aca396350862dbf78aab6ca7093449043"
+"sf.functions.hash-agg.hash-agg" = "7950b0f29bff8ce40b4d70c96d277d521f5769cf91c54ad157ae0af059a59faa"
+"sf.functions.hash-agg.hash-agg-over.syntax" = "92a8069360b132656f7cb3ee84deb303059d1a96a19249722fba54f3c8296cc2"
+"sf.functions.hll.hll" = "0a67d7f41989490d35270bd4ca25b4801bef2db26bf48e29f85a635b704c0f43"
+"sf.functions.hll.hll-over" = "469570205526a6d211d351ab58ce5962b6d5aab924c87a66b219a15eff589abb"
+"sf.functions.infer-schema" = "8eed5f1148f7ddbfd37e9708a746d1461c304706481e8c839c898a750d3f57b7"
+"sf.functions.is-role-activated" = "2f312a6e3eba98ce361565d354d55ac238b65e7f12e5c7112bbaea906d7f8537"
+"sf.functions.login-history.login-history" = "14609a1fd7ab420fed9ab6bb01d61ad0e2a7d91aeed846d0b221fbe177f60e14"
+"sf.functions.login-history.login-history-by-user" = "d9e6d2b00a44f27372e5ed6f40ba5510076fa04c9891a06637913e001962035d"
+"sf.functions.materialized-view-refresh-history" = "17772b0acb2670be3de3e16a9a62e3c8a18870c99ea33ddf57d3d4db215c8b16"
+"sf.functions.minhash.minhash" = "43d143a0ceaac7b667acf330d7404b9ee0e4bb5e83eeaf808bc16f25c55d3b7c"
+"sf.functions.notification-history" = "26dc9294b56368b926efa7b1a8d88d1ad5bad27bea64a1581c474581ff77b536"
+"sf.functions.object-construct" = "b5f149a4e1380220ca2073aafeb3db2834ce7b966d401bb73f8158c055e58c83"
+"sf.functions.object-construct-keep-null" = "88c2744ca776c31858b2d9dcf447ba4076b8bf8d9f4d7c8c6fbd0d0f8b75afda"
+"sf.functions.object-construct-keep-null-structured" = "3f81687db39008bee5ef940fba3a15fe32e3fa1a68b4be0194ebffb44f7aac56"
+"sf.functions.online-feature-table-refresh-history" = "750f3bf1aa264c05d19f2a05a9522eb913eface3726d88251aea7372c0b9c746"
+"sf.functions.pipe-usage-history" = "6f6dc0ceaabee39930edf7e277c954d90ff07e5a99dd2bc421855fe4430a8e41"
+"sf.functions.policy-context" = "30eadaadea5ba84ebb08a59d4c5516a0b74e20ce48835a3b2e4a88ef8ffa4ee1"
+"sf.functions.policy-references.ref-entity-name-ref-entity-domain" = "2aaf7f28876057b263aa7734fa3873074d696a86f751a71a0cc83a3d5905aca8"
+"sf.functions.query-acceleration-history" = "87d0df4aed66fa4be4d470f83a3d55f42d2d8151ef9a5736b1e4bc568b3fbf17"
+"sf.functions.query-history.query-history" = "e94b5cde607aff17a546b97d87ca71b2dcd8cd86d1670f6fd97c1ba895efb186"
+"sf.functions.query-history.query-history-by-session" = "660825264ef8966294eecfc6444c642f53fd9e706012853f3fd57e4295e93f4e"
+"sf.functions.query-history.query-history-by-user" = "9a40c833e21d92cd4d1280cfba63e2efa72b94ecacb7ded1f5df42ea81c5a108"
+"sf.functions.query-history.query-history-by-warehouse" = "c10599fb325df892ba00c80aa91b1c905e4ebf6ec8c730f0768e399608132136"
+"sf.functions.replication-group-lag-history" = "e543d642d4d7267c2edfbb79580697ea7ff77dbcd60c874de06a403da6d61ec6"
+"sf.functions.replication-group-refresh-history.replication-group-refresh-history" = "976ac1a403b9c9824e172817c896e916308b8da4ed5c44b4e37530d096cd051f"
+"sf.functions.replication-group-refresh-history.replication-group-refresh-history-all" = "5e8a5c24149f4b1ba727c906e1de338b5ab480884b84a855d36bf4e4e9685ec1"
+"sf.functions.replication-group-refresh-progress.replication-group-refresh-progress-all" = "96420b398087a610d219c6faed10951010ab4edddf2220d8407fbc039a0a4a0b"
+"sf.functions.replication-group-usage-history" = "48025ed56474169ee601c88bf73886cb16c8b97b3bb0948048fd17c119b295ff"
+"sf.functions.replication-usage-history" = "6edcd8902171c5eeb8663c212e912f6b63290e584740d808130c8148edc3afdc"
+"sf.functions.rest-event-history" = "ea358dd1559fb6989bb021a623a672299099bdb83d1f4ecaeb16cbc6c8af4741"
+"sf.functions.search" = "118a34ad5762d500596e221e3ae6d207e2178dfd62d7462910066f81e8c71045"
+"sf.functions.search-ip" = "8aaa65e60594415796f6981dbcc58b99e6c3ce1b9fee01f52b4367aec5d3658d"
+"sf.functions.search-optimization-history" = "dae325fe114a8c1c1091604ed15f5c117d97c6cb505b1392b55b66d9f9ed5323"
+"sf.functions.serverless-alert-history" = "9a0dcc6e55c45a917ba5160f2bf1844a19f94ffa726bb3931bb1e9836f66e25e"
+"sf.functions.serverless-task-history" = "cb3cd6c1ca9566388d35a0ade2661d6ba02afdd7e7a6bd5570b5ed03d6167086"
+"sf.functions.spcs-get-events" = "36815a84baa337287de8eee0e2304057b38b5f20953242709874dcb40433f69c"
+"sf.functions.spcs-get-logs" = "5566b9d9dd8c4288e8705ffe3082d0a4f2cc4f7d5f1a887755dad9a7be6dab99"
+"sf.functions.spcs-get-metrics" = "34889cacdbd8568b2009d97af385b309eb3a5827db68fb8169b511080faff915"
+"sf.functions.stage-storage-usage-history" = "24e8124a81afc13356f83f7739f8dee9ad4dcabd7586316d4b327dcbcede729e"
+"sf.functions.storage-lifecycle-policy-history.policy-name" = "4875405b941895c3298711267aa23e69b82868b018a5c71f76bc3f9c579d4dd0"
+"sf.functions.storage-lifecycle-policy-history.ref-entity-name-ref-entity-domain" = "31a5a1bc927e8d4f5ee7c553c3117e46d1d8316d60480691e10e77ff9ca56dd5"
+"sf.functions.sys-context" = "951b9323a11f9d45b6988f688a268ee405f210c0c2ee31189530e3dfd5a2a6a2"
+"sf.functions.sys-context-snowflake-application" = "231d5cbb8838e069a7f017e0d85d0a50a88ac8d3e6bdd072d947369ff2753fae"
+"sf.functions.system-encode-cke-primary-key" = "fc29bd820078d32b817150b4a59f6c56c31ed3cb82b72543127f8830e0458488"
+"sf.functions.system-wait-for-openflow-connector-status" = "09eb2171014a94e7a974508e124bfd7349dfd460b744423a6676690f1a5e96be"
+"sf.functions.system-wait-for-openflow-deployment-status" = "5b3e8fd5825ee6b0def0c61c9130caf9ba77dfab26a2cbf136c49de228760523"
+"sf.functions.system-wait-for-openflow-runtime-status" = "db9779362767ccb77b8bb5b8dc5a88214725fc3cdfd14834f031cbab910c57ec"
+"sf.functions.system-wait-for-stable-openflow-connectors" = "7d69a2cec99a527b14f8af25a06d3655fe64a9f448de47d0993d38c5f699b289"
+"sf.functions.system-wait-for-stable-openflow-deployments" = "ddec2dbe89a215f5801787c8b7e53518e7871fab57e45760302ece9df1e361f5"
+"sf.functions.system-wait-for-stable-openflow-runtimes" = "56c9fb3ec80003f87b891776aa9c35f990d53a1d5512beb8cd82dd148e48b14d"
+"sf.functions.task-history" = "4d4eb770dfd7f492d93210fd7768f2582bdae33220c33eabce33fe7b62cb6a11"
+"sf.functions.validate-pipe-load" = "b90307e6fdccad5f79a1b585ed795536cdb1a2e37f4e2e907bb4599a482a3afe"
+"sf.functions.vector-cosine-similarity" = "52f36be7df1f92ba6b77b9efbdc543a2ed47f265eb178e74d2904a004dc299c5"
+"sf.functions.vector-inner-product" = "d17a675eaa33e3a7ddc1ba7712f8a326d2ad37df37b22a4a4ec7d1ae2e2645b2"
+"sf.functions.vector-l1-distance" = "c5b5f82804fe61bbd65517c13e3ac1128bba39de91769204a1b9453365d5fa9c"
+"sf.functions.vector-l2-distance" = "e919c1716be90b38ea38ece9a52758692942b39d9f026ab359615e48c6c13607"
+"sf.functions.warehouse-load-history" = "6cc68da06cde00d17c21588ae7a6aee4087c022749c53c0d9ad7d529f0632995"
+"sf.functions.warehouse-metering-history" = "ff6f948fc8d32433af98b3b7c077b163b7561ad540a6f1294504b3e8049f2c6c"
+
+[review.definitions]
+"sf.functions.alert-history" = "f3cd831b97ebd7e46d0134d09eaa96c6c2aa25e37537be52340ad21816e7f895"
+"sf.functions.approx-count-distinct.approx-count-distinct" = "d5cde7a54f56eec0f99c49af13dd0cfa1c4419c671d11f894de5c8f7397f9333"
+"sf.functions.approx-count-distinct.approx-count-distinct-over" = "40e0b9833490d38299116fd57817c7e70935005610c55bb14e8c3aac54edd8ee"
+"sf.functions.approx-count-distinct.approx-count-distinct-over.syntax" = "3be2e95ad519ff2b9588b2619ffa0ab7eea53d7821b2bc8c7e66a1b9640687c1"
+"sf.functions.approximate-jaccard-index.approximate-jaccard-index" = "52959eb6f5385df9384d54bbaac3849a66282a7f6116b3f0232055b2673e5628"
+"sf.functions.approximate-similarity.approximate-similarity" = "5687d13b9851e2173ec817c065dc7717c8f64aa2024c854a127ba2931f42d477"
+"sf.functions.array-construct" = "d96841838d59b2cd28ccf057497724314566cd3274f7c8ff699e3fce9f2e039f"
+"sf.functions.array-construct-compact" = "2bb6a0540044774230f8d4a5166b0fd66725143a44a157c028cbc89c2b2ec66c"
+"sf.functions.array-construct-structured" = "ee742b21ca7f51106705395b797c4d3d1bf613452e5170c1c670fb751d955e08"
+"sf.functions.arrays-zip" = "5ea7a3f04761ea244f43b8090be3cf5d3333b4bc09e0a7cd9f5dd93211516e6f"
+"sf.functions.auto-refresh-registration-history" = "d73ece21ff0955a2d8fabbdd3f9decc424eec9d1da7d85d629e9cf21275fe834"
+"sf.functions.automatic-clustering-history" = "4b5c8cdc6b6b618f1152f4adb48ba42645b53cf532a69e8242c350a4f028c32b"
+"sf.functions.complete-task-graphs" = "4317b4a441bda39ac20ab015d6d57f513aaa984823b911d3e5d46848b8c0b94d"
+"sf.functions.concat-ws" = "08f34e97bbf637e3b4387ebaaff30029b92a2dc7224ed968d38a3c540dca87b1"
+"sf.functions.concat.concat" = "91f192c523227fe021b8ec6ceac658cffeb80228935263c243bcdefe3eddc080"
+"sf.functions.copy-history" = "ce17ac6c64b9b0aed92379aaa915d41d5b1b24a2d5b651f946f0613cf1e25509"
+"sf.functions.cortex-search-batch" = "cf0dac1723ea64a9f15f053a5d7b6cb76a68c1bbfaa422d91f191bcddb3d3351"
+"sf.functions.cortex-search-refresh-history" = "99d3ac6cc1034eefaf7620d357233df6dca2d60a40096874944bb8bd3c2200fd"
+"sf.functions.count.count" = "47229d200f408ff4050f44c3bb7f6358f6c6e78aa17d878575844d9297f6dff6"
+"sf.functions.current-task-graphs" = "eb4eb39ce037b2d56b30e797f02a839bf2bc827c1ad40521cccb297bc83b5d91"
+"sf.functions.data-metric-function-expectations" = "469a6e28716da0f8d29cbff7cfe54c248e9e0cde297ed43dbaff16653948e57c"
+"sf.functions.data-metric-function-references.ref-entity-name-ref-entity-domain" = "2b7baf2450890a4c00416c06629ea493e77673efe483d501f98f9d86ee1c4f02"
+"sf.functions.data-quality-monitoring-expectation-status" = "40fa9e5cb4c7e4c042fe8b24c1ab1cc28525a2d12b122afda857fb36e47e115f"
+"sf.functions.data-quality-monitoring-results" = "01adeaa2064f0bb9ae8bd79a3175f54e3c61b0906fa43ef395ca6fa364b1c070"
+"sf.functions.data-transfer-history" = "838a2145e78c8cf95f4677a1046b7edf7029759fdf6c8e653942933558f60ee4"
+"sf.functions.database-replication-usage-history" = "22797b2370af2b0812021cb0927e077cd63ec7b3bb0b1253bf0da6221c31633f"
+"sf.functions.database-storage-usage-history" = "7dfbc4701b187a841da8f84b038cc81d8c9c751367cdd7de1e7bf7a9a0295bb5"
+"sf.functions.dcm-deployment-history" = "2572a92329eb17a995e8c7d86fd259e7c027afef9b2a48f0b8f7f6823e7fa44e"
+"sf.functions.dynamic-table-graph-history" = "389ad8f82e27e7464fb554bde6137288096f63753e558ce892ee96b311c84814"
+"sf.functions.dynamic-table-refresh-history" = "4abca22006b9b343814785dbf8da23b75a486b6d4fc71a911625b44f25d108bd"
+"sf.functions.evaluate-candidate-network-policy" = "4ca738da59023b2a85bc1a84dc597be00ad64d0914b2b0ff8056e2725c8ba452"
+"sf.functions.external-functions-history" = "16f41907e1e315d04e4be5999be56c371892850a2b1b76bd96eb425c7b6b0bc4"
+"sf.functions.functions-window-syntax" = "6b37f0d8c4d1277d19372847ec16d31df3162fcba54e29474216d1d4e3f7a2bf"
+"sf.functions.get-job-history" = "16772950e0e849de371b5f0737a8897cab3d00cf58bb10de711f014d96119670"
+"sf.functions.get-object-references" = "30803dd90df0ee8c88cae3e947191953284fca8c258758810e5eafd23a0bcff0"
+"sf.functions.hash" = "cca591d3c65b8d627013764a6b989d858300d5540a7290b96d4af962b6430761"
+"sf.functions.hash-agg.hash-agg" = "a06581262139d530c66c2bf117ad05e81335c2b7723b33d0e1fbbc959f207a83"
+"sf.functions.hash-agg.hash-agg-over.syntax" = "93b16f06195c492280bc1afcac04401dc9a4b77dcbd34bc6899ae302c79acec7"
+"sf.functions.hll.hll" = "8df0cf3d1b4b22ad27c883b328ef4d46c0d3d4461d3cd257951f239d7e3155c4"
+"sf.functions.hll.hll-over" = "f08741b1ca7a430e11175722a3b9788f83f20b7ac3722ce0c3b9d10375b9be75"
+"sf.functions.infer-schema" = "46db623387896ec8415d1adb2fea043af3a2112e04d95119448d46ad317fc5f6"
+"sf.functions.is-role-activated" = "87dad99273d997f88ac1b193fdda4d7d12b9bc601c8cbbd8f455accb28e281fb"
+"sf.functions.login-history.login-history" = "03d78588b1920603cc00858b3e4bad590b14f1667d552011b64697f1ba501b34"
+"sf.functions.login-history.login-history-by-user" = "bb992eb65022dc84273553ef940ca128648bbc0c7e0eb524e5d3f63089984b20"
+"sf.functions.materialized-view-refresh-history" = "c98059a6c9bcaa112f81e4654d6a6b5eae2a08b35387446cbea05d30ba2ac151"
+"sf.functions.minhash.minhash" = "b81b60e3d2eb6900109ee1818a9451f04c7543d9c43d462235c2e2c65829faf2"
+"sf.functions.notification-history" = "dd893362f37f371527491447c548f93976666362b26192f125db2b0f631ebf41"
+"sf.functions.object-construct" = "e29fa2e34bc0d63eb35f67aed19f10a8d10c7174c66c46c9a870ee91e4e596b8"
+"sf.functions.object-construct-keep-null" = "a6fe2c34eca1b0b047e2688be4a9f360d535994aa737dddd2167e1bdf034ee14"
+"sf.functions.object-construct-keep-null-structured" = "b1258344b951800ddcb3cd4cf220cb25b411f6c605811eca315183e13e1cfd0c"
+"sf.functions.online-feature-table-refresh-history" = "469c9cc9065165cd1578353c5f60d18f16ab0915f0a01ff6a804f63dcc46301b"
+"sf.functions.pipe-usage-history" = "d067c0b9e08af47e4df1e1ca81ed85c98cb9acaf70012a8d5d4125469d1e1580"
+"sf.functions.policy-context" = "524e3c5278a0e892e6fb890a7dd5be60fc159188864c95442b9031c4efb9b6a6"
+"sf.functions.policy-references.ref-entity-name-ref-entity-domain" = "093af3521353c7225afc6c5b664ed097e51bea4beb096244a54a81cef34d027f"
+"sf.functions.query-acceleration-history" = "24b1b6573c4ab2c5c549028f40bef7e05af67c416bbf9c588271b73c9898cd99"
+"sf.functions.query-history.query-history" = "7a7fea71e01b37f7013424e55b749fe9e2ec798dac32855fabd0d5e5c0e7c637"
+"sf.functions.query-history.query-history-by-session" = "b778b3f227d7ffd80ec5f1417454fab9e055b6cbbf41e0e35b944c331fb7d3f3"
+"sf.functions.query-history.query-history-by-user" = "91f33f8b34996de4c8fe69421c1492e70e71de435d54b944c0c7435c0ff1544e"
+"sf.functions.query-history.query-history-by-warehouse" = "f629f2e88839facab6040227cda2d5326de32995ad3dbd9f6c99269a85a2471b"
+"sf.functions.replication-group-lag-history" = "2a9e6159cc0dd5eb8a125eac4e73911af2ff8c294a4c2f8b630f515ff30acaa7"
+"sf.functions.replication-group-refresh-history.replication-group-refresh-history" = "b31a3c168059e6ec72431853270d9bfa63e2adf3a1ef9f509572897e6789d07e"
+"sf.functions.replication-group-refresh-history.replication-group-refresh-history-all" = "bc3d6e4f1335222f8dbc1b8e378fcc14e724769dc89194adec7e133114da9386"
+"sf.functions.replication-group-refresh-progress.replication-group-refresh-progress-all" = "987fa22191809cff9df34690492b7c80d7c5c48eeacc7776adc3402a03190371"
+"sf.functions.replication-group-usage-history" = "9fd018d621093784650665268f3fa97c2dc78fd481b6625b9e648b791e6209ae"
+"sf.functions.replication-usage-history" = "e309a6709542a662933865badb6e1eb9256c6c0b8eaa248f7a4c85033d45b0d6"
+"sf.functions.rest-event-history" = "167334da3322206af22d01986072fe77b4a13089121cbc2c99bc20edd15b0e3e"
+"sf.functions.search" = "35faeefa3491d732f46f7a3ace42a1d80061cfaeed67d9c7c84d5e25b562514d"
+"sf.functions.search-ip" = "e169b02fc64d7ccb67ec1b8c12278d8347fb122a49d2bd6a1fd437da98242381"
+"sf.functions.search-optimization-history" = "6010a636f6465300ab36c36a9acb4d7d26f7ffa675d3978687b40dff90a9eb07"
+"sf.functions.serverless-alert-history" = "7bc3db6ab611ea25654e8e6f9a132401cb6ed0bd4229a7d218e1922419654064"
+"sf.functions.serverless-task-history" = "0accc780b7834720b6bb6f387d6e3f31b9cacd0cd52f3881150e3e1a2f9a9980"
+"sf.functions.spcs-get-events" = "5b08381807bbb6d0d844dfa17016f3124a20fbc2e78909c9b4ba62aec4209c28"
+"sf.functions.spcs-get-logs" = "01a95b8f328905d25662cab6390944bf134271f359350e31488d3671cae94134"
+"sf.functions.spcs-get-metrics" = "27ddfc0366f89ca7abed64682761ec86ac7e2cc989ec520d0262e4b186fe60fa"
+"sf.functions.stage-storage-usage-history" = "c8649040a7cca1900cb402a58b24a5c3d99f589b233286dd8d42a436a8b39f9a"
+"sf.functions.storage-lifecycle-policy-history.policy-name" = "5874eb6811a2c0ee52e38034e4682cf3d5bfa740699111538928981a6d002f43"
+"sf.functions.storage-lifecycle-policy-history.ref-entity-name-ref-entity-domain" = "6f97860f116a889500c863075189ae8c6ded58001f45aec1ec2b437ad92a5146"
+"sf.functions.sys-context" = "61f79523f7575c3225e0dcfd372904c16baad69743aeff28962b333defd1e8f0"
+"sf.functions.sys-context-snowflake-application" = "d423102cbf0ef15c85667ae644278e5d90f5eae224837e2adabb0cdce1c927d3"
+"sf.functions.system-encode-cke-primary-key" = "52f347cedafc7e8075645d317fea14200af6ddf094cbdd77a12b9e0e8be9509c"
+"sf.functions.system-wait-for-openflow-connector-status" = "0964a4e1e0db6fa5a46765e6b4811a4d30c1ffd7742473e849ab0e3812cfa1f1"
+"sf.functions.system-wait-for-openflow-deployment-status" = "945200aa45e49796ccfa4692a3ca4e863bdb3491e1c52eb79e4e1eab01408a0a"
+"sf.functions.system-wait-for-openflow-runtime-status" = "afb02d3d392464b000101584115fde367130fc2831aebe0a4aa93e609c54f9c8"
+"sf.functions.system-wait-for-stable-openflow-connectors" = "eae17d90f6b534c926f87eff14af5946bbdf824c637db5d82e22fd029816a17e"
+"sf.functions.system-wait-for-stable-openflow-deployments" = "f0c32a1400a6e08debce260fb3b00e42949f7f41b5f45dc3864b38ba853bccb2"
+"sf.functions.system-wait-for-stable-openflow-runtimes" = "6fdbfa9364146c7acc636dce1a25fe54fee24253caf5a4f4a5db8f7e86149538"
+"sf.functions.task-history" = "2fa2b1d0bde13cd0b42bbd7d1e4959774fec1f235c0103ff828c0151faf49e71"
+"sf.functions.validate-pipe-load" = "364145a62054ffdea2972a5d984e3e12003927df8235df11d50203702aac0075"
+"sf.functions.vector-cosine-similarity" = "c3569f432918d4c4dfb5696de911b275abaed38801fd28969a6f6c6ec5a45d8d"
+"sf.functions.vector-inner-product" = "0b1a0585d7fbbb8de3493d35d6b74b1acfd9ae54312ae4b6e8648b05c7ae02c1"
+"sf.functions.vector-l1-distance" = "4fe3e4e8b7ae1f963aac5da44943be7ecfac31e7beeb45ca06038e46b6a51fde"
+"sf.functions.vector-l2-distance" = "722eaabeea34616325ff9b9f1b12fd1eeb72c53ea107b3b20d016f98e4c7f040"
+"sf.functions.warehouse-load-history" = "31f9c0c0b33a16e89eaa5c868f0270dc1a628b6f14d853a5346c36420adabc71"
+"sf.functions.warehouse-metering-history" = "c6d8618e04ff03989736303bcdfee00090d8564aa2de79dbc7cc813ca1cdbf2d"
