@@ -830,3 +830,20 @@ note = "The page writes OPTIONS (location=\"us\"), a string value, and the readi
 
 [review.definitions]
 "bq.ddl.undrop-schema" = "129365c5363d9f66689593375900172699d413b20adf695e11a1816ec75eb368"
+
+[[review]]
+id = "bq-ddl-032"
+family = "ddl"
+parser_tree = "8cdd8754cb888fccd670a12214b53b72574b963b"
+reviewed_utc = "2026-12-07T03:40:00Z"
+verdict = "approved"
+forms = [
+  "bq.ddl.undrop-schema",
+]
+note = "Read against the pinned BigQuery documentation pages (candidate evidence 5939e142), the form's obligations, its cases with their BigQuery receipts, and the parse trees of the strict parser at this tree: grammar and reading against the Syntax block and argument list, every obligation's case, wrong-kind fills, and that each clause, keyword, name and quoted name survives in the tree. Re-read after bq-ddl-031: OPTIONS ( LOCATION = 'us' ) now fills location with a string, and BigQuery runs it; IF NOT EXISTS written or not gives different trees, and the quoted project stays quoted."
+
+[review.fingerprints]
+"bq.ddl.undrop-schema" = "ba237631cbc0b3b65130cd3ab1f86446eadc59982423aeac3cda6b94e1d79cc0"
+
+[review.definitions]
+"bq.ddl.undrop-schema" = "129365c5363d9f66689593375900172699d413b20adf695e11a1816ec75eb368"

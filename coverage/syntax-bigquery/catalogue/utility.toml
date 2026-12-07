@@ -306,9 +306,9 @@ source = "doc.lexical"
 anchor = "Terminating semicolons"
 kind = "statement"
 grammar = [
-  "<statement> ; <statement> [ ; ]",
+  "<statement> [ ; <statement> ] [ ... ] [ ; ]",
 ]
-grammar_sha256 = "5de9e9dc7c374c30be563a57a242c5c213c99bd276a2bbfee2e98736ec45d275"
+grammar_sha256 = "20979e901180dfe4cfe300b2c58cab84eefeda6ea0dfb0709a9e2503be996a75"
 uses = []
 status = "catalogued"
 

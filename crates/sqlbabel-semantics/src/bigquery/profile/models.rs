@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use sqlbabel_syntax::{DataType, Dialect, Expression};
 
+use crate::bigquery::profile::_helpers::refusals::statement_refusals;
 use crate::bigquery::profile::_helpers::typing::{
     bigquery_cast_spelling, bigquery_common_type, bigquery_literal_type, bigquery_type,
 };
@@ -11,7 +12,7 @@ use crate::bigquery::profile::constants::{BIGQUERY_DATE_PART_FUNCTIONS, BIGQUERY
 use crate::dialects::types::DialectProfile;
 use crate::lineage::constants::SNOWFLAKE_VALUES_COLUMN;
 use crate::lineage::models::{Engine, JoinConditionReach};
-use crate::lineage::models::{Lineage, LineageContext, TransformKind};
+use crate::lineage::models::{Lineage, LineageContext, NameFinding, TransformKind};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
 
@@ -230,5 +231,15 @@ impl DialectRules for BigQueryRules {
 
     fn cast_spelling(&self, data_type: &DataType) -> Option<String> {
         bigquery_cast_spelling(data_type)
+    }
+
+    /// A statement BigQuery parses and its analyzer refuses, such as one that starts with `|>`.
+    fn statement_refusals(
+        &self,
+        statement: &Expression,
+        context: LineageContext<'_>,
+    ) -> Vec<NameFinding> {
+        let _ = context;
+        statement_refusals(statement)
     }
 }

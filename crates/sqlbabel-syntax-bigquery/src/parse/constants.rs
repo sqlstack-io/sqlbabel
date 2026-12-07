@@ -427,3 +427,6 @@ pub(crate) const TREE_DROP_FRAME: usize = 1 << 10;
 
 /// The most keywords written before a JOIN, as in `NATURAL LEFT OUTER JOIN`.
 pub(crate) const MAX_JOIN_PREFIX: usize = 4;
+
+/// The keyword tag of a statement that starts with a pipe operator, which BigQuery parses and refuses.
+pub(crate) const SUBPIPELINE: &str = "SUBPIPELINE";

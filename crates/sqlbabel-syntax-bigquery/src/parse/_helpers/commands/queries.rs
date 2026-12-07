@@ -38,6 +38,48 @@ struct SetModifiers {
     columns: Vec<String>,
 }
 
+/// A set operation's header: what `set_operation` and the modifiers make of each pair of inputs.
+struct SetOperator {
+    operator_span: SourceSpan,
+    quantifier: (bool, bool),
+    side: Option<String>,
+    outer_written: bool,
+    signature: SetSignature,
+    on: Vec<Identifier>,
+}
+
+impl SetOperator {
+    /// `left` and `right` joined by this operation, its modifiers on the node.
+    fn node(&self, left: Expression, right: Expression) -> Expression {
+        let operator: &str = &self.signature.operation.0;
+        let modifiers: &SetModifiers = &self.signature.modifiers;
+        let mut node: Expression =
+            set_operation((operator, self.operator_span), left, right, self.quantifier);
+        macro_rules! matched {
+            ($node:expr) => {{
+                $node.by_name = modifiers.by_name;
+                $node.corresponding = modifiers.corresponding;
+                $node.strict = modifiers.strict;
+                $node.on_columns = self
+                    .on
+                    .iter()
+                    .cloned()
+                    .map(Expression::Identifier)
+                    .collect();
+                $node.side = self.side.clone();
+                $node.outer = self.outer_written;
+            }};
+        }
+        match &mut node {
+            Expression::Union(node) => matched!(node),
+            Expression::Intersect(node) => matched!(node),
+            Expression::Except(node) => matched!(node),
+            _ => {}
+        }
+        node
+    }
+}
+
 /// `queryOrganization`: the clauses after a query term.
 #[derive(Default)]
 pub(crate) struct Organization {
@@ -322,20 +364,30 @@ impl Parser<'_> {
 
     /// `ctes`: `WITH [RECURSIVE] namedQuery, ...`.
     pub(crate) fn ctes(&mut self) -> Parsing<With> {
+        self.with_items(false)
+    }
+
+    /// `WITH [RECURSIVE] namedQuery, ...`, stopping before a comma no item follows when `trailing`.
+    fn with_items(&mut self, trailing: bool) -> Parsing<With> {
         self.expect_kw("WITH")?;
         let keyword_span = self.token_range(self.at - 1);
         let list_at: usize = self.at;
         let recursive: bool = self.eat_kw("RECURSIVE");
         let mut comma_spans = sqlbabel_syntax::tokens::models::SeparatorSpans::default();
-        let ctes: Vec<Cte> = self.comma_list(|parser| {
-            let first: usize = parser.at;
+        let mut ctes: Vec<Cte> = Vec::new();
+        loop {
+            let first: usize = self.at;
             if first > list_at + usize::from(recursive) {
-                comma_spans.0.extend(parser.token_range(first - 1).0);
+                comma_spans.0.extend(self.token_range(first - 1).0);
             }
-            let mut node: Cte = parser.named_query()?;
-            node.span = parser.source_range(first);
-            Ok(node)
-        })?;
+            let mut node: Cte = self.named_query()?;
+            node.span = self.source_range(first);
+            ctes.push(node);
+            if !self.is_char(',') || trailing && !self.is_at(1, is_identifier) {
+                break;
+            }
+            self.at += 1;
+        }
         Ok(With {
             keyword_span,
             comma_spans,
@@ -365,83 +417,79 @@ impl Parser<'_> {
         let mut first_term: bool = true;
         loop {
             let outer: usize = self.set_outer_mode_width();
-            let operator: String = match self.word_at(outer) {
-                Some(word) if ["UNION", "EXCEPT", "INTERSECT"].contains(&word.as_str()) => word,
-                _ => return Ok((left, parenthesised && first_term)),
-            };
+            if !self.kw_in(outer, &["UNION", "EXCEPT", "INTERSECT"]) {
+                return Ok((left, parenthesised && first_term));
+            }
             first_term = false;
             let start: usize = self.offset();
-            let written_side: Option<String> = match self.word_at(0) {
-                Some(side) if outer > 0 && side != OUTER_WORD => Some(side),
-                _ => None,
-            };
-            let outer_written: bool = outer > 0 && self.kw_at(outer - 1, "OUTER");
-            let outer_kind: Option<String> = match outer {
-                0 => None,
-                _ => Some(written_side.clone().unwrap_or_else(|| "FULL".to_string())),
-            };
-            self.at += outer;
-            self.at += 1;
-            let operator_span: SourceSpan = self.source_range(self.at - 1);
-            let all: bool = self.eat_kw("ALL");
-            let distinct: bool = !all && self.eat_kw("DISTINCT");
-            if !(all || distinct) {
-                return Err(self.error());
-            }
-            let (mut by_name, mut corresponding, mut on) = (false, false, Vec::new());
-            let strict: bool = self.set_operation_strict(outer_kind.is_some())?;
-            if self.kw("BY") && self.kw_at(1, "NAME") {
-                self.at += 2;
-                by_name = true;
-                if self.eat_kw("ON") {
-                    on = self.identifier_list()?;
+            let header: SetOperator = self.set_operator()?;
+            match &chain {
+                Some(earlier) if earlier.operation != header.signature.operation => {
+                    return Err(self.error_with(MIXED_SET_OPERATIONS, start, true));
                 }
-            } else if self.eat_kw("CORRESPONDING") {
-                corresponding = true;
-                if self.eat_kw("BY") {
-                    on = self.identifier_list()?;
+                Some(earlier) if earlier.modifiers != header.signature.modifiers => {
+                    return Err(self.error_with(MIXED_SET_MODIFIERS, start, false));
                 }
+                _ => {}
             }
-            let signature: SetSignature = SetSignature {
-                operation: (operator.clone(), all),
+            let right: Expression = self.deeper(|parser| parser.query_primary())?;
+            let node: Expression = header.node(left, right);
+            chain = Some(header.signature);
+            left = self.spanned(first, node);
+        }
+    }
+
+    /// A set operation's words up to its first input: outer mode, operator, quantifier and modifiers.
+    fn set_operator(&mut self) -> Parsing<SetOperator> {
+        let outer: usize = self.set_outer_mode_width();
+        let operator: String = self.word_at(outer).unwrap_or_default();
+        let side: Option<String> = match self.word_at(0) {
+            Some(side) if outer > 0 && side != OUTER_WORD => Some(side),
+            _ => None,
+        };
+        let outer_written: bool = outer > 0 && self.kw_at(outer - 1, "OUTER");
+        let outer_kind: Option<String> = match outer {
+            0 => None,
+            _ => Some(side.clone().unwrap_or_else(|| "FULL".to_string())),
+        };
+        self.at += outer + 1;
+        let operator_span: SourceSpan = self.source_range(self.at - 1);
+        let all: bool = self.eat_kw("ALL");
+        let distinct: bool = !all && self.eat_kw("DISTINCT");
+        if !(all || distinct) {
+            return Err(self.error());
+        }
+        let (mut by_name, mut corresponding, mut on) = (false, false, Vec::new());
+        let strict: bool = self.set_operation_strict(outer_kind.is_some())?;
+        if self.kw("BY") && self.kw_at(1, "NAME") {
+            self.at += 2;
+            by_name = true;
+            if self.eat_kw("ON") {
+                on = self.identifier_list()?;
+            }
+        } else if self.eat_kw("CORRESPONDING") {
+            corresponding = true;
+            if self.eat_kw("BY") {
+                on = self.identifier_list()?;
+            }
+        }
+        Ok(SetOperator {
+            operator_span,
+            quantifier: (all, distinct),
+            side,
+            outer_written,
+            signature: SetSignature {
+                operation: (operator, all),
                 modifiers: SetModifiers {
-                    outer_kind: outer_kind.clone(),
+                    outer_kind,
                     by_name,
                     corresponding,
                     strict,
                     columns: on.iter().map(|name| name.name.to_lowercase()).collect(),
                 },
-            };
-            match &chain {
-                Some(earlier) if earlier.operation != signature.operation => {
-                    return Err(self.error_with(MIXED_SET_OPERATIONS, start, true));
-                }
-                Some(earlier) if earlier.modifiers != signature.modifiers => {
-                    return Err(self.error_with(MIXED_SET_MODIFIERS, start, false));
-                }
-                _ => chain = Some(signature),
-            }
-            let right: Expression = self.deeper(|parser| parser.query_primary())?;
-            let mut node: Expression =
-                set_operation((&operator, operator_span), left, right, (all, distinct));
-            macro_rules! matched {
-                ($node:expr) => {{
-                    $node.by_name = by_name;
-                    $node.corresponding = corresponding;
-                    $node.strict = strict;
-                    $node.on_columns = on.iter().cloned().map(Expression::Identifier).collect();
-                    $node.side = written_side.clone();
-                    $node.outer = outer_written;
-                }};
-            }
-            match &mut node {
-                Expression::Union(node) => matched!(node),
-                Expression::Intersect(node) => matched!(node),
-                Expression::Except(node) => matched!(node),
-                _ => {}
-            }
-            left = self.spanned(first, node);
-        }
+            },
+            on,
+        })
     }
 
     /// `opt_strict` after a set operation's `ALL` or `DISTINCT`, refused with an outer mode or `BY NAME`.
@@ -532,14 +580,16 @@ impl Parser<'_> {
         self.expect_kw("SELECT")?;
         select.select_span = self.token_range(self.at - 1);
         select.list_head_span = self.token_range(self.at);
-        if self.kw("WITH") && self.is_at(1, crate::parse::_helpers::tree::cursor::is_identifier) {
-            let start: usize = self.offset();
-            self.at += 2;
+        if self.kw("WITH") && self.is_at(1, is_identifier) {
+            self.at += 1;
+            let kind: Identifier = self.ident()?;
+            let mut options: Vec<Expression> = Vec::new();
             if self.kw("OPTIONS") && self.char_at(1, '(') {
                 self.at += 1;
-                self.options_list()?;
+                options = vec![clause("OPTIONS", self.options_list()?)];
             }
-            self.gap("select_with", start);
+            let words: String = format!("WITH {}", kind.name.to_uppercase());
+            select.query_hints.push(clause(&words, options));
         }
         if self.kw("DISTINCT") {
             self.at += 1;
@@ -867,11 +917,9 @@ impl Parser<'_> {
             _ if self.pipe_set_ahead() => return self.pipe_set_operation(left),
             "AGGREGATE" => self.pipe_aggregate()?,
             "WITH" => {
-                let start: usize = self.offset();
-                self.ctes()?;
+                let with: With = self.with_items(true)?;
                 self.eat_char(',');
-                self.gap("pipe_with", start);
-                return Ok(left);
+                clause("WITH", vec![Expression::With(Box::new(with))])
             }
             "MATCH_RECOGNIZE" => {
                 let recognized: Expression = self.match_recognize(None)?;
@@ -905,51 +953,17 @@ impl Parser<'_> {
         Ok(piped(left, operator))
     }
 
-    /// A pipe set operation, the standard one with `left` as its first input.
+    /// A pipe set operation, so `|> UNION ALL (a), (b)` is `left UNION ALL a UNION ALL b`.
     fn pipe_set_operation(&mut self, left: Expression) -> Parsing<Expression> {
-        let start: usize = self.offset();
-        let width: usize = self.set_outer_mode_width();
-        let side: bool = width > 0;
-        self.at += width;
-        let word: String = self.word_at(0).unwrap_or_default();
-        self.at += 1;
-        let operator_span: SourceSpan = self.source_range(self.at - 1);
-        let all: bool = self.eat_kw("ALL");
-        let distinct: bool = !all && self.eat_kw("DISTINCT");
-        if !(all || distinct) {
-            return Err(self.error());
-        }
-        let strict: bool = self.set_operation_strict(side)?;
-        let mut qualified: bool = strict;
-        if self.eat_kw("CORRESPONDING") {
-            qualified = true;
-            if self.eat_kw("BY") {
-                self.identifier_list()?;
-            }
-        } else if self.eat_kws(&["BY", "NAME"]) {
-            qualified = true;
-            if self.eat_kw("ON") {
-                self.identifier_list()?;
+        let header: SetOperator = self.set_operator()?;
+        let mut node: Expression = left;
+        loop {
+            let right: Expression = self.deeper(|parser| parser.query_primary())?;
+            node = header.node(node, right);
+            if !self.eat_char(',') || self.terminal_at(0) {
+                return Ok(node);
             }
         }
-        let mut right: Expression = self.query_primary()?;
-        let mut more: bool = false;
-        while self.eat_char(',') {
-            if self.terminal_at(0) {
-                break;
-            }
-            right = self.query_primary()?;
-            more = true;
-        }
-        if side || qualified || more {
-            self.gap("pipe_set_operation", start);
-        }
-        Ok(set_operation(
-            (&word, operator_span),
-            left,
-            right,
-            (all, distinct),
-        ))
     }
 
     /// The pipe `AGGREGATE` operator after `|>`, with its `GROUP [AND ORDER] BY` keys.

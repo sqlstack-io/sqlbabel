@@ -24,13 +24,14 @@ MISSING_PARSER: str = "no-parser-here"
 
 
 def small_root(*, directory: Path, limits: str, retired: str) -> Path:
-    """The committed catalogue, one family's obligations, limits.toml plus extras, retired ids."""
+    """The committed catalogue and signatures, one family's obligations, limits plus extras."""
     root: Path = directory / "root"
     (root / "catalogue").mkdir(parents=True)
     (root / "obligations").mkdir()
     for family in FAMILIES:
         shutil.copy(ROOT / "catalogue" / f"{family}.toml", root / "catalogue" / f"{family}.toml")
     shutil.copy(ROOT / "obligations" / f"{FAMILY}.toml", root / "obligations" / f"{FAMILY}.toml")
+    shutil.copy(ROOT / "signatures.toml", root / "signatures.toml")
     (root / "limits.toml").write_text((ROOT / "limits.toml").read_text() + "\n" + limits)
     (root / "retired.toml").write_text(retired)
     return root

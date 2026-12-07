@@ -10,7 +10,11 @@ from pathlib import Path
 
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import ReceiptView
-from scripts.syntax_obligations_bigquery._helpers.adapt import bigquery_config, retired_ids
+from scripts.syntax_obligations_bigquery._helpers.adapt import (
+    bigquery_config,
+    refuse_unknown_fills,
+    retired_ids,
+)
 from scripts.syntax_obligations_bigquery._helpers.cases import (
     family_rows,
     receipt_view,
@@ -40,6 +44,7 @@ def _issued_ids(root: Path) -> set[str]:
 def plan(root: Path) -> dict[str, FamilyPlan]:
     """Every family's obligation rows and cases, as the build would write them."""
     config, withdrawn = bigquery_config(root)
+    refuse_unknown_fills(root=root, config=config)
     receipts: ReceiptView = receipt_view(root / RECEIPTS_DIR)
     return {
         family: family_rows(

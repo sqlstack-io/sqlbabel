@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from scripts.grammar_obligations.exceptions import ObligationError
-from scripts.syntax_obligations_bigquery.constants import (
+from scripts.bigquery_receipts.constants import (
     ABSENT_OBJECTS,
     FIXTURES,
     NAMED_OBJECT,
     QUOTED_OBJECT,
 )
+from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.syntax_obligations_bigquery.models import Fixture
 
 
