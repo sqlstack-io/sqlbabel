@@ -8444,10 +8444,10 @@ required = true
 [[obligation]]
 id = "pg.functions.geometry.line.t002"
 form = "pg.functions.geometry.line"
-kind = "type_combination"
+kind = "error_parity"
 target = "point, point"
 note = "Points within EPSILON of each other, which line rejects. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/geometry.line.hand.toml#h002"]
 required = true
@@ -8807,10 +8807,10 @@ required = true
 [[obligation]]
 id = "pg.functions.geometry.polygon.t003"
 form = "pg.functions.geometry.polygon"
-kind = "type_combination"
+kind = "error_parity"
 target = "path"
 note = "An open path, which polygon rejects. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/geometry.polygon.hand.toml#h003"]
 required = true
