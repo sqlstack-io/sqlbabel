@@ -2159,16 +2159,570 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.query.gql-element-pattern.element-pattern.o002"
-kind = "alternative"
+id = "bq.query.gql-element-pattern.element-pattern.o008"
+kind = "option_present"
 required = true
-target = "{ <node_pattern> | <edge_pattern> } → <node_pattern>"
+target = "[ <graph_pattern_variable> ]"
 
 [[obligation]]
-id = "bq.query.gql-element-pattern.element-pattern.o003"
+id = "bq.query.gql-element-pattern.element-pattern.o009"
+kind = "option_absent"
+required = true
+target = "[ <graph_pattern_variable> ]"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o010"
+kind = "operand_type_class"
+required = true
+target = "<graph_pattern_variable> in [ <graph_pattern_variable> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o011"
+kind = "negative_neighbour"
+required = true
+target = "<graph_pattern_variable> in [ <graph_pattern_variable> ]"
+note = "a string literal in place of <graph_pattern_variable>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o012"
+kind = "option_present"
+required = true
+target = "[ { IS | : } <label_expression> ]"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o013"
+kind = "option_absent"
+required = true
+target = "[ { IS | : } <label_expression> ]"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o014"
 kind = "alternative"
 required = true
-target = "{ <node_pattern> | <edge_pattern> } → <edge_pattern>"
+target = "{ IS | : } → IS"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o015"
+kind = "alternative"
+required = true
+target = "{ IS | : } → :"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o016"
+kind = "required_operand_missing"
+required = true
+target = "<label_expression> in [ { IS | : } <label_expression> ]"
+note = "omit <label_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o017"
+kind = "operand_type_class"
+required = true
+target = "<label_expression> in [ { IS | : } <label_expression> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o018"
+kind = "option_present"
+required = true
+target = "[ { WHERE <bool_expression> | <property_filters> } ]"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o019"
+kind = "option_absent"
+required = true
+target = "[ { WHERE <bool_expression> | <property_filters> } ]"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o020"
+kind = "alternative"
+required = true
+target = "{ WHERE <bool_expression> | <property_filters> } → WHERE <bool_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o021"
+kind = "alternative"
+required = true
+target = "{ WHERE <bool_expression> | <property_filters> } → <property_filters>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o022"
+kind = "required_operand_missing"
+required = true
+target = "<bool_expression> in [ { WHERE <bool_expression> | <property_filters> } ]"
+note = "omit <bool_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o023"
+kind = "operand_type_class"
+required = true
+target = "<bool_expression> in [ { WHERE <bool_expression> | <property_filters> } ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o024"
+kind = "operand_type_class"
+required = true
+target = "<property_filters> in [ { WHERE <bool_expression> | <property_filters> } ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o025"
+kind = "option_present"
+required = true
+target = "[ <graph_pattern_variable> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o026"
+kind = "option_absent"
+required = true
+target = "[ <graph_pattern_variable> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o027"
+kind = "operand_type_class"
+required = true
+target = "<graph_pattern_variable> in [ <graph_pattern_variable> ] #2"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o028"
+kind = "negative_neighbour"
+required = true
+target = "<graph_pattern_variable> in [ <graph_pattern_variable> ] #2"
+note = "a string literal in place of <graph_pattern_variable>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o029"
+kind = "option_present"
+required = true
+target = "[ { IS | : } <label_expression> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o030"
+kind = "option_absent"
+required = true
+target = "[ { IS | : } <label_expression> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o031"
+kind = "alternative"
+required = true
+target = "{ IS | : } → IS #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o032"
+kind = "alternative"
+required = true
+target = "{ IS | : } → : #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o033"
+kind = "required_operand_missing"
+required = true
+target = "<label_expression> in [ { IS | : } <label_expression> ] #2"
+note = "omit <label_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o034"
+kind = "operand_type_class"
+required = true
+target = "<label_expression> in [ { IS | : } <label_expression> ] #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o035"
+kind = "option_present"
+required = true
+target = "[ { WHERE <bool_expression> | <property_filters> } ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o036"
+kind = "option_absent"
+required = true
+target = "[ { WHERE <bool_expression> | <property_filters> } ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o037"
+kind = "alternative"
+required = true
+target = "{ WHERE <bool_expression> | <property_filters> } → WHERE <bool_expression> #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o038"
+kind = "alternative"
+required = true
+target = "{ WHERE <bool_expression> | <property_filters> } → <property_filters> #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o039"
+kind = "required_operand_missing"
+required = true
+target = "<bool_expression> in [ { WHERE <bool_expression> | <property_filters> } ] #2"
+note = "omit <bool_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o040"
+kind = "operand_type_class"
+required = true
+target = "<bool_expression> in [ { WHERE <bool_expression> | <property_filters> } ] #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o041"
+kind = "operand_type_class"
+required = true
+target = "<property_filters> in [ { WHERE <bool_expression> | <property_filters> } ] #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o042"
+kind = "option_present"
+required = true
+target = "[ COST <expression> ]"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o043"
+kind = "option_absent"
+required = true
+target = "[ COST <expression> ]"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o044"
+kind = "operand_type_class"
+required = true
+target = "<expression> in [ COST <expression> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o045"
+kind = "option_present"
+required = true
+target = "[ <graph_pattern_variable> ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o046"
+kind = "option_absent"
+required = true
+target = "[ <graph_pattern_variable> ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o047"
+kind = "operand_type_class"
+required = true
+target = "<graph_pattern_variable> in [ <graph_pattern_variable> ] #3"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o048"
+kind = "negative_neighbour"
+required = true
+target = "<graph_pattern_variable> in [ <graph_pattern_variable> ] #3"
+note = "a string literal in place of <graph_pattern_variable>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o049"
+kind = "option_present"
+required = true
+target = "[ { IS | : } <label_expression> ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o050"
+kind = "option_absent"
+required = true
+target = "[ { IS | : } <label_expression> ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o051"
+kind = "alternative"
+required = true
+target = "{ IS | : } → IS #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o052"
+kind = "alternative"
+required = true
+target = "{ IS | : } → : #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o053"
+kind = "required_operand_missing"
+required = true
+target = "<label_expression> in [ { IS | : } <label_expression> ] #3"
+note = "omit <label_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o054"
+kind = "operand_type_class"
+required = true
+target = "<label_expression> in [ { IS | : } <label_expression> ] #3"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o055"
+kind = "option_present"
+required = true
+target = "[ { WHERE <bool_expression> | <property_filters> } ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o056"
+kind = "option_absent"
+required = true
+target = "[ { WHERE <bool_expression> | <property_filters> } ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o057"
+kind = "alternative"
+required = true
+target = "{ WHERE <bool_expression> | <property_filters> } → WHERE <bool_expression> #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o058"
+kind = "alternative"
+required = true
+target = "{ WHERE <bool_expression> | <property_filters> } → <property_filters> #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o059"
+kind = "required_operand_missing"
+required = true
+target = "<bool_expression> in [ { WHERE <bool_expression> | <property_filters> } ] #3"
+note = "omit <bool_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o060"
+kind = "operand_type_class"
+required = true
+target = "<bool_expression> in [ { WHERE <bool_expression> | <property_filters> } ] #3"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o061"
+kind = "operand_type_class"
+required = true
+target = "<property_filters> in [ { WHERE <bool_expression> | <property_filters> } ] #3"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o062"
+kind = "option_present"
+required = true
+target = "[ COST <expression> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o063"
+kind = "option_absent"
+required = true
+target = "[ COST <expression> ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o064"
+kind = "operand_type_class"
+required = true
+target = "<expression> in [ COST <expression> ] #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o065"
+kind = "option_present"
+required = true
+target = "[ <graph_pattern_variable> ] #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o066"
+kind = "option_absent"
+required = true
+target = "[ <graph_pattern_variable> ] #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o067"
+kind = "operand_type_class"
+required = true
+target = "<graph_pattern_variable> in [ <graph_pattern_variable> ] #4"
+note = "a valid identifier"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o068"
+kind = "negative_neighbour"
+required = true
+target = "<graph_pattern_variable> in [ <graph_pattern_variable> ] #4"
+note = "a string literal in place of <graph_pattern_variable>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o069"
+kind = "option_present"
+required = true
+target = "[ { IS | : } <label_expression> ] #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o070"
+kind = "option_absent"
+required = true
+target = "[ { IS | : } <label_expression> ] #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o071"
+kind = "alternative"
+required = true
+target = "{ IS | : } → IS #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o072"
+kind = "alternative"
+required = true
+target = "{ IS | : } → : #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o073"
+kind = "required_operand_missing"
+required = true
+target = "<label_expression> in [ { IS | : } <label_expression> ] #4"
+note = "omit <label_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o074"
+kind = "operand_type_class"
+required = true
+target = "<label_expression> in [ { IS | : } <label_expression> ] #4"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o075"
+kind = "option_present"
+required = true
+target = "[ { WHERE <bool_expression> | <property_filters> } ] #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o076"
+kind = "option_absent"
+required = true
+target = "[ { WHERE <bool_expression> | <property_filters> } ] #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o077"
+kind = "alternative"
+required = true
+target = "{ WHERE <bool_expression> | <property_filters> } → WHERE <bool_expression> #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o078"
+kind = "alternative"
+required = true
+target = "{ WHERE <bool_expression> | <property_filters> } → <property_filters> #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o079"
+kind = "required_operand_missing"
+required = true
+target = "<bool_expression> in [ { WHERE <bool_expression> | <property_filters> } ] #4"
+note = "omit <bool_expression>"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o080"
+kind = "operand_type_class"
+required = true
+target = "<bool_expression> in [ { WHERE <bool_expression> | <property_filters> } ] #4"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o081"
+kind = "operand_type_class"
+required = true
+target = "<property_filters> in [ { WHERE <bool_expression> | <property_filters> } ] #4"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o082"
+kind = "option_present"
+required = true
+target = "[ COST <expression> ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o083"
+kind = "option_absent"
+required = true
+target = "[ COST <expression> ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o084"
+kind = "operand_type_class"
+required = true
+target = "<expression> in [ COST <expression> ] #3"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o085"
+kind = "alternative"
+required = true
+target = "\"-\""
+note = "a documented production with no option or operand of its own"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o086"
+kind = "alternative"
+required = true
+target = "\"<-\""
+note = "a documented production with no option or operand of its own"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o087"
+kind = "alternative"
+required = true
+target = "\"->\""
+note = "a documented production with no option or operand of its own"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o088"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required WHERE after ( in [ { WHERE <bool_expression> | <property_filters> } ]"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o089"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o090"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required WHERE after \"-[\" in [ { WHERE <bool_expression> | <property_filters> } ] #2"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o091"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required WHERE after \"<-[\" in [ { WHERE <bool_expression> | <property_filters> } ] #3"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o092"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required WHERE after \"-[\" in [ { WHERE <bool_expression> | <property_filters> } ] #4"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o093"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o094"
+kind = "identifier_class"
+required = true
+target = "<graph_pattern_variable>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "bq.query.gql-element-pattern.element-pattern.o095"
+kind = "identifier_class"
+required = true
+target = "<graph_pattern_variable>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "bq.query.gql-filter.o001"
@@ -2619,34 +3173,40 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "bq.query.gql-label-expression.label-expression.o013"
+id = "bq.query.gql-label-expression.label-expression.o018"
 kind = "alternative"
 required = true
-target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> } → <label_name>"
+target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> | ( <label_expression> ) } → <label_name>"
 
 [[obligation]]
-id = "bq.query.gql-label-expression.label-expression.o014"
+id = "bq.query.gql-label-expression.label-expression.o019"
 kind = "alternative"
 required = true
-target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> } → %"
+target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> | ( <label_expression> ) } → %"
 
 [[obligation]]
-id = "bq.query.gql-label-expression.label-expression.o015"
+id = "bq.query.gql-label-expression.label-expression.o020"
 kind = "alternative"
 required = true
-target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> } → <or_expression>"
+target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> | ( <label_expression> ) } → <or_expression>"
 
 [[obligation]]
-id = "bq.query.gql-label-expression.label-expression.o016"
+id = "bq.query.gql-label-expression.label-expression.o021"
 kind = "alternative"
 required = true
-target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> } → <and_expression>"
+target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> | ( <label_expression> ) } → <and_expression>"
 
 [[obligation]]
-id = "bq.query.gql-label-expression.label-expression.o017"
+id = "bq.query.gql-label-expression.label-expression.o022"
 kind = "alternative"
 required = true
-target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> } → <not_expression>"
+target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> | ( <label_expression> ) } → <not_expression>"
+
+[[obligation]]
+id = "bq.query.gql-label-expression.label-expression.o023"
+kind = "alternative"
+required = true
+target = "{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> | (… → ( <label_expression> )"
 
 [[obligation]]
 id = "bq.query.gql-label-expression.label-expression.o006"
@@ -2682,6 +3242,26 @@ kind = "operand_type_class"
 required = true
 target = "<not_expression>"
 note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-label-expression.label-expression.o024"
+kind = "required_operand_missing"
+required = true
+target = "<label_expression>"
+note = "omit <label_expression>"
+
+[[obligation]]
+id = "bq.query.gql-label-expression.label-expression.o025"
+kind = "operand_type_class"
+required = true
+target = "<label_expression>"
+note = "a valid expression"
+
+[[obligation]]
+id = "bq.query.gql-label-expression.label-expression.o026"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
 
 [[obligation]]
 id = "bq.query.gql-label-expression.label-expression.o011"
@@ -3124,29 +3704,62 @@ required = true
 target = "<path_primary> → <path_mode> PATHS"
 
 [[obligation]]
-id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o004"
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o014"
 kind = "alternative"
 required = true
-target = "{ <fixed_quantifier> | <bounded_quantifier> } → <fixed_quantifier>"
+target = "{ \"{\" <bound> \"}\" | \"{\" [ <lower_bound> ] , <upper_bound> \"}\" } → \"{\" <bound> \"}\""
 
 [[obligation]]
-id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o005"
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o015"
 kind = "alternative"
 required = true
-target = "{ <fixed_quantifier> | <bounded_quantifier> } → <bounded_quantifier>"
+target = "{ \"{\" <bound> \"}\" | \"{\" [ <lower_bound> ] , <upper_bound> \"}\" } → \"{\" [ <lower_bound> ] , <upper_bound> \"}\""
 
 [[obligation]]
-id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o006"
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o016"
+kind = "required_operand_missing"
+required = true
+target = "<bound>"
+note = "omit <bound>"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o017"
 kind = "operand_type_class"
 required = true
-target = "<fixed_quantifier>"
+target = "<bound>"
 note = "a valid operand"
 
 [[obligation]]
-id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o007"
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o018"
+kind = "option_present"
+required = true
+target = "[ <lower_bound> ]"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o019"
+kind = "option_absent"
+required = true
+target = "[ <lower_bound> ]"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o020"
 kind = "operand_type_class"
 required = true
-target = "<bounded_quantifier>"
+target = "<lower_bound> in [ <lower_bound> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o021"
+kind = "required_operand_missing"
+required = true
+target = "<upper_bound>"
+note = "omit <upper_bound>"
+
+[[obligation]]
+id = "bq.query.gql-quantified-path-pattern.quantified-path-primary.o022"
+kind = "operand_type_class"
+required = true
+target = "<upper_bound>"
 note = "a valid operand"
 
 [[obligation]]

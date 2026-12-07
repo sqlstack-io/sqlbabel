@@ -3508,3 +3508,32 @@ ids = [
   "bq.query.gql-graph-pattern.graph-pattern.o012",
   "bq.query.gql-graph-pattern.graph-pattern.o013",
 ]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the element pattern reading writes the node pattern and each of the six edge spellings as its own production with the pattern filler written in, so the choice between <node_pattern> and <edge_pattern> no longer derives, and each production derives obligations of its own"
+ids = [
+  "bq.query.gql-element-pattern.element-pattern.o002",
+  "bq.query.gql-element-pattern.element-pattern.o003",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the label expression reading adds the parentheses for grouping as a sixth branch, so the five-branch choice's alternatives no longer derive under that target, and the six-branch choice derives one alternative per branch"
+ids = [
+  "bq.query.gql-label-expression.label-expression.o013",
+  "bq.query.gql-label-expression.label-expression.o014",
+  "bq.query.gql-label-expression.label-expression.o015",
+  "bq.query.gql-label-expression.label-expression.o016",
+  "bq.query.gql-label-expression.label-expression.o017",
+]
+
+[[retired]]
+retired_in = "last BigQuery syntax forms"
+reason = "the quantified path reading writes the fixed and bounded quantifiers out as the page defines them, so the <fixed_quantifier> and <bounded_quantifier> placeholders no longer derive, and the written-out quantifiers, with the bounded one's optional lower bound, derive obligations of their own"
+ids = [
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary.o004",
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary.o005",
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary.o006",
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary.o007",
+]

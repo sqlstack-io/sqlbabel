@@ -173,6 +173,9 @@ FILLS: dict[str, str] = {
     "path_primary": "-[ e ]->",
     "fixed_quantifier": "{ 2 }",
     "bounded_quantifier": "{ 1 , 2 }",
+    "bound": "2",
+    "lower_bound": "1",
+    "upper_bound": "2",
     "return_item": "n.c1",
     "element_name": "x",
     "linear_graph_variable": "x = 1",
@@ -1174,6 +1177,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "bq.expressions.operators.op-or.graph-logical-operators": GRAPH_LABEL_FILLS,
     "bq.expressions.operators.op-not.graph-logical-operators": GRAPH_LABEL_FILLS,
     "bq.query.gql-label-expression": {
+        "label_expression": "t1 | t1",
         "or_expression": "t1 | t1",
         "and_expression": "t1 & t1",
         "not_expression": "! t1",
@@ -1190,6 +1194,12 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         },
     ),
     "bq.query.gql-with": {"return_item": "n AS v1", "group_by_clause": "GROUP BY v1 , v2"},
+    "bq.query.gql-element-pattern": {
+        "label_expression": "%",
+        "bool_expression": "TRUE",
+        "property_filters": "{ c1 : 1 }",
+        "expression": "1",
+    },
     "bq.query.gql-order-by": {"expression": "n.c1"},
     "bq.expressions.operators.with-expression": {"variable_assignment": "a1 AS 1"},
     "bq.functions.navigation.": WINDOW_ORDERED,
@@ -1341,6 +1351,9 @@ FORM_LITERAL_FILLS: dict[str, dict[str, str]] = {
     "bq.ddl.create-aggregate-function-statement-javascript": LANGUAGE_FILLS,
     "bq.ddl.create-function.returns-language-": LANGUAGE_FILLS,
     "bq.expressions.lexical.block-comment": {'"/*"': "/*", '"*/"': "*/"},
+    "bq.query.gql-element-pattern": {
+        f'"{spelling}"': spelling for spelling in ("-[", "<-[", "]-", "]->", "<-", "->")
+    },
     "bq.expressions.lexical.date-literals": {"'date_canonical_format'": "'2026-01-01'"},
     "bq.expressions.lexical.datetime-literals": {
         "'datetime_canonical_format'": "'2026-01-01 00:00:00'"
@@ -1690,13 +1703,13 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     ),
     **dict.fromkeys(
         (
-            "bq.query.gql-label-expression",
             "bq.expressions.operators.op-and.graph-logical-operators",
             "bq.expressions.operators.op-or.graph-logical-operators",
             "bq.expressions.operators.op-not.graph-logical-operators",
         ),
         (f"{GRAPH_PREFIX}MATCH ( n IS ", f" ){GRAPH_RETURN}"),
     ),
+    "bq.query.gql-label-expression": (f"{GRAPH_PREFIX}MATCH ( n : ", f" ){GRAPH_RETURN}"),
     "bq.query.gql-path-mode": (f"{GRAPH_PREFIX}MATCH ", f" ( n ){GRAPH_RETURN}"),
     "bq.query.gql-path-search-prefix": (
         f"{GRAPH_PREFIX}MATCH ",

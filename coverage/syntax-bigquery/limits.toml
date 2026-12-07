@@ -504,10 +504,30 @@ grammar = ["[ OPTIONAL ] CALL ( [ <variable_name> [ , ... ] ] ) \"{\" <gql_query
 reason = "the braces of CALL are literal (graph-query-statements.md: syntax characters enclosed in double quotes are literal and required), and the subquery they hold is a graph query, as every CALL example on the page writes it (`CALL ( p ) { MATCH ( p ) -[: Owns ]- > ( a : Account ) RETURN a . Id AS account_Id }`), not a SQL subquery"
 
 [[reading]]
+form = "bq.query.gql-element-pattern.element-pattern"
+grammar_sha256 = "3d1c8fe68f92f1c0177a4842eb750a849a22b1e1960f29a9ae6b975b1f9e4807"
+grammar = [
+  "( [ <graph_pattern_variable> ] [ { IS | : } <label_expression> ] [ { WHERE <bool_expression> | <property_filters> } ] )",
+  "\"-[\" [ <graph_pattern_variable> ] [ { IS | : } <label_expression> ] [ { WHERE <bool_expression> | <property_filters> } ] [ COST <expression> ] \"]-\"",
+  "\"<-[\" [ <graph_pattern_variable> ] [ { IS | : } <label_expression> ] [ { WHERE <bool_expression> | <property_filters> } ] [ COST <expression> ] \"]-\"",
+  "\"-[\" [ <graph_pattern_variable> ] [ { IS | : } <label_expression> ] [ { WHERE <bool_expression> | <property_filters> } ] [ COST <expression> ] \"]->\"",
+  "\"-\"",
+  "\"<-\"",
+  "\"->\"",
+]
+reason = "the page defines node_pattern as (pattern_filler) and edge_pattern as its six spellings, three that hold a pattern filler and three abbreviated ones, with pattern_filler, is_label_condition, where_clause and property_filters each a single production (graph-patterns.md Element pattern); the element pattern is read with each spelling as its own production and the filler written into it, so each edge direction, IS against :, the WHERE clause against property filters, and COST derive obligations of their own; COST is written on edges only, as the page defines cost_expression as an optional expression for an edge pattern"
+
+[[reading]]
 form = "bq.query.gql-label-expression.label-expression"
 grammar_sha256 = "5901ab831ac97751e95564f7f9d29c183e49b446aada6ae9910bde3d3a5b8179"
-grammar = ["{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> }"]
-reason = "the graph label wildcard `%` (graph-patterns.md:1043), which matches any label, is a label expression the synopsis leaves out"
+grammar = ["{ <label_name> | % | <or_expression> | <and_expression> | <not_expression> | ( <label_expression> ) }"]
+reason = "the graph label wildcard `%` (graph-patterns.md:1043), which matches any label, is a label expression the synopsis leaves out, and so are the parentheses for grouping that the Description names and every or, and and not example writes, as in (p:(Person|(Account|Loan)))"
+
+[[reading]]
+form = "bq.query.gql-quantified-path-pattern.quantified-path-primary"
+grammar_sha256 = "b2d690536d3e06bc467d34aeb5a9bc64633ae6a1a9c1b830391fcacfd779cd68"
+grammar = ["<path_primary> { \"{\" <bound> \"}\" | \"{\" [ <lower_bound> ] , <upper_bound> \"}\" }"]
+reason = "the page defines fixed_quantifier as \"{\" bound \"}\" and bounded_quantifier as \"{\" [ lower_bound ] , upper_bound \"}\" (graph-patterns.md Quantified path pattern), each a single production; the quantifier is read with both written in, so the bounded quantifier's optional lower bound derives obligations of its own"
 
 [[reading]]
 form = "bq.query.gql-let"
@@ -4934,9 +4954,41 @@ disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the text without the path mode is GRAPH ... MATCH ( n ) RETURN, the documented graph query with its optional path mode left out (graph-queries: the path mode is optional); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
 [[suppress]]
+form = "bq.query.gql-element-pattern.element-pattern"
+kind = "required_operand_missing"
+target = "<expression> in [ COST <expression> ]"
+note = "omit <expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and COST isn't a reserved keyword (lexical, Reserved keywords), so the edge without its cost expression is the documented edge with COST as its graph pattern variable (graph-patterns: the variable is optional and any identifier); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.query.gql-element-pattern.element-pattern"
+kind = "required_operand_missing"
+target = "<expression> in [ COST <expression> ] #3"
+note = "omit <expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and COST isn't a reserved keyword (lexical, Reserved keywords), so the edge without its cost expression is the documented edge with COST as its graph pattern variable (graph-patterns: the variable is optional and any identifier); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.query.gql-element-pattern.element-pattern"
+kind = "required_operand_missing"
+target = "<expression> in [ COST <expression> ] #2"
+note = "omit <expression>"
+disposition = "documented"
+reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and COST isn't a reserved keyword (lexical, Reserved keywords), so the edge without its cost expression is the documented edge with COST as its graph pattern variable (graph-patterns: the variable is optional and any identifier); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
+
+[[suppress]]
+form = "bq.query.gql-quantified-path-pattern.quantified-path-primary"
+kind = "required_operand_missing"
+target = "<upper_bound>"
+note = "omit <upper_bound>"
+disposition = "observe"
+reason = "observe: the pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) takes a bounded quantifier with neither bound, { , }, which the page doesn't document, and BigQuery refuses it after parsing (a dry run gives Unbounded quantifier is not supported); the case stays observed and its receipts settle it"
+
+[[suppress]]
 form = "bq.query.gql-quantified-path-pattern.quantified-path-primary"
 kind = "negative_neighbour"
-note = "the form without its required { <fixed_quantifier> | <bounded_quantifier> }"
+note = "the form without its required { \"{\" <bound> \"}\" | \"{\" [ <lower_bound> ] , <upper_bound> \"}\" }"
 disposition = "documented"
 reason = "The pinned parser (google/googlesql 2026.11.1, execute_query_linux --mode=parse) parses the case, and the text without the quantifier is the documented path pattern ( a ) -[ e ]-> ( b ) (graph-patterns: the quantifier is optional); the build parses the withdrawn text and refuses the suppression if the parser refuses it"
 
