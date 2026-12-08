@@ -15,6 +15,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
 use crate::bigquery::conversion::_helpers::functions::buckets::bucket_call;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::intervals::interval_call;
+use crate::bigquery::conversion::_helpers::functions::net::net_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
 use crate::bigquery::conversion::_helpers::support::guards::{
@@ -26,8 +27,8 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 };
 use crate::bigquery::conversion::constants::{
     CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE, MOD_NAME,
-    NAMED_ARGUMENTS, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, ROUND_EXTRA_ARGUMENTS, SAFE_PREFIX,
-    SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR,
+    NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, ROUND_EXTRA_ARGUMENTS,
+    SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -84,6 +85,15 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         [qualifier, name] if identifier(qualifier)?.eq_ignore_ascii_case(SAFE_QUALIFIER) => {
             (identifier(name)?, true)
         }
+        [qualifier, name] if identifier(qualifier)?.eq_ignore_ascii_case(NET_QUALIFIER) => {
+            (format!("{NET_QUALIFIER}.{}", identifier(name)?), false)
+        }
+        [safe, qualifier, name]
+            if identifier(safe)?.eq_ignore_ascii_case(SAFE_QUALIFIER)
+                && identifier(qualifier)?.eq_ignore_ascii_case(NET_QUALIFIER) =>
+        {
+            (format!("{NET_QUALIFIER}.{}", identifier(name)?), true)
+        }
         _ => {
             return Err(refused_function(
                 field(node, "name").as_str().unwrap_or_default(),
@@ -122,6 +132,9 @@ pub(crate) fn call(
         return result;
     }
     if let Some(result) = bucket_call(&name, arguments, safe, site) {
+        return result;
+    }
+    if let Some(result) = net_call(&name, arguments, safe, site) {
         return result;
     }
     let values: Vec<Emitted> = arguments

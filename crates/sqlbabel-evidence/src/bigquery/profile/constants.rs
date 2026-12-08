@@ -166,6 +166,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Bucket width INTERVAL with", ErrorKind::InvalidArgument),
+    ("Truncating ", ErrorKind::NumericOverflow),
+    ("NET.", ErrorKind::InvalidArgument),
+    ("The first argument of NET.", ErrorKind::InvalidArgument),
+    ("The second argument of NET.", ErrorKind::InvalidArgument),
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.
 pub const COMPILE_REASON: &str = "dryRun";

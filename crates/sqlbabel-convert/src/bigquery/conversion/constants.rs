@@ -32,6 +32,8 @@ pub const FUNCTION_KIND: &str = "function";
 pub const ORDINAL_NAME: &str = "ordinal";
 /// The qualifier of a call returning NULL instead of raising.
 pub const SAFE_QUALIFIER: &str = "SAFE";
+/// The qualifier of the functions over IP addresses and URLs.
+pub const NET_QUALIFIER: &str = "NET";
 /// The prefix of the functions that return NULL instead of raising.
 pub const SAFE_PREFIX: &str = "SAFE_";
 /// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.
@@ -333,6 +335,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 ];
 /// The rule writing a date, datetime, time, timestamp, interval or range literal or cast.
 pub const TEMPORAL_RULE: &str = "bigquery.temporal";
+/// The rule of the NET functions over IP addresses.
+pub const NET_RULE: &str = "bigquery.net";
 /// The message of a guard raising BigQuery's interval range error.
 pub const INTERVAL_ERROR: &str =
     "argument rejected: Interval field is out of range; error in INTERVAL expression";

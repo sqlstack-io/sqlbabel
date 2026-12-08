@@ -46,7 +46,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "an interval of a column's days raises past BigQuery's field limit",
             query: "SELECT INTERVAL x1 DAY AS r FROM input ORDER BY ordinal",
-            expected_select: "SELECT if(abs(\"x1\") > 3660000, error('argument rejected: Interval field is out of range; error in INTERVAL expression'), to_days(\"x1\")) AS \"r\"",
+            expected_select: "SELECT (CASE WHEN NOT (\"x1\" BETWEEN -3660000 AND 3660000) THEN error('argument rejected: Interval field is out of range; error in INTERVAL expression') ELSE to_days(\"x1\") END) AS \"r\"",
         },
         ConvertTestCase {
             description: "RANGE_CONTAINS of a range literal is two comparisons with its bounds, the end excluded",
@@ -329,6 +329,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT CAST(error('argument rejected: Bucket width INTERVAL",
         },
         ConvertTestCase {
+            description: "an IPv6 address writes its first longest zero run as :: and leaves a lone zero group",
+            query: "SELECT NET.IP_TO_STRING(NET.IP_FROM_STRING('1:0:0:2:0:0:3:4')) AS r, NET.IP_TO_STRING(NET.IP_FROM_STRING('1:0:2:3:4:5:6:7')) AS s FROM input ORDER BY ordinal",
+            expected_select: "SELECT '1::2:0:0:3:4' AS \"r\", '1:0:2:3:4:5:6:7' AS \"s\"",
+        },
+        ConvertTestCase {
+            description: "six zero groups then a nonzero one write the last four bytes as IPv4, as glibc does",
+            query: "SELECT NET.IP_TO_STRING(NET.IP_FROM_STRING('::1:0')) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '::0.1.0.0' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NET.HOST reads mailto:a as a user before @, and a bracketed IPv6 host up to its bracket",
+            query: "SELECT NET.HOST('mailto:a@b.com') AS r, NET.HOST(' HTTPS://u@[::1]:80/x') AS s FROM input ORDER BY ordinal",
+            expected_select: "SELECT 'b.com' AS \"r\", '[::1]' AS \"s\"",
+        },
+        ConvertTestCase {
+            description: "INTERVAL n YEAR of a column raises BigQuery's INT64 overflow of n * 12 before the interval's range, without abs, which overflows on INT64's minimum",
+            query: "SELECT INTERVAL x1 YEAR AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN NOT (\"x1\" BETWEEN -768614336404564650 AND 768614336404564650) THEN error('Overflow: int64 overflow') WHEN NOT (\"x1\" BETWEEN -10000 AND 10000) THEN",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",
@@ -409,6 +429,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             description: "SAFE. on an interval function, which BigQuery rejects",
             query: "SELECT SAFE.JUSTIFY_DAYS(MAKE_INTERVAL(0, 1)) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:SAFE.JUSTIFY_DAYS",
+            expected_reason: "rejects the SAFE. prefix",
+        },
+        RefuseTestCase {
+            description: "SAFE. on a NET function, which BigQuery rejects",
+            query: "SELECT SAFE.NET.IP_FROM_STRING('1.2.3.4') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:SAFE.NET.IP_FROM_STRING",
             expected_reason: "rejects the SAFE. prefix",
         },
         RefuseTestCase {

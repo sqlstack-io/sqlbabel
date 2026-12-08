@@ -5,17 +5,17 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, is_null};
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
-use crate::bigquery::conversion::_helpers::support::guards::quoted_text;
+use crate::bigquery::conversion::_helpers::support::guards::{guarded, quoted_text};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::bigquery::conversion::_helpers::support::zones::{
     known_zone, offset_minutes, zoned_instant,
 };
 use crate::bigquery::conversion::constants::{
-    DAY_LIMIT, DAY_PART, DAYS_PER_WEEK, FEBRUARY, HOUR_PART, INTERVAL_ERROR, MAX_DAY, MAX_HOUR,
-    MAX_MINUTE, MAX_MONTH, MAX_YEAR, MICRO_DIGITS, MICROS_LIMIT, MICROS_PER_HOUR, MICROS_PER_MILLI,
-    MICROS_PER_MINUTE, MICROS_PER_SECOND, MONTH_LIMIT, MONTHS_PER_QUARTER, MONTHS_PER_YEAR,
-    NANO_DIGITS, SECOND_PART, UNBOUNDED,
+    DAY_LIMIT, DAY_PART, DAYS_PER_WEEK, FEBRUARY, HOUR_PART, INTEGER_OVERFLOW_ERROR,
+    INTERVAL_ERROR, MAX_DAY, MAX_HOUR, MAX_MINUTE, MAX_MONTH, MAX_YEAR, MICRO_DIGITS, MICROS_LIMIT,
+    MICROS_PER_HOUR, MICROS_PER_MILLI, MICROS_PER_MINUTE, MICROS_PER_SECOND, MONTH_LIMIT,
+    MONTHS_PER_QUARTER, MONTHS_PER_YEAR, NANO_DIGITS, SECOND_PART, UNBOUNDED,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -295,14 +295,32 @@ fn single_part(value: Emitted, part: &str) -> Result<Emitted, Refusal> {
             "interval",
             format!("BigQuery rejects an interval of more than {field_limit} {part}s"),
         )),
-        None => Ok(Emitted {
-            sql: format!(
-                "if(abs({x}) > {field_limit}, error('{INTERVAL_ERROR}'), {function}({x}))",
-                x = value.sql
-            ),
-            data_type: BigqueryType::Interval,
-            constant: None,
-        }),
+        None => {
+            let multiplied = match scale {
+                Scale::Months(unit) | Scale::Days(unit) if unit > 1 => Some(vec![format!(
+                    "NOT ({} BETWEEN {} AND {})",
+                    value.sql,
+                    i64::MIN / unit,
+                    i64::MAX / unit
+                )]),
+                _ => None,
+            };
+            Ok(guarded(
+                vec![
+                    (multiplied, INTEGER_OVERFLOW_ERROR),
+                    (
+                        Some(vec![format!(
+                            "NOT ({} BETWEEN -{field_limit} AND {field_limit})",
+                            value.sql
+                        )]),
+                        INTERVAL_ERROR,
+                    ),
+                ],
+                format!("{function}({})", value.sql),
+                BigqueryType::Interval,
+                false,
+            ))
+        }
     }
 }
 
