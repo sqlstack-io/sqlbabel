@@ -5,6 +5,10 @@ use crate::bigquery::conversion::tests::test_types::{ConvertTestCase, RefuseTest
 
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS x1, CAST(2.5 AS FLOAT64) AS f \
      UNION ALL SELECT 2, CAST(NULL AS INT64), CAST('NaN' AS FLOAT64)) ";
+/// A time series for GAP_FILL: a DATETIME, a partition, and a FLOAT64 and a STRING to fill.
+const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME '2020-01-01 00:00:00' AS DATETIME) AS t, \
+     CAST(1 AS INT64) AS p, CAST(2.5 AS FLOAT64) AS f, CAST('a' AS STRING) AS s \
+     UNION ALL SELECT 2, DATETIME '2020-01-01 03:00:00', 1, 4.0, 'b') ";
 
 #[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
@@ -13,6 +17,76 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             description: "the fixture becomes VALUES typed by its first row, and the query reads it",
             query: "SELECT x1 AS r FROM input ORDER BY ordinal",
             expected_select: "WITH \"input\"(\"ordinal\", \"x1\", \"f\") AS (VALUES (CAST(1 AS BIGINT), CAST(-7 AS BIGINT), CAST(2.5 AS DOUBLE)), (2, CAST(NULL AS BIGINT), CAST('NaN' AS DOUBLE))) SELECT \"x1\" AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",
+        },
+        ConvertTestCase {
+            description: "a DATE literal with one-digit month and day is written zero-padded",
+            query: "SELECT DATE '2000-2-9' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT DATE '2000-02-09' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a TIMESTAMP literal without a zone is read in UTC, not the session's zone",
+            query: "SELECT TIMESTAMP '2016-07-30 12:34:56' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+00:00' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a TIMESTAMP literal's one-digit offset keeps its sign and becomes hours and minutes",
+            query: "SELECT TIMESTAMP '2000-02-29 00:00:00-8' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT TIMESTAMPTZ '2000-02-29 00:00:00-08:00' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "an interval whose months and days differ in sign raises when the months alone pass year 9999",
+            query: "SELECT DATETIME '9999-12-31 00:00:00' + INTERVAL '0-1 -40' YEAR TO DAY AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') OR NOT (((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) + to_days(-40)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') END) END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "YEAR TO SECOND keeps months, days and time apart, each section signed on its own",
+            query: "SELECT INTERVAL '1-2 -3 4:5:6.7' YEAR TO SECOND AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT INTERVAL '14 months -3 days 04:05:06.7' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a negative count of quarters folds to months",
+            query: "SELECT INTERVAL -3 QUARTER AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT INTERVAL '-9 months' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "an interval of a column's days raises past BigQuery's field limit",
+            query: "SELECT INTERVAL x1 DAY AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN NOT (\"x1\" BETWEEN -3660000 AND 3660000) THEN error('argument rejected: Interval field is out of range; error in INTERVAL expression') ELSE to_days(\"x1\") END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_CONTAINS of a range literal is two comparisons with its bounds, the end excluded",
+            query: "SELECT RANGE_CONTAINS(RANGE<DATE> '[2020-01-01, 2020-02-01)', DATE '2020-02-01') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (DATE '2020-01-01' <= DATE '2020-02-01' AND DATE '2020-02-01' < DATE '2020-02-01') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_CONTAINS of an UNBOUNDED start tests only the end",
+            query: "SELECT RANGE_CONTAINS(RANGE<DATE> '[UNBOUNDED, 2020-02-01)', DATE '2020-01-31') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (DATE '2020-01-31' < DATE '2020-02-01') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a range with an UNBOUNDED start is not within one that starts at a date",
+            query: "SELECT RANGE_CONTAINS(RANGE<DATE> '[2020-01-01, 2020-02-01)', RANGE<DATE> '[UNBOUNDED, 2020-01-15)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (FALSE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a range with an UNBOUNDED start is within another with an UNBOUNDED start",
+            query: "SELECT RANGE_CONTAINS(RANGE<DATE> '[UNBOUNDED, 2020-02-01)', RANGE<DATE> '[UNBOUNDED, 2020-01-15)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (DATE '2020-01-15' <= DATE '2020-02-01') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_START of a literal with an UNBOUNDED start is a NULL date",
+            query: "SELECT RANGE_START(RANGE<DATE> '[UNBOUNDED, 2020-02-01)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a DATETIME literal cast to STRING pads its fraction to whole milliseconds",
+            query: "SELECT CAST(DATETIME '2016-07-30 12:34:56.1' AS STRING) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '2016-07-30 12:34:56.100' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a TIMESTAMP cast to DATE takes the day in UTC, whatever DuckDB's session zone",
+            query: "SELECT CAST(TIMESTAMP '2016-07-30 23:30:00-08' AS DATE) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(timezone('UTC', TIMESTAMPTZ '2016-07-30 23:30:00-08:00') AS DATE) AS \"r\"",
         },
         ConvertTestCase {
             description: "^ is XOR, which DuckDB spells xor",
@@ -175,9 +249,154 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "lower(hex(",
         },
         ConvertTestCase {
+            description: "a known DATE plus a known count of days too short to leave the range takes no guard",
+            query: "SELECT DATE '2020-01-31' + 5 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST((DATE '2020-01-31' + INTERVAL 5 DAY) AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a count of days before a DATE moves the date as the count after it does",
+            query: "SELECT 5 + DATE '2020-01-31' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST((DATE '2020-01-31' + INTERVAL 5 DAY) AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "the last DATE plus a day keeps the range guard, since BigQuery raises",
+            query: "SELECT DATE '9999-12-31' + 1 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN NOT (CAST((DATE '9999-12-31' + INTERVAL 1 DAY) AS DATE) BETWEEN DATE '0001-01-01' AND DATE '9999-12-31') THEN error(",
+        },
+        ConvertTestCase {
+            description: "a known INTERVAL over a known count divides exactly, where DuckDB's own division is 2 microseconds short",
+            query: "SELECT INTERVAL '63250068:47:7.320631' HOUR TO SECOND / 3 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT INTERVAL '21083356:15:42.44021' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a known INTERVAL of microseconds over a column divides only the microseconds",
+            query: "SELECT INTERVAL '0:0:10.000001' HOUR TO SECOND / x1 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN \"x1\" = 0 THEN error('Division by zero') ELSE to_microseconds(10000001 // \"x1\") END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a local time a named zone repeats when clocks go back is its earlier instant, as BigQuery reads it",
+            query: "SELECT TIMESTAMP '2016-11-06 01:30:00 America/Los_Angeles' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT least(timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00'), CASE WHEN timezone('America/Los_Angeles', timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00' - INTERVAL 3 HOUR) + INTERVAL 3 HOUR) = TIMESTAMP '2016-11-06 01:30:00' THEN",
+        },
+        ConvertTestCase {
+            description: "a zone BigQuery rejects raises its error rather than ICU's reading of the name",
+            query: "SELECT DATETIME(TIMESTAMP '2016-07-30 12:00:00+00', 'PST') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('argument rejected: Invalid time zone: PST')",
+        },
+        ConvertTestCase {
+            description: "a compact offset of three digits reads as hours and one minute digit",
+            query: "SELECT TIMESTAMP '2016-07-30 12:34:56+055' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+05:05' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "DATETIME_TRUNC of a DATE gives a DATETIME, and a month's start cannot leave the range",
+            query: "SELECT DATETIME_TRUNC(DATE '2016-07-30', MONTH) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT date_trunc('month', CAST(DATE '2016-07-30' AS TIMESTAMP)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a week's start can fall before BigQuery's first day, so it keeps the range guard",
+            query: "SELECT DATE_TRUNC(DATETIME '0001-01-01 00:00:00', WEEK) AS r FROM input ORDER BY ordinal",
+            expected_select: "THEN error('Overflow: date or time value out of BigQuery''s range')",
+        },
+        ConvertTestCase {
+            description: "MAKE_INTERVAL of a column checks year * 12 and its sum with month against INT64 without abs, which overflows on INT64's minimum",
+            query: "SELECT MAKE_INTERVAL(x1, 1) AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN (NOT (\"x1\" BETWEEN -768614336404564650 AND 768614336404564650) OR NOT (\"x1\"::HUGEINT * 12 + 1 BETWEEN -9223372036854775808 AND 9223372036854775807)) THEN error('Overflow: int64 overflow')",
+        },
+        ConvertTestCase {
+            description: "JUSTIFY_INTERVAL carries the whole interval's microseconds, not each part in turn",
+            query: "SELECT JUSTIFY_INTERVAL(MAKE_INTERVAL(0, 1, -59, 49)) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT INTERVAL '-26 days -23:00:00' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "JUSTIFY_DAYS of a column truncates its total days toward zero and keeps BigQuery's month limit",
+            query: "SELECT JUSTIFY_DAYS(MAKE_INTERVAL(day => x1)) AS r FROM input ORDER BY ordinal",
+            expected_select: "CASE WHEN abs(total_days) >= 3600030 THEN error(",
+        },
+        ConvertTestCase {
+            description: "DATE_BUCKET of a known date by a known width from the default origin is DuckDB's time_bucket alone",
+            query: "SELECT DATE_BUCKET(DATE '2016-07-30', INTERVAL 7 DAY) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT time_bucket(INTERVAL '7 days', DATE '2016-07-30', DATE '1950-01-01') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a month bucket from the 31st guards with its first start in year 1, the 31st of January, and needs no division by one month",
+            query: "SELECT DATE_BUCKET(DATE_ADD(DATE '2016-07-30', INTERVAL x1 DAY), INTERVAL 1 MONTH, DATE '2000-01-31') AS r FROM input ORDER BY ordinal",
+            expected_select: "END) < DATE '0001-01-31' THEN error('Overflow: date or time value out of BigQuery''s range') ELSE CAST(DATE '2000-01-31' + to_months(date_diff('month', DATE '2000-01-31',",
+        },
+        ConvertTestCase {
+            description: "a one-day bucket starts on BigQuery's first day, so no value's bucket leaves the range",
+            query: "SELECT DATE_BUCKET(DATE_ADD(DATE '2016-07-30', INTERVAL x1 DAY), INTERVAL 1 DAY) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT time_bucket(INTERVAL '1 days', (CASE",
+        },
+        ConvertTestCase {
+            description: "a known width BigQuery rejects for TIMESTAMP_BUCKET folds to its error",
+            query: "SELECT TIMESTAMP_BUCKET(TIMESTAMP '2016-07-30 00:00:00+00', INTERVAL 1 MONTH) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('argument rejected: Bucket width INTERVAL",
+        },
+        ConvertTestCase {
+            description: "an IPv6 address writes its first longest zero run as :: and leaves a lone zero group",
+            query: "SELECT NET.IP_TO_STRING(NET.IP_FROM_STRING('1:0:0:2:0:0:3:4')) AS r, NET.IP_TO_STRING(NET.IP_FROM_STRING('1:0:2:3:4:5:6:7')) AS s FROM input ORDER BY ordinal",
+            expected_select: "SELECT '1::2:0:0:3:4' AS \"r\", '1:0:2:3:4:5:6:7' AS \"s\"",
+        },
+        ConvertTestCase {
+            description: "six zero groups then a nonzero one write the last four bytes as IPv4, as glibc does",
+            query: "SELECT NET.IP_TO_STRING(NET.IP_FROM_STRING('::1:0')) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '::0.1.0.0' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NET.HOST reads mailto:a as a user before @, and a bracketed IPv6 host up to its bracket",
+            query: "SELECT NET.HOST('mailto:a@b.com') AS r, NET.HOST(' HTTPS://u@[::1]:80/x') AS s FROM input ORDER BY ordinal",
+            expected_select: "SELECT 'b.com' AS \"r\", '[::1]' AS \"s\"",
+        },
+        ConvertTestCase {
+            description: "INTERVAL n YEAR of a column raises BigQuery's INT64 overflow of n * 12 before the interval's range, without abs, which overflows on INT64's minimum",
+            query: "SELECT INTERVAL x1 YEAR AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN NOT (\"x1\" BETWEEN -768614336404564650 AND 768614336404564650) THEN error('Overflow: int64 overflow') WHEN NOT (\"x1\" BETWEEN -10000 AND 10000) THEN",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "FORMAT_DATE writes %Y without padding, as strftime does not, and an hour element a DATE lacks as text",
+            query: "SELECT FORMAT_DATE('%Y-%m-%d %H', DATE '0001-02-03') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CAST(year(DATE '0001-02-03') AS VARCHAR) || strftime(DATE '0001-02-03', '-%m-%d %%H')) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "FORMAT_TIMESTAMP's %Z of a known offset folds to BigQuery's UTC-hhmm",
+            query: "SELECT FORMAT_TIMESTAMP('%Z', TIMESTAMP '2016-01-01 00:00:00+00', '-03:30') AS r FROM input ORDER BY ordinal",
+            expected_select: "'UTC-0330')",
+        },
+        ConvertTestCase {
+            description: "a named zone's offset is cut toward zero to minutes, as BigQuery cuts local mean time's seconds",
+            query: "SELECT FORMAT_TIMESTAMP('%H:%M', TIMESTAMP '0001-01-02 00:00:00+00', 'America/Los_Angeles') AS r FROM input ORDER BY ordinal",
+            expected_select: "list_transform([(epoch_us(timezone('America/Los_Angeles', TIMESTAMPTZ '0001-01-02 00:00:00+00:00')) - epoch_us(TIMESTAMPTZ '0001-01-02 00:00:00+00:00')) // 60000000]",
+        },
+        ConvertTestCase {
+            description: "STRING of a TIMESTAMP in a zone writes whole milliseconds as three digits and drops the offset's zero minutes",
+            query: "SELECT STRING(TIMESTAMP '2016-07-30 12:34:56+00', '-07') AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN microsecond((timezone('UTC', TIMESTAMPTZ '2016-07-30 12:34:56+00:00') + to_minutes(-420))) % 1000 = 0 THEN strftime((timezone('UTC', TIMESTAMPTZ '2016-07-30 12:34:56+00:00') + to_minutes(-420)), '.%g')",
+        },
+        ConvertTestCase {
+            description: "PARSE_DATE of a literal folds to the date BigQuery reads",
+            query: "SELECT PARSE_DATE('%Y%m%d', '20240101') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT DATE '2024-01-01' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "PARSE_DATE of a literal day past its month folds to BigQuery's error",
+            query: "SELECT PARSE_DATE('%Y-%m-%d', '2016-02-30') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('argument rejected: Out-of-range datetime field in parsing function') AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "PARSE_DATE of a column fails where BigQuery's greedy %Y would read a digit the expression left to %m",
+            query: "SELECT PARSE_DATE('%Y%m%d', CAST(x1 AS STRING)) AS r FROM input ORDER BY ordinal",
+            expected_select: "length(parsed['year']) < 4",
+        },
+        ConvertTestCase {
+            description: "a zone whose history before 1970 ICU reads as another zone's raises before 1970",
+            query: "SELECT DATETIME(TIMESTAMP '1960-01-01 00:00:00+00', 'Europe/Amsterdam') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970')",
         },
     ];
     for test_case in test_cases {
@@ -197,6 +416,84 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an interval with a nonzero digit below a microsecond, which DuckDB cannot hold",
+            query: "SELECT INTERVAL '0:0:0.0000001' HOUR TO SECOND AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:interval",
+            expected_reason: "below a microsecond",
+        },
+        RefuseTestCase {
+            description: "a count of days past BigQuery's limit, which BigQuery rejects",
+            query: "SELECT INTERVAL 3660001 DAY AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:interval",
+            expected_reason: "more than 3660000 Days",
+        },
+        RefuseTestCase {
+            description: "timestamp bounds ordered as text but not in UTC: 10:00 UTC is after 11:00+05:00",
+            query: "SELECT RANGE<TIMESTAMP> '[2020-01-01 10:00:00+00, 2020-01-01 11:00:00+05:00)' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:cast",
+            expected_reason: "not before its end",
+        },
+        RefuseTestCase {
+            description: "a cast to JSON names the JSON type's cast key, so the refusal counts against JSON and not against CAST",
+            query: "SELECT CAST('1' AS JSON) AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:VARIANT",
+            expected_reason: "no rule casts to `json`",
+        },
+        RefuseTestCase {
+            description: "a STRING cast to INTERVAL names the INTERVAL type's cast key",
+            query: "SELECT CAST(CAST(x1 AS STRING) AS INTERVAL) AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:INTERVAL",
+            expected_reason: "no rule casts STRING to INTERVAL",
+        },
+        RefuseTestCase {
+            description: "a RANGE result has no DuckDB value to compare with",
+            query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:select",
+            expected_reason: "DuckDB has no range type",
+        },
+        RefuseTestCase {
+            description: "intervals compare differently in DuckDB, which counts a month as 30 days",
+            query: "SELECT INTERVAL 1 MONTH = INTERVAL 30 DAY AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:eq",
+            expected_reason: "a month as 30 days",
+        },
+        RefuseTestCase {
+            description: "a literal NULL beside an INTERVAL, which BigQuery rejects",
+            query: "SELECT INTERVAL 1 DAY * NULL AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:mul",
+            expected_reason: "literal NULL operand",
+        },
+        RefuseTestCase {
+            description: "an abbreviation ICU reads but BigQuery rejects as a zone",
+            query: "SELECT TIMESTAMP '2016-11-06 01:30:00 PST' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "SQLBabel reads as BigQuery does",
+        },
+        RefuseTestCase {
+            description: "a zone name in another case, which BigQuery reads case-sensitively",
+            query: "SELECT TIMESTAMP '2016-11-06 01:30:00 america/los_angeles' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "SQLBabel reads as BigQuery does",
+        },
+        RefuseTestCase {
+            description: "an offset past 14 hours, which BigQuery rejects",
+            query: "SELECT TIMESTAMP '2016-07-30 12:34:56+15' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "SQLBabel reads as BigQuery does",
+        },
+        RefuseTestCase {
+            description: "SAFE. on an interval function, which BigQuery rejects",
+            query: "SELECT SAFE.JUSTIFY_DAYS(MAKE_INTERVAL(0, 1)) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:SAFE.JUSTIFY_DAYS",
+            expected_reason: "rejects the SAFE. prefix",
+        },
+        RefuseTestCase {
+            description: "SAFE. on a NET function, which BigQuery rejects",
+            query: "SELECT SAFE.NET.IP_FROM_STRING('1.2.3.4') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:SAFE.NET.IP_FROM_STRING",
+            expected_reason: "rejects the SAFE. prefix",
+        },
         RefuseTestCase {
             description: "NUMERIC math is computed in decimal by BigQuery",
             query: "SELECT EXP(CAST(1 AS NUMERIC)) AS r FROM input ORDER BY ordinal",
@@ -221,10 +518,129 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_construct: "syntax:cast_number_format",
             expected_reason: "FORMAT clause",
         },
+        RefuseTestCase {
+            description: "a format element with a width, which no rule writes",
+            query: "SELECT FORMAT_DATE('%10Y', DATE '2016-01-01') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:FORMAT_DATE",
+            expected_reason: "format element %10Y",
+        },
+        RefuseTestCase {
+            description: "an hour element in PARSE_DATE, which BigQuery rejects for a DATE",
+            query: "SELECT PARSE_DATE('%Y %H', '2016 01') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSE_DATE",
+            expected_reason: "BigQuery rejects the format element %H",
+        },
+        RefuseTestCase {
+            description: "a month name followed by a letter, which glibc reads by name length but the expression could split otherwise",
+            query: "SELECT PARSE_DATE('%Y %bx', '2016 Julx') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSE_DATE",
+            expected_reason: "month or weekday name followed by a literal letter",
+        },
+        RefuseTestCase {
+            description: "a DATE text with a two-digit year, where BigQuery needs four digits",
+            query: "SELECT CAST('20-01-01' AS DATE) AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "`20-01-01` is not a DATE literal",
+        },
+        RefuseTestCase {
+            description: "a TIME whose seconds end in a dot with no digit after it",
+            query: "SELECT TIME '12:00:00.' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "`12:00:00.` is not a TIME literal",
+        },
+        RefuseTestCase {
+            description: "%J of a TIMESTAMP, which no recorded result shows",
+            query: "SELECT FORMAT_TIMESTAMP('%J', TIMESTAMP '2020-01-01 00:00:00+00') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:FORMAT_TIMESTAMP",
+            expected_reason: "format element %J",
+        },
+        RefuseTestCase {
+            description: "month buckets from an origin on the 30th, where ZetaSQL compares against the unclamped day",
+            query: "SELECT DATE_BUCKET(DATE '2020-02-29', INTERVAL 1 MONTH, DATE '2020-01-30') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:DATE_BUCKET",
+            expected_reason: "by months from an origin",
+        },
+        RefuseTestCase {
+            description: "%J of a TIME, which BigQuery reads on 1970-01-01",
+            query: "SELECT FORMAT_TIME('%J', TIME '01:00:00') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:FORMAT_TIME",
+            expected_reason: "format element %J",
+        },
     ];
     for test_case in test_cases {
         let refusal =
             analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_a_time_series_when_gap_filled_then_buckets_and_fills_are_bigquerys() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "hourly buckets count from BigQuery's default origin, its microseconds folded",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, value_columns => [('f', 'locf')]) ORDER BY t",
+            expected_select: "(epoch_us(\"gap_low\") - -631152000000000) // 3600000000",
+        },
+        ConvertTestCase {
+            description: "a FLOAT64 interpolates as std::lerp does, and toward an infinite or NaN end as that end's limit",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, partitioning_columns => ['p'], value_columns => [('f', 'linear')]) ORDER BY t",
+            expected_select: "WHEN NOT (isfinite(\"gap_a0\") AND isfinite(\"gap_b0\")) OR",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{SERIES_FIXTURE}{}", test_case.query);
+        let converted = analyze(&sql).unwrap_or_else(|refusal| {
+            panic!("{}: refused: {}", test_case.description, refusal.reason)
+        });
+        assert!(
+            converted.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            converted.sql
+        );
+    }
+}
+
+#[test]
+fn given_a_gap_fill_no_rule_proves_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "interpolating a STRING, which BigQuery rejects",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, value_columns => [('s', 'linear')]) ORDER BY t",
+            expected_construct: "fn:GAP_FILL",
+            expected_reason: "of this type this way",
+        },
+        RefuseTestCase {
+            description: "a column used as both partition and value, which BigQuery rejects",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, partitioning_columns => ['p'], value_columns => [('p', 'locf')]) ORDER BY t",
+            expected_construct: "fn:GAP_FILL",
+            expected_reason: "more than once",
+        },
+        RefuseTestCase {
+            description: "keeping NULL values, which no rule fills",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, value_columns => [('f', 'locf')], ignore_null_values => FALSE) ORDER BY t",
+            expected_construct: "fn:GAP_FILL",
+            expected_reason: "ignores NULL values",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(&format!("{SERIES_FIXTURE}{}", test_case.query))
+            .expect_err(test_case.description);
         assert_eq!(
             refusal
                 .construct

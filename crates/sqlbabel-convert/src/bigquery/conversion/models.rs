@@ -21,6 +21,22 @@ pub enum BigqueryType {
     Bytes,
     /// A bare `NULL`, which takes the type its context gives it and is INT64 alone.
     Null,
+    /// `DATE`, a day of years 1 to 9999.
+    Date,
+    /// `DATETIME`, a date and a time of day to the microsecond, without a zone.
+    Datetime,
+    /// `TIME`, a time of day to the microsecond.
+    Time,
+    /// `TIMESTAMP`, an instant to the microsecond.
+    Timestamp,
+    /// `INTERVAL`, months, days and microseconds kept apart.
+    Interval,
+    /// `RANGE<DATE>`, written as a DuckDB struct of its bounds.
+    RangeDate,
+    /// `RANGE<DATETIME>`, written as a DuckDB struct of its bounds.
+    RangeDatetime,
+    /// `RANGE<TIMESTAMP>`, written as a DuckDB struct of its bounds.
+    RangeTimestamp,
 }
 
 impl BigqueryType {
@@ -33,6 +49,25 @@ impl BigqueryType {
             Self::Numeric => "DECIMAL(38, 9)",
             Self::String => "VARCHAR",
             Self::Bytes => "BLOB",
+            Self::Date => "DATE",
+            Self::Datetime => "TIMESTAMP",
+            Self::Time => "TIME",
+            Self::Timestamp => "TIMESTAMPTZ",
+            Self::Interval => "INTERVAL",
+            Self::RangeDate => "STRUCT(lo DATE, hi DATE)",
+            Self::RangeDatetime => "STRUCT(lo TIMESTAMP, hi TIMESTAMP)",
+            Self::RangeTimestamp => "STRUCT(lo TIMESTAMPTZ, hi TIMESTAMPTZ)",
+        }
+    }
+
+    /// The cast key a statement's constructs give a cast to the type, which links the type's form.
+    pub fn cast_key(self) -> &'static str {
+        match self {
+            Self::String => "STRING",
+            Self::Bytes => "VARBINARY",
+            Self::Numeric => "DECIMAL",
+            Self::RangeDate | Self::RangeDatetime | Self::RangeTimestamp => "UNKNOWN",
+            other => other.duckdb_name(),
         }
     }
 
@@ -45,6 +80,24 @@ impl BigqueryType {
             Self::Numeric => "NUMERIC",
             Self::String => "STRING",
             Self::Bytes => "BYTES",
+            Self::Date => "DATE",
+            Self::Datetime => "DATETIME",
+            Self::Time => "TIME",
+            Self::Timestamp => "TIMESTAMP",
+            Self::Interval => "INTERVAL",
+            Self::RangeDate => "RANGE<DATE>",
+            Self::RangeDatetime => "RANGE<DATETIME>",
+            Self::RangeTimestamp => "RANGE<TIMESTAMP>",
+        }
+    }
+
+    /// The type of a range's bounds; `None` for every type that is no range.
+    pub fn range_element(self) -> Option<Self> {
+        match self {
+            Self::RangeDate => Some(Self::Date),
+            Self::RangeDatetime => Some(Self::Datetime),
+            Self::RangeTimestamp => Some(Self::Timestamp),
+            _ => None,
         }
     }
 
@@ -93,4 +146,17 @@ pub(crate) enum Constant {
     Text(String),
     /// BYTES.
     Bytes(Vec<u8>),
+    /// A DATE, DATETIME, TIME or TIMESTAMP in its canonical text, such as `2016-07-30 12:34:56+00:00`.
+    Temporal(String),
+    /// An INTERVAL's months, days and microseconds.
+    Interval {
+        /// Whole months.
+        months: i64,
+        /// Whole days.
+        days: i64,
+        /// Microseconds.
+        micros: i64,
+    },
+    /// A RANGE's bounds in canonical text, `None` where unbounded.
+    Range(Option<String>, Option<String>),
 }

@@ -57,6 +57,7 @@ pub(crate) fn duckdb_literal_type(literal: &Literal) -> Option<DuckType> {
         | Literal::NationalString(_)
         | Literal::EscapeString(_)
         | Literal::DollarString(_)
+        | Literal::TaggedDollarString(_, _)
         | Literal::TripleQuotedString(_, _)
         | Literal::RawString(_) => Some(DuckType::Text),
         Literal::Number(text) => number_type(text),

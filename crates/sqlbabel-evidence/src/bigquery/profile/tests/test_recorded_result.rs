@@ -1,7 +1,11 @@
 //! BigQuery's cell text, read as the values DuckDB holds by each column's recorded type.
 
-use crate::bigquery::profile::tests::helpers::read;
-use crate::bigquery::profile::tests::test_types::RecordedCellsTestCase;
+use arrow::array::Int64Array;
+use arrow::compute::cast;
+use arrow::datatypes::{DataType, TimeUnit};
+
+use crate::bigquery::profile::tests::helpers::{read, read_column};
+use crate::bigquery::profile::tests::test_types::{RecordedCellsTestCase, TimestampCellsTestCase};
 
 #[test]
 fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails() {
@@ -65,6 +69,80 @@ fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails()
             expected_values: Some(&["a\\b"]),
         },
         RecordedCellsTestCase {
+            description: "JSON is BigQuery's canonical text, its null apart from SQL's NULL",
+            type_name: "JSON",
+            cells: &[Some("{\"a\":[1.5,null],\"b\":1}"), Some("null"), None],
+            expected_values: Some(&["{\"a\":[1.5,null],\"b\":1}", "null", ""]),
+        },
+        RecordedCellsTestCase {
+            description: "DATE cells span BigQuery's years 1 to 9999",
+            type_name: "DATE",
+            cells: &[
+                Some("2016-07-30"),
+                Some("0001-01-01"),
+                Some("9999-12-31"),
+                None,
+            ],
+            expected_values: Some(&["2016-07-30", "0001-01-01", "9999-12-31", ""]),
+        },
+        RecordedCellsTestCase {
+            description: "DATETIME cells keep their microseconds and no zone",
+            type_name: "DATETIME",
+            cells: &[
+                Some("2016-07-30T12:34:56.123456"),
+                Some("2016-07-30T12:34:56"),
+            ],
+            expected_values: Some(&["2016-07-30T12:34:56.123456", "2016-07-30T12:34:56"]),
+        },
+        RecordedCellsTestCase {
+            description: "TIME cells keep their microseconds",
+            type_name: "TIME",
+            cells: &[Some("12:34:56.500000"), Some("00:00:00")],
+            expected_values: Some(&["12:34:56.500", "00:00:00"]),
+        },
+        RecordedCellsTestCase {
+            description: "a TIMESTAMP written as a date fails",
+            type_name: "TIMESTAMP",
+            cells: &[Some("2016-07-30 12:34:56+00")],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
+            description: "a DATE that is no calendar day fails",
+            type_name: "DATE",
+            cells: &[Some("2016-02-30")],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
+            description: "INTERVAL cells keep months, days and time apart, each with its own sign",
+            type_name: "INTERVAL",
+            cells: &[
+                Some("1-2 3 4:5:6.789"),
+                Some("-1-2 -3 -4:5:6.000001"),
+                Some("0-0 0 0:0:0.000001000"),
+                Some("0-0 0 25:0:0"),
+                None,
+            ],
+            expected_values: Some(&[
+                "14 mons 3 days 4 hours 5 mins 6.789000000 secs",
+                "-14 mons -3 days -4 hours -5 mins -6.000001000 secs",
+                "0.000001000 secs",
+                "25 hours",
+                "",
+            ]),
+        },
+        RecordedCellsTestCase {
+            description: "an INTERVAL with a part below a microsecond fails",
+            type_name: "INTERVAL",
+            cells: &[Some("0-0 0 0:0:0.000000100")],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
+            description: "an INTERVAL without its day part fails",
+            type_name: "INTERVAL",
+            cells: &[Some("1-2 4:5:6")],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
             description: "a NUMERIC with ten digits after the point fails",
             type_name: "NUMERIC",
             cells: &[Some("0.0000000001")],
@@ -107,6 +185,36 @@ fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails()
                     .collect::<Vec<_>>())
                 .as_deref(),
             "{}: {read:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_bigquery_timestamp_cells_when_read_then_they_are_utc_microseconds() {
+    let test_cases = [TimestampCellsTestCase {
+        description: "microseconds since the epoch, before 1970 and NULL too",
+        cells: &[Some("1469882096123456"), Some("-14831769600000000"), None],
+        expected_type: DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into())),
+        expected_micros: &[
+            Some(1_469_882_096_123_456),
+            Some(-14_831_769_600_000_000),
+            None,
+        ],
+    }];
+    for test_case in test_cases {
+        let column = read_column("TIMESTAMP", test_case.cells).expect("TIMESTAMP cells read");
+        let micros = cast(&column, &DataType::Int64).expect("ticks read as integers");
+        assert_eq!(
+            (
+                column.data_type(),
+                micros.as_any().downcast_ref::<Int64Array>()
+            ),
+            (
+                &test_case.expected_type,
+                Some(&Int64Array::from(test_case.expected_micros.to_vec()))
+            ),
+            "{}",
             test_case.description
         );
     }

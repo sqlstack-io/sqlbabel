@@ -9,6 +9,23 @@ pub const NUMERIC_TYPE: &str = "NUMERIC";
 pub const BOOL_TYPE: &str = "BOOL";
 pub const BYTES_TYPE: &str = "BYTES";
 pub const STRING_TYPE: &str = "STRING";
+pub const JSON_TYPE: &str = "JSON";
+pub const DATE_TYPE: &str = "DATE";
+pub const DATETIME_TYPE: &str = "DATETIME";
+pub const TIME_TYPE: &str = "TIME";
+pub const TIMESTAMP_TYPE: &str = "TIMESTAMP";
+pub const INTERVAL_TYPE: &str = "INTERVAL";
+/// The digits after the point an `INTERVAL` cell may write, nanoseconds; those past the sixth must be zero.
+pub const INTERVAL_FRACTION_DIGITS: usize = 9;
+/// The digits after the point of a microsecond.
+pub const MICROSECOND_DIGITS: usize = 6;
+pub const MONTHS_PER_YEAR: i64 = 12;
+pub const MINUTES_PER_HOUR: i64 = 60;
+pub const SECONDS_PER_MINUTE: i64 = 60;
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+pub const NANOS_PER_MICRO: i64 = 1_000;
+/// The zone a `TIMESTAMP` cell is read in: the recorder asks for microseconds since the Unix epoch in UTC.
+pub const UTC_ZONE: &str = "UTC";
 /// How the recorded type of an array or struct column starts; such a column is not recorded.
 pub const NESTED_TYPE_STARTS: &[&str] = &["ARRAY<", "STRUCT<"];
 /// NUMERIC's 38 digits, 9 after the point.
@@ -108,6 +125,68 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Invalid input to PARSE_NUMERIC", ErrorKind::NumberText),
+    ("Adding ", ErrorKind::NumericOverflow),
+    ("Subtracting ", ErrorKind::NumericOverflow),
+    (
+        "TIMESTAMP value is out of allowed range",
+        ErrorKind::NumericOverflow,
+    ),
+    ("Overflow in DATE", ErrorKind::NumericOverflow),
+    ("DATE_FROM_UNIX_DATE range is", ErrorKind::NumericOverflow),
+    ("Last day of date", ErrorKind::NumericOverflow),
+    ("Truncating date", ErrorKind::NumericOverflow),
+    ("Truncating to the nearest", ErrorKind::NumericOverflow),
+    (
+        "Invalid date extracted from timestamp",
+        ErrorKind::NumericOverflow,
+    ),
+    ("Invalid Datetime", ErrorKind::NumericOverflow),
+    ("Invalid date: ", ErrorKind::DateText),
+    ("Invalid datetime string", ErrorKind::TimestampText),
+    ("Invalid time string", ErrorKind::TimeText),
+    ("Invalid timestamp: ", ErrorKind::TimestampText),
+    ("Invalid timestamp string", ErrorKind::TimestampText),
+    ("Timezone is not allowed in", ErrorKind::TimestampText),
+    ("Invalid time zone: ", ErrorKind::InvalidArgument),
+    ("Interval field", ErrorKind::InvalidArgument),
+    ("Interval division by zero", ErrorKind::DivisionByZero),
+    (
+        "TIMESTAMP +/- INTERVAL is not supported",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Input calculates to invalid", ErrorKind::NumericOverflow),
+    ("Bucket for ", ErrorKind::NumericOverflow),
+    ("Negative bucket width", ErrorKind::InvalidArgument),
+    (
+        "Exactly one non-zero INTERVAL part",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Only MONTH and DAY parts are allowed",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Bucket width INTERVAL with", ErrorKind::InvalidArgument),
+    ("Truncating ", ErrorKind::NumericOverflow),
+    ("NET.", ErrorKind::InvalidArgument),
+    ("The first argument of NET.", ErrorKind::InvalidArgument),
+    ("The second argument of NET.", ErrorKind::InvalidArgument),
+    ("Failed to parse input string", ErrorKind::InvalidArgument),
+    (
+        "Mismatch between format character",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Out-of-range datetime field in parsing function",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Timezone offset out of valid range",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid result from parsing function",
+        ErrorKind::NumericOverflow,
+    ),
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.
 pub const COMPILE_REASON: &str = "dryRun";

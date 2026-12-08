@@ -829,6 +829,9 @@ pub struct DropFunction {
     pub parameters: Option<Vec<DataType>>,
     pub if_exists: bool,
     pub cascade: bool,
+    /// DuckDB: `DROP MACRO TABLE`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub table_macro: bool,
 }
 
 impl DropFunction {
@@ -838,6 +841,7 @@ impl DropFunction {
             parameters: None,
             if_exists: false,
             cascade: false,
+            table_macro: false,
         }
     }
 }
@@ -1346,6 +1350,8 @@ pub enum TypeDefinition {
         data_type: DataType,
         comment: Option<String>,
     },
+    /// DuckDB: an ENUM whose values a query gives: CREATE TYPE name AS ENUM ( SELECT ... )
+    EnumQuery(Box<Expression>),
     /// Domain type
     Domain {
         base_type: DataType,

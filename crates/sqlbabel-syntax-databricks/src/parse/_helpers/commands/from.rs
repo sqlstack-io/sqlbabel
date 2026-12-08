@@ -256,6 +256,7 @@ impl Parser<'_> {
             results,
             similarity,
             by: self.expression()?,
+            unqualified: false,
         })
     }
 

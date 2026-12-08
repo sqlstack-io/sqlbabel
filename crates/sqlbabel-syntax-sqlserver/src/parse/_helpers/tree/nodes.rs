@@ -352,6 +352,7 @@ pub(crate) fn join(
         first_last_alias: None,
         span: SourceSpan(None),
         nearest_by: None,
+        by_type: None,
     }
 }
 
@@ -486,6 +487,7 @@ pub(crate) fn insert(table: TableRef) -> Insert {
         replace_using: Vec::new(),
         table_keyword: false,
         on_conflict_chain: Vec::new(),
+        by_position: false,
     }
 }
 
