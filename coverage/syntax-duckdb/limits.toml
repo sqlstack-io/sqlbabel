@@ -7253,3 +7253,51 @@ form = "dd.functions.utility.make-type"
 grammar_sha256 = "157033add7a63e8aa2a90e0c96ef513ee2d908204511d4e7b7fc710836c11021"
 grammar = ["MAKE_TYPE ( '<name>' [ , <type-modifier> ... ] )"]
 reason = "the page passes the type name as a string and its modifiers after it (make_type('DECIMAL', 10, 2)), so the name is a string literal and the rest repeat"
+
+[[reading]]
+form = "dd.expressions.lambda.lambda-expression"
+grammar_sha256 = "2c175c7017af84101286af075d405914cb1732fda52b8fadd67cb666af17444a"
+grammar = ["LAMBDA <parameters> : <expression>"]
+reason = "the page's Syntax block, token for token (lambda <parameters> : <expression>)"
+
+[[reading]]
+form = "dd.expressions.list.op-contained-by"
+grammar_sha256 = "0b97493f4b499a4a3ce6dc4605a170c9be4a4dd5575c20b99aaae44c057d1954"
+grammar = ["<list1> <@ <list2>"]
+reason = "the page prints the operator between two lists (list1 <@ list2)"
+
+[[reading]]
+form = "dd.expressions.list.op-contains"
+grammar_sha256 = "3e211ec799fd28098c6d6edfe249e3736f1ee17841a5125c61cc914bf3883908"
+grammar = ["<list1> @> <list2>"]
+reason = "the page prints the operator between two lists (list1 @> list2)"
+
+[[reading]]
+form = "dd.expressions.list.op-spaceship"
+grammar_sha256 = "747396a01e38c2bc057796c66107ea07b9933af935c626789a2d0a8bf498f2e6"
+grammar = ["<list1> <=> <list2>"]
+reason = "the page prints the operator between two lists (list1 <=> list2)"
+
+[[reading]]
+form = "dd.functions.csv-overview.read-csv"
+grammar_sha256 = "71aaadbc3e2a644d4252e28d428d4f8f7fa2991d6f66aca22befa43a09133122"
+grammar = ["READ_CSV ( <path> [ , <parameter> = <value> ... ] )"]
+reason = "the page documents read_csv only; read_csv_auto is not on it"
+
+[[reading]]
+form = "dd.functions.struct.struct-extract"
+grammar_sha256 = "b5f662c5f007f01d95eda0487d7b545e6c5a283950bc3c3826afe7f1f704ae34"
+grammar = ["STRUCT_EXTRACT ( <struct> , '<entry>' )", "STRUCT_EXTRACT ( <tuple> , <idx> )"]
+reason = "the page extracts by position only from TUPLEs (struct_extract(row(42, 84), 1)), so the indexed operand is a tuple"
+
+[[reading]]
+form = "dd.functions.timestamp.strptime"
+grammar_sha256 = "522ac21f9f60d00df45c31503d032d8d1cb925ac47c019d9036152211dc27a76"
+grammar = ["STRPTIME ( <text> , <format-list> )", "STRPTIME ( <text> , <format> )"]
+reason = "format-list is one placeholder, a list of format strings, not format minus list"
+
+[[reading]]
+form = "dd.functions.timestamp.try-strptime"
+grammar_sha256 = "fbbb6f40ec9428a7157e6d7ee67f7b7b065b7efddfbf495b4a3dd2fbcbe6d741"
+grammar = ["TRY_STRPTIME ( <text> , <format-list> )", "TRY_STRPTIME ( <text> , <format> )"]
+reason = "format-list is one placeholder, a list of format strings, not format minus list"

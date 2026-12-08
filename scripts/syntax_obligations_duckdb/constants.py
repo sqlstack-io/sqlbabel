@@ -30,15 +30,25 @@ OBLIGATIONS_HEADER: str = (
 
 SESSION: dict[str, str] = {"enable_external_access": "false"}
 TABLES_SETUP: list[str] = ["CREATE TABLE t1 ( c1 INTEGER )", "CREATE TABLE t2 ( c1 INTEGER )"]
-FORM_SETUPS: dict[str, list[str]] = dict.fromkeys(
-    (
-        "dd.functions.aggregates.histogram-values",
-        "dd.functions.pragmas.pragma-storage-info",
-        "dd.functions.pragmas.pragma-table-info",
-        "dd.functions.utility.query-table",
+FORM_SETUPS: dict[str, list[str]] = {
+    **dict.fromkeys(
+        (
+            "dd.functions.aggregates.histogram-values",
+            "dd.functions.pragmas.pragma-storage-info",
+            "dd.functions.pragmas.pragma-table-info",
+            "dd.functions.utility.query-table",
+        ),
+        TABLES_SETUP,
     ),
-    TABLES_SETUP,
-)
+    **dict.fromkeys(
+        (
+            "dd.expressions.star.columns-columns-lambda",
+            "dd.expressions.star.subscript-dot",
+            "dd.functions.grouping-sets.grouping-id",
+        ),
+        ["CREATE TABLE t1 ( c1 INTEGER , c2 INTEGER )"],
+    ),
+}
 CAPTURE_FRESH: str = "execute_autocommit_in_throwaway_database"
 DIGEST_WIDTH: int = 12
 STAGE_KEY: str = "stage"
@@ -261,7 +271,91 @@ DATE_PART_FILLS: dict[str, str] = {
     "starttimestamptz": "TIMESTAMPTZ '2020-01-01 00:00:00+00'",
     "endtimestamptz": "TIMESTAMPTZ '2021-01-01 00:00:00+00'",
 }
+VARIANT_OBJECT: str = "{ 'k' : 1 }::VARIANT"
 FORM_FILLS: dict[str, dict[str, str]] = {
+    "dd.expressions.comparison-operators.comparison-operators": {"binary-operator": "="},
+    "dd.expressions.lambda.lambda-expression": {"parameters": "x1", "expression": "x1 + 1"},
+    **dict.fromkeys(
+        ("dd.expressions.list.op-contained-by", "dd.expressions.list.op-contains"),
+        dict.fromkeys(("list1", "list2"), "[ 1 ]"),
+    ),
+    "dd.expressions.list.op-spaceship": dict.fromkeys(("list1", "list2"), "[ 1.0 ]"),
+    "dd.expressions.star.columns-columns-lambda": {"regex": "'c.*'", "c": "c", "i": "i"},
+    "dd.functions.csv-overview.read-csv": {"parameter": "header", "value": "TRUE"},
+    "dd.functions.grouping-sets.grouping-id": {"expr": "c1"},
+    **dict.fromkeys(
+        (
+            "dd.functions.json-functions.json-insert",
+            "dd.functions.json-functions.json-replace",
+            "dd.functions.json-functions.json-set",
+        ),
+        {"path": "'$.a'", "value": "'2'"},
+    ),
+    **dict.fromkeys(
+        ("dd.functions.list.list-bool-and", "dd.functions.list.list-bool-or"),
+        {"list": "[ TRUE , FALSE ]"},
+    ),
+    "dd.functions.list.list-select": {"value_list": "[ 1 , 2 ]", "index_list": "[ 1 ]"},
+    "dd.functions.list.list-where": {
+        "value_list": "[ 1 , 2 ]",
+        "mask_list": "[ TRUE , FALSE ]",
+    },
+    "dd.functions.logging-overview.enable-logging": {"parameter": "storage", "value": "'memory'"},
+    "dd.functions.struct.remap-struct": {
+        "input": "{ 'a' : 1 }",
+        "target_type": "NULL::STRUCT ( a INTEGER , b INTEGER )",
+        "mapping": "{ 'a' : 'a' }",
+        "defaults": "{ 'b' : 2 }",
+    },
+    "dd.functions.struct.struct-extract": {"tuple": "ROW ( 42 , 84 )"},
+    **dict.fromkeys(
+        (
+            "dd.functions.text.sha1",
+            "dd.functions.text.sha256",
+            "dd.functions.utility.replace-type",
+        ),
+        {"value": "'a'", "source_type": "NULL::VARCHAR", "target_type": "NULL::BLOB"},
+    ),
+    "dd.functions.text.unbin": {"value": "'0110'"},
+    "dd.functions.text.unhex": {"value": "'2A'"},
+    **dict.fromkeys(
+        ("dd.functions.timestamp.strptime", "dd.functions.timestamp.try-strptime"),
+        {"text": "'2020-01-01'", "format": "'%Y-%m-%d'", "format-list": "[ '%Y-%m-%d' ]"},
+    ),
+    "dd.functions.timestamp.time-bucket": {
+        "bucket_width": "INTERVAL 5 MINUTE",
+        "timestamp": "TIMESTAMP '2020-01-01'",
+        "offset": "INTERVAL 1 MINUTE",
+        "origin": "TIMESTAMP '2000-01-01'",
+    },
+    "dd.functions.timestamptz.time-bucket": {
+        "bucket_width": "INTERVAL 5 MINUTE",
+        "timestamptz": "TIMESTAMPTZ '2020-01-01 00:00:00+00'",
+        "offset": "INTERVAL 1 MINUTE",
+        "origin": "TIMESTAMPTZ '2000-01-01 00:00:00+00'",
+        "timezone": "'UTC'",
+    },
+    "dd.functions.utility.count-if": {"x": "TRUE"},
+    **dict.fromkeys(
+        (
+            "dd.functions.variant.variant-exists",
+            "dd.functions.variant.variant-extract",
+            "dd.functions.variant.variant-extract-string",
+            "dd.functions.variant.variant-keys",
+        ),
+        {"v": VARIANT_OBJECT, "key": "'k'", "field": "'k'"},
+    ),
+    "dd.functions.variant.variant-array-length": {"v": "[ 1 ]::VARIANT"},
+    **dict.fromkeys(
+        (
+            "dd.functions.variant.variant-comparator",
+            "dd.functions.variant.variant-normalize",
+            "dd.functions.variant.variant-type",
+            "dd.functions.variant.variant-typeof",
+        ),
+        {"v": "1::VARIANT"},
+    ),
+    "dd.functions.variant.variant-group-object": {"key": "'k'", "value": "1::VARIANT"},
     "dd.expressions.collations": {"expr": "'a'"},
     "dd.expressions.geometry.op-and-and": dict.fromkeys(("x", "y"), "'POINT (0 0)'::GEOMETRY"),
     "dd.expressions.list.op-and-and": dict.fromkeys(("x", "y"), "[ 1 ]"),
@@ -304,6 +398,8 @@ FORM_FILLS: dict[str, dict[str, str]] = {
             "dd.functions.regular-expressions.regexp-matches",
             "dd.functions.regular-expressions.regexp-replace",
             "dd.functions.regular-expressions.regexp-split-to-array",
+            "dd.functions.regular-expressions.regexp-split-to-table",
+            "dd.functions.text.regexp-full-match",
             "dd.functions.text.regexp-extract",
             "dd.functions.text.regexp-extract-all",
             "dd.functions.text.regexp-matches",
@@ -549,6 +645,9 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ("SELECT ( ", " OVER ( ) )"),
     ),
     "dd.functions.window-functions.dense-rank": ("SELECT ", " OVER ( )"),
+    "dd.functions.logging-overview.enable-logging": ("CALL ", ""),
+    "dd.functions.grouping-sets.grouping-id": ("SELECT ", " FROM t1 GROUP BY ROLLUP ( c1 )"),
+    "dd.expressions.star.": ("SELECT ( ", " ) FROM t1"),
     **dict.fromkeys(
         (
             "dd.functions.aggregates.histogram-values",
@@ -631,6 +730,8 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
             "dd.functions.utility.unnest",
             "dd.functions.utility.checkpoint",
             "dd.functions.utility.force-checkpoint",
+            "dd.functions.csv-overview.read-csv",
+            "dd.functions.duckdb-table-functions.duckdb-settings",
         ),
         TABLE_FUNCTION_CONTEXT,
     ),
@@ -680,7 +781,12 @@ DD_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
         ),
         "string_literal",
     ),
-    (re.compile(r"^(?:by_name|keep_parent_names|tbl_names|name_list)$"), "operand"),
+    (
+        re.compile(
+            r"^(?:by_name|keep_parent_names|tbl_names|name_list|source_type|target_type)$"
+        ),
+        "operand",
+    ),
     (re.compile(r"name$|-alias$"), "identifier"),
     (
         re.compile(
