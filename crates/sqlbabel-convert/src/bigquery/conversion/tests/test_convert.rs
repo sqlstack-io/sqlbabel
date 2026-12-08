@@ -240,6 +240,31 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "lower(hex(",
         },
         ConvertTestCase {
+            description: "a known DATE plus a known count of days too short to leave the range takes no guard",
+            query: "SELECT DATE '2020-01-31' + 5 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST((DATE '2020-01-31' + INTERVAL 5 DAY) AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a count of days before a DATE moves the date as the count after it does",
+            query: "SELECT 5 + DATE '2020-01-31' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST((DATE '2020-01-31' + INTERVAL 5 DAY) AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "the last DATE plus a day keeps the range guard, since BigQuery raises",
+            query: "SELECT DATE '9999-12-31' + 1 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN NOT (CAST((DATE '9999-12-31' + INTERVAL 1 DAY) AS DATE) BETWEEN DATE '0001-01-01' AND DATE '9999-12-31') THEN error(",
+        },
+        ConvertTestCase {
+            description: "a known INTERVAL over a known count divides exactly, where DuckDB's own division is 2 microseconds short",
+            query: "SELECT INTERVAL '63250068:47:7.320631' HOUR TO SECOND / 3 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT INTERVAL '21083356:15:42.44021' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a known INTERVAL of microseconds over a column divides only the microseconds",
+            query: "SELECT INTERVAL '0:0:10.000001' HOUR TO SECOND / x1 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN \"x1\" = 0 THEN error('Division by zero') ELSE to_microseconds(10000001 // \"x1\") END) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",
@@ -291,6 +316,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT INTERVAL 1 MONTH = INTERVAL 30 DAY AS r FROM input ORDER BY ordinal",
             expected_construct: "node:eq",
             expected_reason: "a month as 30 days",
+        },
+        RefuseTestCase {
+            description: "a literal NULL beside an INTERVAL, which BigQuery rejects",
+            query: "SELECT INTERVAL 1 DAY * NULL AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:mul",
+            expected_reason: "literal NULL operand",
         },
         RefuseTestCase {
             description: "NUMERIC math is computed in decimal by BigQuery",

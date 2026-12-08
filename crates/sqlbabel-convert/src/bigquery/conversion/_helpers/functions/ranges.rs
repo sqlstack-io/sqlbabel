@@ -158,7 +158,7 @@ fn ordered(left: (&Bound, End), right: (&Bound, End)) -> Option<String> {
 }
 
 /// The bounds whose flag is set.
-fn sided<'a>(bounds: [(&'a Bound, bool); 2]) -> Vec<&'a Bound> {
+fn sided(bounds: [(&Bound, bool); 2]) -> Vec<&Bound> {
     bounds
         .into_iter()
         .filter_map(|(bound, side)| side.then_some(bound))

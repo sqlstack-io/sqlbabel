@@ -54,6 +54,21 @@ const TIME_PART_MICROS: &[(Part, i128)] = &[
     (Part::Minute, 60_000_000),
     (Part::Hour, 3_600_000_000),
 ];
+/// The most of each part that moves a value by at most a year, and the years a known value may start in for such a move to stay in range.
+const YEAR_OF_PARTS: &[(Part, i64)] = &[
+    (Part::Microsecond, 31_536_000_000_000),
+    (Part::Millisecond, 31_536_000_000),
+    (Part::Second, 31_536_000),
+    (Part::Minute, 525_600),
+    (Part::Hour, 8_760),
+    (Part::Day, 365),
+    (Part::Month, 12),
+    (Part::Quarter, 4),
+    (Part::Year, 1),
+];
+const SAFE_YEARS: std::ops::RangeInclusive<i64> = 3..=9997;
+const YEAR_DIGITS: usize = 4;
+const DAYS_PER_WEEK: i64 = 7;
 /// The last value of an hour, a minute and a second field.
 const LAST_HOUR: i64 = 23;
 const LAST_MINUTE: i64 = 59;
@@ -606,12 +621,50 @@ fn shifted(
             kind,
         ));
     }
-    let step = interval_step(part, kind, &count);
-    let sum = format!("({} {op} {step})", value.sql);
-    Ok(match kind {
-        BigqueryType::Date => in_range(format!("CAST({sum} AS DATE)"), kind),
-        _ => in_range(sum, kind),
-    })
+    Ok(moved(value, (part, &count), op, kind))
+}
+
+/// `date ± days`, BigQuery's DATE and INT64 arithmetic, which moves the date as DATE_ADD and DATE_SUB do.
+pub(crate) fn date_plus_days(date: &Emitted, days: &Emitted, op: &str) -> Emitted {
+    match is_null(date) || is_null(days) {
+        true => null_of(BigqueryType::Date),
+        false => moved(date, (Part::Day, days), op, BigqueryType::Date),
+    }
+}
+
+/// `value op count parts`, raising when it leaves the type's range unless the value is known and the move is too short to leave it.
+fn moved(value: &Emitted, (part, count): (Part, &Emitted), op: &str, kind: BigqueryType) -> Emitted {
+    let sum = format!("({} {op} {})", value.sql, interval_step(part, kind, count));
+    let result = match kind {
+        BigqueryType::Date => format!("CAST({sum} AS DATE)"),
+        _ => sum,
+    };
+    match surely_in_range(value, part, count) {
+        true => typed(result, kind),
+        false => in_range(result, kind),
+    }
+}
+
+/// Whether a known value from year 3 to 9997 moves by a known count of at most a year, so it cannot leave its type's range.
+fn surely_in_range(value: &Emitted, part: Part, count: &Emitted) -> bool {
+    let (Some(Constant::Temporal(text)), Some(Constant::Int(number))) =
+        (&value.constant, &count.constant)
+    else {
+        return false;
+    };
+    let (part, number) = match part {
+        Part::Week(_) => (Part::Day, number.saturating_mul(DAYS_PER_WEEK)),
+        other => (other, *number),
+    };
+    let short = YEAR_OF_PARTS
+        .iter()
+        .any(|(known, most)| *known == part && number.unsigned_abs() <= most.unsigned_abs());
+    short
+        && text
+            .get(..YEAR_DIGITS)
+            .unwrap_or_default()
+            .parse::<i64>()
+            .is_ok_and(|year| SAFE_YEARS.contains(&year))
 }
 
 /// `count` parts as DuckDB's interval of under a day: a TIME moves by the count modulo a day, which no count overflows.
