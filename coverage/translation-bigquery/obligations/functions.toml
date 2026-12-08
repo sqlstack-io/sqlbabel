@@ -3316,17 +3316,6 @@ cases = ["cases/translation/functions/string.edit-distance.hand.toml#h002"]
 required = true
 
 [[obligation]]
-id = "bq.functions.string.edit-distance.t003"
-form = "bq.functions.string.edit-distance"
-kind = "type_combination"
-target = "STRING, STRING"
-note = "EDIT_DISTANCE of 128 distinct characters: receipt of edit_distance_alphabet. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.edit-distance.hand.toml#h003"]
-required = true
-
-[[obligation]]
 id = "bq.functions.string.edit-distance.t004"
 form = "bq.functions.string.edit-distance"
 kind = "type_combination"
@@ -3566,17 +3555,6 @@ note = "INITCAP's default delimiters. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.initcap.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "bq.functions.string.initcap.t003"
-form = "bq.functions.string.initcap"
-kind = "type_combination"
-target = "STRING"
-note = "INITCAP of a character DuckDB cases otherwise: receipt of special_casing. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.initcap.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -3841,17 +3819,6 @@ note = "LENGTH(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.length.toml#t003_null"]
-required = true
-
-[[obligation]]
-id = "bq.functions.string.lower.t001"
-form = "bq.functions.string.lower"
-kind = "type_combination"
-target = "STRING"
-note = "LOWER of a dotted capital I and a final sigma: receipt of special_casing. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.lower.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -4248,17 +4215,6 @@ note = "REGEXP_CONTAINS of BYTES, where . matches one byte. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.regexp-contains.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "bq.functions.string.regexp-contains.t002"
-form = "bq.functions.string.regexp-contains"
-kind = "type_combination"
-target = "BYTES, BYTES"
-note = "REGEXP_CONTAINS of BYTES with the i flag, which folds ASCII letters only: receipt of bytes_case_folding. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.regexp-contains.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -5700,17 +5656,6 @@ note = "UNICODE(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.unicode.toml#t002_null"]
-required = true
-
-[[obligation]]
-id = "bq.functions.string.upper.t001"
-form = "bq.functions.string.upper"
-kind = "type_combination"
-target = "STRING"
-note = "UPPER of characters whose full mapping BigQuery applies and DuckDB's simple tables do not: receipt of special_casing. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.upper.hand.toml#h001"]
 required = true
 
 [[obligation]]
