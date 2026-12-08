@@ -1,0 +1,206 @@
+# Statements convert refuses where BigQuery returned rows, each group set aside from its forms' state
+# once a reviewer signs it off in reviews/results.toml. Every group names its code and construct, and
+# cites recorded receipts: hand-written counterexamples where no generated case shows the difference.
+
+[[refused]]
+id = "numeric-ln"
+refusal = "SBL0003"
+construct = "fn:LN"
+reason = "BigQuery computes LN of a NUMERIC in decimal and rounds the result half away from zero at 9 places. DuckDB 2.0 computes ln only over DOUBLE, whose 17 significant digits round otherwise: LN(NUMERIC '12090679718238.714054142') is 30.123456 in BigQuery and rounds to 30.123456001 from DuckDB's ln. Convert refuses it; LN of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.ln.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.ln.hand.toml#h001",
+  "translation/functions/mathematical.ln.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-log"
+refusal = "SBL0003"
+construct = "fn:LOG"
+reason = "BigQuery computes LOG of a NUMERIC in decimal and rounds the result half away from zero at 9 places. DuckDB 2.0 computes ln only over DOUBLE, whose 17 significant digits round otherwise: LOG(NUMERIC '12257461879579.943483599') is 30.137156 in BigQuery and rounds to 30.137156001 from DuckDB, and LOG(NUMERIC '8865718149033.127472112', 3) is 27.137156 against 27.137156001. Convert refuses it; LOG of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.log.hand.toml#h001",
+  "translation/functions/mathematical.log.hand.toml#h002",
+]
+statements = [
+  "translation/functions/mathematical.log.hand.toml#h001",
+  "translation/functions/mathematical.log.hand.toml#h002",
+  "translation/functions/mathematical.log.toml#t002_types",
+  "translation/functions/mathematical.log.toml#t007_types",
+]
+
+[[refused]]
+id = "numeric-log10"
+refusal = "SBL0003"
+construct = "fn:LOG10"
+reason = "BigQuery computes LOG10 of a NUMERIC in decimal and rounds the result half away from zero at 9 places. DuckDB 2.0 computes log10 only over DOUBLE, whose 17 significant digits round otherwise: LOG10(NUMERIC '2216552389202.074284603') is 12.345678 in BigQuery and rounds to 12.345678001 from DuckDB. Convert refuses it; LOG10 of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.log10.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.log10.hand.toml#h001",
+  "translation/functions/mathematical.log10.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-sqrt"
+refusal = "SBL0003"
+construct = "fn:SQRT"
+reason = "BigQuery computes SQRT of a NUMERIC in decimal and rounds the result half away from zero at 9 places. DuckDB 2.0 computes sqrt only over DOUBLE, whose 17 significant digits round otherwise: SQRT(NUMERIC '12345678901234567890.123456789') is 3513641828.820144253 in BigQuery and 3513641828.820144128 from DuckDB. Convert refuses it; SQRT of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.sqrt.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.sqrt.hand.toml#h001",
+  "translation/functions/mathematical.sqrt.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-exp"
+refusal = "SBL0003"
+construct = "fn:EXP"
+reason = "BigQuery computes EXP of a NUMERIC in decimal and rounds the result half away from zero at 9 places. DuckDB 2.0 computes exp only over DOUBLE, whose 17 significant digits round otherwise: EXP(NUMERIC '20') is 485165195.409790278 in BigQuery and 485165195.409790272 from DuckDB. Convert refuses it; EXP of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.exp.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.exp.hand.toml#h001",
+  "translation/functions/mathematical.exp.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-pow"
+refusal = "SBL0003"
+construct = "fn:POW"
+reason = "BigQuery computes POW of a NUMERIC in decimal and rounds the result half away from zero at 9 places. DuckDB 2.0 computes pow only over DOUBLE, whose 17 significant digits round otherwise: POW(NUMERIC '12345.6789', 3) is 1881676371789.154860897 in BigQuery and 1881676371789.155401728 from DuckDB. Convert refuses it; POW of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.pow.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.pow.hand.toml#h001",
+  "translation/functions/mathematical.pow.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-power"
+refusal = "SBL0003"
+construct = "fn:POWER"
+reason = "BigQuery computes POWER of a NUMERIC in decimal and rounds the result half away from zero at 9 places. DuckDB 2.0 computes pow only over DOUBLE, whose 17 significant digits round otherwise: POWER(NUMERIC '12345.6789', 3) is 1881676371789.154860897 in BigQuery and 1881676371789.155401728 from DuckDB. Convert refuses it; POWER of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.power.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.power.hand.toml#h001",
+  "translation/functions/mathematical.power.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-div"
+refusal = "SBL0003"
+construct = "fn:DIV"
+reason = "BigQuery's DIV of NUMERICs divides exactly and truncates. DuckDB 2.0 divides DECIMALs through DOUBLE: DIV(NUMERIC '99999999999999999999999999999', 7) is 14285714285714285714285714285 in BigQuery and 14285714285714284043439551102 from a truncated DuckDB quotient. Convert refuses it; DIV of INT64 converts."
+receipts = [
+  "translation/functions/mathematical.div.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.div.hand.toml#h001",
+  "translation/functions/mathematical.div.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-divide"
+refusal = "SBL0003"
+construct = "node:div"
+reason = "BigQuery divides a NUMERIC exactly and rounds the quotient half away from zero at 9 places. DuckDB 2.0 divides DECIMALs through DOUBLE: 7 / NUMERIC '0.000000003' is 2333333333.333333333 in BigQuery and 2333333333.333333504 in DuckDB, for NUMERIC or INT64 dividends alike. Convert refuses it; FLOAT64 and INT64 division convert."
+receipts = [
+  "translation/expressions/operators.op-divide.hand.toml#h001",
+  "translation/expressions/operators.op-divide.hand.toml#h002",
+]
+statements = [
+  "translation/expressions/operators.op-divide.hand.toml#h001",
+  "translation/expressions/operators.op-divide.hand.toml#h002",
+  "translation/expressions/operators.op-divide.toml#t003_types",
+  "translation/expressions/operators.op-divide.toml#t004_types",
+]
+
+[[refused]]
+id = "numeric-safe-divide"
+refusal = "SBL0003"
+construct = "fn:SAFE_DIVIDE"
+reason = "SAFE_DIVIDE of NUMERICs divides exactly and rounds at 9 places, as / does. DuckDB 2.0 divides DECIMALs through DOUBLE: SAFE_DIVIDE(NUMERIC '7', NUMERIC '0.000000003') is 2333333333.333333333 in BigQuery and 2333333333.333333504 in DuckDB. Convert refuses it; SAFE_DIVIDE of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.safe-divide.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.safe-divide.hand.toml#h001",
+  "translation/functions/mathematical.safe-divide.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-multiply"
+refusal = "SBL0003"
+construct = "node:mul"
+reason = "BigQuery multiplies NUMERICs exactly and rounds the product to 9 places, failing only when the result needs more than 29 integer digits. DuckDB 2.0 keeps all 18 fractional digits of a DECIMAL(38,9) product before any rounding, so a product with more than 20 integer digits overflows: NUMERIC '123456789012345678901' * 2.5 is 308641972530864197252.5 in BigQuery and an overflow error in DuckDB, and DuckDB has no wider exact type to multiply in. Convert refuses it; INT64 and FLOAT64 products, and NUMERIC times INT64, convert."
+receipts = [
+  "translation/expressions/operators.op-multiply.hand.toml#h001",
+]
+statements = [
+  "translation/expressions/operators.op-multiply.hand.toml#h001",
+  "translation/expressions/operators.op-multiply.toml#t003_types",
+]
+
+[[refused]]
+id = "numeric-safe-multiply"
+refusal = "SBL0003"
+construct = "fn:SAFE_MULTIPLY"
+reason = "SAFE_MULTIPLY of NUMERICs multiplies exactly and rounds to 9 places, as * does. DuckDB 2.0 overflows a DECIMAL(38,9) product with more than 20 integer digits: SAFE_MULTIPLY(NUMERIC '123456789012345678901', NUMERIC '2.5') is 308641972530864197252.5 in BigQuery, and TRY around DuckDB's product would give NULL. Convert refuses it; SAFE_MULTIPLY of INT64 or FLOAT64 converts."
+receipts = [
+  "translation/functions/mathematical.safe-multiply.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.safe-multiply.hand.toml#h001",
+  "translation/functions/mathematical.safe-multiply.toml#t002_types",
+]
+
+[[refused]]
+id = "numeric-round-digits"
+refusal = "SBL0003"
+construct = "fn:ROUND"
+reason = "ROUND of a NUMERIC to a digit count held in a column. DuckDB 2.0 rounds a DECIMAL only to a constant digit count (\"the precision argument must be a constant expression\"), and over DOUBLE keeps 17 digits: ROUND(NUMERIC '12345678901234567890.123456789', 8) is 12345678901234567890.12345679 in BigQuery and 1.2345678901234567e+19 over DOUBLE. A CASE with one branch per possible digit count would be exact but writes some forty branches for one call. Convert refuses it; ROUND of a NUMERIC to a literal digit count converts."
+receipts = [
+  "translation/functions/mathematical.round.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.round.hand.toml#h001",
+  "translation/functions/mathematical.round.toml#t008_types",
+]
+
+[[refused]]
+id = "numeric-trunc-digits"
+refusal = "SBL0003"
+construct = "fn:TRUNC"
+reason = "TRUNC of a NUMERIC to a digit count held in a column. DuckDB 2.0 truncates a DECIMAL only to a constant digit count, and over DOUBLE keeps 17 digits: TRUNC(NUMERIC '12345678901234567890.123456789', 8) is 12345678901234567890.12345678 in BigQuery. A CASE with one branch per possible digit count would be exact but writes some forty branches for one call. Convert refuses it; TRUNC of a NUMERIC to a literal digit count converts."
+receipts = [
+  "translation/functions/mathematical.trunc.hand.toml#h001",
+]
+statements = [
+  "translation/functions/mathematical.trunc.hand.toml#h001",
+  "translation/functions/mathematical.trunc.toml#t008_types",
+]
+
+[[refused]]
+id = "cbrt"
+refusal = "SBL0003"
+construct = "fn:CBRT"
+reason = "CBRT of a FLOAT64. DuckDB 2.0's cbrt is not correctly rounded where BigQuery's is: CBRT(0.125) is 0.5 in BigQuery and 0.49999999999999994 in DuckDB, and CBRT(27) is 3.0000000000000004 in DuckDB. A one-ULP allowance needs every C library under 1 ulp for cbrt, and the published double-precision accuracy tables (Gladman, Innocente, Mather and Zimmermann, 2026) show GNU libc 2.44 at 3.67 ulp and MSVC 2026 at 1.86 ulp, so no tolerance applies and convert refuses it."
+receipts = [
+  "translation/functions/mathematical.cbrt.toml#t001_types",
+]
+statements = [
+  "translation/functions/mathematical.cbrt.toml#t001_types",
+  "translation/functions/mathematical.cbrt.toml#t002_null",
+  "translation/functions/mathematical.cbrt.toml#t003_boundary",
+  "translation/functions/mathematical.cbrt.toml#t004_boundary",
+]

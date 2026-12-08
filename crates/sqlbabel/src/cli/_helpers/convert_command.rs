@@ -59,8 +59,11 @@ use sqlbabel_convert::snowflake::analysis::main::assumption_id::assumption_id;
 use sqlbabel_convert::snowflake::analysis::models::{Analysis, ConversionChoices};
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 
-use crate::cli::constants::{DATABRICKS_REPORTING, POSTGRES_REPORTING, SQLITE_REPORTING};
+use crate::cli::constants::{
+    BIGQUERY_REPORTING, DATABRICKS_REPORTING, POSTGRES_REPORTING, SQLITE_REPORTING,
+};
 use crate::cli::main::convert_report::convert_report;
+use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
@@ -69,7 +72,12 @@ use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_dive
 use sqlbabel_convert::sqlite::analysis::main::analyze::analyze as analyze_sqlite;
 use sqlbabel_convert::sqlite::analysis::main::analyze_effect::analyze_effect as analyze_sqlite_effect;
 use sqlbabel_convert::sqlite::analysis::main::analyze_inline::analyze_inline as analyze_sqlite_inline;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::Provenance;
+use sqlbabel_diagnostics::refusals::main::missing::missing;
+use sqlbabel_parse::bigquery::parse as parse_bigquery;
+use sqlbabel_parse::bigquery::scan::main::scan::scan as scan_bigquery;
+use sqlbabel_parse::bigquery::scan::models::TokenKind as BigqueryToken;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::databricks::scan::main::scan::scan as scan_databricks;
 use sqlbabel_parse::databricks::scan::models::TokenKind as DatabricksToken;
@@ -136,6 +144,29 @@ const DATABRICKS_SCRIPTS: ScriptRules = ScriptRules {
                 converted.provenance,
             )
         })
+    },
+};
+
+const BIGQUERY_SCRIPTS: ScriptRules = ScriptRules {
+    statements: |sql| {
+        separated(
+            sql,
+            scan_bigquery(sql).iter().map(|token| {
+                (
+                    token.start,
+                    token.end,
+                    token.kind == BigqueryToken::Char(';'),
+                )
+            }),
+        )
+    },
+    parsed: |sql| parse_bigquery(sql).map_err(|error| error.message),
+    query: |sql| analyze_bigquery(sql).map(|converted| (converted.sql, converted.provenance)),
+    effects: |_| {
+        Err(missing(
+            Construct::new(ConstructFamily::Node, "statement"),
+            "no rule converts a BigQuery DDL, DML or session statement".to_owned(),
+        ))
     },
 };
 
@@ -897,6 +928,16 @@ pub(crate) fn databricks_report(
 ) -> Result<ConvertReport, String> {
     dialect_report(arguments, sql, &DATABRICKS_REPORTING, || {
         Ok(script_conversion(sql, &DATABRICKS_SCRIPTS))
+    })
+}
+
+/// The report of BigQuery `sql`: converted by the BigQuery rules or refused; the Snowflake project options do not apply.
+pub(crate) fn bigquery_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
+        Ok(script_conversion(sql, &BIGQUERY_SCRIPTS))
     })
 }
 

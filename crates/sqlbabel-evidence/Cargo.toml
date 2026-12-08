@@ -32,6 +32,8 @@ walkdir.workspace = true
 
 [features]
 default = []
+# Cases recorded on BigQuery: their source SQL, results kept as the jobs API's cell text, and journal import.
+bigquery = []
 # Cases recorded on Databricks SQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
 databricks = ["dep:sqlbabel-syntax-databricks"]
 # Cases recorded on PostgreSQL: their source SQL, results kept as text, journal import, and the scope of effect cases.

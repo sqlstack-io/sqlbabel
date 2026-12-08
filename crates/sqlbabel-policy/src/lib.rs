@@ -2,6 +2,8 @@
 
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "bigquery")]
+pub mod bigquery;
 pub mod config;
 #[cfg(feature = "databricks")]
 pub mod databricks;

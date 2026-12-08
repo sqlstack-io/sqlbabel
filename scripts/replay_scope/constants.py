@@ -25,6 +25,7 @@ REPLAY_INPUT_PATHS: tuple[str, ...] = (
     "Makefile",
     "coverage/sql-size/",
     "coverage/translation/",
+    "coverage/translation-bigquery/",
     "coverage/translation-databricks/",
     "coverage/translation-postgres/",
     "coverage/translation-sqlite/",

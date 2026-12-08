@@ -15,6 +15,8 @@ toml.workspace = true
 
 [features]
 default = []
+# The policy of cases recorded on BigQuery, compiled in.
+bigquery = []
 # The policy of cases recorded on Databricks SQL, compiled in, and its known differences.
 databricks = []
 # The policy of cases recorded on PostgreSQL, compiled in.

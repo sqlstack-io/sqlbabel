@@ -64,6 +64,11 @@ reason = "compiles in crates/sqlbabel-policy/policy.toml, which sits at the crat
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL106"
+path = "crates/sqlbabel-policy/src/bigquery/constants.rs"
+reason = "compiles in crates/sqlbabel-policy/policy-bigquery.toml, which sits at the crate root beside policy.toml for the evidence commands"
+
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL106"
 path = "crates/sqlbabel-policy/src/databricks/constants.rs"
 reason = "compiles in crates/sqlbabel-policy/policy-databricks.toml, which sits at the crate root beside policy.toml for the evidence commands"
 
@@ -103,6 +108,7 @@ allowed_entries = [
     "THIRD_PARTY_NOTICES",
     "pyproject.toml",
     "policy.toml",
+    "policy-bigquery.toml",
     "policy-databricks.toml",
     "policy-postgres.toml",
     "policy-sqlite.toml",

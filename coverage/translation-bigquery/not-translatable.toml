@@ -1,0 +1,652 @@
+# Catalogue forms that are not meaningfully translatable to DuckDB, each group with its reason.
+# A group leaves the result-matching measure's denominator only once a reviewer signs it off
+# (reviews/results.toml binds its reason and forms). Every other catalogued BigQuery form counts.
+
+[[group]]
+id = "bignumeric"
+reason = "BIGNUMERIC and BIGDECIMAL hold up to 76.76 digits, 38 of them after the point, and BIGNUMERIC(P, S) a precision up to 76; PARSE_BIGNUMERIC and BIGNUMERIC literals return that type. DuckDB's widest DECIMAL holds 38 digits in all, so no DuckDB type holds these values, and a DOUBLE or VARCHAR stand-in returns another type and rounds."
+forms = [
+  "bq.expressions.data-types.bignumeric",
+  "bq.expressions.data-types.parameterized-data-types-4",
+  "bq.expressions.data-types.parameterized-data-types-5",
+  "bq.expressions.lexical.bignumeric",
+  "bq.functions.conversion.parse-bignumeric",
+]
+
+[[group]]
+id = "differential-privacy"
+reason = "SELECT WITH DIFFERENTIAL_PRIVACY and its AVG, COUNT, SUM and PERCENTILE_CONT add random noise, drawn afresh on each run, to every aggregate and drop groups by a noisy threshold. The recorded result is one draw that no other run, in BigQuery or DuckDB, reproduces."
+forms = [
+  "bq.query.differential-privacy",
+  "bq.functions.aggregate-dp.avg",
+  "bq.functions.aggregate-dp.count",
+  "bq.functions.aggregate-dp.percentile-cont",
+  "bq.functions.aggregate-dp.sum",
+]
+
+[[group]]
+id = "export-load"
+reason = "EXPORT DATA writes the query's rows to files in Cloud Storage or another service through a connection, and LOAD DATA reads files from there into a table. Their effect is on objects outside the database, which no DuckDB receipt can compare."
+forms = [
+  "bq.dml.export-data",
+  "bq.dml.load-data",
+]
+
+[[group]]
+id = "external-query"
+reason = "EXTERNAL_QUERY sends its SQL text to a Cloud SQL, AlloyDB or Spanner database through a BigQuery connection and returns that database's rows; DuckDB has no connection to it."
+forms = [
+  "bq.functions.federated-query.external-query",
+]
+
+[[group]]
+id = "object-references"
+reason = "The OBJ functions make and read ObjectRef values for Cloud Storage objects through a connection: OBJ.MAKE_REF and OBJ.LIST name live objects, OBJ.FETCH_METADATA reads their current metadata, and OBJ.GET_ACCESS_URL and OBJ.GET_READ_URL sign URLs that expire. Their values depend on the bucket's state and the signing key, not on the query."
+forms = [
+  "bq.functions.objectref.obj-fetch-metadata",
+  "bq.functions.objectref.obj-get-access-url",
+  "bq.functions.objectref.obj-get-read-url",
+  "bq.functions.objectref.obj-list",
+  "bq.functions.objectref.obj-make-ref",
+]
+
+[[group]]
+id = "object-table-transform"
+reason = "EXTERNAL_OBJECT_TRANSFORM reads the files an object table names in Cloud Storage and returns their content; DuckDB has no object tables."
+forms = [
+  "bq.functions.table-functions-built-in.external-object-transform",
+]
+
+[[group]]
+id = "search-indexes"
+reason = "SEARCH matches text with BigQuery's text analyzers and search-query grammar, VECTOR_SEARCH returns approximate nearest neighbours from a vector index when one exists, and VECTOR_INDEX.STATISTICS reports the state of such an index. DuckDB core has no search or vector index, and the neighbours an index returns depend on how it was built."
+forms = [
+  "bq.functions.search.search",
+  "bq.functions.search.vector-search",
+  "bq.functions.vectorindex.vector-index-statistics",
+]
+
+[[group]]
+id = "geography-measures"
+reason = "These GEOGRAPHY functions measure or construct along geodesic edges on a sphere of radius 6371008.8 m: lengths, areas, distances, angles, buffers, simplification, interpolation along a line, centroids and DBSCAN clusters by distance. DuckDB core has no GEOGRAPHY type, and planar GEOMETRY arithmetic gives other values for any shape larger than a point."
+forms = [
+  "bq.functions.geography.st-angle",
+  "bq.functions.geography.st-area",
+  "bq.functions.geography.st-azimuth",
+  "bq.functions.geography.st-buffer",
+  "bq.functions.geography.st-bufferwithtolerance",
+  "bq.functions.geography.st-centroid",
+  "bq.functions.geography.st-centroid-agg",
+  "bq.functions.geography.st-closestpoint",
+  "bq.functions.geography.st-clusterdbscan",
+  "bq.functions.geography.st-distance",
+  "bq.functions.geography.st-dwithin",
+  "bq.functions.geography.st-hausdorffdistance",
+  "bq.functions.geography.st-hausdorffdwithin",
+  "bq.functions.geography.st-length",
+  "bq.functions.geography.st-lineinterpolatepoint",
+  "bq.functions.geography.st-linelocatepoint",
+  "bq.functions.geography.st-linesubstring",
+  "bq.functions.geography.st-maxdistance",
+  "bq.functions.geography.st-perimeter",
+  "bq.functions.geography.st-simplify",
+]
+
+[[group]]
+id = "geography-predicates"
+reason = "These GEOGRAPHY predicates decide containment, intersection, touching and equality along geodesic edges after S2 snapping. DuckDB core has no GEOGRAPHY type, and a planar test decides points near a long edge the other way."
+forms = [
+  "bq.functions.geography.st-contains",
+  "bq.functions.geography.st-coveredby",
+  "bq.functions.geography.st-covers",
+  "bq.functions.geography.st-disjoint",
+  "bq.functions.geography.st-equals",
+  "bq.functions.geography.st-intersects",
+  "bq.functions.geography.st-intersectsbox",
+  "bq.functions.geography.st-touches",
+  "bq.functions.geography.st-within",
+]
+
+[[group]]
+id = "geography-sets-and-shapes"
+reason = "These GEOGRAPHY functions build or take apart shapes: union, intersection, difference, convex hull, boundary, bounding boxes, lines and polygons from points, snapping to a grid, and the rings, points and parts of a shape. BigQuery returns each result normalised by S2, with its own vertex snapping, ring orientation and part order, which DuckDB core has no GEOGRAPHY type to reproduce."
+forms = [
+  "bq.functions.geography.st-boundary",
+  "bq.functions.geography.st-boundingbox",
+  "bq.functions.geography.st-convexhull",
+  "bq.functions.geography.st-difference",
+  "bq.functions.geography.st-dump",
+  "bq.functions.geography.st-endpoint",
+  "bq.functions.geography.st-extent",
+  "bq.functions.geography.st-exteriorring",
+  "bq.functions.geography.st-interiorrings",
+  "bq.functions.geography.st-intersection",
+  "bq.functions.geography.st-makeline",
+  "bq.functions.geography.st-makepolygon",
+  "bq.functions.geography.st-makepolygonoriented",
+  "bq.functions.geography.st-pointn",
+  "bq.functions.geography.st-snaptogrid",
+  "bq.functions.geography.st-startpoint",
+  "bq.functions.geography.st-union",
+  "bq.functions.geography.st-union-agg",
+]
+
+[[group]]
+id = "geography-formats-and-properties"
+reason = "These GEOGRAPHY functions read and write WKB, GeoJSON and geohash text and report a shape's type, dimension, point counts, coordinates and whether it is empty, closed, a ring or a collection. BigQuery stores each point as an S2 unit vector, so the coordinates it prints back are the result of a conversion to and from that vector, and DuckDB core has no GEOGRAPHY type for any of them to take."
+forms = [
+  "bq.functions.geography.st-asbinary",
+  "bq.functions.geography.st-asgeojson",
+  "bq.functions.geography.st-dimension",
+  "bq.functions.geography.st-geogfromgeojson",
+  "bq.functions.geography.st-geogfromwkb",
+  "bq.functions.geography.st-geogpointfromgeohash",
+  "bq.functions.geography.st-geohash",
+  "bq.functions.geography.st-geometrytype",
+  "bq.functions.geography.st-isclosed",
+  "bq.functions.geography.st-iscollection",
+  "bq.functions.geography.st-isempty",
+  "bq.functions.geography.st-isring",
+  "bq.functions.geography.st-npoints",
+  "bq.functions.geography.st-numgeometries",
+  "bq.functions.geography.st-numpoints",
+  "bq.functions.geography.st-x",
+  "bq.functions.geography.st-y",
+]
+
+[[group]]
+id = "geography-s2-cells"
+reason = "S2_CELLIDFROMPOINT and S2_COVERINGCELLIDS return ids of cells in the S2 library's cell hierarchy and its covering algorithm, which DuckDB has no implementation of."
+forms = [
+  "bq.functions.geography.s2-cellidfrompoint",
+  "bq.functions.geography.s2-coveringcellids",
+]
+
+[[group]]
+id = "geography-raster"
+reason = "ST_REGIONSTATS reads an Earth Engine raster image and summarises its pixels within a region; DuckDB has no access to Earth Engine."
+forms = [
+  "bq.functions.geography.st-regionstats",
+]
+
+[[group]]
+id = "property-graph-ddl"
+reason = "CREATE and DROP PROPERTY GRAPH define a graph of nodes and edges over tables. DuckDB core has no property graphs, and its parser rejects both statements."
+forms = [
+  "bq.ddl.create-property-graph",
+  "bq.ddl.drop-property-graph",
+]
+
+[[group]]
+id = "graph-queries"
+reason = "GRAPH_TABLE, GRAPH_EXPAND and the GQL statements (GRAPH, MATCH, FILTER, FOR, LET, NEXT, RETURN, WITH, CALL, ORDER BY, LIMIT, OFFSET, SKIP and set operations), with their element, path and label patterns, query a property graph. DuckDB core has no property graphs and no GQL or SQL/PGQ syntax."
+forms = [
+  "bq.query.graph-table",
+  "bq.query.graph-expand",
+  "bq.query.gql-call.call",
+  "bq.query.gql-call.call.call-statement",
+  "bq.query.gql-element-pattern.element-pattern",
+  "bq.query.gql-filter",
+  "bq.query.gql-for",
+  "bq.query.gql-graph",
+  "bq.query.gql-graph-pattern.graph-pattern",
+  "bq.query.gql-label-expression.label-expression",
+  "bq.query.gql-let",
+  "bq.query.gql-limit",
+  "bq.query.gql-match",
+  "bq.query.gql-next",
+  "bq.query.gql-offset",
+  "bq.query.gql-order-by",
+  "bq.query.gql-path-mode.path-mode",
+  "bq.query.gql-path-search-prefix.path-search-prefix",
+  "bq.query.gql-quantified-path-pattern.quantified-path-primary",
+  "bq.query.gql-return.return",
+  "bq.query.gql-return.return.return-statement",
+  "bq.query.gql-set-operation",
+  "bq.query.gql-skip",
+  "bq.query.gql-with",
+]
+
+[[group]]
+id = "graph-values"
+reason = "GRAPH_ELEMENT and GRAPH_PATH values, the functions over them (ELEMENT_ID, LABELS, NODES, EDGES, PATH_LENGTH and the rest), the graph predicates and logical operators, and graph subqueries exist only inside a graph query over a property graph, which DuckDB core does not have."
+forms = [
+  "bq.expressions.data-types.graph-element",
+  "bq.expressions.data-types.graph-path",
+  "bq.expressions.graph-operators.all-different-predicate",
+  "bq.expressions.graph-operators.is-destination-predicate",
+  "bq.expressions.graph-operators.is-source-predicate",
+  "bq.expressions.graph-operators.same-predicate",
+  "bq.expressions.graph-subqueries.array-subquery",
+  "bq.expressions.graph-subqueries.exists-subquery",
+  "bq.expressions.graph-subqueries.exists-subquery-2",
+  "bq.expressions.graph-subqueries.exists-subquery.exists-subquery",
+  "bq.expressions.graph-subqueries.in-subquery",
+  "bq.expressions.graph-subqueries.value-subquery",
+  "bq.expressions.operators.all-different-predicate",
+  "bq.expressions.operators.is-destination-predicate",
+  "bq.expressions.operators.is-source-predicate",
+  "bq.expressions.operators.same-predicate",
+  "bq.expressions.operators.op-and.graph-logical-operators",
+  "bq.expressions.operators.op-not.graph-logical-operators",
+  "bq.expressions.operators.op-or.graph-logical-operators",
+  "bq.functions.graph-gql.destination-node-id",
+  "bq.functions.graph-gql.edges",
+  "bq.functions.graph-gql.element-id",
+  "bq.functions.graph-gql.is-acyclic",
+  "bq.functions.graph-gql.is-simple",
+  "bq.functions.graph-gql.is-trail",
+  "bq.functions.graph-gql.labels",
+  "bq.functions.graph-gql.nodes",
+  "bq.functions.graph-gql.path-first",
+  "bq.functions.graph-gql.path-last",
+  "bq.functions.graph-gql.path-length",
+  "bq.functions.graph-gql.source-node-id",
+]
+
+[[group]]
+id = "graph-system-procedure"
+reason = "BQ.SHOW_GRAPH_EXPAND_SCHEMA is a system procedure that reports the schema GRAPH_EXPAND would produce for a property graph; DuckDB has neither."
+forms = [
+  "bq.utility.bq-show-graph-expand-schema",
+]
+
+[[group]]
+id = "connections"
+reason = "CREATE, ALTER and DROP CONNECTION manage a Cloud resource connection with its own service account, which other statements use to reach external services; DuckDB has no such object."
+forms = [
+  "bq.ddl.create-connection",
+  "bq.ddl.alter-connection-set-options",
+  "bq.ddl.drop-connection",
+]
+
+[[group]]
+id = "external-tables-and-schemas"
+reason = "CREATE and DROP EXTERNAL TABLE and CREATE EXTERNAL SCHEMA define tables and datasets whose data stays in Cloud Storage, Bigtable, Drive or another catalogue, read through a connection; their rows depend on those stores, not on the statement."
+forms = [
+  "bq.ddl.create-external-table",
+  "bq.ddl.drop-external-table",
+  "bq.ddl.create-external-schema",
+]
+
+[[group]]
+id = "remote-and-script-routines"
+reason = "A JavaScript aggregate function, a remote function served by Cloud Run through a connection, and a Spark stored procedure run code outside SQL. DuckDB has no JavaScript runtime, remote functions or Spark procedures."
+forms = [
+  "bq.ddl.create-aggregate-function-statement-javascript",
+  "bq.ddl.create-function.returns-remote-with-connection",
+  "bq.ddl.create-procedure.with-connection-language",
+]
+
+[[group]]
+id = "search-and-vector-index-ddl"
+reason = "These statements create, alter, rebuild and drop search, vector and AI indexes. DuckDB core has no text-token or approximate-neighbour index; its only index is the ART index that CREATE INDEX makes."
+forms = [
+  "bq.ddl.create-search-index",
+  "bq.ddl.alter-search-index",
+  "bq.ddl.drop-search-index",
+  "bq.ddl.create-vector-index",
+  "bq.ddl.alter-vector-index-rebuild",
+  "bq.ddl.drop-vector-index",
+  "bq.ddl.create-ai-index",
+  "bq.ddl.drop-ai-index",
+]
+
+[[group]]
+id = "replicas-snapshots-and-undrop"
+reason = "Dataset replicas in other regions, materialized view replicas, table snapshots of a table as it was at a point in time, and UNDROP SCHEMA, which restores a dataset from the time travel window, all depend on storage history or other regions; DuckDB keeps neither."
+forms = [
+  "bq.ddl.alter-schema-add-replica",
+  "bq.ddl.alter-schema-drop-replica",
+  "bq.ddl.create-materialized-view-as-replica-of",
+  "bq.ddl.create-snapshot-table",
+  "bq.ddl.drop-snapshot-table",
+  "bq.ddl.undrop-schema",
+]
+
+[[group]]
+id = "row-and-column-policies"
+reason = "Row access policies filter rows, and data policies mask columns, by the Google identity of whoever runs the query; DuckDB has no row-level security or masking, and no Google identities."
+forms = [
+  "bq.ddl.create-row-access-policy",
+  "bq.ddl.create-data-policy",
+]
+
+[[group]]
+id = "tink-keysets"
+reason = "The KEYS functions create and transform Tink keysets, serialised google.crypto.tink.Keyset protocol buffers. New keys and key ids are random, and wrapped keysets are encrypted with a Cloud KMS key. DuckDB can neither read nor write the keyset format."
+forms = [
+  "bq.functions.aead-encryption.keys-add-key-from-raw-bytes",
+  "bq.functions.aead-encryption.keys-keyset-chain",
+  "bq.functions.aead-encryption.keys-keyset-from-json",
+  "bq.functions.aead-encryption.keys-keyset-length",
+  "bq.functions.aead-encryption.keys-keyset-to-json",
+  "bq.functions.aead-encryption.keys-new-keyset",
+  "bq.functions.aead-encryption.keys-new-wrapped-keyset",
+  "bq.functions.aead-encryption.keys-rewrap-keyset",
+  "bq.functions.aead-encryption.keys-rotate-keyset",
+  "bq.functions.aead-encryption.keys-rotate-wrapped-keyset",
+]
+
+[[group]]
+id = "aead-ciphers"
+reason = "AEAD.ENCRYPT encrypts with AES-GCM under a random nonce, so each run returns other bytes; DETERMINISTIC_ENCRYPT uses AES-SIV; the decrypt functions read Tink's ciphertext format under a keyset. DuckDB core has no AES and no Tink keysets."
+forms = [
+  "bq.functions.aead-encryption.aead-decrypt-bytes",
+  "bq.functions.aead-encryption.aead-decrypt-string",
+  "bq.functions.aead-encryption.aead-encrypt",
+  "bq.functions.aead-encryption.deterministic-decrypt-bytes",
+  "bq.functions.aead-encryption.deterministic-decrypt-string",
+  "bq.functions.aead-encryption.deterministic-encrypt",
+]
+
+[[group]]
+id = "dlp-ciphers"
+reason = "The DLP functions encrypt and decrypt with a key Cloud KMS wraps, in the format Sensitive Data Protection uses; DuckDB reaches neither."
+forms = [
+  "bq.functions.dlp.dlp-deterministic-decrypt",
+  "bq.functions.dlp.dlp-deterministic-encrypt",
+  "bq.functions.dlp.dlp-key-chain",
+]
+
+[[group]]
+id = "match-recognize"
+reason = "MATCH_RECOGNIZE and its pipe form match row patterns over ordered partitions. DuckDB 2.0 has no MATCH_RECOGNIZE (its parser rejects it), and row pattern matching has no general rewrite into windows or joins."
+forms = [
+  "bq.query.match-recognize",
+  "bq.query.match-recognize-pipe",
+]
+
+[[group]]
+id = "measures"
+reason = "MEASURE is the type of a view's semantic measure column, re-aggregated at the grain of each query that reads it; DuckDB has no measure type."
+forms = [
+  "bq.expressions.data-types.measure",
+]
+
+[[group]]
+id = "model-training"
+reason = "CREATE MODEL trains a BigQuery ML model by iterative optimisation on Google's infrastructure (linear and logistic regression, boosted trees, random forests, DNNs, k-means, matrix factorisation, PCA, autoencoders, ARIMA_PLUS, AutoML, contribution analysis and transform-only models), and ALTER and DROP MODEL change or remove one. The result is a model object DuckDB has no counterpart for."
+forms = [
+  "bq.ddl.alter-model",
+  "bq.ddl.create-model",
+  "bq.ddl.create-model-autoencoder",
+  "bq.ddl.create-model-automl",
+  "bq.ddl.create-model-boosted-tree",
+  "bq.ddl.create-model-contribution-analysis",
+  "bq.ddl.create-model-dnn-models",
+  "bq.ddl.create-model-glm",
+  "bq.ddl.create-model-kmeans",
+  "bq.ddl.create-model-matrix-factorization",
+  "bq.ddl.create-model-multivariate-time-series",
+  "bq.ddl.create-model-pca",
+  "bq.ddl.create-model-random-forest",
+  "bq.ddl.create-model-time-series",
+  "bq.ddl.create-model-transform",
+  "bq.ddl.create-model-wnd-models",
+  "bq.ddl.drop-model",
+]
+
+[[group]]
+id = "model-import-and-remote"
+reason = "These CREATE MODEL forms import an ONNX, TensorFlow, TensorFlow Lite or XGBoost model from Cloud Storage, or point at a Vertex AI, Gemini, open or tuned model endpoint or a Cloud AI service through a connection. The model runs outside the query."
+forms = [
+  "bq.ddl.create-model-onnx",
+  "bq.ddl.create-model-tensorflow",
+  "bq.ddl.create-model-tflite",
+  "bq.ddl.create-model-xgboost",
+  "bq.ddl.create-model-remote-model",
+  "bq.ddl.create-model-remote-model-embedding-maas",
+  "bq.ddl.create-model-remote-model-https",
+  "bq.ddl.create-model-remote-model-open.endpoint",
+  "bq.ddl.create-model-remote-model-open.hugging-face-model-id-model-garden-model-name",
+  "bq.ddl.create-model-remote-model-service",
+  "bq.ddl.create-model-remote-model-tuned",
+]
+
+[[group]]
+id = "model-export"
+reason = "EXPORT MODEL writes a trained model's files to Cloud Storage; DuckDB has no model to export."
+forms = [
+  "bq.utility.export-model.model",
+  "bq.utility.export-model.model.syntax",
+]
+
+[[group]]
+id = "generative-ai-functions"
+reason = "The AI functions send their input to Gemini or another Vertex AI model through an endpoint or connection and return what the model generates, ranks, scores, classifies, forecasts or embeds. The model runs outside the query, and its output varies between runs."
+forms = [
+  "bq.functions.bqml.ai-agg",
+  "bq.functions.bqml.ai-causal-effect",
+  "bq.functions.bqml.ai-chunk-document",
+  "bq.functions.bqml.ai-classify",
+  "bq.functions.bqml.ai-count-tokens",
+  "bq.functions.bqml.ai-detect-anomalies",
+  "bq.functions.bqml.ai-embed",
+  "bq.functions.bqml.ai-evaluate",
+  "bq.functions.bqml.ai-forecast",
+  "bq.functions.bqml.ai-generate",
+  "bq.functions.bqml.ai-generate-bool",
+  "bq.functions.bqml.ai-generate-double",
+  "bq.functions.bqml.ai-generate-embedding",
+  "bq.functions.bqml.ai-generate-int",
+  "bq.functions.bqml.ai-generate-table",
+  "bq.functions.bqml.ai-generate-text",
+  "bq.functions.bqml.ai-if",
+  "bq.functions.bqml.ai-key-drivers",
+  "bq.functions.bqml.ai-parse-document",
+  "bq.functions.bqml.ai-predict",
+  "bq.functions.bqml.ai-rank",
+  "bq.functions.bqml.ai-score",
+  "bq.functions.bqml.ai-search",
+  "bq.functions.bqml.ai-similarity",
+  "bq.functions.bqml.ai-translate",
+]
+
+[[group]]
+id = "cloud-ai-service-functions"
+reason = "ML.GENERATE_TEXT, ML.GENERATE_EMBEDDING, ML.TRANSLATE, ML.UNDERSTAND_TEXT, ML.ANNOTATE_IMAGE, ML.TRANSCRIBE and ML.PROCESS_DOCUMENT call a remote model or Cloud AI service (Gemini, Translation, Natural Language, Vision, Speech-to-Text, Document AI) through a connection; the service runs outside the query."
+forms = [
+  "bq.functions.bqml.ml-generate-text",
+  "bq.functions.bqml.ml-generate-embedding",
+  "bq.functions.bqml.ml-translate",
+  "bq.functions.bqml.ml-understand-text",
+  "bq.functions.bqml.ml-annotate-image",
+  "bq.functions.bqml.ml-transcribe",
+  "bq.functions.bqml.ml-process-document",
+]
+
+[[group]]
+id = "trained-model-functions"
+reason = "These ML functions read a trained BigQuery ML model: its predictions, forecasts, anomalies, explanations, evaluation, weights, centroids, coefficients, components, insights, holidays, recommendations, training and trial history, and the inputs its TRANSFORM clause would make. They need the model object, which DuckDB has no counterpart for."
+forms = [
+  "bq.functions.bqml.ml-advanced-weights",
+  "bq.functions.bqml.ml-arima-coefficients",
+  "bq.functions.bqml.ml-arima-evaluate",
+  "bq.functions.bqml.ml-centroids",
+  "bq.functions.bqml.ml-confusion-matrix",
+  "bq.functions.bqml.ml-detect-anomalies",
+  "bq.functions.bqml.ml-evaluate",
+  "bq.functions.bqml.ml-explain-forecast",
+  "bq.functions.bqml.ml-explain-predict",
+  "bq.functions.bqml.ml-feature-importance",
+  "bq.functions.bqml.ml-feature-info",
+  "bq.functions.bqml.ml-forecast",
+  "bq.functions.bqml.ml-get-insights",
+  "bq.functions.bqml.ml-global-explain",
+  "bq.functions.bqml.ml-holiday-info",
+  "bq.functions.bqml.ml-predict",
+  "bq.functions.bqml.ml-principal-component-info",
+  "bq.functions.bqml.ml-principal-components",
+  "bq.functions.bqml.ml-recommend",
+  "bq.functions.bqml.ml-reconstruction-loss",
+  "bq.functions.bqml.ml-roc-curve",
+  "bq.functions.bqml.ml-training-info",
+  "bq.functions.bqml.ml-trial-info",
+  "bq.functions.bqml.ml-transform",
+  "bq.functions.bqml.ml-weights",
+]
+
+[[group]]
+id = "time-series-model-functions"
+reason = "ML.TREND, ML.SEASONALITY and ML.DETECT_CHANGE_POINTS fit an ARIMA_PLUS time series model to the input as they run and report its decomposition; the fit is BigQuery ML's own optimisation, which DuckDB does not perform."
+forms = [
+  "bq.functions.bqml.ml-trend",
+  "bq.functions.bqml.ml-seasonality",
+  "bq.functions.bqml.ml-detect-change-points",
+]
+
+[[group]]
+id = "image-tensor-functions"
+reason = "ML.DECODE_IMAGE, ML.CONVERT_COLOR_SPACE, ML.CONVERT_IMAGE_TYPE and ML.RESIZE_IMAGE decode object table images into tensors and transform them with TensorFlow's image operations; DuckDB has no image decoding or tensor type."
+forms = [
+  "bq.functions.bqml.ml-decode-image",
+  "bq.functions.bqml.ml-convert-color-space",
+  "bq.functions.bqml.ml-convert-image-type",
+  "bq.functions.bqml.ml-resize-image",
+]
+
+[[group]]
+id = "data-validation-functions"
+reason = "ML.DESCRIBE_DATA, ML.TFDV_DESCRIBE, ML.TFDV_VALIDATE, ML.VALIDATE_DATA_DRIFT and ML.VALIDATE_DATA_SKEW compute TensorFlow Data Validation statistics, with approximate quantiles and distribution distances, and compare them with a model's training statistics; DuckDB has no TensorFlow Data Validation."
+forms = [
+  "bq.functions.bqml.ml-describe-data",
+  "bq.functions.bqml.ml-tfdv-describe",
+  "bq.functions.bqml.ml-tfdv-validate",
+  "bq.functions.bqml.ml-validate-data-drift",
+  "bq.functions.bqml.ml-validate-data-skew",
+]
+
+[[group]]
+id = "scripting"
+reason = "Procedural scripting: DECLARE and SET of script variables, IF, CASE, loops and their labels, BREAK, CONTINUE, ITERATE, LEAVE, RETURN, RAISE, ASSERT, BEGIN ... END blocks with or without EXCEPTION, EXECUTE IMMEDIATE and CALL of a procedure, and CREATE and DROP PROCEDURE. Each runs statements as a BigQuery script; SQLBabel converts one SQL statement at a time, and DuckDB has no procedural language."
+forms = [
+  "bq.ddl.create-procedure.begin-end",
+  "bq.ddl.drop-procedure",
+  "bq.transaction_session.set.set",
+  "bq.transaction_session.set.set.set",
+  "bq.utility.assert",
+  "bq.utility.begin-end",
+  "bq.utility.begin-exception-end",
+  "bq.utility.call",
+  "bq.utility.case",
+  "bq.utility.case-search-expression",
+  "bq.utility.declare",
+  "bq.utility.execute-immediate",
+  "bq.utility.if",
+  "bq.utility.labels.begin-end",
+  "bq.utility.labels.for-in-do-end",
+  "bq.utility.labels.loop-end-loop",
+  "bq.utility.labels.repeat-until-end-repeat",
+  "bq.utility.labels.while-do-end-while",
+  "bq.utility.loops.break",
+  "bq.utility.loops.continue",
+  "bq.utility.loops.for-in-do-end",
+  "bq.utility.loops.loop-end-loop",
+  "bq.utility.loops.repeat-until-end-repeat",
+  "bq.utility.loops.while-do-end-while",
+  "bq.utility.procedural-language.iterate",
+  "bq.utility.procedural-language.leave",
+  "bq.utility.procedural-language.return",
+  "bq.utility.raise",
+]
+
+[[group]]
+id = "system-procedures"
+reason = "BQ.ABORT_SESSION, BQ.JOBS.CANCEL, BQ.CANCEL_INDEX_ALTERATION, BQ.REFRESH_EXTERNAL_METADATA_CACHE and BQ.REFRESH_MATERIALIZED_VIEW act on BigQuery's sessions, jobs, indexes, metadata cache and materialized view refreshes; DuckDB has none of them."
+forms = [
+  "bq.utility.bq-abort-session",
+  "bq.utility.bq-jobs-cancel",
+  "bq.utility.bq-cancel-index-alteration",
+  "bq.utility.bq-refresh-external-metadata-cache",
+  "bq.utility.bq-refresh-materialized-view",
+]
+
+[[group]]
+id = "caller-identity"
+reason = "SESSION_USER returns the Google account running the query and SECURE_CONTEXT the authorised view or routine context it runs in; DuckDB has no Google identity, so neither value exists there."
+forms = [
+  "bq.functions.security.session-user",
+  "bq.functions.security.secure-context",
+]
+
+[[group]]
+id = "access-control"
+reason = "GRANT and REVOKE give and take IAM roles on datasets, tables and views to Google principals; ALTER and DROP DATA POLICY and DROP ROW ACCESS POLICY change policies that act by the caller's identity. DuckDB has no roles, principals or policies."
+forms = [
+  "bq.security_admin.grant",
+  "bq.security_admin.revoke",
+  "bq.security_admin.alter-data-policy",
+  "bq.security_admin.drop-data-policy",
+  "bq.security_admin.drop-row-access-policy.all-row-access-policies",
+  "bq.security_admin.drop-row-access-policy.row-access-policy-on",
+]
+
+[[group]]
+id = "capacity-and-organisation"
+reason = "These statements buy and assign slot capacity and reservations, size BI Engine, and set organisation and project defaults; they change billing and administration, not data, and DuckDB has none of these objects."
+forms = [
+  "bq.security_admin.alter-bi-capacity-set-options",
+  "bq.security_admin.alter-capacity-set-options",
+  "bq.security_admin.alter-organization-set-options",
+  "bq.security_admin.alter-project-set-options",
+  "bq.security_admin.alter-reservation-set-options",
+  "bq.security_admin.create-assignment",
+  "bq.security_admin.create-capacity",
+  "bq.security_admin.create-reservation",
+  "bq.security_admin.drop-assignment",
+  "bq.security_admin.drop-capacity",
+  "bq.security_admin.drop-reservation",
+]
+
+[[group]]
+id = "hll-sketches"
+reason = "The HLL_COUNT functions build, merge and read HyperLogLog++ sketches in BigQuery's binary sketch format; DuckDB can neither read nor produce that format, and its own approx_count_distinct estimates differently."
+forms = [
+  "bq.functions.hll.hll-count-extract",
+  "bq.functions.hll.hll-count-init",
+  "bq.functions.hll.hll-count-merge",
+  "bq.functions.hll.hll-count-merge-partial",
+]
+
+[[group]]
+id = "kll-sketches"
+reason = "The KLL_QUANTILES functions build, merge and read KLL quantile sketches in BigQuery's binary sketch format, whose compaction is randomised; DuckDB can neither read nor produce that format."
+forms = [
+  "bq.functions.kll.kll-quantiles-extract-float64",
+  "bq.functions.kll.kll-quantiles-extract-int64",
+  "bq.functions.kll.kll-quantiles-extract-point-float64",
+  "bq.functions.kll.kll-quantiles-extract-point-int64",
+  "bq.functions.kll.kll-quantiles-init-float64",
+  "bq.functions.kll.kll-quantiles-init-int64",
+  "bq.functions.kll.kll-quantiles-merge-float64",
+  "bq.functions.kll.kll-quantiles-merge-int64",
+  "bq.functions.kll.kll-quantiles-merge-partial",
+  "bq.functions.kll.kll-quantiles-merge-point-float64",
+  "bq.functions.kll.kll-quantiles-merge-point-int64",
+]
+
+[[group]]
+id = "random-values"
+reason = "RAND and GENERATE_UUID return a new random value on every call, so no recorded value can be matched."
+forms = [
+  "bq.functions.mathematical.rand",
+  "bq.functions.utility.generate-uuid",
+]
+
+[[group]]
+id = "time-travel-and-change-history"
+reason = "FOR SYSTEM_TIME AS OF reads a table as it was at an earlier time, and APPENDS and CHANGES return the rows changed between two times; each needs BigQuery's storage history, which DuckDB does not keep."
+forms = [
+  "bq.query.query-syntax.for-system-time-as-of",
+  "bq.functions.time-series.appends",
+  "bq.functions.time-series.changes",
+]
+
+[[group]]
+id = "table-sampling"
+reason = "TABLESAMPLE SYSTEM and its pipe form return a random sample of the table's storage blocks, so each run returns other rows."
+forms = [
+  "bq.query.tablesample",
+  "bq.query.tablesample-pipe",
+]
