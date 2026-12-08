@@ -1240,12 +1240,12 @@ impl Parser {
             }
 
             let trailing_comments = self.previous_trailing_comments().to_vec();
-            let position = match col_ident.quoted {
-                true => None,
-                false => col_ident
-                    .name
-                    .strip_prefix('$')
-                    .and_then(|n| n.parse().ok()),
+            let position = match (
+                col_ident.quoted,
+                col_ident.name.strip_prefix('$').map(str::parse::<u32>),
+            ) {
+                (false, Some(Ok(index))) => Some(index),
+                _ => None,
             };
             let col = Self::parsed_column(Column {
                 name: col_ident,

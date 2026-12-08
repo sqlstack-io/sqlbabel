@@ -55,7 +55,7 @@ impl SnowflakeTableKind {
 }
 
 impl Parser {
-    /// A Snowflake CREATE TABLE (CREATE and TABLE at the given positions) the table parser could not finish, built from its grammar when that holds.
+    /// A Snowflake CREATE TABLE (CREATE and TABLE at the given positions) the table parser could not finish, or any CREATE OR ALTER TABLE (the table model has no OR ALTER), built from its grammar when that holds.
     pub(crate) fn keep_snowflake_create_table(
         &mut self,
         parsed: Result<Expression>,
@@ -64,7 +64,6 @@ impl Parser {
         checkable: bool,
     ) -> Result<Expression> {
         let finished = self.is_at_end() || self.check(TokenType::Semicolon);
-        // The table model has no OR ALTER, so a CREATE OR ALTER TABLE takes the grammar's path, which keeps it.
         let or_alter = self.tokens[create_start..table_start]
             .windows(2)
             .any(|pair| {

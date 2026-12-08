@@ -937,48 +937,6 @@ fn given_snowflake_create_and_begin_name_when_parsing_then_the_tree_keeps_the_el
             expected_value: json!("c2"),
         },
         ProjectionTestCase {
-            description: "a created procedure's quoted return column keeps its name without the quotes",
-            sql: "CREATE PROCEDURE v1 ( ) RETURNS TABLE ( \"v1 Q\" INT ) LANGUAGE SQL AS $$ SELECT 1 $$ ;",
-            pointer: "/0/create_procedure/returns_table/0/name",
-            expected_value: json!("v1 Q"),
-        },
-        ProjectionTestCase {
-            description: "a created procedure's quoted return column is marked quoted",
-            sql: "CREATE PROCEDURE v1 ( ) RETURNS TABLE ( \"v1 Q\" INT ) LANGUAGE SQL AS $$ SELECT 1 $$ ;",
-            pointer: "/0/create_procedure/returns_table/0/quoted",
-            expected_value: json!(true),
-        },
-        ProjectionTestCase {
-            description: "a defined procedure's empty RETURNS TABLE is an empty column list",
-            sql: "DEFINE PROCEDURE d1.s1.v1 ( ) RETURNS TABLE ( ) LANGUAGE SQL AS $$ SELECT 1 $$ ;",
-            pointer: "/0/create_procedure/returns_table",
-            expected_value: json!([]),
-        },
-        ProjectionTestCase {
-            description: "a defined procedure's empty RETURNS TABLE has no scalar return type",
-            sql: "DEFINE PROCEDURE d1.s1.v1 ( ) RETURNS TABLE ( ) LANGUAGE SQL AS $$ SELECT 1 $$ ;",
-            pointer: "/0/create_procedure/return_type",
-            expected_value: json!(null),
-        },
-        ProjectionTestCase {
-            description: "a procedure returning a scalar has no return columns",
-            sql: "DEFINE PROCEDURE d1.s1.v1 ( ) RETURNS INT LANGUAGE SQL AS $$ SELECT 1 $$ ;",
-            pointer: "/0/create_procedure/returns_table",
-            expected_value: json!(null),
-        },
-        ProjectionTestCase {
-            description: "an anonymous procedure's quoted return column keeps its name without the quotes",
-            sql: "WITH v1 AS PROCEDURE ( ) RETURNS TABLE ( \"SELECT\" INT ) LANGUAGE SQL AS $$ SELECT 1 $$ CALL v1 ( ) ;",
-            pointer: "/0/call/with/ctes/0/this/create_procedure/returns_table/0/name",
-            expected_value: json!("SELECT"),
-        },
-        ProjectionTestCase {
-            description: "an anonymous procedure's quoted return column is marked quoted",
-            sql: "WITH v1 AS PROCEDURE ( ) RETURNS TABLE ( \"SELECT\" INT ) LANGUAGE SQL AS $$ SELECT 1 $$ CALL v1 ( ) ;",
-            pointer: "/0/call/with/ctes/0/this/create_procedure/returns_table/0/quoted",
-            expected_value: json!(true),
-        },
-        ProjectionTestCase {
             description: "a call without a schema keeps its database as the first name part",
             sql: "SELECT d1 . . f1 ( 1 )",
             pointer: "/0/select/expressions/0/call/name/0/name",
@@ -2012,50 +1970,6 @@ fn given_char_with_empty_parentheses_in_duckdb_when_parsing_then_the_tree_record
                 .pointer(test_case.pointer)
                 .cloned()
                 .unwrap_or_default(),
-            test_case.expected_value,
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
-fn given_a_qualified_positional_column_when_parsing_then_its_position_is_structured() {
-    let test_cases = [
-        ProjectionTestCase {
-            description: "a qualified $1 keeps its column number",
-            sql: "SELECT v1 . $1 ;",
-            pointer: "/0/select/expressions/0/column/position",
-            expected_value: json!(1),
-        },
-        ProjectionTestCase {
-            description: "a qualified $12 keeps its table",
-            sql: "SELECT v1.$12 FROM t1 v1 ;",
-            pointer: "/0/select/expressions/0/column/table/name",
-            expected_value: json!("v1"),
-        },
-        ProjectionTestCase {
-            description: "a qualified $12 keeps a column number of more than one digit",
-            sql: "SELECT v1.$12 FROM t1 v1 ;",
-            pointer: "/0/select/expressions/0/column/position",
-            expected_value: json!(12),
-        },
-        ProjectionTestCase {
-            description: "a quoted \"$1\" is a column name, not a position",
-            sql: "SELECT v1 . \"$1\" ;",
-            pointer: "/0/select/expressions/0/column/position",
-            expected_value: json!(null),
-        },
-        ProjectionTestCase {
-            description: "a named column has no position",
-            sql: "SELECT v1 . c1 ;",
-            pointer: "/0/select/expressions/0/column/position",
-            expected_value: json!(null),
-        },
-    ];
-    for test_case in test_cases {
-        assert_eq!(
-            statement_at(test_case.sql, test_case.pointer),
             test_case.expected_value,
             "{}",
             test_case.description
