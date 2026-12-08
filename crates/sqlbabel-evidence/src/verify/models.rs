@@ -300,7 +300,7 @@ pub(crate) struct ClaimSupport {
 
 /// How a result's recorded session compares with its profile.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SessionCheck {
+pub(crate) enum SessionCheck {
     /// Every set and pinned parameter had the profile's value.
     Matches,
     /// Recorded before pinning, and no account defaults are recorded to vouch for it.
