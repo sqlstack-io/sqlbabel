@@ -317,7 +317,7 @@ impl Parser {
                     )
                 })?
             }
-            name if self.is_int128_type_name(name) => DataType::Int128,
+            name if self.is_int128_type_name(name) => DataType::Int128 { spelling: None },
             "ARRAY" => self.parse_cast_array_type(name)?,
             "MAP" => self.parse_cast_map_type(name)?,
             "STRUCT" => self.parse_cast_struct_type(name)?,
@@ -549,12 +549,12 @@ impl Parser {
                 length: None,
                 spelling: _,
             } => "BIGINT".to_string(),
-            DataType::Int128 => "INT128".to_string(),
-            DataType::UInt8 => "UTINYINT".to_string(),
-            DataType::UInt16 => "USMALLINT".to_string(),
-            DataType::UInt32 => "UINTEGER".to_string(),
-            DataType::UInt64 => "UBIGINT".to_string(),
-            DataType::UInt128 => "UINT128".to_string(),
+            DataType::Int128 { .. } => "INT128".to_string(),
+            DataType::UInt8 { .. } => "UTINYINT".to_string(),
+            DataType::UInt16 { .. } => "USMALLINT".to_string(),
+            DataType::UInt32 { .. } => "UINTEGER".to_string(),
+            DataType::UInt64 { .. } => "UBIGINT".to_string(),
+            DataType::UInt128 { .. } => "UINT128".to_string(),
             DataType::SmallInt {
                 length: Some(n),
                 spelling: _,
@@ -861,7 +861,7 @@ impl Parser {
                     )
                 })?)
             }
-            name if self.is_int128_type_name(name) => Ok(DataType::Int128),
+            name if self.is_int128_type_name(name) => Ok(DataType::Int128 { spelling: None }),
             "ARRAY" => {
                 if self.match_token(TokenType::Lt) {
                     let element_type = self.parse_data_type()?;
@@ -941,7 +941,7 @@ impl Parser {
                     )
                 })?
             }
-            name if self.is_int128_type_name(name) => DataType::Int128,
+            name if self.is_int128_type_name(name) => DataType::Int128 { spelling: None },
             "INT" => DataType::Int {
                 length: None,
                 integer_spelling: false,

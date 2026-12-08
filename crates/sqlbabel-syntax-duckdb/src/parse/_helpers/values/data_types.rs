@@ -105,7 +105,7 @@ fn is_interval_unit(word: &str) -> bool {
     INTERVAL_UNITS.iter().any(|(name, _)| *name == word)
 }
 
-/// The alias written for a signed integer type, when it is not the type's own name.
+/// The alias written for an integer type, when it is not the type's own name.
 fn integer_spelling(name: &str) -> Option<TypeSpelling> {
     Some(match name {
         "INT1" => TypeSpelling::Int1,
@@ -118,6 +118,12 @@ fn integer_spelling(name: &str) -> Option<TypeSpelling> {
         "SHORT" => TypeSpelling::Short,
         "LONG" => TypeSpelling::Long,
         "SIGNED" => TypeSpelling::Signed,
+        "INT128" => TypeSpelling::Int128,
+        "UINT8" => TypeSpelling::UInt8,
+        "UINT16" => TypeSpelling::UInt16,
+        "UINT32" => TypeSpelling::UInt32,
+        "UINT64" => TypeSpelling::UInt64,
+        "UINT128" => TypeSpelling::UInt128,
         _ => return None,
     })
 }
@@ -144,12 +150,24 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
             length: None,
             spelling: integer_spelling(name),
         },
-        "HUGEINT" | "INT128" => DataType::Int128,
-        "UTINYINT" | "UINT8" => DataType::UInt8,
-        "USMALLINT" | "UINT16" => DataType::UInt16,
-        "UINTEGER" | "UINT32" => DataType::UInt32,
-        "UBIGINT" | "UINT64" => DataType::UInt64,
-        "UHUGEINT" | "UINT128" => DataType::UInt128,
+        "HUGEINT" | "INT128" => DataType::Int128 {
+            spelling: integer_spelling(name),
+        },
+        "UTINYINT" | "UINT8" => DataType::UInt8 {
+            spelling: integer_spelling(name),
+        },
+        "USMALLINT" | "UINT16" => DataType::UInt16 {
+            spelling: integer_spelling(name),
+        },
+        "UINTEGER" | "UINT32" => DataType::UInt32 {
+            spelling: integer_spelling(name),
+        },
+        "UBIGINT" | "UINT64" => DataType::UInt64 {
+            spelling: integer_spelling(name),
+        },
+        "UHUGEINT" | "UINT128" => DataType::UInt128 {
+            spelling: integer_spelling(name),
+        },
         "FLOAT" | "FLOAT4" | "REAL" => DataType::Float {
             precision: length,
             scale: None,

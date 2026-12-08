@@ -1701,7 +1701,7 @@ impl Parser {
                     )
                 })?
             }
-            name if self.is_int128_type_name(name) => DataType::Int128,
+            name if self.is_int128_type_name(name) => DataType::Int128 { spelling: None },
             "INT" | "INTEGER" => DataType::Int {
                 length: None,
                 integer_spelling: type_name == INTEGER,
