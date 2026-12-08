@@ -42,6 +42,22 @@ fn given_a_multi_column_case_when_measuring_then_the_form_matches_only_once_a_ro
             expected_problem: "",
         },
         DistinctArgumentTestCase {
+            description: "one value written as an integer, a decimal and a cast",
+            rows: "[[\"1\", \"1.0\"], [\"'a'\", \"'a'::VARCHAR\"], [\"CAST(-2.50 AS DOUBLE)\", \"-2.5\"]]",
+            exemptions: "",
+            signed: false,
+            expected_state: Some(ResultState::UnmetObligations),
+            expected_problem: "",
+        },
+        DistinctArgumentTestCase {
+            description: "a cast of a different value is a second value",
+            rows: "[[\"CAST(1 AS DOUBLE)\", \"1.5\"]]",
+            exemptions: "",
+            signed: false,
+            expected_state: Some(ResultState::Matching),
+            expected_problem: "",
+        },
+        DistinctArgumentTestCase {
             description: "repeated rows under a signed exemption",
             rows: REPEATED,
             exemptions: EXEMPTION,

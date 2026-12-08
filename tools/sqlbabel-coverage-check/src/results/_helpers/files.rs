@@ -11,14 +11,15 @@ use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::{case_forms, load_obligations};
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
-    ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE,
-    DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
-    DISTINCT_COLUMNS, DISTINCT_EXEMPTION_SUBJECT, DISTINCT_EXEMPTIONS_FILE, FORM_LINKS_SUBJECT,
-    FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINK_SUBJECTS, LINKS_FILE, MOVED_STATEMENTS_FILE,
-    NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, NULL_CELL, RAISING_FORM_SUBJECT,
-    RAISING_FORMS_FILE, RESULTS_REVIEW_FILE, RETIRED_STATEMENT_SUBJECT, RETIRED_STATEMENTS_FILE,
-    RULE_CHANGE_SUBJECT, RULE_CHANGES_FILE, UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE,
-    UNSIGNED_SIGNOFFS_FILE,
+    ARGUMENT_TYPES_FILE, CAST_KEYWORD, CAST_OPEN, CONVERT_REFUSAL_HASH_PREFIX,
+    CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE, DECLARED_CONVERT_REFUSAL_SUBJECT,
+    DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, DISTINCT_COLUMNS, DISTINCT_EXEMPTION_SUBJECT,
+    DISTINCT_EXEMPTIONS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY,
+    LINK_SUBJECTS, LINKS_FILE, MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE,
+    NOT_TRANSLATABLE_SUBJECT, NULL_CELL, RAISING_FORM_SUBJECT, RAISING_FORMS_FILE,
+    RESULTS_REVIEW_FILE, RETIRED_STATEMENT_SUBJECT, RETIRED_STATEMENTS_FILE, RULE_CHANGE_SUBJECT,
+    RULE_CHANGES_FILE, TYPE_NAME_PUNCTUATION, TYPE_SUFFIX, UNFITTED_CASES_FILE,
+    UNREACHED_CITATIONS_FILE, UNSIGNED_SIGNOFFS_FILE,
 };
 use crate::results::models::{
     ArgumentTypesFile, CaseRows, CaseRowsFile, CorrectedForm, CorrectedFormsFile,
@@ -895,12 +896,71 @@ fn distinct_row(row: &[toml::Value]) -> bool {
     let values: BTreeSet<String> = row
         .iter()
         .map(|cell| match cell {
-            toml::Value::String(text) => text.clone(),
+            toml::Value::String(text) => cell_value(text),
             other => format!("{other:?}"),
         })
         .filter(|text| !text.eq_ignore_ascii_case(NULL_CELL))
         .collect();
     values.len() >= DISTINCT_COLUMNS
+}
+
+/// A cell as the value it writes: `CAST(x AS T)` and `x::T` read as `x`, and a decimal number by its value, so `1` and `1.0` are one value.
+fn cell_value(cell: &str) -> String {
+    let mut text = cell.trim();
+    loop {
+        let cast = text
+            .get(..CAST_OPEN.len())
+            .filter(|open| open.eq_ignore_ascii_case(CAST_OPEN))
+            .and_then(|_| text[CAST_OPEN.len()..].strip_suffix(')'))
+            .and_then(|inner| {
+                inner
+                    .to_ascii_uppercase()
+                    .rfind(CAST_KEYWORD)
+                    .map(|index| &inner[..index])
+            });
+        let suffixed = text
+            .rsplit_once(TYPE_SUFFIX)
+            .filter(|(_, type_name)| is_type_name(type_name));
+        match (cast, suffixed) {
+            (Some(value), _) | (None, Some((value, _))) => text = value.trim(),
+            (None, None) => break,
+        }
+    }
+    decimal_value(text).unwrap_or_else(|| text.to_owned())
+}
+
+/// Whether `text` can name a type after `::`: letters, digits and the punctuation of a type's parameters.
+fn is_type_name(text: &str) -> bool {
+    !text.is_empty()
+        && text.chars().all(|character| {
+            character.is_ascii_alphanumeric() || TYPE_NAME_PUNCTUATION.contains(character)
+        })
+}
+
+/// A decimal number without leading or trailing zeros, such as `-1.5` for `-01.50`; `None` for anything else.
+fn decimal_value(text: &str) -> Option<String> {
+    let (sign, digits) = match text.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("", text.strip_prefix('+').unwrap_or(text)),
+    };
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    let numeric = !(whole.is_empty() && fraction.is_empty())
+        && whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|byte| byte.is_ascii_digit());
+    if !numeric {
+        return None;
+    }
+    let (whole, fraction) = (
+        whole.trim_start_matches('0'),
+        fraction.trim_end_matches('0'),
+    );
+    let sign = match whole.is_empty() && fraction.is_empty() {
+        true => "",
+        false => sign,
+    };
+    Some(format!("{sign}{whole}.{fraction}"))
 }
 
 /// Every problem with the exemptions: ids, reasons, unknown forms, a form listed twice, or one that needs no exemption because a case of it gives distinct values or it has no multi-column case.

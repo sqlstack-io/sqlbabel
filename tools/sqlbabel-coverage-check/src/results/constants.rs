@@ -154,3 +154,9 @@ pub const DISTINCT_ARGUMENTS_SUFFIX: &str = ".distinct-arguments";
 pub const DISTINCT_COLUMNS: usize = 2;
 /// The cell text of a NULL input value, compared without case.
 pub const NULL_CELL: &str = "NULL";
+/// How a cell casting its value starts, the keyword before its type, and the suffix naming a cell's type; the value compares without them.
+pub const CAST_OPEN: &str = "CAST(";
+pub const CAST_KEYWORD: &str = " AS ";
+pub const TYPE_SUFFIX: &str = "::";
+/// The characters besides letters and digits a type name after `::` may hold, as in `DECIMAL(10, 2)`.
+pub const TYPE_NAME_PUNCTUATION: &str = " _(),";
