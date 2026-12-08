@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::de::DeserializeOwned;
+use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_builtin_function;
 
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
@@ -198,6 +199,16 @@ fn check_list(list: &NotTranslatableFile, catalogued: &BTreeSet<&str>) -> Vec<St
                     group.id
                 ));
             }
+        }
+        for name in group
+            .duckdb_absent
+            .iter()
+            .filter(|name| duckdb_builtin_function(name))
+        {
+            problems.push(format!(
+                "not-translatable {}: the pinned DuckDB now has {name}; review the reason again",
+                group.id
+            ));
         }
     }
     problems
@@ -678,6 +689,10 @@ pub(crate) fn group_sha256(group: &NotTranslatableGroup) -> String {
     for form in &group.forms {
         text.push('\n');
         text.push_str(form);
+    }
+    for name in &group.duckdb_absent {
+        text.push_str("\nduckdb_absent:");
+        text.push_str(name);
     }
     content_sha256(text.as_bytes())
 }

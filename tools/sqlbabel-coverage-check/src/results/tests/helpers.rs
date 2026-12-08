@@ -123,6 +123,25 @@ pub(crate) fn list_signoff(form: &str) -> String {
     )
 }
 
+/// The not-translatable group listing `form` whose reason says DuckDB lacks each function in `absent`.
+pub(crate) fn absent_list(form: &str, absent: &[&str]) -> String {
+    let names: Vec<String> = absent.iter().map(|name| format!("\"{name}\"")).collect();
+    format!("{}duckdb_absent = [{}]\n", list(form), names.join(", "))
+}
+
+/// A reviewer's sign-off of the group `absent_list(form, absent)` writes.
+pub(crate) fn absent_list_signoff(form: &str, absent: &[&str]) -> String {
+    let names: String = absent
+        .iter()
+        .map(|name| format!("\nduckdb_absent:{name}"))
+        .collect();
+    format!(
+        "[[signoff]]\nsubject = \"not-translatable:hosted\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-11-05T10:00:00Z\"\n",
+        sha256(&format!("{LIST_REASON}\n{form}{names}"))
+    )
+}
+
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
 pub(crate) const MATCHING: &str = "translation/functions/count-if.toml#t009";
 

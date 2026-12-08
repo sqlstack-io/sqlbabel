@@ -650,3 +650,29 @@ forms = [
   "bq.query.tablesample",
   "bq.query.tablesample-pipe",
 ]
+
+[[group]]
+id = "sha512"
+reason = "SHA512 returns the 64-byte SHA-512 digest of a STRING or BYTES. DuckDB 2.0.0 has md5, sha1 and sha256 but no SHA-512: SELECT count(*) FROM duckdb_functions() WHERE function_name = 'sha512' returns 0 with every core extension loaded. Spelling its 80 rounds of 64-bit arithmetic as SQL would give converted SQL no reader could follow."
+forms = [
+  "bq.functions.hash.sha512",
+]
+duckdb_absent = ["sha512"]
+
+[[group]]
+id = "farm-fingerprint"
+reason = "FARM_FINGERPRINT returns the FarmHash Fingerprint64 of a STRING or BYTES as an INT64. DuckDB 2.0.0 has no FarmHash: SELECT count(*) FROM duckdb_functions() WHERE function_name = 'farm_fingerprint' returns 0, and DuckDB's hash() is another function with other values. Spelling FarmHash's mixing steps as SQL would give converted SQL no reader could follow."
+forms = [
+  "bq.functions.hash.farm-fingerprint",
+]
+duckdb_absent = ["farm_fingerprint"]
+
+[[group]]
+id = "zstd"
+reason = "ZSTD_COMPRESS writes a Zstandard frame, and ZSTD_DECOMPRESS_TO_BYTES and ZSTD_DECOMPRESS_TO_STRING read one. DuckDB 2.0.0 uses Zstandard only inside its storage and file formats and gives SQL no function for it: SELECT count(*) FROM duckdb_functions() WHERE function_name LIKE 'zstd%' returns 0."
+forms = [
+  "bq.functions.compression.zstd-compress",
+  "bq.functions.compression.zstd-decompress-to-bytes",
+  "bq.functions.compression.zstd-decompress-to-string",
+]
+duckdb_absent = ["zstd_compress", "zstd_decompress", "zstd_decompress_to_bytes", "zstd_decompress_to_string"]

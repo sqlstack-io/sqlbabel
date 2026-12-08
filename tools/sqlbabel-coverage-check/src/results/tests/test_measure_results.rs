@@ -6,18 +6,18 @@ use crate::results::main::results_baseline::results_baseline;
 use crate::results::models::{ResultState, StatementOutcome};
 use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
-    BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, arity_credits, citing,
-    corrected, corrected_signoff, form_state, list, list_signoff, measure, measure_tolerant,
-    measure_with, nothing, obligation, retired, retired_signoff, statement, strings, typed_credits,
-    unfitted_problems,
+    BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, absent_list,
+    absent_list_signoff, arity_credits, citing, corrected, corrected_signoff, form_state, list,
+    list_signoff, measure, measure_tolerant, measure_with, nothing, obligation, retired,
+    retired_signoff, statement, strings, typed_credits, unfitted_problems,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
-    ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase, FixtureRefusalTestCase,
-    FormStateTestCase, LinkTestCase, ListedMatchTestCase, NotTranslatableBaselineTestCase,
-    PendingRefusalTestCase, PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase,
-    RetiredStatementBaselineTestCase, ToleranceProblemTestCase, ToleranceTestCase,
-    TypedCallTestCase, UnfittedCaseTestCase,
+    AbsentFunctionTestCase, ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase,
+    FixtureRefusalTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase,
+    NotTranslatableBaselineTestCase, PendingRefusalTestCase, PolicyToleranceTestCase,
+    RefusalTestCase, RefusedConstructTestCase, RetiredStatementBaselineTestCase,
+    ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase, UnfittedCaseTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -330,6 +330,55 @@ fn given_a_signed_off_not_translatable_form_that_matches_when_measuring_then_it_
             problems
                 .iter()
                 .any(|problem| problem.contains(test_case.expected_problem)),
+            "{}: {problems:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_functions_a_not_translatable_group_says_duckdb_lacks_when_measuring_then_each_the_catalogue_has_is_stale()
+ {
+    let test_cases = [
+        AbsentFunctionTestCase {
+            description: "a function DuckDB lacks",
+            absent: &["sha512"],
+            expected_stale: 0,
+        },
+        AbsentFunctionTestCase {
+            description: "a function DuckDB has",
+            absent: &["sha256"],
+            expected_stale: 1,
+        },
+        AbsentFunctionTestCase {
+            description: "two DuckDB has, compared without case, beside one it lacks",
+            absent: &["farm_fingerprint", "MD5", "sha256"],
+            expected_stale: 2,
+        },
+    ];
+    for test_case in test_cases {
+        let problems = measure(
+            Vec::new(),
+            (
+                LINKS,
+                &absent_list(COUNT_IF, test_case.absent),
+                &absent_list_signoff(COUNT_IF, test_case.absent),
+            ),
+        )
+        .err()
+        .unwrap_or_default();
+
+        let stale = problems
+            .iter()
+            .filter(|problem| problem.contains("review the reason again"))
+            .count();
+        let unsigned = problems
+            .iter()
+            .filter(|problem| problem.contains("not-translatable:hosted"))
+            .count();
+        assert_eq!(
+            (stale, unsigned),
+            (test_case.expected_stale, 0),
             "{}: {problems:?}",
             test_case.description
         );

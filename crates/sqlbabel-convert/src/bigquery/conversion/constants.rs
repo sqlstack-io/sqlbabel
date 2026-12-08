@@ -50,6 +50,9 @@ pub const DIVISION_BY_ZERO_ERROR: &str = "Division by zero";
 pub const DOMAIN_ERROR: &str = "argument rejected: floating point error in function";
 /// The message of a guard raising for a negative shift count.
 pub const SHIFT_ERROR: &str = "argument rejected: bitwise shift by negative offset";
+/// The message of a guard raising for a bitwise operator over BYTES of unequal lengths.
+pub const BITWISE_LENGTH_ERROR: &str =
+    "argument rejected: Bitwise binary operator for BYTES requires equal length of the inputs";
 /// The message of a guard raising for the square root of a negative number.
 pub const SQRT_ERROR: &str = "argument rejected: argument to SQRT cannot be negative";
 /// Decimal text BigQuery reads as a NUMERIC: a sign, digits with an optional point, an optional exponent, spaces around it.
@@ -100,6 +103,148 @@ pub const LEAST_NAME: &str = "LEAST";
 pub const WITH_EXPRESSION_ITEMS: usize = 2;
 /// The most arguments `ROUND` and `TRUNC` take after the number: the digit count and the rounding mode.
 pub const ROUND_EXTRA_ARGUMENTS: usize = 2;
+/// The rule writing a string or bytes function and `||`.
+pub const STRING_RULE: &str = "bigquery.string";
+/// The string and bytes functions the string rule writes, refused by name for other argument types.
+pub const STRING_FUNCTIONS: &[&str] = &[
+    "LENGTH",
+    "CHAR_LENGTH",
+    "CHARACTER_LENGTH",
+    "BYTE_LENGTH",
+    "OCTET_LENGTH",
+    "UPPER",
+    "LOWER",
+    "REVERSE",
+    "STARTS_WITH",
+    "ENDS_WITH",
+    "STRPOS",
+    "CONCAT",
+    "LEFT",
+    "RIGHT",
+    "REPEAT",
+    "LPAD",
+    "RPAD",
+    "SUBSTR",
+    "SUBSTRING",
+    "TRIM",
+    "LTRIM",
+    "RTRIM",
+    "REPLACE",
+    "TO_HEX",
+    "FROM_HEX",
+    "TO_BASE64",
+    "FROM_BASE64",
+    "MD5",
+    "SHA1",
+    "SHA256",
+    "UNICODE",
+    "ASCII",
+    "CHR",
+    "INSTR",
+    "REGEXP_CONTAINS",
+    "REGEXP_REPLACE",
+    "TYPEOF",
+    "TRANSLATE",
+    "INITCAP",
+    "EDIT_DISTANCE",
+    "TO_BASE32",
+    "FROM_BASE32",
+];
+/// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
+pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
+/// The divergence a BYTES regular expression raises where Latin-1 and UTF-8 RE2 fold case apart.
+pub const BYTES_CASE_FOLDING_DIVERGENCE: &str = "bytes_case_folding";
+/// A pattern setting RE2's case-insensitive flag, as `(?i)` or `(?si:`.
+pub const CASE_FLAG_PATTERN: &str = "\\(\\?[a-zA-Z]*i";
+/// Text holding a character above 0x7F.
+pub const NON_ASCII_PATTERN: &str = "[^\\x00-\\x7f]";
+/// The construct the `special_casing` divergence names for UPPER.
+pub const SPECIAL_CASING_CONSTRUCT_UPPER: &str = "fn:UPPER";
+/// The construct the `special_casing` divergence names for LOWER.
+pub const SPECIAL_CASING_CONSTRUCT_LOWER: &str = "fn:LOWER";
+/// The whitespace BigQuery's TRIM removes, as a regular expression class.
+pub const TRIM_SPACE_CLASS: &str = "[\\t\\n\\f\\r \\p{Z}]";
+/// The whitespace FROM_BASE64 skips, as a regular expression class.
+pub const BASE64_SPACE_CLASS: &str = "[\\t\\n\\v\\f\\r ]";
+/// Base64 digits BigQuery reads once whitespace is skipped.
+pub const BASE64_PATTERN: &str = "[A-Za-z0-9+/]*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?";
+/// The digits of one base64 group.
+pub const BASE64_QUAD: usize = 4;
+/// The most `=` padding one base64 group takes.
+pub const BASE64_MAX_PADDING: usize = 2;
+/// Hex digits.
+pub const HEX_PATTERN: &str = "[0-9A-Fa-f]*";
+/// The largest ASCII code.
+pub const ASCII_LIMIT: i64 = 127;
+/// The largest Unicode code point.
+pub const UNICODE_MAX: i64 = 0x10FFFF;
+/// The surrogate code points, which are no characters.
+pub const UNICODE_SURROGATES: (i64, i64) = (0xD800, 0xDFFF);
+/// The message of a guard raising for a negative LEFT length.
+pub const LEFT_ERROR: &str = "argument rejected: Second argument in LEFT() cannot be negative";
+/// The message of a guard raising for a negative RIGHT length.
+pub const RIGHT_ERROR: &str = "argument rejected: Second argument in RIGHT() cannot be negative";
+/// The message of a guard raising for a negative REPEAT count.
+pub const REPEAT_ERROR: &str =
+    "argument rejected: Second argument (repeat count) for REPEAT cannot be negative";
+/// The message of a guard raising for a negative LPAD or RPAD size.
+pub const PAD_SIZE_ERROR: &str =
+    "argument rejected: Second argument (output size) for LPAD/RPAD cannot be negative";
+/// The message of a guard raising for an empty LPAD or RPAD pattern.
+pub const PAD_EMPTY_ERROR: &str =
+    "argument rejected: Third argument (pad pattern) for LPAD/RPAD cannot be empty";
+/// The message of a guard raising for bytes or text above 0x7F under FORMAT 'ASCII'.
+pub const ASCII_FORMAT_ERROR: &str = "argument rejected: Failed to decode invalid ASCII string";
+/// The message of a guard raising for a character twice in TRANSLATE's source.
+pub const TRANSLATE_ERROR: &str =
+    "argument rejected: Duplicate character in TRANSLATE source characters";
+/// The message of a guard raising for a negative EDIT_DISTANCE max_distance.
+pub const MAX_DISTANCE_ERROR: &str = "argument rejected: max_distance must be non-negative";
+/// The message of a guard raising for text that is no base32.
+pub const BASE32_ERROR: &str = "argument rejected: Failed to decode invalid base32 string";
+/// Base32's digits, in value order.
+pub const BASE32_ALPHABET: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+/// The bits one base32 digit holds.
+pub const BASE32_BITS: usize = 5;
+/// The digits of one padded base32 group.
+pub const BASE32_GROUP: usize = 8;
+/// The digit counts a base32 group may end with.
+pub const BASE32_TAILS: &str = "(0, 2, 4, 5, 7)";
+/// The most distinct characters EDIT_DISTANCE maps to one-byte characters for DuckDB's byte-wise levenshtein.
+pub const EDIT_ALPHABET: i64 = 127;
+/// The divergence EDIT_DISTANCE raises past EDIT_ALPHABET distinct characters.
+pub const EDIT_ALPHABET_DIVERGENCE: &str = "edit_distance_alphabet";
+/// INITCAP's default word delimiters besides whitespace, escaped for a regular expression class.
+pub const INITCAP_DELIMITERS: &str = "\\[\\](){}/|\\\\<>!?@\"^#$&~_,.:;*%+\\-";
+/// The named arguments a call takes, by function, name and position.
+pub const NAMED_ARGUMENTS: &[(&str, &str, usize)] = &[("EDIT_DISTANCE", "max_distance", 2)];
+/// The message of a guard raising for an INSTR position of 0.
+pub const POSITION_ERROR: &str = "argument rejected: Position must be non-zero";
+/// The message of a guard raising for an INSTR occurrence below 1.
+pub const OCCURRENCE_ERROR: &str = "argument rejected: Occurrence must be positive";
+/// The lambda parameter INSTR's occurrence lists name, renamed when an argument's SQL holds it.
+pub const POSITION_PARAMETER: &str = "i";
+/// The most bytes BigQuery's LPAD, RPAD and REPEAT write.
+pub const OUTPUT_LIMIT: i64 = 1_048_576;
+/// The most bytes one UTF-8 character takes.
+pub const UTF8_WIDTH: i64 = 4;
+/// The message of a guard raising for an LPAD or RPAD output beyond OUTPUT_LIMIT.
+pub const PAD_OUTPUT_ERROR: &str =
+    "argument rejected: Output of LPAD/RPAD exceeds max allowed output size of 1MB";
+/// The message of a guard raising for a REPEAT output beyond OUTPUT_LIMIT.
+pub const REPEAT_OUTPUT_ERROR: &str =
+    "argument rejected: Output of REPEAT exceeds max allowed output size of 1MB";
+/// The message of a guard raising for a negative SUBSTR length.
+pub const SUBSTR_ERROR: &str = "argument rejected: Third argument in SUBSTR() cannot be negative";
+/// The message of a guard raising for text that is no hex digits.
+pub const HEX_ERROR: &str = "argument rejected: Failed to decode invalid hexadecimal string";
+/// The message of a guard raising for text that is no base64.
+pub const BASE64_ERROR: &str = "argument rejected: Failed to decode invalid base64 string";
+/// The message of a guard raising for ASCII of text starting with another character.
+pub const ASCII_ERROR: &str =
+    "argument rejected: Argument to ASCII is not a structurally valid ASCII string";
+/// The message of a guard raising for CHR of a number that is no code point.
+pub const CODEPOINT_ERROR: &str = "argument rejected: Invalid codepoint";
 /// A number beyond its type's range.
 const OVERFLOW: FailureMode = FailureMode {
     kind: ErrorKind::NumericOverflow,
@@ -137,4 +282,5 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         MATH_RULE,
         &[OVERFLOW, DIVISION_BY_ZERO, INVALID_ARGUMENT, NUMBER_TEXT],
     ),
+    (STRING_RULE, &[INVALID_ARGUMENT]),
 ];

@@ -204,3 +204,29 @@ statements = [
   "translation/functions/mathematical.cbrt.toml#t003_boundary",
   "translation/functions/mathematical.cbrt.toml#t004_boundary",
 ]
+
+[[declared]]
+id = "special-casing"
+divergence = "special_casing"
+reason = "BigQuery applies Unicode's full case mappings, and DuckDB's upper and lower only its simple ones, so the converted SQL raises where a value holds a character whose mappings differ, generated from SpecialCasing.txt and UnicodeData.txt up to Unicode 18.0, rather than return another string. BigQuery returned SS and FIX for UPPER('ß') and UPPER('ﬁx'), i̇ and ας for LOWER('İ') and LOWER('ΑΣ'), and ßa for INITCAP('ßa')."
+statements = [
+  "translation/functions/string.initcap.hand.toml#h003",
+  "translation/functions/string.lower.hand.toml#h001",
+  "translation/functions/string.upper.hand.toml#h001",
+]
+
+[[declared]]
+id = "bytes-case-folding"
+divergence = "bytes_case_folding"
+reason = "BigQuery's i flag on a BYTES pattern folds ASCII letters only, and DuckDB's regular expressions fold the Latin-1 letters a byte above 0x7F stands for, so the converted SQL raises where a BYTES pattern sets the i flag and holds such a byte rather than match otherwise. BigQuery returned false for REGEXP_CONTAINS(b'\\xe9', b'(?i)\\xc9')."
+statements = [
+  "translation/functions/string.regexp-contains.hand.toml#h002",
+]
+
+[[declared]]
+id = "edit-distance-alphabet"
+divergence = "edit_distance_alphabet"
+reason = "DuckDB's levenshtein counts bytes, so the converted SQL maps each distinct code point of the two strings to a one-byte character, and raises where the strings hold more than 127 distinct code points rather than count a multi-byte character as several. BigQuery returned 128 for EDIT_DISTANCE of the 128 letters U+0100 to U+017F against 'a'."
+statements = [
+  "translation/functions/string.edit-distance.hand.toml#h003",
+]

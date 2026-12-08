@@ -81,6 +81,13 @@ pub(crate) struct RefusalTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+/// DuckDB functions a signed-off not-translatable group says DuckDB lacks, and how many the pinned DuckDB catalogue has.
+pub(crate) struct AbsentFunctionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) absent: &'static [&'static str],
+    pub(crate) expected_stale: usize,
+}
+
 /// A statement matching a signed-off not-translatable form, and the problem reported.
 pub(crate) struct ListedMatchTestCase {
     pub(crate) description: &'static str,

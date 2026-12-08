@@ -1,0 +1,33 @@
+"""Constants of the BigQuery case-mapping set builder."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+DUCKDB_UNICODE: str = "15.1.0"
+LATEST_UNICODE: str = "18.0.0"
+UCD_URL: str = "https://www.unicode.org/Public/{version}/ucd/{name}"
+UNICODE_DATA: str = "UnicodeData.txt"
+SPECIAL_CASING: str = "SpecialCasing.txt"
+PINNED_SHA256: dict[tuple[str, str], str] = {
+    (DUCKDB_UNICODE, UNICODE_DATA): (
+        "2fc713e6a31a87c4850a37fe2caffa4218180fadb5de86b43a143ddb4581fb86"
+    ),
+    (LATEST_UNICODE, UNICODE_DATA): (
+        "0736451de439ae7baf1425136617da495e09ee5afbe6e394374db7009ea08950"
+    ),
+    (LATEST_UNICODE, SPECIAL_CASING): (
+        "8538dea57c184f1ef3783885ea79677b10f6efa06423717157e63712f14d1ad2"
+    ),
+}
+CAPITAL_SIGMA: int = 0x03A3
+UPPER_FIELD: int = 12
+LOWER_FIELD: int = 13
+HEX_BASE: int = 16
+TARGET: Path = Path(
+    "crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/case_sets.rs"
+)
+HEADER: str = (
+    "//! Characters BigQuery cases unlike DuckDB, from scripts/build_bigquery_case_sets.py "
+    "(Unicode {latest} SpecialCasing, simple mappings changed since {base}).\n"
+)

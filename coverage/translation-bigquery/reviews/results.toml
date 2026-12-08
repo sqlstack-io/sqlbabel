@@ -4,9 +4,9 @@
 
 [[signoff]]
 subject = "form-links"
-sha256 = "03101b5cc01223dc15709378ab064902bde9d9a132afa105faf5f513430ee8f1"
+sha256 = "cc8a6fe25d6e14fa90efc7f6b956b6df5e5e811922c994aadcf0f66251950c4d"
 scope = "full"
-reviewed_utc = "2026-12-07T22:19:25Z"
+reviewed_utc = "2026-12-08T00:56:19Z"
 
 [[signoff]]
 subject = "function-links"
@@ -385,3 +385,39 @@ subject = "declared-convert-refusal:cbrt"
 sha256 = "88c6ede0b69e0f3657b02f9546d8fabc32e113952fb174c482f311c772d651e3"
 scope = "full"
 reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:sha512"
+sha256 = "1c9e8c75c67c6da8c1fb70ffa4b3c977f6d639867c5729473477141df162ae51"
+scope = "full"
+reviewed_utc = "2026-12-08T00:56:19Z"
+
+[[signoff]]
+subject = "not-translatable:farm-fingerprint"
+sha256 = "f09ae86b25bfa9271668f31ed85dba2e82ea8e38bee4001642ab0c868986e4c2"
+scope = "full"
+reviewed_utc = "2026-12-08T00:56:19Z"
+
+[[signoff]]
+subject = "not-translatable:zstd"
+sha256 = "04e951c412eeb32cf79d53e578b73bd777e74301d9163e575f5602a70d254c65"
+scope = "full"
+reviewed_utc = "2026-12-08T00:56:19Z"
+
+[[signoff]]
+subject = "declared-refusal:special-casing"
+sha256 = "4282f420317b9d485fba8cee8a29cfc1de4b3af5106784178141e9168a0c2e3c"
+scope = "full"
+reviewed_utc = "2026-12-08T00:56:19Z"
+
+[[signoff]]
+subject = "declared-refusal:bytes-case-folding"
+sha256 = "697271411c4a59ded58c8eb2eca96134b4c4bd5b447f41ef28a20d0d7fd7efcb"
+scope = "full"
+reviewed_utc = "2026-12-08T00:56:19Z"
+
+[[signoff]]
+subject = "declared-refusal:edit-distance-alphabet"
+sha256 = "a41b16d770a406a20d2477381c61523ace0f7fa8c2c7f292a4a4582ef3b5652e"
+scope = "full"
+reviewed_utc = "2026-12-08T00:56:19Z"

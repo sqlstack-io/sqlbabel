@@ -42,6 +42,59 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Bitwise shift by negative offset",
         ErrorKind::InvalidArgument,
     ),
+    (
+        "Bitwise binary operator for BYTES requires equal length",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Second argument in LEFT() cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Second argument in RIGHT() cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Second argument (repeat count) for REPEAT cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Second argument (output size) for LPAD/RPAD cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Third argument (pad pattern) for LPAD/RPAD cannot be empty",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Position must be non-zero", ErrorKind::InvalidArgument),
+    ("Duplicate character", ErrorKind::InvalidArgument),
+    (
+        "max_distance must be non-negative",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Occurrence must be positive", ErrorKind::InvalidArgument),
+    (
+        "Cannot parse regular expression",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Output of LPAD/RPAD exceeds max allowed output size",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Output of REPEAT exceeds max allowed output size",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Third argument in SUBSTR() cannot be negative",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Failed to decode invalid", ErrorKind::InvalidArgument),
+    (
+        "Argument to ASCII is not a structurally valid ASCII string",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Invalid codepoint", ErrorKind::InvalidArgument),
     ("Bad int64 value", ErrorKind::NumberText),
     ("Bad double value", ErrorKind::NumberText),
     ("Invalid NUMERIC value", ErrorKind::NumberText),
