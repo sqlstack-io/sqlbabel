@@ -8075,3 +8075,258 @@ note = "Both spellings are now called with OVER, as window_functions.md requires
 
 [review.definitions]
 "dd.functions.window-functions.dense-rank" = "e0986fb03885ecf25995ba52f1669276598db190e717e0b520cf90860a5b1b8f"
+
+[[review]]
+id = "dd-functions-392"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.aggregates.grouping",
+]
+note = "The earlier concern is resolved: the calls now run in a grouped query, as aggregates.md requires (For queries with GROUP BY and either ROLLUP or GROUPING SETS). kd50ec73df08f SELECT GROUPING ( ) FROM t1 GROUP BY ROLLUP ( c1 ) and kf1986c6eb578 SELECT GROUPING_ID ( ) FROM t1 GROUP BY ROLLUP ( c1 ) are accepted, matching the page's grouping() and its Alias grouping_id(). Both negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.aggregates.grouping" = "3a5944616510304266fd7949b4168970a4501a203a7258bab1d0309eeb1b04fc"
+
+[review.definitions]
+"dd.functions.aggregates.grouping" = "b2802507ba73b41ba4f91fb3b7f6c99480566b89b253a30d72556bce6ac165d9"
+
+[[review]]
+id = "dd-functions-393"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.date.date-diff",
+]
+note = "The earlier concern is resolved: the part is now the string 'year' and both bounds are DATE literals, as in date.md's example date_diff('month', DATE '1992-09-15', DATE '1992-11-14'). k02bae38b74a5 SELECT DATE_DIFF ( 'year' , DATE '1992-09-15' , DATE '1992-11-14' ) and kb856a221765a with the Alias row's datediff are accepted; the trees hold a string literal and two date literals. The 6 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.date.date-diff" = "bb085692ce7a2c3fa368f7148030cc64c5db2f6933b873bcacb2719605db294d"
+
+[review.definitions]
+"dd.functions.date.date-diff" = "4343901dad007ae705c4d23476097c13cd17d72dc14f9c2acd5406b5a7a41b6d"
+
+[[review]]
+id = "dd-functions-394"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.date.date-sub",
+]
+note = "The earlier concern is resolved: the part is now the string 'year' and both bounds are DATE literals, as in date.md's example date_sub('month', DATE '1992-09-15', DATE '1992-11-14'). k8293779c83a3 SELECT DATE_SUB ( 'year' , DATE '1992-09-15' , DATE '1992-11-14' ) and kc471caccb73d with the Alias row's datesub are accepted. The 6 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.date.date-sub" = "4344aa0226e847409e82483af2a9c27545b0aba587b60f11d3442bd920a0fe8f"
+
+[review.definitions]
+"dd.functions.date.date-sub" = "840ac81e2dbc22857049e20770759fa0aaa487ca508afc87e787e31df911c237"
+
+[[review]]
+id = "dd-functions-395"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.date.date-trunc",
+]
+note = "The earlier concern is resolved: the part is now the string 'year' and the date a DATE literal, as in date.md's example date_trunc('month', DATE '1992-03-07'). k8e6a2fee0783 SELECT DATE_TRUNC ( 'year' , DATE '1992-03-07' ) and k35322d75975b with the Alias row's datetrunc are accepted; the tree holds a string literal and a date literal. The 4 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.date.date-trunc" = "bcec6da4d3bcb2bad7ba31fca1908ae18e2bfc73b852c30f336739f1b41205b4"
+
+[review.definitions]
+"dd.functions.date.date-trunc" = "01c93580c53001f951b8bb986d5c993e19b50ec7a484aafc69897fb9e127e2eb"
+
+[[review]]
+id = "dd-functions-396"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.grouping-sets.grouping-id",
+]
+note = "The earlier concern is resolved: a reading makes the argument list optional, as grouping_sets.md heads the section GROUPING_ID() and says calling it with no arguments uses all GROUP BY columns. kf1986c6eb578 SELECT GROUPING_ID ( ) FROM t1 GROUP BY ROLLUP ( c1 ), kf0cc10173597 GROUPING_ID ( c1 ) and kf8444108b2ab GROUPING_ID ( c1 , c1 ) are accepted. Both negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.grouping-sets.grouping-id" = "0da5d4c25b0e67b59477a5c87f5f08a5159034cbf75586aeac6e969abab0ae1c"
+
+[review.definitions]
+"dd.functions.grouping-sets.grouping-id" = "a0e4db607509870d53b2244ae3f30abc8cb235d331bb43a97551a1d8530f7706"
+
+[[review]]
+id = "dd-functions-397"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.list.list-aggregate",
+]
+note = "The earlier concern is resolved: a reading adds the aggregate's own arguments after the function name for all five spellings, as list.md writes list_aggregate(list, function_name, ...) and passes list_aggregate([2, 4, 8, 42], 'string_agg', '|'). k32daccf90a39 SELECT LIST_AGGREGATE ( [ 2 , 4 , 8 , 42 ] , 'string_agg' , '|' ), k0f6d748e53d8 with LIST_AGGR and the AGGREGATE, ARRAY_AGGR and ARRAY_AGGREGATE cases are accepted with and without the extra argument. The 7 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.list.list-aggregate" = "355cb209a0c8f70b4891586185e850c8f49b44b702cf85209d32394da48b9382"
+
+[review.definitions]
+"dd.functions.list.list-aggregate" = "35daa364a76252fad6cac2f6e3533868a5b716bed01bc9916228c9578583a59a"
+
+[[review]]
+id = "dd-functions-398"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.logging-overview.disable-logging",
+]
+note = "The earlier concern is resolved: k96534f08437d CALL DISABLE_LOGGING ( ) is accepted, as overview.md writes CALL disable_logging();, and the tree is a call statement. Both negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.logging-overview.disable-logging" = "274cc26d1c12cc0688ee87476baa4b083c6a864fe7ab01dd31fd5bae9cc6c06b"
+
+[review.definitions]
+"dd.functions.logging-overview.disable-logging" = "585d0390eb1f7eecb291ac9055850568523aba8e2e57e24668d01d57f47ae3af"
+
+[[review]]
+id = "dd-functions-399"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.logging-overview.enable-logging",
+]
+note = "The earlier concern is resolved: the multi-parameter case now passes two different parameters, k2f211233ab66 CALL ENABLE_LOGGING ( storage = 'memory' , level = 'debug' ), which DuckDB accepts, as overview.md passes level and storage together. The single-type, type-list, one-parameter and empty calls (k3f25be7bf4c1, k6983449d143c) are accepted too. The 3 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.logging-overview.enable-logging" = "c6531002ad6308bc2ffdcdf06d1721733a5f1d7ba727d87b46a371902d482c91"
+
+[review.definitions]
+"dd.functions.logging-overview.enable-logging" = "a75ec75e437e55740d10015c299d636c7c4a27a7a4edaf69851ca3b7b57a1e25"
+
+[[review]]
+id = "dd-functions-400"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.metadata.parquet-bloom-probe",
+]
+note = "The earlier concern is resolved: a reading makes the column name a string literal, as metadata.md passes it (parquet_bloom_probe('my_file.parquet', 'my_col', 500)). k7dd117d2e2ef SELECT * FROM PARQUET_BLOOM_PROBE ( 'p1.parquet' , 'c1' , 500 ) fails only at run time on the file-access permission check, after parsing and binding. The 4 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.metadata.parquet-bloom-probe" = "860b304e1b4f52177d58b5acacd0162b829d32281c34f70fcec734f331fcd4fb"
+
+[review.definitions]
+"dd.functions.metadata.parquet-bloom-probe" = "62248494c809776fe6e5efe3d4683cb31c84226b105fdf483090495f92acf33f"
+
+[[review]]
+id = "dd-functions-401"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.read-duckdb.read-duckdb",
+]
+note = "The earlier concern is resolved: a reading fixes the one parameter the page names, READ_DUCKDB ( '<path>' [ , TABLE_NAME = '<table-to-read>' ] ), as read_duckdb.md's Syntax block and its note that table_name is optional for a single-table database. k384410466d87 SELECT * FROM READ_DUCKDB ( 'p1.duckdb' , TABLE_NAME = 't1' ) and k95a5afef7808 without it fail only at run time on the file-access permission check. The 4 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.read-duckdb.read-duckdb" = "9413ee196d2be99e37f1427e771607940b4535addc1a975051d46cfd7d791f16"
+
+[review.definitions]
+"dd.functions.read-duckdb.read-duckdb" = "0a350fce091ff84a0af561c39011dcad77397ec1e678ae9a84ad4d8ac0b6e4ed"
+
+[[review]]
+id = "dd-functions-402"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.struct.struct-contains",
+]
+note = "The earlier concern is resolved: the cases pass an unnamed struct and a value, as struct.md's example struct_contains(row(1, 2, 3), 2). k6e660cfec67c SELECT STRUCT_CONTAINS ( ROW ( 1 , 2 , 3 ) , 2 ) and k23304e9199a5 with the Alias row's struct_has are accepted; the tree holds a row call over three number literals. The 4 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.struct.struct-contains" = "536663644e425707b3737ebc4e52864b15b6a436f8bb51f511387164ed9df090"
+
+[review.definitions]
+"dd.functions.struct.struct-contains" = "6abd59d6d32238461de57d91fad5541ab63449699bd17f2a05409ce5dd0103ae"
+
+[[review]]
+id = "dd-functions-403"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.struct.struct-position",
+]
+note = "The earlier concern is resolved: the cases pass an unnamed struct and a value, as struct.md's example struct_position(row(1, 2, 3), 2). k2f525009d30d SELECT STRUCT_POSITION ( ROW ( 1 , 2 , 3 ) , 2 ) and k9231d9e78914 with the Alias row's struct_indexof are accepted. The 4 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.struct.struct-position" = "dfb43d2c78cba163995311fe1062f18aecea21f11ca9d23ece422394c7df10cf"
+
+[review.definitions]
+"dd.functions.struct.struct-position" = "4e6dbee3f7d08faf4a35f8d0bdb43a94c652d17af29921faf24ea335cf5bfa88"
+
+[[review]]
+id = "dd-functions-404"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.time.date-diff",
+]
+note = "The earlier concern is resolved: the part is now the string 'hour' and both bounds are TIME literals, as in time.md's example date_diff('hour', TIME '01:02:03', TIME '06:01:03'). kae6ff91be175 SELECT DATE_DIFF ( 'hour' , TIME '01:02:03' , TIME '06:01:03' ) and kdd793805baf1 with the Alias row's datediff are accepted. The 6 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.time.date-diff" = "3a5e2323971f3c6857de575f2cef9ee86ccdc9a4a2bce75a5e0999c572ec5f1b"
+
+[review.definitions]
+"dd.functions.time.date-diff" = "859f6476ecbdee9ddaa2ef68c18f870a88bf5d8c00ee39b7ddb2360224d53b9f"
+
+[[review]]
+id = "dd-functions-405"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.time.date-sub",
+]
+note = "The earlier concern is resolved: the part is now the string 'hour' and both bounds are TIME literals, as in time.md's example date_sub('hour', TIME '01:02:03', TIME '06:01:03'). kcb2a044c7a9b SELECT DATE_SUB ( 'hour' , TIME '01:02:03' , TIME '06:01:03' ) and k7a330ef41973 with the Alias row's datesub are accepted. The 6 negatives are rejected."
+
+[review.fingerprints]
+"dd.functions.time.date-sub" = "90b1f910018800801e0aec36d3ec09a5747db27adc1745f24c71e25215d43580"
+
+[review.definitions]
+"dd.functions.time.date-sub" = "e136db939ead8967cdd137a82a5043f260929bfc2f0ac4d4b7787bdc0f58db40"
+
+[[review]]
+id = "dd-functions-406"
+family = "functions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.functions.utility.equi-width-bins",
+]
+note = "The earlier concern is resolved: a reading passes nice by position, as utility.md's example equi_width_bins(0.1, 2.7, 4, true). DuckDB 2.0.0 requires the fourth argument (three arguments fail in the binder: no function matches), so it is a required positional boolean. kda4d6bbcf374 SELECT EQUI_WIDTH_BINS ( 0 , 10 , 2 , true ) is accepted, with a boolean in the tree. The 5 negatives are rejected; omitting nice after its comma is suppressed as a trailing comma."
+
+[review.fingerprints]
+"dd.functions.utility.equi-width-bins" = "2cbd0a320630dc49299880d2c23654d970b4690ec78f01a5e18ce2cdb7f31c4f"
+
+[review.definitions]
+"dd.functions.utility.equi-width-bins" = "2f4aea5ae7fb50ad02d444d3fbb1f019c3f414fdfebb2e318354e03f22763ee6"
