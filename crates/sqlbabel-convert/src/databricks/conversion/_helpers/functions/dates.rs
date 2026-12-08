@@ -119,13 +119,15 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
     Some(rewrite)
 }
 
-/// The clock read once at the statement's start, as DuckDB reads it at its transaction's start, typed `data_type`; a timestamp also takes precision 6, its microseconds, and nothing else.
+/// The clock read once at the statement's start, as DuckDB reads it at its transaction's start, typed `data_type`; a timestamp, with or without time zone, also takes precision 6, its microseconds, and nothing else.
 fn clock(values: &[Emitted], sql: &str, data_type: DatabricksType) -> Option<Emitted> {
     let kept = match values {
         [] => true,
         [precision] => {
-            data_type == DatabricksType::Timestamp
-                && matches!(&precision.literal, Some(Literal::Number(digits)) if digits == CLOCK_PRECISION)
+            matches!(
+                data_type,
+                DatabricksType::Timestamp | DatabricksType::TimestampNtz
+            ) && matches!(&precision.literal, Some(Literal::Number(digits)) if digits == CLOCK_PRECISION)
         }
         _ => false,
     };

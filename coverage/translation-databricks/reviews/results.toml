@@ -234,3 +234,21 @@ subject = "retired-statement:translation/functions/bracketsign.toml#t007_wrong_k
 sha256 = "26545e52861f545a81a1cc4c1a4d1e2829f886da6f1230edac2a3d139caf84da"
 scope = "full"
 reviewed_utc = "2026-12-07T13:00:00Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:nested-array-element"
+sha256 = "566b51c8614055aacb9334a244d249f4be9a96819e8fc124083a4ad7817f2d9e"
+scope = "full"
+reviewed_utc = "2026-12-08T19:03:40Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:struct-array-element"
+sha256 = "642a98a5d924c6eb31eece011c1ebbdff1b844a5ca83e8e932134de0267e6dc7"
+scope = "full"
+reviewed_utc = "2026-12-08T19:03:40Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:time-window-function"
+sha256 = "f93ab60a37b21c6d9fa601ebcf623e08b84fd1366e4be75287582bf2dc431a66"
+scope = "full"
+reviewed_utc = "2026-12-08T19:03:40Z"

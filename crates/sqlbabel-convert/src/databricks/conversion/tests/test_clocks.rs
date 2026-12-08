@@ -30,14 +30,15 @@ fn given_a_clock_or_datepart_call_when_converted_then_it_keeps_the_databricks_ty
             ],
         },
         ConvertTestCase {
-            description: "the date, local timestamp and time clocks keep Databricks' DATE, TIMESTAMP_NTZ and TIME",
-            query: "SELECT curdate() AS a, current_date AS b, localtimestamp() AS c, current_time AS d, localtime() AS e FROM input",
+            description: "the date, local timestamp and time clocks keep Databricks' DATE, TIMESTAMP_NTZ and TIME, the local timestamp also at precision 6",
+            query: "SELECT curdate() AS a, current_date AS b, localtimestamp() AS c, current_time AS d, localtime() AS e, localtimestamp(6) AS f FROM input",
             expected_sql: &[
                 "current_date AS \"a\"",
                 "current_date AS \"b\"",
                 "current_localtimestamp() AS \"c\"",
                 "current_localtime() AS \"d\"",
                 "current_localtime() AS \"e\"",
+                "current_localtimestamp() AS \"f\"",
             ],
             expected_types: &[
                 DatabricksType::Date,
@@ -45,6 +46,7 @@ fn given_a_clock_or_datepart_call_when_converted_then_it_keeps_the_databricks_ty
                 DatabricksType::TimestampNtz,
                 DatabricksType::Time,
                 DatabricksType::Time,
+                DatabricksType::TimestampNtz,
             ],
         },
         ConvertTestCase {
@@ -91,6 +93,16 @@ fn given_a_clock_or_datepart_call_outside_its_rules_when_converted_then_it_is_re
             description: "a date clock given a precision",
             query: "SELECT curdate(6) AS r FROM input",
             expected_reason: "no rule converts CURDATE of",
+        },
+        RefuseTestCase {
+            description: "a local timestamp clock at precision 3",
+            query: "SELECT localtimestamp(3) AS r FROM input",
+            expected_reason: "no rule converts LOCALTIMESTAMP of",
+        },
+        RefuseTestCase {
+            description: "a time clock given a precision, which no recording shows",
+            query: "SELECT current_time(6) AS r FROM input",
+            expected_reason: "no rule converts CURRENT_TIME of",
         },
         RefuseTestCase {
             description: "a bare keyword other than a clock",
