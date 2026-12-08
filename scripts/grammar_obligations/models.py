@@ -68,6 +68,11 @@ class FormStyle:
     observe_empty_properties: bool = False
     qualify: dict[str, str] = field(default_factory=dict)
     qualify_references: bool = False
+    references: dict[str, frozenset[str]] = field(default_factory=dict)
+    """Per clause word, the placeholders that inside its parentheses name something declared before.
+
+    Such a placeholder writes the first value it wrote, in a later list item or another branch too,
+    as `METRICS ( v1 . m1 AS 1 , v1 . m2 AS 2 )` names the one table `TABLES ( v1 )` declares."""
     distinct_list_items: bool = False
     """A `[ , ... ]` continues its list with the next branch, even one that holds placeholders.
 

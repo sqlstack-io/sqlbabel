@@ -252,6 +252,16 @@ _TIMED_OUT_ROW: dict[str, object] = replaced(
             ),
         ),
         ClassifyTestCase(
+            description="reviewed post-parse errno 90207 is semantic",
+            errno=90207,
+            sqlstate="42601",
+            message="Declared return type 'BOOLEAN' is incompatible with actual return type 'NUMBER(38,0)'",
+            expected_classification=(
+                "semantic_error",
+                "errno 90207 SQLSTATE 42601, reviewed as semantic",
+            ),
+        ),
+        ClassifyTestCase(
             description="reviewed post-parse errno 90214 is semantic",
             errno=90214,
             sqlstate="42601",

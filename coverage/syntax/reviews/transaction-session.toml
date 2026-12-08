@@ -329,3 +329,29 @@ note = "Approved at its last review with the same catalogue grammar; the obligat
 [review.definitions]
 "sf.transaction_session.alter-session.set-sessionparams" = "88275badce0644acbafd4f0946ded41d39ad0e7d9f437b5f526b2df6fa9345d4"
 "sf.transaction_session.begin.begin" = "ee38637882c49f7d0e7c47b643d6318df44e138e108a777fafa44fe7ba3c070d"
+
+[[review]]
+id = "transaction-session-018"
+family = "transaction_session"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.transaction_session.alter-session.unset",
+  "sf.transaction_session.set.set.syntax",
+  "sf.transaction_session.unset.unset.syntax",
+  "sf.transaction_session.use-secondary-roles",
+]
+note = "Re-approval of 4 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met. sf.transaction_session.set.set.syntax: o012 became o026 with the same negative neighbour, and o022 now rests on SET ( v1 , v2 ) = ( 1 ), a semantic error that still parses."
+
+[review.fingerprints]
+"sf.transaction_session.alter-session.unset" = "c950c1d4112ca05e47016dc008d1d2f044a73c050557a9fd094a826f7d4621a7"
+"sf.transaction_session.set.set.syntax" = "9050f02d0a4a79a18b3102ed2014814885e783b9e14c1baad20f27fdab47171b"
+"sf.transaction_session.unset.unset.syntax" = "2d4e298c5064b43d0fc708d21618c3a06d3e6919de592eacfeb27e26c4ba9992"
+"sf.transaction_session.use-secondary-roles" = "8eeef4e4ff4ee54afca13dee8405346e8e1ae1466e979e86b346181cc64643d1"
+
+[review.definitions]
+"sf.transaction_session.alter-session.unset" = "cc580446aaf20b4040c3aa8b52a995e60478c8da416a855bb15b033c31746b66"
+"sf.transaction_session.set.set.syntax" = "4326524e97db031a5cba16a61033bff59e91ef312db6b300902d325631b95b1f"
+"sf.transaction_session.unset.unset.syntax" = "9ad34305b01c6f98226499c6466128d2f3e41b6b23b37105ec1b81e75656e389"
+"sf.transaction_session.use-secondary-roles" = "3f667c86a6a1185d4b38794a73bcb2a34bb21804f31a7459e234098325c80bde"

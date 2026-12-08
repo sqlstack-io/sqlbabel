@@ -367,3 +367,20 @@ note = "(b), stricter reading: the #2 obligations name the WHEN OTHER body, but 
 
 [review.definitions]
 "sf.scripting.exception" = "8626de1629c95864778951b5beefa50e0f329f7964830bd306c2ded7843578ca"
+
+[[review]]
+id = "scripting-013"
+family = "scripting"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.scripting.fetch",
+]
+note = "Re-approval of 1 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met."
+
+[review.fingerprints]
+"sf.scripting.fetch" = "861b475aaf02a191ab58381f66aecac743000b6f7587da8808ae60aa3ec1d420"
+
+[review.definitions]
+"sf.scripting.fetch" = "195072defe4d25c77c6a85ac8a7c4de93540614c8bdaf080d5d62af85a0286fd"
