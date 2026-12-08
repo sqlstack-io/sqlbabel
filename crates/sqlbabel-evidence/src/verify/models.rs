@@ -297,3 +297,14 @@ pub(crate) struct ClaimSupport {
     /// Claimed columns recorded with the claimed type and at least one non-NULL cell.
     pub(crate) shown: Vec<(String, String)>,
 }
+
+/// How a result's recorded session compares with its profile.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SessionCheck {
+    /// Every set and pinned parameter had the profile's value.
+    Matches,
+    /// Recorded before pinning, and no account defaults are recorded to vouch for it.
+    Unproven,
+    /// A parameter had another value.
+    Mismatch(String),
+}

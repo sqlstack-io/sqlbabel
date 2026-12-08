@@ -8,7 +8,7 @@ use crate::bigquery::reverse::constants::RECORDED_DIALECT;
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::constants::EVIDENCE_FORMAT;
 use crate::errors::EvidenceError;
-use crate::pending::main::write_pending::remove_stale;
+use crate::pending::main::remove_stale::remove_stale;
 use crate::pending::models::{PendingCase, PendingSummary};
 use crate::verify::models::Conversion;
 use crate::verify::types::CaseConverter;

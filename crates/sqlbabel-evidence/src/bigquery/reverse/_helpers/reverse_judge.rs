@@ -16,8 +16,9 @@ use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
 use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
-use crate::verify::_helpers::judge::divergence_error;
-use crate::verify::_helpers::session::{SessionCheck, session_check};
+use crate::verify::main::divergence_error::divergence_error;
+use crate::verify::main::session_check::session_check;
+use crate::verify::models::SessionCheck;
 use crate::verify::models::{Conversion, ErrorCheck, Verdict};
 use crate::verify::types::CaseConverter;
 

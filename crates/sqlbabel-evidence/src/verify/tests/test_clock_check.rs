@@ -7,7 +7,8 @@ use sqlbabel_policy::policy::models::SessionValue;
 
 use crate::results::main::load_session_defaults::load_session_defaults;
 use crate::results::models::SessionDefaults;
-use crate::verify::_helpers::session::{SessionCheck, session_check};
+use crate::verify::main::session_check::session_check;
+use crate::verify::models::SessionCheck;
 use crate::verify::tests::helpers::{
     DAY, NOON, clock_bound_problem, clock_case_problem, clock_members_reason,
     clock_readings_between, clock_session_case, clock_session_metadata, float_clock_problem,

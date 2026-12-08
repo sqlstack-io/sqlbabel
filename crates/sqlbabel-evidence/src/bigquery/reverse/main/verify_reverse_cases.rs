@@ -10,7 +10,7 @@ use crate::bigquery::reverse::_helpers::reverse_judge::{ReverseJudged, reverse_j
 use crate::cases::models::CaseRole;
 use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
-use crate::verify::_helpers::claims::claim_verdicts;
+use crate::verify::main::claim_verdicts::claim_verdicts;
 use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs, VerifyReport};
 
 /// Replays each case's DuckDB source and compares BigQuery's recording of its conversion; the replay cache, audit results and failure modes are not read.

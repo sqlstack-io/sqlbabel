@@ -1,4 +1,4 @@
-use crate::verify::_helpers::judge::divergence_error;
+use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::tests::helpers::{repository_policy, test_policy};
 use crate::verify::tests::test_types::DivergenceErrorTestCase;
 

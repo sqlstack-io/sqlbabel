@@ -6,8 +6,8 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 
 use crate::cases::models::LoadedCase;
 use crate::results::models::SessionDefaults;
-use crate::verify::_helpers::session::SessionCheck;
 use crate::verify::models::Conversion;
+use crate::verify::models::SessionCheck;
 use crate::verify::types::CaseConverter;
 
 /// Test-only converter: replays the source SQL unchanged, valid only for SQL both dialects share.
