@@ -249,6 +249,10 @@ pub struct Column {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ast(skip)]
     pub inferred_type: Option<DataType>,
+    /// Snowflake: the column number of a qualified positional reference, as 1 in `t1.$1`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ast(skip)]
+    pub position: Option<u32>,
 }
 
 impl PartialEq for Column {
@@ -258,6 +262,7 @@ impl PartialEq for Column {
             && self.join_mark == other.join_mark
             && self.trailing_comments == other.trailing_comments
             && self.inferred_type == other.inferred_type
+            && self.position == other.position
     }
 }
 

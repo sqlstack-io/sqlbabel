@@ -26,6 +26,7 @@ pub(crate) fn index_keys(keys: Vec<Ordered>) -> (Vec<IndexColumn>, Vec<IndexKeyP
                 asc: key.explicit_asc,
                 nulls_first: key.nulls_first,
                 opclass: None,
+                string: false,
             }),
             (this, _) => parts.push(IndexKeyPart {
                 expression: Box::new(this),

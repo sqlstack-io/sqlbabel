@@ -525,6 +525,9 @@ pub struct IndexColumn {
     /// PostgreSQL operator class (e.g., varchar_pattern_ops, public.gin_trgm_ops)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opclass: Option<String>,
+    /// Snowflake: the column was written as a string literal; `column` holds the string's text.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub string: bool,
 }
 
 /// An expression-capable index key part.

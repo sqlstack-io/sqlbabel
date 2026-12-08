@@ -555,3 +555,52 @@ note = "The generator filled USING's <expr> with a bare 1, but the page says eac
 
 [review.definitions]
 "sf.utility.execute-dcm-project.plan-fromsource-fromdeployment" = "e3a6debae66f9ef175c98c3015753ee3c5fdb52e509fe7fa02a542bde1ab21b8"
+
+[[review]]
+id = "utility-029"
+family = "utility"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.utility.call",
+  "sf.utility.call-with.language-javascript-as-call",
+  "sf.utility.call-with.table-language-sql-as",
+  "sf.utility.execute-code-bundle",
+  "sf.utility.execute-immediate.immediate-2",
+  "sf.utility.execute-immediate.immediate.syntax",
+]
+note = "Re-approval of 6 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met. sf.utility.execute-immediate.immediate.syntax binds an undeclared v2 in USING, a semantic error (904) where the case was accepted before; it still parses."
+
+[review.fingerprints]
+"sf.utility.call" = "c6defad3a83662cfc4963aa6ad4d59d7f915d0d9132067757ab8a3ee69b259b9"
+"sf.utility.call-with.language-javascript-as-call" = "6de02f6a9ae44dacb9d42720717b76effccc9d8530e137e5ea056862adfa2fc0"
+"sf.utility.call-with.table-language-sql-as" = "0f97bab2c9eac47669ba3cb6f7167ae057b284201bbcf755f9175a7cf46efd75"
+"sf.utility.execute-code-bundle" = "436e6b066196e4e7ce1cded57503753a350418f4034a55b0e9f1859df685be4c"
+"sf.utility.execute-immediate.immediate-2" = "f1663296464a5f9b835c71e06bf55ef2026c4182e17eec026a8b65116fb225f7"
+"sf.utility.execute-immediate.immediate.syntax" = "847c1b9952064d3ef8ae270e032734e0f3df323527c4203415c663e9dcb32c91"
+
+[review.definitions]
+"sf.utility.call" = "cff18be23171e9d7a76595d88802a7d31c6fc0a74264c63b7a192fdf2eef6592"
+"sf.utility.call-with.language-javascript-as-call" = "53b81ab712fc6080e3dc5945b08ba45941cb4e4e1fcc240a5aa6e9f204e086a7"
+"sf.utility.call-with.table-language-sql-as" = "66456e0c2d796426ab2fde1fbc2331d639b881740f2f69a03a4d83bc04260956"
+"sf.utility.execute-code-bundle" = "70b51c209e944d0db0671c304fdfb9625453b0659d3be495775eec95917a16f3"
+"sf.utility.execute-immediate.immediate-2" = "2c36dd6a3341b95497d86629fc906668b7553b3f5abdb67a31a89ad32ffc337f"
+"sf.utility.execute-immediate.immediate.syntax" = "9f934ed69b5e42b0dd6b1f2d0201147927b1dbfb353ffe1886d6d84ca8d1e88f"
+
+[[review]]
+id = "utility-030"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T02:24:04Z"
+verdict = "approved"
+forms = [
+  "sf.utility.call-with.table-language-sql-as",
+]
+note = "Re-review of a form whose trees changed, read in full under review brief version 1 against the documentation page, the obligations, the cases, the receipts and the parse trees of this parser tree; the grammar equals the page's Snowflake Scripting block and every scored case agrees with its receipt. RETURNS TABLE columns keep their name, type and quoting, RETURNS TABLE ( ) gives an empty column list, a column or parameter written without a type records data_type unknown, and CALL ... INTO :v1 keeps the variable name, the colon being required."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-sql-as" = "2bf915d351de4f70e8cdf5d198d8d8bd249a96dd27cfd3993ff0e8e1990dafe4"
+
+[review.definitions]
+"sf.utility.call-with.table-language-sql-as" = "66456e0c2d796426ab2fde1fbc2331d639b881740f2f69a03a4d83bc04260956"

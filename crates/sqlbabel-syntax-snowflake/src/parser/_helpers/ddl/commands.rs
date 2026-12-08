@@ -295,6 +295,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     }),
                     positional: true,
                     output,
@@ -1115,6 +1116,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     })));
                     if !self.match_token(TokenType::Comma) {
                         break;
@@ -1213,6 +1215,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             }))
         } else {
             let column_name = parts.pop().ok_or_else(|| {
@@ -1242,6 +1245,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             }))
         }
     }

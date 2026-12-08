@@ -54,3 +54,855 @@ cases = [
 runs = []
 probes = []
 
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-connection.enable-failover-to-accounts.o042"
+form = "sf.security_admin.alter-connection.enable-failover-to-accounts"
+construct = "option_present: ALTER CONNECTION IF EXISTS v1 ENABLE FAILOVER TO ACCOUNTS v1 . v1 , v2 . v2 IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-connection.enable-failover-to-accounts.k1b0e36998b2c", sql_sha256 = "1b0e36998b2c2520e23f7fcd205815255c5bd7fbcee0c56e3a5dd34548b6d858" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-connection.enable-failover-to-accounts.o043"
+form = "sf.security_admin.alter-connection.enable-failover-to-accounts"
+construct = "option_present: the list continued at least once: ALTER CONNECTION IF EXISTS v1 ENABLE FAILOVER TO ACCOUNTS v1 . v1 , v2 . v2 IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-connection.enable-failover-to-accounts.k1b0e36998b2c", sql_sha256 = "1b0e36998b2c2520e23f7fcd205815255c5bd7fbcee0c56e3a5dd34548b6d858" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-connection.enable-failover-to-accounts.o044"
+form = "sf.security_admin.alter-connection.enable-failover-to-accounts"
+construct = "option_present: ALTER CONNECTION IF EXISTS v1 ENABLE FAILOVER TO ACCOUNTS v1 . v1 , v2 . v2 IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-connection.enable-failover-to-accounts.k1b0e36998b2c", sql_sha256 = "1b0e36998b2c2520e23f7fcd205815255c5bd7fbcee0c56e3a5dd34548b6d858" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-accounts.o002"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-accounts"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 . v1 , v2 . v2 TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-accounts.k3565d4c399ca", sql_sha256 = "3565d4c399ca3627ceacf0d72d6c0ce35f1826f80f49919c592920a25c93301f" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-accounts.o013"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-accounts"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 . v1 , v2 . v2 TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-accounts.k3565d4c399ca", sql_sha256 = "3565d4c399ca3627ceacf0d72d6c0ce35f1826f80f49919c592920a25c93301f" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-accounts.o015"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-accounts"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 . v1 , v2 . v2 TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-accounts.k3565d4c399ca", sql_sha256 = "3565d4c399ca3627ceacf0d72d6c0ce35f1826f80f49919c592920a25c93301f" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-accounts.o025"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-accounts"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 . v1 , v2 . v2 TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-accounts.k3565d4c399ca", sql_sha256 = "3565d4c399ca3627ceacf0d72d6c0ce35f1826f80f49919c592920a25c93301f" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-databases.o002"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-databases"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-databases.k0b9b6a0f09bd", sql_sha256 = "0b9b6a0f09bdbbaf6e11b18bd3308b6fa15200836448a325e7222513f9a48a03" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-databases.o010"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-databases"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-databases.k0b9b6a0f09bd", sql_sha256 = "0b9b6a0f09bdbbaf6e11b18bd3308b6fa15200836448a325e7222513f9a48a03" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-databases.o022"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-databases"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-databases.k0b9b6a0f09bd", sql_sha256 = "0b9b6a0f09bdbbaf6e11b18bd3308b6fa15200836448a325e7222513f9a48a03" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes.o002"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes.k614b9af26676", sql_sha256 = "614b9af2667614ce44597786771d3fc6d53225b70e174e85ed7981ff0e130121" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes.o010"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes.k614b9af26676", sql_sha256 = "614b9af2667614ce44597786771d3fc6d53225b70e174e85ed7981ff0e130121" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes.o022"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-external-volumes.k614b9af26676", sql_sha256 = "614b9af2667614ce44597786771d3fc6d53225b70e174e85ed7981ff0e130121" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-shares.o002"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-shares"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-shares.k8668ba57e5f8", sql_sha256 = "8668ba57e5f89722c902d5a88c27d8a2c0ea37aa246e28facf193fcd166fa469" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-shares.o010"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-shares"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-shares.k8668ba57e5f8", sql_sha256 = "8668ba57e5f89722c902d5a88c27d8a2c0ea37aa246e28facf193fcd166fa469" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.add-to-allowed-shares.o022"
+form = "sf.security_admin.alter-failover-group.add-to-allowed-shares"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.add-to-allowed-shares.k8668ba57e5f8", sql_sha256 = "8668ba57e5f89722c902d5a88c27d8a2c0ea37aa246e28facf193fcd166fa469" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.move-external-volumes-to.o002"
+form = "sf.security_admin.alter-failover-group.move-external-volumes-to"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 MOVE EXTERNAL VOLUMES v1 , v2 TO FAILOVER GROUP v1 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.move-external-volumes-to.kce018c0507c5", sql_sha256 = "ce018c0507c5d670929e3986e1173025cb4100f27106df0db1aee4a587e66bec" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.move-external-volumes-to.o010"
+form = "sf.security_admin.alter-failover-group.move-external-volumes-to"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 MOVE EXTERNAL VOLUMES v1 , v2 TO FAILOVER GROUP v1 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.move-external-volumes-to.kce018c0507c5", sql_sha256 = "ce018c0507c5d670929e3986e1173025cb4100f27106df0db1aee4a587e66bec" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.move-external-volumes-to.o030"
+form = "sf.security_admin.alter-failover-group.move-external-volumes-to"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 MOVE EXTERNAL VOLUMES v1 , v2 TO FAILOVER GROUP v1 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.move-external-volumes-to.kce018c0507c5", sql_sha256 = "ce018c0507c5d670929e3986e1173025cb4100f27106df0db1aee4a587e66bec" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts.o002"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 . v1 , v2 . v2 FROM ALLOWED_ACCOUNTS ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts.ke89552d01c7b", sql_sha256 = "e89552d01c7bda583358c9ac09e109e2e547ca6514aff1a81ad08dd9ffae403c" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts.o013"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 . v1 , v2 . v2 FROM ALLOWED_ACCOUNTS ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts.ke89552d01c7b", sql_sha256 = "e89552d01c7bda583358c9ac09e109e2e547ca6514aff1a81ad08dd9ffae403c" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts.o027"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 . v1 , v2 . v2 FROM ALLOWED_ACCOUNTS ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-accounts.ke89552d01c7b", sql_sha256 = "e89552d01c7bda583358c9ac09e109e2e547ca6514aff1a81ad08dd9ffae403c" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-databases.o002"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-databases"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-databases.ka2ef84cd7589", sql_sha256 = "a2ef84cd758988a854c0a921e77ba7d9028de566ae64220fd9addcfe7db12439" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-databases.o010"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-databases"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-databases.ka2ef84cd7589", sql_sha256 = "a2ef84cd758988a854c0a921e77ba7d9028de566ae64220fd9addcfe7db12439" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-databases.o022"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-databases"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-databases.ka2ef84cd7589", sql_sha256 = "a2ef84cd758988a854c0a921e77ba7d9028de566ae64220fd9addcfe7db12439" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes.o002"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes.kd4b8fd50740e", sql_sha256 = "d4b8fd50740efb62274904e3aa7d0495de6d1719b44feb32c0759960c176d813" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes.o010"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes.kd4b8fd50740e", sql_sha256 = "d4b8fd50740efb62274904e3aa7d0495de6d1719b44feb32c0759960c176d813" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes.o022"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-external-volumes.kd4b8fd50740e", sql_sha256 = "d4b8fd50740efb62274904e3aa7d0495de6d1719b44feb32c0759960c176d813" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-shares.o002"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-shares"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-shares.k55e38dd817e2", sql_sha256 = "55e38dd817e2fe339180289e0b56cee9ad65954bb802514fc44b70de8d04269e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-shares.o010"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-shares"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-shares.k55e38dd817e2", sql_sha256 = "55e38dd817e2fe339180289e0b56cee9ad65954bb802514fc44b70de8d04269e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.remove-from-allowed-shares.o022"
+form = "sf.security_admin.alter-failover-group.remove-from-allowed-shares"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.remove-from-allowed-shares.k55e38dd817e2", sql_sha256 = "55e38dd817e2fe339180289e0b56cee9ad65954bb802514fc44b70de8d04269e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.set-tag.o002"
+form = "sf.security_admin.alter-failover-group.set-tag"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 SET TAG v1 = 'm' , v2 = 'm2' ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.set-tag.k4771d6719ada", sql_sha256 = "4771d6719adab252a5983dd4065a8666f00600e5128bf4246581b23391ca3ca2" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.set-tag.o013"
+form = "sf.security_admin.alter-failover-group.set-tag"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 SET TAG v1 = 'm' , v2 = 'm2' ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.set-tag.k4771d6719ada", sql_sha256 = "4771d6719adab252a5983dd4065a8666f00600e5128bf4246581b23391ca3ca2" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.set-tag.o027"
+form = "sf.security_admin.alter-failover-group.set-tag"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 SET TAG v1 = 'm' , v2 = 'm2' ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.set-tag.k4771d6719ada", sql_sha256 = "4771d6719adab252a5983dd4065a8666f00600e5128bf4246581b23391ca3ca2" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.unset-tag.o002"
+form = "sf.security_admin.alter-failover-group.unset-tag"
+construct = "option_present: ALTER FAILOVER GROUP IF EXISTS v1 UNSET TAG v1 , v2 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.unset-tag.k1eec7690bcc4", sql_sha256 = "1eec7690bcc42bd910225ab64517701e0de5c49a8b0fcbd42a037ca5a52e578a" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.unset-tag.o010"
+form = "sf.security_admin.alter-failover-group.unset-tag"
+construct = "option_present: the list continued at least once: ALTER FAILOVER GROUP IF EXISTS v1 UNSET TAG v1 , v2 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.unset-tag.k1eec7690bcc4", sql_sha256 = "1eec7690bcc42bd910225ab64517701e0de5c49a8b0fcbd42a037ca5a52e578a" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-failover-group.unset-tag.o021"
+form = "sf.security_admin.alter-failover-group.unset-tag"
+construct = "interaction_all_options: every independent option of one production together: ALTER FAILOVER GROUP IF EXISTS v1 UNSET TAG v1 , v2 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-failover-group.unset-tag.k1eec7690bcc4", sql_sha256 = "1eec7690bcc42bd910225ab64517701e0de5c49a8b0fcbd42a037ca5a52e578a" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-accounts.o002"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-accounts"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 . v1 , v2 . v2 TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-accounts.k410898da8e09", sql_sha256 = "410898da8e093bdc2779c8d631747a309342ae80547cc5b19a74e1b1d23b9c8e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-accounts.o013"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-accounts"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 . v1 , v2 . v2 TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-accounts.k410898da8e09", sql_sha256 = "410898da8e093bdc2779c8d631747a309342ae80547cc5b19a74e1b1d23b9c8e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-accounts.o015"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-accounts"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 . v1 , v2 . v2 TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-accounts.k410898da8e09", sql_sha256 = "410898da8e093bdc2779c8d631747a309342ae80547cc5b19a74e1b1d23b9c8e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-accounts.o025"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-accounts"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 . v1 , v2 . v2 TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-accounts.k410898da8e09", sql_sha256 = "410898da8e093bdc2779c8d631747a309342ae80547cc5b19a74e1b1d23b9c8e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-databases.o002"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-databases"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-databases.kd4d0e01ce7a2", sql_sha256 = "d4d0e01ce7a2884b8b14269081006c1b958538775b851e94e68d9ad71cae6b09" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-databases.o010"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-databases"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-databases.kd4d0e01ce7a2", sql_sha256 = "d4d0e01ce7a2884b8b14269081006c1b958538775b851e94e68d9ad71cae6b09" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-databases.o022"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-databases"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-databases.kd4d0e01ce7a2", sql_sha256 = "d4d0e01ce7a2884b8b14269081006c1b958538775b851e94e68d9ad71cae6b09" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes.o002"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes.k4b0cfe8726ff", sql_sha256 = "4b0cfe8726ff386dd1144e1c70842ada7204002313d3665a542b8d2e8dc9ec88" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes.o010"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes.k4b0cfe8726ff", sql_sha256 = "4b0cfe8726ff386dd1144e1c70842ada7204002313d3665a542b8d2e8dc9ec88" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes.o022"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-external-volumes.k4b0cfe8726ff", sql_sha256 = "4b0cfe8726ff386dd1144e1c70842ada7204002313d3665a542b8d2e8dc9ec88" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-shares.o002"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-shares"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-shares.k003b2c29034e", sql_sha256 = "003b2c29034e601afe31c003b217172570711f402b4f731f78d96ba08be2aa97" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-shares.o010"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-shares"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-shares.k003b2c29034e", sql_sha256 = "003b2c29034e601afe31c003b217172570711f402b4f731f78d96ba08be2aa97" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.add-to-allowed-shares.o022"
+form = "sf.security_admin.alter-replication-group.add-to-allowed-shares"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 ADD v1 , v2 TO ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.add-to-allowed-shares.k003b2c29034e", sql_sha256 = "003b2c29034e601afe31c003b217172570711f402b4f731f78d96ba08be2aa97" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.move-external-volumes-to.o002"
+form = "sf.security_admin.alter-replication-group.move-external-volumes-to"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 MOVE EXTERNAL VOLUMES v1 , v2 TO REPLICATION GROUP v1 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.move-external-volumes-to.k4b761c9bf05d", sql_sha256 = "4b761c9bf05d40357cb5db3263be563e8e8e7c6f5e007452b0e6ce1152eec992" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.move-external-volumes-to.o010"
+form = "sf.security_admin.alter-replication-group.move-external-volumes-to"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 MOVE EXTERNAL VOLUMES v1 , v2 TO REPLICATION GROUP v1 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.move-external-volumes-to.k4b761c9bf05d", sql_sha256 = "4b761c9bf05d40357cb5db3263be563e8e8e7c6f5e007452b0e6ce1152eec992" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.move-external-volumes-to.o030"
+form = "sf.security_admin.alter-replication-group.move-external-volumes-to"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 MOVE EXTERNAL VOLUMES v1 , v2 TO REPLICATION GROUP v1 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.move-external-volumes-to.k4b761c9bf05d", sql_sha256 = "4b761c9bf05d40357cb5db3263be563e8e8e7c6f5e007452b0e6ce1152eec992" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts.o002"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 . v1 , v2 . v2 FROM ALLOWED_ACCOUNTS ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts.k6fd282cbdc7c", sql_sha256 = "6fd282cbdc7c83eaf49dc315d976462469cb6a1d4bb4ad15a99c31ae78277930" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts.o013"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 . v1 , v2 . v2 FROM ALLOWED_ACCOUNTS ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts.k6fd282cbdc7c", sql_sha256 = "6fd282cbdc7c83eaf49dc315d976462469cb6a1d4bb4ad15a99c31ae78277930" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts.o027"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 . v1 , v2 . v2 FROM ALLOWED_ACCOUNTS ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-accounts.k6fd282cbdc7c", sql_sha256 = "6fd282cbdc7c83eaf49dc315d976462469cb6a1d4bb4ad15a99c31ae78277930" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-databases.o002"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-databases"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-databases.kaa0ad77f7b40", sql_sha256 = "aa0ad77f7b40f442c467a8dd0244472053a5d1e1b0cb8c34fac3739fd5ac1bd9" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-databases.o010"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-databases"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-databases.kaa0ad77f7b40", sql_sha256 = "aa0ad77f7b40f442c467a8dd0244472053a5d1e1b0cb8c34fac3739fd5ac1bd9" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-databases.o022"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-databases"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_DATABASES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-databases.kaa0ad77f7b40", sql_sha256 = "aa0ad77f7b40f442c467a8dd0244472053a5d1e1b0cb8c34fac3739fd5ac1bd9" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes.o002"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes.k5d538ebd095f", sql_sha256 = "5d538ebd095ff2edce65868828c416abe0a8ff90d5db738c79e0e4e1e6b8ba0f" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes.o010"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes.k5d538ebd095f", sql_sha256 = "5d538ebd095ff2edce65868828c416abe0a8ff90d5db738c79e0e4e1e6b8ba0f" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes.o022"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_EXTERNAL_VOLUMES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-external-volumes.k5d538ebd095f", sql_sha256 = "5d538ebd095ff2edce65868828c416abe0a8ff90d5db738c79e0e4e1e6b8ba0f" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-shares.o002"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-shares"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-shares.kaa62ebd7cb09", sql_sha256 = "aa62ebd7cb09b2303d4bed77e7bb80eda9ee5927c762a249f12705ec530ee24d" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-shares.o010"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-shares"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-shares.kaa62ebd7cb09", sql_sha256 = "aa62ebd7cb09b2303d4bed77e7bb80eda9ee5927c762a249f12705ec530ee24d" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.remove-from-allowed-shares.o022"
+form = "sf.security_admin.alter-replication-group.remove-from-allowed-shares"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 REMOVE v1 , v2 FROM ALLOWED_SHARES ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.remove-from-allowed-shares.kaa62ebd7cb09", sql_sha256 = "aa62ebd7cb09b2303d4bed77e7bb80eda9ee5927c762a249f12705ec530ee24d" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.set-tag.o002"
+form = "sf.security_admin.alter-replication-group.set-tag"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 SET TAG v1 = 'm' , v2 = 'm2' ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.set-tag.k0951d810cfb0", sql_sha256 = "0951d810cfb03877cca21f93ea15029dc0a424b8cdd7524bb51c4efc62eae90e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.set-tag.o013"
+form = "sf.security_admin.alter-replication-group.set-tag"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 SET TAG v1 = 'm' , v2 = 'm2' ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.set-tag.k0951d810cfb0", sql_sha256 = "0951d810cfb03877cca21f93ea15029dc0a424b8cdd7524bb51c4efc62eae90e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.set-tag.o027"
+form = "sf.security_admin.alter-replication-group.set-tag"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 SET TAG v1 = 'm' , v2 = 'm2' ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.set-tag.k0951d810cfb0", sql_sha256 = "0951d810cfb03877cca21f93ea15029dc0a424b8cdd7524bb51c4efc62eae90e" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.unset-tag.o002"
+form = "sf.security_admin.alter-replication-group.unset-tag"
+construct = "option_present: ALTER REPLICATION GROUP IF EXISTS v1 UNSET TAG v1 , v2 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.unset-tag.k7fa540c0e08b", sql_sha256 = "7fa540c0e08b64b7730357512ddb194b438a3369b3d595c87b69f39364851abb" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.unset-tag.o010"
+form = "sf.security_admin.alter-replication-group.unset-tag"
+construct = "option_present: the list continued at least once: ALTER REPLICATION GROUP IF EXISTS v1 UNSET TAG v1 , v2 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.unset-tag.k7fa540c0e08b", sql_sha256 = "7fa540c0e08b64b7730357512ddb194b438a3369b3d595c87b69f39364851abb" },
+]
+runs = []
+probes = []
+
+[[unobservable]]
+obligation = "sf.security_admin.alter-replication-group.unset-tag.o021"
+form = "sf.security_admin.alter-replication-group.unset-tag"
+construct = "interaction_all_options: every independent option of one production together: ALTER REPLICATION GROUP IF EXISTS v1 UNSET TAG v1 , v2 ;"
+reason = "not submitted: needs account-level replication/failover setup under the admin/security hold"
+cause = "not_submitted"
+cases = [
+  { case_id = "sf.security_admin.alter-replication-group.unset-tag.k7fa540c0e08b", sql_sha256 = "7fa540c0e08b64b7730357512ddb194b438a3369b3d595c87b69f39364851abb" },
+]
+runs = []
+probes = []

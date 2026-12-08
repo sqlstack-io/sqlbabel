@@ -20,6 +20,8 @@ mod test_snowflake_alter_gaps;
 mod test_snowflake_alter_governance;
 #[path = "parser/test_snowflake_alter_table.rs"]
 mod test_snowflake_alter_table;
+#[path = "parser/test_snowflake_columns.rs"]
+mod test_snowflake_columns;
 #[path = "parser/test_snowflake_commas.rs"]
 mod test_snowflake_commas;
 #[path = "parser/test_snowflake_create_alert.rs"]

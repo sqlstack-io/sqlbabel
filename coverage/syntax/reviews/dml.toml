@@ -301,3 +301,41 @@ note = "Approved at its last review with the same catalogue grammar; the obligat
 "sf.dml.copy-files.from-select-from" = "e845932ed0a94731f4f06f5dc2c5bd9986ca2bc034cd6c9d0f44912aa7df80bb"
 "sf.dml.insert" = "2a1bfacb11d0d80deec27b0ea832aba96814c9b506d33687207b2b0387cd291a"
 "sf.dml.merge" = "b8d64dbf0dee0b2b9e790dcf094eaef4b758c41bf39b53bcdf6b49b20f866ad6"
+
+[[review]]
+id = "dml-016"
+family = "dml"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.dml.copy-files.from",
+  "sf.dml.copy-into-table.internalstage-externalstage-externallocation",
+  "sf.dml.delete",
+  "sf.dml.insert",
+  "sf.dml.insert-multi-table.all-intoclause",
+  "sf.dml.insert-multi-table.first-all-when-then",
+  "sf.dml.merge",
+  "sf.dml.update",
+]
+note = "Re-approval of 8 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met."
+
+[review.fingerprints]
+"sf.dml.copy-files.from" = "cfd90938c31bbe037a5fc7b03fc14478e4d9565a456073e2c0a70993baa2a74b"
+"sf.dml.copy-into-table.internalstage-externalstage-externallocation" = "92987f47bc4631f2df56828dff84fce6f40408604a4e57a0dc589a7bf2126320"
+"sf.dml.delete" = "7fe9cb86f379d3e0cefb641ff1446abed692224f61602f9a36cec71099ca1449"
+"sf.dml.insert" = "98dac8ad6e98096e3439426cbb3695ddacb64b540c4686e686bcca223346705d"
+"sf.dml.insert-multi-table.all-intoclause" = "606665475ca6f11a61d117d41c20902d61890c562669585da3d102c7c89f5144"
+"sf.dml.insert-multi-table.first-all-when-then" = "4f55e8189adc8ef5fd0d4712c0e6d6439f57dd74602246089a6542b2ca31ae6f"
+"sf.dml.merge" = "447befa1f0c566104121c128f8dc150b6c3a96f0741a69be51e3d93b42f9984d"
+"sf.dml.update" = "92cabf88a201857bc3422c509e5a53aa66bf8650aec8af5893a6ce483c80788f"
+
+[review.definitions]
+"sf.dml.copy-files.from" = "1f7bcdedca94e5ca51876bc56e437ddba60e1715d173d19193a0bc3808262690"
+"sf.dml.copy-into-table.internalstage-externalstage-externallocation" = "cac09d19e62c9d886b20c872581b613e4a6805dc3c84d1ff50574909ddb4ac3f"
+"sf.dml.delete" = "259d0f1581f4aa78ea444d97b9682bdc89bc74a18edc0cb279162c2921c68ac6"
+"sf.dml.insert" = "2a1bfacb11d0d80deec27b0ea832aba96814c9b506d33687207b2b0387cd291a"
+"sf.dml.insert-multi-table.all-intoclause" = "7cfb69f6b27dded42db26acd02989ed907180d080e468909ae9afd1f56506300"
+"sf.dml.insert-multi-table.first-all-when-then" = "867b1b2f89b607e59edb9e6c2699a1717d6887b643c71d8d020388abac60b748"
+"sf.dml.merge" = "b8d64dbf0dee0b2b9e790dcf094eaef4b758c41bf39b53bcdf6b49b20f866ad6"
+"sf.dml.update" = "8b2bd18826447d69309ce073c9e8640121ecec15b7c242c15edafeaa55153eb1"

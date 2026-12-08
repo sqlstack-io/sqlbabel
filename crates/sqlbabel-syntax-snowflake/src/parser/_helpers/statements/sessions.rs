@@ -968,6 +968,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     })));
                 }
                 _ => return Ok(Some(field)),

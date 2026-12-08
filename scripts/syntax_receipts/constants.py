@@ -45,6 +45,7 @@ REVIEWED_SEMANTIC_ERRNOS: frozenset[int] = frozenset(
         90105,
         90200,
         90201,
+        90207,
         90214,
         90215,
         90216,

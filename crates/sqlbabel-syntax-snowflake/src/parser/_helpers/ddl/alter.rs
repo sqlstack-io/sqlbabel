@@ -1186,6 +1186,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     })));
                 } else if self.match_identifier("RETENTION_PERIOD") {
                     self.expect_token(TokenType::Eq)?;

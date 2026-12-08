@@ -3,13 +3,14 @@
 use crate::parser::_helpers::ddl::snowflake_alter::property;
 use crate::parser::_helpers::ddl::snowflake_create_properties::with_written;
 use crate::parser::_helpers::ddl::snowflake_create_table::with_modifier_words;
+use crate::parser::_helpers::ddl::snowflake_stages::stage_reference;
 use crate::parser::constants::SNOWFLAKE_EXTERNAL_TABLE_REQUIRED;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::columns::models::{
     ColumnConstraint, ColumnDef, ComputedColumn, ForeignKeyRef,
 };
 use sqlbabel_syntax::expressions::names::main::identifier_from_token::identifier_from_token;
-use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, TableRef};
+use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 use sqlbabel_syntax::expressions::operators::models::BinaryOp;
 use sqlbabel_syntax::expressions::schema_objects::models::{CreateObject, ObjectProperty};
 use sqlbabel_syntax::expressions::tables::models::ConstraintType;
@@ -453,7 +454,7 @@ impl Parser {
                     self.tokens[start].span.start,
                     self.tokens[self.current - 1].span.end,
                 );
-                return Ok(Expression::Literal(Box::new(Literal::String(path))));
+                return Ok(stage_reference(&path, false));
             }
             if self.check(TokenType::String) {
                 return Err(self.parse_error("A stage name part cannot be a string literal"));

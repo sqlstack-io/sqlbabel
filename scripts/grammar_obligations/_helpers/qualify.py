@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import re
 
-from scripts.grammar_obligations.constants import (
+from scripts.define_qualification.constants import (
     DEFINE_REFERENCE_CLAUSES,
     DEFINE_REFERENCE_ITEM,
     DEFINE_SECRETS_CLAUSE,
-    DOUBLE_QUOTE,
     SCHEMA_QUALIFIER,
+)
+from scripts.grammar_obligations.constants import (
+    DOUBLE_QUOTE,
     SINGLE_QUOTE,
 )
 

@@ -1003,6 +1003,7 @@ impl Parser {
                                 trailing_comments: Vec::new(),
                                 span: None,
                                 inferred_type: None,
+                                position: None,
                             }),
                             alias,
                             column_aliases: t.column_aliases,
@@ -1020,6 +1021,7 @@ impl Parser {
                             trailing_comments: t.trailing_comments,
                             span: None,
                             inferred_type: None,
+                            position: None,
                         })
                     }
                 }

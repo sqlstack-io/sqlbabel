@@ -789,3 +789,23 @@ note = "(a) stricter reading: no Syntax block; the section prose lists DATETIME 
 
 [review.definitions]
 "sf.expressions.data-types-datetime.timestamp-variations" = "ef58bb8c72cd47294762d1c0930e7a3caa3b5d05545df7b1a3e0ccb6c231baeb"
+
+[[review]]
+id = "expressions-032"
+family = "expressions"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.expressions.data-types-structured.object",
+  "sf.expressions.snowflake-db-classes",
+]
+note = "Re-approval of 2 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met."
+
+[review.fingerprints]
+"sf.expressions.data-types-structured.object" = "fe890228c997d2e2bcc63a45a2d59b1fd719f1050bdfcba7569dce1c0e4f4e66"
+"sf.expressions.snowflake-db-classes" = "b2ddd6eb3cf081928f36a7c703d252eb8504f06af619c5b2e68d11f9f56406c5"
+
+[review.definitions]
+"sf.expressions.data-types-structured.object" = "b5f9e402b983676be90b22b41b4a6e5da03b4848ef769dc3dffc07d354d39576"
+"sf.expressions.snowflake-db-classes" = "87670a3f8ff61add6c82545fb632cefce7a9358d620b1f2452e4d5ac13ef2268"
