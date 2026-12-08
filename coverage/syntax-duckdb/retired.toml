@@ -538,48 +538,48 @@ ids = [
 
 [[retired]]
 retired_in = "391dfa04625a239a34291746f543d861aa3cb03f"
-reason = "list_aggregate's `...` is now read as the aggregate's own optional arguments after the function name, as the page passes them (list_aggregate([2, 4, 8, 42], 'string_agg', '|')), so the obligations derived from the literal `...` no longer hold and are issued under new ids"
+reason = "list_aggregate's `...` is now read as the aggregate's own optional arguments after the function name, as the page passes them (list_aggregate([2, 4, 8, 42], 'string_agg', '|')), and its list and function name are now the placeholders <list> and <function_name>, so the obligations derived from the literal `...` and from the bare list and function_name operands no longer hold and are issued under new ids"
 ids = [
-  "dd.functions.list.list-aggregate.o026",
-  "dd.functions.list.list-aggregate.o027",
-  "dd.functions.list.list-aggregate.o030",
-  "dd.functions.list.list-aggregate.o034",
-  "dd.functions.list.list-aggregate.o035",
-  "dd.functions.list.list-aggregate.o038",
-  "dd.functions.list.list-aggregate.o042",
-  "dd.functions.list.list-aggregate.o043",
-  "dd.functions.list.list-aggregate.o046",
-  "dd.functions.list.list-aggregate.o050",
-  "dd.functions.list.list-aggregate.o051",
-  "dd.functions.list.list-aggregate.o054",
-  "dd.functions.list.list-aggregate.o058",
-  "dd.functions.list.list-aggregate.o059",
-  "dd.functions.list.list-aggregate.o062",
+  "dd.functions.list.list-aggregate.o002",
+  "dd.functions.list.list-aggregate.o003",
+  "dd.functions.list.list-aggregate.o005",
+  "dd.functions.list.list-aggregate.o006",
+  "dd.functions.list.list-aggregate.o008",
+  "dd.functions.list.list-aggregate.o009",
+  "dd.functions.list.list-aggregate.o011",
+  "dd.functions.list.list-aggregate.o012",
+  "dd.functions.list.list-aggregate.o014",
+  "dd.functions.list.list-aggregate.o015",
+  "dd.functions.list.list-aggregate.o021",
+  "dd.functions.list.list-aggregate.o022",
+  "dd.functions.list.list-aggregate.o023",
+  "dd.functions.list.list-aggregate.o024",
+  "dd.functions.list.list-aggregate.o025",
+]
+
+[[retired]]
+retired_in = "391dfa04625a239a34291746f543d861aa3cb03f"
+reason = "grouping_id's expressions are now optional, as the page calls it with none or several, so the obligation on a required first <expr> no longer holds; the expression's type class is issued again inside the optional list"
+ids = [
+  "dd.functions.grouping-sets.grouping-id.o002",
 ]
 
 [[retired]]
 retired_in = "391dfa04625a239a34291746f543d861aa3cb03f"
 reason = "parquet_bloom_probe's column name is now a string literal, as the page passes it ('my_col'), so the obligations derived from an identifier column name no longer hold and are issued under new ids"
 ids = [
-  "dd.functions.metadata.parquet-bloom-probe.o011",
-  "dd.functions.metadata.parquet-bloom-probe.o012",
+  "dd.functions.metadata.parquet-bloom-probe.o004",
+  "dd.functions.metadata.parquet-bloom-probe.o005",
+  "dd.functions.metadata.parquet-bloom-probe.o009",
+  "dd.functions.metadata.parquet-bloom-probe.o010",
 ]
 
 [[retired]]
 retired_in = "391dfa04625a239a34291746f543d861aa3cb03f"
 reason = "read_duckdb's optional parameter is now the one the page names, table_name = '<table>', so the obligations derived from any named parameter no longer hold and are issued under new ids"
 ids = [
-  "dd.functions.read-duckdb.read-duckdb.o007",
-  "dd.functions.read-duckdb.read-duckdb.o008",
-  "dd.functions.read-duckdb.read-duckdb.o009",
-  "dd.functions.read-duckdb.read-duckdb.o010",
-  "dd.functions.read-duckdb.read-duckdb.o011",
-  "dd.functions.read-duckdb.read-duckdb.o012",
-  "dd.functions.read-duckdb.read-duckdb.o013",
-  "dd.functions.read-duckdb.read-duckdb.o014",
-  "dd.functions.read-duckdb.read-duckdb.o015",
-  "dd.functions.read-duckdb.read-duckdb.o016",
-  "dd.functions.read-duckdb.read-duckdb.o017",
+  "dd.functions.read-duckdb.read-duckdb.o003",
+  "dd.functions.read-duckdb.read-duckdb.o004",
 ]
 
 [[retired]]
@@ -593,14 +593,5 @@ ids = [
   "dd.functions.utility.equi-width-bins.o006",
   "dd.functions.utility.equi-width-bins.o007",
   "dd.functions.utility.equi-width-bins.o008",
-  "dd.functions.utility.equi-width-bins.o014",
-  "dd.functions.utility.equi-width-bins.o015",
-  "dd.functions.utility.equi-width-bins.o016",
-]
-
-[[retired]]
-retired_in = "391dfa04625a239a34291746f543d861aa3cb03f"
-reason = "omitting nice after its comma leaves equi_width_bins(0, 10, 2, ), which DuckDB parses because it allows a trailing comma in a list, so the derived obligation is suppressed in limits.toml"
-ids = [
-  "dd.functions.utility.equi-width-bins.o023",
+  "dd.functions.utility.equi-width-bins.o013",
 ]
