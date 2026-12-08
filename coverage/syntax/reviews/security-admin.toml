@@ -4829,3 +4829,20 @@ note = "Read again under review brief version 1 after the parser at 874866e6 kee
 "sf.security_admin.create-authentication-policy.create-authentication-policy" = "91c32822123ba5dffcd2899d3c9f7f4d7f76acaa72e35b04ec6af8b71c69782b"
 "sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "05d854a4a3cc92681b55f851f9b882979d991f43e9e7e4fa86598b1046407e41"
 "sf.security_admin.create-authentication-policy.define-authentication-policy" = "9b4f82a145021e244acd9ec97dbca28db9e6fbdef4a0a815680c220ff7840402"
+
+[[review]]
+id = "security-admin-065"
+family = "security_admin"
+parser_tree = "874866e6b1fb56a6a9fb31251ceca53cb8b38dde"
+reviewed_utc = "2026-12-08T07:06:11Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.create-notification-integration-webhooks",
+]
+note = "Read again after the parser at 874866e6 keeps a property list's written comma as a flag on the pair before it. This answers security-admin-047 (d), the comma defect in WEBHOOK_HEADERS: ( 'm' = 'm' , 'm' = 'm' ) is two entries, the first with comma true (k32d6defc0ebf, k206135bb8276, kf413a395b7f1); one header has no flag (k8636cef3bc5f); the broken shapes are refused as Snowflake refuses them (k1a743a67786e, k29da22d6c3ae, k1a82bd4575af). The definition is unchanged since security-admin-047, and all 42 scored cases agree with their Snowflake receipts."
+
+[review.fingerprints]
+"sf.security_admin.create-notification-integration-webhooks" = "b3573406ab868752a508774f006a6ec36348cfadf040de895f8c729cbaed014b"
+
+[review.definitions]
+"sf.security_admin.create-notification-integration-webhooks" = "1f10afd0e9255d12467369550035e02c2e0e39b85224e33e595ddbb17eb05dc6"
