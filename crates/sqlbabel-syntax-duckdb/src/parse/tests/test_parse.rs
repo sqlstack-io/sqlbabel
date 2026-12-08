@@ -1696,6 +1696,18 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: r#"{"data_type":"struct","fields":[],"nested":true}"#,
         },
         ValueTestCase {
+            description: "UNPACK ( COLUMNS ( ... ) ) is the unpacked COLUMNS that *COLUMNS writes",
+            sql: "SELECT COALESCE(UNPACK(COLUMNS(*))) FROM t",
+            pointer: "/0/select/expressions/0/function/args/0/columns/unpack",
+            expected_json: r#"{"boolean":{"value":true}}"#,
+        },
+        ValueTestCase {
+            description: "*COLUMNS sets the same flag",
+            sql: "SELECT COALESCE(*COLUMNS(*)) FROM t",
+            pointer: "/0/select/expressions/0/function/args/0/columns/unpack",
+            expected_json: r#"{"boolean":{"value":true}}"#,
+        },
+        ValueTestCase {
             description: "a trigger keeps its MERGE body as a statement",
             sql: "CREATE TRIGGER tr AFTER INSERT ON t FOR EACH ROW MERGE INTO u USING t ON TRUE WHEN MATCHED THEN DELETE",
             pointer: "/0/create_trigger/body/Statements/0/merge/this/table/name/name",

@@ -10,7 +10,7 @@ use sqlbabel_syntax::expressions::queries::models::{
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier, is_type_func_name};
 use crate::parse::_helpers::tree::nodes::{
-    aggregate, call, function, ordered, over, string, window_function,
+    aggregate, boolean, call, function, ordered, over, string, window_function,
 };
 use crate::parse::_helpers::values::typed_markers::typed_marker;
 use crate::parse::constants::{COALESCE, IFNULL_ARGUMENTS};
@@ -374,7 +374,13 @@ impl Parser<'_> {
                 parser.at += 2;
                 let this: Expression = parser.expression()?;
                 parser.expect_char(')')?;
-                Ok(call(&word.to_ascii_lowercase(), vec![this]))
+                Ok(match (word == "UNPACK", this) {
+                    (true, Expression::Columns(mut columns)) => {
+                        columns.unpack = Some(Box::new(boolean(true)));
+                        Expression::Columns(columns)
+                    }
+                    (_, this) => call(&word.to_ascii_lowercase(), vec![this]),
+                })
             }),
             "NULLIF" => self.attempt(|parser| {
                 parser.at += 2;
