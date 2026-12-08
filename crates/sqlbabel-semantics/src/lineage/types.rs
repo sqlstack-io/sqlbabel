@@ -213,8 +213,7 @@ pub(crate) trait DialectRules: Sync {
         None
     }
 
-    /// Whether a dotted name of three or more parts binds its longest prefix naming a relation in
-    /// reach (`schema.table.column` before `alias.column.field`), as DuckDB's binder does.
+    /// Whether a dotted name binds its longest relation prefix first, as DuckDB's binder reads `schema.table.column`.
     fn binds_longest_relation_prefix(&self) -> bool {
         false
     }

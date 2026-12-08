@@ -205,11 +205,7 @@ fn open_column(relation: &str, written: &Identifier, context: LineageContext<'_>
     }
 }
 
-/// A dotted name of three or more parts, read as DuckDB's binder reads it: the longest prefix
-/// naming a relation in reach (`catalog.schema.table`, `schema.table`, then a table or alias),
-/// then a column, then struct fields; an unqualified column comes last. Unresolved when the
-/// relation prefix wins but a shorter reading also names a known column, since the two
-/// disagree on what is read.
+/// A dotted name bound by its longest relation prefix; unresolved when a shorter reading also names a known column.
 pub(crate) fn name_path_lineage(
     parts: &[&Identifier],
     scope: &LineageScope<'_>,
@@ -236,8 +232,7 @@ pub(crate) fn name_path_lineage(
     }
 }
 
-/// The column read when the first `length` parts name a relation of this level (none when
-/// `length` is 0), with whether that relation's known columns include it.
+/// The column read when the first `length` parts name a relation here, and whether that relation is known to have it.
 fn path_reading(
     parts: &[&Identifier],
     length: usize,
@@ -273,8 +268,7 @@ fn path_reading(
     Some((length, lineage, known(source, &column, context).is_some()))
 }
 
-/// Whether the dotted, resolved `relation` has exactly `prefix` as its last segments, and at
-/// least as many segments: `shop.products` for `shop.products`, `cat.shop.products` as well.
+/// Whether the dotted, resolved `relation` ends with every part of `prefix`, as `cat.shop.products` ends with `shop.products`.
 fn relation_ends(relation: &str, prefix: &[String], context: LineageContext<'_>) -> bool {
     let segments: Vec<&str> = relation.split('.').collect();
     segments.len() >= prefix.len()
@@ -285,8 +279,7 @@ fn relation_ends(relation: &str, prefix: &[String], context: LineageContext<'_>)
             .all(|(segment, part)| context.profile.same_identifier(segment, part))
 }
 
-/// The parts of a dotted name of three or more parts: a `NamePath`, or a column with a
-/// qualifier followed by field accesses, as `s.t.c` parses outside the DuckDB parser.
+/// The parts of a `NamePath`, or of a qualified column followed by field accesses as other parsers read `s.t.c`.
 pub(crate) fn dotted_name(expression: &Expression) -> Option<Vec<&Identifier>> {
     match expression {
         Expression::NamePath(path) => Some(path.parts.iter().collect()),

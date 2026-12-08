@@ -281,8 +281,7 @@ impl fmt::Display for Column {
     }
 }
 
-/// DuckDB: a dotted name of three or more parts whose roles (catalog, schema, table, column,
-/// struct field) the binder decides from what is in scope, as in `s.t.c` or `t.c.f`.
+/// DuckDB: a dotted name of three or more parts, such as `s.t.c`, whose parts' roles binding decides.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NamePath {
     pub parts: Vec<Identifier>,
