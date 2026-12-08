@@ -65,7 +65,8 @@ class SetupTestCase:
     description: str
     setup: tuple[str, ...]
     failing_setup: frozenset[str]
-    expected_message: str
+    uncompilable: frozenset[str]
+    expected_refusals: tuple[str, ...]
     expected_log: tuple[str, ...]
     expected_setup_recorded: bool
 

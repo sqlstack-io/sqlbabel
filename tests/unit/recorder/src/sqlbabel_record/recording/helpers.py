@@ -43,6 +43,7 @@ _FAILURE: StatementResult = StatementResult(
 )
 
 
+SETUP_QUERY: str = "SELECT t.c FROM t"
 _COMPILE_FAILURE: WarehouseFailure = WarehouseFailure(
     errno=1003, sqlstate="42000", message="syntax error line 1 at position 10 unexpected 'order'"
 )
@@ -83,6 +84,8 @@ class FakeSession:
         self.broken: frozenset[str] = frozenset()
         self.uncompilable: frozenset[str] = frozenset()
         self.failing_setup: frozenset[str] = frozenset()
+        self.needs_setup: frozenset[str] = frozenset()
+        self._set_up: bool = False
         self._batch_fails: bool = batch_fails
         self._log: list[str] = log
 
@@ -110,10 +113,12 @@ class FakeSession:
 
     def compile_failure(self, statement: str) -> WarehouseFailure | None:
         failures: dict[bool, WarehouseFailure | None] = {True: _COMPILE_FAILURE, False: None}
-        return failures[statement in self.uncompilable]
+        missing: bool = statement in self.needs_setup and not self._set_up
+        return failures[statement in self.uncompilable or missing]
 
     def execute(self, statement: str) -> None:
         self._log.append(" ".join(statement.split()[:2]).lower())
+        self._set_up = True
         for _ in self.failing_setup.intersection({statement}):
             raise RecorderError("setup statement failed: 002003 (42S02): Table 'T' does not exist")
 
@@ -289,11 +294,15 @@ def precheck(
 
 
 def record_setup(
-    *, directory: Path, setup: Sequence[str], failing_setup: frozenset[str]
-) -> tuple[str, list[str], bool, bool]:
-    """Record a plain and a setup case; the error, the session log and whether each was stored."""
+    *,
+    directory: Path,
+    setup: Sequence[str],
+    failing_setup: frozenset[str],
+    uncompilable: frozenset[str],
+) -> tuple[list[str], tuple[str, ...], bool, bool]:
+    """Record a plain and a setup case; the log, the refusals and whether each was stored."""
     plain: PendingCase = _pending_case(statement="SELECT 1", parameters=())
-    query: str = "SELECT t.c FROM t"
+    query: str = SETUP_QUERY
     with_setup: PendingCase = replace(
         _pending_case(statement=query, parameters=()), setup=tuple(setup)
     )
@@ -307,25 +316,22 @@ def record_setup(
             log=log,
         )
         session.failing_setup = failing_setup
-        session.uncompilable = frozenset({query})
+        session.needs_setup = frozenset({query})
+        session.uncompilable = uncompilable
         return session
 
     results: Path = directory / "results"
-    message: str = ""
-    try:
-        record_pending(
-            cases=[with_setup, plain],
-            results=results,
-            open_session=open_session,
-            batch_size=10,
-            clock=lambda: "2026-01-01T00:00:00Z",
-        )
-    except RecorderError as error:
-        message = str(error)
+    summary: RecordSummary = record_pending(
+        cases=[with_setup, plain],
+        results=results,
+        open_session=open_session,
+        batch_size=10,
+        clock=lambda: "2026-01-01T00:00:00Z",
+    )
     stored: list[bool] = [
         (results / f"{case.case_hash}.json").exists() for case in (plain, with_setup)
     ]
-    return message, log, stored[0], stored[1]
+    return log, tuple(reason for _, reason in summary.refused), stored[0], stored[1]
 
 
 def recorded_parameters(

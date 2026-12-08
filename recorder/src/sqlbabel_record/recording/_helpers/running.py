@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from sqlbabel_record.recording._helpers.functions import scratch_functions
+from sqlbabel_record.recording._helpers.precheck import compile_failure
 from sqlbabel_record.recording.constants import PLACEHOLDER_OPENING, SCRATCH_NONCE_BYTES
 from sqlbabel_record.recording.exceptions import RecorderError, StatementNotRecordableError
 from sqlbabel_record.recording.models import PendingCase, ScratchFunctions, StatementResult
@@ -77,21 +78,30 @@ def _run_with_functions(*, session: WarehouseSession, case: PendingCase) -> Stat
 
 
 def run_with_setup(*, session: WarehouseSession, case: PendingCase) -> StatementResult:
-    """The case's setup statements in order, then its query; a failing statement raises first."""
+    """The case's setup statements in order, then its query once; a refusal when either fails."""
     reference: str = f"case {case.case_reference} (pending file {case.case_hash}.json)"
     if any(PLACEHOLDER_OPENING in text for text in (*case.setup, case.source_sql)):
-        raise RecorderError(
-            f"{reference} names a run placeholder: the recording guard substitutes them, "
-            "with the run database and the case's own schema, before setup runs"
+        return _refused(
+            f"{reference} names a run placeholder that was never substituted, so nothing ran"
         )
     for number, statement in enumerate(case.setup, start=1):
         try:
             session.execute(statement)
         except RecorderError as error:
-            raise RecorderError(
+            return _refused(
                 f"{reference}: setup statement {number} failed, so its query was not run: {error}"
-            ) from error
+            )
+    failure: str | None = compile_failure(session=session, case=case)
+    if failure is not None:
+        return _refused(
+            f"does not compile on Snowflake after its setup, so it was not run: {failure}; "
+            "declare `compile_error = true` on a case recording the refusal"
+        )
     return _run_one(session=session, case=case)
+
+
+def _refused(reason: str) -> StatementResult:
+    return StatementResult(query_id=None, columns=(), table=None, failure=None, refusal=reason)
 
 
 def _run_one(*, session: WarehouseSession, case: PendingCase) -> StatementResult:
