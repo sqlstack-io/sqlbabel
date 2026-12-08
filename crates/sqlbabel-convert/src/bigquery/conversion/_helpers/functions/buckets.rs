@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, is_null};
 use crate::bigquery::conversion::_helpers::expressions::intervals::{fields, known};
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
-use crate::bigquery::conversion::_helpers::expressions::temporal::{temporal, utc_micros};
+use crate::bigquery::conversion::_helpers::expressions::temporal::{decimal, temporal, utc_micros};
 use crate::bigquery::conversion::_helpers::support::guards::guarded;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{outside_function, refused_function};
@@ -207,7 +207,7 @@ pub(crate) fn month_origin_unproven(
     let Some(Constant::Temporal(text)) = &origin.constant else {
         return true;
     };
-    let part = |range: std::ops::Range<usize>| text.get(range).and_then(|t| t.parse::<i128>().ok());
+    let part = |range: std::ops::Range<usize>| text.get(range).and_then(decimal).map(i128::from);
     match (part(YEAR_RANGE), part(MONTH_RANGE), part(DAY_RANGE)) {
         (Some(year), Some(month), Some(day)) => {
             day > LAST_SHARED_DAY && day != last_day(year, month)
@@ -217,12 +217,16 @@ pub(crate) fn month_origin_unproven(
 }
 
 /// When a bucket by `width` from `origin` may differ from ZetaSQL's: `None` when it cannot, the conditions that all hold when it does, or none at all when it always does.
-fn month_origin_check(kind: BigqueryType, width: &Emitted, origin: &Emitted) -> Option<Vec<String>> {
+fn month_origin_check(
+    kind: BigqueryType,
+    width: &Emitted,
+    origin: &Emitted,
+) -> Option<Vec<String>> {
     let known_width = known(width);
     if !month_origin_unproven(kind, known_width, origin) {
         return None;
     }
-    let mut conditions = Vec::new();
+    let mut conditions: Vec<String> = Vec::new();
     if known_width.is_none() {
         let [months, ..] = fields(&width.sql);
         conditions.push(format!("{months} <> 0"));

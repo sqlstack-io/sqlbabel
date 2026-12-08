@@ -7,8 +7,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::intervals::known;
 use crate::bigquery::conversion::_helpers::functions::buckets::{
-    bucket_at, bucket_index, bucket_width_allowed, default_origin, month_origin_unproven,
-    MONTH_ORIGIN_REASON,
+    MONTH_ORIGIN_REASON, bucket_at, bucket_index, bucket_width_allowed, default_origin,
+    month_origin_unproven,
 };
 use crate::bigquery::conversion::_helpers::support::guards::quoted_text;
 use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};

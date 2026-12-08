@@ -5,13 +5,15 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{int_constant, is_null};
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::expressions::temporal::interval_value;
-use crate::bigquery::conversion::_helpers::functions::dates::{date_plus_days, in_range, type_range};
+use crate::bigquery::conversion::_helpers::functions::dates::{
+    date_plus_days, in_range, type_range,
+};
 use crate::bigquery::conversion::_helpers::support::guards::{guarded, typed};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::outside;
 use crate::bigquery::conversion::constants::{
-    DATE_RANGE_ERROR, DAY_LIMIT, DIVISION_BY_ZERO_ERROR, INTERVAL_ERROR, MICROS_LIMIT, MONTH_LIMIT, TEMPORAL_RULE,
-    TIMESTAMP_MONTHS_ERROR,
+    DATE_RANGE_ERROR, DAY_LIMIT, DIVISION_BY_ZERO_ERROR, INTERVAL_ERROR, MICROS_LIMIT, MONTH_LIMIT,
+    TEMPORAL_RULE, TIMESTAMP_MONTHS_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 

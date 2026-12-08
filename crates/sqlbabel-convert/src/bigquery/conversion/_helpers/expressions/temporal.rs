@@ -26,6 +26,7 @@ const MIN_TIMESTAMP_MICROS: i128 = -62_135_596_800_000_000;
 const MAX_TIMESTAMP_MICROS: i128 = 253_402_300_799_999_999;
 const FIRST_DAY: &str = "0001-01-01";
 const LAST_DAY: &str = "9999-12-31";
+const YEAR_DIGITS: usize = 4;
 
 /// A `DATE`, `DATETIME`, `TIME` or `TIMESTAMP` literal's text, as DuckDB's literal of the same value.
 pub(crate) fn temporal_literal(kind: &str, text: &str) -> Result<Emitted, Refusal> {
@@ -66,8 +67,6 @@ pub(crate) fn temporal(data_type: BigqueryType, canonical: String) -> Emitted {
     }
 }
 
-const YEAR_DIGITS: usize = 4;
-
 /// `YYYY-[M]M-[D]D` as `YYYY-MM-DD`, a day of years 1 to 9999.
 fn civil_date(text: &str) -> Option<String> {
     let [year, month, day] = text.split('-').collect::<Vec<_>>()[..] else {
@@ -76,7 +75,11 @@ fn civil_date(text: &str) -> Option<String> {
     if year.len() != YEAR_DIGITS {
         return None;
     }
-    let (year, month, day) = (digits(year, YEAR_DIGITS)?, digits(month, 2)?, digits(day, 2)?);
+    let (year, month, day) = (
+        digits(year, YEAR_DIGITS)?,
+        digits(month, 2)?,
+        digits(day, 2)?,
+    );
     let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     let last = match month {
         2 if leap => 29,
@@ -160,7 +163,7 @@ fn in_years(datetime: &str) -> bool {
 }
 
 /// A non-empty run of decimal digits as a number; `None` for any other text or one too large.
-fn decimal(text: &str) -> Option<i64> {
+pub(crate) fn decimal(text: &str) -> Option<i64> {
     match text.is_empty() {
         true => None,
         false => text.bytes().try_fold(0_i64, |total, byte| {
