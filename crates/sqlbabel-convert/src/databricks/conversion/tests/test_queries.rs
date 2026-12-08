@@ -448,10 +448,10 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             expected_types: &[DatabricksType::Boolean],
         },
         ConvertTestCase {
-            description: "a value under UTF8_BINARY, the collation every string has, is the string",
+            description: "a value under UTF8_BINARY, the collation every string has, is the string, typed with the collation as Databricks records it",
             query: "SELECT s COLLATE UTF8_BINARY AS c FROM input",
             expected_sql: &["SELECT \"s\" AS \"c\""],
-            expected_types: &[DatabricksType::String],
+            expected_types: &[DatabricksType::BinaryString],
         },
         ConvertTestCase {
             description: "a comparison under UTF8_BINARY compares the strings byte by byte, either side",

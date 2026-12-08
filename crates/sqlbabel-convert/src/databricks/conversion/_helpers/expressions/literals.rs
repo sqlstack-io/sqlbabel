@@ -142,7 +142,7 @@ fn truncated_time(value: &Emitted, digits: u64) -> Emitted {
     let time = &value.sql;
     typed(
         format!("CAST({time} - to_microseconds(microsecond({time}) % {below}) AS TIME)"),
-        DatabricksType::Time,
+        DatabricksType::CoarseTime(u8::try_from(digits).unwrap_or_default()),
     )
 }
 

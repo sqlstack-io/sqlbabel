@@ -272,12 +272,13 @@ fn can_raise(node: &Value, derived: bool) -> bool {
     }
 }
 
-/// `x COLLATE name` as a value: under UTF8_BINARY, the default every string has, it is `x`, no longer a literal so that no rule reads it as one beside another explicit collation; any other collation gives a type no rule claims. ORDER BY and comparisons read a collation themselves.
+/// `x COLLATE name` as a value: under UTF8_BINARY, the default every string has, it is `x` typed `STRING COLLATE UTF8_BINARY` as Databricks types it, no longer a literal so that no rule reads it as one beside another explicit collation; any other collation gives a type no rule claims. ORDER BY and comparisons read a collation themselves.
 fn collate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (name, text) = collation(payload, site)?;
     if name == BINARY_COLLATION {
         return Ok(Emitted {
             literal: None,
+            data_type: DatabricksType::BinaryString,
             ..text
         });
     }

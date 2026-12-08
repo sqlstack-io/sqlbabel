@@ -1173,10 +1173,10 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Time, DatabricksType::Time],
         },
         ConvertTestCase {
-            description: "a cast to TIME(3) drops the digits past milliseconds, as Databricks truncates them",
+            description: "a cast to TIME(3) drops the digits past milliseconds and is typed TIME(3), as Databricks truncates and records it",
             query: "SELECT CAST(TIME'01:02:03.456789' AS TIME(3)) AS r FROM input",
             expected_sql: &["% 1000) AS TIME) AS \"r\""],
-            expected_types: &[DatabricksType::Time],
+            expected_types: &[DatabricksType::CoarseTime(3)],
         },
         ConvertTestCase {
             description: "TIMESTAMP_LTZ, in a cast or a literal, is TIMESTAMP, and TIMESTAMP WITHOUT TIME ZONE is TIMESTAMP_NTZ",
