@@ -126,6 +126,9 @@ pub struct Insert {
     /// BY NAME modifier (DuckDB): INSERT INTO x BY NAME SELECT ...
     #[serde(default)]
     pub by_name: bool,
+    /// DuckDB: `BY POSITION` after the target, matching source columns by position
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_position: bool,
     /// SQLite conflict action: INSERT OR ABORT|FAIL|IGNORE|REPLACE|ROLLBACK INTO ...
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conflict_action: Option<String>,
@@ -1059,6 +1062,9 @@ pub struct Attach {
     /// SQLite: the `DATABASE` keyword was written
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub database_keyword: bool,
+    /// DuckDB: `ATTACH OR REPLACE`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub or_replace: bool,
 }
 
 /// Detach
@@ -1080,6 +1086,92 @@ pub struct Install {
     pub from_: Option<Box<Expression>>,
     #[serde(default)]
     pub force: Option<Box<Expression>>,
+    /// DuckDB: `INSTALL AND LOAD`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub and_load: bool,
+    /// DuckDB: the extension version after `VERSION`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<Box<Expression>>,
+}
+
+/// DuckDB: `LOAD extension [FROM repository]`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct LoadExtension {
+    /// The extension: a name or a file path string
+    pub this: Box<Expression>,
+    /// The repository after `FROM`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_: Option<Box<Expression>>,
+}
+
+/// DuckDB: `UPDATE EXTENSIONS [( name, ... )]`; no names updates every installed extension.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct UpdateExtensions {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<Identifier>,
+}
+
+/// DuckDB: `CREATE [OR REPLACE] EXTENSION REPOSITORY [IF NOT EXISTS] name WITH PREFIX 'p' [USING PUBLIC KEYS 'k', ...]`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CreateExtensionRepository {
+    pub name: Identifier,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub or_replace: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub if_not_exists: bool,
+    /// The string after `WITH PREFIX`
+    pub prefix: Box<Expression>,
+    /// The strings after `USING PUBLIC KEYS`
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub public_keys: Vec<Expression>,
+}
+
+/// DuckDB: `DROP EXTENSION REPOSITORY [IF EXISTS] name`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DropExtensionRepository {
+    pub name: Identifier,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub if_exists: bool,
+}
+
+/// DuckDB: `CREATE [OR REPLACE] [PERSISTENT | TEMPORARY] SECRET [IF NOT EXISTS] [name] [IN storage] ( key value, ... )`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CreateSecret {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<Identifier>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub or_replace: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub if_not_exists: bool,
+    /// `PERSISTENT` (true) or `TEMPORARY` (false), when written
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub persistent: Option<bool>,
+    /// The secret storage after `IN`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<Identifier>,
+    /// The options in order, each its key and value
+    pub options: Vec<(Identifier, Expression)>,
+}
+
+/// DuckDB: `DROP [PERSISTENT | TEMPORARY] SECRET [IF EXISTS] name [FROM storage]`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DropSecret {
+    pub name: Identifier,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub if_exists: bool,
+    /// `PERSISTENT` (true) or `TEMPORARY` (false), when written
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub persistent: Option<bool>,
+    /// The secret storage after `FROM`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<Identifier>,
+}
+
+/// DuckDB: `CONNECT target` (a database name or a connection string), or `DISCONNECT` when `target` is absent.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ConnectDatabase {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<Box<Expression>>,
 }
 
 /// Summarize

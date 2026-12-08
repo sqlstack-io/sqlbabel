@@ -129,6 +129,7 @@ impl Parser {
                 this: Box::new(this),
                 exists,
                 expressions,
+                or_replace: false,
             })))
         } else {
             Ok(Expression::Detach(Box::new(Detach {
@@ -160,6 +161,8 @@ impl Parser {
             } else {
                 None
             },
+            and_load: false,
+            version: None,
         })))
     }
 

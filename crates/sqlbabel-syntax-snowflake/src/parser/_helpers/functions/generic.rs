@@ -1121,6 +1121,7 @@ impl Parser {
                     this: None,
                     expression: end.map(Box::new),
                     step: step.map(Box::new),
+                    end_dash: false,
                 }));
 
                 expr = self.make_subscript(expr, slice);
@@ -1142,6 +1143,7 @@ impl Parser {
                         this: start.map(Box::new),
                         expression: end.map(Box::new),
                         step: step.map(Box::new),
+                        end_dash: false,
                     }));
 
                     expr = self.make_subscript(expr, slice);

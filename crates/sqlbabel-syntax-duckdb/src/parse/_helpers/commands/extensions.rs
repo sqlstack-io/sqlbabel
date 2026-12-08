@@ -49,6 +49,8 @@ impl Parser<'_> {
             this: Box::new(this),
             from_: from.map(Box::new),
             force: force.then(|| Box::new(boolean(true))),
+            and_load: false,
+            version: None,
         })))
     }
 

@@ -65,6 +65,7 @@ impl Parser<'_> {
             this: Box::new(this),
             exists: false,
             expressions,
+            or_replace: false,
         })))
     }
 

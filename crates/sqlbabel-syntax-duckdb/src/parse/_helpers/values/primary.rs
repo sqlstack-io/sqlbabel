@@ -713,6 +713,7 @@ impl Parser<'_> {
             this: start.map(Box::new),
             expression: end.map(Box::new),
             step: step.map(Box::new),
+            end_dash: false,
         }));
         Ok(Expression::Subscript(Box::new(Subscript { this, index })))
     }
