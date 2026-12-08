@@ -168,6 +168,18 @@ pub enum TypeSpelling {
     Dec,
     /// `NUMERIC` for `DECIMAL`.
     Numeric,
+    /// DuckDB: `INT128` for `HUGEINT`.
+    Int128,
+    /// DuckDB: `UINT8` for `UTINYINT`.
+    UInt8,
+    /// DuckDB: `UINT16` for `USMALLINT`.
+    UInt16,
+    /// DuckDB: `UINT32` for `UINTEGER`.
+    UInt32,
+    /// DuckDB: `UINT64` for `UBIGINT`.
+    UInt64,
+    /// DuckDB: `UINT128` for `UHUGEINT`.
+    UInt128,
     /// `TIMESTAMP_LTZ` for `TIMESTAMP`.
     #[serde(rename = "TIMESTAMP_LTZ")]
     TimestampLtz,
@@ -218,22 +230,52 @@ pub enum DataType {
         spelling: Option<TypeSpelling>,
     },
     /// Signed 128-bit integer (DuckDB HUGEINT, ClickHouse Int128, StarRocks LARGEINT).
-    Int128,
+    Int128 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 8-bit integer (DuckDB UTINYINT, ClickHouse UInt8).
     #[serde(rename = "uint8")]
-    UInt8,
+    UInt8 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 16-bit integer (DuckDB USMALLINT, ClickHouse UInt16).
     #[serde(rename = "uint16")]
-    UInt16,
+    UInt16 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 32-bit integer (DuckDB UINTEGER, ClickHouse UInt32).
     #[serde(rename = "uint32")]
-    UInt32,
+    UInt32 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 64-bit integer (DuckDB UBIGINT, ClickHouse UInt64).
     #[serde(rename = "uint64")]
-    UInt64,
+    UInt64 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 128-bit integer (DuckDB UHUGEINT, ClickHouse UInt128).
     #[serde(rename = "uint128")]
-    UInt128,
+    UInt128 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// FLOAT with optional precision and scale; `real_spelling` records a `REAL` spelling.
     Float {
         precision: Option<u32>,
@@ -389,6 +431,9 @@ pub enum DataType {
             serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
         )]
         fields: Vec<(String, DataType)>,
+        /// DuckDB: whether each member name was a quoted identifier, parallel to `fields`; empty when none was
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        fields_quoted: Vec<bool>,
     },
 
     Vector {
@@ -427,6 +472,13 @@ pub enum DataType {
         name: String,
     },
 
+    /// A non-built-in type name written quoted or with arguments, keeping its quoting and arguments.
+    UserDefined {
+        name: Box<Identifier>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        arguments: Vec<Identifier>,
+    },
+
     /// A type kept as written with its parameters in fields, as `NUMBER(9, 2)` or `NCHAR VARYING(5)`.
     Named {
         /// The type name as written, upper-cased, such as `NUMBER` or `NCHAR VARYING`.
@@ -445,6 +497,9 @@ pub enum DataType {
     Geometry {
         subtype: Option<String>,
         srid: Option<u32>,
+        /// DuckDB: the coordinate reference system written as `GEOMETRY ( 'crs' )`
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        crs: Option<String>,
     },
     Geography {
         subtype: Option<String>,
@@ -505,7 +560,7 @@ impl DataType {
                             .map(|column_type| (column_type, next)),
                     );
                 }
-                DataType::Union { fields } => {
+                DataType::Union { fields, .. } => {
                     pending.extend(fields.iter().map(|(_, field)| (field, next)));
                 }
                 DataType::Vertica { vertica_type } => match vertica_type.as_ref() {
@@ -540,7 +595,7 @@ impl DataType {
                 .iter()
                 .any(|field| field.data_type.contains_unknown()),
             DataType::Object { fields, .. } => fields.iter().any(|(_, t, _)| t.contains_unknown()),
-            DataType::Union { fields } => fields.iter().any(|(_, t)| t.contains_unknown()),
+            DataType::Union { fields, .. } => fields.iter().any(|(_, t)| t.contains_unknown()),
             DataType::Vector { element_type, .. } => element_type
                 .as_deref()
                 .is_some_and(DataType::contains_unknown),
@@ -606,8 +661,27 @@ impl DataType {
         matches!(self, DataType::Unknown)
     }
 
-    /// A [`DataType::Named`] type as the common variant or custom name it denotes, or none.
+    /// A [`DataType::Named`] or [`DataType::UserDefined`] type as the variant or custom name it denotes.
     pub fn unnamed(&self) -> Option<DataType> {
+        if let DataType::UserDefined { name, arguments } = self {
+            let written = |identifier: &Identifier| match identifier.quoted {
+                true => format!("\"{}\"", identifier.name),
+                false => identifier.name.clone(),
+            };
+            let name = match arguments.is_empty() {
+                true => written(name),
+                false => format!(
+                    "{}({})",
+                    written(name),
+                    arguments
+                        .iter()
+                        .map(written)
+                        .collect::<Vec<String>>()
+                        .join(", ")
+                ),
+            };
+            return Some(DataType::Custom { name });
+        }
         let DataType::Named {
             name,
             precision,
@@ -643,11 +717,11 @@ impl DataType {
     /// Canonical unsigned type names and their bit-width aliases.
     pub fn from_unsigned_name(name: &str) -> Option<Self> {
         match name.to_ascii_uppercase().as_str() {
-            "UTINYINT" | "UINT8" => Some(Self::UInt8),
-            "USMALLINT" | "UINT16" => Some(Self::UInt16),
-            "UINTEGER" | "UINT32" => Some(Self::UInt32),
-            "UBIGINT" | "UINT64" => Some(Self::UInt64),
-            "UHUGEINT" | "UINT128" => Some(Self::UInt128),
+            "UTINYINT" | "UINT8" => Some(Self::UInt8 { spelling: None }),
+            "USMALLINT" | "UINT16" => Some(Self::UInt16 { spelling: None }),
+            "UINTEGER" | "UINT32" => Some(Self::UInt32 { spelling: None }),
+            "UBIGINT" | "UINT64" => Some(Self::UInt64 { spelling: None }),
+            "UHUGEINT" | "UINT128" => Some(Self::UInt128 { spelling: None }),
             _ => None,
         }
     }

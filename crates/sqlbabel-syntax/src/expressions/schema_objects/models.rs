@@ -1346,6 +1346,8 @@ pub enum TypeDefinition {
         data_type: DataType,
         comment: Option<String>,
     },
+    /// DuckDB: an ENUM whose values a query gives: CREATE TYPE name AS ENUM ( SELECT ... )
+    EnumQuery(Box<Expression>),
     /// Domain type
     Domain {
         base_type: DataType,

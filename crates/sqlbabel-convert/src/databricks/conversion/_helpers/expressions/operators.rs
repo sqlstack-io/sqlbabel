@@ -28,7 +28,8 @@ use crate::databricks::conversion::constants::{
     ARITHMETIC_RULE, BETWEEN_RULE, BINARY_COLLATION, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE,
     COLLATION_KIND, COMPARISON_RULE, DIVISION_RULE, IN_LIST_RULE, IN_SUBQUERY_NEGATED,
     LOWER_CASE_COLLATION, MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER,
-    NULL_TEST_RULE, UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
+    NULL_TEST_RULE, UNICODE_COLLATION, UNICODE_EQUALITY_ERROR, UNICODE_PLAIN_CHARACTERS,
+    UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, StructField};
 
@@ -180,6 +181,10 @@ pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<
             "no rule compares a UTF8_LCASE column under an explicit COLLATE".to_owned(),
         ));
     }
+    let (left, right) = match named.iter().any(|name| name == UNICODE_COLLATION) {
+        true => unicode_equality(kind, (left, right))?,
+        false => (left, right),
+    };
     if let Some(compared) = lower_case_comparison(kind, &left, &right)? {
         return Ok(compared);
     }
@@ -256,6 +261,31 @@ fn lower_case_comparison(
     )))
 }
 
+/// The sides of `=` or `<>` under UNICODE, each raising for a character outside UNICODE_PLAIN_CHARACTERS, over which UNICODE equality is byte equality; any other comparison under UNICODE orders by ICU's root order and is refused.
+fn unicode_equality(
+    kind: &str,
+    (left, right): (Emitted, Emitted),
+) -> Result<(Emitted, Emitted), Refusal> {
+    if !matches!(kind, "eq" | "neq") {
+        return Err(refused(
+            kind,
+            format!(
+                "no rule converts {kind} under the collation {UNICODE_COLLATION}, which orders by ICU's root order"
+            ),
+        ));
+    }
+    let plain = |side: Emitted| Emitted {
+        sql: format!(
+            "(CASE WHEN regexp_matches({t}, '[^{UNICODE_PLAIN_CHARACTERS}]') \
+             THEN CAST(error('{UNICODE_EQUALITY_ERROR}') AS VARCHAR) ELSE {t} END)",
+            t = side.sql
+        ),
+        literal: None,
+        ..side
+    };
+    Ok((plain(left), plain(right)))
+}
+
 /// One side of a comparison: `x COLLATE UTF8_BINARY` compares as `x`, byte by byte as every string without a collation does, and a string literal `COLLATE UTF8_LCASE` as a UTF8_LCASE string; another collation is refused.
 fn compared(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let Some((COLLATION_KIND, payload)) = node_kind(node) else {
@@ -263,7 +293,7 @@ fn compared(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     };
     let (name, text) = collation(payload, site)?;
     match name.as_str() {
-        BINARY_COLLATION => Ok(text),
+        BINARY_COLLATION | UNICODE_COLLATION => Ok(text),
         LOWER_CASE_COLLATION if matches!(text.literal, Some(Literal::Text(_))) => Ok(Emitted {
             data_type: DatabricksType::LowerCaseString,
             ..text

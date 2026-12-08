@@ -125,12 +125,12 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
             length: None,
             spelling: None,
         },
-        "HUGEINT" | "INT128" => DataType::Int128,
-        "UTINYINT" => DataType::UInt8,
-        "USMALLINT" => DataType::UInt16,
-        "UINTEGER" => DataType::UInt32,
-        "UBIGINT" => DataType::UInt64,
-        "UHUGEINT" => DataType::UInt128,
+        "HUGEINT" | "INT128" => DataType::Int128 { spelling: None },
+        "UTINYINT" => DataType::UInt8 { spelling: None },
+        "USMALLINT" => DataType::UInt16 { spelling: None },
+        "UINTEGER" => DataType::UInt32 { spelling: None },
+        "UBIGINT" => DataType::UInt64 { spelling: None },
+        "UHUGEINT" => DataType::UInt128 { spelling: None },
         "FLOAT" | "FLOAT4" | "REAL" => DataType::Float {
             precision: length,
             scale: None,
@@ -400,7 +400,10 @@ impl Parser<'_> {
                     let name: Identifier = parser.name(is_identifier)?;
                     Ok((name.name, parser.data_type()?))
                 })?;
-                return Ok(DataType::Union { fields });
+                return Ok(DataType::Union {
+                    fields,
+                    fields_quoted: Vec::new(),
+                });
             }
             "DOUBLE" if self.kw_at(1, "PRECISION") => {
                 self.at += 2;
@@ -479,6 +482,7 @@ impl Parser<'_> {
             return Ok(DataType::Geometry {
                 subtype: None,
                 srid: None,
+                crs: None,
             });
         }
         let position: usize = self.offset();

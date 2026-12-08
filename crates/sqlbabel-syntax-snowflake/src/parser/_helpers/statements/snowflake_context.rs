@@ -1,9 +1,7 @@
 //! Snowflake's statement-context rules.
 
 use crate::parser::constants::SECOND_PREVIOUS_OFFSET;
-use crate::parser::constants::WRITTEN_COMMA;
 use crate::parser::models::Parser;
-use sqlbabel_syntax::expressions::statements::models::Var;
 use sqlbabel_syntax::expressions::tree::models::Expression;
 use sqlbabel_syntax::tokens::types::Result;
 
@@ -178,11 +176,4 @@ impl Parser {
             _ => Ok(()),
         }
     }
-}
-
-/// A comma Snowflake reads where its list has no item for it, kept as written as its own list element.
-pub(crate) fn written_comma() -> Expression {
-    Expression::Var(Box::new(Var {
-        this: WRITTEN_COMMA.to_string(),
-    }))
 }

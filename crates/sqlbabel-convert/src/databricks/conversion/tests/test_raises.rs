@@ -129,12 +129,77 @@ fn given_a_raising_function_of_arguments_databricks_rejects_when_converted_then_
 }
 
 #[test]
+fn given_a_null_literal_beside_an_operand_a_recorded_case_shows_when_converted_then_duckdb_reads_it_as_databricks_does()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "an overflowing sum of the input rows before a cast NULL is evaluated, as Databricks raises on it",
+            query: "SELECT (x1 + 1) + CAST(NULL AS INT) AS r FROM input",
+            expected_sql: &["IS NULL THEN NULL END) AS INTEGER) AS \"r\""],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a division of the input rows before a NULL typed DOUBLE is evaluated as a DOUBLE",
+            query: "SELECT (1 / x1) + CAST(NULL AS DOUBLE) AS r FROM input",
+            expected_sql: &["IS NULL THEN NULL END) AS DOUBLE) AS \"r\""],
+            expected_types: &[DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "a column of a joined subquery that casts the input rows, before a NULL, is evaluated",
+            query: "SELECT b.v + CAST(NULL AS INT) AS r FROM input AS a JOIN (SELECT ordinal, CAST(s AS INT) AS v FROM input) AS b ON a.ordinal = b.ordinal",
+            expected_sql: &["IS NULL THEN NULL END) AS INTEGER) AS \"r\""],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a NULL first beside an aggregate of an overflowing sum stays the add, which DuckDB folds to NULL as Databricks does",
+            query: "SELECT CAST(NULL AS INT) + SUM(x1 + 1) AS r FROM input",
+            expected_sql: &["CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "a NULL first beside a window over an overflowing sum stays the add",
+            query: "SELECT CAST(NULL AS INT) + SUM(x1 + 1) OVER () AS r FROM input",
+            expected_sql: &["CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::BigInt],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        for expected in test_case.expected_sql {
+            assert!(
+                converted.sql.contains(expected),
+                "{}: {}",
+                test_case.description,
+                converted.sql
+            );
+        }
+        let types: Vec<DatabricksType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
+    }
+}
+
+#[test]
 fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_converted_then_it_is_refused()
  {
     let test_cases = [
         RefuseTestCase {
-            description: "an overflowing sum of the input rows beside a cast NULL",
-            query: "SELECT (x1 + 1) + CAST(NULL AS INT) AS r FROM input",
+            description: "an aggregate of an overflowing sum before a NULL, an order no recorded case shows",
+            query: "SELECT SUM(x1 + 1) + CAST(NULL AS INT) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a join condition on a column of a joined subquery that casts the input rows, a place no recorded case shows",
+            query: "SELECT a.ordinal AS r FROM input AS a JOIN (SELECT ordinal, CAST(s AS INT) AS v FROM input) AS b ON b.v + CAST(NULL AS INT) = 1",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a filter on an overflowing sum before a NULL, a place no recorded case shows",
+            query: "SELECT x1 FROM input WHERE (x1 + 1) + CAST(NULL AS INT) = 1",
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
@@ -148,23 +213,8 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
-            description: "a NULL beside a column of a joined subquery that casts the input rows, which Databricks evaluates and raises on",
-            query: "SELECT b.v + CAST(NULL AS INT) AS r FROM input AS a JOIN (SELECT ordinal, CAST(s AS INT) AS v FROM input) AS b ON a.ordinal = b.ordinal",
-            expected_reason: NULL_OPERAND,
-        },
-        RefuseTestCase {
             description: "a NULL beside an overflowing difference on rows of a join, an operator no recorded case shows",
             query: "SELECT (b.x1 - 1) - CAST(NULL AS INT) AS r FROM input AS a JOIN input AS b ON a.ordinal = b.ordinal",
-            expected_reason: NULL_OPERAND,
-        },
-        RefuseTestCase {
-            description: "the NULL on the left of an aggregate of an overflowing sum, which its own operator computes before the add reads the NULL",
-            query: "SELECT CAST(NULL AS INT) + SUM(x1 + 1) AS r FROM input",
-            expected_reason: NULL_OPERAND,
-        },
-        RefuseTestCase {
-            description: "the NULL on the left of a window over an overflowing sum",
-            query: "SELECT CAST(NULL AS INT) + SUM(x1 + 1) OVER () AS r FROM input",
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
@@ -188,11 +238,6 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
-            description: "VALUES read in FROM without a common table",
-            query: "SELECT (a + 1) + CAST(NULL AS INT) AS r FROM VALUES (2147483647) AS v(a)",
-            expected_reason: NULL_OPERAND,
-        },
-        RefuseTestCase {
             description: "a column of a subquery that casts the input rows",
             query: "SELECT v + CAST(NULL AS INT) AS r FROM (SELECT CAST(s AS INT) AS v FROM input) AS q",
             expected_reason: NULL_OPERAND,
@@ -205,11 +250,6 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
         RefuseTestCase {
             description: "a column of a joined subquery that divides the input rows",
             query: "SELECT v = NULL AS r FROM input AS a JOIN (SELECT ordinal, 1 / x1 AS v FROM input) AS b ON a.ordinal = b.ordinal",
-            expected_reason: NULL_OPERAND,
-        },
-        RefuseTestCase {
-            description: "a join condition on a column of a joined subquery that casts the input rows",
-            query: "SELECT a.ordinal AS r FROM input AS a JOIN (SELECT ordinal, CAST(s AS INT) AS v FROM input) AS b ON b.v + CAST(NULL AS INT) = 1",
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {

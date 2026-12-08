@@ -59,6 +59,11 @@ duckdb = "VARCHAR"
 reason = "Text values compare bytewise."
 
 [[comparator.type_equality]]
+snowflake = "STRING COLLATE UTF8_BINARY"
+duckdb = "VARCHAR"
+reason = "UTF8_BINARY is the default collation, so the string compares bytewise as a plain STRING does."
+
+[[comparator.type_equality]]
 snowflake = "BOOLEAN"
 duckdb = "BOOLEAN"
 reason = "Same type."
@@ -212,6 +217,11 @@ reason = "Both are wall-clock timestamps with microsecond precision and no zone.
 snowflake = "TIME(6)"
 duckdb = "TIME"
 reason = "Both are a time of day to the microsecond."
+
+[[comparator.type_equality]]
+snowflake = "TIME(p)"
+duckdb = "TIME"
+reason = "A TIME with fewer fraction digits is a time of day whose microseconds past p are zero; the values are still compared."
 
 [[comparator.type_equality]]
 snowflake = "INTERVAL DAY TO SECOND"

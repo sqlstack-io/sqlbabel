@@ -202,6 +202,7 @@ pub(crate) fn statement(
         fixture_constructs: Vec::new(),
         column_types: Vec::new(),
         error_sqlstate: None,
+        environment_fault: None,
     }
 }
 

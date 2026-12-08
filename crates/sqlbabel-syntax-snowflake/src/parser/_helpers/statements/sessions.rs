@@ -129,6 +129,7 @@ impl Parser {
                 this: Box::new(this),
                 exists,
                 expressions,
+                or_replace: false,
             })))
         } else {
             Ok(Expression::Detach(Box::new(Detach {
@@ -160,6 +161,8 @@ impl Parser {
             } else {
                 None
             },
+            and_load: false,
+            version: None,
         })))
     }
 
@@ -1320,12 +1323,12 @@ impl Parser {
     /// Convert a DataType to its SQL string representation
     pub(crate) fn data_type_to_sql(&self, dt: &DataType) -> String {
         match dt {
-            DataType::Int128 => "INT128".to_string(),
-            DataType::UInt8 => "UTINYINT".to_string(),
-            DataType::UInt16 => "USMALLINT".to_string(),
-            DataType::UInt32 => "UINTEGER".to_string(),
-            DataType::UInt64 => "UBIGINT".to_string(),
-            DataType::UInt128 => "UINT128".to_string(),
+            DataType::Int128 { .. } => "INT128".to_string(),
+            DataType::UInt8 { .. } => "UTINYINT".to_string(),
+            DataType::UInt16 { .. } => "USMALLINT".to_string(),
+            DataType::UInt32 { .. } => "UINTEGER".to_string(),
+            DataType::UInt64 { .. } => "UBIGINT".to_string(),
+            DataType::UInt128 { .. } => "UINT128".to_string(),
             DataType::Boolean => "BOOLEAN".to_string(),
             DataType::TinyInt {
                 length,

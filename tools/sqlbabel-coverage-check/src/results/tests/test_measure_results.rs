@@ -14,10 +14,11 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     AbsentFunctionTestCase, ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase,
-    FixtureRefusalTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase,
-    NotTranslatableBaselineTestCase, PendingRefusalTestCase, PolicyToleranceTestCase,
-    RefusalTestCase, RefusedConstructTestCase, RetiredStatementBaselineTestCase,
-    ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase, UnfittedCaseTestCase,
+    EnvironmentFaultTestCase, FixtureRefusalTestCase, FormStateTestCase, LinkTestCase,
+    ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
+    PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase,
+    RetiredStatementBaselineTestCase, ToleranceProblemTestCase, ToleranceTestCase,
+    TypedCallTestCase, UnfittedCaseTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -600,6 +601,72 @@ fn given_a_refusal_naming_one_construct_when_measuring_then_only_its_forms_are_r
             test_case.description
         );
         assert_eq!(iff.0, test_case.expected_iff, "{}", test_case.description);
+        assert_eq!(
+            select.0, test_case.expected_select,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_recording_of_an_environment_fault_when_measuring_then_only_the_called_function_is_charged()
+ {
+    const FAULT: Option<&str> = Some("the warehouse has not enabled a feature the case uses");
+    let test_cases = [
+        EnvironmentFaultTestCase {
+            description: "an environment fault the receipt records charges COUNT_IF, and the query shell keeps its own evidence",
+            outcome: StatementOutcome::Unproven,
+            environment_fault: FAULT,
+            constructs: COUNT_IF_CONSTRUCTS,
+            expected_count_if: ResultState::Refused,
+            expected_select: ResultState::NoObligations,
+        },
+        EnvironmentFaultTestCase {
+            description: "a real divergence in a statement whose receipt names an environment fault still charges the query shell",
+            outcome: StatementOutcome::Differs,
+            environment_fault: FAULT,
+            constructs: COUNT_IF_CONSTRUCTS,
+            expected_count_if: ResultState::Differs,
+            expected_select: ResultState::Differs,
+        },
+        EnvironmentFaultTestCase {
+            description: "an unproven statement whose receipt records no environment fault still charges the query shell",
+            outcome: StatementOutcome::Unproven,
+            environment_fault: None,
+            constructs: COUNT_IF_CONSTRUCTS,
+            expected_count_if: ResultState::Refused,
+            expected_select: ResultState::Refused,
+        },
+        EnvironmentFaultTestCase {
+            description: "an environment fault in a statement calling no function charges every form it links",
+            outcome: StatementOutcome::Unproven,
+            environment_fault: FAULT,
+            constructs: &["node:column", "node:select"],
+            expected_count_if: ResultState::Unmeasured,
+            expected_select: ResultState::Refused,
+        },
+    ];
+    for test_case in test_cases {
+        let mut recorded = statement("f.toml#fault", test_case.outcome, test_case.constructs);
+        recorded.environment_fault = test_case.environment_fault.map(str::to_owned);
+        let statements = vec![
+            recorded,
+            statement(
+                "f.toml#iff",
+                StatementOutcome::Matching,
+                &["fn:IFF", "node:select"],
+            ),
+        ];
+
+        let count_if = form_state(statements.clone(), COUNT_IF);
+        let select = form_state(statements, SELECT);
+
+        assert_eq!(
+            count_if.0, test_case.expected_count_if,
+            "{}",
+            test_case.description
+        );
         assert_eq!(
             select.0, test_case.expected_select,
             "{}",

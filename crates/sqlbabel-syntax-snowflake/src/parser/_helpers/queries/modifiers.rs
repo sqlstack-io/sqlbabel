@@ -1222,6 +1222,7 @@ impl Parser {
             replace_using: Vec::new(),
             table_keyword: false,
             on_conflict_chain: Vec::new(),
+            by_position: false,
         })))
     }
 
@@ -1550,6 +1551,7 @@ impl Parser {
                 first_last_alias: None,
                 span: SourceSpan::default(),
                 nearest_by: None,
+                by_type: None,
             });
         }
         Ok(table_joins)
