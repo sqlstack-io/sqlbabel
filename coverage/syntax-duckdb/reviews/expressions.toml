@@ -2452,3 +2452,122 @@ note = "The unpacking is now recorded: k6310bc9cdd95 COALESCE ( UNPACK ( COLUMNS
 
 [review.definitions]
 "dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
+
+[[review]]
+id = "dd-expressions-120"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.star.unpack",
+]
+note = "The earlier concern is resolved: k6310bc9cdd95 COALESCE ( UNPACK ( COLUMNS ( * ) ) ) marks its columns node with unpack UNPACK, while *COLUMNS ( * ) keeps unpack true, so the two spellings star.md documents give different trees. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.star.unpack" = "03065564069af657d561cbc36937d56a3def3228885925b237a7fa12c576d8c1"
+
+[review.definitions]
+"dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
+
+[[review]]
+id = "dd-expressions-121"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.bigint",
+]
+note = "k28eb519df0a2 LONG and kb4e1d9d24f36 INT8 now keep their alias in spelling, so they differ from BIGINT and from each other. The earlier approval holds. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.bigint" = "59b054a4d63fc53d324e6e9819e4122fdc7c437fef763fe64371b0a2c4d4f484"
+
+[review.definitions]
+"dd.expressions.data-types.bigint" = "f04c8d7e5f904324493acd14e07b4aaab9a9d6efc69bcf943ac79ad05ccb61e6"
+
+[[review]]
+id = "dd-expressions-122"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.integer",
+]
+note = "k12376453afd9 SIGNED and kad9b508ea65e INT4 now keep their alias in spelling, so INT, INTEGER, INT4, INT32 and SIGNED give five different trees. The earlier approval holds. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.integer" = "d04c3a62530e47cdf2f643091cd6073900cb635709dcddb6cde1e46e233c9db8"
+
+[review.definitions]
+"dd.expressions.data-types.integer" = "d74d26b9be5cc0d64a7c0650faba367573fc4e1660e06cdf0b6fc11650c7bd29"
+
+[[review]]
+id = "dd-expressions-123"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.smallint",
+]
+note = "k54bc8c0bd3ef SHORT and kf73b1c02571a INT2 now keep their alias in spelling, apart from SMALLINT and INT16. The earlier approval holds. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.smallint" = "35ae9f691f241d8293beab9d6dc63fdef4c592d2f27102d998dbc87ac3714148"
+
+[review.definitions]
+"dd.expressions.data-types.smallint" = "35e61cf201027a519e15fab63da11e99ef72325ebde610ba260c13b72d1b8fb1"
+
+[[review]]
+id = "dd-expressions-124"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.tinyint",
+]
+note = "k87e1701bf31d INT1 now keeps its alias in spelling, apart from TINYINT. The earlier approval holds. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.tinyint" = "5fc305d2b5dfda8ed853d9d8ec89c2155abdfd2046b16ef505666cb207c30f3b"
+
+[review.definitions]
+"dd.expressions.data-types.tinyint" = "bb65445d4d74aa8382971f3a489e4def281dc1e0094b36f8d4205593b025bbd2"
+
+[[review]]
+id = "dd-expressions-125"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.numeric.integer-aliases",
+]
+note = "The signed half is resolved: kbd24a724da9d INT16, k4113d18dcc76 INT32 and k859baf663870 INT64 keep their alias in spelling, apart from SMALLINT, INT and BIGINT. The unsigned and 128-bit half still loses the alias written: kb326deb4327d UINT8 gives the same tree as UTINYINT, and UINT16, UINT32, UINT64, UINT128 and INT128 likewise share their base type's tree."
+
+[review.fingerprints]
+"dd.expressions.numeric.integer-aliases" = "df18346d719e5389915f16f2809716d4fb4d4da9edcb65f131db530a1cb99961"
+
+[review.definitions]
+"dd.expressions.numeric.integer-aliases" = "b4506d6e3fb62945f8ba2aacf8ccfb5f38ef39682222c0de400d63d7c7d68227"
+
+[[review]]
+id = "dd-expressions-126"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.numeric.decimal-type",
+]
+note = "The tree half is resolved: k1cae05f8a419 DECIMAL ( ) sets empty_parens and DECIMAL ( 10 , ) sets empty_scale, apart from DECIMAL and DECIMAL ( 10 ), and NUMERIC keeps its spelling. The grammar concern still holds, since the definition is unchanged: numeric.md documents a trailing comma after the width, which [ ( [ <width> [ , <scale> ] ] ) ] cannot produce."
+
+[review.fingerprints]
+"dd.expressions.numeric.decimal-type" = "00523cae4968124b0bf60994764d7a6bc55e8f61ae753b19888d664df590d49c"
+
+[review.definitions]
+"dd.expressions.numeric.decimal-type" = "bb427b0f36f7d5b2738f13b81e5a176832295943c85a5024d3be784e54d3d955"

@@ -615,3 +615,54 @@ note = "The earlier concern is resolved: kc931176c685f STRUCT ( \"f1 Q\" INTEGER
 
 [review.definitions]
 "dd.ddl.create-type" = "a1322c0186053ddb2146fba9a544fdc22724e6734fca5f743f8bfcd4a766a333"
+
+[[review]]
+id = "dd-ddl-038"
+family = "ddl"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.drop",
+]
+note = "The earlier concerns are resolved: DROP FUNCTION, MACRO, MACRO TABLE and TYPE now give drop_object nodes whose kind is the word written, with cascade and restrict. k66685ba02d42 DROP FUNCTION t1 and k8da4e8f0cca8 DROP MACRO t1 differ, k9d6f8d9ecf28 DROP FUNCTION t1 RESTRICT differs from DROP FUNCTION t1, ke555bb49cfe6 has kind MACRO TABLE, and DROP TYPE and DROP MACRO TABLE keep RESTRICT apart from CASCADE and from neither. The other kinds' trees did not change. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.drop" = "275f9abf9219f0dd9a9d3ef6e08e65dc4e4374b72a6168b6a4e9d5bf791eee41"
+
+[review.definitions]
+"dd.ddl.drop" = "9148bf87cdd6c8e08190281f3353be8b3864c18ec4d34a031979e036f749cf4c"
+
+[[review]]
+id = "dd-ddl-039"
+family = "ddl"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-index.create-index-on",
+]
+note = "The earlier concern is resolved: kafafbab1acfe WITH ( threads ) and k278e65db7e9d WITH ( threads , memory_limit ) give options as property nodes with no value instead of raw pairs with an invented empty value, and WITH ( \"threads\" ) keeps its quoting. WITH ( m = cosine ) is refused with DuckDB 2.0.0's own message, Create index option must be a constant value. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.create-index.create-index-on" = "c3b0b09b6f04f24acbd56763320446cf8fc08a9c7ff78ad0b738bd399fe7aaa9"
+
+[review.definitions]
+"dd.ddl.create-index.create-index-on" = "8a7862d32b3f2ff56b78a51c97fa63347bdf763ecab45d766be132ed53f86715"
+
+[[review]]
+id = "dd-ddl-040"
+family = "ddl"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-trigger.create-trigger-before-after",
+]
+note = "The earlier concerns are resolved: kb178f8e1dfd6 CREATE TRIGGER IF NOT EXISTS n1 ... sets if_not_exists, and old_first records that OLD TABLE was written before NEW TABLE (kc4de534b3a9c), so k1c158913fbe8's NEW-first order differs. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.create-trigger.create-trigger-before-after" = "aa60060d4277a2b52f93a51c63d1e49d4aab23db291b3bd899c58f532b5b1421"
+
+[review.definitions]
+"dd.ddl.create-trigger.create-trigger-before-after" = "5d52d59be924a0c634d67bfd48fa8c8f4d2daefa6683fcb647883f053be4955e"
