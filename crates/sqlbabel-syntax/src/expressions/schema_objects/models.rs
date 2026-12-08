@@ -1257,6 +1257,9 @@ pub struct TriggerReferencing {
     pub new_table: Option<Identifier>,
     pub old_row: Option<Identifier>,
     pub new_row: Option<Identifier>,
+    /// DuckDB: the OLD TABLE alias was written before the NEW TABLE one
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub old_first: bool,
 }
 
 impl CreateTrigger {

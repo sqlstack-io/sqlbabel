@@ -1353,6 +1353,7 @@ impl Parser {
             DataType::Int {
                 length,
                 integer_spelling,
+                ..
             } => {
                 if let Some(n) = length {
                     if *integer_spelling {
@@ -1389,9 +1390,7 @@ impl Parser {
                 _ => "DOUBLE".to_string(),
             },
             DataType::Decimal {
-                precision,
-                scale,
-                spelling: _,
+                precision, scale, ..
             } => match (precision, scale) {
                 (Some(p), Some(s)) => format!("DECIMAL({}, {})", p, s),
                 (Some(p), None) => format!("DECIMAL({})", p),

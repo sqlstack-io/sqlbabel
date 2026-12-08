@@ -488,6 +488,9 @@ pub struct CreateIndex {
     /// SQLite: the schema written before the index's name
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schema: Option<Identifier>,
+    /// DuckDB: the WITH options, each a `Property` whose value is absent when none was written
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<Expression>,
 }
 
 impl CreateIndex {
@@ -509,6 +512,7 @@ impl CreateIndex {
             on_filegroup: None,
             or_replace: false,
             schema: None,
+            options: Vec::new(),
         }
     }
 }

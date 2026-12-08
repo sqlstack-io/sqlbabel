@@ -91,6 +91,8 @@ fn number_literal(token: &Token, kind: NumberKind) -> Expression {
                 precision: Some(precision),
                 scale: Some(scale),
                 spelling: None,
+                empty_parens: false,
+                empty_scale: false,
             }
         }
         NumberKind::Integer | NumberKind::Decimal | NumberKind::Exponent => return number,

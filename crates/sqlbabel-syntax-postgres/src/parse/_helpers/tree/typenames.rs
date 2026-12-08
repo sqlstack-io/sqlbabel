@@ -34,6 +34,7 @@ fn builtin(name: &str, modifiers: &[u32]) -> Option<DataType> {
         ("int4", None) => DataType::Int {
             length: None,
             integer_spelling: false,
+            spelling: None,
         },
         ("int2", None) => DataType::SmallInt {
             length: None,
@@ -62,6 +63,8 @@ fn builtin(name: &str, modifiers: &[u32]) -> Option<DataType> {
             precision: one,
             scale: modifiers.get(1).copied(),
             spelling: None,
+            empty_parens: false,
+            empty_scale: false,
         },
         ("varchar", length) => DataType::VarChar {
             length,
@@ -237,6 +240,7 @@ impl Parser<'_> {
                 Ok(DataType::Int {
                     length: None,
                     integer_spelling: keyword == Some("integer"),
+                    spelling: None,
                 })
             }
             Some("smallint") => {
@@ -308,6 +312,8 @@ impl Parser<'_> {
                         precision,
                         scale,
                         spelling: Some(TypeSpelling::Dec),
+                        empty_parens: false,
+                        empty_scale: false,
                     }),
                     DataType::Custom { name } if self.written && keyword == Some("dec") => {
                         Ok(DataType::Custom {

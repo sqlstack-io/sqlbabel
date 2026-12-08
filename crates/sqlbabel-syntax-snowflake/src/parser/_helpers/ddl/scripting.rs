@@ -179,6 +179,7 @@ impl Parser {
             as_json,
             params,
             short_form: false,
+            options: Vec::new(),
         })))
     }
 

@@ -48,7 +48,7 @@ impl Parser<'_> {
         if or_replace && exists {
             self.refuse_later(REPLACE_AND_IF_NOT_EXISTS, start);
         }
-        self.eat_kw("DATABASE");
+        let database_keyword: bool = self.eat_kw("DATABASE");
         let path: Expression = self.database_path()?;
         let this: Expression = match self.eat_kw("AS") {
             true => alias(path, self.name(is_identifier)?, true),
@@ -68,7 +68,7 @@ impl Parser<'_> {
             })
             .collect();
         Ok(Expression::Attach(Box::new(Attach {
-            database_keyword: false,
+            database_keyword,
             this: Box::new(this),
             exists,
             expressions,

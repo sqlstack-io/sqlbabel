@@ -168,6 +168,22 @@ pub enum TypeSpelling {
     Dec,
     /// `NUMERIC` for `DECIMAL`.
     Numeric,
+    /// DuckDB: `INT1` for `TINYINT`.
+    Int1,
+    /// DuckDB: `INT2` for `SMALLINT`.
+    Int2,
+    /// DuckDB: `INT4` for `INT`.
+    Int4,
+    /// DuckDB: `INT8` for `BIGINT`.
+    Int8,
+    /// DuckDB: `INT16` for `SMALLINT`.
+    Int16,
+    /// DuckDB: `INT32` for `INT`.
+    Int32,
+    /// DuckDB: `INT64` for `BIGINT`.
+    Int64,
+    /// DuckDB: `SIGNED` for `INT`.
+    Signed,
     /// `TIMESTAMP_LTZ` for `TIMESTAMP`.
     #[serde(rename = "TIMESTAMP_LTZ")]
     TimestampLtz,
@@ -209,6 +225,10 @@ pub enum DataType {
         length: Option<u32>,
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         integer_spelling: bool,
+        /// DuckDB: another synonym written for the type's name, such as INT32
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
     },
     BigInt {
         length: Option<u32>,
@@ -252,6 +272,12 @@ pub enum DataType {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ast(skip)]
         spelling: Option<TypeSpelling>,
+        /// DuckDB: `( )` was written with no width
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        empty_parens: bool,
+        /// DuckDB: a comma was written after the width with no scale, as in `DECIMAL(10,)`
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        empty_scale: bool,
     },
     /// Structured Oracle data type retained until the target dialect is known.
     Oracle {

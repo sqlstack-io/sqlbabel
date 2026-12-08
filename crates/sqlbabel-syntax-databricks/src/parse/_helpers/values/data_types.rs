@@ -138,6 +138,8 @@ impl Parser<'_> {
                     precision,
                     scale,
                     spelling: synonym(&word),
+                    empty_parens: false,
+                    empty_scale: false,
                 }
             }
             "INTERVAL" => {
@@ -198,6 +200,7 @@ impl Parser<'_> {
             "INT" | "INTEGER" => DataType::Int {
                 length: None,
                 integer_spelling: word == INTEGER_SPELLING,
+                spelling: None,
             },
             "BIGINT" | "LONG" => DataType::BigInt {
                 length: None,

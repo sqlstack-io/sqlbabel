@@ -12,6 +12,7 @@ use crate::parse::constants::{
     INTEGER_TYPE, INTERVAL_UNITS, MAP_TYPE_PARAMETERS, REAL_TYPE, RENAMED_TYPE_KEYWORDS,
     WITH_TIME_ZONE,
 };
+use crate::scan::models::TokenKind;
 
 /// `ENUM`, whose string modifiers are its members.
 const ENUM_TYPE: &str = "ENUM";
@@ -104,6 +105,23 @@ fn is_interval_unit(word: &str) -> bool {
     INTERVAL_UNITS.iter().any(|(name, _)| *name == word)
 }
 
+/// The alias written for a signed integer type, when it is not the type's own name.
+fn integer_spelling(name: &str) -> Option<TypeSpelling> {
+    Some(match name {
+        "INT1" => TypeSpelling::Int1,
+        "INT2" => TypeSpelling::Int2,
+        "INT4" => TypeSpelling::Int4,
+        "INT8" => TypeSpelling::Int8,
+        "INT16" => TypeSpelling::Int16,
+        "INT32" => TypeSpelling::Int32,
+        "INT64" => TypeSpelling::Int64,
+        "SHORT" => TypeSpelling::Short,
+        "LONG" => TypeSpelling::Long,
+        "SIGNED" => TypeSpelling::Signed,
+        _ => return None,
+    })
+}
+
 /// The shared-tree type a DuckDB type name stands for, with its modifiers.
 fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
     let length: Option<u32> = first_length(modifiers);
@@ -111,19 +129,20 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
         "BOOLEAN" | "BOOL" | "LOGICAL" => DataType::Boolean,
         "TINYINT" | "INT1" => DataType::TinyInt {
             length: None,
-            spelling: None,
+            spelling: integer_spelling(name),
         },
         "SMALLINT" | "INT2" | "SHORT" | "INT16" => DataType::SmallInt {
             length: None,
-            spelling: None,
+            spelling: integer_spelling(name),
         },
         "INTEGER" | "INT" | "INT4" | "SIGNED" | "INT32" => DataType::Int {
             length: None,
             integer_spelling: name == INTEGER_TYPE,
+            spelling: integer_spelling(name),
         },
         "BIGINT" | "INT8" | "LONG" | "INT64" => DataType::BigInt {
             length: None,
-            spelling: None,
+            spelling: integer_spelling(name),
         },
         "HUGEINT" | "INT128" => DataType::Int128,
         "UTINYINT" | "UINT8" => DataType::UInt8,
@@ -148,6 +167,8 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
                 "NUMERIC" => Some(TypeSpelling::Numeric),
                 _ => None,
             },
+            empty_parens: false,
+            empty_scale: false,
         },
         "VARCHAR" | "NVARCHAR" => DataType::VarChar {
             length,
@@ -439,8 +460,21 @@ impl Parser<'_> {
             "CHARACTER" | "CHAR" | "NCHAR" | "NATIONAL" => return self.character_type(),
             "VARCHAR" | "DECIMAL" | "DEC" | "NUMERIC" => {
                 self.at += 1;
+                let first: usize = self.at;
                 let modifiers: Vec<Expression> = self.type_modifiers()?;
-                return Ok(named_type(&word, &modifiers));
+                let mut node: DataType = named_type(&word, &modifiers);
+                if let DataType::Decimal {
+                    empty_parens,
+                    empty_scale,
+                    ..
+                } = &mut node
+                {
+                    let written: usize = self.at - first;
+                    *empty_parens = written == 2;
+                    *empty_scale = modifiers.len() == 1
+                        && self.tokens[self.at - 2].kind == TokenKind::Char(',');
+                }
+                return Ok(node);
             }
             "INT" | "INTEGER" | "SMALLINT" | "BIGINT" | "REAL" | "BOOLEAN" | "FLOAT" => {
                 self.at += 1;
