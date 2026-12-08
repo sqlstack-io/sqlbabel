@@ -248,7 +248,9 @@ impl Parser {
                                 if self.check(TokenType::Comma)
                                     && self.applies_snowflake_context_rules()
                                 {
-                                    return Err(self.parse_error("Expected a value before the comma"));
+                                    return Err(
+                                        self.parse_error("Expected a value before the comma")
+                                    );
                                 }
                             }
                         }

@@ -184,8 +184,7 @@ impl Parser {
         Ok(params)
     }
 
-    /// A parameter written as one word. Snowflake reads a type name as a type with no name, and any
-    /// other word as a name with no type, as in its "Missing data type for argument" refusal.
+    /// A one-word parameter: a type name is a type with no name, any other word a name with no type.
     fn lone_parameter(&self, word: Identifier) -> Result<(Option<Identifier>, DataType)> {
         if self.is_snowflake() && (word.quoted || !self.names_type(&word.name)) {
             return Ok((Some(word), DataType::Unknown));
@@ -197,7 +196,10 @@ impl Parser {
     fn names_type(&self, word: &str) -> bool {
         let upper = word.to_ascii_uppercase();
         convert_name_is_known_custom(&upper)
-            || !matches!(self.convert_name_to_type(&upper), Ok(DataType::Custom { .. }) | Err(_))
+            || !matches!(
+                self.convert_name_to_type(&upper),
+                Ok(DataType::Custom { .. }) | Err(_)
+            )
     }
 
     /// A Snowflake procedure or function argument's mode after its name, IN, INPUT, OUT or OUTPUT, when its type follows.

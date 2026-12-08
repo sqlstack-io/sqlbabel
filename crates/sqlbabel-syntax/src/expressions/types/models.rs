@@ -427,9 +427,7 @@ pub enum DataType {
         name: String,
     },
 
-    /// A type name no built-in type matches, written quoted or with arguments, as Snowflake's
-    /// `"v1 Q"` or `v1 ( v1 , v2 )`, keeping the name's quoting and each argument; a plain
-    /// unquoted name with no arguments stays [`DataType::Custom`].
+    /// A non-built-in type name written quoted or with arguments, keeping its quoting and arguments.
     UserDefined {
         name: Identifier,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -615,8 +613,7 @@ impl DataType {
         matches!(self, DataType::Unknown)
     }
 
-    /// A [`DataType::Named`] type as the common variant or custom name it denotes, or a
-    /// [`DataType::UserDefined`] type as the custom name it is written as; none for any other type.
+    /// A [`DataType::Named`] or [`DataType::UserDefined`] type as the variant or custom name it denotes.
     pub fn unnamed(&self) -> Option<DataType> {
         if let DataType::UserDefined { name, arguments } = self {
             let written = |identifier: &Identifier| match identifier.quoted {
@@ -628,7 +625,11 @@ impl DataType {
                 false => format!(
                     "{}({})",
                     written(name),
-                    arguments.iter().map(written).collect::<Vec<String>>().join(", ")
+                    arguments
+                        .iter()
+                        .map(written)
+                        .collect::<Vec<String>>()
+                        .join(", ")
                 ),
             };
             return Some(DataType::Custom { name });

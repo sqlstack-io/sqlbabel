@@ -1649,15 +1649,6 @@ valid_as = "sf.ddl.create-table.create-table-like positive the documented form w
 reason = "the rejection renders SQL the documented grammar also accepts"
 
 [[withdrawn]]
-form = "sf.ddl.create-index"
-kind = "interaction_all_options"
-target = ""
-note = "every independent option of one production together, observed"
-sql = "CREATE OR REPLACE INDEX IF NOT EXISTS v1 ON v1 ( v1 , v2 ) INCLUDE ( v1 , v3 ) ;"
-valid_as = "sf.ddl.create-index option_present [ OR REPLACE ]"
-reason = "the rejection renders SQL the documented grammar also accepts"
-
-[[withdrawn]]
 form = "sf.ddl.create-interactive-table.as.variant-syntax-static-interactive-table"
 kind = "negative_neighbour"
 target = ""

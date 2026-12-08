@@ -193082,6 +193082,12 @@ required = true
 note = "the form without its required ) in [ INCLUDE ( <col_name> [ , <col_name> , ... ] ) ]"
 
 [[obligation]]
+id = "sf.ddl.create-index.o048"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
 id = "sf.ddl.create-index.o034"
 kind = "identifier_class"
 required = true

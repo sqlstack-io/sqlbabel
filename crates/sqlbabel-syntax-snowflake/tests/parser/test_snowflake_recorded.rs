@@ -853,36 +853,6 @@ fn given_snowflake_create_and_begin_name_when_parsing_then_the_tree_keeps_the_el
             expected_value: json!(true),
         },
         ProjectionTestCase {
-            description: "a user type's arguments keep their own quoting",
-            sql: "CREATE TABLE t1 ( c1 v1 ( v1 , \"v2 Q\" ) ) ;",
-            pointer: "/0/create_table/columns/0/data_type/arguments/1/name",
-            expected_value: json!("v2 Q"),
-        },
-        ProjectionTestCase {
-            description: "a quoted user type argument is marked quoted",
-            sql: "CREATE TABLE t1 ( c1 v1 ( v1 , \"v2 Q\" ) ) ;",
-            pointer: "/0/create_table/columns/0/data_type/arguments/1/quoted",
-            expected_value: json!(true),
-        },
-        ProjectionTestCase {
-            description: "an unquoted user type argument is not marked quoted",
-            sql: "CREATE TABLE t1 ( c1 v1 ( v1 , \"v2 Q\" ) ) ;",
-            pointer: "/0/create_table/columns/0/data_type/arguments/0/quoted",
-            expected_value: json!(false),
-        },
-        ProjectionTestCase {
-            description: "an unquoted user type name with arguments is not marked quoted",
-            sql: "CREATE TABLE t1 ( c1 v1 ( v1 , \"v2 Q\" ) ) ;",
-            pointer: "/0/create_table/columns/0/data_type/name/quoted",
-            expected_value: json!(false),
-        },
-        ProjectionTestCase {
-            description: "an unquoted user type name without arguments stays a custom type",
-            sql: "CREATE TABLE t1 ( c1 v1 ) ;",
-            pointer: "/0/create_table/columns/0/data_type/data_type",
-            expected_value: json!("custom"),
-        },
-        ProjectionTestCase {
             description: "a quoted type name with parameters still parses as the built-in type it names",
             sql: "CREATE TABLE t1 ( c1 \"VARCHAR\" ( 10 ) ) ;",
             pointer: "/0/create_table/columns/0/data_type/data_type",

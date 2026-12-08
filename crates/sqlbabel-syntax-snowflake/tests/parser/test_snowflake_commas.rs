@@ -567,59 +567,68 @@ fn given_a_comma_no_receipt_covers_when_parsing_then_the_tree_keeps_it() {
 
 #[test]
 fn given_a_merge_list_comma_with_no_item_next_to_it_when_parsing_then_snowflake_refuses_it() {
-    let merge = "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN";
     let test_cases = [
-        (
-            "an empty slot inside a MERGE SET list",
-            format!("{merge} MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 ;"),
-            false,
-        ),
-        (
-            "an empty slot inside a MERGE SET list that also ends in a comma",
-            format!("{merge} MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 , WHERE TRUE ;"),
-            false,
-        ),
-        (
-            "a leading comma in a MERGE SET list (recorded errno 1003)",
-            format!("{merge} MATCHED THEN UPDATE SET , c1 = 1 ;"),
-            false,
-        ),
-        (
-            "an empty slot inside a MERGE VALUES list",
-            format!("{merge} NOT MATCHED THEN INSERT VALUES ( 1 , , 2 ) ;"),
-            false,
-        ),
-        (
-            "a leading comma in a MERGE VALUES list",
-            format!("{merge} NOT MATCHED THEN INSERT VALUES ( , 1 ) ;"),
-            false,
-        ),
-        (
-            "a trailing comma in a MERGE VALUES list (recorded errno 1003)",
-            format!("{merge} NOT MATCHED THEN INSERT VALUES ( 1 , ) ;"),
-            false,
-        ),
-        (
-            "a trailing comma in a MERGE INSERT column list (recorded errno 1003)",
-            format!("{merge} NOT MATCHED THEN INSERT ( c1 , ) VALUES ( 1 ) ;"),
-            false,
-        ),
-        (
-            "the SET control with every slot filled parses",
-            format!("{merge} MATCHED THEN UPDATE SET c1 = 1 , c2 = 1 ;"),
-            true,
-        ),
-        (
-            "the VALUES control with every slot filled parses",
-            format!("{merge} NOT MATCHED THEN INSERT ( c1 , c2 ) VALUES ( 1 , 2 ) ;"),
-            true,
-        ),
+        AcceptanceTestCase {
+            description: "an empty slot inside a MERGE SET list",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "an empty slot inside a MERGE SET list that also ends in a comma",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 , WHERE TRUE ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "a leading comma in a MERGE SET list (recorded errno 1003)",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET , c1 = 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "an empty slot inside a MERGE VALUES list",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT VALUES ( 1 , , 2 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "a leading comma in a MERGE VALUES list",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT VALUES ( , 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "a trailing comma in a MERGE VALUES list (recorded errno 1003)",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT VALUES ( 1 , ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "a trailing comma in a MERGE INSERT column list (recorded errno 1003)",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT ( c1 , ) VALUES ( 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the SET control with every slot filled parses",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , c2 = 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the VALUES control with every slot filled parses",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT ( c1 , c2 ) VALUES ( 1 , 2 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
     ];
-    for (description, sql, expected_accepted) in test_cases {
+    for test_case in test_cases {
         assert_eq!(
-            accepted(&sql, Dialect::Snowflake),
-            expected_accepted,
-            "{description}: {sql}"
+            accepted(test_case.sql, test_case.dialect),
+            test_case.expected_accepted,
+            "{}",
+            test_case.description
         );
     }
 }
