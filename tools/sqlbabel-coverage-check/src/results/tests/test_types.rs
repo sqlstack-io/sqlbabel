@@ -125,6 +125,17 @@ pub(crate) struct RefusedConstructTestCase {
     pub(crate) expected_select: ResultState,
 }
 
+/// One statement calling COUNT_IF in the query shell beside a matching IFF statement, recorded with `outcome` and, when the stored result says so, an environment fault.
+pub(crate) struct EnvironmentFaultTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) outcome: StatementOutcome,
+    pub(crate) environment_fault: Option<&'static str>,
+    pub(crate) constructs: &'static [&'static str],
+    pub(crate) expected_count_if: ResultState,
+    /// The query shell's form, which both statements use.
+    pub(crate) expected_select: ResultState,
+}
+
 /// A statement using `constructs` and refusing one construct, recorded or pending, beside a matching IFF statement, and the state `form` takes.
 pub(crate) struct PendingRefusalTestCase {
     pub(crate) description: &'static str,
