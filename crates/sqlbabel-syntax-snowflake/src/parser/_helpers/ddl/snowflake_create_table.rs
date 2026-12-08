@@ -11,7 +11,8 @@ use crate::parser::constants::{
 use crate::parser::models::{Constraint, Parser};
 use sqlbabel_syntax::expressions::columns::models::{
     ColumnConstraint, ColumnDef, ComputedColumn, ConstraintModifiers, ForeignKeyRef,
-    MaskingPolicyColumnConstraint, MatchType, ReferentialAction, TableConstraint,
+    MaskingPolicyColumnConstraint, MatchType, ProjectionPolicyColumnConstraint, ReferentialAction,
+    TableConstraint,
 };
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Identifier;
@@ -54,7 +55,7 @@ impl SnowflakeTableKind {
 }
 
 impl Parser {
-    /// A Snowflake CREATE TABLE (CREATE and TABLE at the given positions) the table parser could not finish, built from its grammar when that holds.
+    /// A Snowflake CREATE TABLE (CREATE and TABLE at the given positions) the table parser could not finish, or any CREATE OR ALTER TABLE (the table model has no OR ALTER), built from its grammar when that holds.
     pub(crate) fn keep_snowflake_create_table(
         &mut self,
         parsed: Result<Expression>,
@@ -63,8 +64,16 @@ impl Parser {
         checkable: bool,
     ) -> Result<Expression> {
         let finished = self.is_at_end() || self.check(TokenType::Semicolon);
+        let or_alter = self.tokens[create_start..table_start]
+            .windows(2)
+            .any(|pair| {
+                pair[0].text.eq_ignore_ascii_case("OR")
+                    && pair[1].text.eq_ignore_ascii_case("ALTER")
+            });
         let parsed = match parsed {
-            Ok(table) if finished && (!checkable || !holds_raw(&table)) => return Ok(table),
+            Ok(table) if finished && (!checkable || !holds_raw(&table)) && !or_alter => {
+                return Ok(table)
+            }
             _ if !self.is_snowflake() || !checkable => return parsed,
             parsed => parsed,
         };
@@ -408,16 +417,12 @@ impl Parser {
             let policy = Expression::Table(Box::new(self.parse_iceberg_object_name()?));
             column
                 .options
-                .push(Expression::PropertyEQ(Box::new(BinaryOp::new(
-                    Expression::Var(Box::new(Var {
-                        this: match with {
-                            true => "WITH PROJECTION POLICY",
-                            false => "PROJECTION POLICY",
-                        }
-                        .to_owned(),
-                    })),
-                    policy,
-                ))));
+                .push(Expression::ProjectionPolicyColumnConstraint(Box::new(
+                    ProjectionPolicyColumnConstraint {
+                        this: Box::new(policy),
+                        with,
+                    },
+                )));
             return Ok(column);
         }
         if self.match_text_seq(&["TAG"]) {

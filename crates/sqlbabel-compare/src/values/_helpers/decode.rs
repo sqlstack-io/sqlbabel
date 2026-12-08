@@ -3,10 +3,10 @@
 use arrow::array::{Array, AsArray};
 use arrow::datatypes::{
     ArrowPrimitiveType, DataType, Date32Type, Date64Type, Decimal128Type, Float32Type, Float64Type,
-    Int8Type, Int16Type, Int32Type, Int64Type, Time32MillisecondType, Time32SecondType,
-    Time64MicrosecondType, Time64NanosecondType, TimeUnit, TimestampMicrosecondType,
-    TimestampMillisecondType, TimestampNanosecondType, TimestampSecondType, UInt8Type, UInt16Type,
-    UInt32Type, UInt64Type,
+    Int8Type, Int16Type, Int32Type, Int64Type, IntervalMonthDayNanoType, IntervalUnit,
+    Time32MillisecondType, Time32SecondType, Time64MicrosecondType, Time64NanosecondType, TimeUnit,
+    TimestampMicrosecondType, TimestampMillisecondType, TimestampNanosecondType,
+    TimestampSecondType, UInt8Type, UInt16Type, UInt32Type, UInt64Type,
 };
 
 use crate::values::models::CanonicalValue;
@@ -82,6 +82,7 @@ pub(crate) fn column_values(array: &dyn Array) -> Result<Vec<CanonicalValue>, St
         DataType::Timestamp(TimeUnit::Nanosecond, _) => {
             primitive::<TimestampNanosecondType>(array, |ticks| instant(ticks, 1))
         }
+        DataType::Interval(IntervalUnit::MonthDayNano) => intervals(array)?,
         other => {
             return Err(format!(
                 "values of Arrow type {other} have no canonical form"
@@ -119,6 +120,29 @@ fn primitive<T: ArrowPrimitiveType>(
         values.push(value.map_or(CanonicalValue::Null, &convert));
     }
     values
+}
+
+fn intervals(array: &dyn Array) -> Result<Vec<CanonicalValue>, String> {
+    let mut values: Vec<CanonicalValue> = Vec::with_capacity(array.len());
+    for value in array.as_primitive::<IntervalMonthDayNanoType>().iter() {
+        values.push(match value {
+            None => CanonicalValue::Null,
+            Some(interval) if interval.nanoseconds % NANOS_PER_MICRO == 0 => {
+                CanonicalValue::Interval {
+                    months: interval.months,
+                    days: interval.days,
+                    micros: interval.nanoseconds / NANOS_PER_MICRO,
+                }
+            }
+            Some(interval) => {
+                return Err(format!(
+                    "an interval with {} nanoseconds has a part below a microsecond, which no canonical interval holds",
+                    interval.nanoseconds
+                ));
+            }
+        });
+    }
+    Ok(values)
 }
 
 fn booleans(array: &dyn Array) -> Vec<CanonicalValue> {

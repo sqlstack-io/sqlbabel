@@ -937,6 +937,7 @@ impl Parser {
                                             trailing_comments: Vec::new(),
                                             span: None,
                                             inferred_type: None,
+                                            position: None,
                                         })
                                     } else {
                                         col_expr
@@ -1077,6 +1078,7 @@ impl Parser {
                                                 trailing_comments: Vec::new(),
                                                 span: None,
                                                 inferred_type: None,
+                                                position: None,
                                             })
                                         } else {
                                             col_expr
@@ -1205,6 +1207,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             })
         } else if parts.len() == QUALIFIED_NAME_PARTS {
             Self::parsed_column(Column {
@@ -1214,6 +1217,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             })
         } else {
             let mut expr = Expression::Identifier(parts.remove(0));

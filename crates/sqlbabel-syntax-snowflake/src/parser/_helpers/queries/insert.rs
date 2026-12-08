@@ -709,6 +709,7 @@ impl Parser {
                             trailing_comments: Vec::new(),
                             span: None,
                             inferred_type: None,
+                            position: None,
                         })
                     } else {
                         Expression::Identifier(col_name)

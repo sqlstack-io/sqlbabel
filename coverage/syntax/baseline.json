@@ -15,7 +15,7 @@
     "catalogue/utility.toml": "55b30dcf06bf8182232a0da6b1da75462ae171e015cc8c9b8b95b36a722b44c5",
     "sources.toml": "210d13675ad002ef408cb0a73d366027c8baaf05803f4869f0f76d30024bfd48"
   },
-  "parser_tree": "a72ca37c62b851fdc01f4568c86002c2c2ab3a68",
+  "parser_tree": "add084af8afcdbc1405122009e01193b5ac41c70",
   "forms": {
     "sf.classes.anomaly-detection.commands.create-anomaly-detection": "unverified",
     "sf.classes.anomaly-detection.commands.drop-anomaly-detection": "verified",
@@ -661,7 +661,7 @@
     "sf.ddl.create-backup-set.backup-set-for-database": "verified",
     "sf.ddl.create-backup-set.backup-set-for-schema": "verified",
     "sf.ddl.create-backup-set.backup-set-for-table": "unverified",
-    "sf.ddl.create-backup-set.or-alter-backup-set": "verified",
+    "sf.ddl.create-backup-set.or-alter-backup-set": "unverified",
     "sf.ddl.create-backup-set.or-alter-backup-set-2": "verified",
     "sf.ddl.create-backup-set.or-alter-backup-set.create-or-alter-backup-set": "verified",
     "sf.ddl.create-clone.alert-file-format-sequence": "verified",

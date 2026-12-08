@@ -26,6 +26,7 @@ pub fn split_mysql_create_index_key_parts(
                     asc: part.asc,
                     nulls_first: part.nulls_first,
                     opclass: part.opclass,
+                    string: false,
                 })
             })
             .collect();

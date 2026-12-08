@@ -373,10 +373,28 @@ fn given_a_snowflake_external_table_when_parsing_then_its_columns_and_properties
             expected_value: json!(null),
         },
         ProjectionTestCase {
-            description: "LOCATION keeps its stage",
+            description: "LOCATION keeps its stage name",
             sql: "CREATE OR REPLACE EXTERNAL TABLE v1 ( v1 INT AS ( VALUE : c1 :: INT ) UNIQUE ) PARTITION BY ( v1 ) LOCATION = @s1/p1 FILE_FORMAT = ( TYPE = PARQUET ) TAG ( t1 = 'm' ) ;",
-            pointer: "/0/create_object/properties/1/value/literal/value",
-            expected_value: json!("@s1/p1"),
+            pointer: "/0/create_object/properties/1/value/stage_reference/name",
+            expected_value: json!("@s1"),
+        },
+        ProjectionTestCase {
+            description: "LOCATION keeps its stage path",
+            sql: "CREATE OR REPLACE EXTERNAL TABLE v1 ( v1 INT AS ( VALUE : c1 :: INT ) UNIQUE ) PARTITION BY ( v1 ) LOCATION = @s1/p1 FILE_FORMAT = ( TYPE = PARQUET ) TAG ( t1 = 'm' ) ;",
+            pointer: "/0/create_object/properties/1/value/stage_reference/path",
+            expected_value: json!("/p1"),
+        },
+        ProjectionTestCase {
+            description: "a namespaced LOCATION keeps its namespace part",
+            sql: "CREATE EXTERNAL TABLE v1 ( v1 INT AS 1 ) LOCATION = @v1.s1 FILE_FORMAT = ( FORMAT_NAME = 'm' ) ;",
+            pointer: "/0/create_object/properties/0/value/stage_reference/stage_name/parts/0/name",
+            expected_value: json!("v1"),
+        },
+        ProjectionTestCase {
+            description: "a namespaced LOCATION keeps its stage part",
+            sql: "CREATE EXTERNAL TABLE v1 ( v1 INT AS 1 ) LOCATION = @v1.s1 FILE_FORMAT = ( FORMAT_NAME = 'm' ) ;",
+            pointer: "/0/create_object/properties/0/value/stage_reference/stage_name/parts/1/name",
+            expected_value: json!("s1"),
         },
     ];
     for test_case in test_cases {
@@ -1401,6 +1419,24 @@ fn given_a_snowflake_class_method_or_index_string_when_parsing_then_the_tree_kee
             pointer: "/0/create_index/include_strings",
             expected_value: json!([[1, "v2"]]),
         },
+        StatementTestCase {
+            description: "an index key written as a string keeps its text without the quote marks",
+            sql: "CREATE INDEX v1 ON v1 ( v1 , 'v2' ) ;",
+            pointer: "/0/create_index/columns/1/column/name",
+            expected_value: json!("v2"),
+        },
+        StatementTestCase {
+            description: "an index key written as a string is marked as a string",
+            sql: "CREATE INDEX v1 ON v1 ( v1 , 'v2' ) ;",
+            pointer: "/0/create_index/columns/1/string",
+            expected_value: json!(true),
+        },
+        StatementTestCase {
+            description: "an index key written as a name is not marked as a string",
+            sql: "CREATE INDEX v1 ON v1 ( v1 , 'v2' ) ;",
+            pointer: "/0/create_index/columns/0/string",
+            expected_value: json!(null),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -1650,8 +1686,14 @@ fn given_an_external_table_column_with_not_null_when_parsing_then_it_is_a_constr
         ProjectionTestCase {
             description: "a quoted stage name in LOCATION keeps its quotes",
             sql: "CREATE EXTERNAL TABLE v1 ( v1 INT AS 1 ) LOCATION = @\"SELECT\" FILE_FORMAT = ( TYPE = CSV ) ;",
-            pointer: "/0/create_object/properties/0/value/literal/value",
+            pointer: "/0/create_object/properties/0/value/stage_reference/name",
             expected_value: json!("@\"SELECT\""),
+        },
+        ProjectionTestCase {
+            description: "a quoted stage name in LOCATION is a quoted part",
+            sql: "CREATE EXTERNAL TABLE v1 ( v1 INT AS 1 ) LOCATION = @\"SELECT\" FILE_FORMAT = ( TYPE = CSV ) ;",
+            pointer: "/0/create_object/properties/0/value/stage_reference/stage_name/parts/0/quoted",
+            expected_value: json!(true),
         },
     ];
     for test_case in test_cases {
@@ -1684,6 +1726,32 @@ fn given_an_online_feature_table_key_when_parsing_then_it_is_a_labelled_column_l
             sql: "CREATE ONLINE FEATURE TABLE v1 PRIMARY KEY ( v1 ) TARGET_LAG = '1 minute' WAREHOUSE = v1 FROM t2 ;",
             pointer: "/0/create_object/operands/1/table/name/name",
             expected_value: json!("t2"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            statement_at(test_case.sql, test_case.pointer),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_snowflake_create_or_alter_table_when_parsing_then_or_alter_is_kept() {
+    let test_cases = [
+        StatementTestCase {
+            description: "a plain CREATE OR ALTER TABLE keeps OR ALTER",
+            sql: "CREATE OR ALTER TABLE v1 ( v1 INT ) ;",
+            pointer: "/0/create_object/or_alter",
+            expected_value: json!(true),
+        },
+        StatementTestCase {
+            description: "a CREATE TABLE without OR ALTER does not gain it",
+            sql: "CREATE OR REPLACE TABLE v1 ( v1 INT ) ;",
+            pointer: "/0/create_table/name/name/name",
+            expected_value: json!("v1"),
         },
     ];
     for test_case in test_cases {

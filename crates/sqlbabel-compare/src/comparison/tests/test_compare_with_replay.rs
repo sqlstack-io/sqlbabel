@@ -1,7 +1,7 @@
 use crate::comparison::models::{MismatchKind, RowOrder};
 use crate::comparison::tests::helpers::{
     column, column_replay_mismatch, databricks_replay_mismatch, date, decimal, float64, int64,
-    postgres_replay_mismatch, replay_mismatch, text, timestamp_ns, timestamp_us,
+    interval, postgres_replay_mismatch, replay_mismatch, text, timestamp_ns, timestamp_us,
 };
 use crate::comparison::tests::test_types::{ColumnToleranceTestCase, ReplayTestCase};
 
@@ -194,6 +194,54 @@ fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_
             order: RowOrder::Ordered,
             float64_ulps: 0,
             expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "the same interval, NULL beside it",
+            recorded: vec![column(
+                "I",
+                "INTERVAL",
+                interval(&[Some((14, -3, 5_000)), None]),
+            )],
+            replayed: vec![column("i", "", interval(&[Some((14, -3, 5_000)), None]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+        ReplayTestCase {
+            description: "one month is not 30 days",
+            recorded: vec![column("I", "INTERVAL", interval(&[Some((1, 0, 0))]))],
+            replayed: vec![column("i", "", interval(&[Some((0, 30, 0))]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "one day is not 24 hours",
+            recorded: vec![column("I", "INTERVAL", interval(&[Some((0, 1, 0))]))],
+            replayed: vec![column(
+                "i",
+                "",
+                interval(&[Some((0, 0, 86_400_000_000_000))]),
+            )],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "a microsecond's difference is a value difference",
+            recorded: vec![column("I", "INTERVAL", interval(&[Some((0, 0, 1_000))]))],
+            replayed: vec![column("i", "", interval(&[Some((0, 0, 2_000))]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "an interval with a part below a microsecond cannot be compared",
+            recorded: vec![column("I", "INTERVAL", interval(&[Some((0, 0, 1_500))]))],
+            replayed: vec![column("i", "", interval(&[Some((0, 0, 1_500))]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Unsupported),
         },
         ReplayTestCase {
             description: "a date against text is a type difference",

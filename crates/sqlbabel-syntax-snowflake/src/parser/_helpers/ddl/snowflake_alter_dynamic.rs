@@ -3,6 +3,7 @@
 use crate::parser::_helpers::ddl::snowflake_alter::alter_object;
 use crate::parser::_helpers::ddl::snowflake_alter::parameter_property;
 use crate::parser::_helpers::ddl::snowflake_alter::property;
+use crate::parser::_helpers::ddl::snowflake_alter_governance::column_property;
 use crate::parser::_helpers::ddl::snowflake_alter_objects::tuple;
 use crate::parser::constants::DROP_ROW_ACCESS_POLICY;
 use crate::parser::constants::REFRESH_COPY_SESSION;
@@ -13,7 +14,6 @@ use crate::parser::constants::UNSET_COMMENT;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::columns::models::AlterColumn;
 use sqlbabel_syntax::expressions::functions::models::Function;
-use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::schema_objects::models::ObjectProperty;
 use sqlbabel_syntax::expressions::statements::models::Var;
 use sqlbabel_syntax::expressions::tree::models::Expression;
@@ -162,8 +162,8 @@ impl Parser {
             }
             "SET TAG" | "UNSET TAG" => (vec![], self.parse_tag_list(action == SET_TAG)?),
             "SET" | "UNSET" => (vec![], self.parse_dynamic_table_properties(action == SET)?),
-            "ALTER" => (self.parse_dynamic_column_actions(false)?, vec![]),
-            "MODIFY" => (self.parse_dynamic_column_actions(true)?, vec![]),
+            "ALTER" => self.parse_dynamic_column_actions(false)?,
+            "MODIFY" => self.parse_dynamic_column_actions(true)?,
             _ => (vec![], vec![]),
         })
     }
@@ -316,13 +316,18 @@ impl Parser {
         }
     }
 
-    /// Parse the column actions of `{ ALTER | MODIFY } [ ( ] [ COLUMN ] <col> <action> [ , ... ] [ ) ]`, each as one operand; without COLUMN, no column unsets a tag and ALTER (`modify` false) unsets no masking policy.
-    fn parse_dynamic_column_actions(&mut self, modify: bool) -> Result<Vec<Expression>> {
+    /// Parse the column actions of `{ ALTER | MODIFY } [ ( ] [ COLUMN ] <col> <action> [ , ... ] [ ) ]`: a comment as an ALTER COLUMN operand, every other action as properties named for its column, as ALTER TABLE has them; without COLUMN, no column unsets a tag and ALTER (`modify` false) unsets no masking policy.
+    fn parse_dynamic_column_actions(
+        &mut self,
+        modify: bool,
+    ) -> Result<(Vec<Expression>, Vec<ObjectProperty>)> {
         let parenthesized = self.match_token(TokenType::LParen);
         let mut columns: Vec<Expression> = Vec::new();
+        let mut column_properties: Vec<ObjectProperty> = Vec::new();
         loop {
             let column_word = self.match_token(TokenType::Column);
-            let column = Expression::Identifier(self.parse_simple_name()?);
+            let name = self.parse_simple_name()?;
+            let column = Expression::Identifier(name.clone());
             if !column_word && self.check_text_seq(&["UNSET", "TAG"]) {
                 return Err(self.parse_error("Expected COLUMN before a column that unsets a tag"));
             }
@@ -341,7 +346,6 @@ impl Parser {
                 &["SET", "TAG"],
                 &["UNSET", "TAG"],
             ])?;
-            let mut properties: Vec<ObjectProperty> = Vec::new();
             match action.as_str() {
                 "COMMENT" | "UNSET COMMENT" => {
                     let set = action != UNSET_COMMENT;
@@ -372,31 +376,41 @@ impl Parser {
                     continue;
                 }
                 "SET MASKING POLICY" | "SET PROJECTION POLICY" => {
-                    properties.push(property(&action, None, Some(self.policy_operand()?)));
+                    let mut policy = vec![self.policy_operand()?];
                     if action == SET_MASKING_POLICY && self.match_token(TokenType::Using) {
-                        properties.push(property("USING", None, Some(self.column_list_operand()?)));
+                        policy.push(self.column_list_operand()?);
                     }
-                    if self.match_text_seq(&["FORCE"]) {
-                        properties.push(property("FORCE", None, None));
+                    let force = self.match_text_seq(&["FORCE"]);
+                    column_properties.push(column_property(
+                        &action,
+                        &name,
+                        Some(tuple(policy)),
+                        column_word,
+                    ));
+                    if force {
+                        column_properties.push(column_property("FORCE", &name, None, column_word));
                     }
                 }
                 "SET TAG" | "UNSET TAG" => {
-                    properties = self.parse_tag_list(action == SET_TAG)?;
+                    let tags: Vec<Expression> = self
+                        .parse_tag_list(action == SET_TAG)?
+                        .into_iter()
+                        .flat_map(|tag| {
+                            tag.name
+                                .map(Expression::Identifier)
+                                .into_iter()
+                                .chain(tag.value)
+                        })
+                        .collect();
+                    column_properties.push(column_property(
+                        &action,
+                        &name,
+                        Some(tuple(tags)),
+                        column_word,
+                    ));
                 }
-                _ => properties.push(property(&action, None, None)),
+                _ => column_properties.push(column_property(&action, &name, None, column_word)),
             }
-            let mut items = vec![
-                column,
-                Expression::Identifier(Identifier::new(action.as_str())),
-            ];
-            for item in properties {
-                if item.name.is_none() && item.value.is_none() && item.kind != action {
-                    items.push(Expression::Identifier(Identifier::new(item.kind.as_str())));
-                }
-                items.extend(item.name.map(Expression::Identifier));
-                items.extend(item.value);
-            }
-            columns.push(tuple(items));
             if !self.match_token(TokenType::Comma) {
                 break;
             }
@@ -404,6 +418,6 @@ impl Parser {
         if parenthesized {
             self.expect_token(TokenType::RParen)?;
         }
-        Ok(columns)
+        Ok((columns, column_properties))
     }
 }

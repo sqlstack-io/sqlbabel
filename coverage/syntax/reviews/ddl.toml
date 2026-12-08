@@ -7080,3 +7080,40 @@ note = "Re-approval after the cases were regenerated with distinct list items: e
 "sf.ddl.create-application.application-package" = "15b90d1b7db7f60153a53c3214113bd530ca43d8760ef4a96ef54846f837c829"
 "sf.ddl.create-application.application-package-using" = "2a846689e5e26f3e0e877105a310a43c0420a81d45f49137da1c0a64351d41c0"
 "sf.ddl.create-application.listing" = "f7bc89f6c56a2f37aa85f8d51b80ef00be8246d4e1a1ffcc1b29db402fefc6c7"
+
+[[review]]
+id = "ddl-134"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T02:24:04Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-dynamic-table.create-dynamic-table-target-lag",
+  "sf.ddl.create-snapshot-set.table",
+]
+note = "Re-review of 2 forms whose trees changed, read in full under review brief version 1 against the documentation page, the obligations, the cases, the receipts and the parse trees of this parser tree; each grammar equals the page's block (the dynamic table's once its -- comments are stripped) and every scored case agrees with its receipt. PROJECTION POLICY is its own column node with a WITH flag, as MASKING POLICY is; FOR DYNAMIC TABLE keeps the FOR TABLE source with the DYNAMIC source modifier, and TAG keeps its WITH flag."
+
+[review.fingerprints]
+"sf.ddl.create-dynamic-table.create-dynamic-table-target-lag" = "8e2704a65568db5a6dc35f0dde6f7b7c57f09ca190de355a91e88ad1b6dc3821"
+"sf.ddl.create-snapshot-set.table" = "68fee18fe9725e48979c8c34fe0accfadfb76487333949b72978f6a9cd9aaac5"
+
+[review.definitions]
+"sf.ddl.create-dynamic-table.create-dynamic-table-target-lag" = "511a4a60a8bc60ae8ffcc37581e0500dfd1c4d1978341886b0933463bf88a0c1"
+"sf.ddl.create-snapshot-set.table" = "c2ec294ce565eecf28b95a88ef7749a70f5ffb2496783fbe3eaf7234266374b7"
+
+[[review]]
+id = "ddl-135"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T02:24:04Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-backup-set.or-alter-backup-set",
+]
+note = "a: the page's CREATE OR ALTER BACKUP SET block now reads FOR [ DYNAMIC ] [ ICEBERG ] TABLE <table_name> while the catalogue grammar has FOR [ DYNAMIC ] TABLE; the page changed after the catalogue was pinned, and the other CREATE BACKUP SET blocks gained [ ICEBERG ] too. b-d and the outcome check hold: every scored case agrees with its receipt, DYNAMIC is a source modifier, and quoting and the properties survive."
+
+[review.fingerprints]
+"sf.ddl.create-backup-set.or-alter-backup-set" = "c8fc969e7f00fbe7ddfffbad2d828b2c352d39793e6bb41f0e33a9f45c9d3eb5"
+
+[review.definitions]
+"sf.ddl.create-backup-set.or-alter-backup-set" = "d70cc399278c045c59dd26999b628666c16e33b03fe542102a9f8aeecc579eaa"

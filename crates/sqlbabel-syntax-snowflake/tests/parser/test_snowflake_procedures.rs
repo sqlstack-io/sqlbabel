@@ -166,6 +166,48 @@ fn given_a_snowflake_procedure_create_when_parsing_then_the_tree_keeps_its_parts
             pointer: "/0/create_object/operands/0/tuple/expressions/1/column_def/name/name",
             expected_value: json!("c2"),
         },
+        ProjectionTestCase {
+            description: "a created procedure's quoted return column keeps its name without the quotes",
+            sql: "CREATE PROCEDURE v1 ( ) RETURNS TABLE ( \"v1 Q\" INT ) LANGUAGE SQL AS $$ SELECT 1 $$ ;",
+            pointer: "/0/create_procedure/returns_table/0/name",
+            expected_value: json!("v1 Q"),
+        },
+        ProjectionTestCase {
+            description: "a created procedure's quoted return column is marked quoted",
+            sql: "CREATE PROCEDURE v1 ( ) RETURNS TABLE ( \"v1 Q\" INT ) LANGUAGE SQL AS $$ SELECT 1 $$ ;",
+            pointer: "/0/create_procedure/returns_table/0/quoted",
+            expected_value: json!(true),
+        },
+        ProjectionTestCase {
+            description: "a defined procedure's empty RETURNS TABLE is an empty column list",
+            sql: "DEFINE PROCEDURE d1.s1.v1 ( ) RETURNS TABLE ( ) LANGUAGE SQL AS $$ SELECT 1 $$ ;",
+            pointer: "/0/create_procedure/returns_table",
+            expected_value: json!([]),
+        },
+        ProjectionTestCase {
+            description: "a defined procedure's empty RETURNS TABLE has no scalar return type",
+            sql: "DEFINE PROCEDURE d1.s1.v1 ( ) RETURNS TABLE ( ) LANGUAGE SQL AS $$ SELECT 1 $$ ;",
+            pointer: "/0/create_procedure/return_type",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
+            description: "a procedure returning a scalar has no return columns",
+            sql: "DEFINE PROCEDURE d1.s1.v1 ( ) RETURNS INT LANGUAGE SQL AS $$ SELECT 1 $$ ;",
+            pointer: "/0/create_procedure/returns_table",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
+            description: "an anonymous procedure's quoted return column keeps its name without the quotes",
+            sql: "WITH v1 AS PROCEDURE ( ) RETURNS TABLE ( \"SELECT\" INT ) LANGUAGE SQL AS $$ SELECT 1 $$ CALL v1 ( ) ;",
+            pointer: "/0/call/with/ctes/0/this/create_procedure/returns_table/0/name",
+            expected_value: json!("SELECT"),
+        },
+        ProjectionTestCase {
+            description: "an anonymous procedure's quoted return column is marked quoted",
+            sql: "WITH v1 AS PROCEDURE ( ) RETURNS TABLE ( \"SELECT\" INT ) LANGUAGE SQL AS $$ SELECT 1 $$ CALL v1 ( ) ;",
+            pointer: "/0/call/with/ctes/0/this/create_procedure/returns_table/0/quoted",
+            expected_value: json!(true),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

@@ -1185,6 +1185,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     }),
                     field: Identifier::new(field_name),
                     inferred_type: None,
@@ -1208,6 +1209,7 @@ impl Parser {
                         trailing_comments,
                         span: None,
                         inferred_type: None,
+                        position: None,
                     });
                     return self.maybe_parse_subscript(col);
                 } else {
@@ -1230,6 +1232,7 @@ impl Parser {
                     trailing_comments: Vec::new(),
                     span: None,
                     inferred_type: None,
+                    position: None,
                 });
                 let method_call = self.parse_method_call_expression(this, col_ident, args);
                 let method_call = self.parse_qualified_window(method_call)?;
@@ -1237,6 +1240,13 @@ impl Parser {
             }
 
             let trailing_comments = self.previous_trailing_comments().to_vec();
+            let position = match (
+                col_ident.quoted,
+                col_ident.name.strip_prefix('$').map(str::parse::<u32>),
+            ) {
+                (false, Some(Ok(index))) => Some(index),
+                _ => None,
+            };
             let col = Self::parsed_column(Column {
                 name: col_ident,
                 table: Some(ident),
@@ -1244,6 +1254,7 @@ impl Parser {
                 trailing_comments,
                 span: None,
                 inferred_type: None,
+                position,
             });
             return self.maybe_parse_subscript(col);
         }
@@ -1285,6 +1296,7 @@ impl Parser {
             trailing_comments,
             span: None,
             inferred_type: None,
+            position: None,
         });
         self.maybe_parse_subscript(col)
     }
