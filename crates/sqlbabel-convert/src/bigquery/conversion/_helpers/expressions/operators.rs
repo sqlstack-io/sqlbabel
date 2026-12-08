@@ -17,9 +17,9 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::bigquery::conversion::constants::{
-    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DIVISION_BY_ZERO_ERROR, DOUBLE_ONE,
-    DOUBLE_ZERO, FLOAT_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR, LEFT_SHIFT_KIND, LOGIC_RULE,
-    MULTIPLY_KIND, SHIFT_ERROR, SHIFT_WIDTH,
+    ARITHMETIC_RULE, BITWISE_LENGTH_ERROR, BITWISE_RULE, COMPARISON_RULE, DIVISION_BY_ZERO_ERROR,
+    DOUBLE_ONE, DOUBLE_ZERO, FLOAT_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR, LEFT_SHIFT_KIND,
+    LOGIC_RULE, MULTIPLY_KIND, SHIFT_ERROR, SHIFT_WIDTH,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -355,7 +355,19 @@ fn bytes_bitwise(kind: &str, left: &Emitted, right: &Emitted) -> Result<Emitted,
         "bitwise_or" => format!("({a} | {b})"),
         _ => format!("xor({a}, {b})"),
     };
-    Ok(over_bits(operation, &[left, right]))
+    let unequal = match (known_bytes(left), known_bytes(right)) {
+        (Some(_), Some(_)) => Vec::new(),
+        _ => vec![format!(
+            "octet_length({}) <> octet_length({})",
+            left.sql, right.sql
+        )],
+    };
+    Ok(guarded(
+        vec![(Some(unequal), BITWISE_LENGTH_ERROR)],
+        over_bits(operation, &[left, right]).sql,
+        BigqueryType::Bytes,
+        false,
+    ))
 }
 
 /// The bits of BYTES `x` shifted by `count` as one string of bits, its length kept and zeros filling in; a negative count raises.

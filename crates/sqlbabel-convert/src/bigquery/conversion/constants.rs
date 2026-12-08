@@ -50,6 +50,9 @@ pub const DIVISION_BY_ZERO_ERROR: &str = "Division by zero";
 pub const DOMAIN_ERROR: &str = "argument rejected: floating point error in function";
 /// The message of a guard raising for a negative shift count.
 pub const SHIFT_ERROR: &str = "argument rejected: bitwise shift by negative offset";
+/// The message of a guard raising for a bitwise operator over BYTES of unequal lengths.
+pub const BITWISE_LENGTH_ERROR: &str =
+    "argument rejected: Bitwise binary operator for BYTES requires equal length of the inputs";
 /// The message of a guard raising for the square root of a negative number.
 pub const SQRT_ERROR: &str = "argument rejected: argument to SQRT cannot be negative";
 /// Decimal text BigQuery reads as a NUMERIC: a sign, digits with an optional point, an optional exponent, spaces around it.

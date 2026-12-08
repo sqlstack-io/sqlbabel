@@ -43,6 +43,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     (
+        "Bitwise binary operator for BYTES requires equal length",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "Second argument in LEFT() cannot be negative",
         ErrorKind::InvalidArgument,
     ),

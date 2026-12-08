@@ -80,27 +80,29 @@ pub(crate) fn string_call(
         ("CONCAT", _, _) if !values.is_empty() => concatenated(name, values),
         ("INSTR", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("INSTR", [Text, Text, Int64, Int64], [x, y, p, o]) => Ok(occurrence(x, y, p, o)),
-        ("REGEXP_CONTAINS", [Bytes, Bytes], [x, r]) => Ok(byte_pattern(
-            name,
-            x,
-            r,
-            format!("regexp_matches({}, {})", latin1(x), latin1(r)),
-            Bool,
-            site,
-        )),
-        ("REGEXP_REPLACE", [Bytes, Bytes, Bytes], [x, r, s]) => Ok(byte_pattern(
-            name,
-            x,
-            r,
-            from_latin1(format!(
-                "regexp_replace({}, {}, {}, 'g')",
-                latin1(x),
-                latin1(r),
-                latin1(s)
-            )),
-            Bytes,
-            site,
-        )),
+        ("REGEXP_CONTAINS", [Bytes, Bytes], [x, r]) => {
+            let (folding, message) = case_folding(name, x, r, site);
+            Ok(guarded(
+                vec![(folding, &message)],
+                format!("regexp_matches({}, {})", latin1(x), latin1(r)),
+                Bool,
+                false,
+            ))
+        }
+        ("REGEXP_REPLACE", [Bytes, Bytes, Bytes], [x, r, s]) => {
+            let (folding, message) = case_folding(name, x, r, site);
+            Ok(guarded(
+                vec![(folding, &message)],
+                from_latin1(format!(
+                    "regexp_replace({}, {}, {}, 'g')",
+                    latin1(x),
+                    latin1(r),
+                    latin1(s)
+                )),
+                Bytes,
+                false,
+            ))
+        }
         ("REGEXP_CONTAINS", [Text, Text], [x, r]) => {
             Ok(typed(format!("regexp_matches({}, {})", x.sql, r.sql), Bool))
         }
@@ -475,15 +477,8 @@ fn from_latin1(sql: String) -> String {
     ))
 }
 
-/// The BYTES regular expression `result` of `x` and pattern `r`, raising `bytes_case_folding` for an `i` flag where a byte above 0x7F could fold.
-fn byte_pattern(
-    name: &str,
-    x: &Emitted,
-    r: &Emitted,
-    result: String,
-    data_type: BigqueryType,
-    site: Site<'_>,
-) -> Emitted {
+/// The check that a BYTES regular expression of `x` and pattern `r` sets the `i` flag where a byte above 0x7F could fold, logging the `bytes_case_folding` divergence it raises, and its message.
+fn case_folding(name: &str, x: &Emitted, r: &Emitted, site: Site<'_>) -> (Conditions, String) {
     let folding = match (&r.constant, &x.constant) {
         (Some(Constant::Bytes(pattern)), _) if !regex_case_flag(pattern) => None,
         (Some(Constant::Bytes(pattern)), Some(Constant::Bytes(value)))
@@ -503,7 +498,7 @@ fn byte_pattern(
     }
     let message =
         format!("{BYTES_CASE_FOLDING_DIVERGENCE}: {name} with the i flag over a byte above 0x7F");
-    guarded(vec![(folding, &message)], result, data_type, false)
+    (folding, message)
 }
 
 /// Whether a literal BYTES pattern could set RE2's case-insensitive flag.
@@ -586,7 +581,7 @@ fn repeat_output(x: &Emitted, n: &Emitted) -> Conditions {
         _ => None,
     };
     match (
-        width.and_then(|width| i64::try_from(width).ok()),
+        width.map(|width| i64::try_from(width).unwrap_or(i64::MAX)),
         &n.constant,
     ) {
         (Some(0), _) | (_, Some(Constant::Int(0))) => None,
