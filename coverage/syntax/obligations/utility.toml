@@ -8979,6 +8979,13 @@ anchor = "doc.sql.execute-dcm-project / Syntax"
 note = "every independent option of one production together, observed"
 
 [[obligation]]
+id = "sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment.o083"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.sql.execute-dcm-project / Syntax"
+note = "every option of the fromDeployment branch together, which takes no USING"
+
+[[obligation]]
 id = "sf.utility.execute-dcm-project.plan-fromsource-fromdeployment.o001"
 kind = "positive"
 required = true
@@ -9440,6 +9447,13 @@ required = true
 target = "[ , <expr> ... ] #2"
 anchor = "doc.sql.execute-dcm-project / Syntax"
 note = "the list continued at least once, observed"
+
+[[obligation]]
+id = "sf.utility.execute-dcm-project.plan-fromsource-fromdeployment.o086"
+kind = "interaction_all_options"
+required = true
+anchor = "doc.sql.execute-dcm-project / Syntax"
+note = "every option of the fromSource branch together, each USING expression written <variable_name> => <variable_value>"
 
 [[obligation]]
 id = "sf.utility.execute-dcm-project.preview-using-configuration-from.o001"

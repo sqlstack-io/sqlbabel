@@ -45959,13 +45959,6 @@ target = "<expr1> in [ PARTITION BY <expr1> ]"
 note = "omit <expr1>"
 
 [[obligation]]
-id = "sf.functions.minhash.minhash-expr-over.o033"
-kind = "operand_type_class"
-required = true
-target = "<expr1> in [ PARTITION BY <expr1> ]"
-note = "a valid expression"
-
-[[obligation]]
 id = "sf.functions.minhash.minhash-expr-over.o012"
 kind = "negative_neighbour"
 required = true
@@ -46007,6 +46000,14 @@ kind = "interaction_all_options"
 required = true
 anchor = "doc.functions.minhash / Syntax"
 note = "every independent option of one production together, observed"
+
+[[obligation]]
+id = "sf.functions.minhash.minhash-expr-over.o034"
+kind = "operand_type_class"
+required = true
+target = "<expr1> in [ PARTITION BY <expr1> ]"
+anchor = "doc.functions.minhash / Syntax"
+note = "a valid expression, in a call without DISTINCT"
 
 [[obligation]]
 id = "sf.functions.minhash.minhash-over.o001"

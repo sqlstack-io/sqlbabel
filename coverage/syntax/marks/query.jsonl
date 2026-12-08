@@ -142,7 +142,6 @@
 {"case_id":"sf.query.top-n.k44e2153f8336","mark":"settled accept","obligations":["sf.query.top-n.o018"],"sql_sha256":"44e2153f833697e246eef7d433159a5e47b916ca6b9eb1ccc061a45915c2960c"}
 {"case_id":"sf.query.top-n.kd55e2b006ce8","mark":"settled accept","obligations":["sf.query.top-n.o017"],"sql_sha256":"d55e2b006ce85874ecd14e6cd5846beeb03b7bf00ae8b1822b89ed02288eeb43"}
 {"case_id":"sf.query.unpivot.ke9f3bd6f10c6","mark":"settled reject","obligations":["sf.query.unpivot.o043"],"sql_sha256":"e9f3bd6f10c6728fae35519ec16dcb84454c246fa545e9024aa6c300e4dcf4f1"}
-{"case_id":"sf.query.values.k319273ad42a5","mark":"settled accept","obligations":["sf.query.values.o048"],"sql_sha256":"319273ad42a5d74b8a50ab5496bcb4a24f25b964b6118c21f9ff38021659d46c"}
 {"case_id":"sf.query.values.ke10d44990b49","mark":"settled accept","obligations":["sf.query.values.o035"],"sql_sha256":"e10d44990b4909e7199ff9e71f0d7c88d7cef307b3d0883cb2156cf3cd37bc5b"}
 {"case_id":"sf.query.where.k1f19bb642e9b","mark":"settled accept","obligations":["sf.query.where.o005"],"sql_sha256":"1f19bb642e9bfcf5e48d9bf90d9ee00f03abf48a8664ee2143b10fbea7f96f12"}
 {"case_id":"sf.query.where.k6d530d1465f9","mark":"settled accept","obligations":["sf.query.where.o006"],"sql_sha256":"6d530d1465f99caea79ba5849dc9152ebb29355dfaae1e23c460a8eaab791bbe"}

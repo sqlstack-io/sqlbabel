@@ -11134,13 +11134,6 @@ required = true
 target = "[ , ( ... ) ]"
 
 [[obligation]]
-id = "sf.query.values.o048"
-kind = "required_operand_missing"
-required = true
-target = "... in [ , ( ... ) ]"
-note = "the list continued without its item"
-
-[[obligation]]
 id = "sf.query.values.o012"
 kind = "option_present"
 required = true
@@ -11353,6 +11346,14 @@ required = true
 target = "( <expr> ... )"
 anchor = "doc.constructs.values / Syntax"
 note = "200,001 rows against the documented limit of 200,000 rows"
+
+[[obligation]]
+id = "sf.query.values.o050"
+kind = "required_operand_missing"
+required = true
+target = "... in [ , ( ... ) ]"
+anchor = "doc.constructs.values / Syntax"
+note = "the list continued with an empty row"
 
 [[obligation]]
 id = "sf.query.where.o001"

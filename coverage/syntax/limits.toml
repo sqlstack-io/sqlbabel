@@ -30622,31 +30622,13 @@ context = "raw"
 form = "sf.ddl.alter-database-catalog-linked.set"
 kind = "interaction_all_options"
 note = "every independent option of one production together"
-reason = "[page misreading]: the all-options row combines options the page forbids together (a corrected row applies the page's rule), and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); observed, not flipped to reject"
-
-[[limit]]
-form = "sf.ddl.alter-database-catalog-linked.set"
-kind = "interaction_all_options"
-note = "every independent option of one production together, observed"
-anchor = "doc.sql.alter-database-catalog-linked / Syntax"
-sql = "ALTER DATABASE IF EXISTS v1 SET BASE_LOCATION_PREFIX = 'm' COMMENT = 'm' CONTACT STEWARD = v1 , STEWARD = v1 ICEBERG_VERSION_DEFAULT = 1 ICEBERG_MERGE_ON_READ_BEHAVIOR = 'AUTO' ENABLE_ICEBERG_MERGE_ON_READ = TRUE ;"
-expect = "observe"
-context = "raw"
+reason = "[page misreading]: the all-options row combines CONTACT with other properties, which the page forbids, and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); the row that applies the page's rule replaces it"
 
 [[suppress]]
 form = "sf.ddl.alter-database.set"
 kind = "interaction_all_options"
 note = "every independent option of one production together"
-reason = "[page misreading]: the all-options row combines options the page forbids together (a corrected row applies the page's rule), and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); observed, not flipped to reject"
-
-[[limit]]
-form = "sf.ddl.alter-database.set"
-kind = "interaction_all_options"
-note = "every independent option of one production together, observed"
-anchor = "doc.sql.alter-database / Syntax"
-sql = "ALTER DATABASE IF EXISTS v1 SET DATA_RETENTION_TIME_IN_DAYS = 1 MAX_DATA_EXTENSION_TIME_IN_DAYS = 1 STAGE_UNDROP_RETENTION_TIME_IN_DAYS = 1 EXTERNAL_VOLUME = v1 CATALOG = v1 ICEBERG_DEFAULT_DDL_COLLATION = 'm' ICEBERG_VERSION_DEFAULT = 1 ICEBERG_MERGE_ON_READ_BEHAVIOR = 'AUTO' ENABLE_ICEBERG_MERGE_ON_READ = TRUE REPLACE_INVALID_CHARACTERS = TRUE DEFAULT_DDL_COLLATION = 'm' DEFAULT_NOTEBOOK_COMPUTE_POOL_CPU = 'm' DEFAULT_NOTEBOOK_COMPUTE_POOL_GPU = 'm' OBJECT_VISIBILITY = $$m: 1$$ LOG_LEVEL = 'm' METRIC_LEVEL = 'm' TRACE_LEVEL = 'm' STORAGE_SERIALIZATION_POLICY = COMPATIBLE EVENT_TABLE = v1 COMMENT = 'm' CATALOG_SYNC = 'm' REPLICABLE_WITH_FAILOVER_GROUPS = 'YES' BASE_LOCATION_PREFIX = 'm' DEFAULT_STREAMLIT_NOTEBOOK_WAREHOUSE = v1 CLASSIFICATION_PROFILE = 'm' CONTACT STEWARD = v1 , STEWARD = v1 ENABLE_DATA_COMPACTION = TRUE DATA_QUALITY_MONITORING_SETTINGS = $$m: 1$$ OAUTH_AUTHORIZATION_SERVER = i1 OAUTH_SCOPES_SUPPORTED = 'm' ;"
-expect = "observe"
-context = "raw"
+reason = "[page misreading]: the all-options row combines CONTACT with other properties, which the page forbids, and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); the row that applies the page's rule replaces it"
 
 [[suppress]]
 form = "sf.ddl.alter-dbt-project.unset"
@@ -31248,16 +31230,7 @@ reason = "[undocumented acceptance]: Snowflake parses this SQL and fails it late
 form = "sf.ddl.alter-table-event-table.set"
 kind = "interaction_all_options"
 note = "every independent option of one production together"
-reason = "[page misreading]: the all-options row combines options the page forbids together (a corrected row applies the page's rule), and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); observed, not flipped to reject"
-
-[[limit]]
-form = "sf.ddl.alter-table-event-table.set"
-kind = "interaction_all_options"
-note = "every independent option of one production together, observed"
-anchor = "doc.sql.alter-table-event-table / Syntax"
-sql = "ALTER TABLE IF EXISTS v1 SET DATA_RETENTION_TIME_IN_DAYS = 1 MAX_DATA_EXTENSION_TIME_IN_DAYS = 1 CHANGE_TRACKING = TRUE CONTACT STEWARD = v1 , STEWARD = v1 COMMENT = 'm' ;"
-expect = "observe"
-context = "raw"
+reason = "[page misreading]: the all-options row combines CONTACT with other properties, which the page forbids, and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); the row that applies the page's rule replaces it"
 
 [[suppress]]
 form = "sf.ddl.alter-table-event-table.unset-data-retention-time-in-days-max-data-extension-time-in-days-change-tracking"
@@ -31448,16 +31421,7 @@ context = "raw"
 form = "sf.ddl.alter-table.set"
 kind = "interaction_all_options"
 note = "every independent option of one production together"
-reason = "[page misreading]: the all-options row combines options the page forbids together (a corrected row applies the page's rule), and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); observed, not flipped to reject"
-
-[[limit]]
-form = "sf.ddl.alter-table.set"
-kind = "interaction_all_options"
-note = "every independent option of one production together, observed"
-anchor = "doc.sql.alter-table / Syntax"
-sql = "ALTER TABLE IF EXISTS v1 SET DATA_RETENTION_TIME_IN_DAYS = 1 MAX_DATA_EXTENSION_TIME_IN_DAYS = 1 CHANGE_TRACKING = TRUE DEFAULT_DDL_COLLATION = 'm' ICEBERG_DEFAULT_DDL_COLLATION = 'm' ENABLE_SCHEMA_EVOLUTION = TRUE ERROR_LOGGING = TRUE CONTACT STEWARD = v1 , STEWARD = v1 COMMENT = 'm' ROW_TIMESTAMP = TRUE ;"
-expect = "observe"
-context = "raw"
+reason = "[page misreading]: the all-options row combines CONTACT with other properties, which the page forbids, and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); the row that applies the page's rule replaces it"
 
 [[suppress]]
 form = "sf.ddl.alter-tag.set"
@@ -31951,16 +31915,7 @@ reason = "[undocumented acceptance]: Snowflake parses this SQL and fails it late
 form = "sf.ddl.alter-view.set"
 kind = "interaction_all_options"
 note = "every independent option of one production together"
-reason = "[page misreading]: the all-options row combines options the page forbids together (a corrected row applies the page's rule), and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); observed, not flipped to reject"
-
-[[limit]]
-form = "sf.ddl.alter-view.set"
-kind = "interaction_all_options"
-note = "every independent option of one production together, observed"
-anchor = "doc.sql.alter-view / Syntax"
-sql = "ALTER VIEW IF EXISTS v1 SET SECURE CHANGE_TRACKING = TRUE CONTACT STEWARD = v1 , STEWARD = v1 COMMENT = 'm' ;"
-expect = "observe"
-context = "raw"
+reason = "[page misreading]: the all-options row combines CONTACT with other properties, which the page forbids, and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); the row that applies the page's rule replaces it"
 
 [[suppress]]
 form = "sf.ddl.alter-view.set"
@@ -32153,7 +32108,7 @@ form = "sf.ddl.create-database-catalog-linked"
 kind = "interaction_all_options"
 note = "every independent option of one production together, observed"
 anchor = "doc.sql.create-database-catalog-linked / Syntax"
-sql = "CREATE DATABASE v1 LINKED_CATALOG = ( CATALOG = 'm' ALLOWED_NAMESPACES = ( 'm' , 'm' ) BLOCKED_NAMESPACES = ( 'm' , 'm' ) ALLOWED_WRITE_OPERATIONS = NONE NAMESPACE_MODE = IGNORE_NESTED_NAMESPACE NAMESPACE_FLATTEN_DELIMITER = 'm' SYNC_INTERVAL_SECONDS = 1 ) EXTERNAL_VOLUME = 'm' COMMENT = 'm' WITH TAG ( v1 = 'm' , v1 = 'm' ) CATALOG_CASE_SENSITIVITY = CASE_SENSITIVE WITH CONTACT ( STEWARD = v1 , STEWARD = v1 ) ;"
+sql = "CREATE DATABASE v1 LINKED_CATALOG = ( CATALOG = 'm' ALLOWED_NAMESPACES = ( 'm' , 'm' ) BLOCKED_NAMESPACES = ( 'm' , 'm' ) ALLOWED_WRITE_OPERATIONS = NONE NAMESPACE_MODE = IGNORE_NESTED_NAMESPACE NAMESPACE_FLATTEN_DELIMITER = 'm' SYNC_INTERVAL_SECONDS = 1 ) EXTERNAL_VOLUME = 'm' COMMENT = 'm' WITH TAG ( v1 = 'm' , v1 = 'm' ) CATALOG_CASE_SENSITIVITY = CASE_SENSITIVE ;"
 expect = "observe"
 documented = true
 context = "raw"
@@ -34351,7 +34306,7 @@ sql = "CREATE EXTERNAL TABLE v1 ( ) LOCATION = @s1 PARTITION_TYPE = USER_SPECIFI
 expect = "observe"
 context = "raw"
 
-# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule, and the observed row above stays observed.
+# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule and is the form's all-options case.
 [[limit]]
 form = "sf.ddl.alter-database-catalog-linked.set"
 kind = "interaction_all_options"
@@ -34361,7 +34316,7 @@ sql = "ALTER DATABASE IF EXISTS v1 SET BASE_LOCATION_PREFIX = 'm' COMMENT = 'm' 
 expect = "accept"
 context = "raw"
 
-# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule, and the observed row above stays observed.
+# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule and is the form's all-options case.
 [[limit]]
 form = "sf.ddl.alter-database.set"
 kind = "interaction_all_options"
@@ -34391,7 +34346,7 @@ sql = "ALTER DCM PROJECT IF EXISTS v1 UNSET LOG_LEVEL , COMMENT ;"
 expect = "accept"
 context = "raw"
 
-# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule, and the observed row above stays observed.
+# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule and is the form's all-options case.
 [[limit]]
 form = "sf.ddl.alter-table-event-table.set"
 kind = "interaction_all_options"
@@ -34401,7 +34356,7 @@ sql = "ALTER TABLE IF EXISTS v1 SET DATA_RETENTION_TIME_IN_DAYS = 1 MAX_DATA_EXT
 expect = "accept"
 context = "raw"
 
-# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule, and the observed row above stays observed.
+# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule and is the form's all-options case.
 [[limit]]
 form = "sf.ddl.alter-table.set"
 kind = "interaction_all_options"
@@ -34435,16 +34390,14 @@ expect = "observe"
 documented = true
 context = "raw"
 
-# Documented but Snowflake disagrees: the page documents this SQL and the rendering follows the page, but Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-50); observed, not flipped to reject
-# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule, and the observed row above stays observed.
+# [page misreading]: the all-options row combined properties the page forbids together (“You must set each view property individually”, and CONTACT never with another property); under that rule the all-options case is one property at a time.
 [[limit]]
 form = "sf.ddl.alter-view.set"
 kind = "interaction_all_options"
-note = "every independent option of one production together, with the page's combination rules applied, observed"
+note = "every independent option of one production together, with the page's combination rules applied"
 anchor = "doc.sql.alter-view / Syntax"
-sql = "ALTER VIEW IF EXISTS v1 SET SECURE CHANGE_TRACKING = TRUE COMMENT = 'm' ;"
-expect = "observe"
-documented = true
+sql = "ALTER VIEW IF EXISTS v1 SET COMMENT = 'm' ;"
+expect = "accept"
 context = "raw"
 
 # Documented but Snowflake disagrees: the page documents this SQL and the rendering follows the page, but Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-50); observed, not flipped to reject
@@ -50649,24 +50602,15 @@ context = "raw"
 form = "sf.ddl.alter-dynamic-table.set"
 kind = "interaction_all_options"
 note = "every independent option of one production together"
-reason = "[page misreading]: the all-options row combines options the page forbids together (a corrected row applies the page rule); the page says “You cannot set the CONTACT property with other properties in the same statement”; the combined SQL is observed, not scored"
+reason = "[page misreading]: the all-options row combines CONTACT with other properties, which the page forbids (“You cannot set the CONTACT property with other properties in the same statement”); the row that applies the page's rule replaces it"
 
-[[limit]]
-form = "sf.ddl.alter-dynamic-table.set"
-kind = "interaction_all_options"
-note = "every independent option of one production together, observed"
-anchor = "doc.sql.alter-dynamic-table / Syntax"
-sql = "ALTER DYNAMIC TABLE IF EXISTS v1 SET TARGET_LAG = '1 minute' SCHEDULER = DISABLE WAREHOUSE = v1 INITIALIZATION_WAREHOUSE = v1 DATA_RETENTION_TIME_IN_DAYS = 1 MAX_DATA_EXTENSION_TIME_IN_DAYS = 1 DEFAULT_DDL_COLLATION = 'm' LOG_LEVEL = 'm' CONTACT ( STEWARD = v1 , STEWARD = v1 ) FROZEN WHERE ( 1 ) EXECUTE AS USER v1 USE SECONDARY ROLES ALL ROW_TIMESTAMP = TRUE ;"
-expect = "observe"
-context = "raw"
-
-# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule, and the observed row above stays observed.
+# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule and is the form's all-options case; the Syntax block separates the properties with commas.
 [[limit]]
 form = "sf.ddl.alter-dynamic-table.set"
 kind = "interaction_all_options"
 note = "every independent option of one production together, with the page's combination rules applied"
 anchor = "doc.sql.alter-dynamic-table / Syntax"
-sql = "ALTER DYNAMIC TABLE IF EXISTS v1 SET TARGET_LAG = '1 minute' SCHEDULER = DISABLE WAREHOUSE = v1 INITIALIZATION_WAREHOUSE = v1 DATA_RETENTION_TIME_IN_DAYS = 1 MAX_DATA_EXTENSION_TIME_IN_DAYS = 1 DEFAULT_DDL_COLLATION = 'm' LOG_LEVEL = 'm' FROZEN WHERE ( 1 ) EXECUTE AS USER v1 USE SECONDARY ROLES ALL ROW_TIMESTAMP = TRUE ;"
+sql = "ALTER DYNAMIC TABLE IF EXISTS v1 SET TARGET_LAG = '1 minute' , SCHEDULER = DISABLE , WAREHOUSE = v1 , INITIALIZATION_WAREHOUSE = v1 , DATA_RETENTION_TIME_IN_DAYS = 1 , MAX_DATA_EXTENSION_TIME_IN_DAYS = 1 , DEFAULT_DDL_COLLATION = 'm' , LOG_LEVEL = 'm' , FROZEN WHERE ( 1 ) , EXECUTE AS USER v1 USE SECONDARY ROLES ALL , ROW_TIMESTAMP = TRUE ;"
 expect = "accept"
 context = "raw"
 
@@ -57859,16 +57803,16 @@ reason = "the overview page writes the command's remaining arguments as a bare .
 form = "sf.ddl.alter-schema.set"
 kind = "interaction_all_options"
 note = "every independent option of one production together"
-reason = "[documented but Snowflake disagrees]: the page documents this SQL and the rendering follows the page, but Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); observed, not flipped to reject"
+reason = "[page misreading]: the all-options row combines CONTACT with other properties, which the page forbids, and Snowflake rejects it as a syntax error (errno 1003 SQLSTATE 42000, import-20261104-24); the row that applies the page's rule replaces it"
 
+# [page misreading]: the all-options row combined options the page forbids together (the page says “You cannot set the CONTACT property with other properties in the same statement”); this row applies the rule and is the form's all-options case.
 [[limit]]
 form = "sf.ddl.alter-schema.set"
 kind = "interaction_all_options"
-note = "every independent option of one production together, observed"
+note = "every independent option of one production together, with the page's combination rules applied"
 anchor = "doc.sql.alter-schema / Syntax"
-sql = "ALTER SCHEMA IF EXISTS v1 SET DATA_RETENTION_TIME_IN_DAYS = 1 MAX_DATA_EXTENSION_TIME_IN_DAYS = 1 STAGE_UNDROP_RETENTION_TIME_IN_DAYS = 1 EXTERNAL_VOLUME = v1 CATALOG = v1 ICEBERG_DEFAULT_DDL_COLLATION = 'm' ICEBERG_VERSION_DEFAULT = 1 ICEBERG_MERGE_ON_READ_BEHAVIOR = 'AUTO' ENABLE_ICEBERG_MERGE_ON_READ = TRUE REPLACE_INVALID_CHARACTERS = TRUE DEFAULT_DDL_COLLATION = 'm' DEFAULT_NOTEBOOK_COMPUTE_POOL_CPU = 'm' DEFAULT_NOTEBOOK_COMPUTE_POOL_GPU = 'm' LOG_LEVEL = 'm' TRACE_LEVEL = 'm' STORAGE_SERIALIZATION_POLICY = COMPATIBLE CLASSIFICATION_PROFILE = 'm' COMMENT = 'm' CATALOG_SYNC = 'm' REPLICABLE_WITH_FAILOVER_GROUPS = 'YES' BASE_LOCATION_PREFIX = 'm' DEFAULT_STREAMLIT_NOTEBOOK_WAREHOUSE = 'm' CONTACT STEWARD = v1 , STEWARD = v1 OBJECT_VISIBILITY = PRIVILEGED ENABLE_DATA_COMPACTION = TRUE OAUTH_AUTHORIZATION_SERVER = i1 OAUTH_SCOPES_SUPPORTED = 'm' ;"
-expect = "observe"
-documented = true
+sql = "ALTER SCHEMA IF EXISTS v1 SET DATA_RETENTION_TIME_IN_DAYS = 1 MAX_DATA_EXTENSION_TIME_IN_DAYS = 1 STAGE_UNDROP_RETENTION_TIME_IN_DAYS = 1 EXTERNAL_VOLUME = v1 CATALOG = v1 ICEBERG_DEFAULT_DDL_COLLATION = 'm' ICEBERG_VERSION_DEFAULT = 1 ICEBERG_MERGE_ON_READ_BEHAVIOR = 'AUTO' ENABLE_ICEBERG_MERGE_ON_READ = TRUE REPLACE_INVALID_CHARACTERS = TRUE DEFAULT_DDL_COLLATION = 'm' DEFAULT_NOTEBOOK_COMPUTE_POOL_CPU = 'm' DEFAULT_NOTEBOOK_COMPUTE_POOL_GPU = 'm' LOG_LEVEL = 'm' TRACE_LEVEL = 'm' STORAGE_SERIALIZATION_POLICY = COMPATIBLE CLASSIFICATION_PROFILE = 'm' COMMENT = 'm' CATALOG_SYNC = 'm' REPLICABLE_WITH_FAILOVER_GROUPS = 'YES' BASE_LOCATION_PREFIX = 'm' DEFAULT_STREAMLIT_NOTEBOOK_WAREHOUSE = 'm' OBJECT_VISIBILITY = PRIVILEGED ENABLE_DATA_COMPACTION = TRUE OAUTH_AUTHORIZATION_SERVER = i1 OAUTH_SCOPES_SUPPORTED = 'm' ;"
+expect = "accept"
 context = "raw"
 
 [[suppress]]
@@ -92013,5 +91957,103 @@ kind = "positive"
 note = "the Openflow runtime SET form without IF EXISTS"
 anchor = "doc.sql.alter-openflow-runtime / Syntax"
 sql = "ALTER OPENFLOW RUNTIME v1 SET DISPLAY_NAME = 'm' , MIN_NODES = 1 MAX_NODES = 1 NODE_TYPE_TIER = 'S1' EXTERNAL_ACCESS_INTEGRATIONS = ( v1 , v1 ) EXECUTE_AS_ROLE = v1 COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+# Cases the form reviews asked for.
+[[limit]]
+form = "sf.ddl.alter-task.set"
+kind = "positive"
+note = "EXECUTE AS USER after another property and the page's comma"
+anchor = "doc.sql.alter-task / Syntax"
+sql = "ALTER TASK v1 SET COMMENT = 'm' , EXECUTE AS USER v1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-event-table.table"
+kind = "positive"
+note = "WITH CONTACT after a TAG written without WITH"
+anchor = "doc.sql.create-event-table / Syntax"
+sql = "CREATE EVENT TABLE v1 TAG ( v1 = 'm' ) WITH CONTACT ( STEWARD = v1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-dynamic-table.searchoptimizationaction"
+kind = "positive"
+note = "DROP ON a column with the trailing EQUALITY"
+anchor = "doc.sql.alter-dynamic-table / Syntax"
+sql = "ALTER DYNAMIC TABLE v1 DROP SEARCH OPTIMIZATION ON v1 EQUALITY ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-procedure.create-procedure-returns-table"
+kind = "positive"
+note = "the null-input and volatility clauses right after LANGUAGE, where functions take them"
+anchor = "doc.sql.create-procedure / Syntax / Java handler"
+sql = "CREATE PROCEDURE v1 ( ) RETURNS INT LANGUAGE JAVA CALLED ON NULL INPUT VOLATILE RUNTIME_VERSION = 'm' PACKAGES = ( 'com.snowflake:snowpark:1.14.0' ) HANDLER = 'm' AS 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-procedure.create-procedure-returns-table.java-handler"
+kind = "positive"
+note = "the null-input and volatility clauses right after LANGUAGE, where functions take them"
+anchor = "doc.sql.create-procedure / Syntax / Java handler"
+sql = "CREATE PROCEDURE v1 ( ) RETURNS INT LANGUAGE JAVA CALLED ON NULL INPUT VOLATILE RUNTIME_VERSION = 'm' PACKAGES = ( 'com.snowflake:snowpark:1.14.0' ) HANDLER = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[suppress]]
+form = "sf.functions.minhash.minhash-expr-over"
+kind = "operand_type_class"
+target = "<expr1> in [ PARTITION BY <expr1> ]"
+note = "a valid expression"
+reason = "[renderer or setup defect]: the rendering filled the valid <expr1> into a call with DISTINCT, which Snowflake refuses on its own, so the case never tested <expr1>; the row below drops DISTINCT"
+
+[[limit]]
+form = "sf.functions.minhash.minhash-expr-over"
+kind = "operand_type_class"
+target = "<expr1> in [ PARTITION BY <expr1> ]"
+note = "a valid expression, in a call without DISTINCT"
+anchor = "doc.functions.minhash / Syntax"
+sql = "SELECT MINHASH ( v1 , 1 , 1 ) OVER ( PARTITION BY 1 ) ;"
+expect = "accept"
+context = "raw"
+
+[[suppress]]
+form = "sf.query.values"
+kind = "required_operand_missing"
+target = "... in [ , ( ... ) ]"
+note = "the list continued without its item"
+reason = "[renderer or setup defect]: the rendering filled the continued row with 2 instead of omitting its item; the row below leaves the second row empty"
+
+[[limit]]
+form = "sf.query.values"
+kind = "required_operand_missing"
+target = "... in [ , ( ... ) ]"
+note = "the list continued with an empty row"
+anchor = "doc.constructs.values / Syntax"
+sql = "SELECT 1 FROM ( VALUES ( 1 ) , ( ) ) ;"
+expect = "reject"
+context = "raw"
+
+[[limit]]
+form = "sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment"
+kind = "interaction_all_options"
+note = "every option of the fromDeployment branch together, which takes no USING"
+anchor = "doc.sql.execute-dcm-project / Syntax"
+sql = "EXECUTE DCM PROJECT v1 DEPLOY AS \"d1\" FROM DEPLOYMENT v1 ;"
+expect = "accept"
+context = "raw"
+
+[[limit]]
+form = "sf.utility.execute-dcm-project.plan-fromsource-fromdeployment"
+kind = "interaction_all_options"
+note = "every option of the fromSource branch together, each USING expression written <variable_name> => <variable_value>"
+anchor = "doc.sql.execute-dcm-project / Syntax"
+sql = "EXECUTE DCM PROJECT v1 PLAN DELTA USING CONFIGURATION v1 ( v1 => 'm' , v2 => 'm' ) ENVIRONMENT ( ? ) FROM 'm' OUTPUT_PATH 'm' ;"
 expect = "observe"
 context = "raw"
