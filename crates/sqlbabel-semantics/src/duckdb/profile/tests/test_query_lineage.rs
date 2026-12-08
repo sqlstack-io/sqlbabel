@@ -470,6 +470,18 @@ fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duck
             expected_resolved: false,
         },
         ResolvedReadTestCase {
+            description: "a table whose catalog joins two parts is not traced",
+            sql: r#"SELECT c1 AS v FROM m1."a.b".c1.t1"#,
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "a table with a single catalog part still resolves",
+            sql: "SELECT c1 AS v FROM m1.c1.t1",
+            expected_sources: &["m1.c1.t1.c1"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
             description: "a field of an alias's struct column when no relation has the prefix",
             sql: "SELECT o.status.x AS v FROM orders AS o",
             expected_sources: &["orders.status"],

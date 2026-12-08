@@ -604,6 +604,9 @@ fn opaque_source() -> ScopeSource {
     }
 }
 
+/// A stored relation or CTE a FROM item names. A name whose catalog joins two or more parts,
+/// as DuckDB reads `m1."a.b".c1.t1` as catalog `m1.a.b`, is not traced: the joined catalog
+/// cannot be told from a quoted one, so the relation it names is not known.
 fn table_source(
     table: &TableRef,
     scope: &LineageScope<'_>,
@@ -616,6 +619,12 @@ fn table_source(
             .as_ref()
             .map_or_else(|| name.clone(), |alias| key(alias, context)),
     );
+    if table.catalog_parts.len() > 1 {
+        return ScopeSource {
+            key: source_key,
+            ..opaque_source()
+        };
+    }
     let unqualified = table.schema.is_none() && table.catalog.is_none();
     let cte = scope
         .ctes
