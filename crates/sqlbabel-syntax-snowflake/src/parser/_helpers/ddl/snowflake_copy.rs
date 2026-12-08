@@ -650,5 +650,6 @@ fn copy_option_pair(left: Expression, right: Expression) -> Expression {
         inferred_type: None,
         span: SourceSpan::default(),
         written_as: None,
+        comma: false,
     }))
 }

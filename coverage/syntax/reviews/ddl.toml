@@ -7712,3 +7712,23 @@ note = "(b): both all-options cases (o326 k6f8a75870d70, o438 k36c9f806af2b) wri
 
 [review.definitions]
 "sf.ddl.create-view.create-view-as" = "019962ccc90d8c0c5baa16d03536cd188672100aec3b63452914ebb8cd1acd6c"
+
+[[review]]
+id = "ddl-171"
+family = "ddl"
+parser_tree = "874866e6b1fb56a6a9fb31251ceca53cb8b38dde"
+reviewed_utc = "2026-12-08T05:16:01Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-streamlit.create-streamlit",
+  "sf.ddl.create-streamlit.define-streamlit",
+]
+note = "Approved at its last review with the same definition, obligations and cases; the one accepted case per form whose parse tree changed with the parser at 874866e6, which keeps a property list's written comma as a flag on the pair before it (k95f0b22ae0c4, kf0109ca0c046: SECRETS = ( 'm' = v1 , 'm2' = v2 ) is two entries, the first with comma true), was read again under review brief version 1, and every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.ddl.create-streamlit.create-streamlit" = "1728c591756785ecd03ecf9270dd94006b412f064f4e2b27f1082e32f9465f8f"
+"sf.ddl.create-streamlit.define-streamlit" = "77806be1a4f096c2a11d630de85a817f862f50913f18a1b29be4e57b1ecb0678"
+
+[review.definitions]
+"sf.ddl.create-streamlit.create-streamlit" = "1dc0a603e8ea7a7c7113ccbebbe0fbb308a2ac7be7305e74e56754fbc6d32b27"
+"sf.ddl.create-streamlit.define-streamlit" = "e0cc75a886f2d0f5cc8ea1328b4d762e201e74dbba12a8627a4d3cf45a0a919f"

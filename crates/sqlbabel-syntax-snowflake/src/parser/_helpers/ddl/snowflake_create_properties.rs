@@ -3,7 +3,6 @@
 use crate::parser::_helpers::ddl::snowflake_alter::keyword_values;
 use crate::parser::_helpers::ddl::snowflake_alter::property;
 use crate::parser::_helpers::ddl::snowflake_alter::value_phrase;
-use crate::parser::_helpers::statements::snowflake_context::written_comma;
 use crate::parser::constants::{
     PACKAGES_POLICY_LANGUAGE, RETENTION_LOCK, SNOWFLAKE_BODY_POLICY_KINDS,
     SNOWFLAKE_GROUP_NAME_PROPERTIES, SNOWFLAKE_KIND_WORDS_ALONE, SNOWFLAKE_PROPERTY_KINDS,
@@ -582,12 +581,12 @@ impl Parser {
                         };
                         (Expression::Identifier(name), value)
                     };
-                    expressions.push(Expression::PropertyEQ(Box::new(BinaryOp::new(key, value))));
-                    if !self.match_token(TokenType::Comma) {
+                    let mut pair = BinaryOp::new(key, value);
+                    let comma = self.match_token(TokenType::Comma);
+                    pair.comma = comma && self.applies_snowflake_context_rules();
+                    expressions.push(Expression::PropertyEQ(Box::new(pair)));
+                    if !comma {
                         continue;
-                    }
-                    if self.applies_snowflake_context_rules() {
-                        expressions.push(written_comma());
                     }
                 } else {
                     expressions.push(self.parse_create_property_value(true)?);

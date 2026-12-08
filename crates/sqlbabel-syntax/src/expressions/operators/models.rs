@@ -267,6 +267,9 @@ pub struct BinaryOp {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ast(skip)]
     pub written_as: Option<OperatorSpelling>,
+    /// Snowflake: whether a comma was written after this `<name> = <value>` pair in a parenthesized property list, where Snowflake reads one between pairs or none
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub comma: bool,
     /// SQLBabel: the operator and the end of its last operand, recorded by a located parse and never serialised.
     #[serde(skip)]
     #[ast(skip)]
@@ -285,6 +288,7 @@ impl BinaryOp {
             inferred_type: None,
             span: SourceSpan::default(),
             written_as: None,
+            comma: false,
         }
     }
 }
