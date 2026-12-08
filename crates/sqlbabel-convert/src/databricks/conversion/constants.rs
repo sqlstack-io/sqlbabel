@@ -333,6 +333,8 @@ pub const CURRENT_TIMEZONE_NAME: &str = "CURRENT_TIMEZONE";
 pub const DUCKDB_SESSION_ZONE: &str = "current_setting('TimeZone')";
 /// The struct constructor, whose field names come from its arguments' aliases, columns and positions.
 pub const STRUCT_NAME: &str = "STRUCT";
+/// ARRAYS_ZIP, whose struct fields take their names from its argument columns.
+pub const ARRAYS_ZIP_NAME: &str = "ARRAYS_ZIP";
 /// PARSE_JSON, which reads text as a VARIANT and raises for text it cannot start reading.
 pub const PARSE_JSON_NAME: &str = "PARSE_JSON";
 /// TRY_PARSE_JSON, which is NULL where PARSE_JSON raises.
@@ -1103,8 +1105,8 @@ pub const FLOAT_ELEMENT_FUNCTIONS: &[&str] = &[
     "ARRAYS_OVERLAP",
     "SORT_ARRAY",
 ];
-/// Why FLOAT and DOUBLE array elements are never compared, sorted, deduplicated or written as text.
-pub const FLOAT_ELEMENTS: &str = "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements as Databricks does: NaN, -0.0 and their text are unrecorded";
+/// Why FLOAT, DOUBLE and STRUCT array elements are never compared, sorted, deduplicated or written as text.
+pub const FLOAT_ELEMENTS: &str = "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements as Databricks does: NaN, -0.0, NULL fields and their text are unrecorded";
 /// The array elements whose text DuckDB writes as Databricks returns it; strings raise on control characters.
 pub const RENDERED_ELEMENTS: &[Element] = &[
     Element::String,

@@ -25,7 +25,7 @@ use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
 use crate::databricks::conversion::_helpers::functions::statistics::statistic;
 use crate::databricks::conversion::_helpers::functions::strings::search;
-use crate::databricks::conversion::_helpers::functions::structs::struct_call;
+use crate::databricks::conversion::_helpers::functions::structs::{arrays_zip, struct_call};
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
 use crate::databricks::conversion::_helpers::functions::variants::variant_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
@@ -35,7 +35,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, ANY_VALUE_NAME, ARRAY_SORT_NAME, BITMAP_BITS,
+    AGGREGATE_RULE, AGGREGATES, ANY_VALUE_NAME, ARRAY_SORT_NAME, ARRAYS_ZIP_NAME, BITMAP_BITS,
     BITMAP_POSITION_ERROR, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER,
     COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, CURRENT_TIMEZONE_NAME,
     DECODE_CHARSET_ARGUMENTS, DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
@@ -95,6 +95,10 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     if name == STRUCT_NAME && !distinct {
         let _rule = site.log.rule(STRUCT_RULE);
         return struct_call(&name, args, site);
+    }
+    if name == ARRAYS_ZIP_NAME && !distinct {
+        let _rule = site.log.rule(STRUCT_RULE);
+        return arrays_zip(&name, args, site);
     }
     if !distinct && let Some(converted) = variant_call(&name, args, site) {
         return converted;
@@ -501,7 +505,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     use DatabricksType as T;
     let result = match (name, value.data_type) {
         ("COUNT", T::CalendarInterval) if distinct => None,
-        ("COUNT", T::Array(element)) if distinct && element.is_float() => {
+        ("COUNT", T::Array(element)) if distinct && element.is_uncompared() => {
             return Err(outside_function(name, FLOAT_ELEMENTS.to_owned()));
         }
         ("COUNT", _) => Some(typed(call, T::BigInt)),
@@ -568,7 +572,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             T::Double,
         )),
         ("COLLECT_LIST" | "ARRAY_AGG", data_type) if !distinct => Element::of(data_type)
-            .filter(|element| !element.is_float())
+            .filter(|element| !element.is_uncompared())
             .map(|element| {
                 let list = DatabricksType::Array(element).duckdb_name();
                 let x = &value.sql;

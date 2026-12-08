@@ -6,6 +6,7 @@ use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::functions::arrays::{captured, element, known};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use crate::databricks::conversion::_helpers::functions::structs::{rendered_fields, struct_type};
 use crate::databricks::conversion::constants::{
     LAMBDA_ELEMENT, MAP_DUPLICATE_KEY_ERROR, MAP_LENGTH_ERROR, MAP_NULL_KEY_ERROR,
     STR_TO_MAP_ENTRY, STR_TO_MAP_KEY, STR_TO_MAP_METACHARACTERS,
@@ -18,6 +19,7 @@ pub(crate) fn map_rewrite(name: &str) -> Option<Rewrite> {
         "MAP" => construct,
         "MAP_KEYS" => |values| part(values, "map_keys", true),
         "MAP_VALUES" => |values| part(values, "map_values", false),
+        "MAP_ENTRIES" => entries,
         "MAP_CONCAT" => concat,
         "MAP_FROM_ARRAYS" => from_arrays,
         "MAP_CONTAINS_KEY" => contains_key,
@@ -59,7 +61,7 @@ fn construct(values: &[Emitted]) -> Option<Emitted> {
     }
     let keys: Vec<Emitted> = values.iter().step_by(2).cloned().collect();
     let entries: Vec<Emitted> = values.iter().skip(1).step_by(2).cloned().collect();
-    let key = known(Element::of(common_type(&keys)?)?).filter(|key| !key.is_float())?;
+    let key = known(Element::of(common_type(&keys)?)?).filter(|key| !key.is_uncompared())?;
     let entry = Element::of(common_type(&entries)?)?;
     let listed = |items: &[Emitted], element: Element| {
         let items: Vec<String> = items
@@ -90,6 +92,25 @@ fn part(values: &[Emitted], function: &str, keys: bool) -> Option<Emitted> {
     ))
 }
 
+/// `MAP_ENTRIES(m)`: an array of `key`, `value` structs in insertion order, NULL for a NULL map; keys and values must be types a struct field is written as Databricks writes them.
+fn entries(values: &[Emitted]) -> Option<Emitted> {
+    let [map] = values else { return None };
+    let (key, entry) = entry_types(map)?;
+    let fields = [
+        ("key".to_owned(), key.scalar()),
+        ("value".to_owned(), entry.scalar()),
+    ];
+    let DatabricksType::Struct(fields) = struct_type(&fields) else {
+        return None;
+    };
+    rendered_fields(fields).then(|| {
+        typed(
+            format!("map_entries({})", map.sql),
+            DatabricksType::Array(Element::Struct(fields)),
+        )
+    })
+}
+
 /// `MAP_CONCAT(a, b, ...)` of one map type: NULL if any is NULL, raising on a key two of them hold.
 fn concat(values: &[Emitted]) -> Option<Emitted> {
     let (first, rest) = values.split_first()?;
@@ -117,7 +138,7 @@ fn concat(values: &[Emitted]) -> Option<Emitted> {
 /// `MAP_FROM_ARRAYS(k, v)`: NULL if either is NULL, raising for arrays of different lengths or a NULL or repeated key.
 fn from_arrays(values: &[Emitted]) -> Option<Emitted> {
     let [keys, entries] = values else { return None };
-    let key = known(element(keys)?).filter(|key| !key.is_float())?;
+    let key = known(element(keys)?).filter(|key| !key.is_uncompared())?;
     let entry = element(entries)?;
     let data_type = DatabricksType::Map(key, entry);
     let (k, v) = (&keys.sql, &entries.sql);

@@ -433,7 +433,7 @@ fn set_operation(
                     | DatabricksType::Map(..)
                     | DatabricksType::Struct(_)
                     | DatabricksType::Variant
-            ) || matches!(data_type, DatabricksType::Array(element) if element.is_float())
+            ) || matches!(data_type, DatabricksType::Array(element) if element.is_uncompared())
         })
     {
         return Err(refused(
@@ -491,6 +491,12 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
             "CASE WHEN list_bool_or(list_transform({x}, lambda {LAMBDA_ELEMENT}: \
              regexp_matches({LAMBDA_ELEMENT}, '{CONTROL_CHARACTERS}'))) THEN error('{CONTROL_ERROR}') \
              ELSE CAST(to_json({x}) AS VARCHAR) END",
+            x = emitted.sql
+        ),
+        DatabricksType::Array(Element::Struct(fields)) => format!(
+            "CASE WHEN {x} IS NULL THEN NULL ELSE '[' || array_to_string(list_transform({x}, \
+             lambda {LAMBDA_ELEMENT}: coalesce({}, 'null')), ',') || ']' END",
+            struct_text(LAMBDA_ELEMENT, fields),
             x = emitted.sql
         ),
         DatabricksType::Array(_) => format!(
@@ -1220,6 +1226,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         },
     };
     let untyped = named.iter().find(|(_, emitted)| match emitted.data_type {
+        DatabricksType::Array(Element::Struct(fields)) => !rendered_fields(fields),
         DatabricksType::Array(element) => !RENDERED_ELEMENTS.contains(&element),
         DatabricksType::Map(Element::Null, Element::Null) => false,
         DatabricksType::Map(key, value) => {

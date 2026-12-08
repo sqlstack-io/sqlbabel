@@ -2,7 +2,7 @@
 
 use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::constants::{DAY_TO_SECOND, YEAR_TO_MONTH};
-use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, StructField};
 
 use crate::databricks::conversion::tests::test_types::{
     ConvertTestCase, DivergenceTestCase, RefuseTestCase,
@@ -1904,42 +1904,42 @@ fn given_float_array_elements_when_a_function_compares_them_then_it_is_refused_b
         RefuseTestCase {
             description: "ARRAY_SORT of DOUBLE elements, whose NaN and -0.0 order is unrecorded",
             query: "SELECT array_sort(array(CAST(x1 AS DOUBLE))) AS r FROM input",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
         },
         RefuseTestCase {
             description: "SORT_ARRAY of DOUBLE elements",
             query: "SELECT size(sort_array(array(CAST(x1 AS DOUBLE)))) AS r FROM input",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
         },
         RefuseTestCase {
             description: "ARRAY_DISTINCT of DOUBLE elements, which dedups by comparing them",
             query: "SELECT size(array_distinct(array(CAST(x1 AS DOUBLE)))) AS r FROM input",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
         },
         RefuseTestCase {
             description: "ARRAY_MAX of DOUBLE elements",
             query: "SELECT array_max(array(CAST(x1 AS DOUBLE))) AS r FROM input",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
         },
         RefuseTestCase {
             description: "ARRAY_MIN of FLOAT elements",
             query: "SELECT array_min(array(CAST(CAST(x1 AS DOUBLE) AS FLOAT))) AS r FROM input",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
         },
         RefuseTestCase {
             description: "ARRAYS_OVERLAP of DOUBLE elements, which matches them",
             query: "SELECT arrays_overlap(array(CAST(x1 AS DOUBLE)), array(1.5D)) AS r FROM input",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
         },
         RefuseTestCase {
             description: "GROUP BY an array of DOUBLE elements",
             query: "SELECT count(*) AS r FROM input GROUP BY array(CAST(x1 AS DOUBLE))",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
         },
         RefuseTestCase {
             description: "COUNT(DISTINCT) of an array of DOUBLE elements",
             query: "SELECT count(DISTINCT array(CAST(x1 AS DOUBLE))) AS r FROM input",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
         },
         RefuseTestCase {
             description: "a DOUBLE array as a result column, whose text no recording shows",

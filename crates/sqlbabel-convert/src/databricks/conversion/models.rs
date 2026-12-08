@@ -155,6 +155,8 @@ pub enum Element {
     Double,
     /// The elements of `array()` or `array(NULL)`, `VOID`.
     Null,
+    /// `STRUCT<...>` elements, which only structural rules read, never comparing them.
+    Struct(&'static [StructField]),
 }
 
 impl Element {
@@ -170,12 +172,13 @@ impl Element {
             Self::Float => DatabricksType::Float,
             Self::Double => DatabricksType::Double,
             Self::Null => DatabricksType::Null,
+            Self::Struct(fields) => DatabricksType::Struct(fields),
         }
     }
 
-    /// Whether the elements are FLOAT or DOUBLE, which no rule compares, sorts or dedups.
-    pub fn is_float(self) -> bool {
-        matches!(self, Self::Float | Self::Double)
+    /// Whether the elements are FLOAT, DOUBLE or STRUCT, which no rule compares, sorts, dedups or writes as plain text.
+    pub fn is_uncompared(self) -> bool {
+        matches!(self, Self::Float | Self::Double | Self::Struct(_))
     }
 
     /// The element type holding values of `data_type`, `None` for a type arrays do not hold here.

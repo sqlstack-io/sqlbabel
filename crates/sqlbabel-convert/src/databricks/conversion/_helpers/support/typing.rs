@@ -55,7 +55,7 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
             let value = Element::of(databricks_type(field(payload, "value_type"))?);
             return match (key, value) {
                 (Some(key), Some(value))
-                    if key != Element::Null && !key.is_float() && value != Element::Null =>
+                    if key != Element::Null && !key.is_uncompared() && value != Element::Null =>
                 {
                     Ok(DatabricksType::Map(key, value))
                 }

@@ -273,7 +273,7 @@ fn map_lambda(name: &str, map: &Value, lambda: &Value, site: Site<'_>) -> Result
         _ => {
             let new_key = Element::of(body.data_type)
                 .and_then(known)
-                .filter(|key| !key.is_float())
+                .filter(|key| !key.is_uncompared())
                 .ok_or_else(|| {
                     outside(name, &format!("a key of type {}", body.data_type.name()))
                 })?;

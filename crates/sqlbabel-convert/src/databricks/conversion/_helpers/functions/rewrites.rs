@@ -132,7 +132,7 @@ pub(crate) fn applied(
         ));
     }
     let float_elements = values.iter().any(
-        |value| matches!(value.data_type, DatabricksType::Array(element) if element.is_float()),
+        |value| matches!(value.data_type, DatabricksType::Array(element) if element.is_uncompared()),
     );
     if float_elements && FLOAT_ELEMENT_FUNCTIONS.contains(&name) {
         return Err(outside_function(name, FLOAT_ELEMENTS.to_owned()));

@@ -14,7 +14,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    CONTROL_CHARACTERS, CONTROL_ERROR, RENDERED_ELEMENTS,
+    CONTROL_CHARACTERS, CONTROL_ERROR, LAMBDA_ELEMENT, RENDERED_ELEMENTS,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -138,6 +138,78 @@ pub(crate) fn struct_call(name: &str, args: &[Value], site: Site<'_>) -> Result<
     Ok(typed(
         format!("{{{}}}", items.join(", ")),
         struct_type(&fields),
+    ))
+}
+
+/// `arrays_zip(a, ...)` of bare array columns: an array of structs whose `i`-th holds each array's `i`-th element, named after its column, padded with NULLs to the longest array, and NULL when any array is NULL.
+pub(crate) fn arrays_zip(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let refusal = |reason: &str| refused_function(name, reason.to_owned());
+    if args.is_empty() {
+        return Err(refusal("no rule converts ARRAYS_ZIP of no arrays"));
+    }
+    let mut fields: Vec<(String, DatabricksType)> = Vec::new();
+    let mut arrays: Vec<String> = Vec::new();
+    for arg in args {
+        let Some(("column", payload)) = node_kind(arg) else {
+            return Err(refusal(
+                "no rule names an ARRAYS_ZIP field after an argument that is no bare column",
+            ));
+        };
+        let (Some(column), true) = (
+            payload.get("name"),
+            payload.get("table").is_none_or(Value::is_null),
+        ) else {
+            return Err(refusal(
+                "no rule names an ARRAYS_ZIP field after a qualified column",
+            ));
+        };
+        let field_name = identifier(column)?;
+        let value = expression(arg, site)?;
+        let DatabricksType::Array(element) = value.data_type else {
+            return Err(refusal("ARRAYS_ZIP converts only arrays"));
+        };
+        if !RENDERED_ELEMENTS.contains(&element) {
+            return Err(refused_function(
+                name,
+                format!(
+                    "no rule writes an ARRAYS_ZIP field of {} as Databricks returns it",
+                    element.scalar().name()
+                ),
+            ));
+        }
+        if fields
+            .iter()
+            .any(|(seen, _)| seen.eq_ignore_ascii_case(&field_name))
+        {
+            return Err(refused_function(
+                name,
+                format!("no rule converts ARRAYS_ZIP naming `{field_name}` twice"),
+            ));
+        }
+        fields.push((field_name, element.scalar()));
+        arrays.push(value.sql);
+    }
+    let DatabricksType::Struct(interned) = struct_type(&fields) else {
+        return Err(refusal("no rule types the zipped struct"));
+    };
+    let items: Vec<String> = (1..)
+        .zip(&fields)
+        .map(|(position, (field_name, _))| {
+            format!("{}: {LAMBDA_ELEMENT}[{position}]", quoted_text(field_name))
+        })
+        .collect();
+    let nulls: Vec<String> = arrays
+        .iter()
+        .map(|array| format!("{array} IS NULL"))
+        .collect();
+    Ok(typed(
+        format!(
+            "(CASE WHEN {} THEN NULL ELSE list_transform(list_zip({}), lambda {LAMBDA_ELEMENT}: {{{}}}) END)",
+            nulls.join(" OR "),
+            arrays.join(", "),
+            items.join(", ")
+        ),
+        DatabricksType::Array(Element::Struct(interned)),
     ))
 }
 

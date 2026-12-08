@@ -458,9 +458,10 @@ fn sorted(array: &Emitted, order: &str) -> Option<Emitted> {
     ))
 }
 
-/// The element type of an array argument, `None` for any other argument.
+/// The element type of an array argument, `None` for any other argument or an array of structs, which no array function reads.
 pub(crate) fn element(value: &Emitted) -> Option<Element> {
     match value.data_type {
+        DatabricksType::Array(Element::Struct(_)) => None,
         DatabricksType::Array(element) => Some(element),
         _ => None,
     }

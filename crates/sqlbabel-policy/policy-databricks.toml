@@ -169,6 +169,31 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
 
 [[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<key: STRING, value: INT>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of objects, each holding its fields' text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<key: STRING NOT NULL, value: INT>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of objects, each holding its fields' text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<x1: INT>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of objects, each holding its fields' text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<x1: STRING>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of objects, each holding its fields' text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<x1: INT, x2: STRING>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of objects, each holding its fields' text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
 snowflake = "VARIANT"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: JSON with keys in byte order and no whitespace outside strings."

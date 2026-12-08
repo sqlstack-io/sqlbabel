@@ -319,7 +319,7 @@ fn key(key: Emitted) -> Result<String, Refusal> {
     if key.data_type == DatabricksType::CalendarInterval {
         return Err(refused("group_by", CALENDAR_EQUALITY.to_owned()));
     }
-    if matches!(key.data_type, DatabricksType::Array(element) if element.is_float()) {
+    if matches!(key.data_type, DatabricksType::Array(element) if element.is_uncompared()) {
         return Err(refused("group_by", FLOAT_ELEMENTS.to_owned()));
     }
     if let DatabricksType::Map(..) = key.data_type {

@@ -20,6 +20,8 @@ mod test_raises;
 mod test_search;
 #[path = "tests/test_statement_keys.rs"]
 mod test_statement_keys;
+#[path = "tests/test_structs.rs"]
+mod test_structs;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_vectors.rs"]
