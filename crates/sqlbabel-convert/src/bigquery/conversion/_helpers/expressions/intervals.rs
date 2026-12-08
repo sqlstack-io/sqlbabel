@@ -1,0 +1,234 @@
+//! Arithmetic over dates and intervals: a date, datetime or timestamp plus or minus an INTERVAL, the difference of two, and an INTERVAL times or divided by an INT64.
+
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::bigquery::conversion::_helpers::expressions::dispatch::{int_constant, is_null};
+use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
+use crate::bigquery::conversion::_helpers::expressions::temporal::interval_value;
+use crate::bigquery::conversion::_helpers::functions::dates::in_range;
+use crate::bigquery::conversion::_helpers::support::guards::{guarded, typed};
+use crate::bigquery::conversion::_helpers::support::scope::Site;
+use crate::bigquery::conversion::_helpers::support::tree::outside;
+use crate::bigquery::conversion::constants::{
+    DAY_LIMIT, DIVISION_BY_ZERO_ERROR, INTERVAL_ERROR, MICROS_LIMIT, MONTH_LIMIT, TEMPORAL_RULE,
+    TIMESTAMP_MONTHS_ERROR,
+};
+use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+
+/// Days a month's remainder carries into, and microseconds a day's remainder carries into, when an INTERVAL is divided.
+const DAYS_PER_MONTH: i128 = 30;
+const MICROS_PER_DAY: i128 = 86_400_000_000;
+
+/// The DuckDB rule for `left <kind> right` when either operand is a date, a time or an INTERVAL; `None` otherwise.
+pub(crate) fn temporal_arithmetic(
+    kind: &str,
+    left: &Emitted,
+    right: &Emitted,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let temporal = |value: &Emitted| {
+        matches!(
+            value.data_type,
+            BigqueryType::Date
+                | BigqueryType::Datetime
+                | BigqueryType::Timestamp
+                | BigqueryType::Time
+                | BigqueryType::Interval
+        )
+    };
+    if !temporal(left) && !temporal(right) {
+        return None;
+    }
+    let _rule = site.log.rule(TEMPORAL_RULE);
+    use BigqueryType::{Date, Datetime, Int64, Interval, Null, Timestamp};
+    Some(match (kind, left.data_type, right.data_type) {
+        ("add" | "sub", Date | Datetime | Timestamp, Interval | Null) => {
+            Ok(shifted(kind, left, right))
+        }
+        ("add", Interval | Null, Date | Datetime | Timestamp) => Ok(shifted(kind, right, left)),
+        ("sub", Date, Date | Null) | ("sub", Null, Date) => Ok(difference(left, right, Date)),
+        ("sub", Datetime, Datetime | Null) | ("sub", Null, Datetime) => {
+            Ok(difference(left, right, Datetime))
+        }
+        ("sub", Timestamp, Timestamp | Null) | ("sub", Null, Timestamp) => {
+            Ok(difference(left, right, Timestamp))
+        }
+        ("mul", Interval, Int64 | Null) => Ok(multiplied(left, right)),
+        ("mul", Int64 | Null, Interval) => Ok(multiplied(right, left)),
+        ("div", Interval, Int64 | Null) => Ok(divided(left, right)),
+        _ => Err(outside(
+            kind,
+            format!(
+                "no rule applies {kind} to {} and {}",
+                left.data_type.name(),
+                right.data_type.name()
+            ),
+        )),
+    })
+}
+
+/// An INTERVAL's months, days and microseconds as DuckDB reads them back out of its value.
+fn fields(interval: &str) -> [String; 3] {
+    [
+        format!("(datepart('year', {interval}) * 12 + datepart('month', {interval}))"),
+        format!("datepart('day', {interval})"),
+        format!(
+            "(datepart('hour', {interval}) * 3600000000 + datepart('minute', {interval}) * 60000000 + datepart('microseconds', {interval}))"
+        ),
+    ]
+}
+
+/// A known INTERVAL's months, days and microseconds.
+fn known(value: &Emitted) -> Option<[i128; 3]> {
+    match value.constant {
+        Some(Constant::Interval {
+            months,
+            days,
+            micros,
+        }) => Some([months, days, micros].map(i128::from)),
+        _ => None,
+    }
+}
+
+/// A known INTERVAL, or BigQuery's range error when a field is past its limit.
+fn interval_of([months, days, micros]: [i128; 3]) -> Emitted {
+    let field = |value: i128, limit: i64| match value.abs() <= i128::from(limit) {
+        true => i64::try_from(value).map_or(None, Some),
+        false => None,
+    };
+    match (
+        field(months, MONTH_LIMIT),
+        field(days, DAY_LIMIT),
+        field(micros, MICROS_LIMIT),
+    ) {
+        (Some(months), Some(days), Some(micros)) => interval_value(months, days, micros),
+        _ => guarded(
+            vec![(Some(Vec::new()), INTERVAL_ERROR)],
+            String::new(),
+            BigqueryType::Interval,
+            false,
+        ),
+    }
+}
+
+/// `point ± interval`: a DATE becomes a DATETIME; a TIMESTAMP moves on UTC's clock, its days 24 hours, and takes no months.
+fn shifted(kind: &str, point: &Emitted, interval: &Emitted) -> Emitted {
+    let result_type = match point.data_type {
+        BigqueryType::Date => BigqueryType::Datetime,
+        other => other,
+    };
+    if is_null(point) || is_null(interval) {
+        return null_of(result_type);
+    }
+    let op = match kind {
+        "sub" => "-",
+        _ => "+",
+    };
+    let (p, i) = (&point.sql, &interval.sql);
+    if point.data_type != BigqueryType::Timestamp {
+        return in_range(format!("({p} {op} {i})"), result_type);
+    }
+    let months = match known(interval) {
+        Some([0, ..]) => None,
+        Some(_) => Some(Vec::new()),
+        None => {
+            let [months, ..] = fields(i);
+            Some(vec![format!("{months} <> 0")])
+        }
+    };
+    let moved = in_range(
+        format!("timezone('UTC', timezone('UTC', {p}) {op} {i})"),
+        BigqueryType::Timestamp,
+    );
+    guarded(
+        vec![(months, TIMESTAMP_MONTHS_ERROR)],
+        moved.sql,
+        BigqueryType::Timestamp,
+        false,
+    )
+}
+
+/// `later - earlier` as an INTERVAL: days for DATEs, days and microseconds for DATETIMEs, microseconds alone for TIMESTAMPs.
+fn difference(later: &Emitted, earlier: &Emitted, kind: BigqueryType) -> Emitted {
+    if is_null(later) || is_null(earlier) {
+        return null_of(BigqueryType::Interval);
+    }
+    let (a, b) = (&later.sql, &earlier.sql);
+    let sql = match kind {
+        BigqueryType::Date => format!("to_days(CAST({a} - {b} AS INTEGER))"),
+        BigqueryType::Timestamp => format!("to_microseconds(epoch_us({a}) - epoch_us({b}))"),
+        _ => format!("({a} - {b})"),
+    };
+    typed(sql, BigqueryType::Interval)
+}
+
+/// `interval * count`: each field multiplied, raising when one passes BigQuery's limit.
+fn multiplied(interval: &Emitted, count: &Emitted) -> Emitted {
+    if is_null(interval) || is_null(count) {
+        return null_of(BigqueryType::Interval);
+    }
+    let n = int_constant(count);
+    if let (Some(parts), Some(n)) = (known(interval), n) {
+        return interval_of(parts.map(|part| part * i128::from(n)));
+    }
+    let product = format!("({} * {})", interval.sql, count.sql);
+    if n.is_some_and(|n| n.abs() <= 1) {
+        return typed(product, BigqueryType::Interval);
+    }
+    let limits = [MONTH_LIMIT, DAY_LIMIT, MICROS_LIMIT];
+    let past: Vec<String> = fields(&interval.sql)
+        .iter()
+        .zip(limits)
+        .map(|(part, limit)| format!("abs({part} * {}::HUGEINT) > {limit}", count.sql))
+        .collect();
+    guarded(
+        vec![(
+            Some(vec![format!("({})", past.join(" OR "))]),
+            INTERVAL_ERROR,
+        )],
+        product,
+        BigqueryType::Interval,
+        false,
+    )
+}
+
+/// `interval / count` as BigQuery divides: each field truncated, its remainder carried into the next; DuckDB's own goes through a double.
+fn divided(interval: &Emitted, count: &Emitted) -> Emitted {
+    if is_null(interval) || is_null(count) {
+        return null_of(BigqueryType::Interval);
+    }
+    let n = int_constant(count);
+    match (known(interval), n) {
+        (_, Some(0)) => {
+            return guarded(
+                vec![(Some(Vec::new()), DIVISION_BY_ZERO_ERROR)],
+                String::new(),
+                BigqueryType::Interval,
+                false,
+            );
+        }
+        (Some([months, days, micros]), Some(n)) => {
+            let n = i128::from(n);
+            let carried = days + months % n * DAYS_PER_MONTH;
+            let rest = micros + carried % n * MICROS_PER_DAY;
+            return interval_of([months / n, carried / n, rest / n]);
+        }
+        _ => {}
+    }
+    let n_sql = &count.sql;
+    let [months, days, micros] = fields(&interval.sql);
+    let carried = format!("({days} + {months} % {n_sql} * {DAYS_PER_MONTH})");
+    let quotient = format!(
+        "(to_months(CAST({months} // {n_sql} AS INTEGER)) + to_days(CAST({carried} // {n_sql} AS INTEGER)) + to_microseconds(CAST(({micros} + {carried} % {n_sql} * {MICROS_PER_DAY}::HUGEINT) // {n_sql} AS BIGINT)))"
+    );
+    let zero = match n {
+        Some(_) => None,
+        None => Some(vec![format!("{n_sql} = 0")]),
+    };
+    guarded(
+        vec![(zero, DIVISION_BY_ZERO_ERROR)],
+        quotient,
+        BigqueryType::Interval,
+        false,
+    )
+}

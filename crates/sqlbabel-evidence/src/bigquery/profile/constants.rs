@@ -141,6 +141,11 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ),
     ("Invalid Datetime", ErrorKind::NumericOverflow),
     ("Interval field", ErrorKind::InvalidArgument),
+    ("Interval division by zero", ErrorKind::DivisionByZero),
+    (
+        "TIMESTAMP +/- INTERVAL is not supported",
+        ErrorKind::InvalidArgument,
+    ),
     ("Input calculates to invalid", ErrorKind::NumericOverflow),
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.

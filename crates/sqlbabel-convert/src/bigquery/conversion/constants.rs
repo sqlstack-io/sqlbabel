@@ -283,7 +283,10 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         &[OVERFLOW, DIVISION_BY_ZERO, INVALID_ARGUMENT, NUMBER_TEXT],
     ),
     (STRING_RULE, &[INVALID_ARGUMENT]),
-    (TEMPORAL_RULE, &[OVERFLOW, INVALID_ARGUMENT]),
+    (
+        TEMPORAL_RULE,
+        &[OVERFLOW, INVALID_ARGUMENT, DIVISION_BY_ZERO],
+    ),
 ];
 /// The rule writing a date, datetime, time, timestamp, interval or range literal or cast.
 pub const TEMPORAL_RULE: &str = "bigquery.temporal";
@@ -345,3 +348,5 @@ pub const MICROS_PER_MILLI_TEXT: &str = "1000";
 pub const LAST_DAY_NAME: &str = "LAST_DAY";
 /// A time zone written as a fixed offset east of UTC, such as `+05:30` or `UTC-8`, as a regular expression.
 pub const OFFSET_PATTERN: &str = "^(UTC)?[+-][0-9]{1,2}(:[0-9]{2})?$";
+/// The message of a guard raising where BigQuery moves a TIMESTAMP by an INTERVAL with months.
+pub const TIMESTAMP_MONTHS_ERROR: &str = "argument rejected: TIMESTAMP +/- INTERVAL is not supported for intervals with non-zero MONTH or YEAR part";

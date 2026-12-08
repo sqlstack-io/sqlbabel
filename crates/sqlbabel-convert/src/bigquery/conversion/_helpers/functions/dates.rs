@@ -514,7 +514,7 @@ fn type_range(kind: BigqueryType) -> Option<(&'static str, &'static str)> {
 }
 
 /// `result`, raising as BigQuery does when it leaves its type's range.
-fn in_range(result: String, kind: BigqueryType) -> Emitted {
+pub(crate) fn in_range(result: String, kind: BigqueryType) -> Emitted {
     match type_range(kind) {
         Some((low, high)) => guarded(
             vec![(
