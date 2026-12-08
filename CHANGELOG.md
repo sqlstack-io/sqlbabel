@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.63.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.62.0...v0.63.0) (2026-12-08)
+
+
+### Features
+
+* **convert:** translate BigQuery numbers, operators and casts to DuckDB ([#572](https://github.com/sqlstack-io/sqlbabel/issues/572)) ([5eca16b](https://github.com/sqlstack-io/sqlbabel/commit/5eca16b9d33adc605ad97c4666fd8e15e5cdfa72))
+
+
+### Bug Fixes
+
+* **coverage:** number repeated list items in the Snowflake syntax cases ([#573](https://github.com/sqlstack-io/sqlbabel/issues/573)) ([a858bec](https://github.com/sqlstack-io/sqlbabel/commit/a858bec40e1d7d5b3c8f4f5d5114c273cc98bf4f))
+
 ## [0.62.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.61.0...v0.62.0) (2026-12-07)
 
 
