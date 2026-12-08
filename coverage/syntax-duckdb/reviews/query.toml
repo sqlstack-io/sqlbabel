@@ -291,7 +291,7 @@ note = "Re-reviewed after the form's definition gained the keyword options of it
 id = "dd-query-015"
 family = "query"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.query.from.join-by",
@@ -308,7 +308,7 @@ note = "Read against the pinned duckdb-web b68c2955 from page (Specifying the Jo
 id = "dd-query-016"
 family = "query"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.query.from.nearest-join",
@@ -325,7 +325,7 @@ note = "Read against the pinned duckdb-web b68c2955 from page (Nearest Joins) an
 id = "dd-query-017"
 family = "query"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.query.select",
@@ -342,7 +342,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-query-018"
 family = "query"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.query.friendly-sql.replacement-scan",
@@ -359,7 +359,7 @@ note = "The earlier concern is resolved: k415dc9896a27 FROM 'p1.csv' marks the n
 id = "dd-query-019"
 family = "query"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.query.from.with-ordinality",
@@ -376,7 +376,7 @@ note = "The earlier concern is resolved: kde4c9178ef06 FROM range ( 3 ) WITH ORD
 id = "dd-query-020"
 family = "query"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.query.groupby",
@@ -393,7 +393,7 @@ note = "The earlier concern is resolved: k299a62a0d20b GROUPING SETS ( ( ) ), k9
 id = "dd-query-021"
 family = "query"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.query.sample",

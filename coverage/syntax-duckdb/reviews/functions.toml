@@ -8335,7 +8335,7 @@ note = "The earlier concern is resolved: a reading passes nice by position, as u
 id = "dd-functions-407"
 family = "functions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.functions.aggregates.grouping",
@@ -8352,7 +8352,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-functions-408"
 family = "functions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.functions.grouping-sets.grouping-id",
@@ -8369,7 +8369,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-functions-409"
 family = "functions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.functions.date.extract",

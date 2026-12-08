@@ -5,7 +5,7 @@
 id = "dd-security_admin-001"
 family = "security_admin"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.security_admin.create-secret.create-secret-type",
@@ -22,7 +22,7 @@ note = "Read against the pinned duckdb-web b68c2955 create_secret page and the c
 id = "dd-security_admin-002"
 family = "security_admin"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.security_admin.create-secret.drop-secret",

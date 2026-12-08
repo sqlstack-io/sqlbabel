@@ -433,7 +433,7 @@ note = "Re-reviewed after the forms' definitions and cases changed, against the 
 id = "dd-ddl-027"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.ddl.drop",
@@ -450,7 +450,7 @@ note = "The tree loses meaning, under the stricter documented-use standard. k666
 id = "dd-ddl-028"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.ddl.enum.enum-from-select",
@@ -467,7 +467,7 @@ note = "Read against the pinned duckdb-web b68c2955 enum page (Creating Enums) a
 id = "dd-ddl-029"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.ddl.text.column-compression",
@@ -484,7 +484,7 @@ note = "Read against the pinned duckdb-web b68c2955 text page (Specifying a Comp
 id = "dd-ddl-030"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.ddl.create-index.create-index-on",
@@ -501,7 +501,7 @@ note = "The tree loses meaning, under the stricter documented-use standard, as d
 id = "dd-ddl-031"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.ddl.create-trigger.create-trigger-before-after",
@@ -518,7 +518,7 @@ note = "The tree loses meaning: IF NOT EXISTS lost. kb178f8e1dfd6 CREATE TRIGGER
 id = "dd-ddl-032"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.ddl.create-table.as",
@@ -535,7 +535,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-ddl-033"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.ddl.create-table.named-check",
@@ -552,7 +552,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-ddl-034"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.ddl.alter-table.table-options",
@@ -569,7 +569,7 @@ note = "The earlier concern is resolved: option keys are now nodes. k306e689e01a
 id = "dd-ddl-035"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.ddl.constraints",
@@ -586,7 +586,7 @@ note = "The earlier concern is resolved: kca01db4f6b11 c1 VARCHAR PRIMARY KEY PR
 id = "dd-ddl-036"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.ddl.create-sequence.sequence",
@@ -603,7 +603,7 @@ note = "The earlier concern is resolved: property_order records each written opt
 id = "dd-ddl-037"
 family = "ddl"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.ddl.create-type",
