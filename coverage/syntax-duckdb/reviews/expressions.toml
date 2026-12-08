@@ -2622,3 +2622,20 @@ note = "The definition <list> [ [ <begin> ] : { [ <end> ] | <end> : <step> | - :
 
 [review.definitions]
 "dd.expressions.list.open-slice" = "3fc36198ebe8a49388e1c022aafc20ae859651db637ff5f26cee30fd43cef5b6"
+
+[[review]]
+id = "dd-expressions-130"
+family = "expressions"
+parser_tree = "55e2aa6aa150928bc10763ceee28871e0d1ea1fb"
+reviewed_utc = "2026-12-08T23:18:54Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.keywords-and-identifiers.qualified-name",
+]
+note = "The earlier concern is resolved: a dotted name of three or more parts now parses to name_path with every part kept and no role assigned, so k25a44b7d9997 `SELECT ( d1 . v1 . t1 . c1 )` keeps d1, v1, t1 and c1 and k39d9b04763cf `SELECT ( v1 . t1 . c1 )` keeps v1, t1 and c1, instead of reading the database as a table and the schema as a column. One- and two-part names stay columns: k5406cde18bbc `c1` and kdc64cb8d222a `t1 . c1` (table t1). The pinned Keywords and Identifiers page's Identifier Resolution section gives `database.schema.table.column` with any leading part omissible when the rest is unambiguous, which binding, not the parser, decides; DuckDB 2.0.0 binds `shop.products.sku` to the relation over a same-named alias and `o.status.x` to a struct field, as this tree allows. Checked against the cases with their DuckDB 2.0.0 receipts at evidence ef122a34; all 16 obligations are met and every scored case agrees with its receipt, including the three leading-dot rejections and the unquoted SELECT."
+
+[review.fingerprints]
+"dd.expressions.keywords-and-identifiers.qualified-name" = "8a0e849c094e5cb639ce9c7a41eeb45a6ee9e110e404ecd0cb16ff9395f663be"
+
+[review.definitions]
+"dd.expressions.keywords-and-identifiers.qualified-name" = "2faa57f55fbd937cc3bc3b0cf614b99f6b0c6deecb87bddfbca0f47b8fcd8537"
