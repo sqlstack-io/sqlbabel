@@ -123,7 +123,26 @@ pub(crate) fn doubled(kind: &str, operand: &Emitted) -> Result<Emitted, Refusal>
     }
 }
 
+/// The largest result magnitude a value known at convert time may reach for both engines to agree it is finite without checking it.
+const SAFE_MAGNITUDE: f64 = 1e300;
+
 /// Records that BigQuery raises on a FLOAT64 overflow or an argument outside the function's domain, where DuckDB returns an infinity or NaN.
 pub(crate) fn float_raise(site: Site<'_>, construct: &str) {
     site.log.divergence(FLOAT_RAISE_DIVERGENCE, construct);
+}
+
+/// As [`float_raise`], unless the operands are known and `result`, computed from them at convert time, is plainly finite: then neither engine raises.
+pub(crate) fn float_raise_unless_known(site: Site<'_>, construct: &str, result: Option<f64>) {
+    match result {
+        Some(value) if value.abs() < SAFE_MAGNITUDE => {}
+        _ => float_raise(site, construct),
+    }
+}
+
+/// A known DOUBLE operand's value; `None` for any other.
+pub(crate) fn known_double(operand: &Emitted) -> Option<f64> {
+    match operand.constant {
+        Some(Constant::Double(value)) if value.is_finite() => Some(value),
+        _ => None,
+    }
 }

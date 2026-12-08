@@ -8,7 +8,9 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
 };
-use crate::duckdb::conversion::_helpers::support::guards::{doubled, float_raise, ranged};
+use crate::duckdb::conversion::_helpers::support::guards::{
+    doubled, float_raise, float_raise_unless_known, known_double, ranged,
+};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, outside_function, refused_function, understood,
@@ -91,7 +93,8 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         let [x] = one(name, &args)?;
         let _rule = site.log.rule(MATH_RULE);
         let x = doubled(name, x)?;
-        float_raise(site, name);
+        let known = known_double(&x).map(|value| libm_value(name, value));
+        float_raise_unless_known(site, name, known);
         return Ok(computed(
             format!("{bigquery}({})", x.sql),
             DuckdbType::Double,
@@ -138,7 +141,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             } else {
                 RADIANS_PER_DEGREE
             };
-            float_raise(site, name);
+            float_raise_unless_known(site, name, known_double(&x).map(|value| value * factor));
             Ok(computed(
                 format!("{} * {factor:?}", x.operand()),
                 DuckdbType::Double,
@@ -218,6 +221,30 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             }
         }
         name => Err(refused_function(name, format!("no rule converts {name}"))),
+    }
+}
+
+/// `name` of a known argument, computed here only to tell whether the result is finite.
+fn libm_value(name: &str, x: f64) -> f64 {
+    match name {
+        "sqrt" => x.sqrt(),
+        "cbrt" => x.cbrt(),
+        "exp" => x.exp(),
+        "ln" => x.ln(),
+        "log" | "log10" => x.log10(),
+        "sin" => x.sin(),
+        "cos" => x.cos(),
+        "tan" => x.tan(),
+        "asin" => x.asin(),
+        "acos" => x.acos(),
+        "atan" => x.atan(),
+        "sinh" => x.sinh(),
+        "cosh" => x.cosh(),
+        "tanh" => x.tanh(),
+        "asinh" => x.asinh(),
+        "acosh" => x.acosh(),
+        "atanh" => x.atanh(),
+        _ => f64::NAN,
     }
 }
 

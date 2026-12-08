@@ -8,7 +8,9 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, number, numeric_fits,
 };
-use crate::duckdb::conversion::_helpers::support::guards::{doubled, float_raise, ranged};
+use crate::duckdb::conversion::_helpers::support::guards::{
+    doubled, float_raise_unless_known, known_double, ranged,
+};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, node_kind, outside, understood,
@@ -159,7 +161,8 @@ pub(crate) fn apply(
         }
         (Arithmetic::Power, _) => {
             let (base, exponent) = (doubled(kind, &left)?, doubled(kind, &right)?);
-            float_raise(site, kind);
+            let known = known_double(&base).zip(known_double(&exponent));
+            float_raise_unless_known(site, kind, known.map(|(a, b)| a.powf(b)));
             Ok(computed(
                 format!("POW({}, {})", base.sql, exponent.sql),
                 DuckdbType::Double,
@@ -175,7 +178,13 @@ pub(crate) fn apply(
                 ));
             }
             let (left, right) = (doubled(kind, &left)?, doubled(kind, &right)?);
-            float_raise(site, kind);
+            let known = known_double(&left).zip(known_double(&right));
+            let value = known.map(|(a, b)| match operator {
+                Arithmetic::Add => a + b,
+                Arithmetic::Subtract => a - b,
+                _ => a * b,
+            });
+            float_raise_unless_known(site, kind, value);
             Ok(infix(&left, symbol(operator), &right, DuckdbType::Double))
         }
         (_, DuckdbType::Decimal { .. }) => {
