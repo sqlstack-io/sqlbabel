@@ -155,6 +155,30 @@ fn given_a_snowflake_procedure_create_when_parsing_then_the_tree_keeps_its_parts
             expected_value: json!("IN"),
         },
         ProjectionTestCase {
+            description: "a lone word that names no type is an argument name, as Snowflake reads it",
+            sql: "CREATE PROCEDURE v1 ( v1 ) RETURNS INT LANGUAGE JAVASCRIPT AS 'm' ;",
+            pointer: "/0/create_procedure/parameters/0/name/name",
+            expected_value: json!("v1"),
+        },
+        ProjectionTestCase {
+            description: "the argument name written alone has no type",
+            sql: "CREATE PROCEDURE v1 ( v1 ) RETURNS INT LANGUAGE JAVASCRIPT AS 'm' ;",
+            pointer: "/0/create_procedure/parameters/0/data_type/data_type",
+            expected_value: json!("unknown"),
+        },
+        ProjectionTestCase {
+            description: "a lone type name is a type with no argument name, as Snowflake reads it",
+            sql: "CREATE PROCEDURE v1 ( INT ) RETURNS INT LANGUAGE JAVASCRIPT AS 'm' ;",
+            pointer: "/0/create_procedure/parameters/0/name",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
+            description: "a lone quoted word is an argument name",
+            sql: "CREATE PROCEDURE v1 ( \"INT\" ) RETURNS INT LANGUAGE JAVASCRIPT AS 'm' ;",
+            pointer: "/0/create_procedure/parameters/0/name/name",
+            expected_value: json!("INT"),
+        },
+        ProjectionTestCase {
             description: "a NOT NULL scoped column is not nullable",
             sql: "CREATE PROCEDURE SCOPED TEMP TABLE t1 ( c1 INT NOT NULL )",
             pointer: "/0/create_object/operands/0/tuple/expressions/0/column_def/nullable",

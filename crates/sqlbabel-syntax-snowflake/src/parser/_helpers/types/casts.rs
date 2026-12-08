@@ -11,6 +11,7 @@ use crate::parser::constants::REAL;
 use crate::parser::constants::TABLE_TYPE;
 use crate::parser::models::Parser;
 use crate::parser::models::ParserDepthScope;
+use sqlbabel_syntax::expressions::names::main::identifier_from_token::identifier_from_token;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::operators::models::Case;
 use sqlbabel_syntax::expressions::operators::models::Cast;
@@ -444,9 +445,10 @@ impl Parser {
             && !self.check_next(TokenType::Dot)
             && !self.check_next(TokenType::LParen)
         {
-            let quoted = self.expect_identifier_or_keyword()?;
-            return Ok(DataType::Custom {
-                name: format!("\"{quoted}\""),
+            let token = self.advance()?;
+            return Ok(DataType::UserDefined {
+                name: identifier_from_token(token, true),
+                arguments: Vec::new(),
             });
         }
         let mut raw_name = self.expect_identifier_or_keyword()?;
@@ -1337,6 +1339,8 @@ impl Parser {
             )));
         }
         let is_known = convert_name_is_known_custom(&name);
+        let user_defined = self.is_snowflake() && !is_known && !raw_name.contains('.');
+        let quoted = self.previous().token_type == TokenType::QuotedIdentifier;
         let custom_name = if is_known {
             name.clone()
         } else {
@@ -1345,6 +1349,7 @@ impl Parser {
         if self.match_token(TokenType::LParen) {
             {
                 let mut args: Vec<String> = Vec::new();
+                let mut arguments: Vec<Identifier> = Vec::new();
                 let mut after_comma = true;
                 loop {
                     if self.check(TokenType::RParen) {
@@ -1366,8 +1371,14 @@ impl Parser {
                         if let Some(last) = args.last_mut() {
                             *last = format!("{} {}", last, token.text);
                         }
+                        if let Some(last) = arguments.last_mut() {
+                            last.name = format!("{} {}", last.name, token.text);
+                            last.quoted = false;
+                        }
                     } else {
                         args.push(token.text.to_string());
+                        let token_quoted = token.token_type == TokenType::QuotedIdentifier;
+                        arguments.push(identifier_from_token(token, token_quoted));
                     }
                     after_comma = self.match_token(TokenType::Comma);
                 }
@@ -1375,10 +1386,24 @@ impl Parser {
                 if let Some(named) = self.snowflake_named_parameters(&name, &args) {
                     return Ok(named);
                 }
+                if user_defined {
+                    return Ok(DataType::UserDefined {
+                        name: match quoted {
+                            true => Identifier::quoted(raw_name),
+                            false => Identifier::new(raw_name),
+                        },
+                        arguments,
+                    });
+                }
                 Ok(DataType::Custom {
                     name: format!("{}({})", custom_name, args.join(", ")),
                 })
             }
+        } else if user_defined && quoted {
+            Ok(DataType::UserDefined {
+                name: Identifier::quoted(raw_name),
+                arguments: Vec::new(),
+            })
         } else {
             Ok(DataType::Custom { name: custom_name })
         }
