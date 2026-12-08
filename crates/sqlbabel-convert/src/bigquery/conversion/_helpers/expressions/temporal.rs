@@ -163,7 +163,7 @@ fn decimal(text: &str) -> Option<i64> {
 }
 
 /// Microseconds since 1970-01-01 in UTC of a timestamp's canonical text with an offset; `None` in a named zone.
-fn utc_micros(canonical: &str) -> Option<i128> {
+pub(crate) fn utc_micros(canonical: &str) -> Option<i128> {
     let (local, zone) = canonical.split_at(canonical.len().checked_sub(6)?);
     let sign: i64 = match zone.as_bytes().first()? {
         b'+' => 1,

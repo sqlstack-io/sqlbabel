@@ -305,6 +305,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "CASE WHEN abs(total_days) >= 3600030 THEN error(",
         },
         ConvertTestCase {
+            description: "DATE_BUCKET of a known date by a known width from the default origin is DuckDB's time_bucket alone",
+            query: "SELECT DATE_BUCKET(DATE '2016-07-30', INTERVAL 7 DAY) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT time_bucket(INTERVAL '7 days', DATE '2016-07-30', DATE '1950-01-01') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a month bucket from the 31st guards with its first start in year 1, the 31st of January, and needs no division by one month",
+            query: "SELECT DATE_BUCKET(DATE_ADD(DATE '2016-07-30', INTERVAL x1 DAY), INTERVAL 1 MONTH, DATE '2000-01-31') AS r FROM input ORDER BY ordinal",
+            expected_select: "END) < DATE '0001-01-31' THEN error('Overflow: date or time value out of BigQuery''s range') ELSE CAST(DATE '2000-01-31' + to_months(date_diff('month', DATE '2000-01-31',",
+        },
+        ConvertTestCase {
+            description: "a one-day bucket starts on BigQuery's first day, so no value's bucket leaves the range",
+            query: "SELECT DATE_BUCKET(DATE_ADD(DATE '2016-07-30', INTERVAL x1 DAY), INTERVAL 1 DAY) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT time_bucket(INTERVAL '1 days', (CASE",
+        },
+        ConvertTestCase {
+            description: "a known width BigQuery rejects for TIMESTAMP_BUCKET folds to its error",
+            query: "SELECT TIMESTAMP_BUCKET(TIMESTAMP '2016-07-30 00:00:00+00', INTERVAL 1 MONTH) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('argument rejected: Bucket width INTERVAL",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",

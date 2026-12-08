@@ -155,6 +155,17 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Input calculates to invalid", ErrorKind::NumericOverflow),
+    ("Bucket for ", ErrorKind::NumericOverflow),
+    ("Negative bucket width", ErrorKind::InvalidArgument),
+    (
+        "Exactly one non-zero INTERVAL part",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Only MONTH and DAY parts are allowed",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Bucket width INTERVAL with", ErrorKind::InvalidArgument),
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.
 pub const COMPILE_REASON: &str = "dryRun";

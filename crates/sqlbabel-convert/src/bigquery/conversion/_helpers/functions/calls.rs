@@ -12,6 +12,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic_of, bytes_bit_count, division_of, may_be_nan, negated, null_of,
 };
+use crate::bigquery::conversion::_helpers::functions::buckets::bucket_call;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::intervals::interval_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
@@ -118,6 +119,9 @@ pub(crate) fn call(
         return result;
     }
     if let Some(result) = interval_call(&name, arguments, safe, site) {
+        return result;
+    }
+    if let Some(result) = bucket_call(&name, arguments, safe, site) {
         return result;
     }
     let values: Vec<Emitted> = arguments
