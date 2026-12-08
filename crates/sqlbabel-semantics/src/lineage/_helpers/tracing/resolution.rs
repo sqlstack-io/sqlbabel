@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 
 use crate::lineage::_helpers::findings::checks::value_keyword;
@@ -201,5 +202,105 @@ fn open_column(relation: &str, written: &Identifier, context: LineageContext<'_>
             ..column
         },
         None => column,
+    }
+}
+
+/// A dotted name of three or more parts, read as DuckDB's binder reads it: the longest prefix
+/// naming a relation in reach (`catalog.schema.table`, `schema.table`, then a table or alias),
+/// then a column, then struct fields; an unqualified column comes last. Unresolved when the
+/// relation prefix wins but a shorter reading also names a known column, since the two
+/// disagree on what is read.
+pub(crate) fn name_path_lineage(
+    parts: &[&Identifier],
+    scope: &LineageScope<'_>,
+    context: LineageContext<'_>,
+) -> Lineage {
+    let readings: Vec<(usize, Lineage, bool)> = (0..parts.len().min(4))
+        .rev()
+        .filter_map(|length| path_reading(parts, length, scope, context))
+        .collect();
+    match readings.as_slice() {
+        [] => match scope.outer {
+            Some(outer) => name_path_lineage(parts, outer, context),
+            None => unresolved(),
+        },
+        [(length, _, _), shorter @ ..]
+            if *length > 1 && shorter.iter().any(|(_, _, known)| *known) =>
+        {
+            unresolved()
+        }
+        [(length, lineage, _), ..] => match parts.len() - length {
+            1 => lineage.clone(),
+            _ => combined(vec![lineage.clone()], TransformKind::Expression),
+        },
+    }
+}
+
+/// The column read when the first `length` parts name a relation of this level (none when
+/// `length` is 0), with whether that relation's known columns include it.
+fn path_reading(
+    parts: &[&Identifier],
+    length: usize,
+    scope: &LineageScope<'_>,
+    context: LineageContext<'_>,
+) -> Option<(usize, Lineage, bool)> {
+    let written: &Identifier = parts.get(length)?;
+    let column: String = key(written, context);
+    let Some(last) = length.checked_sub(1) else {
+        let known: bool = scope
+            .sources
+            .iter()
+            .any(|source| known(source, &column, context).is_some());
+        return unqualified((&column, written), scope, context)
+            .map(|lineage| (length, lineage, known));
+    };
+    let prefix: Vec<String> = parts[..length]
+        .iter()
+        .map(|part| key(part, context))
+        .collect();
+    let source: &ScopeSource = scope.sources.iter().find(|source| {
+        let named = |name: &str| context.profile.same_identifier(name, &prefix[last]);
+        match (length, &source.key, &source.query.resolved_name) {
+            (1, Some(key), _) => named(key),
+            (_, Some(key), Some(relation)) => {
+                named(key) && relation_ends(relation, &prefix, context)
+            }
+            _ => false,
+        }
+    })?;
+    let lineage: Lineage = offered(source, (&column, written), context)
+        .unwrap_or_else(|| missing_column(source, written));
+    Some((length, lineage, known(source, &column, context).is_some()))
+}
+
+/// Whether the dotted, resolved `relation` has exactly `prefix` as its last segments, and at
+/// least as many segments: `shop.products` for `shop.products`, `cat.shop.products` as well.
+fn relation_ends(relation: &str, prefix: &[String], context: LineageContext<'_>) -> bool {
+    let segments: Vec<&str> = relation.split('.').collect();
+    segments.len() >= prefix.len()
+        && segments
+            .iter()
+            .rev()
+            .zip(prefix.iter().rev())
+            .all(|(segment, part)| context.profile.same_identifier(segment, part))
+}
+
+/// The parts of a dotted name of three or more parts: a `NamePath`, or a column with a
+/// qualifier followed by field accesses, as `s.t.c` parses outside the DuckDB parser.
+pub(crate) fn dotted_name(expression: &Expression) -> Option<Vec<&Identifier>> {
+    match expression {
+        Expression::NamePath(path) => Some(path.parts.iter().collect()),
+        Expression::Dot(dot) => {
+            let mut parts: Vec<&Identifier> = match &dot.this {
+                Expression::Column(column) => {
+                    vec![column.table.as_ref()?, &column.name]
+                }
+                inner @ Expression::Dot(_) => dotted_name(inner)?,
+                _ => return None,
+            };
+            parts.push(&dot.field);
+            Some(parts)
+        }
+        _ => None,
     }
 }

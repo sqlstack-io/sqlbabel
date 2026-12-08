@@ -213,6 +213,12 @@ pub(crate) trait DialectRules: Sync {
         None
     }
 
+    /// Whether a dotted name of three or more parts binds its longest prefix naming a relation in
+    /// reach (`schema.table.column` before `alias.column.field`), as DuckDB's binder does.
+    fn binds_longest_relation_prefix(&self) -> bool {
+        false
+    }
+
     /// Whether merging a value of type `from` into a column of type `to` converts the value.
     fn merge_converts(&self, from: &str, to: &str, profile: &dyn DialectProfile) -> bool {
         !profile.same_type(from, to)

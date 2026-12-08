@@ -453,3 +453,59 @@ fn given_union_branches_of_one_type_spelled_two_ways_when_tracing_duckdb_lineage
         );
     }
 }
+
+#[test]
+fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duckdbs_binder_does() {
+    let test_cases = [
+        ResolvedReadTestCase {
+            description: "the schema-qualified table wins over an alias whose columns are not known",
+            sql: "SELECT shop.products.sku AS v FROM shop.products, orders AS shop",
+            expected_sources: &["shop.products.sku"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when the alias reading also names a known column",
+            sql: "SELECT shop.status.x AS v FROM shop.status, orders AS shop",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "a field of an alias's struct column when no relation has the prefix",
+            sql: "SELECT o.status.x AS v FROM orders AS o",
+            expected_sources: &["orders.status"],
+            expected_resolved: true,
+        },
+    ];
+    let schema: TypedShopSchema = typed_duckdb_shop_schema();
+    for test_case in test_cases {
+        let statement = sqlbabel_syntax_duckdb::parse_strict(test_case.sql)
+            .unwrap_or_else(|failure| panic!("{}: {failure:?}", test_case.description))
+            .statements
+            .remove(0);
+        let context = LineageContext {
+            profile: &DUCKDB,
+            schema: &schema,
+            sql: Some(test_case.sql),
+        };
+        let lineage = statement_lineage(&statement, context);
+        let output = &lineage.outputs[0];
+        let sources: Vec<String> = output
+            .sources
+            .iter()
+            .map(|source| format!("{}.{}", source.relation, source.column))
+            .collect();
+        assert_eq!(
+            (sources, output.resolved),
+            (
+                test_case
+                    .expected_sources
+                    .iter()
+                    .map(|source| (*source).to_owned())
+                    .collect::<Vec<String>>(),
+                test_case.expected_resolved
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}

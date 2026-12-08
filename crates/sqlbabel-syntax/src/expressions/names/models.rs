@@ -281,6 +281,25 @@ impl fmt::Display for Column {
     }
 }
 
+/// DuckDB: a dotted name of three or more parts whose roles (catalog, schema, table, column,
+/// struct field) the binder decides from what is in scope, as in `s.t.c` or `t.c.f`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct NamePath {
+    pub parts: Vec<Identifier>,
+}
+
+impl fmt::Display for NamePath {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (index, part) in self.parts.iter().enumerate() {
+            if index > 0 {
+                write!(f, ".")?;
+            }
+            write!(f, "{}", part)?;
+        }
+        Ok(())
+    }
+}
+
 /// A table reference with optional schema and catalog, alias, time travel and hints.
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TableRef {

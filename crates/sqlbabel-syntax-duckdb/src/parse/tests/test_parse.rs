@@ -1749,6 +1749,18 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: r#""NUMERIC""#,
         },
         ValueTestCase {
+            description: "a three-part name keeps its parts and leaves their roles to binding",
+            sql: "SELECT s.t.c",
+            pointer: "/0/select/expressions/0/name_path/parts/2/name",
+            expected_json: r#""c""#,
+        },
+        ValueTestCase {
+            description: "a two-part name is a qualified column",
+            sql: "SELECT t.c",
+            pointer: "/0/select/expressions/0/column/table/name",
+            expected_json: r#""t""#,
+        },
+        ValueTestCase {
             description: "INT16 is SMALLINT",
             sql: "SELECT CAST(1 AS INT16)",
             pointer: "/0/select/expressions/0/cast/to/data_type",
