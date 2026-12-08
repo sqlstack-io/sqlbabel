@@ -44,6 +44,8 @@ FORM_SETUPS: dict[str, list[str]] = {
         (
             "dd.expressions.star.columns-columns-lambda",
             "dd.expressions.star.subscript-dot",
+            "dd.expressions.star.unpack",
+            "dd.functions.aggregates.grouping",
             "dd.functions.grouping-sets.grouping-id",
         ),
         ["CREATE TABLE t1 ( c1 INTEGER , c2 INTEGER )"],
@@ -244,6 +246,8 @@ DD_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("variable-name", "x1"): "x2",
     ("param-name", "p1"): "p6",
     ("export-option", "FORMAT csv"): "DELIMITER '|'",
+    ("parameter", "storage"): "level",
+    ("value", "'memory'"): "'debug'",
 }
 GRAMMAR_REWRITES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\blambda <c>"), "LAMBDA <c>"),
@@ -294,8 +298,22 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     ),
     "dd.expressions.list.op-spaceship": dict.fromkeys(("list1", "list2"), "[ 1.0 ]"),
     "dd.expressions.star.columns-columns-lambda": {"regex": "'c.*'", "c": "c", "i": "i"},
+    "dd.expressions.star.unpack": {"selector": "*"},
     "dd.functions.csv-overview.read-csv": {"parameter": "header", "value": "TRUE"},
     "dd.functions.grouping-sets.grouping-id": {"expr": "c1"},
+    **dict.fromkeys(
+        ("dd.functions.date.date-diff", "dd.functions.date.date-sub"),
+        {"part": "'year'", "startdate": "DATE '1992-09-15'", "enddate": "DATE '1992-11-14'"},
+    ),
+    "dd.functions.date.date-trunc": {"part": "'year'", "date": "DATE '1992-03-07'"},
+    **dict.fromkeys(
+        ("dd.functions.time.date-diff", "dd.functions.time.date-sub"),
+        {"part": "'hour'", "starttime": "TIME '01:02:03'", "endtime": "TIME '06:01:03'"},
+    ),
+    **dict.fromkeys(
+        ("dd.functions.struct.struct-contains", "dd.functions.struct.struct-position"),
+        {"struct": "ROW ( 1 , 2 , 3 )", "entry": "2"},
+    ),
     **dict.fromkeys(
         (
             "dd.functions.json-functions.json-insert",
@@ -396,7 +414,11 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "origin": "DATE '2000-01-01'",
     },
     "dd.functions.enum.enum-code": {"enum_value": "CAST ( 'a' AS ENUM ( 'a' ) )"},
-    "dd.functions.list.list-aggregate": {"function_name": "'min'"},
+    "dd.functions.list.list-aggregate": {
+        "list": "[ 2 , 4 , 8 , 42 ]",
+        "function_name": "'string_agg'",
+        "argument": "'|'",
+    },
     **dict.fromkeys(
         ("dd.functions.list.list-grade-up", "dd.functions.list.list-sort"),
         {"col1": "'DESC'", "col2": "'NULLS FIRST'"},
@@ -504,7 +526,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "min": "0",
         "max": "10",
         "bincount": "2",
-        "nice": "nice",
+        "nice": "true",
     },
     "dd.functions.pragmas.pragma-storage-info": {
         "table-name": "'t1'",
@@ -518,7 +540,6 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "dd.functions.logging-overview.duckdb-logs-parsed": {"log-type": "'HTTP'"},
     **dict.fromkeys(
         (
-            "dd.functions.metadata.parquet-bloom-probe",
             "dd.functions.metadata.parquet-file-metadata",
             "dd.functions.metadata.parquet-full-metadata",
             "dd.functions.metadata.parquet-kv-metadata",
@@ -542,11 +563,12 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "parameter": "binary_as_string",
         "value": "TRUE",
     },
-    "dd.functions.read-duckdb.read-duckdb": {
-        "path": "p1.duckdb",
-        "parameter": "table_name",
-        "value": "'t1'",
+    "dd.functions.metadata.parquet-bloom-probe": {
+        "path": "'p1.parquet'",
+        "'column-name'": "'c1'",
+        "value": "500",
     },
+    "dd.functions.read-duckdb.read-duckdb": {"'table-to-read'": "'t1'"},
     "dd.functions.unnest.unnest-options": {
         "expr": "[ [ 1 , 2 ] , [ 3 ] ]",
         "integer": "2",
@@ -658,7 +680,18 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
         ("SELECT ( ", " OVER ( ) )"),
     ),
     "dd.functions.window-functions.dense-rank": ("SELECT ", " OVER ( )"),
-    "dd.functions.logging-overview.enable-logging": ("CALL ", ""),
+    **dict.fromkeys(
+        (
+            "dd.functions.logging-overview.enable-logging",
+            "dd.functions.logging-overview.disable-logging",
+        ),
+        ("CALL ", ""),
+    ),
+    "dd.functions.aggregates.grouping": ("SELECT ", " FROM t1 GROUP BY ROLLUP ( c1 )"),
+    **dict.fromkeys(
+        ("dd.expressions.star.columns-columns-lambda", "dd.expressions.star.unpack"),
+        ("SELECT COALESCE ( ", " ) FROM t1"),
+    ),
     "dd.functions.grouping-sets.grouping-id": ("SELECT ", " FROM t1 GROUP BY ROLLUP ( c1 )"),
     "dd.expressions.star.": ("SELECT ( ", " ) FROM t1"),
     **dict.fromkeys(
@@ -703,7 +736,6 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
             "dd.functions.loading-json.read-json-objects",
             "dd.functions.loading-json.read-json-objects-parameters",
             "dd.functions.loading-json.read-json-parameters",
-            "dd.functions.logging-overview.disable-logging",
             "dd.functions.logging-overview.duckdb-logs-parsed",
             "dd.functions.logging-overview.truncate-duckdb-logs",
             "dd.functions.metadata.parquet-bloom-probe",
@@ -795,9 +827,7 @@ DD_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
         "string_literal",
     ),
     (
-        re.compile(
-            r"^(?:by_name|keep_parent_names|tbl_names|name_list|source_type|target_type)$"
-        ),
+        re.compile(r"^(?:by_name|keep_parent_names|tbl_names|name_list|source_type|target_type)$"),
         "operand",
     ),
     (re.compile(r"name$|-alias$"), "identifier"),
