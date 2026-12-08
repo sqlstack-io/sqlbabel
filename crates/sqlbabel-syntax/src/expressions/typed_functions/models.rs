@@ -996,6 +996,9 @@ pub struct Slice {
     pub expression: Option<Box<Expression>>,
     #[serde(default)]
     pub step: Option<Box<Expression>>,
+    /// DuckDB: the end written as `-`, the placeholder for an omitted end before a step
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub end_dash: bool,
 }
 
 /// VarMap

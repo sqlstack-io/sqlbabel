@@ -400,7 +400,10 @@ impl Parser<'_> {
                     let name: Identifier = parser.name(is_identifier)?;
                     Ok((name.name, parser.data_type()?))
                 })?;
-                return Ok(DataType::Union { fields });
+                return Ok(DataType::Union {
+                    fields,
+                    fields_quoted: Vec::new(),
+                });
             }
             "DOUBLE" if self.kw_at(1, "PRECISION") => {
                 self.at += 2;
@@ -479,6 +482,7 @@ impl Parser<'_> {
             return Ok(DataType::Geometry {
                 subtype: None,
                 srid: None,
+                crs: None,
             });
         }
         let position: usize = self.offset();

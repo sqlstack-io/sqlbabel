@@ -46,6 +46,8 @@ pub enum Literal {
     EscapeString(String),
     /// Dollar-quoted string: $$...$$  (PostgreSQL)
     DollarString(String),
+    /// DuckDB: dollar-quoted string with a tag, `$tag$...$tag$`: the body and the tag.
+    TaggedDollarString(String, String),
     /// Raw string r"..." (BigQuery, Spark, Databricks): backslashes are literal, not escapes.
     RawString(String),
     /// Adjacent string literals read as one (`'a' 'b'`): the joined value and each piece as written.
@@ -76,6 +78,7 @@ impl Literal {
             | Literal::RawString(s)
             | Literal::RawByteString(s) => s.as_str(),
             Literal::TripleQuotedString(s, _)
+            | Literal::TaggedDollarString(s, _)
             | Literal::JoinedString(s, _)
             | Literal::JoinedBytes(s, _) => s.as_str(),
         }
@@ -89,6 +92,7 @@ impl Literal {
                 | Literal::NationalString(_)
                 | Literal::EscapeString(_)
                 | Literal::DollarString(_)
+                | Literal::TaggedDollarString(_, _)
                 | Literal::RawString(_)
                 | Literal::TripleQuotedString(_, _)
                 | Literal::JoinedString(_, _)
@@ -120,6 +124,7 @@ impl fmt::Display for Literal {
             }
             Literal::EscapeString(s) => write!(f, "E'{}'", s),
             Literal::DollarString(s) => write!(f, "$${}$$", s),
+            Literal::TaggedDollarString(s, tag) => write!(f, "${tag}${s}${tag}$"),
             Literal::RawString(s) => write!(f, "r'{}'", s),
             Literal::RawByteString(b) => write!(f, "rb'{}'", b),
             Literal::JoinedString(_, pieces) | Literal::JoinedBytes(_, pieces) => {
