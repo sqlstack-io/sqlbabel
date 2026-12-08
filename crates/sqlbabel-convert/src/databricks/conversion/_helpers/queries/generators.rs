@@ -7,6 +7,7 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::quoted_text;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::jsons::{object_unread, textual};
+use crate::databricks::conversion::_helpers::functions::structs::struct_type;
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Site, column_read};
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, outside_function, quoted, refused,
@@ -14,7 +15,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     FUNCTION_KIND, GENERATOR_RULE, LAMBDA_ELEMENT, RANGE_NAME, SELECT_GENERATOR_NAME,
-    SELECT_GENERATOR_POSITION, SELECT_GENERATORS,
+    SELECT_GENERATOR_POSITION, SELECT_GENERATORS, WINDOW_INTERVAL_WORD, WINDOW_NAME, WINDOW_UNITS,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -33,10 +34,11 @@ pub(crate) struct Generated {
 /// A generator's column names as Databricks gives them, each column's DuckDB SQL and type, and the expression numbering its rows when they need one.
 type Parts = (Vec<String>, Vec<(String, DatabricksType)>, Option<String>);
 
-/// The rows the generator call `node` returns for one row of `site`, its columns renamed by `aliases` when given.
+/// The rows the generator call `node` returns for one row of `site`, its columns renamed by `aliases` when given; WINDOW only as a `select_list` item.
 pub(crate) fn generated(
     node: &Value,
     aliases: &[Value],
+    select_list: bool,
     site: Site<'_>,
 ) -> Result<Generated, Refusal> {
     let Some((FUNCTION_KIND, call)) = node_kind(node) else {
@@ -64,6 +66,7 @@ pub(crate) fn generated(
             exploded(matches!(base, "POSEXPLODE"), &value)?
         }
         ("INLINE", [value]) => inlined(&expression(value, site)?)?,
+        (WINDOW_NAME, [time, duration]) if select_list => windowed(time, duration, site)?,
         ("JSON_TUPLE", [json, keys @ ..]) if !outer && !keys.is_empty() => {
             json_tuple(json, keys, site)?
         }
@@ -177,7 +180,7 @@ fn inlined(value: &Emitted) -> Result<Parts, Refusal> {
             ),
         ));
     };
-    let parts = fields
+    let parts: Vec<(String, DatabricksType)> = fields
         .iter()
         .map(|field| {
             (
@@ -194,6 +197,93 @@ fn inlined(value: &Emitted) -> Result<Parts, Refusal> {
         parts,
         Some(format!("generate_subscripts({x}, 1)")),
     ))
+}
+
+/// WINDOW(t, d) of a TIMESTAMP_NTZ `t` and a constant duration `d` of whole milliseconds: a `window` struct of the `start` and `end` of the window of length `d`, counted from the epoch, that holds `t`, and no row for a NULL `t`.
+fn windowed(time: &Value, duration: &Value, site: Site<'_>) -> Result<Parts, Refusal> {
+    let (time, duration) = (expression(time, site)?, expression(duration, site)?);
+    let text = match (&duration.literal, duration.data_type) {
+        (Some(Literal::Text(text)), DatabricksType::String) => text,
+        (None, DatabricksType::String | DatabricksType::Null) => {
+            return Err(outside_function(
+                WINDOW_NAME,
+                "no rule converts WINDOW whose duration is no constant string, which Databricks rejects"
+                    .to_owned(),
+            ));
+        }
+        _ => {
+            return Err(refused_function(
+                WINDOW_NAME,
+                "only WINDOW of a constant duration string converts".to_owned(),
+            ));
+        }
+    };
+    let Some(span) = window_span(text).filter(|span| *span > 0 && span % 1_000 == 0) else {
+        return Err(refused_function(
+            WINDOW_NAME,
+            format!(
+                "no rule converts the WINDOW duration '{text}', no count of whole milliseconds in weeks, days, hours, minutes, seconds or milliseconds"
+            ),
+        ));
+    };
+    if time.data_type != DatabricksType::TimestampNtz {
+        return Err(refused_function(
+            WINDOW_NAME,
+            format!("no rule converts WINDOW of a {}", time.data_type.name()),
+        ));
+    }
+    let data_type = struct_type(&[
+        ("start".to_owned(), DatabricksType::TimestampNtz),
+        ("end".to_owned(), DatabricksType::TimestampNtz),
+    ]);
+    let (e, name) = (LAMBDA_ELEMENT, data_type.duckdb_name());
+    let start = format!("{e} - (({e} % {span}) + {span}) % {span}");
+    Ok((
+        vec!["window".to_owned()],
+        vec![(
+            format!(
+                "unnest(list_transform(list_filter([epoch_us({})], lambda {e}: {e} IS NOT NULL), \
+                 lambda {e}: CAST({{'start': make_timestamp({start}), 'end': make_timestamp({start} + {span})}} AS {name})))",
+                time.sql
+            ),
+            data_type,
+        )],
+        None,
+    ))
+}
+
+/// The microseconds a WINDOW duration such as `10 minutes` spans, `None` unless it is counts of the units in [`WINDOW_UNITS`], in any case, after an optional `interval`.
+fn window_span(text: &str) -> Option<i64> {
+    let words: Vec<String> = text
+        .split_whitespace()
+        .map(str::to_ascii_uppercase)
+        .collect();
+    let words: &[String] = match words.split_first() {
+        Some((first, rest)) if *first == WINDOW_INTERVAL_WORD => rest,
+        _ => &words[..],
+    };
+    if words.is_empty() || !words.len().is_multiple_of(2) {
+        return None;
+    }
+    let mut span: i64 = 0;
+    for pair in words.chunks(2) {
+        let Ok(count) = pair[0].parse::<u32>() else {
+            return None;
+        };
+        span = span.checked_add(i64::from(count).checked_mul(window_unit(&pair[1])?)?)?;
+    }
+    Some(span)
+}
+
+/// The microseconds in one WINDOW unit such as `MINUTE` or `MINUTES`, `None` for any other word.
+fn window_unit(word: &str) -> Option<i64> {
+    let unit: &str = word.strip_suffix('S').unwrap_or(word);
+    for (name, micros) in WINDOW_UNITS {
+        if *name == unit {
+            return Some(*micros);
+        }
+    }
+    None
 }
 
 /// RANGE(end), RANGE(start, end) or RANGE(start, end, step) of integer literals: BIGINT `id` from `start` up to, not including, `end`.
@@ -379,7 +469,7 @@ pub(crate) fn selected(
     source: Option<String>,
     site: Site<'_>,
 ) -> Result<Selected, Refusal> {
-    let generated = generated(call, aliases, site)?;
+    let generated = generated(call, aliases, true, site)?;
     let name = quoted(SELECT_GENERATOR_NAME);
     let position = quoted(SELECT_GENERATOR_POSITION);
     let rows = match &generated.ordinal {

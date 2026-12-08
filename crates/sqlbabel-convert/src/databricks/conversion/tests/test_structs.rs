@@ -1,4 +1,4 @@
-//! Databricks arrays of structs, built, inlined and returned by MAP_ENTRIES and ARRAYS_ZIP, converted to DuckDB, and the ones refused.
+//! Databricks arrays of structs and of arrays, built, inlined, flattened, read into maps and returned by MAP_ENTRIES, ARRAYS_ZIP and WINDOW, converted to DuckDB, and the ones refused.
 
 use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::models::{DatabricksType, Element, StructField};
@@ -67,6 +67,45 @@ fn given_a_function_returning_an_array_of_structs_when_converted_then_it_is_writ
             ]))],
         },
         ConvertTestCase {
+            description: "MAP_FROM_ENTRIES keys on the first field and is NULL for a NULL entry",
+            query: "SELECT map_from_entries(array(named_struct('k', s, 'v', x1))) AS r FROM input",
+            expected_sql: &[
+                "list_position([{'k': \"s\", 'v': \"x1\"}], NULL) IS NOT NULL THEN NULL",
+                "map(list_transform([{'k': \"s\", 'v': \"x1\"}], lambda element: struct_extract(element, 'k'))",
+            ],
+            expected_types: &[DatabricksType::Map(Element::String, Element::Int)],
+        },
+        ConvertTestCase {
+            description: "FLATTEN of an array of arrays widening an empty one is NULL for a NULL inner array",
+            query: "SELECT flatten(array(array(x1), array())) AS r FROM input",
+            expected_sql: &[
+                "list_position([[\"x1\"], CAST([] AS INTEGER[])], NULL) IS NOT NULL THEN NULL ELSE flatten(",
+            ],
+            expected_types: &[DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "WINDOW counts ten-minute windows from the epoch and returns no row for a NULL time",
+            query: "SELECT ordinal, window(CAST(s AS TIMESTAMP_NTZ), '10 Minutes') AS w FROM input",
+            expected_sql: &[
+                "% 600000000) + 600000000) % 600000000",
+                "unnest(list_transform(list_filter([epoch_us((CASE WHEN \"s\" IS NULL",
+                "strftime(",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::Struct(&[
+                    StructField {
+                        name: "start",
+                        data_type: DatabricksType::TimestampNtz,
+                    },
+                    StructField {
+                        name: "end",
+                        data_type: DatabricksType::TimestampNtz,
+                    },
+                ]),
+            ],
+        },
+        ConvertTestCase {
             description: "INLINE returns a column per field, named after it, in parallel unnests",
             query: "SELECT ordinal, inline(array(named_struct('a', x1, 'b', s))) FROM input",
             expected_sql: &[
@@ -106,7 +145,7 @@ fn given_struct_array_elements_when_a_rule_would_compare_or_name_them_then_it_is
         RefuseTestCase {
             description: "ARRAY_SORT of MAP_ENTRIES, whose struct elements no rule compares",
             query: "SELECT array_sort(map_entries(map(s, x1))) AS r FROM input",
-            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE, STRUCT or ARRAY array elements",
         },
         RefuseTestCase {
             description: "ARRAYS_ZIP of an expression, whose field Databricks names by its position",
@@ -117,6 +156,46 @@ fn given_struct_array_elements_when_a_rule_would_compare_or_name_them_then_it_is
             description: "INLINE of an array of integers, which Databricks rejects",
             query: "SELECT inline(array(x1)) FROM input",
             expected_reason: "no rule inlines a ARRAY<INT>, no array of structs, which Databricks rejects",
+        },
+        RefuseTestCase {
+            description: "ARRAY_CONTAINS of an array of arrays, whose elements no rule compares",
+            query: "SELECT array_contains(array(array(x1)), array(x1)) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT, DOUBLE, STRUCT or ARRAY array elements",
+        },
+        RefuseTestCase {
+            description: "an array of arrays as a result column, which no rule writes as Databricks does",
+            query: "SELECT array(array(x1)) AS r FROM input",
+            expected_reason: "ARRAY<ARRAY<INT>>",
+        },
+        RefuseTestCase {
+            description: "MAP_FROM_ENTRIES of an array of integers, which Databricks rejects",
+            query: "SELECT map_from_entries(array(x1)) AS r FROM input",
+            expected_reason: "the arguments are outside its rewrite",
+        },
+        RefuseTestCase {
+            description: "WINDOW whose duration is a column, which Databricks rejects",
+            query: "SELECT window(CAST(s AS TIMESTAMP_NTZ), s) AS r FROM input",
+            expected_reason: "no rule converts WINDOW whose duration is no constant string, which Databricks rejects",
+        },
+        RefuseTestCase {
+            description: "WINDOW of a month, which counts no fixed microseconds",
+            query: "SELECT window(CAST(s AS TIMESTAMP_NTZ), '1 month') AS r FROM input",
+            expected_reason: "no rule converts the WINDOW duration '1 month'",
+        },
+        RefuseTestCase {
+            description: "WINDOW below the millisecond, which no recording shows Databricks writing",
+            query: "SELECT window(CAST(s AS TIMESTAMP_NTZ), '1500 microseconds') AS r FROM input",
+            expected_reason: "no rule converts the WINDOW duration '1500 microseconds'",
+        },
+        RefuseTestCase {
+            description: "WINDOW of a TIMESTAMP, whose struct text no recording shows",
+            query: "SELECT window(CAST(s AS TIMESTAMP), '10 minutes') AS r FROM input",
+            expected_reason: "no rule converts WINDOW of a TIMESTAMP",
+        },
+        RefuseTestCase {
+            description: "WINDOW in a LATERAL VIEW, where Databricks reads no generator",
+            query: "SELECT w FROM input LATERAL VIEW window(CAST(s AS TIMESTAMP_NTZ), '10 minutes') v AS w",
+            expected_reason: "no rule converts the generator WINDOW",
         },
         RefuseTestCase {
             description: "an array of structs whose field names differ has no one element type",

@@ -64,7 +64,7 @@ pub enum DatabricksType {
     CalendarInterval,
     /// The type of a bare `NULL`, `VOID`.
     Null,
-    /// `ARRAY<T>` of a scalar element type.
+    /// `ARRAY<T>` of a scalar, struct or array-of-scalar element type.
     Array(Element),
     /// `MAP<K, V>` of scalar key and value types, its entries in insertion order.
     Map(Element, Element),
@@ -161,6 +161,8 @@ pub enum Element {
     Null,
     /// `STRUCT<...>` elements, which only structural rules read, never comparing them.
     Struct(&'static [StructField]),
+    /// `ARRAY<T>` elements of a scalar `T`, which only structural rules read, never comparing them.
+    Array(&'static Element),
 }
 
 impl Element {
@@ -177,12 +179,16 @@ impl Element {
             Self::Double => DatabricksType::Double,
             Self::Null => DatabricksType::Null,
             Self::Struct(fields) => DatabricksType::Struct(fields),
+            Self::Array(element) => DatabricksType::Array(*element),
         }
     }
 
-    /// Whether the elements are FLOAT, DOUBLE or STRUCT, which no rule compares, sorts, dedups or writes as plain text.
+    /// Whether the elements are FLOAT, DOUBLE, STRUCT or ARRAY, which no rule compares, sorts, dedups or writes as plain text.
     pub fn is_uncompared(self) -> bool {
-        matches!(self, Self::Float | Self::Double | Self::Struct(_))
+        matches!(
+            self,
+            Self::Float | Self::Double | Self::Struct(_) | Self::Array(_)
+        )
     }
 
     /// The element type holding values of `data_type`, `None` for a type arrays do not hold here.
@@ -198,6 +204,10 @@ impl Element {
             DatabricksType::Double => Some(Self::Double),
             DatabricksType::Null => Some(Self::Null),
             DatabricksType::Struct(fields) => Some(Self::Struct(fields)),
+            DatabricksType::Array(element) => NESTED_ELEMENTS
+                .iter()
+                .find(|nested| **nested == element)
+                .map(Self::Array),
             _ => None,
         }
     }

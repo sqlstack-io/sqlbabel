@@ -247,7 +247,12 @@ fn lateral(
             (sql, columns, false)
         }
         _ => {
-            let generated = generated(field(view, "this"), list(view, "column_aliases"), site)?;
+            let generated = generated(
+                field(view, "this"),
+                list(view, "column_aliases"),
+                false,
+                site,
+            )?;
             let outer = flag(view, "outer") || generated.outer;
             (generated.sql, generated.columns, outer)
         }

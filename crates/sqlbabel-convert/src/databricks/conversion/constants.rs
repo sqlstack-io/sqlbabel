@@ -605,7 +605,37 @@ pub const SELECT_GENERATORS: &[&str] = &[
     "POSEXPLODE_OUTER",
     "JSON_TUPLE",
     "STACK",
+    WINDOW_NAME,
 ];
+/// WINDOW, the time window holding a timestamp, which converts only as a SELECT list item and returns no row for a NULL timestamp.
+pub const WINDOW_NAME: &str = "WINDOW";
+/// The units a WINDOW duration may count, singular, and the microseconds in one.
+pub const WINDOW_UNITS: &[(&str, i64)] = &[
+    ("WEEK", 604_800_000_000),
+    ("DAY", 86_400_000_000),
+    ("HOUR", 3_600_000_000),
+    ("MINUTE", 60_000_000),
+    ("SECOND", 1_000_000),
+    ("MILLISECOND", 1_000),
+    ("MICROSECOND", 1),
+];
+/// The word a WINDOW duration may start with, upper-cased, as in `interval 10 minutes`.
+pub const WINDOW_INTERVAL_WORD: &str = "INTERVAL";
+/// The element types an array of arrays holds: the scalars other than VOID.
+pub const NESTED_ELEMENTS: &[Element] = &[
+    Element::Boolean,
+    Element::TinyInt,
+    Element::SmallInt,
+    Element::Int,
+    Element::BigInt,
+    Element::String,
+    Element::Float,
+    Element::Double,
+];
+/// How DuckDB writes a TIMESTAMP_NTZ struct field as Databricks returns it, to the millisecond.
+pub const NTZ_FIELD_FORMAT: &str = "%Y-%m-%dT%H:%M:%S.%g";
+/// The error a TIMESTAMP_NTZ struct field raises when no recording shows how Databricks writes it.
+pub const NTZ_FIELD_ERROR: &str = "no recording shows how Databricks writes a TIMESTAMP_NTZ struct field below the millisecond or outside the years 1000 to 9999";
 /// The name a SELECT list's generator is read by, which no qualifier can name.
 pub const SELECT_GENERATOR_NAME: &str = "__select_generator";
 /// The column numbering a SELECT list generator's rows within one row it reads.
@@ -1136,8 +1166,8 @@ pub const FLOAT_ELEMENT_FUNCTIONS: &[&str] = &[
     "ARRAYS_OVERLAP",
     "SORT_ARRAY",
 ];
-/// Why FLOAT, DOUBLE and STRUCT array elements are never compared, sorted, deduplicated or written as text.
-pub const FLOAT_ELEMENTS: &str = "no rule compares, sorts, dedups or writes FLOAT, DOUBLE or STRUCT array elements as Databricks does: NaN, -0.0, NULL fields and their text are unrecorded";
+/// Why FLOAT, DOUBLE, STRUCT and ARRAY array elements are never compared, sorted, deduplicated or written as text.
+pub const FLOAT_ELEMENTS: &str = "no rule compares, sorts, dedups or writes FLOAT, DOUBLE, STRUCT or ARRAY array elements as Databricks does: NaN, -0.0, NULL fields and their text are unrecorded";
 /// The array elements whose text DuckDB writes as Databricks returns it; strings raise on control characters.
 pub const RENDERED_ELEMENTS: &[Element] = &[
     Element::String,

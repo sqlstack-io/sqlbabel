@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
-use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::functions::arrays::{captured, element, known};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
@@ -22,6 +22,7 @@ pub(crate) fn map_rewrite(name: &str) -> Option<Rewrite> {
         "MAP_ENTRIES" => entries,
         "MAP_CONCAT" => concat,
         "MAP_FROM_ARRAYS" => from_arrays,
+        "MAP_FROM_ENTRIES" => from_entries,
         "MAP_CONTAINS_KEY" => contains_key,
         "STR_TO_MAP" => str_to_map,
         _ => return None,
@@ -148,6 +149,35 @@ fn from_arrays(values: &[Emitted]) -> Option<Emitted> {
              THEN CAST(error('{ARGUMENT_REJECTED}: {MAP_LENGTH_ERROR}') AS {name}) ELSE {} END)",
             checked_keys(k, &format!("map({k}, {v})"), data_type),
             name = data_type.duckdb_name()
+        ),
+        data_type,
+    ))
+}
+
+/// `MAP_FROM_ENTRIES(a)` of an array of two-field structs, the first the key: NULL if `a` or any entry is NULL, raising for a NULL or repeated key.
+fn from_entries(values: &[Emitted]) -> Option<Emitted> {
+    let [array] = values else { return None };
+    let DatabricksType::Array(Element::Struct([key_field, value_field])) = array.data_type else {
+        return None;
+    };
+    let key = known(Element::of(key_field.data_type)?).filter(|key| !key.is_uncompared())?;
+    let entry = Element::of(value_field.data_type)?;
+    let x = &array.sql;
+    if captured(x) {
+        return None;
+    }
+    let part = |field: &str| {
+        format!(
+            "list_transform({x}, lambda {LAMBDA_ELEMENT}: struct_extract({LAMBDA_ELEMENT}, {}))",
+            quoted_text(field)
+        )
+    };
+    let (keys, entries) = (part(key_field.name), part(value_field.name));
+    let data_type = DatabricksType::Map(key, entry);
+    Some(typed(
+        format!(
+            "(CASE WHEN {x} IS NULL OR list_position({x}, NULL) IS NOT NULL THEN NULL ELSE {} END)",
+            checked_keys(&keys, &format!("map({keys}, {entries})"), data_type)
         ),
         data_type,
     ))

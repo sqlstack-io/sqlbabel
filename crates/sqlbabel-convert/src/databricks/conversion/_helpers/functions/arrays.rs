@@ -35,6 +35,7 @@ pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
         "ARRAY_REMOVE" => array_remove,
         "ARRAY_EXCEPT" => array_except,
         "ARRAY_INTERSECT" => array_intersect,
+        "FLATTEN" => flatten,
         _ => return None,
     };
     Some(rewrite)
@@ -458,10 +459,25 @@ fn sorted(array: &Emitted, order: &str) -> Option<Emitted> {
     ))
 }
 
-/// The element type of an array argument, `None` for any other argument or an array of structs, which no array function reads.
+/// `FLATTEN(a)` of an array of arrays: their elements in order, NULL when `a` or any array in it is NULL.
+fn flatten(values: &[Emitted]) -> Option<Emitted> {
+    let [array] = values else { return None };
+    let DatabricksType::Array(Element::Array(inner)) = array.data_type else {
+        return None;
+    };
+    let x = &array.sql;
+    Some(typed(
+        format!(
+            "(CASE WHEN {x} IS NULL OR list_position({x}, NULL) IS NOT NULL THEN NULL ELSE flatten({x}) END)"
+        ),
+        DatabricksType::Array(*inner),
+    ))
+}
+
+/// The element type of an array argument, `None` for any other argument or an array of structs or arrays, which no array function reads.
 pub(crate) fn element(value: &Emitted) -> Option<Element> {
     match value.data_type {
-        DatabricksType::Array(Element::Struct(_)) => None,
+        DatabricksType::Array(Element::Struct(_) | Element::Array(_)) => None,
         DatabricksType::Array(element) => Some(element),
         _ => None,
     }

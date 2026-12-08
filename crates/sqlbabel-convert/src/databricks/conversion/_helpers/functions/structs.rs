@@ -14,7 +14,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    CONTROL_CHARACTERS, CONTROL_ERROR, LAMBDA_ELEMENT, RENDERED_ELEMENTS,
+    CONTROL_CHARACTERS, CONTROL_ERROR, LAMBDA_ELEMENT, NTZ_FIELD_ERROR, NTZ_FIELD_FORMAT,
+    RENDERED_ELEMENTS,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -51,13 +52,27 @@ pub(crate) fn struct_type(fields: &[(String, DatabricksType)]) -> DatabricksType
 
 /// Whether DuckDB writes a field of `data_type` as Databricks writes it inside a struct.
 fn rendered_field(data_type: DatabricksType) -> bool {
-    data_type == DatabricksType::Null
-        || Element::of(data_type).is_some_and(|element| RENDERED_ELEMENTS.contains(&element))
+    matches!(
+        data_type,
+        DatabricksType::Null | DatabricksType::TimestampNtz
+    ) || Element::of(data_type).is_some_and(|element| RENDERED_ELEMENTS.contains(&element))
 }
 
 /// Whether DuckDB writes every field of `fields` as Databricks writes it.
 pub(crate) fn rendered_fields(fields: &[StructField]) -> bool {
     fields.iter().all(|field| rendered_field(field.data_type))
+}
+
+/// A struct field's JSON as Databricks writes it: a TIMESTAMP_NTZ to the millisecond, raising below it or outside four-digit years, any other value as its text; `null` for NULL.
+fn field_text(member: &str, data_type: DatabricksType) -> String {
+    match data_type {
+        DatabricksType::TimestampNtz => format!(
+            "CASE WHEN {member} IS NULL THEN 'null' \
+             WHEN microsecond({member}) % 1000 <> 0 OR year({member}) NOT BETWEEN 1000 AND 9999 \
+             THEN error('{NTZ_FIELD_ERROR}') ELSE '\"' || strftime({member}, '{NTZ_FIELD_FORMAT}') || '\"' END"
+        ),
+        _ => format!("coalesce(CAST(to_json(CAST({member} AS VARCHAR)) AS VARCHAR), 'null')"),
+    }
 }
 
 /// `named_struct(name1, value1, ...)`: constant names distinct in any case, and values DuckDB writes as Databricks does.
@@ -222,9 +237,9 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
         .map(|field| {
             let name = serde_json::to_string(field.name).unwrap_or_default();
             format!(
-                "{} || coalesce(CAST(to_json(CAST({} AS VARCHAR)) AS VARCHAR), 'null')",
+                "{} || {}",
                 quoted_text(&format!("{name}:")),
-                member(field)
+                field_text(&member(field), field.data_type)
             )
         })
         .collect();

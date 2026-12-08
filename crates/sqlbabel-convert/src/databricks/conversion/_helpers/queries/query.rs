@@ -1149,7 +1149,7 @@ fn table_function(
         windows: false,
         order_free: false,
     };
-    let generated = generated(node, aliases, site)?;
+    let generated = generated(node, aliases, false, site)?;
     if generated.outer {
         return Err(refused(
             "from",

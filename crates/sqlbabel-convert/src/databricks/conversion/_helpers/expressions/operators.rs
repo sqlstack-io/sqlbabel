@@ -31,7 +31,9 @@ use crate::databricks::conversion::constants::{
     NULL_TEST_RULE, UNICODE_COLLATION, UNICODE_EQUALITY_ERROR, UNICODE_PLAIN_CHARACTERS,
     UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, StructField};
+use crate::databricks::conversion::models::{
+    DatabricksType, Element, Emitted, Literal, StructField,
+};
 
 /// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, on a decimal and a decimal or an integer, an interval times an integer, or a date plus an interval or a number of days.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -680,6 +682,8 @@ pub(crate) fn common_type(values: &[Emitted]) -> Option<DatabricksType> {
             (common, data_type) if common == data_type => common,
             (T::Double, data_type) | (data_type, T::Double) if data_type.is_integral() => T::Double,
             (T::Struct(common), T::Struct(fields)) => common_struct(common, fields)?,
+            (T::Array(Element::Null), T::Array(element))
+            | (T::Array(element), T::Array(Element::Null)) => T::Array(element),
             (common, data_type) => wider_integer(common, data_type)?,
         };
     }
