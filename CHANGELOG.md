@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.64.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.63.0...v0.64.0) (2026-12-08)
+
+
+### Features
+
+* **compare:** compare intervals by months, days and microseconds ([#578](https://github.com/sqlstack-io/sqlbabel/issues/578)) ([6b9920f](https://github.com/sqlstack-io/sqlbabel/commit/6b9920f29a4eaa7b8b252767005998fe040f3eb0))
+* **convert:** translate BigQuery strings and BYTES to DuckDB ([#574](https://github.com/sqlstack-io/sqlbabel/issues/574)) ([32cee46](https://github.com/sqlstack-io/sqlbabel/commit/32cee46374e40383f043a7c5235014e4812111a9))
+* **coverage:** require translation cases that pass distinct arguments ([#577](https://github.com/sqlstack-io/sqlbabel/issues/577)) ([668bf65](https://github.com/sqlstack-io/sqlbabel/commit/668bf6501171a36e5bff1da55214858666a4bd65))
+
+
+### Bug Fixes
+
+* **snowflake-syntax:** answer the Snowflake form reviews that need no new recording ([#576](https://github.com/sqlstack-io/sqlbabel/issues/576)) ([96b6886](https://github.com/sqlstack-io/sqlbabel/commit/96b688680800ac431d7fb512210ca2e69a5f85f3))
+
 ## [0.63.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.62.0...v0.63.0) (2026-12-08)
 
 
