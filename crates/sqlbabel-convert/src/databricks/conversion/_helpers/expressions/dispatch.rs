@@ -25,10 +25,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE, JSON_EXTRACT_KIND,
-    LOWER_CASE_READ, MAP_DOT_KIND, NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED,
-    NULL_FIRST_RECORDED, NULL_FOLDED_OPERATORS, NULL_FOLDED_RECORDED, NULL_OPERAND_REASON,
-    OWN_OPERATOR_KINDS, STRUCT_RULE,
+    AGGREGATE_CALL_KIND, ARITHMETIC_RULE, BINARY_COLLATION, COLLATION_KIND, COLUMN_RULE,
+    FUNCTION_KIND, INDEX_RULE, JSON_EXTRACT_KIND, LOWER_CASE_READ, MAP_DOT_KIND,
+    NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_EVALUATED_RECORDED, NULL_FIRST_RECORDED,
+    NULL_FIRST_SUMMARY_RECORDED, NULL_FOLDED_OPERATORS, NULL_FOLDED_RECORDED, NULL_OPERAND_REASON,
+    STRUCT_RULE, SUBQUERY_KINDS, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
@@ -45,6 +46,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         && !null_recorded_alike(kind, payload, site.scope);
     let free = site.order_free;
     let site = site.order_free(false);
+    if folded && let Some(evaluated) = evaluated_null(kind, payload, site)? {
+        return Ok(evaluated);
+    }
     let converted = match kind {
         "column" => column(payload, site),
         "literal" => literal(payload, site),
@@ -178,19 +182,56 @@ fn null_beside_raising(kind: &str, payload: &Value, derived: bool) -> bool {
     })
 }
 
-/// Whether a recorded case shows Databricks returning NULL, as DuckDB does, for this NULL literal beside an operand that can raise, on rows a block reads and no column of which may read an expression a query defines: an operator or function of NULL_FIRST_RECORDED whose first operand is the NULL, or an operator of NULL_FOLDED_RECORDED on rows of a join or a stored table. An operand another operator computes, an aggregate, a window or a subquery, is no row-level operand any case records.
-fn null_recorded_alike(kind: &str, payload: &Value, scope: &Scope) -> bool {
-    if scope.derived
-        || scope.relations.is_empty()
-        || aggregates(payload)
-        || holds(payload, OWN_OPERATOR_KINDS)
+/// `x + NULL` on rows a block reads, written so DuckDB evaluates `x` and raises where it raises, as the recorded cases of NULL_EVALUATED_RECORDED show Databricks doing: the NULL second, typed as `x` or untyped, and `x` a row-level INT or DOUBLE of the input rows or of a join. `None` for any other shape, which stays refused.
+fn evaluated_null(kind: &str, payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
+    let recorded = NULL_EVALUATED_RECORDED
+        .iter()
+        .any(|(recorded, _)| *recorded == kind);
+    let rows = !site.scope.derived || site.scope.folds_null;
+    let row_level = !aggregates(&payload["left"])
+        && !holds(&payload["left"], &[WINDOW_KIND])
+        && !holds(&payload["left"], SUBQUERY_KINDS);
+    if !recorded
+        || !rows
+        || !row_level
+        || null_literal(&payload["left"])
+        || !null_literal(&payload["right"])
     {
-        return false;
+        return Ok(None);
     }
+    let operand = expression(&payload["left"], site)?;
+    let null = expression(&payload["right"], site)?;
+    let numeric = matches!(
+        operand.data_type,
+        DatabricksType::Int | DatabricksType::Double
+    );
+    let typed_alike = null.data_type == DatabricksType::Null || null.data_type == operand.data_type;
+    if !(numeric && typed_alike) {
+        return Ok(None);
+    }
+    let _rule = site.log.rule(ARITHMETIC_RULE);
+    Ok(Some(typed(
+        format!(
+            "CAST((CASE WHEN {} IS NULL THEN NULL END) AS {})",
+            operand.sql,
+            operand.data_type.duckdb_name()
+        ),
+        operand.data_type,
+    )))
+}
+
+/// Whether a recorded case shows Databricks returning NULL, as DuckDB does, for this NULL literal beside an operand that can raise, on rows a block reads and no column of which may read an expression a query defines: an operator or function of NULL_FIRST_RECORDED whose first operand is the NULL, or an operator of NULL_FOLDED_RECORDED on rows of a join or a stored table. Beside an aggregate or a window, only a NULL first operand of an operator of NULL_FIRST_SUMMARY_RECORDED is recorded alike; a subquery is no row-level operand any case records.
+fn null_recorded_alike(kind: &str, payload: &Value, scope: &Scope) -> bool {
     let recorded = |list: &[(&str, &str)], name: &str| {
         list.iter()
             .any(|(recorded, _)| recorded.eq_ignore_ascii_case(name))
     };
+    if scope.derived || scope.relations.is_empty() || holds(payload, SUBQUERY_KINDS) {
+        return false;
+    }
+    if aggregates(payload) || holds(payload, &[WINDOW_KIND]) {
+        return null_literal(&payload["left"]) && recorded(NULL_FIRST_SUMMARY_RECORDED, kind);
+    }
     let first: Option<&Value> = match kind {
         FUNCTION_KIND => payload["name"]
             .as_str()
@@ -230,9 +271,15 @@ fn can_raise(node: &Value, derived: bool) -> bool {
     }
 }
 
-/// `x COLLATE name` as a value, which Databricks types `STRING COLLATE name`, a type no rule claims; ORDER BY and comparisons read a collation themselves.
+/// `x COLLATE name` as a value: under UTF8_BINARY, the default every string has, it is `x`, no longer a literal so that no rule reads it as one beside another explicit collation; any other collation gives a type no rule claims. ORDER BY and comparisons read a collation themselves.
 fn collate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (name, _) = collation(payload, site)?;
+    let (name, text) = collation(payload, site)?;
+    if name == BINARY_COLLATION {
+        return Ok(Emitted {
+            literal: None,
+            ..text
+        });
+    }
     Err(refused(
         COLLATION_KIND,
         format!(

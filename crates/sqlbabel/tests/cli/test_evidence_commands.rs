@@ -1,6 +1,6 @@
 use crate::helpers::{
-    pending_flags, redate_one_recording, replay_cache_runs, run_on_repository_cases,
-    translation_statements, truncate_cache, unchanged_evidence,
+    environment_fault_statement, pending_flags, redate_one_recording, replay_cache_runs,
+    run_on_repository_cases, translation_statements, truncate_cache, unchanged_evidence,
 };
 use crate::test_types::{
     CommandOutcome, CommandTestCase, PendingFlagsTestCase, ReplayCacheOutcome, ReplayCacheTestCase,
@@ -88,6 +88,17 @@ fn given_cases_declaring_errors_when_writing_pending_then_only_their_files_carry
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_a_recorded_error_answering_the_environment_when_verify_writes_translation_statements_then_the_statement_carries_the_fault()
+ {
+    let reason = "the warehouse has not enabled a feature the case uses";
+
+    let statement = environment_fault_statement(reason);
+
+    assert_eq!(statement["outcome"], "unproven");
+    assert_eq!(statement["environment_fault"], reason);
 }
 
 #[test]

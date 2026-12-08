@@ -1173,6 +1173,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Time, DatabricksType::Time],
         },
         ConvertTestCase {
+            description: "a cast to TIME(3) drops the digits past milliseconds, as Databricks truncates them",
+            query: "SELECT CAST(TIME'01:02:03.456789' AS TIME(3)) AS r FROM input",
+            expected_sql: &["% 1000) AS TIME) AS \"r\""],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
             description: "TIMESTAMP_LTZ, in a cast or a literal, is TIMESTAMP, and TIMESTAMP WITHOUT TIME ZONE is TIMESTAMP_NTZ",
             query: "SELECT CAST(s AS TIMESTAMP_LTZ) AS a, TIMESTAMP_LTZ'2016-07-30 12:34:56' AS b, CAST(s AS TIMESTAMP WITHOUT TIME ZONE) AS c FROM input",
             expected_sql: &[
@@ -1665,11 +1671,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a TIME literal of one-digit hours without seconds, which no recording shows Databricks reading",
             query: "SELECT TIME'1:30' AS r FROM input",
             expected_reason: "no rule reads the time literal `1:30`",
-        },
-        RefuseTestCase {
-            description: "a cast to TIME(3), which DuckDB's TIME does not round to",
-            query: "SELECT CAST(TIME'01:02:03' AS TIME(3)) AS r FROM input",
-            expected_reason: "a TIME of other than microseconds",
         },
         RefuseTestCase {
             description: "TIME of a BIGINT, which no recording shows Databricks casting or rejecting",

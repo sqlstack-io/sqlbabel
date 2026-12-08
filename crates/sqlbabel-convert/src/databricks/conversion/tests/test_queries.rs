@@ -390,9 +390,14 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no rule compares under the collation UTF8_LCASE",
         },
         RefuseTestCase {
-            description: "a value under a collation, which Databricks types with the collation",
-            query: "SELECT s COLLATE UTF8_BINARY AS c FROM input",
-            expected_reason: "which Databricks types STRING COLLATE UTF8_BINARY",
+            description: "a value under a collation other than UTF8_BINARY, which Databricks types with the collation",
+            query: "SELECT s COLLATE UNICODE AS c FROM input",
+            expected_reason: "which Databricks types STRING COLLATE UNICODE",
+        },
+        RefuseTestCase {
+            description: "an order under UNICODE, which follows ICU's root order rather than the bytes",
+            query: "SELECT x1 FROM input WHERE s COLLATE UNICODE < 'a'",
+            expected_reason: "no rule converts lt under the collation UNICODE",
         },
         RefuseTestCase {
             description: "ORDER BY an INT under a collation",
@@ -432,6 +437,21 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
                 "WHERE coalesce(\"x1\" NOT IN (SELECT",
             ],
             expected_types: &[DatabricksType::Boolean],
+        },
+        ConvertTestCase {
+            description: "equality under UNICODE compares both sides byte by byte, raising for a character outside printable ASCII and the Latin-1 letters",
+            query: "SELECT s COLLATE UNICODE = s AS e FROM input",
+            expected_sql: &[
+                "(CASE WHEN regexp_matches(\"s\", '[^\\x{20}-\\x{7e}\\x{c0}-\\x{d6}\\x{d8}-\\x{f6}\\x{f8}-\\x{ff}]') THEN CAST(error(",
+                "ELSE \"s\" END) = (CASE WHEN",
+            ],
+            expected_types: &[DatabricksType::Boolean],
+        },
+        ConvertTestCase {
+            description: "a value under UTF8_BINARY, the collation every string has, is the string",
+            query: "SELECT s COLLATE UTF8_BINARY AS c FROM input",
+            expected_sql: &["SELECT \"s\" AS \"c\""],
+            expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
             description: "a comparison under UTF8_BINARY compares the strings byte by byte, either side",

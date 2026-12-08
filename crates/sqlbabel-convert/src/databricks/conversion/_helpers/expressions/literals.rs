@@ -16,14 +16,14 @@ use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, outside, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::{
-    databricks_type, rejected_cast, same_cast,
+    coarse_time_digits, databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
     BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE,
     DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS, EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX,
     FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE,
     MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS,
-    TIME_LITERAL_SPELLING, UNFORMATTED_YEAR_ERROR,
+    TIME_LITERAL_SPELLING, TIME_PRECISION, UNFORMATTED_YEAR_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -99,10 +99,15 @@ pub(crate) fn null(site: Site<'_>) -> Emitted {
     typed("NULL".to_owned(), DatabricksType::Null)
 }
 
-/// `CAST(x AS T)`, when DuckDB converts the value as Databricks does.
+/// `CAST(x AS T)`, when DuckDB converts the value as Databricks does; a `TIME(p)` below microseconds is the TIME with the digits past `p` dropped, as Databricks truncates them.
 pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let cast = understood(payload, "cast", &["this", "to"])?;
-    let target = databricks_type(field(cast, "to"))?;
+    let to = field(cast, "to");
+    let digits = coarse_time_digits(to);
+    let target = match digits {
+        Some(_) => DatabricksType::Time,
+        None => databricks_type(to)?,
+    };
     let source = expression(field(cast, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
     if rejected_cast(source.data_type, target) {
@@ -115,7 +120,7 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ),
         ));
     }
-    cast_value(&source, target).ok_or_else(|| {
+    let value = cast_value(&source, target).ok_or_else(|| {
         refused(
             "cast",
             format!(
@@ -124,7 +129,21 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
                 target.duckdb_name()
             ),
         )
+    })?;
+    Ok(match digits {
+        Some(digits) => truncated_time(&value, digits),
+        None => value,
     })
+}
+
+/// The TIME `value` with its microseconds past `digits` fraction digits dropped.
+fn truncated_time(value: &Emitted, digits: u64) -> Emitted {
+    let below = 10_u64.pow(u32::try_from(TIME_PRECISION - digits).unwrap_or_default());
+    let time = &value.sql;
+    typed(
+        format!("CAST({time} - to_microseconds(microsecond({time}) % {below}) AS TIME)"),
+        DatabricksType::Time,
+    )
 }
 
 /// `TRY_CAST(x AS T)` or `x ?:: T`: a value of `T` itself, or a STRING column read as an integer type with NULL where the cast fails.

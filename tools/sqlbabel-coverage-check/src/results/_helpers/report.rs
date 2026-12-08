@@ -231,7 +231,7 @@ fn effect_forms(files: &ResultsFiles) -> BTreeSet<&str> {
         .collect()
 }
 
-/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, a refused or differing one also for its shells when no other form it names takes it, any other for its forms other than shells, and a cited case also for the cited and shell forms its obligations name unless its refusal names other forms; a statement `charged` names counts only for the forms charged to it.
+/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, a refused or differing one also for its shells when no other form it names takes it, any other for its forms other than shells, and a cited case also for the cited and shell forms its obligations name unless its refusal names other forms; a statement `charged` names counts only for the forms charged to it; and an unproven one whose receipt records an environment fault only for the function forms its calls name, when they name any.
 pub(crate) fn link_all<'a>(
     statements: &'a [RecordedStatement],
     (functions, charged): (&FunctionIndex, &BTreeMap<&str, BTreeSet<String>>),
@@ -284,6 +284,12 @@ pub(crate) fn link_all<'a>(
         }
         if let Some(charged) = charged.get(statement.reference.as_str()) {
             forms.retain(|form| charged.contains(form));
+        }
+        if statement.outcome == StatementOutcome::Unproven
+            && statement.environment_fault.is_some()
+            && !linked.called.is_empty()
+        {
+            forms.retain(|form| linked.called.contains(form));
         }
         if links.insert(&statement.reference, forms).is_some() {
             return Err(vec![format!(

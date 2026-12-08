@@ -167,6 +167,25 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
     }
 }
 
+/// The fraction digits a cast to `TIME(p)` keeps when `p` is below microseconds and the type names no time zone, `None` for any other type.
+pub(crate) fn coarse_time_digits(node: &Value) -> Option<u64> {
+    if node.get("data_type").and_then(Value::as_str) != Some("time") {
+        return None;
+    }
+    let payload = understood(
+        node,
+        "data_type",
+        &["data_type", "precision", "timezone", "spelling"],
+    )
+    .ok()?;
+    if field(payload, "timezone").as_bool() == Some(true) {
+        return None;
+    }
+    field(payload, "precision")
+        .as_u64()
+        .filter(|digits| *digits < TIME_PRECISION)
+}
+
 /// A refusal of the cast type `node` names, as statements name the construct.
 fn cast_refusal(node: &Value, reason: &str) -> Refusal {
     let cast_name = serde_json::from_value::<DataType>(node.clone()).map_or_else(

@@ -38,6 +38,8 @@ pub(crate) struct StatementLinks {
     pub(crate) refused_forms: BTreeSet<String>,
     /// Whether a refusal of it is the whole statement's: it names the whole, or no key names a form.
     pub(crate) whole_refusal: bool,
+    /// The function forms its calls name, which alone a recording of an environment fault counts against.
+    pub(crate) called: BTreeSet<String>,
     /// Constructs that neither link nor name no form.
     pub(crate) unaccounted: Vec<String>,
 }
@@ -430,6 +432,7 @@ pub(crate) fn link_statement(
             | StatementOutcome::DeclaredDivergence
     );
     let mut forms: BTreeSet<String> = BTreeSet::new();
+    let mut called: BTreeSet<String> = BTreeSet::new();
     let mut unaccounted: Vec<String> = Vec::new();
     for construct in &statement.constructs {
         if CALL_PREFIXES
@@ -437,6 +440,12 @@ pub(crate) fn link_statement(
             .any(|prefix| construct.starts_with(prefix))
         {
             continue;
+        }
+        if let Some(name) = construct
+            .strip_prefix(FUNCTION_PREFIX)
+            .filter(|name| functions.forms.contains_key(*name))
+        {
+            called.extend(name_forms(name, (&used, calls), functions, links).0);
         }
         let (linked, accounted) =
             construct_forms(construct, (&used, calls, typed), functions, links);
@@ -477,6 +486,7 @@ pub(crate) fn link_statement(
         carried,
         refused_forms,
         whole_refusal,
+        called,
         unaccounted,
     }
 }

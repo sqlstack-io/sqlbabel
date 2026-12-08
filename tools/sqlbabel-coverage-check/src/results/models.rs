@@ -54,6 +54,9 @@ pub struct RecordedStatement {
     /// The SQLSTATE of the error the warehouse recorded for the case, as verify read it from the stored result; absent when it recorded none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error_sqlstate: Option<String>,
+    /// Why the error the warehouse recorded answers its environment rather than the case, as the stored result says; absent when it says none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment_fault: Option<String>,
 }
 
 /// One function call a statement makes: its upper-case name and its arguments' type families, in order.
