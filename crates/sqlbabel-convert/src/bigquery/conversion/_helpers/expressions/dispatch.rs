@@ -10,15 +10,18 @@ use crate::bigquery::conversion::_helpers::expressions::literals::{
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic, between, bitwise, bitwise_not, comparison, division, in_list, logical, negated,
-    not, null_test, shift, truth_test,
+    not, null_test, operands, shift, truth_test,
 };
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
+use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
 use crate::bigquery::conversion::_helpers::support::guards::float_value;
 use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, node_kind, refused, understood, unresolved_node,
+    field, flag, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
-use crate::bigquery::conversion::constants::{FUNCTION_KIND, LITERAL_RULE, WITH_EXPRESSION_ITEMS};
+use crate::bigquery::conversion::constants::{
+    FUNCTION_KIND, LITERAL_RULE, STRING_RULE, WITH_EXPRESSION_ITEMS,
+};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The DuckDB SQL and BigQuery type of an expression node, or the refusal of its first unhandled part.
@@ -84,6 +87,12 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
             comparison(kind, payload, site)
         }
+        "concat" => {
+            let (left, right) = operands(payload, kind, site)?;
+            let _rule = site.log.rule(STRING_RULE);
+            concatenated(kind, &[left, right]).map_err(|refusal| outside(kind, refusal.reason))
+        }
+        "like" => like(payload, site),
         "between" => between(payload, site),
         "in" => in_list(payload, site),
         "and" | "or" => logical(kind, payload, site),

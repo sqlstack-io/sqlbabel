@@ -65,6 +65,116 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "CAST((CAST(CAST('abc' AS BLOB) AS BIT) << CAST(least(\"x1\", 2147483647) AS INTEGER)) AS BLOB)",
         },
         ConvertTestCase {
+            description: "LEFT by a column slices, which keeps a NULL count NULL",
+            query: "SELECT LEFT('abc', x1) AS r FROM input ORDER BY ordinal",
+            expected_select: "ELSE 'abc'[:\"x1\"] END",
+        },
+        ConvertTestCase {
+            description: "RIGHT by a column slices from the end, so a count of 0 stays empty",
+            query: "SELECT RIGHT('abc', x1) AS r FROM input ORDER BY ordinal",
+            expected_select: "'abc'[-\"x1\":][:\"x1\"]",
+        },
+        ConvertTestCase {
+            description: "LEFT by a small literal stays DuckDB's left",
+            query: "SELECT LEFT('abc', 2) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT left('abc', 2) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "SUBSTR slices, where a negative start counts from the end as in BigQuery",
+            query: "SELECT SUBSTR('abc', x1, 2) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT 'abc'[\"x1\":][:2] AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "UNICODE of a literal folds to its first code point, 0 when empty",
+            query: "SELECT UNICODE('') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT 0 AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "UPPER of ß raises special_casing",
+            query: "SELECT UPPER('a\u{df}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "UPPER of ﬁ raises special_casing",
+            query: "SELECT UPPER('a\u{fb01}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "UPPER of ŉ raises special_casing",
+            query: "SELECT UPPER('a\u{149}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "UPPER of U+A7CF raises special_casing",
+            query: "SELECT UPPER('a\u{a7cf}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LOWER of İ raises special_casing",
+            query: "SELECT LOWER('a\u{130}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: LOWER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LOWER of Σ raises special_casing",
+            query: "SELECT LOWER('a\u{3a3}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: LOWER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LOWER of U+1C89 raises special_casing",
+            query: "SELECT LOWER('a\u{1c89}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: LOWER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LOWER of U+A7CE raises special_casing",
+            query: "SELECT LOWER('a\u{a7ce}') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('special_casing: LOWER of a character DuckDB cases otherwise')",
+        },
+        ConvertTestCase {
+            description: "LIKE takes BigQuery's backslash as its escape",
+            query: "SELECT 'a%' LIKE 'a\\\\%' AS r FROM input ORDER BY ordinal",
+            expected_select: "ESCAPE '\\'",
+        },
+        ConvertTestCase {
+            description: "LIKE ALL joins one LIKE per pattern with AND",
+            query: "SELECT 'ab' LIKE ALL ('a%', '%b') AS r FROM input ORDER BY ordinal",
+            expected_select: " ESCAPE '\\' AND 'ab' LIKE ",
+        },
+        ConvertTestCase {
+            description: "REPEAT of a literal raises past 1 MB at the count the width allows",
+            query: "SELECT REPEAT('ab', x1) AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN \"x1\" > 524288 THEN error('argument rejected: Output of REPEAT exceeds max allowed output size of 1MB')",
+        },
+        ConvertTestCase {
+            description: "LPAD by a literal too small to reach 1 MB keeps no output guard",
+            query: "SELECT LPAD('a', 3) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT lpad('a', 3, ' ') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "EDIT_DISTANCE of literals folds, counting characters",
+            query: "SELECT EDIT_DISTANCE('\u{e9}\u{1f600}', 'ab') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT 2 AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "INSTR from position 1 for occurrence 1 is strpos",
+            query: "SELECT INSTR('banana', 'an', 1, 1) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT strpos('banana', 'an') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a BYTES pattern setting no flag keeps no case-folding guard",
+            query: "SELECT REGEXP_CONTAINS(b'ab', b'^.b$') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT regexp_matches('ab', '^.b$') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a BYTES pattern setting the i flag raises bytes_case_folding over bytes above 0x7F",
+            query: "SELECT REGEXP_CONTAINS(b'\\xe9', b'(?i)a') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('bytes_case_folding: REGEXP_CONTAINS with the i flag over a byte above 0x7F')",
+        },
+        ConvertTestCase {
+            description: "CAST of BYTES to STRING FORMAT 'HEX' writes lower-case hex",
+            query: "SELECT CAST(b'ab' AS STRING FORMAT 'HEX') AS r FROM input ORDER BY ordinal",
+            expected_select: "lower(hex(",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",

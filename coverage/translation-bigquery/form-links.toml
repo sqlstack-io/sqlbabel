@@ -207,6 +207,18 @@ forms = ["bq.expressions.data-types.bytes"]
 constructs = ["syntax:cast_number_format"]
 forms = ["bq.expressions.format-elements.format-numeric-type-as-string"]
 
+# A CAST between BYTES and STRING with a FORMAT clause reads as the plain cast, since the shared tree
+# keys no FORMAT clause, so each format form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.expressions.format-elements.format-bytes-as-string"]
+reason = "CAST(b AS STRING FORMAT f) shares the tree of CAST(b AS STRING); its cases must write the FORMAT clause."
+constructs = ["node:cast", "cast:STRING"]
+
+[[cited_forms]]
+forms = ["bq.expressions.format-elements.format-string-as-bytes"]
+reason = "CAST(s AS BYTES FORMAT f) shares the tree of CAST(s AS BYTES); its cases must write the FORMAT clause."
+constructs = ["node:cast", "cast:VARBINARY"]
+
 # Literals and comments: the shared tree reads every kind of string, bytes and number literal as one
 # literal node, a NUMERIC literal as a cast of its string, and drops comments and identifier quotes,
 # so only each form's own cases show it.
@@ -249,6 +261,30 @@ constructs = ["node:boolean"]
 forms = ["bq.expressions.operators.op-x-is-unknown", "bq.expressions.operators.op-x-is-not-unknown"]
 reason = "IS UNKNOWN and IS NOT UNKNOWN share one tree shape; each form's cases must write it."
 constructs = ["node:is", "node:var"]
+
+# `x || y` is the concatenation operator; CONCAT links by name.
+[[link]]
+constructs = ["node:concat"]
+forms = ["bq.expressions.operators.op-concat"]
+
+# `x LIKE p`, `x NOT LIKE p` and `x [NOT] LIKE ANY|SOME|ALL (...)` read as one LIKE node, with the NOT
+# and the quantifier kept on the node, so no key tells the three forms apart.
+[[cited_forms]]
+forms = [
+  "bq.expressions.operators.like-operator",
+  "bq.expressions.operators.op-not-like",
+  "bq.expressions.operators.quantified-like-operator",
+]
+reason = "LIKE, NOT LIKE and quantified LIKE share one tree shape; each form's cases must write it."
+constructs = ["node:like"]
+
+[[no_form]]
+constructs = ["node:like"]
+reason = "LIKE in every spelling is read only by the three LIKE forms' cited cases."
+
+[[no_form]]
+constructs = ["node:named_argument"]
+reason = "A `name => value` argument belongs to the grammar of the function that takes it, such as EDIT_DISTANCE's max_distance."
 
 [[no_form]]
 constructs = ["node:column", "node:alias", "node:table", "node:paren", "node:literal", "node:null", "node:boolean", "clause:order_by", "spelling:number", "spelling:quoted_string"]
