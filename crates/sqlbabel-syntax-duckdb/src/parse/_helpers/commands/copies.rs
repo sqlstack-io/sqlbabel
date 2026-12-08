@@ -253,7 +253,7 @@ impl Parser<'_> {
         if let Some((word, name)) = SINGLE_OPTIONS.iter().find(|(word, _)| self.kw(word)) {
             self.at += 1;
             let value: Option<Expression> =
-                (*name == "format").then(|| Expression::Identifier(Identifier::new(*word)));
+                (*name == FORMAT_OPTION).then(|| Expression::Identifier(Identifier::new(*word)));
             return Ok(parameter(name, value, Vec::new()));
         }
         if self.kw("QUOTE") && !(self.kw_at(1, "AS") || self.string_at(1)) {

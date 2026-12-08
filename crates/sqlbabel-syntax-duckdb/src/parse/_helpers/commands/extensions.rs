@@ -41,8 +41,7 @@ impl Parser<'_> {
         })))
     }
 
-    /// `LoadStatement`: `LOAD name [FROM source] [AS alias]`; the tree has no place for an alias,
-    /// so one is a gap.
+    /// `LoadStatement`: `LOAD name [FROM source] [AS alias]`, an alias kept as a gap.
     pub(crate) fn load_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("LOAD")?;

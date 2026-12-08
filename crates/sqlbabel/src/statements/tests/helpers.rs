@@ -31,6 +31,7 @@ pub(crate) fn statement(reference: &str, outcome: Outcome, code: &str, key: &str
         fixture_constructs: Vec::new(),
         column_types: Vec::new(),
         error_sqlstate: None,
+        environment_fault: None,
     }
 }
 

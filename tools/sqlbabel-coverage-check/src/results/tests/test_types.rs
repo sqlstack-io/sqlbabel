@@ -125,6 +125,17 @@ pub(crate) struct RefusedConstructTestCase {
     pub(crate) expected_select: ResultState,
 }
 
+/// One statement calling COUNT_IF in the query shell beside a matching IFF statement, recorded with `outcome` and, when the stored result says so, an environment fault.
+pub(crate) struct EnvironmentFaultTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) outcome: StatementOutcome,
+    pub(crate) environment_fault: Option<&'static str>,
+    pub(crate) constructs: &'static [&'static str],
+    pub(crate) expected_count_if: ResultState,
+    /// The query shell's form, which both statements use.
+    pub(crate) expected_select: ResultState,
+}
+
 /// A statement using `constructs` and refusing one construct, recorded or pending, beside a matching IFF statement, and the state `form` takes.
 pub(crate) struct PendingRefusalTestCase {
     pub(crate) description: &'static str,
@@ -246,6 +257,14 @@ pub(crate) struct ErrorOnlyTypeTestCase {
     pub(crate) expected_state: Option<ObligationState>,
     /// Text the problems hold, empty when there are none.
     pub(crate) expected_problem: &'static str,
+}
+
+/// COUNT_IF's one obligation, citing a case recorded with `cited_outcome` beside a matching statement, and its state and the count of obligations only a shared rejection proves.
+pub(crate) struct ExpectsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) obligations: String,
+    pub(crate) cited_outcome: StatementOutcome,
+    pub(crate) expected_outcome: (ObligationState, usize),
 }
 
 /// COUNT_IF's obligations, its cited case's outcome beside a matching statement, and the states.

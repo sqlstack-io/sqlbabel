@@ -268,6 +268,28 @@ pub const NULL_FOLDED_RECORDED: &[(&str, &str)] = &[(
     "add",
     "translation/functions/plussign.null-operand-left-join.hand.toml#t004_join_overflow",
 )];
+/// The operators whose recorded cases show Databricks evaluating the operand before a NULL literal second operand, on the input rows or on rows of a join, and raising where it raises, where DuckDB would fold the NULL away. Each with such a case.
+pub const NULL_EVALUATED_RECORDED: &[(&str, &str)] = &[
+    (
+        "add",
+        "translation/functions/plussign.null-operand.hand.toml#n001_overflow_input",
+    ),
+    (
+        "add",
+        "translation/functions/plussign.null-operand-left-join.hand.toml#t003_join_cast",
+    ),
+];
+/// The operators whose recorded cases show Databricks returning NULL, as DuckDB does, for a NULL literal first operand beside an aggregate or a window over values that raise. Each with such a case.
+pub const NULL_FIRST_SUMMARY_RECORDED: &[(&str, &str)] = &[
+    (
+        "add",
+        "translation/functions/plussign.null-operand-aggregate.hand.toml#t001_null_left_sum",
+    ),
+    (
+        "add",
+        "translation/functions/plussign.null-operand-aggregate.hand.toml#t002_null_left_window_sum",
+    ),
+];
 /// The parse tree's name for the TIMESTAMP type, which reads the session's time zone.
 pub const TIMESTAMP_TYPE_NODE: &str = "timestamp";
 /// Why an operator is refused when one operand is a NULL literal and the other can raise on rows the query reads.
@@ -623,6 +645,13 @@ pub const MAP_DOT_KIND: &str = "map_dot";
 pub const BINARY_COLLATION: &str = "UTF8_BINARY";
 /// The collation comparing strings by their lower case, one code point at a time.
 pub const LOWER_CASE_COLLATION: &str = "UTF8_LCASE";
+/// The collation of ICU's root order, which tells case and accents apart but reads canonically equivalent and ignorable characters alike.
+pub const UNICODE_COLLATION: &str = "UNICODE";
+/// The code points over which equality under UNICODE is byte equality, as an RE2 class body: printable ASCII and the precomposed Latin-1 letters, none ignorable and no two strings of them canonically equivalent.
+pub const UNICODE_PLAIN_CHARACTERS: &str = r"\x{20}-\x{7e}\x{c0}-\x{d6}\x{d8}-\x{f6}\x{f8}-\x{ff}";
+/// The error equality under UNICODE raises for text holding a character outside UNICODE_PLAIN_CHARACTERS. It holds no quote, as it is written inside a SQL string.
+pub const UNICODE_EQUALITY_ERROR: &str =
+    "the text holds a character no rule compares under the UNICODE collation as Databricks does";
 /// The schema option, and the ALTER SCHEMA action, setting the collation of the STRING columns of tables created in the schema afterwards.
 pub const DEFAULT_COLLATION_PROPERTY: &str = "DEFAULT COLLATION";
 /// The schemas Databricks or DuckDB holds before a case runs, which a case's CREATE SCHEMA would find.
@@ -1012,8 +1041,8 @@ pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
 /// Node kinds whose columns an ungrouped-column check cannot place: windows, lambdas and subqueries.
 pub const UNGROUPED_SKIPS: &[&str] = &[WINDOW_KIND, LAMBDA_KIND, "subquery", "select"];
 
-/// Node kinds another operator computes before an operator beside them reads the result: windows and subqueries.
-pub const OWN_OPERATOR_KINDS: &[&str] = &[WINDOW_KIND, "subquery", "select"];
+/// The node kinds of a nested query, whose rows no recorded NULL-operand case reads.
+pub const SUBQUERY_KINDS: &[&str] = &["subquery", "select"];
 
 /// The node kind of a window frame, which a frame's refusal names.
 pub const FRAME_KIND: &str = "frame";

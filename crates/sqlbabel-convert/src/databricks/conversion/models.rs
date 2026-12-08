@@ -32,6 +32,8 @@ pub enum DatabricksType {
     String,
     /// `STRING COLLATE UTF8_LCASE`: a column created in a schema whose default collation is UTF8_LCASE, which compares by its lower case.
     LowerCaseString,
+    /// `STRING COLLATE UTF8_BINARY`: a string given the default collation explicitly, which compares byte by byte as a plain STRING does but keeps the collation in its type.
+    BinaryString,
     /// `BINARY`, a byte string.
     Binary,
     /// `DATE`.
@@ -42,6 +44,8 @@ pub enum DatabricksType {
     TimestampNtz,
     /// `TIME(6)`, a time of day to the microsecond.
     Time,
+    /// `TIME(p)` with `p` fraction digits below microseconds, held as a DuckDB TIME whose digits past `p` are zero.
+    CoarseTime(u8),
     /// `INTERVAL start [TO end]` of DAY, HOUR, MINUTE and SECOND, held as a BIGINT count of microseconds.
     DayTimeInterval {
         /// The leading field.
@@ -207,12 +211,12 @@ impl DatabricksType {
             Self::Float => "FLOAT".to_owned(),
             Self::Double => "DOUBLE".to_owned(),
             Self::Decimal { precision, scale } => format!("DECIMAL({precision}, {scale})"),
-            Self::String | Self::LowerCaseString => "VARCHAR".to_owned(),
+            Self::String | Self::LowerCaseString | Self::BinaryString => "VARCHAR".to_owned(),
             Self::Binary => "BLOB".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMPTZ".to_owned(),
             Self::TimestampNtz => "TIMESTAMP".to_owned(),
-            Self::Time => "TIME".to_owned(),
+            Self::Time | Self::CoarseTime(_) => "TIME".to_owned(),
             Self::DayTimeInterval { .. } => "BIGINT".to_owned(),
             Self::YearMonthInterval { .. } => "INTEGER".to_owned(),
             Self::CalendarInterval => "INTERVAL".to_owned(),
@@ -258,11 +262,13 @@ impl DatabricksType {
             Self::Decimal { precision, scale } => format!("DECIMAL({precision},{scale})"),
             Self::String => "STRING".to_owned(),
             Self::LowerCaseString => "STRING COLLATE UTF8_LCASE".to_owned(),
+            Self::BinaryString => "STRING COLLATE UTF8_BINARY".to_owned(),
             Self::Binary => "BINARY".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::TimestampNtz => "TIMESTAMP_NTZ".to_owned(),
             Self::Time => "TIME(6)".to_owned(),
+            Self::CoarseTime(digits) => format!("TIME({digits})"),
             Self::DayTimeInterval { start, end } | Self::YearMonthInterval { start, end } => {
                 format!("INTERVAL {}", IntervalField::qualifier(start, end))
             }

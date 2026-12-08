@@ -875,6 +875,40 @@ pub(crate) fn pending_flags() -> Vec<(String, Option<bool>, Option<bool>)> {
     flags
 }
 
+/// What `pending --hashes` lists for the cases above and their copies, and how many pending files.
+pub(crate) fn pending_hashes() -> (Vec<(String, String)>, usize) {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    copy_evidence(directory.path());
+    let cases = directory.path().join("cases/relational");
+    std::fs::create_dir_all(&cases).expect("cases directory");
+    let copy = COMPILE_ERROR_CASES.replacen("id = \"plain_alias\"", "id = \"plain_copy\"", 1);
+    std::fs::write(cases.join("aliases.toml"), COMPILE_ERROR_CASES).expect("cases written");
+    std::fs::write(cases.join("copies.toml"), copy).expect("copies written");
+    let hashes = directory.path().join("hashes.json");
+    let status = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
+        .args(["pending", "--hashes"])
+        .arg(&hashes)
+        .current_dir(directory.path())
+        .output()
+        .expect("sqlbabel runs")
+        .status;
+    assert!(status.success(), "pending succeeds");
+    let listed: Vec<serde_json::Value> =
+        serde_json::from_str(&std::fs::read_to_string(hashes).expect("hashes read"))
+            .expect("hashes parse");
+    let pending = std::fs::read_dir(directory.path().join("evidence/pending"))
+        .expect("pending files")
+        .count();
+    let entries = listed
+        .iter()
+        .map(|entry| {
+            let field = |name: &str| entry[name].as_str().unwrap_or_default().to_owned();
+            (field("case_reference"), field("case_hash"))
+        })
+        .collect();
+    (entries, pending)
+}
+
 /// Runs `sqlbabel convert` on `sql` from standard input with `flags` and the repository policy.
 pub(crate) fn run_convert(sql: &str, flags: &[&str], mention: &str) -> ConvertOutcome {
     use std::io::Write;
@@ -1261,6 +1295,32 @@ pub(crate) fn redate_one_recording(directory: &Path) {
             .expect("metadata parses");
     metadata["recorded_at"] = "2001-02-03T04:05:06Z".into();
     std::fs::write(&path, metadata.to_string()).expect("metadata written");
+}
+
+/// The statement `verify --translation-statements` writes for the aggregate case `object_agg_duplicate_key` once its recorded error says it answers the environment for `reason`.
+pub(crate) fn environment_fault_statement(reason: &str) -> serde_json::Value {
+    let directory = aggregate_evidence();
+    let find = |statements: Vec<serde_json::Value>| {
+        statements
+            .into_iter()
+            .find(|statement| {
+                statement["reference"]
+                    .as_str()
+                    .is_some_and(|reference| reference.ends_with("#object_agg_duplicate_key"))
+            })
+            .expect("the case's statement")
+    };
+    let before = find(translation_statements_in(directory.path()));
+    let hash = before["hash"].as_str().expect("the case's hash");
+    let path = directory
+        .path()
+        .join(format!("evidence/results/{hash}.json"));
+    let mut metadata: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("metadata read"))
+            .expect("metadata parses");
+    metadata["error"]["environment"] = reason.into();
+    std::fs::write(&path, metadata.to_string()).expect("metadata written");
+    find(translation_statements_in(directory.path()))
 }
 
 /// A folder holding the evidence pin, the fidelity cases, two aggregate case files, the alias-resolution cases and every result.

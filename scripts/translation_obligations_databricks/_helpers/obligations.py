@@ -12,12 +12,15 @@ from typing import Any
 from scripts.obligation_ids._helpers.ids import stable_ids
 from scripts.obligation_ids.types import History
 from scripts.translation_obligations_databricks.constants import (
+    ACCEPTED,
     CASES_PREFIX,
     DECLARED_SUBJECT,
+    ERROR_PARITY_TAG,
     GRAMMAR_FIELDS,
     GRAMMAR_IDENTITY,
     GRAMMAR_SUBJECT,
     GRAMMAR_TAG,
+    HAND_WRITTEN_TAG,
     HEADER,
     KINDS,
     LIVE_STATUS,
@@ -26,6 +29,7 @@ from scripts.translation_obligations_databricks.constants import (
     NO_INPUT,
     READING,
     READINGS,
+    ROWS,
     SILENT_REASON,
     TRANSLATION_DIR,
     TYPE_COMBINATION,
@@ -45,10 +49,13 @@ def live_forms(*, catalogue: Path) -> set[str]:
     return forms
 
 
-def _kind(*, case: Case) -> tuple[str, str] | None:
-    """The obligation kind and what it catches for the case's first measured tag."""
+def _kind(*, case: Case, source: str | None) -> tuple[str, str] | None:
+    """The first measured tag's kind; error parity the source accepted is a type combination."""
     kinds: list[tuple[str, str]] = [KINDS[tag] for tag in case["tags"] if tag in KINDS]
-    return kinds[0] if kinds else None
+    kind: tuple[str, str] | None = kinds[0] if kinds else None
+    if kind == KINDS[ERROR_PARITY_TAG] and HAND_WRITTEN_TAG not in case["tags"] and source == ROWS:
+        return ACCEPTED
+    return kind
 
 
 def unfitted_cases(*, unfitted: Path) -> set[tuple[str, str]]:
@@ -60,7 +67,7 @@ def unfitted_cases(*, unfitted: Path) -> set[tuple[str, str]]:
 
 
 def family_entries(
-    *, cases: Path, live: set[str], unfitted: set[tuple[str, str]]
+    *, cases: Path, live: set[str], unfitted: set[tuple[str, str]], sources: dict[str, str]
 ) -> dict[str, list[Entry]]:
     """Each family's measured cases of live forms, but those whose calls fit their form nowhere."""
     families: dict[str, list[Entry]] = defaultdict(list)
@@ -71,8 +78,8 @@ def family_entries(
             continue
         reference: str = f"{CASES_PREFIX}/{path.relative_to(cases).as_posix()}"
         for case in document["case"]:
-            kind: tuple[str, str] | None = _kind(case=case)
             cited: str = f"{reference}#{case['id']}"
+            kind: tuple[str, str] | None = _kind(case=case, source=sources.get(cited))
             if kind is not None and (form, cited) not in unfitted:
                 families[path.parent.name].append((form, cited, case, kind))
     return families

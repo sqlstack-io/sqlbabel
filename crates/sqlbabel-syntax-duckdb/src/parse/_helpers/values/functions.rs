@@ -16,7 +16,7 @@ use crate::parse::_helpers::tree::nodes::{
     aggregate, call, function, ordered, over, string, var, window_function,
 };
 use crate::parse::_helpers::values::typed_markers::typed_marker;
-use crate::parse::constants::{COALESCE, IFNULL_ARGUMENTS};
+use crate::parse::constants::{COALESCE, IFNULL_ARGUMENTS, UNPACK};
 use crate::scan::models::TokenKind;
 
 /// The transformer's refusal of `IGNORE|RESPECT NULLS` in a call without `OVER`.
@@ -395,7 +395,7 @@ impl Parser<'_> {
                 parser.at += 2;
                 let this: Expression = parser.expression()?;
                 parser.expect_char(')')?;
-                Ok(match (word == "UNPACK", this) {
+                Ok(match (word == UNPACK, this) {
                     (true, Expression::Columns(mut columns)) => {
                         columns.unpack = Some(Box::new(var("UNPACK")));
                         Expression::Columns(columns)

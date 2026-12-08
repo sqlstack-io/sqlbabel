@@ -94,6 +94,12 @@ pub(crate) struct PendingFlagsTestCase {
     pub(crate) expected_flags: Vec<(String, Option<bool>, Option<bool>)>,
 }
 
+/// The listed references, whether the copied case shares the original's hash, and the pending files.
+pub(crate) struct PendingHashesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) expected_outcome: (Vec<&'static str>, bool, usize),
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct ConvertOutcome {
     pub(crate) exit_code: Option<i32>,
@@ -325,6 +331,14 @@ pub(crate) struct CompareTestCase {
     pub(crate) ordered: bool,
     pub(crate) arrow_sha256: Option<&'static str>,
     pub(crate) expected_outcome: &'static str,
+}
+
+/// A recorded error the environment answered, and what `verify --translation-statements` writes for it.
+pub(crate) struct EnvironmentFaultTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) reason: &'static str,
+    pub(crate) expected_outcome: &'static str,
+    pub(crate) expected_fault: &'static str,
 }
 
 /// A recorded case and what `verify --translation-statements` must write for it.

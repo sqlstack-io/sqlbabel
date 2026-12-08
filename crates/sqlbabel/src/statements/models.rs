@@ -67,6 +67,9 @@ pub struct Statement {
     /// The SQLSTATE of the error the warehouse recorded for the case, read from its stored result; absent when it recorded none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error_sqlstate: Option<String>,
+    /// Why the error the warehouse recorded answers its environment rather than the case, read from its stored result; absent when it says none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub environment_fault: Option<String>,
 }
 
 /// One function call as conversion recorded it: its upper-case name and its arguments' type families, in order.

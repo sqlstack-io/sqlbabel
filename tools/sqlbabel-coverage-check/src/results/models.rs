@@ -54,6 +54,9 @@ pub struct RecordedStatement {
     /// The SQLSTATE of the error the warehouse recorded for the case, as verify read it from the stored result; absent when it recorded none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error_sqlstate: Option<String>,
+    /// Why the error the warehouse recorded answers its environment rather than the case, as the stored result says; absent when it says none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment_fault: Option<String>,
 }
 
 /// One function call a statement makes: its upper-case name and its arguments' type families, in order.
@@ -356,6 +359,9 @@ pub struct TranslationObligation {
     /// `cases/translation/<family>/<file>.toml#<case id>`.
     pub cases: Vec<String>,
     pub required: bool,
+    /// What its cited cases must show; absent means a rejection for error parity and either otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expects: Option<Expects>,
     /// Why a required obligation has no case yet; it is never met.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub held: Option<String>,
@@ -387,6 +393,28 @@ pub struct RetiredObligation {
     pub reason: String,
     #[serde(default)]
     pub replaced_by: Vec<String>,
+}
+
+/// What a translation obligation's cited cases must show to meet it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Expects {
+    /// Rows matching the source's: a case both engines reject or raise on never meets it.
+    Rows,
+    /// The source's rejection or error, matched: a case returning rows never meets it.
+    Rejection,
+    /// Either, since both say what the source does with the case.
+    Either,
+}
+
+impl TranslationObligation {
+    /// What its cited cases must show: as declared, else a rejection for error parity and either otherwise.
+    pub fn expected(&self) -> Expects {
+        self.expects.unwrap_or(match self.kind {
+            ObligationKind::ErrorParity => Expects::Rejection,
+            _ => Expects::Either,
+        })
+    }
 }
 
 /// What a translation obligation checks.
@@ -433,6 +461,9 @@ pub struct ObligationTally {
     pub uncredited: usize,
     #[serde(skip_serializing_if = "crate::results::_helpers::uncredited::is_none")]
     pub declared_refusal: usize,
+    /// Met obligations whose credited, recorded cases are all rejections both engines share; counted, not deducted.
+    #[serde(skip_serializing_if = "crate::results::_helpers::uncredited::is_none")]
+    pub proved_by_rejection: usize,
 }
 
 /// The loaded link and list files, checked against the catalogue.

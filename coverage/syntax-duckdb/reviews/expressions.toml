@@ -2571,3 +2571,54 @@ note = "The tree half is resolved: k1cae05f8a419 DECIMAL ( ) sets empty_parens a
 
 [review.definitions]
 "dd.expressions.numeric.decimal-type" = "bb427b0f36f7d5b2738f13b81e5a176832295943c85a5024d3be784e54d3d955"
+
+[[review]]
+id = "dd-expressions-127"
+family = "expressions"
+parser_tree = "3dab26355b5d47345124cbf1b7dc6ce6ff0af521"
+reviewed_utc = "2026-12-08T18:00:46Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.numeric.integer-aliases",
+]
+note = "The earlier concern is resolved: the unsigned and 128-bit spellings now keep the word written. kb326deb4327d UINT8, k127210b148b4 UINT16, k1b9549562563 UINT32, k26c726d7ba87 UINT64, kfe8687174555 INT128 and k59f82cf3aac2 UINT128 give spelling nodes, so each differs from UTINYINT, USMALLINT, UINTEGER, UBIGINT, HUGEINT and UHUGEINT. Checked against the pinned duckdb-web b68c2955 numeric page and the cases with their DuckDB 2.0.0 receipts at evidence 15ff0c32; all 10 obligations are met and every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.numeric.integer-aliases" = "a0558968367106dd28f8f9eea28ba6f202d659970599778075232bb62fccd29a"
+
+[review.definitions]
+"dd.expressions.numeric.integer-aliases" = "b4506d6e3fb62945f8ba2aacf8ccfb5f38ef39682222c0de400d63d7c7d68227"
+
+[[review]]
+id = "dd-expressions-128"
+family = "expressions"
+parser_tree = "3dab26355b5d47345124cbf1b7dc6ce6ff0af521"
+reviewed_utc = "2026-12-08T18:00:46Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.numeric.decimal-type",
+]
+note = "The earlier grammar concern is resolved: the definition is now { DECIMAL | NUMERIC } [ ( [ <width> [ , [ <scale> ] ] ] ) ], and the old <scale> suppress row is gone. New case kf045217a2855 DECIMAL ( 18 , ) is accepted by DuckDB 2.0.0 and sets empty_scale, so it differs from k292be67c9400 DECIMAL ( 18 ); NUMERIC ( 18 , ) keeps its spelling. The retired obligations o004-o012 are listed in retired.toml. Checked against the pinned duckdb-web b68c2955 page and receipts at evidence 15ff0c32; all 14 obligations are met. DuckDB 2.0.0 also accepts DECIMAL(18,3,), which the page does not document, so it stays outside the form."
+
+[review.fingerprints]
+"dd.expressions.numeric.decimal-type" = "0ecc266698fdd2febe4a69ea34b5323a0d4300ba3d19670d4716cbe4ad450c2e"
+
+[review.definitions]
+"dd.expressions.numeric.decimal-type" = "07eca33b0fd3f569c12f5006a2594e943b7ee4d79e49e6c2cb6765e874b5420a"
+
+[[review]]
+id = "dd-expressions-129"
+family = "expressions"
+parser_tree = "3dab26355b5d47345124cbf1b7dc6ce6ff0af521"
+reviewed_utc = "2026-12-08T18:00:46Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.list.open-slice",
+]
+note = "The definition <list> [ [ <begin> ] : { [ <end> ] | <end> : <step> | - : <step> } ] matches the Slicing section of the pinned duckdb-web b68c2955 list page. New cases k867d13b1be4d [ :2 :1 ] and kd69708b9b73e [ 1 :2 ] are accepted by DuckDB 2.0.0 and agree with their receipts; [ :2 :1 ], [ :- :1 ] (k10559aeee987, end_dash) and [ : : 1 ] give three different slice trees, and the two-part [ 1 :2 ] gives an array_slice node. The suppress rows cover [1: :2], which DuckDB parses although the page says the end must be written as -, and [1:-:], which parses but fails in binding. The retired obligations o007, o008, o012, o013, o015 and o017 are listed in retired.toml. All 15 obligations are met."
+
+[review.fingerprints]
+"dd.expressions.list.open-slice" = "c543a5dc973ece5f3b450192c675f1009b9128cb744aec3bbd540bb9e01e5192"
+
+[review.definitions]
+"dd.expressions.list.open-slice" = "3fc36198ebe8a49388e1c022aafc20ae859651db637ff5f26cee30fd43cef5b6"

@@ -13,7 +13,7 @@ use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label};
 use crate::parse::_helpers::tree::nodes::{
     between, binary, call, cast, in_list, lambda, null_test, subquery, var,
 };
-use crate::parse::constants::{GENERIC_OPERATOR_CHARACTERS, SPECIAL_PRECEDENCE_OPERATORS};
+use crate::parse::constants::{GENERIC_OPERATOR_CHARACTERS, NOTNULL, SPECIAL_PRECEDENCE_OPERATORS};
 use crate::scan::models::{Token, TokenKind};
 
 /// The transformer's refusal of `ANY` or `ALL` after an operator that is no comparison.
@@ -261,7 +261,7 @@ impl<'sql> Parser<'sql> {
         match self.word_at(0).as_deref() {
             Some(word @ ("NOTNULL" | "ISNULL")) => {
                 self.at += 1;
-                (null_test(this, word == "NOTNULL", true), true)
+                (null_test(this, word == NOTNULL, true), true)
             }
             _ => (this, false),
         }
