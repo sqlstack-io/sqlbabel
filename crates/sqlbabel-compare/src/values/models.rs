@@ -36,6 +36,15 @@ pub enum CanonicalValue {
         /// The Arrow zone label; absent for naive timestamps.
         zone: Option<String>,
     },
+    /// An interval's three fields as held, compared field by field: one month is not 30 days, nor one day 24 hours.
+    Interval {
+        /// Whole months.
+        months: i32,
+        /// Whole days.
+        days: i32,
+        /// Microseconds.
+        micros: i64,
+    },
 }
 
 /// A query result: its Arrow schema and batches.

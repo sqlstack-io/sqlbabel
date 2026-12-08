@@ -10,6 +10,8 @@ const MONTHS_FROM_MARCH: i128 = 10;
 const FEBRUARY: i128 = 2;
 /// Seconds in a day.
 const SECONDS_PER_DAY: i128 = 86_400;
+/// Digits after the point of an interval's seconds, which it holds in microseconds.
+const MICROS_SCALE: i16 = 6;
 
 /// The value as exact text: decimals padded to the column's declared scale, times to the nanosecond.
 pub(crate) fn render_value(value: &CanonicalValue, declared_scale: Option<u8>) -> String {
@@ -38,6 +40,14 @@ pub(crate) fn render_value(value: &CanonicalValue, declared_scale: Option<u8>) -
                 .map_or_else(String::new, |zone| format!(" {zone}"));
             format!("{} {}{zone}", civil_date(days), clock(within_day))
         }
+        CanonicalValue::Interval {
+            months,
+            days,
+            micros,
+        } => format!(
+            "{months} months {days} days {} seconds",
+            decimal(i128::from(*micros), MICROS_SCALE)
+        ),
     }
 }
 
