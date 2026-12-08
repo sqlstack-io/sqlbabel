@@ -1,5 +1,6 @@
 //! Parser expressions: operators.
 
+use crate::parser::_helpers::types::data_types::convert_name_is_known_custom;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::functions::models::Xor;
 use sqlbabel_syntax::expressions::names::main::identifier_from_token::identifier_from_token;
@@ -116,7 +117,7 @@ impl Parser {
                         || self.check(TokenType::RParen)
                         || self.check(TokenType::Default)
                     {
-                        (None, self.identifier_to_datatype(&first_ident.name)?)
+                        self.lone_parameter(first_ident)?
                     } else {
                         self.refuse_snowflake_parameter_as()?;
                         let dt = self.parse_data_type()?;
@@ -135,7 +136,7 @@ impl Parser {
                     || self.check(TokenType::RParen)
                     || self.check(TokenType::Default)
                 {
-                    (None, self.identifier_to_datatype(&first_ident.name)?)
+                    self.lone_parameter(first_ident)?
                 } else {
                     self.refuse_snowflake_parameter_as()?;
                     if let Some((after_name, text)) = self.match_argument_mode()? {
@@ -181,6 +182,41 @@ impl Parser {
         }
 
         Ok(params)
+    }
+
+    /// A one-word parameter: a type name is a type with no name, any other word a name with no type.
+    fn lone_parameter(&self, word: Identifier) -> Result<(Option<Identifier>, DataType)> {
+        if self.is_snowflake() && (word.quoted || !self.names_type(&word.name)) {
+            return Ok((Some(word), DataType::Unknown));
+        }
+        Ok((None, self.identifier_to_datatype(&word.name)?))
+    }
+
+    /// Whether a word names a data type rather than an unknown, user-chosen name, including Snowflake's own type names that the generic type table reads as custom names.
+    fn names_type(&self, word: &str) -> bool {
+        let upper = word.to_ascii_uppercase();
+        let snowflake_type = matches!(
+            upper.as_str(),
+            "TIMESTAMP_LTZ"
+                | "TIMESTAMPLTZ"
+                | "TIMESTAMP_NTZ"
+                | "TIMESTAMPNTZ"
+                | "TIMESTAMP_TZ"
+                | "ARRAY"
+                | "MAP"
+                | "GEOGRAPHY"
+                | "GEOMETRY"
+                | "VECTOR"
+                | "FILE"
+                | "DECFLOAT"
+                | "DEC"
+        );
+        snowflake_type
+            || convert_name_is_known_custom(&upper)
+            || !matches!(
+                self.convert_name_to_type(&upper),
+                Ok(DataType::Custom { .. }) | Err(_)
+            )
     }
 
     /// A Snowflake procedure or function argument's mode after its name, IN, INPUT, OUT or OUTPUT, when its type follows.
@@ -311,7 +347,6 @@ impl Parser {
             parameters,
             if_exists,
             cascade,
-            table_macro: false,
         })))
     }
 

@@ -36,7 +36,8 @@ const EXPORT_FORMAT_MISSING: &str =
 /// One `ExplainOption`: its name in lower case, and its value as written and as read.
 struct ExplainOption {
     name: String,
-    text: String,
+    /// The name as written, quoting kept.
+    key: Identifier,
     value: Option<Expression>,
 }
 
@@ -65,35 +66,33 @@ impl Parser<'_> {
             }
             .to_owned(),
         );
-        node.properties = options
+        node.options = options
             .into_iter()
-            .map(|option| (option.name, option.text))
+            .map(|option| {
+                Expression::Property(Box::new(Property {
+                    this: Box::new(Expression::Identifier(option.key)),
+                    value: option.value.map(Box::new),
+                }))
+            })
             .collect();
         Ok(Expression::Describe(Box::new(node)))
     }
 
     /// `ExplainOption`: a name, `ANALYZE` or any word but a reserved one, and an optional value.
     fn explain_option(&mut self) -> Parsing<ExplainOption> {
-        let name: String = match self.eat_kw("ANALYZE") || self.eat_kw("ANALYSE") {
-            true => ANALYZE_OPTION.to_owned(),
+        let (name, key): (String, Identifier) = match self.kw("ANALYZE") || self.kw("ANALYSE") {
+            true => (ANALYZE_OPTION.to_owned(), self.name(is_col_label)?),
             false if self.is(is_reserved_word) => return Err(self.error()),
-            false => self.name(is_col_label)?.name.to_lowercase(),
+            false => {
+                let key: Identifier = self.name(is_col_label)?;
+                (key.name.to_lowercase(), key)
+            }
         };
-        if self.terminal_at(0) {
-            return Ok(ExplainOption {
-                name,
-                text: String::new(),
-                value: None,
-            });
-        }
-        let first: usize = self.offset();
-        let value: Expression = self.expression()?;
-        let end: usize = self.tokens[self.at - 1].end;
-        Ok(ExplainOption {
-            name,
-            text: self.sql[first..end].to_owned(),
-            value: Some(value),
-        })
+        let value: Option<Expression> = match self.terminal_at(0) {
+            true => None,
+            false => Some(self.expression()?),
+        };
+        Ok(ExplainOption { name, key, value })
     }
 
     /// `ExplainableStatements`: a query or one of the statements `EXPLAIN` takes.

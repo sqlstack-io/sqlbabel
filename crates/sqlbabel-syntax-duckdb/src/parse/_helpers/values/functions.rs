@@ -13,7 +13,7 @@ use sqlbabel_syntax::expressions::typed_functions::models::{DateTimeField, Extra
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier, is_type_func_name};
 use crate::parse::_helpers::tree::nodes::{
-    aggregate, boolean, call, function, ordered, over, string, window_function,
+    aggregate, call, function, ordered, over, string, var, window_function,
 };
 use crate::parse::_helpers::values::typed_markers::typed_marker;
 use crate::parse::constants::{COALESCE, IFNULL_ARGUMENTS};
@@ -397,7 +397,7 @@ impl Parser<'_> {
                 parser.expect_char(')')?;
                 Ok(match (word == "UNPACK", this) {
                     (true, Expression::Columns(mut columns)) => {
-                        columns.unpack = Some(Box::new(boolean(true)));
+                        columns.unpack = Some(Box::new(var("UNPACK")));
                         Expression::Columns(columns)
                     }
                     (_, this) => call(&word.to_ascii_lowercase(), vec![this]),

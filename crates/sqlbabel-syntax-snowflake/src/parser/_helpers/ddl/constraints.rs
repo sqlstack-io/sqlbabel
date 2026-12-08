@@ -1306,6 +1306,7 @@ impl Parser {
             on_filegroup,
             or_replace: false,
             schema: None,
+            options: Vec::new(),
         })))
     }
 

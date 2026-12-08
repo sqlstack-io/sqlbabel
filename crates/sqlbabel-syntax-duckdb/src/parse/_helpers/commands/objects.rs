@@ -9,7 +9,9 @@ use sqlbabel_syntax::expressions::schema_objects::models::{
     TriggerBody, TriggerEvent, TriggerForEach, TriggerReferencing, TriggerTiming, TypeDefinition,
 };
 use sqlbabel_syntax::expressions::statements::models::{CreateExtensionRepository, CreateSecret};
-use sqlbabel_syntax::expressions::tables::models::{CreateIndex, IndexColumn, IndexKeyPart};
+use sqlbabel_syntax::expressions::tables::models::{
+    CreateIndex, IndexColumn, IndexKeyPart, Property,
+};
 
 use crate::parse::_helpers::commands::options::{CopyOption, CopyValue, RelOption, RelValue};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label, is_identifier};
@@ -422,12 +424,14 @@ impl Parser<'_> {
             self.refuse_later(message, start);
         }
         let mut node: CreateIndex = CreateIndex::new(String::new(), String::new());
-        node.with_options = options
+        node.options = options
             .into_iter()
             .flatten()
-            .map(|option| match option.value {
-                RelValue::Absent => (option.name, String::new()),
-                _ => (option.name, option.text),
+            .map(|option| {
+                Expression::Property(Box::new(Property {
+                    value: (option.value != RelValue::Absent).then(|| Box::new(option.expression)),
+                    this: Box::new(option.key),
+                }))
             })
             .collect();
         node.name = name.unwrap_or_else(Identifier::empty);
@@ -463,7 +467,7 @@ impl Parser<'_> {
 
     /// `CreateTriggerStmt` after `TRIGGER`; its statement body is a gap.
     pub(crate) fn create_trigger(&mut self, or_replace: bool, start: usize) -> Parsing<Expression> {
-        self.create_if_not_exists(or_replace, start)?;
+        let if_not_exists: bool = self.create_if_not_exists(or_replace, start)?;
         let name: Identifier = self.name(is_identifier)?;
         let timing: TriggerTiming = if self.eat_kw("BEFORE") {
             TriggerTiming::Before
@@ -517,6 +521,7 @@ impl Parser<'_> {
         node.for_each = for_each;
         node.referencing = referencing;
         node.or_replace = or_replace;
+        node.if_not_exists = if_not_exists;
         node.body = TriggerBody::Statements(vec![statement]);
         Ok(Expression::CreateTrigger(Box::new(node)))
     }
@@ -531,6 +536,7 @@ impl Parser<'_> {
             new_table: None,
             old_row: None,
             new_row: None,
+            old_first: false,
         };
         for index in 0..2 {
             if index == 1 && !self.kw_in(0, &["NEW", "OLD"]) {
@@ -539,6 +545,7 @@ impl Parser<'_> {
             let new: bool = self.eat_kw("NEW");
             if !new {
                 self.expect_kw("OLD")?;
+                node.old_first |= index == 0;
             }
             self.expect_kw("TABLE")?;
             self.expect_kw("AS")?;
@@ -551,6 +558,7 @@ impl Parser<'_> {
                 self.refuse_later(message, start);
             }
         }
+        node.old_first &= node.new_table.is_some();
         if let (Some(new), Some(old)) = (&node.new_table, &node.old_table)
             && new.name.eq_ignore_ascii_case(&old.name)
         {
@@ -617,10 +625,12 @@ impl Parser<'_> {
         self.expect_kw("PREFIX")?;
         let prefix: Expression = string(&self.expect_string()?);
         let mut public_keys: Vec<Expression> = Vec::new();
+        let mut singular_key: bool = false;
         if self.kw("USING") || self.kw("PUBLIC") {
             self.eat_kw("USING");
             self.expect_kw("PUBLIC")?;
-            if !self.eat_kw("KEYS") {
+            singular_key = !self.eat_kw("KEYS");
+            if singular_key {
                 self.expect_kw("KEY")?;
             }
             public_keys = self.comma_list(|parser| Ok(string(&parser.expect_string()?)))?;
@@ -635,6 +645,7 @@ impl Parser<'_> {
                 if_not_exists,
                 prefix: Box::new(prefix),
                 public_keys,
+                singular_key,
             },
         )))
     }

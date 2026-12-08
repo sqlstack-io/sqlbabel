@@ -159,20 +159,18 @@ pub(crate) fn cast_type(data_type: &DataType) -> Option<DuckType> {
         DataType::SmallInt { .. } => DuckType::Integer(16, false),
         DataType::Int { .. } => DuckType::Integer(32, false),
         DataType::BigInt { .. } => DuckType::Integer(64, false),
-        DataType::Int128 => DuckType::Integer(128, false),
-        DataType::UInt8 => DuckType::Integer(8, true),
-        DataType::UInt16 => DuckType::Integer(16, true),
-        DataType::UInt32 => DuckType::Integer(32, true),
-        DataType::UInt64 => DuckType::Integer(64, true),
-        DataType::UInt128 => DuckType::Integer(128, true),
+        DataType::Int128 { .. } => DuckType::Integer(128, false),
+        DataType::UInt8 { .. } => DuckType::Integer(8, true),
+        DataType::UInt16 { .. } => DuckType::Integer(16, true),
+        DataType::UInt32 { .. } => DuckType::Integer(32, true),
+        DataType::UInt64 { .. } => DuckType::Integer(64, true),
+        DataType::UInt128 { .. } => DuckType::Integer(128, true),
         DataType::Float {
             precision: None, ..
         } => DuckType::Real,
         DataType::Double { .. } => DuckType::Double,
         DataType::Decimal {
-            precision,
-            scale,
-            spelling: _,
+            precision, scale, ..
         } => match (precision, scale) {
             (None, _) => DuckType::Decimal(DUCKDB_DEFAULT_DECIMAL.0, DUCKDB_DEFAULT_DECIMAL.1),
             (Some(precision), scale) => DuckType::Decimal(*precision, scale.unwrap_or(0)),

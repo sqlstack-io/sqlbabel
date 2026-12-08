@@ -73,9 +73,7 @@ pub(crate) fn databricks_cast_spelling(data_type: &DataType) -> Option<String> {
         DataType::Float { .. } => "FLOAT",
         DataType::Double { .. } => "DOUBLE",
         DataType::Decimal {
-            precision,
-            scale,
-            spelling: _,
+            precision, scale, ..
         } => {
             let (precision, scale): (u32, u32) = match precision {
                 Some(precision) => (*precision, scale.unwrap_or(0)),

@@ -841,10 +841,16 @@ fn given_snowflake_create_and_begin_name_when_parsing_then_the_tree_keeps_the_el
             expected_value: json!(null),
         },
         ProjectionTestCase {
-            description: "a quoted type name stays a quoted custom type (recorded success)",
+            description: "a quoted type name stays a quoted user type (recorded success)",
             sql: "SELECT CAST ( 1 AS \"INT\" ) ;",
-            pointer: "/0/select/expressions/0/cast/to",
-            expected_value: json!({"data_type": "custom", "name": "\"INT\""}),
+            pointer: "/0/select/expressions/0/cast/to/data_type",
+            expected_value: json!("user_defined"),
+        },
+        ProjectionTestCase {
+            description: "a quoted user type keeps its name's quoting",
+            sql: "SELECT CAST ( 1 AS \"INT\" ) ;",
+            pointer: "/0/select/expressions/0/cast/to/name/quoted",
+            expected_value: json!(true),
         },
         ProjectionTestCase {
             description: "a quoted type name with parameters still parses as the built-in type it names",
@@ -1101,8 +1107,8 @@ fn given_snowflake_create_and_begin_name_when_parsing_then_the_tree_keeps_the_el
         ProjectionTestCase {
             description: ":: PERIOD keeps its element type like CAST",
             sql: "SELECT NULL :: PERIOD ( DATE )",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_value: json!("PERIOD(DATE)"),
+            pointer: "/0/select/expressions/0/cast/to/arguments/0/name",
+            expected_value: json!("DATE"),
         },
         ProjectionTestCase {
             description: "USE SCHEMA with a quoted dotted name has one part",

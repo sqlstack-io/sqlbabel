@@ -2,9 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
-use sqlbabel_syntax::expressions::schema_objects::models::{
-    DropFunction, DropSchema, DropSequence, DropTrigger, DropType,
-};
+use sqlbabel_syntax::expressions::schema_objects::models::{DropSchema, DropSequence, DropTrigger};
 use sqlbabel_syntax::expressions::statements::models::{DropExtensionRepository, DropSecret};
 use sqlbabel_syntax::expressions::tables::models::DropObject;
 
@@ -14,6 +12,9 @@ use crate::parse::constants::{
     DROP_COLLATION, DROP_ONE, DROP_SECRET_BEHAVIOR, DROP_SECRET_STORAGE, SECRET_KIND,
 };
 use crate::scan::models::Token;
+
+/// The `DropObject` kind of `DROP MACRO TABLE`.
+const MACRO_TABLE_KIND: &str = "MACRO TABLE";
 
 /// `CASCADE` or `RESTRICT` after the dropped names.
 struct Behavior {
@@ -80,18 +81,6 @@ impl Parser<'_> {
             return Err(self.error());
         };
         Ok(match (kind.as_str(), macro_table) {
-            ("MACRO" | "FUNCTION", _) => Expression::DropFunction(Box::new(DropFunction {
-                name: table(name),
-                parameters: None,
-                if_exists,
-                cascade: behavior.cascade,
-                table_macro: macro_table,
-            })),
-            ("TYPE", _) => Expression::DropType(Box::new(DropType {
-                name: table(name),
-                if_exists,
-                cascade: behavior.cascade,
-            })),
             ("SCHEMA", _) => Expression::DropSchema(Box::new(DropSchema {
                 name: joined(name),
                 if_exists,
@@ -99,17 +88,22 @@ impl Parser<'_> {
                 restrict: behavior.restrict,
                 keyword: None,
             })),
-            ("INDEX", _) => Expression::DropObject(Box::new(DropObject {
-                kind: kind.clone(),
-                name: table(name),
-                if_exists,
-                cascade: behavior.cascade,
-                restrict: behavior.restrict,
-                force: false,
-                objects: Vec::new(),
-                concurrently: false,
-                properties: Vec::new(),
-            })),
+            ("INDEX" | "MACRO" | "FUNCTION" | "TYPE", _) => {
+                Expression::DropObject(Box::new(DropObject {
+                    kind: match macro_table {
+                        true => MACRO_TABLE_KIND.to_owned(),
+                        false => kind.clone(),
+                    },
+                    name: table(name),
+                    if_exists,
+                    cascade: behavior.cascade,
+                    restrict: behavior.restrict,
+                    force: false,
+                    objects: Vec::new(),
+                    concurrently: false,
+                    properties: Vec::new(),
+                }))
+            }
             _ => Expression::DropSequence(Box::new(DropSequence {
                 name: table(name),
                 if_exists,

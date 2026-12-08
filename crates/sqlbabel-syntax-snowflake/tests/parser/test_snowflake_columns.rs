@@ -46,3 +46,48 @@ fn given_a_qualified_positional_column_when_parsing_then_its_position_is_structu
         );
     }
 }
+
+#[test]
+fn given_a_column_of_a_user_type_with_arguments_when_parsing_then_the_name_and_each_argument_keep_their_quoting(
+) {
+    let test_cases = [
+        ProjectionTestCase {
+            description: "a user type's arguments keep their own quoting",
+            sql: "CREATE TABLE t1 ( c1 v1 ( v1 , \"v2 Q\" ) ) ;",
+            pointer: "/0/create_table/columns/0/data_type/arguments/1/name",
+            expected_value: json!("v2 Q"),
+        },
+        ProjectionTestCase {
+            description: "a quoted user type argument is marked quoted",
+            sql: "CREATE TABLE t1 ( c1 v1 ( v1 , \"v2 Q\" ) ) ;",
+            pointer: "/0/create_table/columns/0/data_type/arguments/1/quoted",
+            expected_value: json!(true),
+        },
+        ProjectionTestCase {
+            description: "an unquoted user type argument is not marked quoted",
+            sql: "CREATE TABLE t1 ( c1 v1 ( v1 , \"v2 Q\" ) ) ;",
+            pointer: "/0/create_table/columns/0/data_type/arguments/0/quoted",
+            expected_value: json!(false),
+        },
+        ProjectionTestCase {
+            description: "an unquoted user type name with arguments is not marked quoted",
+            sql: "CREATE TABLE t1 ( c1 v1 ( v1 , \"v2 Q\" ) ) ;",
+            pointer: "/0/create_table/columns/0/data_type/name/quoted",
+            expected_value: json!(false),
+        },
+        ProjectionTestCase {
+            description: "an unquoted user type name without arguments stays a custom type",
+            sql: "CREATE TABLE t1 ( c1 v1 ) ;",
+            pointer: "/0/create_table/columns/0/data_type/data_type",
+            expected_value: json!("custom"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            statement_at(test_case.sql, test_case.pointer),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}

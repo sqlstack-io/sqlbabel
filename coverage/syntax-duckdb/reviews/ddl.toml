@@ -428,3 +428,241 @@ note = "Re-reviewed after the forms' definitions and cases changed, against the 
 
 [review.definitions]
 "dd.ddl.create-table.as" = "46f23b8f205913dbe43874275d1397e2b90c3c36f198697a0fe6c25904f4fc3f"
+
+[[review]]
+id = "dd-ddl-027"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T15:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.drop",
+]
+note = "The tree loses meaning, under the stricter documented-use standard. k66685ba02d42 DROP FUNCTION t1 and k8da4e8f0cca8 DROP MACRO t1 give identical drop_function trees, so the FUNCTION and MACRO alternatives leave no trace. k9d6f8d9ecf28 DROP FUNCTION t1 RESTRICT gives the same tree as DROP FUNCTION t1, since drop_function has no restrict flag (DROP TYPE and DROP MACRO TABLE lose RESTRICT the same way; DuckDB 2.0.0 accepts all three). The new table_macro flag holds: ke555bb49cfe6 DROP MACRO TABLE IF EXISTS memory . s1 . t1 CASCADE sets it, and DuckDB 2.0.0 drops a table macro only through it (DROP MACRO TABLE on a scalar macro fails with Table Macro Function does not exist)."
+
+[review.fingerprints]
+"dd.ddl.drop" = "1581fa82c215c7d95dd1732405f32237ec335d818fb7d10207e7b528bd55abba"
+
+[review.definitions]
+"dd.ddl.drop" = "9148bf87cdd6c8e08190281f3353be8b3864c18ec4d34a031979e036f749cf4c"
+
+[[review]]
+id = "dd-ddl-028"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T15:55:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.enum.enum-from-select",
+]
+note = "Read against the pinned duckdb-web b68c2955 enum page (Creating Enums) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. kce1cc18ca820 CREATE TYPE n1 AS ENUM ( SELECT 1 ) gives a create_type whose definition is an EnumQuery holding the query, apart from a value-list enum, and k2a943febc784 and kae8bbcddfd53 keep the nested subqueries. k83b6f7ba2be3 and k02e97ba25fc1 keep the type name's quoting."
+
+[review.fingerprints]
+"dd.ddl.enum.enum-from-select" = "c74723ad9633ed7ee3880eecd6ab0bd9a05bc1701b595255e6c39a9c8077f1ce"
+
+[review.definitions]
+"dd.ddl.enum.enum-from-select" = "63bef025bc31802643738a559b093ec66ab0f31527ab53339a9ca1d4d0cb7e53"
+
+[[review]]
+id = "dd-ddl-029"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T15:55:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.text.column-compression",
+]
+note = "Read against the pinned duckdb-web b68c2955 text page (Specifying a Compression Type) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. k433b02530fe7 CREATE TABLE t1 ( c1 INTEGER USING COMPRESSION uncompressed ) keeps the method uncompressed on the column, and kede200511252 and kd4d76340282e keep the column name's quoting. Not recorded and not blocking: the method is kept as a bare string, so USING COMPRESSION \"rle\", which DuckDB 2.0.0 accepts, gives the same tree as rle."
+
+[review.fingerprints]
+"dd.ddl.text.column-compression" = "0d0c476df9d38b380f7c28ede80fac85dca187864b2d1387eb2ae4d2be9f45a7"
+
+[review.definitions]
+"dd.ddl.text.column-compression" = "d15f643d9473cffd541ca2e69cec2a9345eed3d933f699fa5426bd71a9c4196b"
+
+[[review]]
+id = "dd-ddl-030"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T15:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.create-index.create-index-on",
+]
+note = "The tree loses meaning, under the stricter documented-use standard, as dd-utility-009 ruled for EXPLAIN's options: kafafbab1acfe CREATE INDEX n1 ON t1 ( c1 ) WITH ( threads ) gives with_options:[[\"threads\",\"\"]], a raw key and value pair with an invented empty value, and k278e65db7e9d's WITH ( threads , memory_limit ) the same; the page documents an option as a Boolean true value or a key-value pair. Option names are raw strings, so WITH ( \"threads\" ), which DuckDB 2.0.0 accepts, gives the same tree. The rest holds against the pinned duckdb-web b68c2955 page and the DuckDB 2.0.0 receipts: UNIQUE, IF NOT EXISTS, USING ART, each column and k23399f0d0dfd's ( ( 1 ) ) expression key are kept."
+
+[review.fingerprints]
+"dd.ddl.create-index.create-index-on" = "632c65cbc4fc85907ba3a597c7aadae2f5be87683c9d3c781559c9f9f73067df"
+
+[review.definitions]
+"dd.ddl.create-index.create-index-on" = "8a7862d32b3f2ff56b78a51c97fa63347bdf763ecab45d766be132ed53f86715"
+
+[[review]]
+id = "dd-ddl-031"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T15:55:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.create-trigger.create-trigger-before-after",
+]
+note = "The tree loses meaning: IF NOT EXISTS lost. kb178f8e1dfd6 CREATE TRIGGER IF NOT EXISTS n1 BEFORE INSERT ON t1 REFERENCING OLD TABLE AS a1 NEW TABLE AS a2 FOR EACH STATEMENT ... gives a create_trigger with no if_not_exists field, the same tree as the statement without the clause. The pinned duckdb-web b68c2955 page gives them different meanings (OR REPLACE and IF NOT EXISTS section), and DuckDB 2.0.0 agrees: a second CREATE TRIGGER n1 fails with Trigger with name n1 already exists, while CREATE TRIGGER IF NOT EXISTS n1 succeeds. Also, REFERENCING NEW TABLE AS a2 OLD TABLE AS a1 (k1c158913fbe8) gives the same tree as the OLD-first order, so the written order is lost. OR REPLACE, BEFORE and AFTER, the events with UPDATE OF columns, FOR EACH ROW and STATEMENT, and the triggered statement are kept."
+
+[review.fingerprints]
+"dd.ddl.create-trigger.create-trigger-before-after" = "338ccf411636e84e5913fcf50933b45e55877bd3444681e2f758a9b04ab86a4c"
+
+[review.definitions]
+"dd.ddl.create-trigger.create-trigger-before-after" = "5d52d59be924a0c634d67bfd48fa8c8f4d2daefa6683fcb647883f053be4955e"
+
+[[review]]
+id = "dd-ddl-032"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-table.as",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. Only k4d876d054a1d UNIQUE and k8e0642c4900d PRIMARY KEY changed: each column constraint is now also listed in the order written. The earlier approval holds."
+
+[review.fingerprints]
+"dd.ddl.create-table.as" = "674d2591de037c450c4347f358a055d06fdd3fd2fc135a29ade4179b2c4fee54"
+
+[review.definitions]
+"dd.ddl.create-table.as" = "46f23b8f205913dbe43874275d1397e2b90c3c36f198697a0fe6c25904f4fc3f"
+
+[[review]]
+id = "dd-ddl-033"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-table.named-check",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. Only k025f26eef364 CREATE TABLE 't1' ( ... CONSTRAINT k1 CHECK ( 1 ) ) changed: the table name written as a string is now quoted, no longer the same tree as bare t1. The earlier approval holds."
+
+[review.fingerprints]
+"dd.ddl.create-table.named-check" = "ee905af95d53886933f5dae7ff73507efecddd3f68b3760f9bcd9692e1c61223"
+
+[review.definitions]
+"dd.ddl.create-table.named-check" = "a1bdd6f8dbe0c4f94c9dae27526757b87b946314f44439d2d354f73c8408bdd6"
+
+[[review]]
+id = "dd-ddl-034"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.table-options",
+]
+note = "The earlier concern is resolved: option keys are now nodes. k306e689e01a7 SET ( m1 = 'v' ) keeps m1 as an identifier and k1a4e51d6f4c4 SET ( 'a' = 'v' ) keeps 'a' as a string, and k66cc6b8afa34 RESET ( m1 ) and kd1a593f6a915 RESET ( 'a' ) differ the same way. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.alter-table.table-options" = "aac8e12313ba326f291e67782bcfae7d26d0c83adfc0046b24183ea401e50323"
+
+[review.definitions]
+"dd.ddl.alter-table.table-options" = "7d7564a624848492784686de41326e170fbb6f38e495257be76a66f44fea29c5"
+
+[[review]]
+id = "dd-ddl-035"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.constraints",
+]
+note = "The earlier concern is resolved: kca01db4f6b11 c1 VARCHAR PRIMARY KEY PRIMARY KEY lists PrimaryKey twice in the written constraints, so it differs from k310f13e5aafc's single PRIMARY KEY, and the other cases list their constraints in the order written. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.constraints" = "8c8293c826c9ead2fad03019f031bbcf5a677ce80d8b93a33b7bf5354fc48a36"
+
+[review.definitions]
+"dd.ddl.constraints" = "7421e6ac5d9fbe8d9bde617ecd80d5194861bba712f65d80c012b3e4044fd51c"
+
+[[review]]
+id = "dd-ddl-036"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-sequence.sequence",
+]
+note = "The earlier concern is resolved: property_order records each written option, so k493793890cf4 ... START WITH 1 NO CYCLE lists NoCycle and differs from ke6ac98a88276 CREATE SEQUENCE q1, and k0dc601f3a688 NO MINVALUE differs from the bare statement. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.create-sequence.sequence" = "328cb82575f3559c40ad2f9611a0634621d97ff0729d01a0e08a6f6bff8c559b"
+
+[review.definitions]
+"dd.ddl.create-sequence.sequence" = "2ff1bf428ac1460a71a8b50bbcd94d0de586d762cd240d673ba4fef5f4f53743"
+
+[[review]]
+id = "dd-ddl-037"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-type",
+]
+note = "The earlier concern is resolved: kc931176c685f STRUCT ( \"f1 Q\" INTEGER ) and k5bbd3a1768fb STRUCT ( \"SELECT\" INTEGER ) mark their field names quoted, and a UNION type's members now carry their quoting beside the name. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.create-type" = "8a99f43192a80524fa7dca5761d872dd4f64848cd39e04f8021e6ba50624f20f"
+
+[review.definitions]
+"dd.ddl.create-type" = "a1322c0186053ddb2146fba9a544fdc22724e6734fca5f743f8bfcd4a766a333"
+
+[[review]]
+id = "dd-ddl-038"
+family = "ddl"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.drop",
+]
+note = "The earlier concerns are resolved: DROP FUNCTION, MACRO, MACRO TABLE and TYPE now give drop_object nodes whose kind is the word written, with cascade and restrict. k66685ba02d42 DROP FUNCTION t1 and k8da4e8f0cca8 DROP MACRO t1 differ, k9d6f8d9ecf28 DROP FUNCTION t1 RESTRICT differs from DROP FUNCTION t1, ke555bb49cfe6 has kind MACRO TABLE, and DROP TYPE and DROP MACRO TABLE keep RESTRICT apart from CASCADE and from neither. The other kinds' trees did not change. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.drop" = "275f9abf9219f0dd9a9d3ef6e08e65dc4e4374b72a6168b6a4e9d5bf791eee41"
+
+[review.definitions]
+"dd.ddl.drop" = "9148bf87cdd6c8e08190281f3353be8b3864c18ec4d34a031979e036f749cf4c"
+
+[[review]]
+id = "dd-ddl-039"
+family = "ddl"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-index.create-index-on",
+]
+note = "The earlier concern is resolved: kafafbab1acfe WITH ( threads ) and k278e65db7e9d WITH ( threads , memory_limit ) give options as property nodes with no value instead of raw pairs with an invented empty value, and WITH ( \"threads\" ) keeps its quoting. WITH ( m = cosine ) is refused with DuckDB 2.0.0's own message, Create index option must be a constant value. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.create-index.create-index-on" = "c3b0b09b6f04f24acbd56763320446cf8fc08a9c7ff78ad0b738bd399fe7aaa9"
+
+[review.definitions]
+"dd.ddl.create-index.create-index-on" = "8a7862d32b3f2ff56b78a51c97fa63347bdf763ecab45d766be132ed53f86715"
+
+[[review]]
+id = "dd-ddl-040"
+family = "ddl"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-trigger.create-trigger-before-after",
+]
+note = "The earlier concerns are resolved: kb178f8e1dfd6 CREATE TRIGGER IF NOT EXISTS n1 ... sets if_not_exists, and old_first records that OLD TABLE was written before NEW TABLE (kc4de534b3a9c), so k1c158913fbe8's NEW-first order differs. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.create-trigger.create-trigger-before-after" = "aa60060d4277a2b52f93a51c63d1e49d4aab23db291b3bd899c58f532b5b1421"
+
+[review.definitions]
+"dd.ddl.create-trigger.create-trigger-before-after" = "5d52d59be924a0c634d67bfd48fa8c8f4d2daefa6683fcb647883f053be4955e"

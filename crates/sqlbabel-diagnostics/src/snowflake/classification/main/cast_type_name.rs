@@ -15,12 +15,12 @@ pub fn cast_type_name(data_type: &DataType) -> String {
         DataType::SmallInt { .. } => "SMALLINT",
         DataType::Int { .. } => "INT",
         DataType::BigInt { .. } => "BIGINT",
-        DataType::Int128 => "INT128",
-        DataType::UInt8 => "UTINYINT",
-        DataType::UInt16 => "USMALLINT",
-        DataType::UInt32 => "UINTEGER",
-        DataType::UInt64 => "UBIGINT",
-        DataType::UInt128 => "UINT128",
+        DataType::Int128 { .. } => "INT128",
+        DataType::UInt8 { .. } => "UTINYINT",
+        DataType::UInt16 { .. } => "USMALLINT",
+        DataType::UInt32 { .. } => "UINTEGER",
+        DataType::UInt64 { .. } => "UBIGINT",
+        DataType::UInt128 { .. } => "UINT128",
         DataType::Float { .. } => "FLOAT",
         DataType::Double { .. } => "DOUBLE",
         DataType::Decimal { .. } => "DECIMAL",
@@ -48,7 +48,7 @@ pub fn cast_type_name(data_type: &DataType) -> String {
         DataType::Union { .. } => "UNION",
         DataType::Nullable { inner } | DataType::NotNull { inner } => return cast_type_name(inner),
         DataType::Custom { name } => return custom_type_name(name),
-        DataType::Named { .. } => {
+        DataType::Named { .. } | DataType::UserDefined { .. } => {
             return data_type
                 .unnamed()
                 .map_or_else(|| "UNKNOWN".to_owned(), |unnamed| cast_type_name(&unnamed));

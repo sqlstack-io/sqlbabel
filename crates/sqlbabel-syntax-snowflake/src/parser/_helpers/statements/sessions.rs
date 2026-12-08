@@ -1323,12 +1323,12 @@ impl Parser {
     /// Convert a DataType to its SQL string representation
     pub(crate) fn data_type_to_sql(&self, dt: &DataType) -> String {
         match dt {
-            DataType::Int128 => "INT128".to_string(),
-            DataType::UInt8 => "UTINYINT".to_string(),
-            DataType::UInt16 => "USMALLINT".to_string(),
-            DataType::UInt32 => "UINTEGER".to_string(),
-            DataType::UInt64 => "UBIGINT".to_string(),
-            DataType::UInt128 => "UINT128".to_string(),
+            DataType::Int128 { .. } => "INT128".to_string(),
+            DataType::UInt8 { .. } => "UTINYINT".to_string(),
+            DataType::UInt16 { .. } => "USMALLINT".to_string(),
+            DataType::UInt32 { .. } => "UINTEGER".to_string(),
+            DataType::UInt64 { .. } => "UBIGINT".to_string(),
+            DataType::UInt128 { .. } => "UINT128".to_string(),
             DataType::Boolean => "BOOLEAN".to_string(),
             DataType::TinyInt {
                 length,
@@ -1353,6 +1353,7 @@ impl Parser {
             DataType::Int {
                 length,
                 integer_spelling,
+                ..
             } => {
                 if let Some(n) = length {
                     if *integer_spelling {
@@ -1389,9 +1390,7 @@ impl Parser {
                 _ => "DOUBLE".to_string(),
             },
             DataType::Decimal {
-                precision,
-                scale,
-                spelling: _,
+                precision, scale, ..
             } => match (precision, scale) {
                 (Some(p), Some(s)) => format!("DECIMAL({}, {})", p, s),
                 (Some(p), None) => format!("DECIMAL({})", p),
