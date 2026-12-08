@@ -247,5 +247,5 @@ reason = "The page's general call form is every call, and a dot call reads as a 
 constructs = ["node:select"]
 
 [[no_form]]
-constructs = ["fn:X1.ABS", "fn:X1.ROUND", "fn:ROW", "node:case", "spelling:case_searched"]
-reason = "A dot call is read only by the dot-call form's cited cases; ROW(...) belongs to the TUPLE form's cases and the searched CASE to error()'s, which are credited by their own forms."
+constructs = ["fn:X1.ABS", "fn:X1.ROUND", "fn:ROW"]
+reason = "A dot call is read only by the dot-call form's cited cases, and ROW(...) belongs to the TUPLE form's cases, which are credited by their own forms."

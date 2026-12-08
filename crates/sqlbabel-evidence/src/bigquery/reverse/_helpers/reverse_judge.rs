@@ -97,7 +97,7 @@ pub(crate) fn reverse_judge(
         SessionCheck::Matches => false,
         SessionCheck::Unproven => true,
     };
-    let (verdict, error_check) = recorded_verdict(case, &stored, policy, &provenance);
+    let (verdict, error_check) = recorded_verdict(case, &stored, policy, (&sql, &provenance));
     judged(verdict, error_check, unproven)
 }
 
@@ -117,7 +117,7 @@ fn recorded_verdict(
     case: &LoadedCase,
     stored: &StoredResult,
     policy: &Policy,
-    provenance: &Provenance,
+    conversion: (&str, &Provenance),
 ) -> (Verdict, Option<ErrorCheck>) {
     if stored.metadata.source_dialect != EvidenceDialect::Bigquery {
         let reason = format!(
@@ -180,7 +180,7 @@ fn recorded_verdict(
             );
             (Verdict::Failed { reason }, None)
         }
-        (None, Ok(_)) => (diverged(case, &bigquery_message, policy, provenance), None),
+        (None, Ok(_)) => (diverged(case, &bigquery_message, policy, conversion), None),
         (None, Err(error)) => {
             let check = error_kinds(stored, &error);
             (Verdict::Passed, Some(check))
@@ -188,13 +188,21 @@ fn recorded_verdict(
     }
 }
 
-/// Where BigQuery raised and DuckDB returned rows: a divergence the conversion relied on whose error BigQuery raised, or a failure.
+/// Where BigQuery raised and DuckDB returned rows: a divergence the conversion relied on whose error BigQuery raised, or a failure; the conversion's own `ERROR(...)` guard raising is always a failure.
 fn diverged(
     case: &LoadedCase,
     bigquery_message: &str,
     policy: &Policy,
-    provenance: &Provenance,
+    (sql, provenance): (&str, &Provenance),
 ) -> Verdict {
+    let first_line = bigquery_message.lines().next().unwrap_or_default();
+    if sql.contains(&format!("ERROR('{first_line}')")) {
+        return Verdict::Failed {
+            reason: format!(
+                "the conversion's own guard raised, but DuckDB returned rows: {first_line}"
+            ),
+        };
+    }
     let relied = provenance
         .divergences
         .keys()

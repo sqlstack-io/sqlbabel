@@ -48,7 +48,6 @@ forms = [
   "dd.expressions.union.union-type",
   "dd.functions.aggregates.bitstring-agg",
   "dd.functions.bitstring.bit-and",
-  "dd.functions.bitstring.bit-count",
   "dd.functions.bitstring.bit-length",
   "dd.functions.bitstring.bit-or",
   "dd.functions.bitstring.bit-position",
@@ -126,8 +125,6 @@ forms = [
   "dd.functions.metadata.parquet-schema",
   "dd.functions.parquet-overview.read-parquet",
   "dd.functions.parquet-overview.read-parquet-parameters",
-  "dd.functions.partitioned-writes.hive-partition-component",
-  "dd.functions.partitioned-writes.path-join",
   "dd.functions.read-duckdb.read-duckdb",
   "dd.functions.secrets-manager.which-secret",
   "dd.functions.text.read-text",
@@ -153,20 +150,10 @@ forms = [
 
 [[group]]
 id = "prepared-and-session"
-reason = "PREPARE and EXECUTE, SET and RESET of variables and settings, and transaction statements act on the DuckDB session; each BigQuery job runs alone with none of that state."
+reason = "SET and RESET change settings of the DuckDB process and session, such as threads, memory_limit and search_path, and PREPARE, EXECUTE and DEALLOCATE manage statements the DuckDB session keeps by name; BigQuery has neither those settings nor named prepared statements, so no BigQuery statement has the same effect."
 forms = [
-  "dd.expressions.prepared-statements.auto-parameter",
-  "dd.expressions.prepared-statements.named-parameter",
-  "dd.expressions.prepared-statements.positional-parameter",
-  "dd.transaction_session.indexes.begin",
-  "dd.transaction_session.set-variable.reset-variable",
-  "dd.transaction_session.set-variable.set-variable-to",
   "dd.transaction_session.set.reset",
   "dd.transaction_session.set.set-to",
-  "dd.transaction_session.transactions.abort",
-  "dd.transaction_session.transactions.begin",
-  "dd.transaction_session.transactions.commit",
-  "dd.transaction_session.transactions.rollback",
   "dd.utility.prepare.deallocate",
   "dd.utility.prepare.execute",
   "dd.utility.prepare.prepare-as",

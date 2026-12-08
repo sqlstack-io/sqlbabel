@@ -84,9 +84,9 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "CBRT may differ from DuckDB's cbrt in the last place",
         },
         RefuseTestCase {
-            description: "a DOUBLE rounded to tens refuses, as BigQuery returns -0.0 for zero",
+            description: "a DOUBLE rounded to tens refuses, as the engines sign a rounded zero differently",
             query: "SELECT round(d, -1) AS r FROM input",
-            expected_reason: "to -0.0 where DuckDB returns 0.0",
+            expected_reason: "BigQuery to 0.0 for some, such as ROUND(-0.4, -1)",
         },
     ];
     for test_case in test_cases {

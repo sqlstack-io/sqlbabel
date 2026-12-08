@@ -28,7 +28,8 @@ only what differs.
   HUGEINT, LIST or STRUCT, equals no BigQuery column, so a statement returning one cannot match.
   Floats compare exactly (`float_ulps` 0); conversion
   refuses `cbrt`, whose BigQuery counterpart is not within 1 ulp on every platform, and `ROUND`
-  of a DOUBLE to negative digits, where BigQuery returns -0.0.
+  of a DOUBLE to negative digits, where DuckDB returns -0.0 for a negative value that rounds to
+  zero and BigQuery returns 0.0 for some, such as `ROUND(-0.4, -1)`.
 - `form-links.toml`: how operators, clauses, casts, lexical spellings and the query shell link to
   forms. Function calls link by name.
 - `not-translatable.toml`: groups of forms with no BigQuery equivalent, each form with its own

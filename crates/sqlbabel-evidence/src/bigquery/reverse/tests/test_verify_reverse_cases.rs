@@ -18,6 +18,10 @@ const INT64_RAISE: FixedConversion = FixedConversion {
     sql: CONVERTED,
     divergences: &["int64_raise"],
 };
+const GUARDED: FixedConversion = FixedConversion {
+    sql: "SELECT IF(1 > 0, ERROR('Integer Overflow in INT32 addition'), 1) AS r",
+    divergences: &["int64_raise"],
+};
 
 #[test]
 fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_then_only_equal_outcomes_pass()
@@ -50,6 +54,16 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             verified: PLAIN,
             answer: None,
             expected_verdict: "pending",
+            expected_errors_agree: false,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
+            description: "the conversion's own guard raised where DuckDB returned rows, though its text starts like the relied divergence's error",
+            query: ADD,
+            recorded: GUARDED,
+            verified: GUARDED,
+            answer: Some(raised("Integer Overflow in INT32 addition")),
+            expected_verdict: "failed",
             expected_errors_agree: false,
             expected_unreferenced: 0,
         },

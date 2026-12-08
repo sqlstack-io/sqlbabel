@@ -391,7 +391,7 @@ fn round(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
                 _ => {
                     return Err(outside_function(
                         name,
-                        "BigQuery rounds a DOUBLE to tens or beyond to -0.0 where DuckDB returns 0.0"
+                        "DuckDB rounds a negative DOUBLE that reaches zero at tens or beyond to -0.0, and BigQuery to 0.0 for some, such as ROUND(-0.4, -1)"
                             .to_owned(),
                     ));
                 }

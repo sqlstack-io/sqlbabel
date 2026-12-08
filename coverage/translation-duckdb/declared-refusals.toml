@@ -17,12 +17,5 @@ reason = "BigQuery's CAST reads less text as a number or a boolean than DuckDB's
 statements = [
   "translation/expressions/cast.cast-try-cast-as.toml#t004_boundary",
   "translation/expressions/data-types.boolean.toml#t003_boundary",
-]
-
-[[declared]]
-id = "int64-raise"
-divergence = "int64_raise"
-reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value; the converted SQL raises there rather than return another value."
-statements = [
   "translation/expressions/data-types.ubigint.toml#t003_boundary",
 ]
