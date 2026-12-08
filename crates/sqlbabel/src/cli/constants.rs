@@ -5,6 +5,7 @@ use sqlbabel_policy::policy::constants::{
     DATABRICKS_SESSION_ZONE, TIMEZONE_PARAMETER, UTC_ZONE_SPELLINGS,
 };
 
+use sqlbabel_policy::bigquery::main::bigquery_policy::bigquery_policy;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
 use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
@@ -36,6 +37,10 @@ pub const POSTGRES_PROFILE: &str = "pg-default-v1";
 pub const SQLITE_PROFILE: &str = "sqlite-default-v1";
 /// Why `--dialect sqlite` exits 2 with a Snowflake-only option.
 pub const SQLITE_OPTIONS_ERROR: &str = "--dialect sqlite takes no project, schema, override, verified-override or python-runtime option";
+/// The session profile a BigQuery conversion runs under: UTC, as the recorded results.
+pub const BIGQUERY_PROFILE: &str = "bigquery-default-v1";
+/// Why `--dialect bigquery` exits 2 with a Snowflake-only option.
+pub const BIGQUERY_OPTIONS_ERROR: &str = "--dialect bigquery takes no project, schema, override, verified-override or python-runtime option";
 /// Why `--bind` exits 2 with a dialect other than SQLite.
 pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
 /// Why `--dialect postgres` exits 2 with a Snowflake-only option.
@@ -76,6 +81,17 @@ pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
     profile: POSTGRES_PROFILE,
     options_error: POSTGRES_OPTIONS_ERROR,
     policy: postgres_policy,
+    declared: &[],
+    entry: |_| None,
+};
+/// How `convert` reads BigQuery GoogleSQL, which declares no session parameter.
+pub(crate) const BIGQUERY_REPORTING: DialectReporting = DialectReporting {
+    dialect: "bigquery",
+    title: "BigQuery",
+    rules: None,
+    profile: BIGQUERY_PROFILE,
+    options_error: BIGQUERY_OPTIONS_ERROR,
+    policy: bigquery_policy,
     declared: &[],
     entry: |_| None,
 };

@@ -414,7 +414,7 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 # The other source dialects' recorded translations, each replayed under its own policy and measured
 # against coverage/translation-<dialect>/results-baseline.json and the baseline at RESULTS_BASE.
 # Rules and equivalences are Snowflake's, so --require-verified applies to its replay only.
-VERIFY_DIALECTS ?= databricks postgres sqlite
+VERIFY_DIALECTS ?= databricks postgres sqlite bigquery
 DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
 DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 # A dialect's verify also writes the bytes of DuckDB SQL each converted case emits. A dialect opts into
@@ -606,6 +606,9 @@ POSTGRES_RESULTS_ROOTS = --root $(call suite_dir,syntax,postgres) \
 # The same for SQLite, whose translation files are coverage/translation-sqlite.
 SQLITE_RESULTS_ROOTS = --root $(call suite_dir,syntax,sqlite) \
   --evidence $(call syntax_evidence_dir,sqlite) --cases $(call convert_dir,sqlite,cases)
+# The same for BigQuery, whose translation files are coverage/translation-bigquery.
+BIGQUERY_RESULTS_ROOTS = --root $(call suite_dir,syntax,bigquery) \
+  --evidence $(call syntax_evidence_dir,bigquery) --cases $(call convert_dir,bigquery,cases)
 
 # The translation files and every case they cite, read from RESULTS_ROOTS as translation-results
 # reads them, without a replay; check-ci runs it so a gate without verify-recorded still reads them.
@@ -619,6 +622,8 @@ translation-files: gate-build
 	uv run python -m scripts.build_translation_obligations_postgres --check --cases $(call convert_dir,postgres,cases)
 	$(GATE_DIR)/syntax-coverage results --files-only $(SQLITE_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_sqlite --check --cases $(call convert_dir,sqlite,cases)
+	$(GATE_DIR)/syntax-coverage results --files-only $(BIGQUERY_RESULTS_ROOTS)
+	uv run python -m scripts.build_translation_obligations_bigquery --check --cases $(call convert_dir,bigquery,cases)
 
 # The result-matching measure over the statements verify wrote, under the policy verify judged them
 # by; see verify-recorded.

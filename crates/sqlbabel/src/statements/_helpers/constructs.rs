@@ -8,6 +8,7 @@ use sqlbabel_diagnostics::classification::main::classify::classify;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
 use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_parse::bigquery::parse::main::parse::parse as parse_bigquery;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
@@ -163,7 +164,7 @@ fn sql_constructs(
             keys.extend(databricks_token_spellings(sql));
             keys
         }
-        EvidenceDialect::Snowflake => token_spellings(sql),
+        EvidenceDialect::Snowflake | EvidenceDialect::Bigquery => token_spellings(sql),
     };
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
@@ -342,6 +343,9 @@ fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
         EvidenceDialect::Sqlite => parse_sqlite(sql)
+            .map(|parsed| parsed.statements)
+            .map_err(|error| error.message),
+        EvidenceDialect::Bigquery => parse_bigquery(sql)
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
     }

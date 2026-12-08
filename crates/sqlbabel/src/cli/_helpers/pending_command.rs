@@ -1,8 +1,9 @@
-//! `sqlbabel pending`, and `sqlbabel import-databricks`, `import-postgres` and `import-sqlite`, which record pending cases from a journal.
+//! `sqlbabel pending`, and `sqlbabel import-bigquery`, `import-databricks`, `import-postgres` and `import-sqlite`, which record pending cases from a journal.
 
 use std::io::Write;
 use std::process::ExitCode;
 
+use sqlbabel_evidence::bigquery::journal::main::import_bigquery_journal::import_bigquery_journal;
 use sqlbabel_evidence::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use sqlbabel_evidence::pending::main::write_pending::write_pending;
 use sqlbabel_evidence::pending::models::PendingSummary;
@@ -12,7 +13,8 @@ use sqlbabel_evidence::sqlite::journal::main::import_sqlite_journal::import_sqli
 
 use crate::cli::_helpers::evidence::load_evidence;
 use crate::cli::models::{
-    ImportDatabricksArguments, ImportPostgresArguments, ImportSqliteArguments, PendingArguments,
+    ImportBigqueryArguments, ImportDatabricksArguments, ImportPostgresArguments,
+    ImportSqliteArguments, PendingArguments,
 };
 
 pub(crate) fn pending_command(arguments: &PendingArguments, stderr: &mut dyn Write) -> ExitCode {
@@ -164,6 +166,47 @@ pub(crate) fn import_sqlite_command(
         summary.rows,
         summary.errors,
         summary.effects,
+        arguments.results.display(),
+        summary.already_recorded,
+        summary.not_recordable.len(),
+        summary.unmatched
+    );
+    ExitCode::SUCCESS
+}
+
+/// `sqlbabel import-bigquery`: writes the results of the pending BigQuery cases the journals answer.
+pub(crate) fn import_bigquery_command(
+    arguments: &ImportBigqueryArguments,
+    stderr: &mut dyn Write,
+) -> ExitCode {
+    let _ = writeln!(
+        stderr,
+        "sqlbabel import-bigquery: reading {} journals and the pending cases…",
+        arguments.journal.len()
+    );
+    let summary = match import_bigquery_journal(
+        &arguments.journal,
+        (&arguments.pending, &arguments.results),
+        &arguments.engine_version,
+    ) {
+        Ok(summary) => summary,
+        Err(error) => {
+            let _ = writeln!(stderr, "sqlbabel import-bigquery: failed: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    for (reference, reason) in &summary.not_recordable {
+        let _ = writeln!(
+            stderr,
+            "sqlbabel import-bigquery: left pending {reference}: {reason}"
+        );
+    }
+    let _ = writeln!(
+        stderr,
+        "sqlbabel import-bigquery: done, {} results with rows and {} with an error written to {}; \
+         {} already recorded, {} left pending, {} statements answer no pending case",
+        summary.rows,
+        summary.errors,
         arguments.results.display(),
         summary.already_recorded,
         summary.not_recordable.len(),

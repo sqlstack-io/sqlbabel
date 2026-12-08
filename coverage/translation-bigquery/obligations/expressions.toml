@@ -1,0 +1,3041 @@
+# Translation obligations of family expressions: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_bigquery.py from the
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t001"
+form = "bq.expressions.conditional-expressions.case"
+kind = "type_combination"
+target = "BOOL, INT64, INT64"
+note = "CASE WHEN x1 THEN x2 ELSE x3 END with arguments of type BOOL, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t002"
+form = "bq.expressions.conditional-expressions.case"
+kind = "type_combination"
+target = "BOOL, STRING, STRING"
+note = "CASE WHEN x1 THEN x2 ELSE x3 END with arguments of type BOOL, STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t003"
+form = "bq.expressions.conditional-expressions.case"
+kind = "type_combination"
+target = "BOOL, FLOAT64, FLOAT64"
+note = "CASE WHEN x1 THEN x2 ELSE x3 END with arguments of type BOOL, FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t004"
+form = "bq.expressions.conditional-expressions.case"
+kind = "null_argument"
+target = "BOOL, INT64, INT64"
+note = "CASE WHEN x1 THEN x2 ELSE x3 END with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t005"
+form = "bq.expressions.conditional-expressions.case"
+kind = "null_argument"
+target = "BOOL, INT64, INT64"
+note = "CASE WHEN x1 THEN x2 ELSE x3 END with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t006"
+form = "bq.expressions.conditional-expressions.case"
+kind = "null_argument"
+target = "BOOL, INT64, INT64"
+note = "CASE WHEN x1 THEN x2 ELSE x3 END with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t007"
+form = "bq.expressions.conditional-expressions.case"
+kind = "type_combination"
+target = "BOOL, INT64"
+note = "CASE WHEN x1 THEN x2 END with arguments of type BOOL, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t008"
+form = "bq.expressions.conditional-expressions.case"
+kind = "null_argument"
+target = "BOOL, INT64"
+note = "CASE WHEN x1 THEN x2 END with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case.t009"
+form = "bq.expressions.conditional-expressions.case"
+kind = "null_argument"
+target = "BOOL, INT64"
+note = "CASE WHEN x1 THEN x2 END with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case-expr.t001"
+form = "bq.expressions.conditional-expressions.case-expr"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "CASE x1 WHEN x2 THEN 'match' ELSE 'other' END with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case-expr.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case-expr.t002"
+form = "bq.expressions.conditional-expressions.case-expr"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "CASE x1 WHEN x2 THEN 'match' ELSE 'other' END with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case-expr.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case-expr.t003"
+form = "bq.expressions.conditional-expressions.case-expr"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "CASE x1 WHEN x2 THEN 'match' ELSE 'other' END with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case-expr.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case-expr.t004"
+form = "bq.expressions.conditional-expressions.case-expr"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "CASE x1 WHEN x2 THEN 'match' ELSE 'other' END with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case-expr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.conditional-expressions.case-expr.t005"
+form = "bq.expressions.conditional-expressions.case-expr"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "CASE x1 WHEN x2 THEN 'match' ELSE 'other' END with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/conditional-expressions.case-expr.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.bool.t001"
+form = "bq.expressions.data-types.bool"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS BOOL) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bool.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.bool.t002"
+form = "bq.expressions.data-types.bool"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS BOOL) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bool.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.bool.t003"
+form = "bq.expressions.data-types.bool"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS BOOLEAN) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bool.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.bool.t004"
+form = "bq.expressions.data-types.bool"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS BOOLEAN) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bool.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.boolean-literal.t001"
+form = "bq.expressions.data-types.boolean-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal TRUE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.boolean-literal.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.boolean-literal.t002"
+form = "bq.expressions.data-types.boolean-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal FALSE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.boolean-literal.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.bytes.t001"
+form = "bq.expressions.data-types.bytes"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS BYTES) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bytes.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.bytes.t002"
+form = "bq.expressions.data-types.bytes"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS BYTES) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bytes.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.float64.t001"
+form = "bq.expressions.data-types.float64"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS FLOAT64) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.float64.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.float64.t002"
+form = "bq.expressions.data-types.float64"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS FLOAT64) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.float64.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t001"
+form = "bq.expressions.data-types.int64"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS INT64) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t002"
+form = "bq.expressions.data-types.int64"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS INT64) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t003"
+form = "bq.expressions.data-types.int64"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS INT) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t004"
+form = "bq.expressions.data-types.int64"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS INT) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t005"
+form = "bq.expressions.data-types.int64"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS SMALLINT) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t006"
+form = "bq.expressions.data-types.int64"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS SMALLINT) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t007"
+form = "bq.expressions.data-types.int64"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS INTEGER) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t008"
+form = "bq.expressions.data-types.int64"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS INTEGER) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t009"
+form = "bq.expressions.data-types.int64"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS BIGINT) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t010"
+form = "bq.expressions.data-types.int64"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS BIGINT) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t011"
+form = "bq.expressions.data-types.int64"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS TINYINT) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t012_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t012"
+form = "bq.expressions.data-types.int64"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS TINYINT) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t013"
+form = "bq.expressions.data-types.int64"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS BYTEINT) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t014_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.int64.t014"
+form = "bq.expressions.data-types.int64"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS BYTEINT) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.int64.toml#t015_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.null-literal.t001"
+form = "bq.expressions.data-types.null-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.null-literal.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.numeric.t001"
+form = "bq.expressions.data-types.numeric"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS NUMERIC) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.numeric.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.numeric.t002"
+form = "bq.expressions.data-types.numeric"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS NUMERIC) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.numeric.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.numeric.t003"
+form = "bq.expressions.data-types.numeric"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS DECIMAL) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.numeric.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.numeric.t004"
+form = "bq.expressions.data-types.numeric"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS DECIMAL) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.numeric.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.string.t001"
+form = "bq.expressions.data-types.string"
+kind = "type_combination"
+target = "INT64"
+note = "CAST(x1 AS STRING) of INT64 values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.string.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.string.t002"
+form = "bq.expressions.data-types.string"
+kind = "null_argument"
+target = "INT64"
+note = "CAST(x1 AS STRING) of a NULL INT64."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.string.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.string.t003"
+form = "bq.expressions.data-types.string"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CAST(x1 AS STRING) of FLOAT64 values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.string.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.string.t004"
+form = "bq.expressions.data-types.string"
+kind = "null_argument"
+target = "FLOAT64"
+note = "CAST(x1 AS STRING) of a NULL FLOAT64."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.string.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.string.t005"
+form = "bq.expressions.data-types.string"
+kind = "type_combination"
+target = "NUMERIC"
+note = "CAST(x1 AS STRING) of NUMERIC values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.string.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.string.t006"
+form = "bq.expressions.data-types.string"
+kind = "null_argument"
+target = "NUMERIC"
+note = "CAST(x1 AS STRING) of a NULL NUMERIC."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.string.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.string.t007"
+form = "bq.expressions.data-types.string"
+kind = "type_combination"
+target = "BOOL"
+note = "CAST(x1 AS STRING) of BOOL values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.string.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.string.t008"
+form = "bq.expressions.data-types.string"
+kind = "null_argument"
+target = "BOOL"
+note = "CAST(x1 AS STRING) of a NULL BOOL."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.string.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-numeric-type-as-string.t001"
+form = "bq.expressions.format-elements.format-numeric-type-as-string"
+kind = "type_combination"
+target = "NUMERIC"
+note = "CAST(x1 AS STRING FORMAT '999.99') with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-numeric-type-as-string.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-numeric-type-as-string.t002"
+form = "bq.expressions.format-elements.format-numeric-type-as-string"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CAST(x1 AS STRING FORMAT '999.99') with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-numeric-type-as-string.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-numeric-type-as-string.t003"
+form = "bq.expressions.format-elements.format-numeric-type-as-string"
+kind = "type_combination"
+target = "INT64"
+note = "CAST(x1 AS STRING FORMAT '999.99') with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-numeric-type-as-string.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-numeric-type-as-string.t004"
+form = "bq.expressions.format-elements.format-numeric-type-as-string"
+kind = "null_argument"
+target = "NUMERIC"
+note = "CAST(x1 AS STRING FORMAT '999.99') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-numeric-type-as-string.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-numeric-type-as-string.t005"
+form = "bq.expressions.format-elements.format-numeric-type-as-string"
+kind = "type_combination"
+target = "FLOAT64"
+note = "CAST(x1 AS STRING FORMAT 'S0.000EEEE') with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-numeric-type-as-string.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-numeric-type-as-string.t006"
+form = "bq.expressions.format-elements.format-numeric-type-as-string"
+kind = "null_argument"
+target = "FLOAT64"
+note = "CAST(x1 AS STRING FORMAT 'S0.000EEEE') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-numeric-type-as-string.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.chained-function-calls.t001"
+form = "bq.expressions.functions-reference.chained-function-calls"
+kind = "type_combination"
+target = "INT64"
+note = "(x1).ABS() with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.chained-function-calls.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.chained-function-calls.t002"
+form = "bq.expressions.functions-reference.chained-function-calls"
+kind = "type_combination"
+target = "FLOAT64"
+note = "(x1).ABS() with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.chained-function-calls.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.chained-function-calls.t003"
+form = "bq.expressions.functions-reference.chained-function-calls"
+kind = "null_argument"
+target = "INT64"
+note = "(x1).ABS() with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.chained-function-calls.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.chained-function-calls.t004"
+form = "bq.expressions.functions-reference.chained-function-calls"
+kind = "type_combination"
+target = "NUMERIC"
+note = "(x1).ROUND(1) with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.chained-function-calls.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.chained-function-calls.t005"
+form = "bq.expressions.functions-reference.chained-function-calls"
+kind = "null_argument"
+target = "NUMERIC"
+note = "(x1).ROUND(1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.chained-function-calls.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.safe-prefix.t001"
+form = "bq.expressions.functions-reference.safe-prefix"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SAFE.SQRT(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.safe-prefix.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.safe-prefix.t002"
+form = "bq.expressions.functions-reference.safe-prefix"
+kind = "null_argument"
+target = "FLOAT64"
+note = "SAFE.SQRT(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.safe-prefix.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.safe-prefix.t003"
+form = "bq.expressions.functions-reference.safe-prefix"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SAFE.LN(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.safe-prefix.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.safe-prefix.t004"
+form = "bq.expressions.functions-reference.safe-prefix"
+kind = "null_argument"
+target = "FLOAT64"
+note = "SAFE.LN(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.safe-prefix.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.safe-prefix.t005"
+form = "bq.expressions.functions-reference.safe-prefix"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "SAFE.DIV(x1, x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.safe-prefix.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.safe-prefix.t006"
+form = "bq.expressions.functions-reference.safe-prefix"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE.DIV(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.safe-prefix.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.functions-reference.safe-prefix.t007"
+form = "bq.expressions.functions-reference.safe-prefix"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "SAFE.DIV(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.safe-prefix.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.block-comment.t001"
+form = "bq.expressions.lexical.block-comment"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1 /* a comment */ + 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.block-comment.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.block-comment.t002"
+form = "bq.expressions.lexical.block-comment"
+kind = "type_combination"
+target = "no input"
+note = "The literal /* first */ 3."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.block-comment.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.bytes.t001"
+form = "bq.expressions.lexical.bytes"
+kind = "type_combination"
+target = "no input"
+note = "The literal b'abc'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.bytes.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.bytes.t002"
+form = "bq.expressions.lexical.bytes"
+kind = "type_combination"
+target = "no input"
+note = "The literal B\"\\x01\\x02\"."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.bytes.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.bytes.t003"
+form = "bq.expressions.lexical.bytes"
+kind = "type_combination"
+target = "no input"
+note = "The literal b'\\n'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.bytes.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.dash-comment.t001"
+form = "bq.expressions.lexical.dash-comment"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1 -- a comment\n + 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.dash-comment.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.t001"
+form = "bq.expressions.lexical.floating-point"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1.5."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.floating-point.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.t002"
+form = "bq.expressions.lexical.floating-point"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1.5e3."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.floating-point.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.t003"
+form = "bq.expressions.lexical.floating-point"
+kind = "type_combination"
+target = "no input"
+note = "The literal .5."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.floating-point.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.t004"
+form = "bq.expressions.lexical.floating-point"
+kind = "type_combination"
+target = "no input"
+note = "The literal 123.."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.floating-point.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.t005"
+form = "bq.expressions.lexical.floating-point"
+kind = "type_combination"
+target = "no input"
+note = "The literal -2.5E-2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.floating-point.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.floating-point.t006"
+form = "bq.expressions.lexical.floating-point"
+kind = "type_combination"
+target = "no input"
+note = "The literal +0.125."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.floating-point.toml#t006_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.hash-comment.t001"
+form = "bq.expressions.lexical.hash-comment"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1 # a comment\n + 2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.hash-comment.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.integer.t001"
+form = "bq.expressions.lexical.integer"
+kind = "type_combination"
+target = "no input"
+note = "The literal 42."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.integer.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.integer.t002"
+form = "bq.expressions.lexical.integer"
+kind = "type_combination"
+target = "no input"
+note = "The literal -7."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.integer.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.integer.t003"
+form = "bq.expressions.lexical.integer"
+kind = "type_combination"
+target = "no input"
+note = "The literal 0x1F."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.integer.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.integer.t004"
+form = "bq.expressions.lexical.integer"
+kind = "type_combination"
+target = "no input"
+note = "The literal +12."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.integer.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.integer.t005"
+form = "bq.expressions.lexical.integer"
+kind = "type_combination"
+target = "no input"
+note = "The literal -0XFF."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.integer.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.literal-concatenation.t001"
+form = "bq.expressions.lexical.literal-concatenation"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'a' 'b'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.literal-concatenation.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.literal-concatenation.t002"
+form = "bq.expressions.lexical.literal-concatenation"
+kind = "type_combination"
+target = "no input"
+note = "The literal \"a\" 'b' '''c'''."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.literal-concatenation.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.literal-concatenation.t003"
+form = "bq.expressions.lexical.literal-concatenation"
+kind = "type_combination"
+target = "no input"
+note = "The literal b'a' b'b'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.literal-concatenation.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.numeric.t001"
+form = "bq.expressions.lexical.numeric"
+kind = "type_combination"
+target = "no input"
+note = "The literal NUMERIC '1.25'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.numeric.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.numeric.t002"
+form = "bq.expressions.lexical.numeric"
+kind = "type_combination"
+target = "no input"
+note = "The literal NUMERIC '-0.000000001'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.numeric.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.numeric.t003"
+form = "bq.expressions.lexical.numeric"
+kind = "type_combination"
+target = "no input"
+note = "The literal DECIMAL '12'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.numeric.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.quoted-identifier.t001"
+form = "bq.expressions.lexical.quoted-identifier"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT `x1` + 1 AS `r` FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.quoted-identifier.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.quoted-string.t001"
+form = "bq.expressions.lexical.quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'abc'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.quoted-string.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.quoted-string.t002"
+form = "bq.expressions.lexical.quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal \"abc\"."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.quoted-string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.quoted-string.t003"
+form = "bq.expressions.lexical.quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'a\\tb'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.quoted-string.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.quoted-string.t004"
+form = "bq.expressions.lexical.quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal '\\u00e9'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.quoted-string.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.quoted-string.t005"
+form = "bq.expressions.lexical.quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'it\\'s'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.quoted-string.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.raw-bytes.t001"
+form = "bq.expressions.lexical.raw-bytes"
+kind = "type_combination"
+target = "no input"
+note = "The literal rb'a\\b'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.raw-bytes.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.raw-bytes.t002"
+form = "bq.expressions.lexical.raw-bytes"
+kind = "type_combination"
+target = "no input"
+note = "The literal BR'\\x01'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.raw-bytes.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.raw-string.t001"
+form = "bq.expressions.lexical.raw-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal r'a\\b'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.raw-string.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.raw-string.t002"
+form = "bq.expressions.lexical.raw-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal R\"\\d+\"."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.raw-string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.triple-quoted-string.t001"
+form = "bq.expressions.lexical.triple-quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal '''it's'''."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.triple-quoted-string.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.triple-quoted-string.t002"
+form = "bq.expressions.lexical.triple-quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal \"\"\"two\nlines\"\"\"."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.triple-quoted-string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t001"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 IS DISTINCT FROM x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t002"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 IS DISTINCT FROM x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t003"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 IS DISTINCT FROM x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t004"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 IS DISTINCT FROM x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t005"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 IS DISTINCT FROM x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t006"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 IS DISTINCT FROM x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t007"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t008"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t009"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 IS NOT DISTINCT FROM x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.is-distinct-from-operator.t010"
+form = "bq.expressions.operators.is-distinct-from-operator"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 IS NOT DISTINCT FROM x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-and.t001"
+form = "bq.expressions.operators.op-and"
+kind = "type_combination"
+target = "BOOL, BOOL"
+note = "x1 AND x2 with arguments of type BOOL, BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-and.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-and.t002"
+form = "bq.expressions.operators.op-and"
+kind = "null_argument"
+target = "BOOL, BOOL"
+note = "x1 AND x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-and.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-and.t003"
+form = "bq.expressions.operators.op-and"
+kind = "null_argument"
+target = "BOOL, BOOL"
+note = "x1 AND x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-and.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-and.t001"
+form = "bq.expressions.operators.op-bitwise-and"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 & x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-and.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-and.t002"
+form = "bq.expressions.operators.op-bitwise-and"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "x1 & x2 with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-and.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-and.t003"
+form = "bq.expressions.operators.op-bitwise-and"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 & x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-and.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-and.t004"
+form = "bq.expressions.operators.op-bitwise-and"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 & x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-and.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-not.t001"
+form = "bq.expressions.operators.op-bitwise-not"
+kind = "type_combination"
+target = "INT64"
+note = "~x1 with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-not.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-not.t002"
+form = "bq.expressions.operators.op-bitwise-not"
+kind = "type_combination"
+target = "BYTES"
+note = "~x1 with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-not.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-not.t003"
+form = "bq.expressions.operators.op-bitwise-not"
+kind = "null_argument"
+target = "INT64"
+note = "~x1 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-not.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-or.t001"
+form = "bq.expressions.operators.op-bitwise-or"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 | x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-or.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-or.t002"
+form = "bq.expressions.operators.op-bitwise-or"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "x1 | x2 with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-or.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-or.t003"
+form = "bq.expressions.operators.op-bitwise-or"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 | x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-or.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-or.t004"
+form = "bq.expressions.operators.op-bitwise-or"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 | x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-or.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-xor.t001"
+form = "bq.expressions.operators.op-bitwise-xor"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 ^ x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-xor.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-xor.t002"
+form = "bq.expressions.operators.op-bitwise-xor"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "x1 ^ x2 with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-xor.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-xor.t003"
+form = "bq.expressions.operators.op-bitwise-xor"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 ^ x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-xor.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-bitwise-xor.t004"
+form = "bq.expressions.operators.op-bitwise-xor"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 ^ x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-bitwise-xor.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t007"
+form = "bq.expressions.operators.op-divide"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "NUMERIC / NUMERIC: BigQuery gives 2333333333.333333333; DuckDB's DECIMAL(38,9) division gives 2333333333.333333504. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t008"
+form = "bq.expressions.operators.op-divide"
+kind = "type_combination"
+target = "INT64, NUMERIC"
+note = "INT64 / NUMERIC: BigQuery gives 2333333333.333333333; DuckDB's DECIMAL(38,9) division gives 2333333333.333333504. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t001"
+form = "bq.expressions.operators.op-divide"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 / x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t002"
+form = "bq.expressions.operators.op-divide"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 / x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t003"
+form = "bq.expressions.operators.op-divide"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 / x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t004"
+form = "bq.expressions.operators.op-divide"
+kind = "type_combination"
+target = "INT64, NUMERIC"
+note = "x1 / x2 with arguments of type INT64, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t005"
+form = "bq.expressions.operators.op-divide"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 / x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-divide.t006"
+form = "bq.expressions.operators.op-divide"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 / x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-divide.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-equal.t001"
+form = "bq.expressions.operators.op-equal"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 = x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-equal.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-equal.t002"
+form = "bq.expressions.operators.op-equal"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 = x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-equal.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-equal.t003"
+form = "bq.expressions.operators.op-equal"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 = x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-equal.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-equal.t004"
+form = "bq.expressions.operators.op-equal"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 = x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-equal.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-equal.t005"
+form = "bq.expressions.operators.op-equal"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 = x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-equal.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-equal.t006"
+form = "bq.expressions.operators.op-equal"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 = x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-equal.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater.t001"
+form = "bq.expressions.operators.op-greater"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 > x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater.t002"
+form = "bq.expressions.operators.op-greater"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 > x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater.t003"
+form = "bq.expressions.operators.op-greater"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 > x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater.t004"
+form = "bq.expressions.operators.op-greater"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 > x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater.t005"
+form = "bq.expressions.operators.op-greater"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 > x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater.t006"
+form = "bq.expressions.operators.op-greater"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 > x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater-equal.t001"
+form = "bq.expressions.operators.op-greater-equal"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 >= x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater-equal.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater-equal.t002"
+form = "bq.expressions.operators.op-greater-equal"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 >= x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater-equal.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater-equal.t003"
+form = "bq.expressions.operators.op-greater-equal"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 >= x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater-equal.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater-equal.t004"
+form = "bq.expressions.operators.op-greater-equal"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 >= x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater-equal.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater-equal.t005"
+form = "bq.expressions.operators.op-greater-equal"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 >= x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater-equal.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-greater-equal.t006"
+form = "bq.expressions.operators.op-greater-equal"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 >= x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-greater-equal.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t001"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t002"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t003"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t004"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t005"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 IS NOT DISTINCT FROM x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t006"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 IS NOT DISTINCT FROM x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t007"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 IS DISTINCT FROM x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t008"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "null_argument"
+target = "NUMERIC, NUMERIC"
+note = "x1 IS DISTINCT FROM x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-distinct-from.t009"
+form = "bq.expressions.operators.op-is-not-distinct-from"
+kind = "null_argument"
+target = "NUMERIC, NUMERIC"
+note = "x1 IS DISTINCT FROM x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-distinct-from.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-false.t001"
+form = "bq.expressions.operators.op-is-not-false"
+kind = "type_combination"
+target = "BOOL"
+note = "x1 IS FALSE with arguments of type BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-false.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-false.t002"
+form = "bq.expressions.operators.op-is-not-false"
+kind = "null_argument"
+target = "BOOL"
+note = "x1 IS FALSE with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-false.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-false.t003"
+form = "bq.expressions.operators.op-is-not-false"
+kind = "type_combination"
+target = "BOOL"
+note = "x1 IS NOT FALSE with arguments of type BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-false.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-false.t004"
+form = "bq.expressions.operators.op-is-not-false"
+kind = "null_argument"
+target = "BOOL"
+note = "x1 IS NOT FALSE with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-false.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-null.t001"
+form = "bq.expressions.operators.op-is-not-null"
+kind = "type_combination"
+target = "INT64"
+note = "x1 IS NULL with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-null.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-null.t002"
+form = "bq.expressions.operators.op-is-not-null"
+kind = "type_combination"
+target = "STRING"
+note = "x1 IS NULL with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-null.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-null.t003"
+form = "bq.expressions.operators.op-is-not-null"
+kind = "type_combination"
+target = "FLOAT64"
+note = "x1 IS NULL with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-null.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-null.t004"
+form = "bq.expressions.operators.op-is-not-null"
+kind = "null_argument"
+target = "INT64"
+note = "x1 IS NULL with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-null.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-null.t005"
+form = "bq.expressions.operators.op-is-not-null"
+kind = "type_combination"
+target = "INT64"
+note = "x1 IS NOT NULL with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-null.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-null.t006"
+form = "bq.expressions.operators.op-is-not-null"
+kind = "type_combination"
+target = "STRING"
+note = "x1 IS NOT NULL with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-null.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-null.t007"
+form = "bq.expressions.operators.op-is-not-null"
+kind = "null_argument"
+target = "INT64"
+note = "x1 IS NOT NULL with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-null.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-true.t001"
+form = "bq.expressions.operators.op-is-not-true"
+kind = "type_combination"
+target = "BOOL"
+note = "x1 IS TRUE with arguments of type BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-true.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-true.t002"
+form = "bq.expressions.operators.op-is-not-true"
+kind = "null_argument"
+target = "BOOL"
+note = "x1 IS TRUE with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-true.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-true.t003"
+form = "bq.expressions.operators.op-is-not-true"
+kind = "type_combination"
+target = "BOOL"
+note = "x1 IS NOT TRUE with arguments of type BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-true.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-is-not-true.t004"
+form = "bq.expressions.operators.op-is-not-true"
+kind = "null_argument"
+target = "BOOL"
+note = "x1 IS NOT TRUE with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-is-not-true.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less.t001"
+form = "bq.expressions.operators.op-less"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 < x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less.t002"
+form = "bq.expressions.operators.op-less"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 < x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less.t003"
+form = "bq.expressions.operators.op-less"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 < x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less.t004"
+form = "bq.expressions.operators.op-less"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 < x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less.t005"
+form = "bq.expressions.operators.op-less"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 < x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less.t006"
+form = "bq.expressions.operators.op-less"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 < x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less-equal.t001"
+form = "bq.expressions.operators.op-less-equal"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 <= x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less-equal.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less-equal.t002"
+form = "bq.expressions.operators.op-less-equal"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 <= x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less-equal.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less-equal.t003"
+form = "bq.expressions.operators.op-less-equal"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 <= x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less-equal.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less-equal.t004"
+form = "bq.expressions.operators.op-less-equal"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 <= x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less-equal.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less-equal.t005"
+form = "bq.expressions.operators.op-less-equal"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 <= x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less-equal.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-less-equal.t006"
+form = "bq.expressions.operators.op-less-equal"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 <= x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-less-equal.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t001"
+form = "bq.expressions.operators.op-minus"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 - x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t002"
+form = "bq.expressions.operators.op-minus"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 - x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t003"
+form = "bq.expressions.operators.op-minus"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 - x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t004"
+form = "bq.expressions.operators.op-minus"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "x1 - x2 with arguments of type INT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t005"
+form = "bq.expressions.operators.op-minus"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 - x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t006"
+form = "bq.expressions.operators.op-minus"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 - x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t007"
+form = "bq.expressions.operators.op-minus"
+kind = "type_combination"
+target = "INT64"
+note = "-x1 with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t008"
+form = "bq.expressions.operators.op-minus"
+kind = "type_combination"
+target = "NUMERIC"
+note = "-x1 with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t009"
+form = "bq.expressions.operators.op-minus"
+kind = "type_combination"
+target = "FLOAT64"
+note = "-x1 with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-minus.t010"
+form = "bq.expressions.operators.op-minus"
+kind = "null_argument"
+target = "INT64"
+note = "-x1 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-minus.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-multiply.t007"
+form = "bq.expressions.operators.op-multiply"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "NUMERIC * NUMERIC: BigQuery gives 308641972530864197252.5; DuckDB's DECIMAL(38,9) product needs 39 digits before rounding and overflows. Receipt of the declared refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-multiply.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-multiply.t001"
+form = "bq.expressions.operators.op-multiply"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 * x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-multiply.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-multiply.t002"
+form = "bq.expressions.operators.op-multiply"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 * x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-multiply.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-multiply.t003"
+form = "bq.expressions.operators.op-multiply"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 * x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-multiply.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-multiply.t004"
+form = "bq.expressions.operators.op-multiply"
+kind = "type_combination"
+target = "INT64, NUMERIC"
+note = "x1 * x2 with arguments of type INT64, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-multiply.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-multiply.t005"
+form = "bq.expressions.operators.op-multiply"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 * x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-multiply.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-multiply.t006"
+form = "bq.expressions.operators.op-multiply"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 * x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-multiply.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not.t001"
+form = "bq.expressions.operators.op-not"
+kind = "type_combination"
+target = "BOOL"
+note = "NOT x1 with arguments of type BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not.t002"
+form = "bq.expressions.operators.op-not"
+kind = "null_argument"
+target = "BOOL"
+note = "NOT x1 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t001"
+form = "bq.expressions.operators.op-not-between"
+kind = "type_combination"
+target = "INT64, INT64, INT64"
+note = "x1 BETWEEN x2 AND x3 with arguments of type INT64, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t002"
+form = "bq.expressions.operators.op-not-between"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64, FLOAT64"
+note = "x1 BETWEEN x2 AND x3 with arguments of type FLOAT64, FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t003"
+form = "bq.expressions.operators.op-not-between"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC, NUMERIC"
+note = "x1 BETWEEN x2 AND x3 with arguments of type NUMERIC, NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t004"
+form = "bq.expressions.operators.op-not-between"
+kind = "type_combination"
+target = "STRING, STRING, STRING"
+note = "x1 BETWEEN x2 AND x3 with arguments of type STRING, STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t005"
+form = "bq.expressions.operators.op-not-between"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 BETWEEN x2 AND x3 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t006"
+form = "bq.expressions.operators.op-not-between"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 BETWEEN x2 AND x3 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t007"
+form = "bq.expressions.operators.op-not-between"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 BETWEEN x2 AND x3 with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t008"
+form = "bq.expressions.operators.op-not-between"
+kind = "type_combination"
+target = "INT64, INT64, INT64"
+note = "x1 NOT BETWEEN x2 AND x3 with arguments of type INT64, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t009"
+form = "bq.expressions.operators.op-not-between"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 NOT BETWEEN x2 AND x3 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t010"
+form = "bq.expressions.operators.op-not-between"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 NOT BETWEEN x2 AND x3 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-between.t011"
+form = "bq.expressions.operators.op-not-between"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 NOT BETWEEN x2 AND x3 with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-between.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal.t001"
+form = "bq.expressions.operators.op-not-equal"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 != x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal.t002"
+form = "bq.expressions.operators.op-not-equal"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 != x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal.t003"
+form = "bq.expressions.operators.op-not-equal"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 != x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal.t004"
+form = "bq.expressions.operators.op-not-equal"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 != x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal.t005"
+form = "bq.expressions.operators.op-not-equal"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 != x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal.t006"
+form = "bq.expressions.operators.op-not-equal"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 != x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal-sql.t001"
+form = "bq.expressions.operators.op-not-equal-sql"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 <> x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal-sql.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal-sql.t002"
+form = "bq.expressions.operators.op-not-equal-sql"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 <> x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal-sql.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal-sql.t003"
+form = "bq.expressions.operators.op-not-equal-sql"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 <> x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal-sql.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal-sql.t004"
+form = "bq.expressions.operators.op-not-equal-sql"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "x1 <> x2 with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal-sql.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal-sql.t005"
+form = "bq.expressions.operators.op-not-equal-sql"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 <> x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal-sql.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-equal-sql.t006"
+form = "bq.expressions.operators.op-not-equal-sql"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 <> x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-equal-sql.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t001"
+form = "bq.expressions.operators.op-not-in"
+kind = "type_combination"
+target = "INT64, INT64, INT64"
+note = "x1 IN (x2, x3) with arguments of type INT64, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t002"
+form = "bq.expressions.operators.op-not-in"
+kind = "type_combination"
+target = "STRING, STRING, STRING"
+note = "x1 IN (x2, x3) with arguments of type STRING, STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t003"
+form = "bq.expressions.operators.op-not-in"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64, FLOAT64"
+note = "x1 IN (x2, x3) with arguments of type FLOAT64, FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t004"
+form = "bq.expressions.operators.op-not-in"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 IN (x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t005"
+form = "bq.expressions.operators.op-not-in"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 IN (x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t006"
+form = "bq.expressions.operators.op-not-in"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 IN (x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t007"
+form = "bq.expressions.operators.op-not-in"
+kind = "type_combination"
+target = "INT64, INT64, INT64"
+note = "x1 NOT IN (x2, x3) with arguments of type INT64, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t008"
+form = "bq.expressions.operators.op-not-in"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 NOT IN (x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t009"
+form = "bq.expressions.operators.op-not-in"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 NOT IN (x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-not-in.t010"
+form = "bq.expressions.operators.op-not-in"
+kind = "null_argument"
+target = "INT64, INT64, INT64"
+note = "x1 NOT IN (x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-not-in.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-or.t001"
+form = "bq.expressions.operators.op-or"
+kind = "type_combination"
+target = "BOOL, BOOL"
+note = "x1 OR x2 with arguments of type BOOL, BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-or.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-or.t002"
+form = "bq.expressions.operators.op-or"
+kind = "null_argument"
+target = "BOOL, BOOL"
+note = "x1 OR x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-or.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-or.t003"
+form = "bq.expressions.operators.op-or"
+kind = "null_argument"
+target = "BOOL, BOOL"
+note = "x1 OR x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-or.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t001"
+form = "bq.expressions.operators.op-plus"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 + x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t002"
+form = "bq.expressions.operators.op-plus"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "x1 + x2 with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t003"
+form = "bq.expressions.operators.op-plus"
+kind = "type_combination"
+target = "NUMERIC, NUMERIC"
+note = "x1 + x2 with arguments of type NUMERIC, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t004"
+form = "bq.expressions.operators.op-plus"
+kind = "type_combination"
+target = "INT64, NUMERIC"
+note = "x1 + x2 with arguments of type INT64, NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t005"
+form = "bq.expressions.operators.op-plus"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 + x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t006"
+form = "bq.expressions.operators.op-plus"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 + x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t007"
+form = "bq.expressions.operators.op-plus"
+kind = "type_combination"
+target = "INT64"
+note = "+x1 with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t008"
+form = "bq.expressions.operators.op-plus"
+kind = "type_combination"
+target = "NUMERIC"
+note = "+x1 with arguments of type NUMERIC."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t009"
+form = "bq.expressions.operators.op-plus"
+kind = "type_combination"
+target = "FLOAT64"
+note = "+x1 with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-plus.t010"
+form = "bq.expressions.operators.op-plus"
+kind = "null_argument"
+target = "INT64"
+note = "+x1 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-plus.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-shift-left.t001"
+form = "bq.expressions.operators.op-shift-left"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 << x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-shift-left.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-shift-left.t002"
+form = "bq.expressions.operators.op-shift-left"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "x1 << x2 with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-shift-left.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-shift-left.t003"
+form = "bq.expressions.operators.op-shift-left"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 << x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-shift-left.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-shift-left.t004"
+form = "bq.expressions.operators.op-shift-left"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 << x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-shift-left.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-shift-right.t001"
+form = "bq.expressions.operators.op-shift-right"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "x1 >> x2 with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-shift-right.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-shift-right.t002"
+form = "bq.expressions.operators.op-shift-right"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "x1 >> x2 with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-shift-right.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-shift-right.t003"
+form = "bq.expressions.operators.op-shift-right"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 >> x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-shift-right.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-shift-right.t004"
+form = "bq.expressions.operators.op-shift-right"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "x1 >> x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-shift-right.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-x-is-not-unknown.t001"
+form = "bq.expressions.operators.op-x-is-not-unknown"
+kind = "type_combination"
+target = "BOOL"
+note = "x1 IS NOT UNKNOWN with arguments of type BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-x-is-not-unknown.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-x-is-not-unknown.t002"
+form = "bq.expressions.operators.op-x-is-not-unknown"
+kind = "null_argument"
+target = "BOOL"
+note = "x1 IS NOT UNKNOWN with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-x-is-not-unknown.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-x-is-unknown.t001"
+form = "bq.expressions.operators.op-x-is-unknown"
+kind = "type_combination"
+target = "BOOL"
+note = "x1 IS UNKNOWN with arguments of type BOOL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-x-is-unknown.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-x-is-unknown.t002"
+form = "bq.expressions.operators.op-x-is-unknown"
+kind = "null_argument"
+target = "BOOL"
+note = "x1 IS UNKNOWN with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-x-is-unknown.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.with-expression.t001"
+form = "bq.expressions.operators.with-expression"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "WITH(a AS x1 + 1, a * x2) with arguments of type INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.with-expression.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.with-expression.t002"
+form = "bq.expressions.operators.with-expression"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "WITH(a AS x1 + 1, a * x2) with arguments of type FLOAT64, FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.with-expression.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.with-expression.t003"
+form = "bq.expressions.operators.with-expression"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "WITH(a AS x1 + 1, a * x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.with-expression.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.with-expression.t004"
+form = "bq.expressions.operators.with-expression"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "WITH(a AS x1 + 1, a * x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.with-expression.toml#t004_null"]
+required = true

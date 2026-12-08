@@ -1,5 +1,6 @@
 //! Pipeline results.
 
+use sqlbabel_convert::bigquery::analysis::main::typed_calls::typed_calls as bigquery_typed_calls;
 use sqlbabel_convert::databricks::analysis::main::typed_calls::typed_calls as databricks_typed_calls;
 use sqlbabel_convert::postgres::analysis::main::typed_calls::typed_calls as postgres_typed_calls;
 use sqlbabel_convert::sqlite::analysis::main::typed_calls::typed_calls as sqlite_typed_calls;
@@ -29,6 +30,7 @@ use sqlbabel_semantics::lineage::types::LineageSchema;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::{DataType, Dialect};
 
+use crate::analysis::_helpers::bigquery_conversion::{bigquery_conversion, bigquery_source_types};
 use crate::analysis::_helpers::case_functions::case_functions;
 use crate::analysis::_helpers::databricks_conversion::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
@@ -161,6 +163,9 @@ impl CaseConverter for PipelineConverter {
         if case.source_dialect == EvidenceDialect::Sqlite {
             return sqlite_conversion(case);
         }
+        if case.source_dialect == EvidenceDialect::Bigquery {
+            return bigquery_conversion(case);
+        }
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
         }
@@ -218,6 +223,7 @@ impl CaseConverter for PipelineConverter {
         match case.source_dialect {
             EvidenceDialect::Postgres => postgres_source_types(case),
             EvidenceDialect::Sqlite => sqlite_source_types(case),
+            EvidenceDialect::Bigquery => bigquery_source_types(case),
             dialect if dialect.is_snowflake() => match self.snowflake_case(case) {
                 Ok(prepared) => snowflake_source_types(&prepared.analysis),
                 Err(_) => None,
@@ -243,6 +249,7 @@ impl CaseConverter for PipelineConverter {
             (EvidenceDialect::Postgres, None) => postgres_typed_calls(&case.source_sql),
             (EvidenceDialect::Sqlite, None) => sqlite_typed_calls(&case.query_sql),
             (EvidenceDialect::Databricks, None) => databricks_typed_calls(&case.query_sql),
+            (EvidenceDialect::Bigquery, None) => bigquery_typed_calls(&case.query_sql),
             _ => Vec::new(),
         }
     }

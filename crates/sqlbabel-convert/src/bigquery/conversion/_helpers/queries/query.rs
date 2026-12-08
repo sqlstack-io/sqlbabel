@@ -1,0 +1,329 @@
+//! A query to DuckDB: the input fixture, one query block over it, and its clauses.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::bigquery::conversion::_helpers::expressions::dispatch::{
+    coerced, common_type, expression, rendered,
+};
+use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::bigquery::conversion::_helpers::support::tree::{
+    Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
+};
+use crate::bigquery::conversion::constants::{FIXTURE_RULE, QUERY_RULE};
+use crate::bigquery::conversion::models::{BigqueryType, Emitted};
+
+/// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
+pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+    match node_kind(node) {
+        Some(("select", payload)) => select(payload, log),
+        Some((kind, _)) => Err(refused(
+            kind,
+            format!("no rule converts a {kind} statement"),
+        )),
+        None => Err(refused(
+            "statement",
+            "the statement is no single node".to_owned(),
+        )),
+    }
+}
+
+/// One query block: `[WITH input AS (...)] SELECT ... [FROM input] [WHERE ...] [ORDER BY ...]`.
+fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+    let select = understood(
+        payload,
+        "select",
+        &["expressions", "from", "where_clause", "order_by", "with"],
+    )?;
+    let _rule = log.rule(QUERY_RULE);
+    let (prefix, fixture) = match field(select, "with") {
+        Value::Null => (String::new(), None),
+        with => {
+            let (sql, name, columns) = input_fixture(with, log)?;
+            (sql, Some((name, columns)))
+        }
+    };
+    let columns = match (field(select, "from"), &fixture) {
+        (Value::Null, _) => Vec::new(),
+        (from, Some((name, columns))) if reads(from, name)? => columns.clone(),
+        _ => {
+            return Err(refused(
+                "from",
+                "no rule reads a relation other than the input fixture".to_owned(),
+            ));
+        }
+    };
+    let mut scope = Scope {
+        columns,
+        ..Scope::default()
+    };
+    let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    for item in list(select, "expressions") {
+        let site = Site {
+            log,
+            scope: &scope,
+            outputs: false,
+        };
+        outputs.push(projected(item, site)?);
+    }
+    if outputs.is_empty() {
+        return Err(refused("select", "the query projects nothing".to_owned()));
+    }
+    let items: Vec<String> = outputs
+        .iter()
+        .map(|(name, emitted)| format!("{} AS {}", output(emitted), quoted(name)))
+        .collect();
+    let mut sql = format!("{prefix}SELECT {}", items.join(", "));
+    if let Some((name, _)) = fixture
+        .as_ref()
+        .filter(|_| !field(select, "from").is_null())
+    {
+        sql.push_str(&format!(" FROM {}", quoted(name)));
+    }
+    let row = Site {
+        log,
+        scope: &scope,
+        outputs: false,
+    };
+    if let Some(filter) = clause(select, "where_clause")? {
+        let condition = expression(filter, row)?;
+        match condition.data_type {
+            BigqueryType::Bool | BigqueryType::Null => {
+                sql.push_str(&format!(" WHERE {}", condition.sql));
+            }
+            data_type => {
+                return Err(outside(
+                    "where",
+                    format!("WHERE reads a BOOL, not {}", data_type.name()),
+                ));
+            }
+        }
+    }
+    let columns: Columns = outputs
+        .iter()
+        .map(|(name, emitted)| (name.clone(), result_type(emitted.data_type)))
+        .collect();
+    scope.outputs = outputs;
+    if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
+        let ordering = Site {
+            log,
+            scope: &scope,
+            outputs: true,
+        };
+        sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
+    }
+    Ok((sql, columns))
+}
+
+/// The type a result column has: a bare NULL is INT64.
+fn result_type(data_type: BigqueryType) -> BigqueryType {
+    match data_type {
+        BigqueryType::Null => BigqueryType::Int64,
+        data_type => data_type,
+    }
+}
+
+/// A result column's DuckDB SQL, typed as BigQuery types the column.
+fn output(emitted: &Emitted) -> String {
+    let data_type = result_type(emitted.data_type);
+    match (emitted.data_type, emitted.constant.is_some()) {
+        (BigqueryType::Null, _) => format!("CAST(NULL AS {})", data_type.duckdb_name()),
+        (_, true) => rendered(emitted),
+        _ => emitted.sql.clone(),
+    }
+}
+
+/// A clause's expression, `None` when the clause is absent.
+fn clause<'a>(select: &'a Payload, name: &str) -> Result<Option<&'a Value>, Refusal> {
+    match field(select, name) {
+        Value::Null => Ok(None),
+        node => Ok(Some(field(understood(node, name, &["this"])?, "this"))),
+    }
+}
+
+/// Whether `FROM` reads the one relation `name`, unaliased.
+fn reads(from: &Value, name: &str) -> Result<bool, Refusal> {
+    let from = understood(from, "from", &["expressions"])?;
+    let [source] = list(from, "expressions") else {
+        return Ok(false);
+    };
+    let Some(("table", table)) = node_kind(source) else {
+        return Ok(false);
+    };
+    let table = understood(table, "table", &["name"])?;
+    Ok(identifier(field(table, "name"))?.eq_ignore_ascii_case(name))
+}
+
+/// One select-list item: `expression AS name`, or a column read by its name.
+fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal> {
+    match node_kind(item) {
+        Some(("alias", alias)) => {
+            let alias = understood(alias, "alias", &["this", "alias"])?;
+            Ok((
+                identifier(field(alias, "alias"))?,
+                expression(field(alias, "this"), site)?,
+            ))
+        }
+        Some(("column", column)) => {
+            let name = identifier(field(understood(column, "column", &["name"])?, "name"))?;
+            Ok((name, expression(item, site)?))
+        }
+        _ => Err(refused(
+            "select",
+            "no rule names a select-list expression without an alias".to_owned(),
+        )),
+    }
+}
+
+/// `ORDER BY` keys, each with its direction; NULLs sort as the session's null order puts them, which the policy pins to BigQuery's.
+fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    let order_by = understood(order_by, "order_by", &["expressions"])?;
+    let mut keys: Vec<String> = Vec::new();
+    for ordered in list(order_by, "expressions") {
+        let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
+        if !field(ordered, "nulls_first").is_null() {
+            return Err(refused(
+                "ordered",
+                "no rule converts NULLS FIRST or NULLS LAST".to_owned(),
+            ));
+        }
+        let key = expression(field(ordered, "this"), site)?;
+        if key.data_type == BigqueryType::Float64 {
+            return Err(outside(
+                "ordered",
+                "no rule orders FLOAT64 values, which may be NaN".to_owned(),
+            ));
+        }
+        keys.push(match flag(ordered, "desc") {
+            true => format!("{} DESC", key.sql),
+            false => key.sql,
+        });
+    }
+    Ok(keys.join(", "))
+}
+
+/// The input fixture `WITH input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL SELECT 2, ...)` as DuckDB `VALUES`, each column of its one BigQuery type.
+fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, String, Columns), Refusal> {
+    let with = understood(with, "with", &["ctes", "alias_first"])?;
+    let [cte] = list(with, "ctes") else {
+        return Err(refused(
+            "with",
+            "no rule converts a WITH clause other than the input fixture".to_owned(),
+        ));
+    };
+    let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
+    let name = identifier(field(cte, "alias"))?;
+    let _rule = log.rule(FIXTURE_RULE);
+    let selects = union_rows(field(cte, "this"))?;
+    let cells = Scope::default();
+    let site = Site {
+        log,
+        scope: &cells,
+        outputs: false,
+    };
+    let mut names: Vec<String> = Vec::new();
+    let mut rows: Vec<Vec<Emitted>> = Vec::new();
+    for (index, select) in selects.iter().enumerate() {
+        let select = understood(select, "select", &["expressions"])?;
+        let mut row: Vec<Emitted> = Vec::new();
+        for item in list(select, "expressions") {
+            let value = match (index, node_kind(item)) {
+                (0, Some(("alias", alias))) => {
+                    let alias = understood(alias, "alias", &["this", "alias"])?;
+                    names.push(identifier(field(alias, "alias"))?);
+                    expression(field(alias, "this"), site)?
+                }
+                (0, _) => return Err(not_fixture(&name)),
+                _ => expression(item, site)?,
+            };
+            if value.constant.is_none() {
+                return Err(not_fixture(&name));
+            }
+            row.push(value);
+        }
+        rows.push(row);
+    }
+    let width = names.len();
+    if width == 0 || rows.iter().any(|row| row.len() != width) {
+        return Err(not_fixture(&name));
+    }
+    let mut columns: Columns = Vec::new();
+    for (index, column) in names.iter().enumerate() {
+        let cells: Vec<Emitted> = rows.iter().map(|row| row[index].clone()).collect();
+        match common_type(&cells) {
+            Some(data_type) if data_type != BigqueryType::Null => {
+                columns.push((column.clone(), data_type));
+            }
+            _ => return Err(not_fixture(&name)),
+        }
+    }
+    let values: Vec<String> = rows
+        .iter()
+        .enumerate()
+        .map(|(index, row)| fixture_row(index, row, &columns))
+        .collect();
+    let quoted_names: Vec<String> = names.iter().map(|column| quoted(column)).collect();
+    Ok((
+        format!(
+            "WITH {}({}) AS (VALUES {}) ",
+            quoted(&name),
+            quoted_names.join(", "),
+            values.join(", ")
+        ),
+        name,
+        columns,
+    ))
+}
+
+/// A fixture row as a `VALUES` tuple, the first row's cells typed.
+fn fixture_row(index: usize, row: &[Emitted], columns: &Columns) -> String {
+    let mut cells: Vec<String> = Vec::new();
+    for (cell, (_, data_type)) in row.iter().zip(columns) {
+        let cell = coerced(cell, *data_type);
+        cells.push(match index {
+            0 => typed_cell(&cell, *data_type),
+            _ => cell.sql,
+        });
+    }
+    format!("({})", cells.join(", "))
+}
+
+/// A fixture cell of the first row, cast so DuckDB types the column as BigQuery does; the later rows take that type.
+fn typed_cell(cell: &Emitted, data_type: BigqueryType) -> String {
+    let duckdb = data_type.duckdb_name();
+    match cell.sql.starts_with("CAST(") && cell.sql.ends_with(&format!(" AS {duckdb})")) {
+        true => cell.sql.clone(),
+        false => format!("CAST({} AS {duckdb})", cell.sql),
+    }
+}
+
+/// The one-row `SELECT`s of a `UNION ALL` chain, left to right.
+fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
+    match node_kind(node) {
+        Some(("select", select)) => Ok(vec![select]),
+        Some(("union", union)) => {
+            let union = understood(union, "union", &["left", "right", "all"])?;
+            if !flag(union, "all") {
+                return Err(refused(
+                    "union",
+                    "the input fixture is a UNION ALL".to_owned(),
+                ));
+            }
+            let mut rows = union_rows(field(union, "left"))?;
+            rows.extend(union_rows(field(union, "right"))?);
+            Ok(rows)
+        }
+        _ => Err(refused(
+            "cte",
+            "no rule converts a common table other than the input fixture".to_owned(),
+        )),
+    }
+}
+
+fn not_fixture(name: &str) -> Refusal {
+    refused(
+        "cte",
+        format!("no rule converts `{name}` unless each row selects named constants"),
+    )
+}

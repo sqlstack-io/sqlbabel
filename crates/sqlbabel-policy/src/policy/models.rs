@@ -50,6 +50,8 @@ pub enum EvidenceDialect {
     Postgres,
     /// SQLite: input rows as a `VALUES` list of literals named by the `WITH` clause, each value keeping its own storage class.
     Sqlite,
+    /// BigQuery: input rows as a `UNION ALL` of `SELECT`s of `CAST` literals, BigQuery having no `VALUES`.
+    Bigquery,
 }
 
 impl EvidenceDialect {
@@ -60,6 +62,7 @@ impl EvidenceDialect {
             Self::Databricks => "databricks",
             Self::Postgres => "postgres",
             Self::Sqlite => "sqlite",
+            Self::Bigquery => "bigquery",
         }
     }
 
@@ -70,6 +73,7 @@ impl EvidenceDialect {
             Self::Databricks => "Databricks",
             Self::Postgres => "PostgreSQL",
             Self::Sqlite => "SQLite",
+            Self::Bigquery => "BigQuery",
         }
     }
 

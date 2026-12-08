@@ -3,8 +3,8 @@
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 
 use crate::cli::_helpers::convert_command::{
-    analysis_report, chosen_options, databricks_report, postgres_report, refused_session,
-    sqlite_report,
+    analysis_report, bigquery_report, chosen_options, databricks_report, postgres_report,
+    refused_session, sqlite_report,
 };
 use crate::cli::_helpers::project::project_choices;
 use crate::cli::constants::BIND_DIALECT_ERROR;
@@ -19,6 +19,7 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
         return Err(BIND_DIALECT_ERROR.to_owned());
     }
     match arguments.dialect {
+        SourceDialect::Bigquery => bigquery_report(arguments, sql),
         SourceDialect::Databricks => databricks_report(arguments, sql),
         SourceDialect::Postgres => postgres_report(arguments, sql),
         SourceDialect::Sqlite => sqlite_report(arguments, sql),

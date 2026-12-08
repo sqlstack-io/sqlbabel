@@ -3,6 +3,8 @@
 #![forbid(unsafe_code)]
 
 pub mod audit;
+#[cfg(feature = "bigquery")]
+pub mod bigquery;
 pub mod cases;
 pub mod clock;
 pub mod constants;

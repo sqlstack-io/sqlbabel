@@ -3,6 +3,8 @@
 #![forbid(unsafe_code)]
 
 pub mod analysis;
+#[cfg(feature = "bigquery")]
+pub mod bigquery;
 #[cfg(feature = "databricks")]
 pub mod databricks;
 #[cfg(feature = "postgres")]

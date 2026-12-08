@@ -1,0 +1,134 @@
+//! Converting BigQuery statements: what each rule writes and what it refuses.
+
+use crate::bigquery::analysis::main::analyze::analyze;
+use crate::bigquery::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS x1, CAST(2.5 AS FLOAT64) AS f \
+     UNION ALL SELECT 2, CAST(NULL AS INT64), CAST('NaN' AS FLOAT64)) ";
+
+#[test]
+fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "the fixture becomes VALUES typed by its first row, and the query reads it",
+            query: "SELECT x1 AS r FROM input ORDER BY ordinal",
+            expected_select: "WITH \"input\"(\"ordinal\", \"x1\", \"f\") AS (VALUES (CAST(1 AS BIGINT), CAST(-7 AS BIGINT), CAST(2.5 AS DOUBLE)), (2, CAST(NULL AS BIGINT), CAST('NaN' AS DOUBLE))) SELECT \"x1\" AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",
+        },
+        ConvertTestCase {
+            description: "^ is XOR, which DuckDB spells xor",
+            query: "SELECT x1 ^ 3 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT xor(\"x1\", 3) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a hexadecimal literal folds to its value",
+            query: "SELECT 0x1F AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(31 AS BIGINT) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: ">> by a literal shifts the 64-bit word, filling with zeros",
+            query: "SELECT x1 >> 1 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT ((\"x1\" >> 1) & 9223372036854775807) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "GREATEST is NULL when any argument is NULL",
+            query: "SELECT GREATEST(x1, 2) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN \"x1\" IS NULL THEN NULL ELSE greatest(\"x1\", CAST(2 AS BIGINT)) END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a FLOAT64 equality reads NaN as equal to nothing",
+            query: "SELECT f = f AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN isnan(\"f\") THEN FALSE ELSE (\"f\" = \"f\") END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a FLOAT64 literal cast to STRING folds to %.15g where that reads back",
+            query: "SELECT CAST(1e-5 AS STRING) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '1e-05' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a FLOAT64 literal %.15g cannot hold folds to %.17g, not the shortest form",
+            query: "SELECT CAST(0.6666666666666666 AS STRING) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '0.66666666666666663' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a FLOAT64 column cast to STRING writes %.15g or %.17g, and nan for any NaN",
+            query: "SELECT CAST(f AS STRING) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN isnan(\"f\") THEN 'nan' WHEN CAST(printf('%.15g', \"f\") AS DOUBLE) = \"f\" THEN printf('%.15g', \"f\") ELSE printf('%.17g', \"f\") END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "~ of a BYTES literal folds byte by byte",
+            query: "SELECT ~b'abc' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST('\\x9E\\x9D\\x9C' AS BLOB) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a BYTES shift by a column shifts DuckDB BIT, keeping empty BYTES empty",
+            query: "SELECT b'abc' << x1 AS r FROM input ORDER BY ordinal",
+            expected_select: "CAST((CAST(CAST('abc' AS BLOB) AS BIT) << CAST(least(\"x1\", 2147483647) AS INTEGER)) AS BLOB)",
+        },
+        ConvertTestCase {
+            description: "a literal division by zero folds to BigQuery's error",
+            query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{FIXTURE}{}", test_case.query);
+        let converted = analyze(&sql).unwrap_or_else(|refusal| {
+            panic!("{}: refused: {}", test_case.description, refusal.reason)
+        });
+        assert!(
+            converted.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            converted.sql
+        );
+    }
+}
+
+#[test]
+fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "NUMERIC math is computed in decimal by BigQuery",
+            query: "SELECT EXP(CAST(1 AS NUMERIC)) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:EXP",
+            expected_reason: "NUMERIC in decimal",
+        },
+        RefuseTestCase {
+            description: "DuckDB's cbrt is not correctly rounded and no C library bound allows a ULP",
+            query: "SELECT CBRT(f) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:CBRT",
+            expected_reason: "not correctly rounded",
+        },
+        RefuseTestCase {
+            description: "a SAFE. call outside its rule's types names the SAFE. function",
+            query: "SELECT SAFE.LN(CAST(2 AS NUMERIC)) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:SAFE.LN",
+            expected_reason: "NUMERIC in decimal",
+        },
+        RefuseTestCase {
+            description: "a number cast to STRING with a FORMAT clause names the format syntax, not CAST",
+            query: "SELECT CAST(x1 AS STRING FORMAT '999') AS r FROM input ORDER BY ordinal",
+            expected_construct: "syntax:cast_number_format",
+            expected_reason: "FORMAT clause",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}

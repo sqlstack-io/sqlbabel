@@ -1,0 +1,259 @@
+# How a recorded BigQuery statement's constructs link to catalogue forms in coverage/syntax-bigquery,
+# for the result-matching measure. Function calls link by name to the function forms whose grammar
+# calls that name. This file links everything else. A [[link]] applies when the statement uses every
+# one of its constructs. A [[no_form]] construct is part of other forms' grammar and names no form
+# itself. A [[cited_forms]] group holds forms no construct key tells apart, each credited only by the
+# cases its own required obligations cite. Every construct a recorded statement uses must be
+# accounted for here or by a function name, or the checker fails. A reviewer reads this file in full
+# before a figure is published.
+
+# The query shell every case runs in: one SELECT from the input fixture.
+[[link]]
+constructs = ["node:select"]
+forms = ["bq.query.select.select"]
+
+# Arithmetic. A sign in front of a number literal is the literal's own sign in BigQuery's lexical
+# grammar and also the unary operator's; both forms read it.
+[[link]]
+constructs = ["node:add"]
+forms = ["bq.expressions.operators.op-plus"]
+
+[[link]]
+constructs = ["node:pos"]
+forms = ["bq.expressions.operators.op-plus"]
+
+[[link]]
+constructs = ["node:sub"]
+forms = ["bq.expressions.operators.op-minus"]
+
+[[link]]
+constructs = ["node:neg"]
+forms = ["bq.expressions.operators.op-minus"]
+
+[[link]]
+constructs = ["node:mul"]
+forms = ["bq.expressions.operators.op-multiply"]
+
+[[link]]
+constructs = ["node:div"]
+forms = ["bq.expressions.operators.op-divide"]
+
+# Bitwise operators and shifts.
+[[link]]
+constructs = ["node:bitwise_and"]
+forms = ["bq.expressions.operators.op-bitwise-and"]
+
+[[link]]
+constructs = ["node:bitwise_or"]
+forms = ["bq.expressions.operators.op-bitwise-or"]
+
+[[link]]
+constructs = ["node:bitwise_xor"]
+forms = ["bq.expressions.operators.op-bitwise-xor"]
+
+[[link]]
+constructs = ["node:bitwise_not"]
+forms = ["bq.expressions.operators.op-bitwise-not"]
+
+[[link]]
+constructs = ["node:bitwise_left_shift"]
+forms = ["bq.expressions.operators.op-shift-left"]
+
+[[link]]
+constructs = ["node:bitwise_right_shift"]
+forms = ["bq.expressions.operators.op-shift-right"]
+
+# Comparisons. `!=` and `<>` read as one node; the spelling keys which one a statement writes.
+[[link]]
+constructs = ["node:eq"]
+forms = ["bq.expressions.operators.op-equal"]
+
+[[link]]
+constructs = ["node:neq", "spelling:neq_bang"]
+forms = ["bq.expressions.operators.op-not-equal"]
+
+[[link]]
+constructs = ["node:neq", "spelling:neq_angle"]
+forms = ["bq.expressions.operators.op-not-equal-sql"]
+
+[[link]]
+constructs = ["node:lt"]
+forms = ["bq.expressions.operators.op-less"]
+
+[[link]]
+constructs = ["node:lte"]
+forms = ["bq.expressions.operators.op-less-equal"]
+
+[[link]]
+constructs = ["node:gt"]
+forms = ["bq.expressions.operators.op-greater"]
+
+[[link]]
+constructs = ["node:gte"]
+forms = ["bq.expressions.operators.op-greater-equal"]
+
+# `IS [NOT] DISTINCT FROM`, which two pages of the operators reference document with one grammar.
+[[link]]
+constructs = ["node:null_safe_eq"]
+forms = ["bq.expressions.operators.is-distinct-from-operator", "bq.expressions.operators.op-is-not-distinct-from"]
+
+[[link]]
+constructs = ["node:null_safe_neq"]
+forms = ["bq.expressions.operators.is-distinct-from-operator", "bq.expressions.operators.op-is-not-distinct-from"]
+
+# `[NOT] BETWEEN`, `[NOT] IN` over a list, and `IS [NOT]` NULL, TRUE and FALSE; NOT is part of each form.
+[[link]]
+constructs = ["node:between"]
+forms = ["bq.expressions.operators.op-not-between"]
+
+[[link]]
+constructs = ["node:in"]
+forms = ["bq.expressions.operators.op-not-in"]
+
+[[link]]
+constructs = ["node:is_null"]
+forms = ["bq.expressions.operators.op-is-not-null"]
+
+[[link]]
+constructs = ["node:is_true"]
+forms = ["bq.expressions.operators.op-is-not-true"]
+
+[[link]]
+constructs = ["node:is_false"]
+forms = ["bq.expressions.operators.op-is-not-false"]
+
+# Logical operators.
+[[link]]
+constructs = ["node:and"]
+forms = ["bq.expressions.operators.op-and"]
+
+[[link]]
+constructs = ["node:or"]
+forms = ["bq.expressions.operators.op-or"]
+
+[[link]]
+constructs = ["node:not"]
+forms = ["bq.expressions.operators.op-not"]
+
+# CASE with and without an operand.
+[[link]]
+constructs = ["node:case", "spelling:case_searched"]
+forms = ["bq.expressions.conditional-expressions.case"]
+
+[[link]]
+constructs = ["node:case", "spelling:case_simple"]
+forms = ["bq.expressions.conditional-expressions.case-expr"]
+
+# `WITH (name AS value, ..., result)`, which the shared tree reads as a lambda over a tuple of bindings.
+[[link]]
+constructs = ["node:lambda"]
+forms = ["bq.expressions.operators.with-expression"]
+
+# `(expression).FUNCTION(arguments)`.
+[[link]]
+constructs = ["node:method_call"]
+forms = ["bq.expressions.functions-reference.chained-function-calls"]
+
+# A function called with the SAFE. prefix links to the prefix's form; it returns NULL where the
+# unprefixed function raises, so it does not show the unprefixed form's contract.
+[[link]]
+constructs = ["fn:SAFE.DIV"]
+forms = ["bq.expressions.functions-reference.safe-prefix"]
+
+[[link]]
+constructs = ["fn:SAFE.LN"]
+forms = ["bq.expressions.functions-reference.safe-prefix"]
+
+[[link]]
+constructs = ["fn:SAFE.SQRT"]
+forms = ["bq.expressions.functions-reference.safe-prefix"]
+
+# CAST and SAFE_CAST, and the data types a cast or an input column names.
+[[link]]
+constructs = ["node:cast"]
+forms = ["bq.functions.conversion.cast"]
+
+[[link]]
+constructs = ["node:try_cast"]
+forms = ["bq.functions.conversion.safe-cast"]
+
+[[link]]
+constructs = ["cast:BIGINT"]
+forms = ["bq.expressions.data-types.int64"]
+
+[[link]]
+constructs = ["cast:BOOLEAN"]
+forms = ["bq.expressions.data-types.bool"]
+
+[[link]]
+constructs = ["cast:DECIMAL"]
+forms = ["bq.expressions.data-types.numeric"]
+
+[[link]]
+constructs = ["cast:DOUBLE"]
+forms = ["bq.expressions.data-types.float64"]
+
+[[link]]
+constructs = ["cast:STRING"]
+forms = ["bq.expressions.data-types.string"]
+
+[[link]]
+constructs = ["cast:VARBINARY"]
+forms = ["bq.expressions.data-types.bytes"]
+
+# A CAST of a number to STRING with a FORMAT clause. The shared tree keys no FORMAT clause, so only a
+# refusal names this key, and a refused one counts against the format form, not against CAST.
+[[link]]
+constructs = ["syntax:cast_number_format"]
+forms = ["bq.expressions.format-elements.format-numeric-type-as-string"]
+
+# Literals and comments: the shared tree reads every kind of string, bytes and number literal as one
+# literal node, a NUMERIC literal as a cast of its string, and drops comments and identifier quotes,
+# so only each form's own cases show it.
+[[cited_forms]]
+forms = [
+  "bq.expressions.lexical.block-comment",
+  "bq.expressions.lexical.dash-comment",
+  "bq.expressions.lexical.hash-comment",
+  "bq.expressions.lexical.quoted-identifier",
+  "bq.expressions.lexical.integer",
+  "bq.expressions.lexical.floating-point",
+  "bq.expressions.lexical.quoted-string",
+  "bq.expressions.lexical.triple-quoted-string",
+  "bq.expressions.lexical.raw-string",
+  "bq.expressions.lexical.bytes",
+  "bq.expressions.lexical.raw-bytes",
+  "bq.expressions.lexical.literal-concatenation",
+]
+reason = "A literal of any lexical kind, with or without a comment or a quoted name around it, reads as the same literal node; its cases must write one."
+constructs = ["node:literal"]
+
+[[cited_forms]]
+forms = ["bq.expressions.lexical.numeric"]
+reason = "NUMERIC '1.5' reads as a cast of its string to NUMERIC, the same tree as CAST('1.5' AS NUMERIC); its cases must write one."
+constructs = ["node:cast", "cast:DECIMAL"]
+
+[[cited_forms]]
+forms = ["bq.expressions.data-types.null-literal"]
+reason = "NULL is part of nearly every case's grammar, so a construct key would credit it for any statement; its cases must write it."
+constructs = ["node:null"]
+
+[[cited_forms]]
+forms = ["bq.expressions.data-types.boolean-literal"]
+reason = "TRUE and FALSE are part of many cases' grammar, so a construct key would credit them for any statement; its cases must write one."
+constructs = ["node:boolean"]
+
+# `x IS UNKNOWN` and `x IS NOT UNKNOWN` read as one IS node over the name UNKNOWN, with the NOT kept
+# on the node, so no key tells the two forms apart.
+[[cited_forms]]
+forms = ["bq.expressions.operators.op-x-is-unknown", "bq.expressions.operators.op-x-is-not-unknown"]
+reason = "IS UNKNOWN and IS NOT UNKNOWN share one tree shape; each form's cases must write it."
+constructs = ["node:is", "node:var"]
+
+[[no_form]]
+constructs = ["node:column", "node:alias", "node:table", "node:paren", "node:literal", "node:null", "node:boolean", "clause:order_by", "spelling:number", "spelling:quoted_string"]
+reason = "Column references, aliases, the input relation and its ORDER BY, parentheses, NULL, TRUE and FALSE, and literals are part of every form's grammar rather than forms of their own; the lexical and literal forms are credited by their own cases."
+
+[[no_form]]
+constructs = ["node:is", "node:var", "node:tuple"]
+reason = "IS over the name UNKNOWN is read only by the IS UNKNOWN forms' cited cases; a WITH expression's names and its list of bindings belong to the WITH expression form, which links by node:lambda."

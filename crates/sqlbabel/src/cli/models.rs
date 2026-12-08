@@ -50,6 +50,8 @@ pub enum Command {
     ImportPostgres(ImportPostgresArguments),
     /// Write the results of pending SQLite cases from a SQLite recording journal.
     ImportSqlite(ImportSqliteArguments),
+    /// Write the results of pending BigQuery cases from a BigQuery recording journal.
+    ImportBigquery(ImportBigqueryArguments),
     /// Replay every recorded case on DuckDB and compare with the recorded result.
     Verify(VerifyArguments),
     /// Sample recorded cases for re-recording, or compare re-recorded results with stored ones.
@@ -303,6 +305,23 @@ pub struct ImportSqliteArguments {
     pub engine_version: String,
 }
 
+/// Arguments of `sqlbabel import-bigquery`.
+#[derive(Debug, Args)]
+pub struct ImportBigqueryArguments {
+    /// A journal of statements and their answers, as the BigQuery recording tool writes it.
+    #[arg(long, required = true)]
+    pub journal: Vec<PathBuf>,
+    /// The pending case files the journal's statements answer.
+    #[arg(long, default_value = PENDING_DIR)]
+    pub pending: PathBuf,
+    /// Where results are written; an existing result is never replaced.
+    #[arg(long, default_value = RESULTS_DIR)]
+    pub results: PathBuf,
+    /// The engine the journal was recorded on, as the session defaults name it, such as `BigQuery GoogleSQL (US)`.
+    #[arg(long)]
+    pub engine_version: String,
+}
+
 /// Arguments of `sqlbabel verify`.
 #[derive(Debug, Args)]
 pub struct VerifyArguments {
@@ -505,6 +524,8 @@ pub enum SourceDialect {
     Postgres,
     /// SQLite: partial support, refusing anything no recorded result proves.
     Sqlite,
+    /// BigQuery GoogleSQL: partial support, refusing anything no recorded result proves.
+    Bigquery,
 }
 
 /// The dialect `check` reads: Snowflake, PostgreSQL and SQLite have rules; the others are named so `check` can say it has none for them yet.
