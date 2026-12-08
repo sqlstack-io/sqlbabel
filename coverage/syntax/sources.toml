@@ -26182,12 +26182,14 @@ id = "doc.sql.alter-secret"
 url = "https://docs.snowflake.com/en/sql-reference/sql/alter-secret"
 title = "ALTER SECRET"
 family = "security_admin"
-retrieved_utc = "2026-11-03T23:20:26Z"
-page_sha256 = "79b7a1bd7b58a8a72b90e8a98a0c84ad097a96cd3c0b44f3545f4db245a119a5"
-syntax_sha256 = "7a9883685c7c6619b16117c07bb758f788d6056684ce225dd77be4c49a17f383"
+retrieved_utc = "2026-12-08T03:16:07Z"
+page_sha256 = "dafe97bcc37b17411b5a81fb040bc021f4c82e1bb30d4371883f142055badbe2"
+syntax_sha256 = "2e7261ea63ce91f359df151c8691f7ab7d3c1f5f4c599c0aa3cfa918a98f8993"
 syntax_blocks = 5
 status = "forms"
-decisions = []
+decisions = [
+  "identical grammar under several headings merged into one form",
+]
 
 [[source]]
 id = "doc.sql.alter-security-integration-api-auth-external-secret-provider"
@@ -28019,8 +28021,8 @@ id = "doc.sql.create-or-alter"
 url = "https://docs.snowflake.com/en/sql-reference/sql/create-or-alter"
 title = "CREATE OR ALTER *\\<object\\>*"
 family = "ddl"
-retrieved_utc = "2026-11-03T23:20:30Z"
-page_sha256 = "66b98909c082e753e2727384b2c820f0b911ba0a24149fef209ecacc52832e13"
+retrieved_utc = "2026-12-08T03:16:07Z"
+page_sha256 = "35a381424e08d248e0e8c862a3f12fb10a4d967745efa08fb46afc0e36aeb162"
 syntax_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 syntax_blocks = 0
 status = "no_syntax_block"

@@ -1104,6 +1104,7 @@ impl Parser {
                                     inferred_type: None,
                                     span: SourceSpan::default(),
                                     written_as: None,
+                                    comma: false,
                                 }));
                                 assignments.push(assignment);
                             }

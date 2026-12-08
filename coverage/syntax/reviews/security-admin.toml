@@ -4874,3 +4874,60 @@ note = "(b): o094 k0adf801958a7 is refused; WITH TAG is refused for this type (k
 
 [review.definitions]
 "sf.security_admin.create-secret.define-secret" = "1fd2eadefe561ae69e912b2db7675d3629a5fdd21dcf71f3639394c1dd31fca5"
+
+[[review]]
+id = "security-admin-063"
+family = "security_admin"
+parser_tree = "874866e6b1fb56a6a9fb31251ceca53cb8b38dde"
+reviewed_utc = "2026-12-08T05:16:01Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.create-authentication-policy.create-authentication-policy",
+  "sf.security_admin.create-authentication-policy.create-or-alter-authentication",
+  "sf.security_admin.create-authentication-policy.define-authentication-policy",
+]
+note = "Read again under review brief version 1 after the parser at 874866e6 keeps a property list's written comma as a flag on the pair before it. CLIENT_POLICY = ( GO_DRIVER = (...) , GO_DRIVER = (...) ) is two entries, the first with comma true (kd7d0575963c1, ka42b8bf8ef30, kb098be3ebd4a); without the comma it is two entries with no flag (kf71167a24950), and a trailing comma is still refused as Snowflake refuses it (k08dafed73f24, errno 1003). This answers security-admin-045 for define-authentication-policy, whose other criteria stand on security-admin-027, 029 and 038; the other two forms are approved at their last review with the same definition, obligations and cases, and every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "fbb4c9658c7a76ae2cb99143559e69b8c8600ef8252d31ee475bf212ab477f44"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "62e33029b2eb0081a2e35218d673b7a56780a49c8236fbff98ce50f9687ca342"
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "25901b356262efaf91930f9a4ceb7f6bcb2e873a9988d8c8655e0787bcd2e9e5"
+
+[review.definitions]
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "91c32822123ba5dffcd2899d3c9f7f4d7f76acaa72e35b04ec6af8b71c69782b"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "05d854a4a3cc92681b55f851f9b882979d991f43e9e7e4fa86598b1046407e41"
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "9b4f82a145021e244acd9ec97dbca28db9e6fbdef4a0a815680c220ff7840402"
+
+[[review]]
+id = "security-admin-065"
+family = "security_admin"
+parser_tree = "874866e6b1fb56a6a9fb31251ceca53cb8b38dde"
+reviewed_utc = "2026-12-08T07:06:11Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.create-notification-integration-webhooks",
+]
+note = "Read again after the parser at 874866e6 keeps a property list's written comma as a flag on the pair before it. This answers security-admin-047 (d), the comma defect in WEBHOOK_HEADERS: ( 'm' = 'm' , 'm' = 'm' ) is two entries, the first with comma true (k32d6defc0ebf, k206135bb8276, kf413a395b7f1); one header has no flag (k8636cef3bc5f); the broken shapes are refused as Snowflake refuses them (k1a743a67786e, k29da22d6c3ae, k1a82bd4575af). The definition is unchanged since security-admin-047, and all 42 scored cases agree with their Snowflake receipts."
+
+[review.fingerprints]
+"sf.security_admin.create-notification-integration-webhooks" = "b3573406ab868752a508774f006a6ec36348cfadf040de895f8c729cbaed014b"
+
+[review.definitions]
+"sf.security_admin.create-notification-integration-webhooks" = "1f10afd0e9255d12467369550035e02c2e0e39b85224e33e595ddbb17eb05dc6"
+
+[[review]]
+id = "security-admin-064"
+family = "security_admin"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T06:15:00Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.create-secret.create-or-alter-secret",
+]
+note = "a: the seven reading lines are the CREATE SECRET page's blocks with its CREATE OR ALTER substitution; dropping WITH TAG rests on the CREATE OR ALTER page's data-governance usage note and the errno-1003 refusals k800ec2bbddee and k23a13d53c488. b-d hold: all 142 obligations have fitting cases, o111's all-options case kc91590b22df9 is past Snowflake's parser (semantic_error), and all 62 accepted trees rebuild their SQL. The outcome check holds for all 144 cases."
+
+[review.fingerprints]
+"sf.security_admin.create-secret.create-or-alter-secret" = "a1ff9ec7ab1cdf0d5bfdb7948b98f25661d54787b6d2d1526d2ae124725be291"
+
+[review.definitions]
+"sf.security_admin.create-secret.create-or-alter-secret" = "7cdbe5f54c066ef1c3636c9fd9ea06224ec520d46de7c49d2e9db27050532a6e"
