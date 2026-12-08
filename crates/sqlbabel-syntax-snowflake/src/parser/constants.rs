@@ -1946,9 +1946,6 @@ pub(crate) const MERGE_UPDATE: &str = "UPDATE";
 /// The MERGE action that inserts an unmatched row.
 pub(crate) const MERGE_INSERT: &str = "INSERT";
 
-/// A comma kept as written as its own list element: one with no item before it.
-pub(crate) const WRITTEN_COMMA: &str = ",";
-
 /// The ALTER STREAMLIT property Snowflake refuses a comma after, though it reads one after the others.
 pub(crate) const STREAMLIT_ROOT_LOCATION: &str = "ROOT_LOCATION";
 
