@@ -552,15 +552,6 @@ forms = [
 ]
 
 [[group]]
-id = "multi-statement-transactions"
-reason = "BEGIN TRANSACTION, COMMIT and ROLLBACK open and close a transaction that BigQuery allows only inside one multi-statement query or session, and a transaction left open when the script ends is an error; SQLBabel converts one statement at a time, so none of the three stands alone."
-forms = [
-  "bq.transaction_session.transactions.begin",
-  "bq.transaction_session.transactions.commit",
-  "bq.transaction_session.transactions.rollback",
-]
-
-[[group]]
 id = "system-procedures"
 reason = "BQ.ABORT_SESSION, BQ.JOBS.CANCEL, BQ.CANCEL_INDEX_ALTERATION, BQ.REFRESH_EXTERNAL_METADATA_CACHE and BQ.REFRESH_MATERIALIZED_VIEW act on BigQuery's sessions, jobs, indexes, metadata cache and materialized view refreshes; DuckDB has none of them."
 forms = [

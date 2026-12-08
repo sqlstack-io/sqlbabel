@@ -1,3 +1,387 @@
 # Sign-offs of the result-matching measure's link map, function links, not-translatable groups and
 # declared convert-refusal groups. Each binds the content it was reviewed at; a change to that content
 # leaves it unsigned until a reviewer reads it again.
+
+[[signoff]]
+subject = "form-links"
+sha256 = "03101b5cc01223dc15709378ab064902bde9d9a132afa105faf5f513430ee8f1"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "function-links"
+sha256 = "abc9556cfa1b23f1422f5388baff82de0fa7d33990ef027e632a3583f2550b85"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:bignumeric"
+sha256 = "ea07cbd7be6e53b2f1cd3a3bfc5ce9fe8fc1cf1b641a6ce6b2ad30fe53a2e9b9"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:differential-privacy"
+sha256 = "0d837cd700adb8ad4eb7a15eb27cf016a7dd97885b13483ce958b99ddeb31bc9"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:export-load"
+sha256 = "180b2c04cc0e43dbca8f3ace984bfba94f43b0ffbbf96ec4e39b64d33d86b889"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:external-query"
+sha256 = "63c42ef2478e3e77a9a1eeaabef0b67a8b02bddd07a918aef0afb64d93677989"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:object-references"
+sha256 = "0e09b20a424edefde2d922f0fa4eb24f92b443a1c25c94286ed53ac2cf5512f6"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:object-table-transform"
+sha256 = "aeb85ee990e0fde42e1161e390fba53d3bc292f6a7fd31a29f90afbbb1c1ce22"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:search-indexes"
+sha256 = "11f31b65398d9447ef43a9ce1a4507b2629637acee4e8f0e18cecc2727555ae9"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:geography-measures"
+sha256 = "c64a20f1f773ac98946b820343083896d57bb4221f4b299c8088c34b3e4a9c8b"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:geography-predicates"
+sha256 = "75613037b8d42e71e5ac174e298defecf153a916b2270913cab89570ddbf272e"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:geography-sets-and-shapes"
+sha256 = "a004f270ad0053d3ca657afd499df224d9025bf155a09767c504189734f002ac"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:geography-formats-and-properties"
+sha256 = "d4ff8a4bcdf583f2547474c1f45f8f670d4984aa871f891de01162c04e94e866"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:geography-s2-cells"
+sha256 = "c9630a5c858b05e6e0a8f236176634519532fc8e09c09894c72b7859c5aabe74"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:geography-raster"
+sha256 = "7da5c79aec0ae33e572e957e837fa2775beeec5a97445ecf6e980739e9885720"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:property-graph-ddl"
+sha256 = "62a0651c29713c6e488cb53c29f8389be79221adefd1e831ad806a2395f0f0d0"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:graph-queries"
+sha256 = "d3dd2b56bc720119272bbfa7b2d618111f81c38c17c23adad6206a0e6f0f525f"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:graph-values"
+sha256 = "c0ec3c771ac5500b17e7e602611dc1d8f1f2f65781d572c45f94d6e59228f8ed"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:graph-system-procedure"
+sha256 = "b6938acbd3aa0c2a53d60c84551ad999b7240e38d84a72fb1e8e918c3c6379ef"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:connections"
+sha256 = "11786680789a39ac88c86cadf22de143c17b7b61e3b34af7e968be4c3b3912d5"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:external-tables-and-schemas"
+sha256 = "92d77e3b4cbd63768c9046e3f2d497ca2e2b087249d8afba64e1f69809d22906"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:remote-and-script-routines"
+sha256 = "0de5a2b00bb2c96f50878ec057fa63fc6b7f19111249a548cb157c12b60aca86"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:search-and-vector-index-ddl"
+sha256 = "897b980a1e31d81a0b88a150c588bb8ac6ec9cc54f914b1cb5fa7cc5a7b5b53f"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:replicas-snapshots-and-undrop"
+sha256 = "0b2b66fd139adaef3f8d4f479c430099d60f558cfd3f32f25a525258ae3d87be"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:row-and-column-policies"
+sha256 = "2d1cf08799a74dad5e05bd5df50331dec1a6b6d8fb2c32492219a1845ba60ae9"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:tink-keysets"
+sha256 = "8844eb4042548e493883485ae2a356448779f5aa59405d43d4b6922aa9e646ad"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:aead-ciphers"
+sha256 = "8ca5cb42d33c2f28362d232649c877ff65527c6d643d2151381baad35e8f2581"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:dlp-ciphers"
+sha256 = "c295006c8790317760c8c49cb73cd4a533de4109c1a5bbfd3a50f1c18a418b55"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:match-recognize"
+sha256 = "da75a2229efcc18cafd11deaed1fabc5eb5e9f73c5fdb2d2c7edde5b88eface7"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:measures"
+sha256 = "3f3b49acf44056f77b57cf72ba4349dca3e25444ce9c7563307c649fa50d2128"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:model-training"
+sha256 = "9f0171c612123f955ecd4293e48df3ded39814346189a32a9aa303906f3a03b7"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:model-import-and-remote"
+sha256 = "2d447bac7c35676b248e37972aadfa86e2c299105ef3906cae70d1d6d24472c9"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:model-export"
+sha256 = "6d659be56cb6d137be3c05935b26f03557ace48a06b6ef0e220c12067d19f85e"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:generative-ai-functions"
+sha256 = "136c6a4eb092b6d234a1126efda05619e2ab2982d75a005dd9221e23121089e6"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:cloud-ai-service-functions"
+sha256 = "3603d35f1b4af89c0e4fcd8a6d46de84fe9ea39bdfbcc0cd9b5fe9568cb306df"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:trained-model-functions"
+sha256 = "118bc49679a157f8b95e9af9b7c7c9af5fcf4e0abc215598da78389e337449fa"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:time-series-model-functions"
+sha256 = "6cb51c7309e12d1939a726c41456dea77a8c48e2aaed45b513b2eef0af6d13ca"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:image-tensor-functions"
+sha256 = "2e668f0fe5533d7117725767eaee442d879f58245bc68b21111faf73e4ccbae9"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:data-validation-functions"
+sha256 = "0a5701e0bb05d5326022c524cc478d4da6179c3cf9dc293103daf8311ea73383"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:scripting"
+sha256 = "59e7666ee08be0fb6a148abce59cdef121df9eb48369b577d95381f264a4bc04"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:system-procedures"
+sha256 = "16779b5d968a4e2f73fe519c69934900417c4b9af3375c80070a5999f35372d7"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:caller-identity"
+sha256 = "ee56b56acfd6aa5f21fa074ec5bae9d8e6b4ffd3813f2383ceb69d5c53e457df"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:access-control"
+sha256 = "edb4301a8676eb0059c866818be9479dbed57dd892cde056917acc5e018b4bf8"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:capacity-and-organisation"
+sha256 = "af7823af26611b03fe4b0f62c37f5415a0a0f04470f38d73e574244f8a8697da"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:hll-sketches"
+sha256 = "c5ee35c08ccbecf4cbf24316f5ee0e458546f024198484929e5aee40a1f68752"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:kll-sketches"
+sha256 = "e093cc85cb7eb8585bf1831b29d264ddcfac0cbaf10a1a5af3c5b2bb026998e7"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:random-values"
+sha256 = "bff15f6461340d48c7d200262888ee8254314c3c4a5b5f3fbe097f7344dd274a"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:time-travel-and-change-history"
+sha256 = "1cbb8b64767e237f6f6c23b8c95f3172a52a41c9c3bb107d3d3d67f7d7fae6b8"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "not-translatable:table-sampling"
+sha256 = "deb99a7285df2374f5fd9b561c7cf761e871d7ba705003fd36f1aca91d5301b4"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-ln"
+sha256 = "3fbe1a1ecdbad00a71bde5a64dc00d072b6181b3145c14402def48b3601e34e9"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-log"
+sha256 = "34366ee9e41621ce43a25e71886d796153440d1d1c1e28f160360cb6ac8e9922"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-log10"
+sha256 = "1de2bf81fde44d10233567e476c5e3f9f545b3ae89e159c323a6112eae8750b9"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-sqrt"
+sha256 = "22f1eb043134cf4b5cd5f0998ea6aa9878b8f7daaef2556dd6db52c59178ec6f"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-exp"
+sha256 = "7d1627ddb1df5572ee796d2171e3b28242657334502405883b94ea53ee1aaefa"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-pow"
+sha256 = "ed7d025bcafb88e980b0e3acd0a93f51cf1eaab9c38b8e715d995e214c3bc4ec"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-power"
+sha256 = "e355a044d7a311493a629639a214e382d6397d72e6b9da36ac12fb457759e882"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-div"
+sha256 = "22af4ddae7fcab32714b23f79e086821a86df6aee9374efeb1af94fe29c97511"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-divide"
+sha256 = "6201d16429347d9d0ce0dc6ff38ae292af8f41e8a4b5b8bfdba6814af2853d53"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-safe-divide"
+sha256 = "f6de8f294ebd673401795b93faaa12e6b777c23857e4eccc1a45bb1a022ecea5"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-multiply"
+sha256 = "7a98788503a1da9530009548dee3b02dc86988f283d257fa9b944b9f090025fa"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-safe-multiply"
+sha256 = "302a9a4d896626b873ed460663353796004bd6b1312d914dce699d72f1775142"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-round-digits"
+sha256 = "0f05b80ab0484e4e12cfb0f1b1c479ded2489ff874163c17667c1738a195b463"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:numeric-trunc-digits"
+sha256 = "bf6ff2f3fcbca601950792f23efea93bb0b94f644cc54824cf95d70cf700eaa4"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:cbrt"
+sha256 = "88c6ede0b69e0f3657b02f9546d8fabc32e113952fb174c482f311c772d651e3"
+scope = "full"
+reviewed_utc = "2026-12-07T22:19:25Z"
