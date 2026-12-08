@@ -8,20 +8,20 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     expression, int_constant, is_null,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
+use crate::bigquery::conversion::_helpers::expressions::texts::zoneless_timestamp_text;
 use crate::bigquery::conversion::_helpers::support::guards::{guarded, quoted_text, typed};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
-use crate::bigquery::conversion::_helpers::support::zones::{
-    SERVER_ZONE, SERVER_ZONE_ERROR, ZONE_ERROR, either_zone, known_zone, offset_minutes, offset_sql,
-    zoned_instant,
-};
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
+};
+use crate::bigquery::conversion::_helpers::support::zones::{
+    SERVER_ZONE, SERVER_ZONE_ERROR, ZONE_ERROR, either_zone, known_zone, offset_minutes,
+    offset_sql, zoned_instant,
 };
 use crate::bigquery::conversion::constants::{
     DATE_RANGE_ERROR, LAST_DAY_NAME, MAX_DATE_SQL, MAX_DATETIME_SQL, MAX_TIMESTAMP_SQL,
     MAX_UNIX_MICROS, MICROS_PER_MILLI_TEXT, MICROS_PER_SECOND_TEXT, MIN_DATE_SQL, MIN_DATETIME_SQL,
-    MIN_TIMESTAMP_SQL, MIN_UNIX_MICROS, TEMPORAL_RULE, UNIX_DATE_MAX,
-    UNIX_DATE_MIN,
+    MIN_TIMESTAMP_SQL, MIN_UNIX_MICROS, TEMPORAL_RULE, UNIX_DATE_MAX, UNIX_DATE_MIN,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -598,7 +598,12 @@ pub(crate) fn date_plus_days(date: &Emitted, days: &Emitted, op: &str) -> Emitte
 }
 
 /// `value op count parts`, raising when it leaves the type's range unless the value is known and the move is too short to leave it.
-fn moved(value: &Emitted, (part, count): (Part, &Emitted), op: &str, kind: BigqueryType) -> Emitted {
+fn moved(
+    value: &Emitted,
+    (part, count): (Part, &Emitted),
+    op: &str,
+    kind: BigqueryType,
+) -> Emitted {
     let sum = format!("({} {op} {})", value.sql, interval_step(part, kind, count));
     let result = match kind {
         BigqueryType::Date => format!("CAST({sum} AS DATE)"),
@@ -756,8 +761,20 @@ fn truncated(
     part: Part,
     zone_value: Option<&Emitted>,
 ) -> Result<Emitted, Refusal> {
-    let (name, kind) = (target.name, target.kind);
+    let name = target.name;
     let unsupported = || outside_function(name, format!("no rule converts {name} to {part:?}"));
+    let widened;
+    let (value, kind) = match (value.data_type, target.kind) {
+        (
+            BigqueryType::Datetime | BigqueryType::Timestamp,
+            BigqueryType::Date | BigqueryType::Datetime | BigqueryType::Timestamp,
+        ) => (value, value.data_type),
+        (BigqueryType::Date, BigqueryType::Datetime | BigqueryType::Timestamp) => {
+            widened = cast_value(value, BigqueryType::Datetime, false)?;
+            (&widened, BigqueryType::Datetime)
+        }
+        _ => (value, target.kind),
+    };
     if is_null(value) || zone_value.is_some_and(is_null) {
         return Ok(null_of(kind));
     }
@@ -798,6 +815,7 @@ fn truncated(
                 (_, _, Some(part_name)) => format!("date_trunc('{part_name}', {wall})"),
                 _ => return Err(unsupported()),
             };
+            let may_underflow = week_day(part).is_some() || zone.is_some();
             let within_hour = matches!(
                 part,
                 Part::Millisecond | Part::Second | Part::Minute | Part::Hour
@@ -806,8 +824,12 @@ fn truncated(
                 (BigqueryType::Timestamp, true) => {
                     in_range(format!("({} - ({wall} - {cut}))", value.sql), kind)
                 }
-                (BigqueryType::Timestamp, false) => in_range(instant(&cut, zone.as_ref()), kind),
-                _ => in_range(cut, kind),
+                (BigqueryType::Timestamp, false) if may_underflow => {
+                    in_range(instant(&cut, zone.as_ref()), kind)
+                }
+                (BigqueryType::Timestamp, false) => typed(instant(&cut, zone.as_ref()), kind),
+                _ if may_underflow => in_range(cut, kind),
+                _ => typed(cut, kind),
             });
         }
     };
@@ -917,9 +939,13 @@ fn other_function(name: &str, arguments: &[Value], site: Site<'_>) -> Result<Emi
             Time,
         ),
         ("TIME", [Timestamp | Datetime | Time | String]) => cast_value(&values[0], Time, false)?,
-        ("TIMESTAMP", [Date | Datetime, String]) => {
+        ("TIMESTAMP", [Date | Datetime | String, String]) => {
             let wall = match kinds[0] {
                 Date => format!("CAST({} AS TIMESTAMP)", sql(0)),
+                String if values[0].constant.is_some() => {
+                    cast_value(&values[0], Datetime, false)?.sql
+                }
+                String => zoneless_timestamp_text(&values[0]).sql,
                 _ => sql(0),
             };
             in_range(instant(&wall, Some(&zone(&values[1]))), Timestamp)

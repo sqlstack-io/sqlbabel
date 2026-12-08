@@ -46,7 +46,10 @@ pub(crate) fn temporal_literal(kind: &str, text: &str) -> Result<Emitted, Refusa
     })?;
     match (data_type, canonical.rsplit_once(' ')) {
         (BigqueryType::Timestamp, Some((local, name))) if local.contains(' ') => Ok(Emitted {
-            sql: zoned_instant(&quoted_text(name), &format!("TIMESTAMP {}", quoted_text(local))),
+            sql: zoned_instant(
+                &quoted_text(name),
+                &format!("TIMESTAMP {}", quoted_text(local)),
+            ),
             data_type,
             constant: None,
         }),

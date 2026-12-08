@@ -144,6 +144,8 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Invalid datetime string", ErrorKind::TimestampText),
     ("Invalid time string", ErrorKind::TimeText),
     ("Invalid timestamp: ", ErrorKind::TimestampText),
+    ("Invalid timestamp string", ErrorKind::TimestampText),
+    ("Timezone is not allowed in", ErrorKind::TimestampText),
     ("Invalid time zone: ", ErrorKind::InvalidArgument),
     ("Interval field", ErrorKind::InvalidArgument),
     ("Interval division by zero", ErrorKind::DivisionByZero),

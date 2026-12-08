@@ -66,7 +66,7 @@ pub const NUMBER_TEXT_ERROR: &str = "text rejected as a number";
 pub const DATE_TEXT_PATTERN: &str = "[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}";
 /// Text BigQuery reads as a TIME: hour, minute and second of one or two digits, a second of 60, and up to 6 fraction digits.
 pub const TIME_TEXT_PATTERN: &str =
-    "([01]?[0-9]|2[0-3]):[0-5]?[0-9]:([0-5]?[0-9]|60)([.][0-9]{1,6})?";
+    "([01]?[0-9]|2[0-3]):[0-5]?[0-9]:(60|[0-5]?[0-9])([.][0-9]{1,6})?";
 /// What BigQuery reads between a DATETIME's date and time.
 pub const DATETIME_SEPARATOR: &str = "[ Tt]";
 /// A second of 60 with its fraction, which BigQuery reads as the next minute, and the minute's last microsecond it is read as before one is added.
@@ -76,6 +76,11 @@ pub const LAST_MICROSECOND: &str = ":59.999999";
 pub const DATE_TEXT_ERROR: &str = "invalid date field format: BigQuery reads no DATE in the text";
 pub const DATETIME_TEXT_ERROR: &str =
     "invalid timestamp field format: BigQuery reads no DATETIME in the text";
+pub const TIMESTAMP_TEXT_ERROR: &str =
+    "invalid timestamp field format: BigQuery reads no TIMESTAMP in the text";
+pub const ZONE_TEXT_ERROR: &str = "argument rejected: Invalid time zone in the text";
+/// A zone name as a TIMESTAMP's text may end with one, which BigQuery reads only when it knows the name.
+pub const ZONE_NAME_PATTERN: &str = "[A-Za-z][A-Za-z0-9_/+-]*";
 pub const TIME_TEXT_ERROR: &str = "invalid time text: BigQuery reads no TIME in it to cast to TIME";
 /// The message of a guard raising for text that is no BOOL.
 pub const BOOLEAN_TEXT_ERROR: &str = "Bad bool value: cannot cast to BOOL";

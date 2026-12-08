@@ -602,8 +602,8 @@ const ZONE_NAMES: &[&str] = &[
 ];
 /// ICU's zone names BigQuery rejects, as a regular expression over a whole name; with DuckDB's own list of exact names they leave ZONE_NAMES.
 const ICU_ONLY_ZONES: &str = "SystemV/.*|Canada/East-Saskatchewan|Factory|US/Pacific-New|ACT|AET|AGT|ART|AST|BET|BST|CAT|CNT|CST|CTT|EAT|ECT|IET|IST|JST|MIT|NET|NST|PLT|PNT|PRT|PST|SST|VST";
-/// A fixed offset BigQuery reads as a zone: `UTC` or nothing, a sign, then `H[H][:M[M]]`, `HHM` or `HHMM`, at most 14 hours.
-const OFFSET_ZONE_PATTERN: &str = "(UTC)?[+-]((0?[0-9]|1[0-3]):[0-5]?[0-9]|14:0?0|0?[0-9]|1[0-4]|(0[0-9]|1[0-3])([0-9]|[0-5][0-9])|140|1400)";
+/// A fixed offset as BigQuery reads one after `UTC` or alone: a sign, then `H[H][:M[M]]`, `HHM` or `HHMM`, at most 14 hours.
+pub(crate) const OFFSET_PATTERN: &str = "[+-]((0?[0-9]|1[0-3]):[0-5]?[0-9]|14:0?0|0?[0-9]|1[0-4]|(0[0-9]|1[0-3])([0-9]|[0-5][0-9])|140|1400)";
 /// The message BigQuery raises for a zone it does not read, before the zone.
 pub(crate) const ZONE_ERROR: &str = "argument rejected: Invalid time zone: ";
 /// The zone BigQuery reads as its servers' own, which DuckDB has no name for, and the error a query raises instead of guessing it.
@@ -652,7 +652,14 @@ fn digits(text: &str) -> Option<i64> {
     }
 }
 
-/// The minutes east of UTC of a zone read from the data that matches OFFSET_ZONE_PATTERN.
+/// SQL that holds where a zone name read from the data is one BigQuery and DuckDB both read.
+pub(crate) fn known_zone_sql(zone: &str) -> String {
+    format!(
+        "({zone} IN (SELECT name FROM pg_timezone_names()) AND NOT regexp_full_match({zone}, '{ICU_ONLY_ZONES}'))"
+    )
+}
+
+/// The minutes east of UTC of a zone read from the data that matches OFFSET_PATTERN, after `UTC` or not.
 pub(crate) fn offset_sql(zone: &str) -> String {
     format!(
         "(CASE WHEN contains({zone}, '-') THEN -1 ELSE 1 END * (CAST(regexp_extract({zone}, '[+-]([0-9]{{1,2}})', 1) AS INTEGER) * 60 + coalesce(TRY_CAST(regexp_extract({zone}, '[+-][0-9]{{1,2}}:?([0-9]*)$', 1) AS INTEGER), 0)))"
@@ -662,7 +669,8 @@ pub(crate) fn offset_sql(zone: &str) -> String {
 /// `by_offset` for a zone read from the data that is a fixed offset, `by_name` for a name BigQuery and DuckDB both read, and BigQuery's error for any other.
 pub(crate) fn either_zone(zone: &str, by_offset: String, by_name: String) -> String {
     format!(
-        "(CASE WHEN regexp_full_match({zone}, '{OFFSET_ZONE_PATTERN}') THEN {by_offset} WHEN {zone} IN (SELECT name FROM pg_timezone_names()) AND NOT regexp_full_match({zone}, '{ICU_ONLY_ZONES}') THEN {by_name} WHEN {zone} = '{SERVER_ZONE}' THEN error('{SERVER_ZONE_ERROR}') WHEN {zone} IS NOT NULL THEN error('{ZONE_ERROR}' || {zone}) END)"
+        "(CASE WHEN regexp_full_match({zone}, '(UTC)?{OFFSET_PATTERN}') THEN {by_offset} WHEN {} THEN {by_name} WHEN {zone} = '{SERVER_ZONE}' THEN error('{SERVER_ZONE_ERROR}') WHEN {zone} IS NOT NULL THEN error('{ZONE_ERROR}' || {zone}) END)",
+        known_zone_sql(zone)
     )
 }
 

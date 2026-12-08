@@ -280,6 +280,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+05:05' AS \"r\"",
         },
         ConvertTestCase {
+            description: "DATETIME_TRUNC of a DATE gives a DATETIME, and a month's start cannot leave the range",
+            query: "SELECT DATETIME_TRUNC(DATE '2016-07-30', MONTH) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT date_trunc('month', CAST(DATE '2016-07-30' AS TIMESTAMP)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a week's start can fall before BigQuery's first day, so it keeps the range guard",
+            query: "SELECT DATE_TRUNC(DATETIME '0001-01-01 00:00:00', WEEK) AS r FROM input ORDER BY ordinal",
+            expected_select: "THEN error('Overflow: date or time value out of BigQuery''s range')",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",
