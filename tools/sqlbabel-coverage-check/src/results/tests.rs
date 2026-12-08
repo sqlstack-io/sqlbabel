@@ -2,6 +2,8 @@
 pub(crate) mod helpers;
 #[path = "tests/test_diff_results.rs"]
 mod test_diff_results;
+#[path = "tests/test_distinct.rs"]
+mod test_distinct;
 #[path = "tests/test_effect_receipts.rs"]
 mod test_effect_receipts;
 #[path = "tests/test_link_signoffs.rs"]

@@ -774,6 +774,17 @@ cases = ["cases/translation/functions/json.json-array.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.json.json-array.t005"
+form = "sl.functions.json.json-array"
+kind = "type_combination"
+target = "integer, text"
+note = "Json_array of an integer and a text. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.json.json-array-insert.t001"
 form = "sl.functions.json.json-array-insert"
 kind = "type_combination"
@@ -1387,6 +1398,17 @@ note = "jsonb_array with NULL arguments."
 catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/functions/json.jsonb-array.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array.t005"
+form = "sl.functions.json.jsonb-array"
+kind = "type_combination"
+target = "integer, text"
+note = "Jsonb_array of an integer and a text. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array.toml#t008_distinct"]
 required = true
 
 [[obligation]]
@@ -2072,6 +2094,17 @@ cases = ["cases/translation/functions/math.atan2.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.math.atan2.t005"
+form = "sl.functions.math.atan2"
+kind = "type_combination"
+target = "integer, integer"
+note = "Atan2 with different arguments. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan2.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.math.atanh.t001"
 form = "sl.functions.math.atanh"
 kind = "type_combination"
@@ -2644,6 +2677,17 @@ cases = ["cases/translation/functions/math.mod.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.math.mod.t005"
+form = "sl.functions.math.mod"
+kind = "type_combination"
+target = "integer, integer"
+note = "Mod with different arguments. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.mod.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.math.pi.t001"
 form = "sl.functions.math.pi"
 kind = "type_combination"
@@ -2699,6 +2743,17 @@ cases = ["cases/translation/functions/math.pow.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.math.pow.t005"
+form = "sl.functions.math.pow"
+kind = "type_combination"
+target = "integer, integer"
+note = "Pow with different arguments. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.pow.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.math.power.t001"
 form = "sl.functions.math.power"
 kind = "type_combination"
@@ -2740,6 +2795,17 @@ note = "power with NULL arguments."
 catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/functions/math.power.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.power.t005"
+form = "sl.functions.math.power"
+kind = "type_combination"
+target = "integer, integer"
+note = "Power with different arguments. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.power.toml#t008_distinct"]
 required = true
 
 [[obligation]]
@@ -3161,6 +3227,17 @@ cases = ["cases/translation/functions/scalar.coalesce.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.scalar.coalesce.t005"
+form = "sl.functions.scalar.coalesce"
+kind = "type_combination"
+target = "integer, integer"
+note = "Coalesce of different values, the first NULL in one row. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.coalesce.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.scalar.concat.t001"
 form = "sl.functions.scalar.concat"
 kind = "type_combination"
@@ -3337,6 +3414,17 @@ cases = ["cases/translation/functions/scalar.glob.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.scalar.glob.t005"
+form = "sl.functions.scalar.glob"
+kind = "type_combination"
+target = "text, text"
+note = "Glob with a pattern first and a text second. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.glob.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.scalar.hex.t001"
 form = "sl.functions.scalar.hex"
 kind = "type_combination"
@@ -3469,6 +3557,17 @@ cases = ["cases/translation/functions/scalar.ifnull.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.scalar.ifnull.t005"
+form = "sl.functions.scalar.ifnull"
+kind = "type_combination"
+target = "integer, integer"
+note = "Ifnull of different values, the first NULL in one row. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ifnull.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.scalar.iif.t001"
 form = "sl.functions.scalar.iif"
 kind = "type_combination"
@@ -3557,6 +3656,17 @@ cases = ["cases/translation/functions/scalar.instr.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.scalar.instr.t005"
+form = "sl.functions.scalar.instr"
+kind = "type_combination"
+target = "text, text"
+note = "Instr finding a text within another. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.instr.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.scalar.length.t001"
 form = "sl.functions.scalar.length"
 kind = "type_combination"
@@ -3642,6 +3752,17 @@ note = "like with NULL arguments."
 catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/functions/scalar.like.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.like.t005"
+form = "sl.functions.scalar.like"
+kind = "type_combination"
+target = "text, text"
+note = "Like with a pattern first and a text second. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.like.toml#t008_distinct"]
 required = true
 
 [[obligation]]
@@ -3865,6 +3986,17 @@ cases = ["cases/translation/functions/scalar.max.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.scalar.max.t005"
+form = "sl.functions.scalar.max"
+kind = "type_combination"
+target = "integer, integer"
+note = "Scalar max of different values. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.max.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.scalar.min.t001"
 form = "sl.functions.scalar.min"
 kind = "type_combination"
@@ -3906,6 +4038,17 @@ note = "min with NULL arguments."
 catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/functions/scalar.min.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.min.t005"
+form = "sl.functions.scalar.min"
+kind = "type_combination"
+target = "integer, integer"
+note = "Scalar min of different values. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.min.toml#t008_distinct"]
 required = true
 
 [[obligation]]
@@ -4129,6 +4272,17 @@ cases = ["cases/translation/functions/scalar.replace.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.scalar.replace.t005"
+form = "sl.functions.scalar.replace"
+kind = "type_combination"
+target = "text, text, text"
+note = "Replace with a text, a part of it and its replacement. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.replace.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.scalar.round.t001"
 form = "sl.functions.scalar.round"
 kind = "type_combination"
@@ -4305,6 +4459,17 @@ cases = ["cases/translation/functions/scalar.substr.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "sl.functions.scalar.substr.t005"
+form = "sl.functions.scalar.substr"
+kind = "type_combination"
+target = "text, integer, integer"
+note = "Substr with a text, a start and a length. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substr.toml#t008_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.functions.scalar.substring.t001"
 form = "sl.functions.scalar.substring"
 kind = "type_combination"
@@ -4346,6 +4511,17 @@ note = "substring with NULL arguments."
 catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/functions/scalar.substring.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substring.t005"
+form = "sl.functions.scalar.substring"
+kind = "type_combination"
+target = "text, integer, integer"
+note = "Substring with a text, a start and a length. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substring.toml#t008_distinct"]
 required = true
 
 [[obligation]]
