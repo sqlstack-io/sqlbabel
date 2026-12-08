@@ -3,9 +3,9 @@
 
 [[signoff]]
 subject = "not-translatable:access-control-and-account-administration"
-sha256 = "0ff7ba0d2d4e424f703f62465451b9b9319e0bfd9d85194dee774ed03c132590"
+sha256 = "dc8e0053d8ce053adf9098219f6cde12f1721d1e462fc231c885af4feaa85fa9"
 scope = "full"
-reviewed_utc = "2026-11-06T02:32:18Z"
+reviewed_utc = "2026-12-08T07:06:11Z"
 
 [[signoff]]
 subject = "not-translatable:snowflake-hosted-classes-and-ml"

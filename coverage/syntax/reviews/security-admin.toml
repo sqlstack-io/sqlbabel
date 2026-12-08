@@ -4806,3 +4806,20 @@ note = "Re-approval after the cases were regenerated with distinct list items: e
 "sf.security_admin.create-network-policy.create-or-alter-network" = "c9cc1c672184dbb2c7203c333ad83ef016aa95f9a18adc703a5aaa4b6f2a8d79"
 "sf.security_admin.create-resource-monitor" = "6908b5383c32d4abd1ae8398dc480cbd12e492bb69610c871208a715648208af"
 "sf.security_admin.create-role.create-role" = "c6b2f1ff9d586bbc8161871974e48734c7d36a94f921f125abd3eac8f5f7ec38"
+
+[[review]]
+id = "security-admin-064"
+family = "security_admin"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T06:15:00Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.create-secret.create-or-alter-secret",
+]
+note = "a: the seven reading lines are the CREATE SECRET page's blocks with its CREATE OR ALTER substitution; dropping WITH TAG rests on the CREATE OR ALTER page's data-governance usage note and the errno-1003 refusals k800ec2bbddee and k23a13d53c488. b-d hold: all 142 obligations have fitting cases, o111's all-options case kc91590b22df9 is past Snowflake's parser (semantic_error), and all 62 accepted trees rebuild their SQL. The outcome check holds for all 144 cases."
+
+[review.fingerprints]
+"sf.security_admin.create-secret.create-or-alter-secret" = "a1ff9ec7ab1cdf0d5bfdb7948b98f25661d54787b6d2d1526d2ae124725be291"
+
+[review.definitions]
+"sf.security_admin.create-secret.create-or-alter-secret" = "7cdbe5f54c066ef1c3636c9fd9ea06224ec520d46de7c49d2e9db27050532a6e"
