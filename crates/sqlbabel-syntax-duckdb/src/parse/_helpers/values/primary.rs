@@ -54,11 +54,20 @@ fn string_token(prefix: StringPrefix, value: String) -> Expression {
 }
 
 fn parameter(name: Option<String>, index: Option<u32>, style: ParameterStyle) -> Expression {
+    quoted_parameter(name, index, style, false)
+}
+
+fn quoted_parameter(
+    name: Option<String>,
+    index: Option<u32>,
+    style: ParameterStyle,
+    quoted: bool,
+) -> Expression {
     Expression::Parameter(Box::new(Parameter {
         name,
         index,
         style,
-        quoted: false,
+        quoted,
         string_quoted: false,
         expression: None,
         span: SourceSpan::default(),
@@ -137,9 +146,12 @@ impl Parser<'_> {
                         };
                         Ok(parameter(None, Some(index), ParameterStyle::Dollar))
                     }
-                    _ if is_col_label(&next) => {
-                        Ok(parameter(Some(next.value), None, ParameterStyle::Dollar))
-                    }
+                    _ if is_col_label(&next) => Ok(quoted_parameter(
+                        Some(next.value),
+                        None,
+                        ParameterStyle::Dollar,
+                        next.kind == TokenKind::Quoted,
+                    )),
                     _ => {
                         self.at -= 1;
                         Err(self.error())

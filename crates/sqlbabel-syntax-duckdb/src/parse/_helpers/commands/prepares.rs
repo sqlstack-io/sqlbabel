@@ -6,11 +6,10 @@ use sqlbabel_syntax::expressions::operators::models::Call;
 use sqlbabel_syntax::expressions::statements::models::{
     CopyStmt, ExecuteStatement, Pragma, PrepareStatement,
 };
-use sqlbabel_syntax::expressions::tables::models::DropObject;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
-use crate::parse::_helpers::tree::nodes::table;
-use crate::parse::constants::{PREPARABLE_STARTS, PREPARED_STATEMENT_KIND, STATEMENT_TYPES};
+use crate::parse::_helpers::tree::nodes::utility;
+use crate::parse::constants::{PREPARABLE_STARTS, STATEMENT_TYPES};
 
 impl Parser<'_> {
     /// `PrepareStatement`: `PREPARE name [(types)] AS statement`, a statement DuckDB can prepare.
@@ -76,22 +75,19 @@ impl Parser<'_> {
         })))
     }
 
-    /// `DeallocateStatement`: `DEALLOCATE [PREPARE] name`, the drop of a prepared statement.
+    /// `DeallocateStatement`: `DEALLOCATE [PREPARE] name`, by the keywords written and the name.
     pub(crate) fn deallocate_statement(&mut self) -> Parsing<Expression> {
         self.expect_kw("DEALLOCATE")?;
-        self.eat_kw("PREPARE");
+        let kind: &str = match self.eat_kw("PREPARE") {
+            true => "DEALLOCATE PREPARE",
+            false => "DEALLOCATE",
+        };
         let name: Identifier = self.col_id_or_string()?;
-        Ok(Expression::DropObject(Box::new(DropObject {
-            kind: PREPARED_STATEMENT_KIND.to_owned(),
-            name: table(vec![name]),
-            if_exists: false,
-            cascade: false,
-            restrict: false,
-            force: false,
-            objects: Vec::new(),
-            concurrently: false,
-            properties: Vec::new(),
-        })))
+        Ok(utility(
+            kind,
+            Vec::new(),
+            vec![Expression::Identifier(name)],
+        ))
     }
 
     /// `CallStatement`: `CALL [catalog.][schema.]function(arguments)`.

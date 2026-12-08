@@ -89,9 +89,7 @@ impl Parser<'_> {
         let not: bool = self.eat_kw("NOT");
         self.expect_kw("MATCHED")?;
         let by_source: bool = not && self.eat_kws(&["BY", "SOURCE"]);
-        if not && !by_source {
-            self.eat_kws(&["BY", "TARGET"]);
-        }
+        let by_target: bool = not && !by_source && self.eat_kws(&["BY", "TARGET"]);
         let condition: Option<Box<Expression>> = match self.eat_kw("AND") {
             true => Some(Box::new(self.expression()?)),
             false => None,
@@ -104,7 +102,7 @@ impl Parser<'_> {
         };
         let when: Expression = Expression::When(Box::new(When {
             matched: Some(Box::new(boolean(!not))),
-            source: by_source.then(|| Box::new(boolean(true))),
+            source: (by_source || by_target).then(|| Box::new(boolean(by_source))),
             condition,
             then: Box::new(then),
             not_written_as: None,

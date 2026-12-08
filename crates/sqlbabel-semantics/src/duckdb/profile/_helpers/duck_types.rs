@@ -208,6 +208,15 @@ pub(crate) fn cast_spelling(data_type: &DataType) -> Option<String> {
             ..
         }
         | DataType::TextWithLength { length } => Some(format!("VARCHAR({length})")),
+        DataType::Struct { fields, .. }
+            if !fields.is_empty() && fields.iter().all(|field| field.name.is_empty()) =>
+        {
+            let mut spelled: Vec<String> = Vec::with_capacity(fields.len());
+            for field in fields {
+                spelled.push(cast_spelling(&field.data_type)?);
+            }
+            Some(format!("TUPLE({})", spelled.join(", ")))
+        }
         DataType::Struct { fields, .. } => {
             let mut spelled: Vec<String> = Vec::with_capacity(fields.len());
             for field in fields {

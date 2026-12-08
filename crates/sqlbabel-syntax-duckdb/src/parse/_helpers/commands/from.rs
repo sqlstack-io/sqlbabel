@@ -517,8 +517,11 @@ impl Parser<'_> {
             _ => return Err(self.error()),
         };
         self.at += 1;
-        let mut parts: Vec<Identifier> = vec![identifier(&first)];
         let path: bool = matches!(first.kind, TokenKind::String(_));
+        let mut parts: Vec<Identifier> = match path {
+            true => vec![Identifier::quoted(first.value.clone()).with_span(first.span)],
+            false => vec![identifier(&first)],
+        };
         while !path && self.is_char('.') && self.is_at(1, is_col_label) {
             self.at += 1;
             parts.push(identifier(&self.advance()?));
@@ -578,8 +581,8 @@ impl Parser<'_> {
             Some("SYSTEM") => SampleMethod::System,
             Some("BERNOULLI") => SampleMethod::Bernoulli,
             Some("RESERVOIR") => SampleMethod::Reservoir,
-            _ if rows => SampleMethod::Row,
-            _ => SampleMethod::Percent,
+            _ if percent => SampleMethod::Percent,
+            _ => SampleMethod::Row,
         };
         Ok(Sample {
             method,

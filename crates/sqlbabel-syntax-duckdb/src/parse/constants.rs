@@ -35,7 +35,6 @@ pub(crate) const STATEMENT_STARTS: [&str; 9] = [
 /// The names the tree gives the cube, rollup and grouping-set items of `GROUP BY`.
 pub(crate) const ROLLUP: &str = "ROLLUP";
 pub(crate) const CUBE: &str = "CUBE";
-pub(crate) const GROUPING_SETS: &str = "GROUPING SETS";
 
 /// The interval unit words (`YearKeyword` to `MillenniumKeyword`), with their shared-tree unit.
 pub(crate) const INTERVAL_UNITS: [(&str, Option<IntervalUnit>); 26] = [
@@ -273,8 +272,6 @@ pub(crate) const DROP_ONE: &str = "Can only drop one object at a time";
 pub(crate) const VIEW_KIND: &str = "view";
 pub(crate) const MACRO_KIND: &str = "macro";
 pub(crate) const EXPLAIN_SQL_KIND: &str = "EXPLAIN (SQL) statement";
-/// The drop kind of `DEALLOCATE`, which DuckDB reads as dropping a prepared statement.
-pub(crate) const PREPARED_STATEMENT_KIND: &str = "PREPARED STATEMENT";
 /// The first words of the statements `PREPARE` takes: queries, `INSERT`, `UPDATE`, `DELETE` and `COPY`.
 pub(crate) const PREPARABLE_STARTS: [&str; 18] = [
     "SELECT",

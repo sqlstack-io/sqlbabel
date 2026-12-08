@@ -1,21 +1,10 @@
 //! `LoadStatement`, `InstallStatement`, `UpdateExtensionsStatement` and `CheckpointStatement`.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::expressions::names::models::Identifier;
-use sqlbabel_syntax::expressions::operators::models::Call;
 use sqlbabel_syntax::expressions::statements::models::Install;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
-use crate::parse::_helpers::tree::nodes::{boolean, null, string};
-
-/// The catalog and schema of the table functions `CHECKPOINT` calls, as the transformer names them.
-const SYSTEM_MAIN: [&str; 2] = ["system", "main"];
-
-/// The table function `CHECKPOINT` calls.
-const CHECKPOINT: &str = "checkpoint";
-
-/// The table function `FORCE CHECKPOINT` calls.
-const FORCE_CHECKPOINT: &str = "force_checkpoint";
+use crate::parse::_helpers::tree::nodes::{boolean, null, string, utility};
 
 impl Parser<'_> {
     /// `FORCE INSTALL ...` or `FORCE CHECKPOINT ...`; `FORCE` starts no other statement.
@@ -77,32 +66,19 @@ impl Parser<'_> {
         Ok(null())
     }
 
-    /// `CheckpointStatement`: `[FORCE] CHECKPOINT [catalog]`, the `checkpoint` or `force_checkpoint` call DuckDB makes it.
+    /// `CheckpointStatement`: `[FORCE] CHECKPOINT [catalog]`, by the keywords written and the catalog named.
     pub(crate) fn checkpoint_statement(&mut self) -> Parsing<Expression> {
         let force: bool = self.eat_kw("FORCE");
         self.expect_kw("CHECKPOINT")?;
-        let arguments: Vec<Expression> = match self.is(is_identifier) {
-            true => vec![string(&self.name(is_identifier)?.name)],
+        let operands: Vec<Expression> = match self.is(is_identifier) {
+            true => vec![Expression::Identifier(self.name(is_identifier)?)],
             false => Vec::new(),
         };
-        let name: &str = match force {
-            true => FORCE_CHECKPOINT,
-            false => CHECKPOINT,
+        let kind: &str = match force {
+            true => "FORCE CHECKPOINT",
+            false => "CHECKPOINT",
         };
-        Ok(Expression::Call(Box::new(Call {
-            source_dialect: None,
-            name: SYSTEM_MAIN
-                .into_iter()
-                .chain([name])
-                .map(|part| Some(Identifier::new(part)))
-                .collect(),
-            member: None,
-            arguments,
-            asynchronous: false,
-            hints: Vec::new(),
-            with: None,
-            into: None,
-        })))
+        Ok(utility(kind, Vec::new(), operands))
     }
 
     /// `FromSource`: `FROM` a repository name or a repository URL as a string.

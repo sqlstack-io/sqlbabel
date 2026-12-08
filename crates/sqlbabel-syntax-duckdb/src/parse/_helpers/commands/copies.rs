@@ -6,7 +6,7 @@ use sqlbabel_syntax::expressions::statements::models::{CopyParameter, CopyStmt, 
 
 use crate::parse::_helpers::commands::options::CopyOption;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label, is_identifier};
-use crate::parse::_helpers::tree::nodes::{column, literal, subquery, var};
+use crate::parse::_helpers::tree::nodes::{column, literal, subquery, table, var};
 
 /// The options `SetCopyOptions` needs a column list or `*` for.
 const LIST_OPTIONS: [&str; 4] = [
@@ -152,12 +152,12 @@ impl Parser<'_> {
         if self.string_at(0) {
             return self.copy_string();
         }
-        let mut parts: Vec<String> = vec![self.name(is_identifier)?.name];
+        let mut parts: Vec<Identifier> = vec![self.name(is_identifier)?];
         while self.is_char('.') && self.is_at(1, is_identifier) {
             self.at += 1;
-            parts.push(self.name(is_identifier)?.name);
+            parts.push(self.name(is_identifier)?);
         }
-        Ok(literal(Literal::String(parts.join("."))))
+        Ok(Expression::Table(Box::new(table(parts))))
     }
 
     /// A string literal.
@@ -250,9 +250,11 @@ impl Parser<'_> {
 
     /// `SpecializedOption`, as the option it sets.
     fn specialized_option(&mut self) -> Parsing<CopyParameter> {
-        if let Some((_, name)) = SINGLE_OPTIONS.iter().find(|(word, _)| self.kw(word)) {
+        if let Some((word, name)) = SINGLE_OPTIONS.iter().find(|(word, _)| self.kw(word)) {
             self.at += 1;
-            return Ok(parameter(name, None, Vec::new()));
+            let value: Option<Expression> =
+                (*name == "format").then(|| Expression::Identifier(Identifier::new(*word)));
+            return Ok(parameter(name, value, Vec::new()));
         }
         if self.kw("QUOTE") && !(self.kw_at(1, "AS") || self.string_at(1)) {
             self.at += 1;

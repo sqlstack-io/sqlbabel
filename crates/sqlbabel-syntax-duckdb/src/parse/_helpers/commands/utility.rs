@@ -107,11 +107,11 @@ impl Parser<'_> {
     /// `DetachStatement`: `DETACH [DATABASE] [IF EXISTS] name`.
     pub(crate) fn detach_statement(&mut self) -> Parsing<Expression> {
         self.expect_kw("DETACH")?;
-        self.eat_kw("DATABASE");
+        let database_keyword: bool = self.eat_kw("DATABASE");
         let exists: bool = self.eat_kws(&["IF", "EXISTS"]);
         let name: Identifier = self.name(is_identifier)?;
         Ok(Expression::Detach(Box::new(Detach {
-            database_keyword: false,
+            database_keyword,
             this: Box::new(Expression::Identifier(name)),
             exists,
         })))

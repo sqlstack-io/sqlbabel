@@ -5,8 +5,8 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, TableRef};
 use sqlbabel_syntax::expressions::queries::models::{Ordered, With};
 use sqlbabel_syntax::expressions::schema_objects::models::{
-    CreateSchema, CreateSequence, CreateTrigger, CreateType, SequenceBound, TriggerBody,
-    TriggerEvent, TriggerForEach, TriggerReferencing, TriggerTiming, TypeDefinition,
+    CreateSchema, CreateSequence, CreateTrigger, CreateType, SeqPropKind, SequenceBound,
+    TriggerBody, TriggerEvent, TriggerForEach, TriggerReferencing, TriggerTiming, TypeDefinition,
 };
 use sqlbabel_syntax::expressions::tables::models::{CreateIndex, IndexColumn, IndexKeyPart};
 
@@ -179,6 +179,18 @@ impl Parser<'_> {
             find("nomaxvalue").is_some(),
             maximum,
         );
+        node.property_order = settings
+            .iter()
+            .map(|setting| match (setting.key, &setting.value) {
+                ("start", _) => SeqPropKind::Start,
+                ("increment", _) => SeqPropKind::Increment,
+                ("minvalue" | "nominvalue", _) => SeqPropKind::Minvalue,
+                ("maxvalue" | "nomaxvalue", _) => SeqPropKind::Maxvalue,
+                ("cycle", SequenceValue::Integer(1)) => SeqPropKind::Cycle,
+                ("cycle", _) => SeqPropKind::NoCycle,
+                _ => SeqPropKind::OwnedBy,
+            })
+            .collect();
         node.cycle =
             find("cycle").is_some_and(|setting| matches!(setting.value, SequenceValue::Integer(1)));
         Ok(Expression::CreateSequence(Box::new(node)))

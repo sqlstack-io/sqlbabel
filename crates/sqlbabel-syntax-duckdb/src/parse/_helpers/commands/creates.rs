@@ -385,8 +385,10 @@ impl Parser<'_> {
                 column.constraints.push(ColumnConstraint::NotNull);
             } else if self.eat_kw("UNIQUE") {
                 column.unique = true;
+                column.constraints.push(ColumnConstraint::Unique);
             } else if self.eat_kws(&["PRIMARY", "KEY"]) {
                 column.primary_key = true;
+                column.constraints.push(ColumnConstraint::PrimaryKey);
             } else if self.eat_kw("DEFAULT") {
                 let default: Expression = self.column_default()?;
                 if column.default.replace(default).is_some() {

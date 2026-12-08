@@ -3,7 +3,7 @@
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
-use sqlbabel_syntax::expressions::types::models::StructField;
+use sqlbabel_syntax::expressions::types::models::{StructField, TypeSpelling};
 
 use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, is_col_label, is_identifier, is_type_name,
@@ -113,24 +113,24 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
             length: None,
             spelling: None,
         },
-        "SMALLINT" | "INT2" | "SHORT" => DataType::SmallInt {
+        "SMALLINT" | "INT2" | "SHORT" | "INT16" => DataType::SmallInt {
             length: None,
             spelling: None,
         },
-        "INTEGER" | "INT" | "INT4" | "SIGNED" => DataType::Int {
+        "INTEGER" | "INT" | "INT4" | "SIGNED" | "INT32" => DataType::Int {
             length: None,
             integer_spelling: name == INTEGER_TYPE,
         },
-        "BIGINT" | "INT8" | "LONG" => DataType::BigInt {
+        "BIGINT" | "INT8" | "LONG" | "INT64" => DataType::BigInt {
             length: None,
             spelling: None,
         },
         "HUGEINT" | "INT128" => DataType::Int128,
-        "UTINYINT" => DataType::UInt8,
-        "USMALLINT" => DataType::UInt16,
-        "UINTEGER" => DataType::UInt32,
-        "UBIGINT" => DataType::UInt64,
-        "UHUGEINT" => DataType::UInt128,
+        "UTINYINT" | "UINT8" => DataType::UInt8,
+        "USMALLINT" | "UINT16" => DataType::UInt16,
+        "UINTEGER" | "UINT32" => DataType::UInt32,
+        "UBIGINT" | "UINT64" => DataType::UInt64,
+        "UHUGEINT" | "UINT128" => DataType::UInt128,
         "FLOAT" | "FLOAT4" | "REAL" => DataType::Float {
             precision: length,
             scale: None,
@@ -143,7 +143,11 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
         "DECIMAL" | "DEC" | "NUMERIC" => DataType::Decimal {
             precision: length,
             scale: second_length(modifiers),
-            spelling: None,
+            spelling: match name {
+                "DEC" => Some(TypeSpelling::Dec),
+                "NUMERIC" => Some(TypeSpelling::Numeric),
+                _ => None,
+            },
         },
         "VARCHAR" | "NVARCHAR" => DataType::VarChar {
             length,
@@ -361,7 +365,9 @@ impl Parser<'_> {
                 let fields: Vec<StructField> = self.parenthesized(|parser| {
                     let name: Identifier = parser.name(is_identifier)?;
                     let data_type: DataType = parser.data_type()?;
-                    Ok(StructField::new(name.name, data_type))
+                    let mut field: StructField = StructField::new(name.name, data_type);
+                    field.quoted = name.quoted;
+                    Ok(field)
                 })?;
                 return Ok(DataType::Struct {
                     fields,
@@ -387,10 +393,14 @@ impl Parser<'_> {
             }
             "TUPLE" if self.char_at(1, '(') => {
                 self.at += 1;
-                let start: usize = self.at;
-                self.parenthesized(|parser| parser.data_type())?;
-                return Ok(DataType::Custom {
-                    name: format!("{word}{}", self.text_from(start)),
+                let members: Vec<DataType> = self.parenthesized(|parser| parser.data_type())?;
+                let fields: Vec<StructField> = members
+                    .into_iter()
+                    .map(|member| StructField::new(String::new(), member))
+                    .collect();
+                return Ok(DataType::Struct {
+                    fields,
+                    nested: true,
                 });
             }
             "GEOMETRY" => return self.geometry_type(),

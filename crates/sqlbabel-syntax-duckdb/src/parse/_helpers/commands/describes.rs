@@ -22,12 +22,10 @@ const SHOW_FROM_MAX_PARTS: usize = 2;
 const NO_SUMMARIZE_TARGET: &str = "Expected table name with SUMMARIZE";
 /// The transformer's refusal of `SHOW` of an empty string.
 const SHOW_EMPTY_NAME: &str = "Expected a table name, but got an empty string";
-/// The `Show` node's `this` for each listing and lookup.
+/// The keywords written after `SHOW`, held in the `Show` node's `this`.
 const ALL_TABLES: &str = "ALL TABLES";
 const TABLES: &str = "TABLES";
-const SETTING: &str = "SETTING";
-const TABLE: &str = "TABLE";
-const QUERY: &str = "QUERY";
+const ALL: &str = "ALL";
 const SHOW_FROM_PARTS: &str = "Expected \"SHOW TABLES FROM database\", \"SHOW TABLES FROM schema\", or \"SHOW TABLES FROM database.schema\"";
 
 impl Parser<'_> {
@@ -54,14 +52,18 @@ impl Parser<'_> {
         if self.starts_query_at(0) {
             let query: Expression = self.query()?;
             return Ok(match label {
-                SHOW => (show_of(QUERY, query), SHOW),
+                SHOW => (show_of(query), SHOW),
                 _ => (describe(query, style), label),
             });
         }
         if label != SUMMARY && self.kw("ALL") {
             self.at += 1;
-            self.eat_kw("TABLES");
-            return Ok((show(Show::new(ALL_TABLES)), SHOW_SPECIAL));
+            let written: &str = if self.eat_kw("TABLES") {
+                ALL_TABLES
+            } else {
+                ALL
+            };
+            return Ok((show(Show::new(written)), SHOW_SPECIAL));
         }
         let target: Option<(Expression, Option<String>)> = self.describe_target(label == SHOW)?;
         match target {
@@ -69,11 +71,9 @@ impl Parser<'_> {
                 self.refuse_later(NO_SUMMARIZE_TARGET, start);
                 Ok((Expression::Null(Null), SUMMARY))
             }
-            None => Ok((show(Show::new(ALL_TABLES)), SHOW_SPECIAL)),
+            None => Ok((show(Show::new("")), SHOW_SPECIAL)),
             Some((_, Some(special))) => Ok((show(Show::new(special)), SHOW_SPECIAL)),
-            Some((target, None)) if label == SHOW => {
-                Ok((show_of(show_kind(&target), target), SHOW))
-            }
+            Some((target, None)) if label == SHOW => Ok((show_of(target), SHOW)),
             Some((target, None)) => Ok((describe(target, style), label)),
         }
     }
@@ -111,17 +111,10 @@ impl Parser<'_> {
     }
 }
 
-/// `SHOW name` looks a one-part name up as a setting first; a qualified name is a table.
-fn show_kind(target: &Expression) -> &'static str {
-    match target {
-        Expression::Table(table) if table.schema.is_none() && table.catalog.is_none() => SETTING,
-        _ => TABLE,
-    }
-}
-
-/// `SHOW` of a setting, table or query, held in `target`.
-fn show_of(kind: &str, target: Expression) -> Expression {
-    let mut node: Show = Show::new(kind);
+/// `SHOW target`: `this` stays empty, since only DuckDB's binder decides whether a name is a
+/// setting or a table; the target's node says whether a name or a query was written.
+fn show_of(target: Expression) -> Expression {
+    let mut node: Show = Show::new("");
     node.target = Some(target);
     show(node)
 }

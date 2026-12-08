@@ -18,8 +18,6 @@ const OR_ACTION_AND_ON_CONFLICT: &str = "You can not provide both OR REPLACE|IGN
 const COLUMNS_AND_DEFAULT_VALUES: &str =
     "You can not provide both a column list and DEFAULT VALUES, please remove one";
 
-/// `DO NOTHING`, as the action of an `OnConflict` node.
-const NOTHING: &str = "NOTHING";
 /// The function a parenthesised row or `ROW(...)` calls.
 const ROW_FUNCTION: &str = "row";
 /// The transformer's refusal of `TRUNCATE ... CASCADE`.
@@ -134,7 +132,7 @@ impl Parser<'_> {
         }
         self.expect_kw("DO")?;
         if self.eat_kw("NOTHING") {
-            node.action = Some(Box::new(Expression::Identifier(Identifier::new(NOTHING))));
+            node.do_nothing = true;
             return Ok(Expression::OnConflict(Box::new(node)));
         }
         self.expect_kw("UPDATE")?;
