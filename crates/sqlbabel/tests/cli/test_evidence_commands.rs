@@ -3,8 +3,8 @@ use crate::helpers::{
     run_on_repository_cases, translation_statements, truncate_cache, unchanged_evidence,
 };
 use crate::test_types::{
-    CommandOutcome, CommandTestCase, PendingFlagsTestCase, ReplayCacheOutcome, ReplayCacheTestCase,
-    TranslationStatementTestCase,
+    CommandOutcome, CommandTestCase, EnvironmentFaultTestCase, PendingFlagsTestCase,
+    ReplayCacheOutcome, ReplayCacheTestCase, TranslationStatementTestCase,
 };
 
 #[test]
@@ -93,12 +93,24 @@ fn given_cases_declaring_errors_when_writing_pending_then_only_their_files_carry
 #[test]
 fn given_a_recorded_error_answering_the_environment_when_verify_writes_translation_statements_then_the_statement_carries_the_fault()
  {
-    let reason = "the warehouse has not enabled a feature the case uses";
-
-    let statement = environment_fault_statement(reason);
-
-    assert_eq!(statement["outcome"], "unproven");
-    assert_eq!(statement["environment_fault"], reason);
+    let test_cases = [EnvironmentFaultTestCase {
+        description: "an error the warehouse's environment caused proves nothing about the translation",
+        reason: "the warehouse has not enabled a feature the case uses",
+        expected_outcome: "unproven",
+        expected_fault: "the warehouse has not enabled a feature the case uses",
+    }];
+    for test_case in test_cases {
+        let statement = environment_fault_statement(test_case.reason);
+        assert_eq!(
+            (&statement["outcome"], &statement["environment_fault"]),
+            (
+                &serde_json::Value::from(test_case.expected_outcome),
+                &serde_json::Value::from(test_case.expected_fault)
+            ),
+            "{}",
+            test_case.description
+        );
+    }
 }
 
 #[test]

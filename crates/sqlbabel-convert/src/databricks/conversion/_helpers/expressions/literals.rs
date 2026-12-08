@@ -103,7 +103,7 @@ pub(crate) fn null(site: Site<'_>) -> Emitted {
 pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let cast = understood(payload, "cast", &["this", "to"])?;
     let to = field(cast, "to");
-    let digits = coarse_time_digits(to);
+    let digits = coarse_time_digits(to)?;
     let target = match digits {
         Some(_) => DatabricksType::Time,
         None => databricks_type(to)?,
