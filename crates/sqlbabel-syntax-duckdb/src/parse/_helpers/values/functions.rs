@@ -3,17 +3,20 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::WithinGroup;
 use sqlbabel_syntax::expressions::names::models::Identifier;
-use sqlbabel_syntax::expressions::operators::models::{NamedArgSeparator, NamedArgument};
+use sqlbabel_syntax::expressions::operators::models::{
+    NamedArgSeparator, NamedArgument, OperatorSpelling,
+};
 use sqlbabel_syntax::expressions::queries::models::{
     Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameExclude, WindowFrameKind,
 };
+use sqlbabel_syntax::expressions::typed_functions::models::{DateTimeField, ExtractFunc};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier, is_type_func_name};
 use crate::parse::_helpers::tree::nodes::{
-    aggregate, call, function, ordered, over, string, window_function,
+    aggregate, call, function, ordered, over, string, var, window_function,
 };
 use crate::parse::_helpers::values::typed_markers::typed_marker;
-use crate::parse::constants::{COALESCE, IFNULL_ARGUMENTS};
+use crate::parse::constants::{COALESCE, IFNULL_ARGUMENTS, UNPACK};
 use crate::scan::models::TokenKind;
 
 /// The transformer's refusal of `IGNORE|RESPECT NULLS` in a call without `OVER`.
@@ -154,9 +157,10 @@ impl Parser<'_> {
         }
         let nested: bool = self.window_definitions > 0;
         let mut filter: Option<Expression> = None;
+        let mut filter_where_omitted: bool = false;
         if self.kw("FILTER") && self.char_at(1, '(') {
             self.at += 2;
-            self.eat_kw("WHERE");
+            filter_where_omitted = !self.eat_kw("WHERE");
             filter = Some(self.expression()?);
             self.expect_char(')')?;
         }
@@ -210,6 +214,7 @@ impl Parser<'_> {
                 let mut node = aggregate(call, distinct, filter, ignore_nulls);
                 if let Expression::AggregateFunction(aggregate) = &mut node {
                     aggregate.order_by = order_by;
+                    aggregate.filter_where_omitted = filter_where_omitted;
                 }
                 node
             }
@@ -302,14 +307,27 @@ impl Parser<'_> {
         let attempt = match word {
             "EXTRACT" => self.attempt(|parser| {
                 parser.at += 2;
-                let part: String = match parser.string_at(0) {
-                    true => parser.string_lit()?,
-                    false => parser.name(is_identifier)?.name,
-                };
+                if parser.string_at(0) {
+                    let part: String = parser.string_lit()?;
+                    parser.expect_kw("FROM")?;
+                    let source: Expression = parser.expression()?;
+                    parser.expect_char(')')?;
+                    let mut node: Expression = call("extract", vec![string(&part), source]);
+                    if let Expression::Function(function) = &mut node {
+                        function.from_separator = true;
+                    }
+                    return Ok(node);
+                }
+                let part: Identifier = parser.name(is_identifier)?;
                 parser.expect_kw("FROM")?;
                 let source: Expression = parser.expression()?;
                 parser.expect_char(')')?;
-                Ok(call("extract", vec![string(&part), source]))
+                Ok(Expression::Extract(Box::new(ExtractFunc {
+                    this: source,
+                    field_quoted: part.quoted,
+                    field: extract_field(part.name),
+                    time_zone: None,
+                })))
             }),
             "POSITION" => self.attempt(|parser| {
                 parser.at += 2;
@@ -317,7 +335,10 @@ impl Parser<'_> {
                 parser.expect_kw("IN")?;
                 let haystack: Expression = parser.expression()?;
                 parser.expect_char(')')?;
-                Ok(call("position", vec![haystack, needle]))
+                Ok(written_as(
+                    call("position", vec![needle, haystack]),
+                    OperatorSpelling::In,
+                ))
             }),
             "SUBSTRING" => self.attempt(|parser| {
                 parser.at += 2;
@@ -374,7 +395,13 @@ impl Parser<'_> {
                 parser.at += 2;
                 let this: Expression = parser.expression()?;
                 parser.expect_char(')')?;
-                Ok(call(&word.to_ascii_lowercase(), vec![this]))
+                Ok(match (word == UNPACK, this) {
+                    (true, Expression::Columns(mut columns)) => {
+                        columns.unpack = Some(Box::new(var("UNPACK")));
+                        Expression::Columns(columns)
+                    }
+                    (_, this) => call(&word.to_ascii_lowercase(), vec![this]),
+                })
             }),
             "NULLIF" => self.attempt(|parser| {
                 parser.at += 2;
@@ -403,7 +430,7 @@ impl Parser<'_> {
                     args.push(parser.expression()?);
                 }
                 parser.expect_char(')')?;
-                Ok(call("overlay", args))
+                Ok(written_as(call("overlay", args), OperatorSpelling::Placing))
             }),
             _ => return Ok(None),
         };
@@ -640,4 +667,35 @@ fn frame_refusal(start: &WindowFrameBound, end: Option<&WindowFrameBound>) -> Op
         (_, Some(UnboundedPreceding)) => Some("Frame end cannot be UNBOUNDED PRECEDING"),
         _ => None,
     }
+}
+
+/// The part `EXTRACT` names: a standard part by its own name, else the word as written.
+fn extract_field(part: String) -> DateTimeField {
+    match part.to_ascii_uppercase().as_str() {
+        "YEAR" => DateTimeField::Year,
+        "QUARTER" => DateTimeField::Quarter,
+        "MONTH" => DateTimeField::Month,
+        "WEEK" => DateTimeField::Week,
+        "DAY" => DateTimeField::Day,
+        "DAYOFWEEK" => DateTimeField::DayOfWeek,
+        "DAYOFYEAR" => DateTimeField::DayOfYear,
+        "HOUR" => DateTimeField::Hour,
+        "MINUTE" => DateTimeField::Minute,
+        "SECOND" => DateTimeField::Second,
+        "MILLISECOND" => DateTimeField::Millisecond,
+        "MICROSECOND" => DateTimeField::Microsecond,
+        "EPOCH" => DateTimeField::Epoch,
+        "TIMEZONE" => DateTimeField::Timezone,
+        "TIMEZONE_HOUR" => DateTimeField::TimezoneHour,
+        "TIMEZONE_MINUTE" => DateTimeField::TimezoneMinute,
+        _ => DateTimeField::Custom(part),
+    }
+}
+
+/// `node` with the keyword spelling its call was written with.
+fn written_as(mut node: Expression, spelling: OperatorSpelling) -> Expression {
+    if let Expression::Function(function) = &mut node {
+        function.written_as = Some(spelling);
+    }
+    node
 }

@@ -29,6 +29,7 @@ fn built_in(name: &str, modifiers: &[Modifier], text: &str) -> DataType {
         ("INT" | "INTEGER", _) => DataType::Int {
             length: None,
             integer_spelling: name == INTEGER_SPELLING,
+            spelling: None,
         },
         ("BIGINT", _) => DataType::BigInt {
             length: None,
@@ -47,6 +48,8 @@ fn built_in(name: &str, modifiers: &[Modifier], text: &str) -> DataType {
             precision: first,
             scale: second,
             spelling: None,
+            empty_parens: false,
+            empty_scale: false,
         },
         ("REAL", _) => DataType::Float {
             precision: None,

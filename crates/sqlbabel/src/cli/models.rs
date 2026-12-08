@@ -255,6 +255,9 @@ pub struct PendingArguments {
     /// Where pending case files are written.
     #[arg(long, default_value = PENDING_DIR)]
     pub out: PathBuf,
+    /// Also write every case's reference and hash, recorded or not, as JSON to this file.
+    #[arg(long)]
+    pub hashes: Option<PathBuf>,
 }
 
 /// Arguments of `sqlbabel import-databricks`.

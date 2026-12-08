@@ -17,7 +17,7 @@ use sqlbabel_syntax::expressions::queries::models::{
     WindowFrame,
 };
 use sqlbabel_syntax::expressions::statements::models::{
-    Command, Delete, Insert, Paren, Update, Var,
+    Command, Delete, Insert, Paren, Update, UtilityStatement, Var,
 };
 use sqlbabel_syntax::expressions::types::models::Tuple;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
@@ -192,11 +192,12 @@ pub(crate) fn between(
     }))
 }
 
-pub(crate) fn null_test(this: Expression, not: bool) -> Expression {
+/// `IS [NOT] NULL`, or the postfix `ISNULL` and `NOTNULL` when `postfix_form`.
+pub(crate) fn null_test(this: Expression, not: bool, postfix_form: bool) -> Expression {
     Expression::IsNull(Box::new(IsNull {
         this,
         not,
-        postfix_form: false,
+        postfix_form,
         span: SourceSpan(None),
     }))
 }
@@ -644,4 +645,18 @@ pub(crate) fn delete(table: TableRef) -> Delete {
         using_joins: Vec::new(),
         settings: Vec::new(),
     }
+}
+
+/// A utility statement by the keywords written, with its options and operands in order.
+pub(crate) fn utility(
+    kind: &str,
+    options: Vec<Expression>,
+    operands: Vec<Expression>,
+) -> Expression {
+    Expression::UtilityStatement(Box::new(UtilityStatement {
+        kind: kind.to_owned(),
+        options,
+        operands,
+        into: None,
+    }))
 }

@@ -171,6 +171,8 @@ impl Parser<'_> {
                         precision,
                         scale,
                         spelling: None,
+                        empty_parens: false,
+                        empty_scale: false,
                     },
                     _ if precision.is_some() => DataType::Named {
                         name: "BIGNUMERIC".to_owned(),

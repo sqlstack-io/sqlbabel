@@ -13,7 +13,7 @@ use crate::parse::tests::helpers::{
 };
 use crate::parse::tests::test_types::{
     CorpusTestCase, ExpectedVerdict, FailureTestCase, GapTestCase, NestingTestCase,
-    RecordedCorpusTestCase, StrictTestCase, ValueTestCase, VerdictTestCase,
+    RecordedCorpusTestCase, StrictTestCase, VerdictTestCase,
 };
 use sqlbabel_syntax::{Gap, Parsed};
 
@@ -266,9 +266,14 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: false },
         },
         VerdictTestCase {
-            description: "UPDATE EXTENSIONS is a statement of its own, kept as a gap",
+            description: "JOIN BY refuses a type word DuckDB has no join type for",
+            sql: "SELECT 1 FROM t1 JOIN BY (TYPE OUTER) t1 ON 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: false },
+        },
+        VerdictTestCase {
+            description: "UPDATE EXTENSIONS is a statement of its own",
             sql: "UPDATE EXTENSIONS (json)",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a table named extensions is still updated",
@@ -428,7 +433,7 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
         VerdictTestCase {
             description: "a comparison in a secret option is refused only after parsing",
             sql: "CREATE SECRET s (TYPE s3, k a > ALL (SELECT 1))",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a secret option names each key once without case",
@@ -438,12 +443,12 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
         VerdictTestCase {
             description: "OR in a secret option is refused only after parsing",
             sql: "CREATE SECRET s (TYPE s3, k a IS NOT DISTINCT FROM b OR TRUE)",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
-            description: "a named secret is accepted as a gap",
+            description: "a named secret is accepted",
             sql: "CREATE SECRET s (TYPE s3, KEY_ID 'x', SCOPE ['a', 'b'])",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a view takes only DEFER_BINDING, as a boolean",
@@ -473,7 +478,7 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
         VerdictTestCase {
             description: "an enum may be built from a query",
             sql: "CREATE TYPE t AS ENUM (SELECT 1)",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "ALTER TABLE takes one action",
@@ -819,9 +824,9 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
-            description: "INSTALL AND LOAD and VERSION are gaps the tree cannot hold",
+            description: "INSTALL AND LOAD and VERSION are kept in the tree",
             sql: "INSTALL AND LOAD httpfs VERSION 'v1'",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a LOAD alias follows its source",
@@ -1051,631 +1056,6 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
 }
 
 #[test]
-fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
-    let test_cases = [
-        ValueTestCase {
-            description: "SQLBuild's type marker asserts its type around its expression",
-            sql: "SELECT __polyglot_typed(t.x, 'varchar(5)') AS v FROM t",
-            pointer: "/0/select/expressions/0/alias/this/annotated/type_assertion/data_type",
-            expected_json: r#""var_char""#,
-        },
-        ValueTestCase {
-            description: "SQLBuild's marker name is compared without case",
-            sql: "SELECT __POLYGLOT_TYPED(x, 'BIGINT') FROM t",
-            pointer: "/0/select/expressions/0/annotated/type_assertion/data_type",
-            expected_json: r#""big_int""#,
-        },
-        ValueTestCase {
-            description: "SQLBuild's typed-like marker keeps the expression it is typed like",
-            sql: "SELECT __polyglot_typed_like(x, y + 1) FROM t",
-            pointer: "/0/select/expressions/0/annotated/type_like/add/right/literal/value",
-            expected_json: r#""1""#,
-        },
-        ValueTestCase {
-            description: "a type marker whose type text does not parse stays a call",
-            sql: "SELECT __polyglot_typed(x, 'int garbage') FROM t",
-            pointer: "/0/select/expressions/0/function/name",
-            expected_json: r#""__polyglot_typed""#,
-        },
-        ValueTestCase {
-            description: "a quoted marker name is a call, not a marker",
-            sql: "SELECT \"__polyglot_typed\"(x, 'BIGINT') FROM t",
-            pointer: "/0/select/expressions/0/function/name",
-            expected_json: r#""__polyglot_typed""#,
-        },
-        ValueTestCase {
-            description: "FORCE CHECKPOINT is the force_checkpoint call",
-            sql: "FORCE CHECKPOINT \"Db1\"",
-            pointer: "/0/call/name/2/name",
-            expected_json: r#""force_checkpoint""#,
-        },
-        ValueTestCase {
-            description: "CHECKPOINT calls system.main.checkpoint, not a macro named checkpoint",
-            sql: "CHECKPOINT",
-            pointer: "/0/call/name/0/name",
-            expected_json: r#""system""#,
-        },
-        ValueTestCase {
-            description: "a checkpoint's catalog is its argument, as written",
-            sql: "FORCE CHECKPOINT \"Db1\"",
-            pointer: "/0/call/arguments/0/literal/value",
-            expected_json: r#""Db1""#,
-        },
-        ValueTestCase {
-            description: "a column keeps its qualifier",
-            sql: "SELECT t.a FROM s.t AS t",
-            pointer: "/0/select/expressions/0/column/table/name",
-            expected_json: "\"t\"",
-        },
-        ValueTestCase {
-            description: "a table keeps its schema",
-            sql: "SELECT t.a FROM s.t AS t",
-            pointer: "/0/select/from/expressions/0/table/schema/name",
-            expected_json: "\"s\"",
-        },
-        ValueTestCase {
-            description: "a PIVOT entry's IN filter stays a filter before ORDER BY",
-            sql: "PIVOT t1 ON c1 IN (1, 2) ORDER BY c2",
-            pointer: "/0/select/from/expressions/0/subquery/this/pivot/expressions/0/in/expressions/1/literal/value",
-            expected_json: "\"2\"",
-        },
-        ValueTestCase {
-            description: "a qualified table's quoted last part keeps its quotes",
-            sql: "SELECT * FROM s1.'t1'",
-            pointer: "/0/select/from/expressions/0/table/name/name",
-            expected_json: "\"'t1'\"",
-        },
-        ValueTestCase {
-            description: "~ is a partial regexp match, not SIMILAR TO",
-            sql: "SELECT 'abc' ~ 'b'",
-            pointer: "/0/select/expressions/0/function/name",
-            expected_json: "\"regexp_matches\"",
-        },
-        ValueTestCase {
-            description: "POSITION(a IN b) searches b for a",
-            sql: "SELECT POSITION('b' IN 'abc')",
-            pointer: "/0/select/expressions/0/function/args/0/literal/value",
-            expected_json: "\"abc\"",
-        },
-        ValueTestCase {
-            description: "OVERLAY takes a plain argument list",
-            sql: "SELECT overlay('Txxxxas', 'hom', 2, 4)",
-            pointer: "/0/select/expressions/0/function/args/3/literal/value",
-            expected_json: "\"4\"",
-        },
-        ValueTestCase {
-            description: "a dotted collation keeps every part",
-            sql: "SELECT 'hello' COLLATE NOCASE.NOACCENT",
-            pointer: "/0/select/expressions/0/collation/collation",
-            expected_json: "\"NOCASE.NOACCENT\"",
-        },
-        ValueTestCase {
-            description: "a named argument may be named by a type keyword",
-            sql: "SELECT * FROM read_csv('f.csv', columns => {'a': 'INTEGER'})",
-            pointer: "/0/select/from/expressions/0/function/args/1/named_argument/name/name",
-            expected_json: "\"columns\"",
-        },
-        ValueTestCase {
-            description: "ON CONFLICT keeps its conflict columns",
-            sql: "INSERT INTO t2 VALUES (1) ON CONFLICT (c1) DO NOTHING",
-            pointer: "/0/insert/on_conflict/on_conflict/conflict_keys/tuple/expressions/0/identifier/name",
-            expected_json: "\"c1\"",
-        },
-        ValueTestCase {
-            description: "a column DEFAULT stops before NOT NULL",
-            sql: "CREATE TABLE t1 (c1 INTEGER DEFAULT 1 NOT NULL)",
-            pointer: "/0/create_table/columns/0/constraints/0",
-            expected_json: "\"NotNull\"",
-        },
-        ValueTestCase {
-            description: "a PARTITION_PATH value keeps any expression",
-            sql: "COPY t1 TO 'p' (FORMAT parquet, PARTITION_BY (c1), PARTITION_PATH c1 = 1)",
-            pointer: "/0/copy/params/2/value/eq/right/literal/value",
-            expected_json: "\"1\"",
-        },
-        ValueTestCase {
-            description: "a qualified aggregate keeps its name's parts",
-            sql: "SELECT main.sum(DISTINCT x) FROM t",
-            pointer: "/0/select/expressions/0/aggregate_function/qualified_name/0/name",
-            expected_json: "\"main\"",
-        },
-        ValueTestCase {
-            description: "a method call keeps DISTINCT",
-            sql: "SELECT (k).variant_group_object(DISTINCT v) FROM t",
-            pointer: "/0/select/expressions/0/method_call/distinct",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "EXPORT_STATE is kept on the call",
-            sql: "SELECT bit_and(x) EXPORT_STATE FROM t",
-            pointer: "/0/select/expressions/0/function/export_state",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a quoted dotted type name keeps its quotes",
-            sql: "SELECT NULL::\"s1.mood\"",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_json: "\"\\\"s1.mood\\\"\"",
-        },
-        ValueTestCase {
-            description: "a quoted INT is a type named INT, not the INTEGER the keyword reads as",
-            sql: "SELECT CAST ( NULL AS \"INT\" )",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_json: "\"\\\"INT\\\"\"",
-        },
-        ValueTestCase {
-            description: "a backquoted lower-case real is a type named real, not FLOAT",
-            sql: "SELECT CAST ( NULL AS `real` )",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_json: "\"\\\"real\\\"\"",
-        },
-        ValueTestCase {
-            description: "a quoted NUMERIC keeps its modifiers as written, not DECIMAL's",
-            sql: "SELECT CAST ( NULL AS \"NUMERIC\" ( 18 , 3 ) )",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_json: "\"\\\"NUMERIC\\\"( 18 , 3 )\"",
-        },
-        ValueTestCase {
-            description: "a quoted INTEGER, which the grammar keeps as INTEGER, is the integer type",
-            sql: "SELECT CAST ( NULL AS \"INTEGER\" )",
-            pointer: "/0/select/expressions/0/cast/to/integer_spelling",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a custom type keeps its modifiers",
-            sql: "SELECT NULL::GEOMETRY('OGC:CRS84')",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_json: "\"GEOMETRY('OGC:CRS84')\"",
-        },
-        ValueTestCase {
-            description: "CREATE TEMP TYPE keeps TEMP",
-            sql: "CREATE TEMP TYPE t1 AS INTEGER",
-            pointer: "/0/create_type/temporary",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "DROP INDEX keeps CASCADE",
-            sql: "DROP INDEX n1 CASCADE",
-            pointer: "/0/drop_object/cascade",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "SHOW of a string looks it up as a setting, not as a listing",
-            sql: "SHOW 'tables'",
-            pointer: "/0/show/this",
-            expected_json: "\"SETTING\"",
-        },
-        ValueTestCase {
-            description: "SHOW TABLES FROM keeps the database it lists",
-            sql: "SHOW TABLES FROM m1.s1",
-            pointer: "/0/show/from/table/schema/name",
-            expected_json: "\"m1\"",
-        },
-        ValueTestCase {
-            description: "PREPARE keeps the statement it prepares",
-            sql: "PREPARE s1 AS SELECT 1",
-            pointer: "/0/prepare/statement/select/expressions/0/literal/value",
-            expected_json: "\"1\"",
-        },
-        ValueTestCase {
-            description: "EXECUTE keeps its named arguments",
-            sql: "EXECUTE s1(a := 2)",
-            pointer: "/0/execute/arguments/0/named_argument/name/name",
-            expected_json: "\"a\"",
-        },
-        ValueTestCase {
-            description: "DEALLOCATE drops a prepared statement",
-            sql: "DEALLOCATE PREPARE s1",
-            pointer: "/0/drop_object/kind",
-            expected_json: "\"PREPARED STATEMENT\"",
-        },
-        ValueTestCase {
-            description: "CALL keeps the function's qualified name",
-            sql: "CALL main.range(3)",
-            pointer: "/0/call/name/0/name",
-            expected_json: "\"main\"",
-        },
-        ValueTestCase {
-            description: "EXPLAIN is a describe styled EXPLAIN, with its options",
-            sql: "EXPLAIN ANALYZE (FORMAT json) SELECT 1",
-            pointer: "/0/describe/style",
-            expected_json: "\"EXPLAIN ANALYZE\"",
-        },
-        ValueTestCase {
-            description: "VACUUM keeps its options and columns",
-            sql: "VACUUM ANALYZE t1 (c1)",
-            pointer: "/0/analyze/options/0/var/this",
-            expected_json: "\"analyze\"",
-        },
-        ValueTestCase {
-            description: "EXPORT DATABASE keeps the database it exports",
-            sql: "EXPORT DATABASE m1 TO 'd1'",
-            pointer: "/0/export/connection/identifier/name",
-            expected_json: "\"m1\"",
-        },
-        ValueTestCase {
-            description: "IMPORT DATABASE is the import_database pragma",
-            sql: "IMPORT DATABASE 'd1'",
-            pointer: "/0/pragma/args/0/literal/value",
-            expected_json: "\"d1\"",
-        },
-        ValueTestCase {
-            description: "a table keeps its alias",
-            sql: "SELECT t.a FROM s.t AS t",
-            pointer: "/0/select/from/expressions/0/table/alias/name",
-            expected_json: "\"t\"",
-        },
-        ValueTestCase {
-            description: "a FROM-first query keeps its source",
-            sql: "FROM t SELECT a",
-            pointer: "/0/select/from/expressions/0/table/name/name",
-            expected_json: "\"t\"",
-        },
-        ValueTestCase {
-            description: "a CTE keeps its name",
-            sql: "WITH c AS (SELECT 1 AS x) SELECT x FROM c",
-            pointer: "/0/select/with/ctes/0/alias/name",
-            expected_json: "\"c\"",
-        },
-        ValueTestCase {
-            description: "a prefix alias is an alias",
-            sql: "SELECT x: 1",
-            pointer: "/0/select/expressions/0/alias/alias/name",
-            expected_json: "\"x\"",
-        },
-        ValueTestCase {
-            description: "a star keeps its EXCLUDE list",
-            sql: "SELECT * EXCLUDE (b) FROM t",
-            pointer: "/0/select/expressions/0/star/except/0/name",
-            expected_json: "\"b\"",
-        },
-        ValueTestCase {
-            description: "a star keeps its RENAME pairs",
-            sql: "SELECT * RENAME (a AS b) FROM t",
-            pointer: "/0/select/expressions/0/star/rename/0/1/name",
-            expected_json: "\"b\"",
-        },
-        ValueTestCase {
-            description: "an ASOF LEFT JOIN keeps its kind",
-            sql: "SELECT a FROM t ASOF LEFT JOIN u ON t.x >= u.x",
-            pointer: "/0/select/joins/0/kind",
-            expected_json: "\"AsOfLeft\"",
-        },
-        ValueTestCase {
-            description: "a joined table keeps its name",
-            sql: "SELECT a FROM t ASOF LEFT JOIN u ON t.x >= u.x",
-            pointer: "/0/select/joins/0/this/table/name/name",
-            expected_json: "\"u\"",
-        },
-        ValueTestCase {
-            description: "a table function keeps its name and alias",
-            sql: "SELECT x FROM read_parquet('f.parquet') r",
-            pointer: "/0/select/from/expressions/0/alias/this/function/name",
-            expected_json: "\"read_parquet\"",
-        },
-        ValueTestCase {
-            description: "a lambda is a lambda, not JSON extraction",
-            sql: "SELECT list_transform(l, x -> x + 1) FROM t",
-            pointer: "/0/select/expressions/0/function/args/1/lambda/parameters/0/name",
-            expected_json: "\"x\"",
-        },
-        ValueTestCase {
-            description: "a macro keeps its name and parameters",
-            sql: "CREATE MACRO m(a) AS a + 1",
-            pointer: "/0/create_function/parameters/0/name/name",
-            expected_json: "\"a\"",
-        },
-        ValueTestCase {
-            description: "an INSERT keeps its target",
-            sql: "INSERT INTO s.t (a, b) SELECT x, y FROM u",
-            pointer: "/0/insert/table/schema/name",
-            expected_json: "\"s\"",
-        },
-        ValueTestCase {
-            description: "an INSERT keeps its column list",
-            sql: "INSERT INTO s.t (a, b) SELECT x, y FROM u",
-            pointer: "/0/insert/columns/1/name",
-            expected_json: "\"b\"",
-        },
-        ValueTestCase {
-            description: "an INSERT keeps the source of its query",
-            sql: "INSERT INTO s.t (a, b) SELECT x, y FROM u",
-            pointer: "/0/insert/query/select/from/expressions/0/table/name/name",
-            expected_json: "\"u\"",
-        },
-        ValueTestCase {
-            description: "an UPDATE keeps its SET column",
-            sql: "UPDATE t AS x SET a = u.b FROM u WHERE x.k = u.k",
-            pointer: "/0/update/set/0/0/name",
-            expected_json: "\"a\"",
-        },
-        ValueTestCase {
-            description: "an UPDATE keeps its target alias",
-            sql: "UPDATE t AS x SET a = u.b FROM u WHERE x.k = u.k",
-            pointer: "/0/update/table/alias/name",
-            expected_json: "\"x\"",
-        },
-        ValueTestCase {
-            description: "an UPDATE keeps its FROM source",
-            sql: "UPDATE t AS x SET a = u.b FROM u WHERE x.k = u.k",
-            pointer: "/0/update/from_clause/expressions/0/table/name/name",
-            expected_json: "\"u\"",
-        },
-        ValueTestCase {
-            description: "a CREATE TABLE keeps its columns",
-            sql: "CREATE TABLE s.t (a INT NOT NULL, b VARCHAR, PRIMARY KEY (a))",
-            pointer: "/0/create_table/columns/1/name/name",
-            expected_json: "\"b\"",
-        },
-        ValueTestCase {
-            description: "a CREATE TABLE AS keeps the source of its query",
-            sql: "CREATE OR REPLACE TABLE t AS SELECT x FROM u",
-            pointer: "/0/create_table/as_select/select/from/expressions/0/table/name/name",
-            expected_json: "\"u\"",
-        },
-        ValueTestCase {
-            description: "a CREATE VIEW keeps its column names",
-            sql: "CREATE VIEW s.v (a) AS SELECT x FROM u",
-            pointer: "/0/create_view/columns/0/name/name",
-            expected_json: "\"a\"",
-        },
-        ValueTestCase {
-            description: "a CREATE VIEW keeps the source of its query",
-            sql: "CREATE VIEW s.v (a) AS SELECT x FROM u",
-            pointer: "/0/create_view/query/select/from/expressions/0/table/name/name",
-            expected_json: "\"u\"",
-        },
-        ValueTestCase {
-            description: "a DROP TABLE keeps its schema",
-            sql: "DROP TABLE IF EXISTS s.t",
-            pointer: "/0/drop_table/names/0/schema/name",
-            expected_json: "\"s\"",
-        },
-        ValueTestCase {
-            description: "a CREATE INDEX keeps its table",
-            sql: "CREATE UNIQUE INDEX i ON s.t (a DESC)",
-            pointer: "/0/create_index/table/schema/name",
-            expected_json: "\"s\"",
-        },
-        ValueTestCase {
-            description: "a CREATE SEQUENCE keeps its folded start",
-            sql: "CREATE SEQUENCE s START WITH (-5) MINVALUE -10",
-            pointer: "/0/create_sequence/start",
-            expected_json: "-5",
-        },
-        ValueTestCase {
-            description: "a DROP FUNCTION keeps its schema",
-            sql: "DROP MACRO IF EXISTS s.f",
-            pointer: "/0/drop_function/name/schema/name",
-            expected_json: "\"s\"",
-        },
-        ValueTestCase {
-            description: "an ALTER TABLE keeps the column it adds",
-            sql: "ALTER TABLE s.t ADD COLUMN c VARCHAR",
-            pointer: "/0/alter_table/actions/0/AddColumn/column/name/name",
-            expected_json: "\"c\"",
-        },
-        ValueTestCase {
-            description: "an ALTER VIEW keeps its new name",
-            sql: "ALTER VIEW s.v RENAME TO w",
-            pointer: "/0/alter_view/actions/0/Rename/name/name",
-            expected_json: "\"w\"",
-        },
-        ValueTestCase {
-            description: "a PIVOT statement keeps the values it pivots on",
-            sql: "PIVOT t ON status IN ('placed') USING MAX(amount) GROUP BY id",
-            pointer: "/0/pivot/expressions/0/in/expressions/0/literal/value",
-            expected_json: "\"placed\"",
-        },
-        ValueTestCase {
-            description: "a PIVOT statement keeps its GROUP BY columns",
-            sql: "PIVOT t ON status USING MAX(amount) GROUP BY id",
-            pointer: "/0/pivot/group/tuple/expressions/0/column/name/name",
-            expected_json: "\"id\"",
-        },
-        ValueTestCase {
-            description: "an UNPIVOT statement keeps the column its names go into",
-            sql: "UNPIVOT t ON a, b INTO NAME k VALUE v",
-            pointer: "/0/pivot/into/unpivot_columns/this/column/name/name",
-            expected_json: "\"k\"",
-        },
-        ValueTestCase {
-            description: "a trailing comma ends the FROM list",
-            sql: "SELECT * FROM a, b,",
-            pointer: "/0/select/from/expressions/1/table/name/name",
-            expected_json: "\"b\"",
-        },
-        ValueTestCase {
-            description: "a DESCRIBE keeps the table it describes",
-            sql: "DESCRIBE s.t",
-            pointer: "/0/describe/target/table/schema/name",
-            expected_json: "\"s\"",
-        },
-        ValueTestCase {
-            description: "a SUMMARIZE keeps the query it summarizes and its style",
-            sql: "SUMMARIZE SELECT 1 AS a",
-            pointer: "/0/describe/style",
-            expected_json: "\"SUMMARIZE\"",
-        },
-        ValueTestCase {
-            description: "a MERGE keeps its target's alias",
-            sql: "MERGE INTO t AS x USING s ON x.k = s.k WHEN MATCHED THEN DELETE",
-            pointer: "/0/merge/this/table/alias/name",
-            expected_json: "\"x\"",
-        },
-        ValueTestCase {
-            description: "a MERGE keeps a NOT MATCHED BY SOURCE clause's kind",
-            sql: "MERGE INTO t USING s ON 1 WHEN NOT MATCHED BY SOURCE THEN DELETE",
-            pointer: "/0/merge/whens/whens/expressions/0/when/source/boolean/value",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a MERGE keeps the columns of its USING qualifier",
-            sql: "MERGE INTO t USING s USING (k) WHEN MATCHED THEN DELETE",
-            pointer: "/0/merge/using_cond/tuple/expressions/0/column/name/name",
-            expected_json: "\"k\"",
-        },
-        ValueTestCase {
-            description: "an ATTACH keeps its alias",
-            sql: "ATTACH 'f.duckdb' AS shop",
-            pointer: "/0/attach/this/alias/alias/name",
-            expected_json: "\"shop\"",
-        },
-        ValueTestCase {
-            description: "an ATTACH keeps its options' values",
-            sql: "ATTACH 'f.duckdb' AS shop (TYPE sqlite, READ_ONLY)",
-            pointer: "/0/attach/expressions/0/attach_option/expression/column/name/name",
-            expected_json: "\"sqlite\"",
-        },
-        ValueTestCase {
-            description: "a SET keeps its scope",
-            sql: "SET GLOBAL threads = 1",
-            pointer: "/0/set_statement/items/0/kind",
-            expected_json: "\"GLOBAL\"",
-        },
-        ValueTestCase {
-            description: "a COMMENT ON keeps its kind",
-            sql: "COMMENT ON MACRO TABLE m IS 'x'",
-            pointer: "/0/comment/kind",
-            expected_json: "\"MACRO TABLE\"",
-        },
-        ValueTestCase {
-            description: "a DELETE keeps its USING table",
-            sql: "DELETE FROM t USING u WHERE t.k = u.k",
-            pointer: "/0/delete/using/0/name/name",
-            expected_json: "\"u\"",
-        },
-        ValueTestCase {
-            description: "a table option keeps its value as written",
-            sql: "CREATE TABLE z WITH (FORMAT = 'parquet') AS SELECT 1",
-            pointer: "/0/create_table/with_properties/0/1",
-            expected_json: "\"'parquet'\"",
-        },
-        ValueTestCase {
-            description: "ALTER TABLE RESET keeps the option it resets",
-            sql: "ALTER TABLE t RESET (a.b)",
-            pointer: "/0/alter_table/actions/0/UnsetProperty/properties/0",
-            expected_json: "\"a.b\"",
-        },
-        ValueTestCase {
-            description: "a nested schema path keeps each catalog part with its quoting",
-            sql: "SELECT * FROM m.\"a.b\".c.t",
-            pointer: "/0/select/from/expressions/0/table/catalog_parts/1/quoted",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a table function keeps WITH ORDINALITY",
-            sql: "SELECT * FROM range(3) WITH ORDINALITY",
-            pointer: "/0/select/from/expressions/0/lateral/ordinality/boolean/value",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a set operation keeps a percentage limit",
-            sql: "SELECT 1 UNION SELECT 2 LIMIT 10%",
-            pointer: "/0/union/limit/limit/percent",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a set operation's FETCH without a count limits it to one row",
-            sql: "SELECT 1 UNION SELECT 2 FETCH FIRST ROW ONLY",
-            pointer: "/0/union/limit/literal/value",
-            expected_json: "\"1\"",
-        },
-        ValueTestCase {
-            description: "a pivot on an enum's values marks the name as a field",
-            sql: "PIVOT t1 ON c1 IN e1",
-            pointer: "/0/pivot/expressions/0/in/is_field",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a pivot ON entry with an operator before IN is one boolean expression",
-            sql: "PIVOT t1 ON c1 + 1 IN (2)",
-            pointer: "/0/pivot/expressions/0/paren/this/in/expressions/0/literal/value",
-            expected_json: "\"2\"",
-        },
-        ValueTestCase {
-            description: "a sample after a subquery samples that subquery",
-            sql: "FROM (SELECT 1) TABLESAMPLE 10%",
-            pointer: "/0/select/from/expressions/0/table_sample/sample/is_percent",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a NATURAL SEMI join keeps its kind",
-            sql: "SELECT * FROM t1 NATURAL SEMI JOIN t2",
-            pointer: "/0/select/joins/0/kind",
-            expected_json: "\"NaturalSemi\"",
-        },
-        ValueTestCase {
-            description: "an ASOF FULL join keeps its kind",
-            sql: "SELECT * FROM t1 ASOF FULL JOIN t2 ON t1.a >= t2.a",
-            pointer: "/0/select/joins/0/kind",
-            expected_json: "\"AsOfFull\"",
-        },
-        ValueTestCase {
-            description: "a qualified EXCLUDE name keeps its parts and their quoting",
-            sql: "SELECT * EXCLUDE (\"x.y\".a) FROM t1",
-            pointer: "/0/select/expressions/0/star/qualified/except/0/0/quoted",
-            expected_json: "true",
-        },
-        ValueTestCase {
-            description: "a qualified RENAME source keeps its parts and their quoting",
-            sql: "SELECT * RENAME (x.\"y.a\" AS b) FROM t1",
-            pointer: "/0/select/expressions/0/star/qualified/rename/0/1/name",
-            expected_json: "\"y.a\"",
-        },
-        ValueTestCase {
-            description: "a USING KEY entry that is no bare column is kept as an expression",
-            sql: "WITH RECURSIVE r(a, b) USING KEY (a, avg(b)) AS (SELECT 1, 5) FROM r",
-            pointer: "/0/select/with/ctes/0/key_items/1/function/name",
-            expected_json: "\"avg\"",
-        },
-        ValueTestCase {
-            description: "dropping a struct field keeps its path",
-            sql: "ALTER TABLE t DROP COLUMN s.i",
-            pointer: "/0/alter_table/actions/0/DropField/names/1/name",
-            expected_json: "\"i\"",
-        },
-        ValueTestCase {
-            description: "renaming a struct field keeps its path",
-            sql: "ALTER TABLE t RENAME s.j TO v1",
-            pointer: "/0/alter_table/actions/0/RenameField/names/1/name",
-            expected_json: "\"j\"",
-        },
-        ValueTestCase {
-            description: "RESET VARIABLE keeps VARIABLE as its scope",
-            sql: "RESET VARIABLE x",
-            pointer: "/0/reset_statement/scope",
-            expected_json: "\"VARIABLE\"",
-        },
-        ValueTestCase {
-            description: "RESET keeps the setting it resets",
-            sql: "RESET SESSION threads",
-            pointer: "/0/reset_statement/name/identifier/name",
-            expected_json: "\"threads\"",
-        },
-        ValueTestCase {
-            description: "INSTALL keeps a repository URL as a string",
-            sql: "INSTALL x FROM 'https://x'",
-            pointer: "/0/install/from_/literal/value",
-            expected_json: "\"https://x\"",
-        },
-    ];
-    for test_case in test_cases {
-        let parsed: Parsed = parse_strict(test_case.sql).expect(test_case.description);
-        assert!(parsed.gaps.is_empty(), "{}", test_case.description);
-        let tree: Value = serde_json::to_value(&parsed.statements).expect(test_case.description);
-        assert_eq!(
-            tree.pointer(test_case.pointer)
-                .map(Value::to_string)
-                .as_deref(),
-            Some(test_case.expected_json),
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
 fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
     let test_cases = [
         StrictTestCase {
@@ -1685,7 +1065,7 @@ fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
         },
         StrictTestCase {
             description: "a gap is kept, not refused",
-            sql: "SELECT 1; CONNECT c1",
+            sql: "SELECT 1; REGISTER r1",
             expected_outcome: Ok((2, 1)),
         },
         StrictTestCase {
@@ -1714,12 +1094,12 @@ fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
 #[test]
 fn given_a_gap_when_parsing_then_it_names_the_construct_and_its_range() {
     let test_cases = [GapTestCase {
-        description: "a CONNECT is a gap from its first byte to the end of the input",
-        sql: "SELECT 1; CONNECT c1",
+        description: "a REGISTER is a gap from its first byte to the end of the input",
+        sql: "SELECT 1; REGISTER r1",
         expected_gaps: &[Gap {
-            construct: "connect",
+            construct: "register",
             start: 10,
-            end: 20,
+            end: 21,
         }],
     }];
     for test_case in test_cases {

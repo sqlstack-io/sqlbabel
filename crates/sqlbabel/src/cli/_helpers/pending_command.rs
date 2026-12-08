@@ -60,6 +60,17 @@ fn pending(arguments: &PendingArguments) -> Result<(usize, PendingSummary), Stri
         ),
     }
     .map_err(|error| error.to_string())?;
+    if let Some(path) = &arguments.hashes {
+        let mut hashes: Vec<serde_json::Value> = evidence
+            .cases
+            .iter()
+            .map(|case| serde_json::json!({"case_reference": case.reference, "case_hash": case.hash}))
+            .collect();
+        hashes.sort_by_key(|entry| entry["case_reference"].as_str().map(str::to_owned));
+        let text = serde_json::to_string_pretty(&hashes).map_err(|error| error.to_string())?;
+        std::fs::write(path, text + "\n")
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+    }
     Ok((evidence.cases.len(), summary))
 }
 

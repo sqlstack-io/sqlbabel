@@ -103,12 +103,12 @@ pub(crate) fn data_type_family(data_type: &DataType) -> Family {
         | DataType::SmallInt { .. }
         | DataType::Int { .. }
         | DataType::BigInt { .. }
-        | DataType::Int128
-        | DataType::UInt8
-        | DataType::UInt16
-        | DataType::UInt32
-        | DataType::UInt64
-        | DataType::UInt128 => Family::Integer,
+        | DataType::Int128 { .. }
+        | DataType::UInt8 { .. }
+        | DataType::UInt16 { .. }
+        | DataType::UInt32 { .. }
+        | DataType::UInt64 { .. }
+        | DataType::UInt128 { .. } => Family::Integer,
         DataType::Float { .. } | DataType::Double { .. } | DataType::Decimal { .. } => {
             Family::Numeric
         }

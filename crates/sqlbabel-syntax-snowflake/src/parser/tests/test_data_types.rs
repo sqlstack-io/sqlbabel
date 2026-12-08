@@ -21,6 +21,8 @@ fn given_a_standalone_type_when_parsing_then_it_becomes_its_data_type() {
                 precision: Some(10),
                 scale: Some(2),
                 spelling: None,
+                empty_parens: false,
+                empty_scale: false,
             },
         },
         DataTypeTestCase {
@@ -32,6 +34,7 @@ fn given_a_standalone_type_when_parsing_then_it_becomes_its_data_type() {
                 element_type: Box::new(DataType::Int {
                     length: None,
                     integer_spelling: false,
+                    spelling: None,
                 }),
                 dimension: None,
             },
@@ -54,6 +57,8 @@ fn given_a_standalone_type_when_parsing_then_it_becomes_its_data_type() {
                 precision: Some(10),
                 scale: Some(2),
                 spelling: None,
+                empty_parens: false,
+                empty_scale: false,
             },
         },
     ];
@@ -131,6 +136,7 @@ fn given_a_token_stream_when_parsing_a_standalone_type_then_a_terminator_ends_th
             expected_data_type: Ok(DataType::Int {
                 length: None,
                 integer_spelling: false,
+                spelling: None,
             }),
         },
         StreamDataTypeTestCase {
@@ -139,6 +145,7 @@ fn given_a_token_stream_when_parsing_a_standalone_type_then_a_terminator_ends_th
             expected_data_type: Ok(DataType::Int {
                 length: None,
                 integer_spelling: false,
+                spelling: None,
             }),
         },
         StreamDataTypeTestCase {

@@ -12,3 +12,13 @@ class StableIdTestCase:
     retired: tuple[str, ...]
     null_tags: str
     expected_rows: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+@dataclass(frozen=True)
+class SourceOutcomeTestCase:
+    description: str
+    dialect: str
+    tags: str
+    source: str
+    receipt_hash: str
+    expected_kind: str

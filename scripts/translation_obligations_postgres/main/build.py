@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from scripts.obligation_ids._helpers.ids import committed_rows, retired_ids
+from scripts.obligation_ids._helpers.receipts import source_outcomes
 from scripts.translation_obligations_postgres._helpers.obligations import (
     family_entries,
     family_text,
@@ -15,6 +16,7 @@ from scripts.translation_obligations_postgres._helpers.obligations import (
     set_aside_statements,
 )
 from scripts.translation_obligations_postgres.constants import (
+    CASES_PREFIX,
     DEFAULT_CATALOGUE,
     DEFAULT_DECLARED,
     DEFAULT_OUT,
@@ -47,6 +49,14 @@ def run_build(argv: list[str] | None = None) -> int:
     parser.add_argument("--review", type=Path, default=DEFAULT_REVIEW)
     parser.add_argument("--retired", type=Path, default=DEFAULT_RETIRED)
     parser.add_argument(
+        "--hashes",
+        type=Path,
+        help="the list `sqlbabel pending --hashes` writes, naming every case's hash",
+    )
+    parser.add_argument(
+        "--receipts", type=Path, help="the source engine's results, whose outcomes label the cases"
+    )
+    parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
     arguments: argparse.Namespace = parser.parse_args(argv)
@@ -54,6 +64,9 @@ def run_build(argv: list[str] | None = None) -> int:
         cases=arguments.cases,
         live=live_forms(catalogue=arguments.catalogue),
         set_aside=set_aside_statements(declared=arguments.declared, review=arguments.review),
+        sources=source_outcomes(
+            hashes=arguments.hashes, receipts=arguments.receipts, prefix=CASES_PREFIX
+        ),
     )
     retired: set[str] = retired_ids(retired=arguments.retired)
     texts: dict[Path, str] = {

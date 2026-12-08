@@ -53,7 +53,9 @@ file lists only what differs.
 - `obligations/<family>.toml`: one obligation per generated type-combination, NULL-argument and
   error-parity case, and per effect case, of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_postgres.py`; `make translation-files` fails when a
-  committed file differs from its build. Boundary cases are not cited; the report lists them as
+  committed file differs from its build. A generated error-parity case whose PostgreSQL receipt
+  returned rows becomes a type-combination obligation, since PostgreSQL accepted its value; a
+  hand-written one keeps error parity. Boundary cases are not cited; the report lists them as
   uncited. An obligation keeps the id its committed file gives it, matched by its one case; a new
   one takes its form's next number after every committed and retired id, so adding a case never
   renumbers another (`scripts/obligation_ids`, shared with Databricks).
@@ -72,7 +74,11 @@ links to no form of the case's own query, so it counts against every form the st
 
 ```sh
 make translation-files
-uv run python -m scripts.build_translation_obligations_postgres --cases <pinned>/convert/postgres/cases
+sqlbabel pending --evidence crates/sqlbabel-policy/policy-postgres.toml --cases <pinned>/convert/postgres/cases \
+  --results <pinned>/convert/postgres/results --out target/obligation-hashes/postgres \
+  --hashes target/obligation-hashes/postgres.json
+uv run python -m scripts.build_translation_obligations_postgres --cases <pinned>/convert/postgres/cases \
+  --hashes target/obligation-hashes/postgres.json --receipts <pinned>/convert/postgres/results
 sqlbabel verify --evidence crates/sqlbabel-policy/policy-postgres.toml --cases <pinned>/convert/postgres/cases \
   --results <pinned>/convert/postgres/results --translation-statements target/translation-statements-postgres.json
 syntax-coverage results target/translation-statements-postgres.json --root coverage/syntax-postgres \

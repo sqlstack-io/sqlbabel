@@ -20,10 +20,10 @@ use crate::results::tests::helpers::{
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, ConvertRefusalTestCase, CreditedRejectionTestCase, DeclaredRefusalTestCase,
-    NoOverloadTestCase, ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
-    ObligationsCliTestCase, RefusalElsewhereTestCase, RefusalObligationTestCase,
-    ResultsArgumentsTestCase, ResultsRootsTestCase, SetupKeyTestCase, ShellLinkTestCase,
-    UnreachedCitationTestCase,
+    ExpectsTestCase, NoOverloadTestCase, ObligationDiffTestCase, ObligationLoadTestCase,
+    ObligationStateTestCase, ObligationsCliTestCase, RefusalElsewhereTestCase,
+    RefusalObligationTestCase, ResultsArgumentsTestCase, ResultsRootsTestCase, SetupKeyTestCase,
+    ShellLinkTestCase, UnreachedCitationTestCase,
 };
 
 #[test]
@@ -170,6 +170,13 @@ fn given_malformed_obligations_when_loading_then_each_is_a_load_error() {
             obligations: obligation(1, &citing("translation/functions/count-if-gone.toml#t001")),
             retired: "",
             expected_problem: "count-if-gone.toml",
+        },
+        ObligationLoadTestCase {
+            description: "an error parity obligation declaring that it expects rows",
+            obligations: obligation(1, &format!("{cited}\nexpects = \"rows\""))
+                .replace("type_combination", "error_parity"),
+            retired: "",
+            expected_problem: "an error_parity obligation expects a rejection",
         },
         ObligationLoadTestCase {
             description: "a cited case no statement records",
@@ -1870,6 +1877,108 @@ fn given_no_overload_groups_when_measuring_then_only_a_recorded_42883_meets_erro
         assert_eq!(
             observed, test_case.expected_result,
             "{}: {shown}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_obligation_expecting_rows_or_a_rejection_when_measuring_then_only_a_case_showing_it_meets_it()
+ {
+    use StatementOutcome::{Differs, Matching, MatchingError, MatchingRejection, Refused};
+    let declaring = |expects: &str| {
+        obligation(
+            1,
+            &format!("{}\nexpects = \"{expects}\"", citing(COUNT_IF_CASE)),
+        )
+    };
+    let error_parity =
+        obligation(1, &citing(COUNT_IF_CASE)).replace("type_combination", "error_parity");
+    let generated = obligation(1, &citing(COUNT_IF_CASE));
+    let test_cases = [
+        ExpectsTestCase {
+            description: "an obligation expecting rows is never met by a rejection both engines share",
+            obligations: declaring("rows"),
+            cited_outcome: MatchingRejection,
+            expected_outcome: (ObligationState::Unmet, 0),
+        },
+        ExpectsTestCase {
+            description: "an obligation expecting rows is never met by an error both engines raise",
+            obligations: declaring("rows"),
+            cited_outcome: MatchingError,
+            expected_outcome: (ObligationState::Unmet, 0),
+        },
+        ExpectsTestCase {
+            description: "an obligation expecting rows is met by matching rows",
+            obligations: declaring("rows"),
+            cited_outcome: Matching,
+            expected_outcome: (ObligationState::Met, 0),
+        },
+        ExpectsTestCase {
+            description: "error parity expects a rejection, so matching rows never meet it",
+            obligations: error_parity.clone(),
+            cited_outcome: Matching,
+            expected_outcome: (ObligationState::Unmet, 0),
+        },
+        ExpectsTestCase {
+            description: "error parity is met by a rejection both engines share, counted as proved by one",
+            obligations: error_parity.clone(),
+            cited_outcome: MatchingRejection,
+            expected_outcome: (ObligationState::Met, 1),
+        },
+        ExpectsTestCase {
+            description: "error parity is met by an error both engines raise, which is no rejection",
+            obligations: error_parity,
+            cited_outcome: MatchingError,
+            expected_outcome: (ObligationState::Met, 0),
+        },
+        ExpectsTestCase {
+            description: "a generated type combination expects either: a shared rejection meets it, counted",
+            obligations: generated.clone(),
+            cited_outcome: MatchingRejection,
+            expected_outcome: (ObligationState::Met, 1),
+        },
+        ExpectsTestCase {
+            description: "a generated type combination expects either: matching rows meet it",
+            obligations: generated.clone(),
+            cited_outcome: Matching,
+            expected_outcome: (ObligationState::Met, 0),
+        },
+        ExpectsTestCase {
+            description: "a relabelled type combination stays unmet when SQLBabel refuses what the source returned rows for",
+            obligations: generated.clone(),
+            cited_outcome: Refused,
+            expected_outcome: (ObligationState::Unmet, 0),
+        },
+        ExpectsTestCase {
+            description: "a relabelled type combination stays unmet when the translation raises where the source returned rows",
+            obligations: generated,
+            cited_outcome: Differs,
+            expected_outcome: (ObligationState::Unmet, 0),
+        },
+        ExpectsTestCase {
+            description: "a declared rejection expectation is not met by matching rows either",
+            obligations: declaring("rejection"),
+            cited_outcome: Matching,
+            expected_outcome: (ObligationState::Unmet, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let report = measure_obligations(
+            vec![
+                statement(MATCHING, Matching, &["fn:COUNT_IF"]),
+                statement(COUNT_IF_CASE, test_case.cited_outcome, &["fn:COUNT_IF"]),
+            ],
+            (&test_case.obligations, ""),
+        )
+        .unwrap_or_else(|problems| panic!("{}: {problems:?}", test_case.description));
+        assert_eq!(
+            (
+                report.obligation_states["sf.functions.count-if.t001"],
+                report.obligations.proved_by_rejection
+            ),
+            test_case.expected_outcome,
+            "{}",
             test_case.description
         );
     }

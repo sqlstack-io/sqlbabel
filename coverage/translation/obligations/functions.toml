@@ -18587,10 +18587,10 @@ required = true
 [[obligation]]
 id = "sf.functions.parse-url.t005"
 form = "sf.functions.parse-url"
-kind = "error_parity"
-target = "error"
-note = "An unparseable URL with permissive 0."
-catches = "an error object or NULL instead of an error"
+kind = "type_combination"
+target = "VARCHAR, 0"
+note = "A URL with no scheme before :// and permissive 0. Snowflake returns an OBJECT for it rather than raising, so a translation must return that object too."
+catches = "an error or NULL where Snowflake returns an OBJECT"
 reading = "the page: returns an OBJECT with fragment, host, parameters, path, port, query and scheme; NULL for NULL; <permissive> as for PARSE_IP"
 cases = ["cases/translation/functions/parse-url.toml#t005_strict"]
 required = true
@@ -33287,7 +33287,7 @@ required = true
 [[obligation]]
 id = "sf.functions.variance.variance.t004"
 form = "sf.functions.variance.variance"
-kind = "type_combination"
+kind = "error_parity"
 target = "DISTINCT"
 note = "DISTINCT on a group with repeated 4s and 5s. Snowflake refuses VARIANCE(DISTINCT) as an unsupported feature, so a translation must refuse it too."
 catches = "a variance returned where Snowflake refuses DISTINCT"

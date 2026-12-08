@@ -387,6 +387,7 @@ fn select_findings(
                     | JoinKind::LeftAnti
                     | JoinKind::RightSemi
                     | JoinKind::RightAnti
+                    | JoinKind::Mark
             )
         }),
     };

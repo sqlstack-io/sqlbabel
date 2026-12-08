@@ -2,17 +2,19 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
-use sqlbabel_syntax::expressions::schema_objects::models::{
-    DropFunction, DropSchema, DropSequence, DropTrigger, DropType,
-};
+use sqlbabel_syntax::expressions::schema_objects::models::{DropSchema, DropSequence, DropTrigger};
+use sqlbabel_syntax::expressions::statements::models::{DropExtensionRepository, DropSecret};
 use sqlbabel_syntax::expressions::tables::models::DropObject;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label, is_identifier};
-use crate::parse::_helpers::tree::nodes::{joined, null, table};
+use crate::parse::_helpers::tree::nodes::{joined, table};
 use crate::parse::constants::{
     DROP_COLLATION, DROP_ONE, DROP_SECRET_BEHAVIOR, DROP_SECRET_STORAGE, SECRET_KIND,
 };
 use crate::scan::models::Token;
+
+/// The `DropObject` kind of `DROP MACRO TABLE`.
+const MACRO_TABLE_KIND: &str = "MACRO TABLE";
 
 /// `CASCADE` or `RESTRICT` after the dropped names.
 struct Behavior {
@@ -28,10 +30,11 @@ impl Parser<'_> {
         }
         if self.kw("EXTENSION") && self.kw_at(1, "REPOSITORY") {
             self.at += 2;
-            self.eat_kws(&["IF", "EXISTS"]);
-            self.col_id_or_string()?;
-            self.gap("extension_repository", start);
-            return Ok(null());
+            let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
+            let name: Identifier = self.col_id_or_string()?;
+            return Ok(Expression::DropExtensionRepository(Box::new(
+                DropExtensionRepository { name, if_exists },
+            )));
         }
         if self.eat_kw("TRIGGER") {
             let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
@@ -78,22 +81,6 @@ impl Parser<'_> {
             return Err(self.error());
         };
         Ok(match (kind.as_str(), macro_table) {
-            ("MACRO", true) => {
-                self.gap("drop_table_macro", start);
-                null()
-            }
-            ("MACRO" | "FUNCTION", _) => Expression::DropFunction(Box::new(DropFunction {
-                name: table(name),
-                parameters: None,
-                if_exists,
-                cascade: behavior.cascade,
-                table_macro: false,
-            })),
-            ("TYPE", _) => Expression::DropType(Box::new(DropType {
-                name: table(name),
-                if_exists,
-                cascade: behavior.cascade,
-            })),
             ("SCHEMA", _) => Expression::DropSchema(Box::new(DropSchema {
                 name: joined(name),
                 if_exists,
@@ -101,17 +88,22 @@ impl Parser<'_> {
                 restrict: behavior.restrict,
                 keyword: None,
             })),
-            ("INDEX", _) => Expression::DropObject(Box::new(DropObject {
-                kind: kind.clone(),
-                name: table(name),
-                if_exists,
-                cascade: behavior.cascade,
-                restrict: behavior.restrict,
-                force: false,
-                objects: Vec::new(),
-                concurrently: false,
-                properties: Vec::new(),
-            })),
+            ("INDEX" | "MACRO" | "FUNCTION" | "TYPE", _) => {
+                Expression::DropObject(Box::new(DropObject {
+                    kind: match macro_table {
+                        true => MACRO_TABLE_KIND.to_owned(),
+                        false => kind.clone(),
+                    },
+                    name: table(name),
+                    if_exists,
+                    cascade: behavior.cascade,
+                    restrict: behavior.restrict,
+                    force: false,
+                    objects: Vec::new(),
+                    concurrently: false,
+                    properties: Vec::new(),
+                }))
+            }
             _ => Expression::DropSequence(Box::new(DropSequence {
                 name: table(name),
                 if_exists,
@@ -121,28 +113,33 @@ impl Parser<'_> {
         })
     }
 
-    /// `DropSecret`: `[TEMPORARY | PERSISTENT] SECRET [IF EXISTS] name [FROM storage]`, a gap.
+    /// `DropSecret`: `[TEMPORARY | PERSISTENT] SECRET [IF EXISTS] name [FROM storage]`.
     fn drop_secret(&mut self, start: usize) -> Parsing<Expression> {
         let temporary: bool = self.eat_kw("TEMP") || self.eat_kw("TEMPORARY");
-        if !temporary {
-            self.eat_kw("PERSISTENT");
-        }
+        let persistent: Option<bool> = match temporary {
+            true => Some(false),
+            false => self.eat_kw("PERSISTENT").then_some(true),
+        };
         self.expect_kw(SECRET_KIND)?;
-        self.eat_kws(&["IF", "EXISTS"]);
-        self.name(is_identifier)?;
-        let storage: bool = self.eat_kw("FROM");
-        if storage {
-            self.name(is_identifier)?;
-        }
+        let if_exists: bool = self.eat_kws(&["IF", "EXISTS"]);
+        let name: Identifier = self.name(is_identifier)?;
+        let storage: Option<Identifier> = match self.eat_kw("FROM") {
+            true => Some(self.name(is_identifier)?),
+            false => None,
+        };
         let behavior: Behavior = self.drop_behavior();
         if behavior.cascade || behavior.restrict {
             self.refuse_later(DROP_SECRET_BEHAVIOR, start);
         }
-        if temporary && storage {
+        if temporary && storage.is_some() {
             self.refuse_later(DROP_SECRET_STORAGE, start);
         }
-        self.gap("drop_secret", start);
-        Ok(null())
+        Ok(Expression::DropSecret(Box::new(DropSecret {
+            name,
+            if_exists,
+            persistent,
+            storage,
+        })))
     }
 
     /// `DropBehavior`.

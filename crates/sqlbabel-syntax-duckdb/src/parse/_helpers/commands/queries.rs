@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
+use sqlbabel_syntax::expressions::operators::models::{Cube, GroupingSets, Rollup};
 use sqlbabel_syntax::expressions::queries::models::{
     Cte, Fetch, From, GroupBy, Having, Limit, NamedWindow, Offset, OrderBy, OrderByAll, Ordered,
     Qualify, Select, Where, With,
@@ -10,9 +11,9 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    call, cte, literal, set_operation, star, subquery, tuple, var,
+    cte, literal, set_operation, star, subquery, tuple, var,
 };
-use crate::parse::constants::{CUBE, GROUPING_SETS, ROLLUP};
+use crate::parse::constants::{CUBE, ROLLUP};
 use crate::scan::models::TokenKind;
 
 /// The transformer's refusals of a lone describe with a CTE or result modifiers.
@@ -594,14 +595,26 @@ impl Parser<'_> {
                     false,
                 ));
             }
-            let items: Vec<Expression> = self.expression_list(')')?;
+            let expressions: Vec<Expression> = self.expression_list(')')?;
             self.expect_char(')')?;
-            return Ok(call(&name, items));
+            return Ok(match name.eq_ignore_ascii_case(CUBE) {
+                true => Expression::Cube(Box::new(Cube {
+                    options: None,
+                    expressions,
+                })),
+                false => Expression::Rollup(Box::new(Rollup {
+                    options: None,
+                    expressions,
+                })),
+            });
         }
         if self.kw("GROUPING") && self.kw_at(1, "SETS") && self.char_at(2, '(') {
             self.at += 2;
-            let items: Vec<Expression> = self.parenthesized(|parser| parser.group_item())?;
-            return Ok(call(GROUPING_SETS, items));
+            let expressions: Vec<Expression> = self.parenthesized(|parser| parser.group_item())?;
+            return Ok(Expression::GroupingSets(Box::new(GroupingSets {
+                options: None,
+                expressions,
+            })));
         }
         self.expression()
     }
