@@ -1599,6 +1599,7 @@ impl Parser {
                 inferred_type: None,
                 span: SourceSpan::default(),
                 written_as: None,
+                comma: false,
             }));
         }
 
@@ -1675,6 +1676,7 @@ impl Parser {
                 inferred_type: None,
                 span: SourceSpan::default(),
                 written_as: None,
+                comma: false,
             }));
         }
 

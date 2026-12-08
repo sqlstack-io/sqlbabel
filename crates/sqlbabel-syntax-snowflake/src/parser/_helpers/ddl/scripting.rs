@@ -1161,6 +1161,7 @@ impl Parser {
                                 trailing_comments: Vec::new(),
                                 inferred_type: None,
                                 written_as: None,
+                                comma: false,
                             })));
                         } else {
                             values.push(Self::parsed_column(Column {
@@ -1206,6 +1207,7 @@ impl Parser {
                                     inferred_type: None,
                                     span: SourceSpan::default(),
                                     written_as: None,
+                                    comma: false,
                                 })));
                             } else {
                                 values.push(Expression::Literal(Box::new(Literal::String(key))));
@@ -1235,6 +1237,7 @@ impl Parser {
                                     trailing_comments: Vec::new(),
                                     inferred_type: None,
                                     written_as: None,
+                                    comma: false,
                                 })));
                             } else {
                                 values.push(Self::parsed_column(Column {
