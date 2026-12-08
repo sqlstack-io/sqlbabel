@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterator, Sequence
 
 from sqlbabel_record.recording._helpers.batches import batches, by_session
 from sqlbabel_record.recording._helpers.precheck import compile_failures
-from sqlbabel_record.recording._helpers.running import run_cases, run_setup_case
+from sqlbabel_record.recording._helpers.running import run_cases, run_with_setup
 from sqlbabel_record.recording.exceptions import RecorderError
 from sqlbabel_record.recording.models import PendingCase, RecordingContext, StatementResult
 from sqlbabel_record.recording.types import SessionFactory, SessionParameters, WarehouseSession
@@ -55,7 +55,7 @@ def _setup_outcome(
 ) -> Iterator[tuple[PendingCase, StatementResult, RecordingContext]]:
     session: WarehouseSession = open_session(case.recording_parameters())
     try:
-        outcome: StatementResult = run_setup_case(session=session, case=case)
+        outcome: StatementResult = run_with_setup(session=session, case=case)
         yield case, outcome, _context(session=session, clock=clock)
     finally:
         session.close()

@@ -76,7 +76,7 @@ def _run_with_functions(*, session: WarehouseSession, case: PendingCase) -> Stat
             session.execute(statement)
 
 
-def run_setup_case(*, session: WarehouseSession, case: PendingCase) -> StatementResult:
+def run_with_setup(*, session: WarehouseSession, case: PendingCase) -> StatementResult:
     """The case's setup statements in order, then its query; a failing statement raises first."""
     reference: str = f"case {case.case_reference} (pending file {case.case_hash}.json)"
     if any(PLACEHOLDER_OPENING in text for text in (*case.setup, case.source_sql)):
