@@ -9,6 +9,22 @@ pub const NUMERIC_TYPE: &str = "NUMERIC";
 pub const BOOL_TYPE: &str = "BOOL";
 pub const BYTES_TYPE: &str = "BYTES";
 pub const STRING_TYPE: &str = "STRING";
+pub const DATE_TYPE: &str = "DATE";
+pub const DATETIME_TYPE: &str = "DATETIME";
+pub const TIME_TYPE: &str = "TIME";
+pub const TIMESTAMP_TYPE: &str = "TIMESTAMP";
+pub const INTERVAL_TYPE: &str = "INTERVAL";
+/// The digits after the point an `INTERVAL` cell may write, nanoseconds; those past the sixth must be zero.
+pub const INTERVAL_FRACTION_DIGITS: usize = 9;
+/// The digits after the point of a microsecond.
+pub const MICROSECOND_DIGITS: usize = 6;
+pub const MONTHS_PER_YEAR: i64 = 12;
+pub const MINUTES_PER_HOUR: i64 = 60;
+pub const SECONDS_PER_MINUTE: i64 = 60;
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+pub const NANOS_PER_MICRO: i64 = 1_000;
+/// The zone a `TIMESTAMP` cell is read in: the recorder asks for microseconds since the Unix epoch in UTC.
+pub const UTC_ZONE: &str = "UTC";
 /// How the recorded type of an array or struct column starts; such a column is not recorded.
 pub const NESTED_TYPE_STARTS: &[&str] = &["ARRAY<", "STRUCT<"];
 /// NUMERIC's 38 digits, 9 after the point.

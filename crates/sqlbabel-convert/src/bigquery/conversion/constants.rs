@@ -284,3 +284,32 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     ),
     (STRING_RULE, &[INVALID_ARGUMENT]),
 ];
+/// The rule writing a date, datetime, time, timestamp, interval or range literal or cast.
+pub const TEMPORAL_RULE: &str = "bigquery.temporal";
+/// The message of a guard raising BigQuery's interval range error.
+pub const INTERVAL_ERROR: &str =
+    "argument rejected: Interval field is out of range; error in INTERVAL expression";
+/// The word a range literal writes for a missing bound.
+pub const UNBOUNDED: &str = "UNBOUNDED";
+/// BigQuery's last year, month, day of a month, hour and minute or second.
+pub const MAX_YEAR: u32 = 9999;
+pub const MAX_MONTH: u32 = 12;
+pub const MAX_DAY: u32 = 31;
+pub const MAX_HOUR: u32 = 23;
+pub const MAX_MINUTE: u32 = 59;
+/// The digits after the point of a microsecond and of a nanosecond.
+pub const MICRO_DIGITS: usize = 6;
+pub const NANO_DIGITS: usize = 9;
+/// The largest magnitude of each interval field BigQuery holds: months, days, and microseconds of its time.
+pub const MONTH_LIMIT: i64 = 120_000;
+pub const DAY_LIMIT: i64 = 3_660_000;
+pub const MICROS_LIMIT: i64 = 316_224_000_000_000_000;
+/// How many months a year and a quarter are, and days a week.
+pub const MONTHS_PER_YEAR: i64 = 12;
+pub const MONTHS_PER_QUARTER: i64 = 3;
+pub const DAYS_PER_WEEK: i64 = 7;
+/// Microseconds in an hour, a minute, a second and a millisecond.
+pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
+pub const MICROS_PER_MINUTE: i64 = 60_000_000;
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+pub const MICROS_PER_MILLI: i64 = 1_000;

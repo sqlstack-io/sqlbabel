@@ -12,6 +12,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic, between, bitwise, bitwise_not, comparison, division, in_list, logical, negated,
     not, null_test, operands, shift, truth_test,
 };
+use crate::bigquery::conversion::_helpers::expressions::temporal::interval;
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
 use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
 use crate::bigquery::conversion::_helpers::support::guards::float_value;
@@ -20,7 +21,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::bigquery::conversion::constants::{
-    FUNCTION_KIND, LITERAL_RULE, STRING_RULE, WITH_EXPRESSION_ITEMS,
+    FUNCTION_KIND, LITERAL_RULE, STRING_RULE, TEMPORAL_RULE, WITH_EXPRESSION_ITEMS,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -101,6 +102,10 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "is" => null_test(payload, site),
         "case" => case(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
+        "interval" => {
+            let _rule = site.log.rule(TEMPORAL_RULE);
+            interval(payload, site)
+        }
         FUNCTION_KIND => function(payload, site),
         "method_call" => method_call(payload, site),
         "tuple" => with_expression(payload, site),

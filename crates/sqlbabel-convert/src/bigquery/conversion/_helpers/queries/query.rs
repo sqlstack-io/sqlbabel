@@ -100,6 +100,18 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             }
         }
     }
+    if let Some((name, emitted)) = outputs
+        .iter()
+        .find(|(_, emitted)| emitted.data_type.range_element().is_some())
+    {
+        return Err(outside(
+            "select",
+            format!(
+                "`{name}` is a {}: DuckDB has no range type, so no DuckDB value compares with it",
+                emitted.data_type.name()
+            ),
+        ));
+    }
     let columns: Columns = outputs
         .iter()
         .map(|(name, emitted)| (name.clone(), result_type(emitted.data_type)))

@@ -12,6 +12,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic_of, bytes_bit_count, division_of, may_be_nan, negated, null_of,
 };
+use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, typed,
@@ -138,6 +139,9 @@ pub(crate) fn call(
         }
         _ => {
             if let Some(result) = string_call(&name, &values, site) {
+                return result;
+            }
+            if let Some(result) = range_call(&name, &values, site) {
                 return result;
             }
             let _rule = site.log.rule(MATH_RULE);

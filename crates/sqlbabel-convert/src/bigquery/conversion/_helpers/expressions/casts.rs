@@ -10,6 +10,9 @@ use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, bytes, float, int, numeric, text_value,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::{may_be_nan, null_of};
+use crate::bigquery::conversion::_helpers::expressions::temporal::{
+    range_literal, temporal_literal,
+};
 use crate::bigquery::conversion::_helpers::functions::strings::formatted;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
@@ -19,7 +22,7 @@ use crate::bigquery::conversion::_helpers::support::numbers::{
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
-    field, node_kind, outside, refused, understood,
+    field, flag, node_kind, outside, refused, understood,
 };
 use crate::bigquery::conversion::constants::{
     BOOLEAN_TEXT_ERROR, CAST_FORMAT_SYNTAX, CAST_RULE, DOUBLE_ZERO, FLOAT_PATTERN,
@@ -27,6 +30,20 @@ use crate::bigquery::conversion::constants::{
     NUMERIC_PATTERN, SPACE_CLASS, TRY_CAST_KIND, UTF8_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+
+/// The literal kind text of `target` reads as, for the temporal types and ranges.
+fn temporal_kind(target: BigqueryType) -> Option<&'static str> {
+    match target {
+        BigqueryType::Date => Some("date"),
+        BigqueryType::Datetime => Some("datetime"),
+        BigqueryType::Time => Some("time"),
+        BigqueryType::Timestamp => Some("timestamp"),
+        BigqueryType::RangeDate | BigqueryType::RangeDatetime | BigqueryType::RangeTimestamp => {
+            Some("range")
+        }
+        _ => None,
+    }
+}
 
 /// `CAST(x AS T)` or `SAFE_CAST(x AS T)`.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -66,8 +83,28 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
 
 /// The BigQuery type a cast names; a parameterized or other type is refused.
 fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
-    let data_type = understood(node, "data_type", &["data_type"])?;
+    let data_type = understood(
+        node,
+        "data_type",
+        &["data_type", "timezone", "element_type"],
+    )?;
     match field(data_type, "data_type").as_str() {
+        Some("date") => Ok(BigqueryType::Date),
+        Some("time") => Ok(BigqueryType::Time),
+        Some("timestamp") => Ok(match flag(data_type, "timezone") {
+            true => BigqueryType::Timestamp,
+            false => BigqueryType::Datetime,
+        }),
+        Some("interval") => Ok(BigqueryType::Interval),
+        Some("range") => match target_type(field(data_type, "element_type"))? {
+            BigqueryType::Date => Ok(BigqueryType::RangeDate),
+            BigqueryType::Datetime => Ok(BigqueryType::RangeDatetime),
+            BigqueryType::Timestamp => Ok(BigqueryType::RangeTimestamp),
+            other => Err(refused(
+                "cast",
+                format!("no rule casts to a range of {}", other.name()),
+            )),
+        },
         Some("big_int") => Ok(BigqueryType::Int64),
         Some("double") => Ok(BigqueryType::Float64),
         Some("decimal") => Ok(BigqueryType::Numeric),
@@ -93,6 +130,12 @@ pub(crate) fn cast_value(
     }
     if value.data_type == target {
         return Ok(value.clone());
+    }
+    if let (Some(Constant::Text(text)), Some(kind)) = (&value.constant, temporal_kind(target)) {
+        return match target.range_element() {
+            Some(_) => range_literal(text, target),
+            None => temporal_literal(kind, text),
+        };
     }
     if let Some(folded) = folded(value, target, safe) {
         return Ok(folded);

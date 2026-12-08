@@ -15,6 +15,51 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "WITH \"input\"(\"ordinal\", \"x1\", \"f\") AS (VALUES (CAST(1 AS BIGINT), CAST(-7 AS BIGINT), CAST(2.5 AS DOUBLE)), (2, CAST(NULL AS BIGINT), CAST('NaN' AS DOUBLE))) SELECT \"x1\" AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",
         },
         ConvertTestCase {
+            description: "a DATE literal with one-digit month and day is written zero-padded",
+            query: "SELECT DATE '2000-2-9' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT DATE '2000-02-09' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a TIMESTAMP literal without a zone is read in UTC, not the session's zone",
+            query: "SELECT TIMESTAMP '2016-07-30 12:34:56' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+00:00' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a TIMESTAMP literal's one-digit offset keeps its sign and becomes hours and minutes",
+            query: "SELECT TIMESTAMP '2000-02-29 00:00:00-8' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT TIMESTAMPTZ '2000-02-29 00:00:00-08:00' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "YEAR TO SECOND keeps months, days and time apart, each section signed on its own",
+            query: "SELECT INTERVAL '1-2 -3 4:5:6.7' YEAR TO SECOND AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT INTERVAL '14 months -3 days 04:05:06.7' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a negative count of quarters folds to months",
+            query: "SELECT INTERVAL -3 QUARTER AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT INTERVAL '-9 months' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "an interval of a column's days raises past BigQuery's field limit",
+            query: "SELECT INTERVAL x1 DAY AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT if(abs(\"x1\") <= 3660000, to_days(\"x1\"), error('argument rejected: Interval field is out of range; error in INTERVAL expression')) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_CONTAINS of a range literal is two comparisons with its bounds, the end excluded",
+            query: "SELECT RANGE_CONTAINS(RANGE<DATE> '[2020-01-01, 2020-02-01)', DATE '2020-02-01') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (DATE '2020-01-01' <= DATE '2020-02-01' AND DATE '2020-02-01' < DATE '2020-02-01') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_CONTAINS of an UNBOUNDED start tests only the end",
+            query: "SELECT RANGE_CONTAINS(RANGE<DATE> '[UNBOUNDED, 2020-02-01)', DATE '2020-01-31') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (DATE '2020-01-31' < DATE '2020-02-01') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_START of a literal with an UNBOUNDED start is a NULL date",
+            query: "SELECT RANGE_START(RANGE<DATE> '[UNBOUNDED, 2020-02-01)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "^ is XOR, which DuckDB spells xor",
             query: "SELECT x1 ^ 3 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT xor(\"x1\", 3) AS \"r\"",
@@ -197,6 +242,36 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an interval with a nonzero digit below a microsecond, which DuckDB cannot hold",
+            query: "SELECT INTERVAL '0:0:0.0000001' HOUR TO SECOND AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:interval",
+            expected_reason: "below a microsecond",
+        },
+        RefuseTestCase {
+            description: "a count of days past BigQuery's limit, which BigQuery rejects",
+            query: "SELECT INTERVAL 3660001 DAY AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:interval",
+            expected_reason: "more than 3660000 Days",
+        },
+        RefuseTestCase {
+            description: "timestamp bounds ordered as text but not in UTC: 10:00 UTC is after 11:00+05:00",
+            query: "SELECT RANGE<TIMESTAMP> '[2020-01-01 10:00:00+00, 2020-01-01 11:00:00+05:00)' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:cast",
+            expected_reason: "not before its end",
+        },
+        RefuseTestCase {
+            description: "a RANGE result has no DuckDB value to compare with",
+            query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:select",
+            expected_reason: "DuckDB has no range type",
+        },
+        RefuseTestCase {
+            description: "intervals compare differently in DuckDB, which counts a month as 30 days",
+            query: "SELECT INTERVAL 1 MONTH = INTERVAL 30 DAY AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:eq",
+            expected_reason: "a month as 30 days",
+        },
         RefuseTestCase {
             description: "NUMERIC math is computed in decimal by BigQuery",
             query: "SELECT EXP(CAST(1 AS NUMERIC)) AS r FROM input ORDER BY ordinal",

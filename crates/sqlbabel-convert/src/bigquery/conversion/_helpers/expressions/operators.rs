@@ -548,6 +548,15 @@ pub(crate) fn compared(kind: &str, left: &Emitted, right: &Emitted) -> Result<Em
         Some(data_type) => data_type,
         None => return Err(uncombined(kind, left, right)),
     };
+    if data_type == BigqueryType::Interval || data_type.range_element().is_some() {
+        return Err(outside(
+            kind,
+            format!(
+                "no rule compares {} values: DuckDB orders intervals with a month as 30 days and ranges as structs",
+                data_type.name()
+            ),
+        ));
+    }
     let (a, b) = (coerced(left, data_type), coerced(right, data_type));
     let symbol = match kind {
         "eq" => "=",

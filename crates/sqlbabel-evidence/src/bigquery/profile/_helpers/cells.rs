@@ -4,9 +4,10 @@ use std::sync::Arc;
 
 use arrow::array::{
     Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Decimal128Array, Float64Array, Int64Array,
-    StringArray,
+    IntervalMonthDayNanoArray, StringArray, TimestampMicrosecondArray,
 };
-use arrow::datatypes::{DataType, Field, Schema};
+use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
+use arrow::datatypes::{DataType, Field, IntervalMonthDayNano, IntervalUnit, Schema, TimeUnit};
 use arrow::record_batch::RecordBatch;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -14,8 +15,11 @@ use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
 
 use crate::bigquery::profile::constants::{
-    BOOL_TYPE, BYTES_TYPE, FALSE_TEXT, FLOAT64_TYPE, INT64_TYPE, NESTED_TYPE_STARTS,
-    NUMERIC_PRECISION, NUMERIC_SCALE, NUMERIC_TYPE, SPECIAL_FLOATS, STRING_TYPE, TRUE_TEXT,
+    BOOL_TYPE, BYTES_TYPE, DATE_TYPE, DATETIME_TYPE, FALSE_TEXT, FLOAT64_TYPE, INT64_TYPE,
+    INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, MICROS_PER_SECOND, MICROSECOND_DIGITS,
+    MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO, NESTED_TYPE_STARTS, NUMERIC_PRECISION,
+    NUMERIC_SCALE, NUMERIC_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, TIME_TYPE,
+    TIMESTAMP_TYPE, TRUE_TEXT, UTC_ZONE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -33,6 +37,16 @@ enum Cells {
     Bool,
     /// `BYTES`: standard base64.
     Bytes,
+    /// `DATE`: `YYYY-MM-DD`.
+    Date,
+    /// `DATETIME`: `YYYY-MM-DDTHH:MM:SS`, then up to six digits of a second.
+    Datetime,
+    /// `TIME`: `HH:MM:SS`, then up to six digits of a second.
+    Time,
+    /// `TIMESTAMP`: microseconds since the Unix epoch, a signed integer.
+    Timestamp,
+    /// `INTERVAL`: `Y-M D H:M:S`, then up to nine digits of a second, each part signed; a part below a microsecond fails.
+    Interval,
     /// Kept as BigQuery's text, as `STRING` and every type no DuckDB type equals.
     Text,
 }
@@ -116,6 +130,11 @@ fn cells(type_name: &str) -> Result<Cells, String> {
         NUMERIC_TYPE => Ok(Cells::Numeric),
         BOOL_TYPE => Ok(Cells::Bool),
         BYTES_TYPE => Ok(Cells::Bytes),
+        DATE_TYPE => Ok(Cells::Date),
+        DATETIME_TYPE => Ok(Cells::Datetime),
+        TIME_TYPE => Ok(Cells::Time),
+        TIMESTAMP_TYPE => Ok(Cells::Timestamp),
+        INTERVAL_TYPE => Ok(Cells::Interval),
         STRING_TYPE => Ok(Cells::Text),
         _ => Err(format!(
             "a {type_name} column is not recorded: no DuckDB type equals it"
@@ -131,6 +150,11 @@ fn data_type(kind: Cells) -> DataType {
         Cells::Numeric => DataType::Decimal128(NUMERIC_PRECISION, NUMERIC_SCALE),
         Cells::Bool => DataType::Boolean,
         Cells::Bytes => DataType::Binary,
+        Cells::Date => DataType::Date32,
+        Cells::Datetime => DataType::Timestamp(TimeUnit::Microsecond, None),
+        Cells::Time => DataType::Time64(TimeUnit::Microsecond),
+        Cells::Timestamp => DataType::Timestamp(TimeUnit::Microsecond, Some(UTC_ZONE.into())),
+        Cells::Interval => DataType::Interval(IntervalUnit::MonthDayNano),
         Cells::Text => DataType::Utf8,
     }
 }
@@ -151,7 +175,21 @@ fn decoded(array: &dyn Array, kind: Cells) -> Result<ArrayRef, String> {
         ),
         Cells::Bool => Arc::new(BooleanArray::from(each(texts, boolean)?)),
         Cells::Bytes => Arc::new(BinaryArray::from_iter(each(texts, bytes)?)),
+        Cells::Date | Cells::Datetime | Cells::Time => strict_cast(texts, &data_type(kind))?,
+        Cells::Timestamp => {
+            Arc::new(TimestampMicrosecondArray::from(each(texts, int64)?).with_timezone(UTC_ZONE))
+        }
+        Cells::Interval => Arc::new(IntervalMonthDayNanoArray::from(each(texts, interval)?)),
     })
+}
+
+/// `texts` cast to `data_type` by Arrow, failing on the first cell it cannot read.
+fn strict_cast(texts: &StringArray, data_type: &DataType) -> Result<ArrayRef, String> {
+    let options = CastOptions {
+        safe: false,
+        ..CastOptions::default()
+    };
+    cast_with_options(texts, data_type, &options).map_err(|error| error.to_string())
 }
 
 /// Every cell of `texts` read by `read`, NULL kept, or the first cell it cannot read.
@@ -223,4 +261,68 @@ fn bytes(text: &str) -> Result<Vec<u8>, String> {
     STANDARD
         .decode(text)
         .map_err(|_| format!("`{text}` is not base64"))
+}
+
+/// An `INTERVAL` cell as its months, days and nanoseconds, none of them normalised into another.
+fn interval(text: &str) -> Result<IntervalMonthDayNano, String> {
+    let wrong = || format!("`{text}` is not an INTERVAL");
+    let parts: Vec<&str> = text.split(' ').collect();
+    let [year_month, day, clock] = parts.as_slice() else {
+        return Err(wrong());
+    };
+    let (negative_months, year_month) = signed(year_month);
+    let (years, months) = year_month.split_once('-').ok_or_else(wrong)?;
+    let months = unsigned(years).ok_or_else(wrong)? * MONTHS_PER_YEAR
+        + unsigned(months).ok_or_else(wrong)?;
+    let (negative_days, day) = signed(day);
+    let days = unsigned(day).ok_or_else(wrong)?;
+    let (negative_time, clock) = signed(clock);
+    let (clock, fraction) = clock.split_once('.').unwrap_or((clock, ""));
+    let [hours, minutes, seconds] = clock.split(':').collect::<Vec<_>>()[..] else {
+        return Err(wrong());
+    };
+    if fraction.len() > INTERVAL_FRACTION_DIGITS
+        || !fraction.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return Err(wrong());
+    }
+    let (micro_digits, nano_digits) = fraction.split_at(fraction.len().min(MICROSECOND_DIGITS));
+    if nano_digits.bytes().any(|byte| byte != b'0') {
+        return Err(format!(
+            "`{text}` has a part below a microsecond, which no DuckDB interval holds"
+        ));
+    }
+    let micros_of_second = unsigned(&format!(
+        "{micro_digits:0<width$}",
+        width = MICROSECOND_DIGITS
+    ))
+    .ok_or_else(wrong)?;
+    let micros = ((unsigned(hours).ok_or_else(wrong)? * MINUTES_PER_HOUR
+        + unsigned(minutes).ok_or_else(wrong)?)
+        * SECONDS_PER_MINUTE
+        + unsigned(seconds).ok_or_else(wrong)?)
+    .checked_mul(MICROS_PER_SECOND)
+    .and_then(|whole| whole.checked_add(micros_of_second))
+    .and_then(|micros| micros.checked_mul(NANOS_PER_MICRO))
+    .ok_or_else(|| format!("`{text}` has more nanoseconds than an Arrow interval holds"))?;
+    let apply = |negative: bool, value: i64| if negative { -value } else { value };
+    Ok(IntervalMonthDayNano::new(
+        i32::try_from(apply(negative_months, months)).map_err(|_| wrong())?,
+        i32::try_from(apply(negative_days, days)).map_err(|_| wrong())?,
+        apply(negative_time, micros),
+    ))
+}
+
+/// Whether `part` starts with a minus, and the rest.
+fn signed(part: &str) -> (bool, &str) {
+    part.strip_prefix('-')
+        .map_or((false, part), |rest| (true, rest))
+}
+
+/// A non-empty run of decimal digits as a number.
+fn unsigned(digits: &str) -> Option<i64> {
+    match !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        true => digits.parse().ok(),
+        false => None,
+    }
 }

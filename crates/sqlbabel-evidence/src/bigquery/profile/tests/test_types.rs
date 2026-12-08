@@ -1,3 +1,4 @@
+use arrow::datatypes::DataType;
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 /// A recorded BigQuery error's reason and message, and the kind it is read as.
@@ -14,4 +15,12 @@ pub(crate) struct RecordedCellsTestCase {
     pub(crate) type_name: &'static str,
     pub(crate) cells: &'static [Option<&'static str>],
     pub(crate) expected_values: Option<&'static [&'static str]>,
+}
+
+/// `TIMESTAMP` cells, the zone their column is read in, and the microseconds since the epoch each holds.
+pub(crate) struct TimestampCellsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) cells: &'static [Option<&'static str>],
+    pub(crate) expected_type: DataType,
+    pub(crate) expected_micros: &'static [Option<i64>],
 }
