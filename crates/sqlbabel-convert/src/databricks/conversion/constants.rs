@@ -1369,6 +1369,7 @@ pub const DATE_PART_DAYS: &[&str] = &["DAY", "D", "DAYS"];
 /// The fields DATE_PART names other than SECOND, as Spark spells them, with the DuckDB SQL of each and whether it needs a time of day.
 pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
     (&["YEAR", "Y", "YEARS", "YR", "YRS"], "year({x})", false),
+    (&["YEAROFWEEK"], "isoyear({x})", false),
     (&["QUARTER", "QTR"], "quarter({x})", false),
     (&["MONTH", "MON", "MONS", "MONTHS"], "month({x})", false),
     (&["WEEK", "W", "WEEKS"], "weekofyear({x})", false),

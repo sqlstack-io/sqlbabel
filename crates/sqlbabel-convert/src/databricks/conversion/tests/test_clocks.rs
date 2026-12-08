@@ -55,6 +55,15 @@ fn given_a_clock_or_datepart_call_when_converted_then_it_keeps_the_databricks_ty
             expected_sql: &["CAST(hour(current_localtime()) AS INTEGER) AS \"h\""],
             expected_types: &[DatabricksType::Int, DatabricksType::Int],
         },
+        ConvertTestCase {
+            description: "DATEPART's YEAROFWEEK is the ISO week-numbering year, of a date and of a timestamp",
+            query: "SELECT DATEPART('YEAROFWEEK', DATE'2005-01-02') AS d, DATEPART('yearofweek', TIMESTAMP'2005-01-02 12:00:00') AS t FROM input",
+            expected_sql: &[
+                "CAST(isoyear(DATE '2005-01-02') AS INTEGER) AS \"d\"",
+                "CAST(isoyear(CAST('2005-01-02 12:00:00' AS TIMESTAMPTZ)) AS INTEGER) AS \"t\"",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::Int],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
