@@ -378,3 +378,156 @@ note = "The earlier concern about the diagram's WITH is resolved. The reading no
 
 [review.definitions]
 "dd.utility.export.export-database" = "aa4fdde9e561ccacc9a7855fd2386b67d1d3f4dc838356735f5650641e9e4896"
+
+[[review]]
+id = "dd-utility-022"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.connect.connect",
+]
+note = "Read against the pinned duckdb-web b68c2955 connect page (CONNECT { attached_database | 'connection_string' }) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. ka7218e833726 CONNECT v1 and k9b53c9af0906 CONNECT m1 give a connect_database node whose target is an identifier, kdb0b938105af CONNECT 'm' one whose target is a string literal, so the two documented alternatives stay apart. All three end in runtime errors after parsing (database not attached, file access disabled), as the page's examples need a live remote."
+
+[review.fingerprints]
+"dd.utility.connect.connect" = "ea4a122a710762605babdb889dc8d1cb7855609b9190130e68fb6ca35f085944"
+
+[review.definitions]
+"dd.utility.connect.connect" = "0b320f3a527410d9f133e0b64ce6b8de65ec5beeb4cf8598eb728760000c2a4f"
+
+[[review]]
+id = "dd-utility-023"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.connect.disconnect",
+]
+note = "Read against the pinned duckdb-web b68c2955 connect page and the case with its DuckDB 2.0.0 receipt. k6ab06dcfaa51 DISCONNECT gives a connect_database node with no target, which no CONNECT can produce since CONNECT requires one, and DuckDB answers it with the page's documented runtime error for no active connection."
+
+[review.fingerprints]
+"dd.utility.connect.disconnect" = "5b9e3c8e1bf170e9f146f0cd97d186b1cf824895404caa490a243a60f231fe42"
+
+[review.definitions]
+"dd.utility.connect.disconnect" = "6982cb1c14752925d76357b4b881f19ca6b096de251e87888022d5d42a409a6d"
+
+[[review]]
+id = "dd-utility-024"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.update-extensions",
+]
+note = "Read against the pinned duckdb-web b68c2955 update_extensions page and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. k093d630f1bf0 UPDATE EXTENSIONS gives an update_extensions node with no names, kf9dce3e66f09 ( json ) and kc329a48f85bb ( json , json ) keep each name in order as an identifier, and kc6894fd32ae2 ( \"json Q\" ) and kc3029474efe3 ( \"SELECT\" ) keep the quoting. The empty list, a string, a bare keyword, a missing parenthesis and UPDATE alone are rejected as DuckDB rejects them."
+
+[review.fingerprints]
+"dd.utility.update-extensions" = "e5a5cd1812a2dc9cb5632d654cde9cd36f9f0ff834e9d67eab4a750422e4c256"
+
+[review.definitions]
+"dd.utility.update-extensions" = "0090024f5edacac7f184f420085e0de09abe78a75f24b845de13328d7edad614"
+
+[[review]]
+id = "dd-utility-025"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.load-and-install.load",
+]
+note = "Read against the pinned duckdb-web b68c2955 load_and_install page and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. kd2fa49b4f551 LOAD json gives load_extension with an identifier, k55588a7b50f6 LOAD 'p1.duckdb_extension' one with a string literal, so name and path stay apart; k832376c5851d and kfb4e7845d041 keep the quoting. LOAD ... AS alias is not on the page and no case uses it, so leaving it a gap is right."
+
+[review.fingerprints]
+"dd.utility.load-and-install.load" = "ee91cefad857c04c2723d5a42e99b5b6bbbf5031de482021c05d7d3cd3585051"
+
+[review.definitions]
+"dd.utility.load-and-install.load" = "c2c24cc5a03ecf9322ed0e042812d774309792bca79cc0eeca62f49ff30b8166"
+
+[[review]]
+id = "dd-utility-026"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.load-and-install.install",
+]
+note = "Read against the pinned duckdb-web b68c2955 load_and_install page (including the INSTALL AND LOAD section) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. k904449160478 INSTALL json, kb85c7b68fc1f FROM core (identifier) and ka7dc134fde6c FROM 'https://extensions.duckdb.org' (string) stay apart; k2997ee0ebbb7 and k4a2ecf2fd2a7 FORCE INSTALL AND LOAD ... VERSION 'v1' set force, and_load and the version literal. The missing name, missing repository, missing version and bare AND are rejected."
+
+[review.fingerprints]
+"dd.utility.load-and-install.install" = "f3b82b46cafb56a0f362c8415aed48f98a2183780620890a0599c81a38965f26"
+
+[review.definitions]
+"dd.utility.load-and-install.install" = "9cc8f1fcba44041a9becf74f6dfe81e1a4a2ced6c38d3c37e676686a20bdf8a7"
+
+[[review]]
+id = "dd-utility-027"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.extension-repositories.install-from",
+]
+note = "Read against the pinned duckdb-web b68c2955 extension_repositories page (Using a Repository) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. k9cc36f0ffc9a INSTALL json FROM r1 gives install with from_ r1, kb2f0a1d2598f INSTALL AND LOAD adds and_load, and kaf83079b9817 LOAD json FROM r1 gives load_extension with from_ r1, so INSTALL and LOAD stay apart. kd04e2543efb5 FROM \"r1 Q\" parses and ends in DuckDB's binder error for an unknown repository. Every negative is rejected."
+
+[review.fingerprints]
+"dd.utility.extension-repositories.install-from" = "c126068267796a9dc815f8ed0e0679b283e25e0fe79a96333f2d27bb48ba1a08"
+
+[review.definitions]
+"dd.utility.extension-repositories.install-from" = "30d0665b8a9df4acbaf1a0b16bbe1b255ff2ab741ef278ef0e5b121ded27c023"
+
+[[review]]
+id = "dd-utility-028"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.extension-repositories.create",
+]
+note = "The tree loses meaning, under the stricter documented-use standard: the page's two key spellings give one tree. kfa08980bb20f CREATE OR REPLACE EXTENSION REPOSITORY r1 WITH PREFIX 'm' USING PUBLIC KEY 'k' and k3a4293cd00f5 the same with USING PUBLIC KEYS 'k' both give public_keys:['k'] with no trace of which keyword was written, so o013 and o014 leave the same tree. Everything else holds against the pinned duckdb-web b68c2955 page and the DuckDB 2.0.0 receipts: OR REPLACE, IF NOT EXISTS, the prefix string and each key (k6f10c3d98d79 keeps both) are kept, and every negative is rejected."
+
+[review.fingerprints]
+"dd.utility.extension-repositories.create" = "f52fe878f34524cb4760097b5237336d3efac3406dabc0476c681fc9e6f3f26d"
+
+[review.definitions]
+"dd.utility.extension-repositories.create" = "18afd8c2252f4fdbd20a0e9421eb1779c18189b7ea4cb075de63f904c5a14398"
+
+[[review]]
+id = "dd-utility-029"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.extension-repositories.drop",
+]
+note = "Read against the pinned duckdb-web b68c2955 extension_repositories page (Rotating Keys) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. k2146fa36d034 DROP EXTENSION REPOSITORY r1 gives drop_extension_repository with the name, and kd2d1c77569b9 \"r1 Q\" and kbfec25bc1924 \"SELECT\" keep the quoting."
+
+[review.fingerprints]
+"dd.utility.extension-repositories.drop" = "5a504c60be0c43c94906800176ea78aeeab2c1d678e2709c91141dd401746d3d"
+
+[review.definitions]
+"dd.utility.extension-repositories.drop" = "95c4336bc1fa019877f0702965e36c00d138707fceeb0ae53c547fb1ccc970bd"
+
+[[review]]
+id = "dd-utility-030"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.attach.attach",
+]
+note = "The tree loses meaning, under the stricter documented-use standard, as dd-utility-002 ruled for DETACH: DATABASE lost. k755b1cc6158e ATTACH DATABASE 'p1.db' gives a tree identical to k4907b63f1b02 ATTACH 'p1.db', so the option_present case for [ DATABASE ] leaves no trace of the keyword. The new or_replace flag holds: k454f32119d1f ATTACH OR REPLACE 'p1.db' and k71e6ed9cf5f2 set it, and the alias, IF NOT EXISTS and each option (READ_ONLY, READ_ONLY true and false, TYPE v1) are kept, against the pinned duckdb-web b68c2955 page and the DuckDB 2.0.0 receipts."
+
+[review.fingerprints]
+"dd.utility.attach.attach" = "b52ef6f2189af46deeddd3bdd63cbcdb2b7b5e203a7ec82bd1bd15b426c9922c"
+
+[review.definitions]
+"dd.utility.attach.attach" = "667d415099d48abe3b348b9032ade44deb4e158f815355cab516ab1061632747"

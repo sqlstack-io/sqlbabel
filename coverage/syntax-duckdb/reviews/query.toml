@@ -286,3 +286,37 @@ note = "Re-reviewed after the form's definition gained the keyword options of it
 
 [review.definitions]
 "dd.query.select-clause" = "d7cb8b5b046639b80b0399c03a001ef8ac7dd75e43bf0869302ef738372010e7"
+
+[[review]]
+id = "dd-query-015"
+family = "query"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.from.join-by",
+]
+note = "Read against the pinned duckdb-web b68c2955 from page (Specifying the Join Type Explicitly) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Each of the 20 type words gives the join kind it names, a _JOIN spelling the same kind as its short word (k8c02e6ac4203 INNER is Inner, kc81f6dae893d MARK is Mark, kecf2830e8287 SINGLE is Single, k6f225331f51f RIGHT_SEMI is RightSemi), and by_type keeps the word as written, so INNER and INNER_JOIN (k2f23dd329d6e) stay apart. Every negative is rejected. On DuckDB 2.0.0, MARK returns the left rows with a boolean marker and SINGLE errors on more than one match, and a word with no join type such as OUTER is refused before running, as the parser now refuses it."
+
+[review.fingerprints]
+"dd.query.from.join-by" = "33cc784775cd27764012e2fa8b92d4cbf21c28ad953c6653686939c08ac58edd"
+
+[review.definitions]
+"dd.query.from.join-by" = "7f3f0fa8afbdf90118f72d3af3f8be71fe5654fce7a7fcb8920884a46938dca5"
+
+[[review]]
+id = "dd-query-016"
+family = "query"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.from.nearest-join",
+]
+note = "Read against the pinned duckdb-web b68c2955 from page (Nearest Joins) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. ka70e621e512a JOIN t1 NEAREST 3 BY SIMILARITY 1 sets unqualified, kb90fa90d8fe5 APPROX NEAREST leaves it unset, and EXACT (accepted by DuckDB 2.0.0) sets exact, so the three stay apart; k4245e2ce262b BY DISTANCE leaves similarity unset, and k5009bf1b7616 INNER JOIN and k53a5f6bcb332 LEFT JOIN keep the join type. Every negative is rejected."
+
+[review.fingerprints]
+"dd.query.from.nearest-join" = "5f1d9ab60d217b87a28f0dc63bb99ec3eb5ce81f5b617e595c76cdeea16b3f61"
+
+[review.definitions]
+"dd.query.from.nearest-join" = "d6c4ef38bb56756f6dd3980f9943e15c509816cede25e3c2fa9f3027df5a4141"
