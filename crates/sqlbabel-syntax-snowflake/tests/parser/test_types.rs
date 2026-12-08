@@ -55,6 +55,12 @@ pub(crate) struct CastTargetTestCase {
     pub(crate) expected_same: bool,
 }
 
+pub(crate) struct LoneArgumentTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_word: &'static str,
+    pub(crate) expected_named: bool,
+}
+
 pub(crate) struct AcceptanceTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,

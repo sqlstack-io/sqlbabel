@@ -1554,6 +1554,7 @@ impl Parser {
                     alias_quoted,
                     cross_apply: None,
                     ordinality,
+                    implicit: false,
                     column_aliases,
                     column_aliases_quoted,
                     span: SourceSpan::default(),

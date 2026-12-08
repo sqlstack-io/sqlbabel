@@ -911,6 +911,7 @@ impl Parser {
                 replace_using: Vec::new(),
                 table_keyword: false,
                 on_conflict_chain: Vec::new(),
+                by_position: false,
             }));
 
             let conditional_insert = Expression::ConditionalInsert(Box::new(ConditionalInsert {
@@ -1006,6 +1007,7 @@ impl Parser {
             set: Vec::new(),
             condition: None,
             set_trailing_comma: false,
+            by_name: false,
         };
         let mut column_list = column_list;
         for (position, element) in elements.iter().enumerate() {

@@ -1,6 +1,6 @@
 {
   "format": "sqlbabel-syntax-coverage-snapshot/1",
-  "catalogue_commit": "4f6fee3e5a057d79a0a6cbc96e333adf164bec74",
+  "catalogue_commit": "dfdda8efbfcbf8f37650ddd4d5f95e6cb6c23b34",
   "catalogue_files": {
     "aliases.toml": "b2d4760b4b099604de618d78a87784dedfc169d0960e7b015cb518f965f003d5",
     "catalogue/classes.toml": "12a2d89a30663ca9e6f5cd1305dbf809d4a17f47e67d21b9781bf4b3bb742805",
@@ -13,9 +13,9 @@
     "catalogue/security_admin.toml": "df6bd4bd4346c51a8943a20538c1db60f9331ae5919dca40b39d9f6eb64f06b6",
     "catalogue/transaction_session.toml": "a90867157bbdb86799d3cfeb82ea1e285f6c9b584234767a1fad197d8141eb76",
     "catalogue/utility.toml": "55b30dcf06bf8182232a0da6b1da75462ae171e015cc8c9b8b95b36a722b44c5",
-    "sources.toml": "210d13675ad002ef408cb0a73d366027c8baaf05803f4869f0f76d30024bfd48"
+    "sources.toml": "c33a517844fad47a4464bacb683a8dcb1cd4619bd1f41bf4d0ccba192969842d"
   },
-  "parser_tree": "874866e6b1fb56a6a9fb31251ceca53cb8b38dde",
+  "parser_tree": "fd565789bd4b846ed3940659254eae02672a3078",
   "forms": {
     "sf.classes.anomaly-detection.commands.create-anomaly-detection": "unverified",
     "sf.classes.anomaly-detection.commands.drop-anomaly-detection": "verified",
@@ -565,7 +565,7 @@
     "sf.ddl.alter-table-event-table.unset-data-retention-time-in-days-max-data-extension-time-in-days-change-tracking": "verified",
     "sf.ddl.alter-table.add-storage-lifecycle-policy": "verified",
     "sf.ddl.alter-table.clusteringaction": "unverified",
-    "sf.ddl.alter-table.constraintaction": "unverified",
+    "sf.ddl.alter-table.constraintaction": "verified",
     "sf.ddl.alter-table.datagovnpolicytagaction": "verified",
     "sf.ddl.alter-table.datametricfunctionaction": "verified",
     "sf.ddl.alter-table.drop-storage-lifecycle-policy": "verified",
@@ -793,7 +793,7 @@
     "sf.ddl.create-procedure.create-procedure-returns-table.scala-handler": "unverified",
     "sf.ddl.create-procedure.create-procedure-returns-table.snowflake-scripting-handler": "unverified",
     "sf.ddl.create-procedure.create-procedure-scoped-temp": "verified",
-    "sf.ddl.create-procedure.define-procedure": "unverified",
+    "sf.ddl.create-procedure.define-procedure": "verified",
     "sf.ddl.create-provisioned-throughput": "verified",
     "sf.ddl.create-restricted-session-scope.or-alter-restricted-session": "verified",
     "sf.ddl.create-restricted-session-scope.restricted-session-scope-rss": "verified",
@@ -843,7 +843,7 @@
     "sf.ddl.create-table-constraint.outoflinefk": "absent",
     "sf.ddl.create-table-constraint.outoflineuniquepk": "absent",
     "sf.ddl.create-table-constraint.revoke-references-on-table": "absent",
-    "sf.ddl.create-table.create-or-alter-table": "unverified",
+    "sf.ddl.create-table.create-or-alter-table": "verified",
     "sf.ddl.create-table.create-table": "unverified",
     "sf.ddl.create-table.create-table-as": "verified",
     "sf.ddl.create-table.create-table-clone": "verified",

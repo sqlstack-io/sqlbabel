@@ -1269,6 +1269,7 @@ impl Parser {
             this: this.map(Box::new),
             expression: end.map(Box::new),
             step: step.map(Box::new),
+            end_dash: false,
         }))))
     }
 

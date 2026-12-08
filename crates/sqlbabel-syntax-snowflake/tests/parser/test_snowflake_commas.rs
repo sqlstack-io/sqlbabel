@@ -477,36 +477,6 @@ fn given_a_comma_no_receipt_covers_when_parsing_then_the_tree_keeps_it() {
             expected_value: json!(null),
         },
         ProjectionTestCase {
-            description: "a comma with no assignment before it stays in the MERGE SET list",
-            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 ;",
-            pointer: "/0/merge/whens/whens/expressions/0/when/then/tuple/expressions/1/tuple/expressions/1",
-            expected_value: json!({"var": {"this": ","}}),
-        },
-        ProjectionTestCase {
-            description: "a comma after the last MERGE SET assignment stays in a list with an empty slot",
-            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 , WHERE TRUE ;",
-            pointer: "/0/merge/whens/whens/expressions/0/when/then/tuple/expressions/1/tuple/expressions/3",
-            expected_value: json!({"var": {"this": ","}}),
-        },
-        ProjectionTestCase {
-            description: "the control without the comma ends at the last assignment",
-            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 WHERE TRUE ;",
-            pointer: "/0/merge/whens/whens/expressions/0/when/then/tuple/expressions/1/tuple/expressions/3",
-            expected_value: json!(null),
-        },
-        ProjectionTestCase {
-            description: "a comma with no value before it stays in the MERGE VALUES list",
-            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT VALUES ( , 1 ) ;",
-            pointer: "/0/merge/whens/whens/expressions/0/when/then/merge_action/values/0",
-            expected_value: json!({"var": {"this": ","}}),
-        },
-        ProjectionTestCase {
-            description: "the control without the comma starts with the value",
-            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT VALUES ( 1 ) ;",
-            pointer: "/0/merge/whens/whens/expressions/0/when/then/merge_action/values/0/literal/value",
-            expected_value: json!("1"),
-        },
-        ProjectionTestCase {
             description: "a comma after the last PIVOT IN value stays in the tree",
             sql: "SELECT 1 FROM t1 PIVOT ( SUM ( c1 ) FOR c2 IN ( 1 , ) ) ;",
             pointer: "/0/select/from/expressions/0/pivot/fields/0/in/trailing_comma",
@@ -589,6 +559,74 @@ fn given_a_comma_no_receipt_covers_when_parsing_then_the_tree_keeps_it() {
         assert_eq!(
             statement_at(test_case.sql, test_case.pointer),
             test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_merge_list_comma_with_no_item_next_to_it_when_parsing_then_snowflake_refuses_it() {
+    let test_cases = [
+        AcceptanceTestCase {
+            description: "an empty slot inside a MERGE SET list",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "an empty slot inside a MERGE SET list that also ends in a comma",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , , c2 = 1 , WHERE TRUE ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "a leading comma in a MERGE SET list (recorded errno 1003)",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET , c1 = 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "an empty slot inside a MERGE VALUES list",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT VALUES ( 1 , , 2 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "a leading comma in a MERGE VALUES list",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT VALUES ( , 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "a trailing comma in a MERGE VALUES list (recorded errno 1003)",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT VALUES ( 1 , ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "a trailing comma in a MERGE INSERT column list (recorded errno 1003)",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT ( c1 , ) VALUES ( 1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the SET control with every slot filled parses",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET c1 = 1 , c2 = 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "the VALUES control with every slot filled parses",
+            sql: "MERGE INTO t1 USING t2 ON t1.c1 = t2.c1 WHEN NOT MATCHED THEN INSERT ( c1 , c2 ) VALUES ( 1 , 2 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            accepted(test_case.sql, test_case.dialect),
+            test_case.expected_accepted,
             "{}",
             test_case.description
         );

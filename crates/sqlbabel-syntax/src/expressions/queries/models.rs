@@ -833,6 +833,9 @@ pub struct Join {
     /// Databricks: `{APPROX | EXACT} NEAREST [n] BY {DISTANCE | SIMILARITY} expression`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nearest_by: Option<Box<NearestBy>>,
+    /// DuckDB: the type word of `JOIN BY ( TYPE word )` as written
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by_type: Option<Identifier>,
     /// PostgreSQL `USING (…) AS alias`: the alias of the join's USING columns
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub using_alias: Option<Identifier>,
@@ -861,6 +864,10 @@ pub struct NearestBy {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ast(skip)]
     pub exact: bool,
+    /// DuckDB: neither APPROX nor EXACT was written, an exact search
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ast(skip)]
+    pub unqualified: bool,
     /// The number of nearest rows, when written
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub results: Option<Expression>,
@@ -932,6 +939,10 @@ pub enum JoinKind {
     AsOfFull,
     AsOfSemi,
     AsOfAnti,
+    /// DuckDB: the internal MARK join, written only through `JOIN BY ( TYPE MARK )`.
+    Mark,
+    /// DuckDB: the internal SINGLE join, written only through `JOIN BY ( TYPE SINGLE )`.
+    Single,
 }
 
 /// Parenthesized table expression with joins: `(t1 CROSS JOIN t2)`.

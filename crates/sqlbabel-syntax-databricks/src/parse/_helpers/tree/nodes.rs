@@ -506,6 +506,7 @@ pub(crate) fn lateral(this: Expression, alias: Option<TableAlias>) -> Expression
         alias: alias.map(|alias| alias.name),
         cross_apply: None,
         ordinality: None,
+        implicit: false,
         column_aliases_quoted: columns.iter().map(|column| column.quoted).collect(),
         column_aliases: columns.into_iter().map(|column| column.name).collect(),
         span: SourceSpan(None),
@@ -550,6 +551,7 @@ pub(crate) fn join(
         first_last_alias: None,
         span: SourceSpan(None),
         nearest_by: None,
+        by_type: None,
     }
 }
 
@@ -696,6 +698,7 @@ pub(crate) fn insert(table: TableRef) -> Insert {
         replace_using: Vec::new(),
         table_keyword: false,
         on_conflict_chain: Vec::new(),
+        by_position: false,
     }
 }
 

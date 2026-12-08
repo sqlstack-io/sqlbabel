@@ -392,8 +392,11 @@ use crate::expressions::statements::models::Clone;
 use crate::expressions::statements::models::Command;
 use crate::expressions::statements::models::Comment;
 use crate::expressions::statements::models::Commit;
+use crate::expressions::statements::models::ConnectDatabase;
 use crate::expressions::statements::models::CopyParameter;
 use crate::expressions::statements::models::CopyStmt;
+use crate::expressions::statements::models::CreateExtensionRepository;
+use crate::expressions::statements::models::CreateSecret;
 use crate::expressions::statements::models::CreateTask;
 use crate::expressions::statements::models::Credentials;
 use crate::expressions::statements::models::Declare;
@@ -401,7 +404,9 @@ use crate::expressions::statements::models::DeclareItem;
 use crate::expressions::statements::models::Delete;
 use crate::expressions::statements::models::Describe;
 use crate::expressions::statements::models::Detach;
+use crate::expressions::statements::models::DropExtensionRepository;
 use crate::expressions::statements::models::DropPartition;
+use crate::expressions::statements::models::DropSecret;
 use crate::expressions::statements::models::ExecuteImmediate;
 use crate::expressions::statements::models::ExecuteStatement;
 use crate::expressions::statements::models::ExecuteUsingPolicyContext;
@@ -412,6 +417,7 @@ use crate::expressions::statements::models::Insert;
 use crate::expressions::statements::models::Install;
 use crate::expressions::statements::models::Kill;
 use crate::expressions::statements::models::LoadData;
+use crate::expressions::statements::models::LoadExtension;
 use crate::expressions::statements::models::Lock;
 use crate::expressions::statements::models::LockingStatement;
 use crate::expressions::statements::models::Merge;
@@ -449,6 +455,7 @@ use crate::expressions::statements::models::Uncache;
 use crate::expressions::statements::models::UnpivotColumns;
 use crate::expressions::statements::models::UnsetStatement;
 use crate::expressions::statements::models::Update;
+use crate::expressions::statements::models::UpdateExtensions;
 use crate::expressions::statements::models::Use;
 use crate::expressions::statements::models::UserDefinedFunction;
 use crate::expressions::statements::models::UtilityStatement;
@@ -1269,6 +1276,13 @@ pub enum Expression {
     /// SQLite: `CREATE VIRTUAL TABLE`
     CreateVirtualTable(Box<CreateVirtualTable>),
     Install(Box<Install>),
+    LoadExtension(Box<LoadExtension>),
+    UpdateExtensions(Box<UpdateExtensions>),
+    CreateExtensionRepository(Box<CreateExtensionRepository>),
+    DropExtensionRepository(Box<DropExtensionRepository>),
+    CreateSecret(Box<CreateSecret>),
+    DropSecret(Box<DropSecret>),
+    ConnectDatabase(Box<ConnectDatabase>),
     Summarize(Box<Summarize>),
     Declare(Box<Declare>),
     DeclareItem(Box<DeclareItem>),

@@ -389,6 +389,9 @@ pub enum DataType {
             serialize_with = "crate::expressions::tree::main::_serialize_on_grown_stack::serialize_on_grown_stack"
         )]
         fields: Vec<(String, DataType)>,
+        /// DuckDB: whether each member name was a quoted identifier, parallel to `fields`; empty when none was
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        fields_quoted: Vec<bool>,
     },
 
     Vector {
@@ -427,6 +430,13 @@ pub enum DataType {
         name: String,
     },
 
+    /// A non-built-in type name written quoted or with arguments, keeping its quoting and arguments.
+    UserDefined {
+        name: Box<Identifier>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        arguments: Vec<Identifier>,
+    },
+
     /// A type kept as written with its parameters in fields, as `NUMBER(9, 2)` or `NCHAR VARYING(5)`.
     Named {
         /// The type name as written, upper-cased, such as `NUMBER` or `NCHAR VARYING`.
@@ -445,6 +455,9 @@ pub enum DataType {
     Geometry {
         subtype: Option<String>,
         srid: Option<u32>,
+        /// DuckDB: the coordinate reference system written as `GEOMETRY ( 'crs' )`
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        crs: Option<String>,
     },
     Geography {
         subtype: Option<String>,
@@ -505,7 +518,7 @@ impl DataType {
                             .map(|column_type| (column_type, next)),
                     );
                 }
-                DataType::Union { fields } => {
+                DataType::Union { fields, .. } => {
                     pending.extend(fields.iter().map(|(_, field)| (field, next)));
                 }
                 DataType::Vertica { vertica_type } => match vertica_type.as_ref() {
@@ -540,7 +553,7 @@ impl DataType {
                 .iter()
                 .any(|field| field.data_type.contains_unknown()),
             DataType::Object { fields, .. } => fields.iter().any(|(_, t, _)| t.contains_unknown()),
-            DataType::Union { fields } => fields.iter().any(|(_, t)| t.contains_unknown()),
+            DataType::Union { fields, .. } => fields.iter().any(|(_, t)| t.contains_unknown()),
             DataType::Vector { element_type, .. } => element_type
                 .as_deref()
                 .is_some_and(DataType::contains_unknown),
@@ -606,8 +619,27 @@ impl DataType {
         matches!(self, DataType::Unknown)
     }
 
-    /// A [`DataType::Named`] type as the common variant or custom name it denotes, or none.
+    /// A [`DataType::Named`] or [`DataType::UserDefined`] type as the variant or custom name it denotes.
     pub fn unnamed(&self) -> Option<DataType> {
+        if let DataType::UserDefined { name, arguments } = self {
+            let written = |identifier: &Identifier| match identifier.quoted {
+                true => format!("\"{}\"", identifier.name),
+                false => identifier.name.clone(),
+            };
+            let name = match arguments.is_empty() {
+                true => written(name),
+                false => format!(
+                    "{}({})",
+                    written(name),
+                    arguments
+                        .iter()
+                        .map(written)
+                        .collect::<Vec<String>>()
+                        .join(", ")
+                ),
+            };
+            return Some(DataType::Custom { name });
+        }
         let DataType::Named {
             name,
             precision,

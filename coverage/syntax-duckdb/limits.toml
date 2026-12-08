@@ -87,6 +87,18 @@ grammar = ["<type-name> \\[ <length> \\]"]
 reason = "ARRAY in the type table names the fixed-length array type, written type[length] (array page)"
 
 [[reading]]
+form = "dd.expressions.data-types.list"
+grammar_sha256 = "463af8152438dc2dfed73e89d206a08ace9d1017560bf7514dc39086a27450f9"
+grammar = ["<type-name> \\[ \\]"]
+reason = "LIST in the type table names the variable-length list type, written type[] (the table's example INTEGER[], list page); the bare word LIST needs its element type"
+
+[[reading]]
+form = "dd.expressions.data-types.map"
+grammar_sha256 = "4cf644d78bfc298f26ba4c170c7a1c04c3d1388e09fdd02534f23433a9a8f227"
+grammar = ["MAP ( <key-type> , <value-type> )"]
+reason = "MAP in the type table is a type constructor that takes its key and value types (the table's example MAP(INTEGER, VARCHAR), map page)"
+
+[[reading]]
 form = "dd.expressions.data-types.tuple"
 grammar_sha256 = "0c30e84d17db2cda7fcaeb79a37c33e75a9e3f81406e6612e5bfe39cc1a06914"
 grammar = ["TUPLE ( <type-name> [ , <type-name> ... ] )"]
@@ -149,8 +161,8 @@ reason = "the page writes the subscript brackets unescaped, so the grammar reads
 [[reading]]
 form = "dd.expressions.struct.op-subscript"
 grammar_sha256 = "d46deeb16f0574bdd816b5bde74f34645aa13ff27f6bb8b0d51d62caed11c60c"
-grammar = ["<struct> \\[ <entry> \\]", "<struct> \\[ <idx> \\]"]
-reason = "the page writes the subscript brackets unescaped, so the grammar reads them as an optional group; read as literal brackets after the operand"
+grammar = ["<struct> \\[ <entry> \\]", "<tuple> \\[ <idx> \\]"]
+reason = "the page writes the subscript brackets unescaped, so the grammar reads them as an optional group; read as literal brackets after the operand. The page indexes by position only TUPLEs ((row(42, 84))[1]), so the indexed operand is a tuple"
 
 [[reading]]
 form = "dd.expressions.map.map-literal"
@@ -515,15 +527,15 @@ reason = "the page documents the named parameters debug, deprecated and include_
 
 [[reading]]
 form = "dd.functions.overview.write-log"
-grammar_sha256 = "61de52182669314a663fcfd594c6e47eb6e67d131ca508f9018c95fde0531f66"
+grammar_sha256 = "b18d1c91c764821ed2e356e2aa777d6264fcc3af6480f41d68cdee9f15454efb"
 grammar = ["WRITE_LOG ( <message> [ , LEVEL := <level> ] [ , SCOPE := <scope> ] [ , LOG_TYPE := <log-type> ] )"]
-reason = "the page's examples also pass a custom log type after the scope (write_log(..., level := 'debug', scope := 'connection', log_type := 'duckdb.docs.example.quack')), so the parameter is the last optional group; the parameter names are written as keywords so that only their values are placeholders, filled with the page's values 'debug', 'connection' and 'duckdb.docs.example.quack'"
+reason = "the parameter names are fixed, so they are written as keywords and only their values are placeholders, filled with the page's values 'debug', 'connection' and 'duckdb.docs.example.quack' (write_log(..., level := 'debug', scope := 'connection', log_type := 'duckdb.docs.example.quack'))"
 
 [[reading]]
 form = "dd.utility.export.export-database"
 grammar_sha256 = "6934e3201fe2eac4b645a0d3458efc9dcb0969f30f32caa4f8a4d726bbc8829d"
 grammar = ["EXPORT DATABASE <directory-name> [ ( <export-option> [ , <export-option> ... ] ) ]"]
-reason = "export.md writes the options as an optional parenthesised list after the directory, with no WITH (EXPORT DATABASE 'target_directory' (FORMAT csv, DELIMITER '|')); the diagram's expandable options reuse the COPY ... TO options diagram, whose WITH 2.0.0 refuses here (export.gram ExportStatement <- 'EXPORT' 'DATABASE' ExportSource? StringLiteral GenericCopyOptionList?), so WITH is a scored reject row; the page documents no catalog before the directory"
+reason = "export.md writes the options as an optional parenthesised list after the directory, with no WITH (EXPORT DATABASE 'target_directory' (FORMAT csv, DELIMITER '|')); the diagram's expandable options reuse the COPY ... TO options diagram, whose WITH 2.0.0 refuses here (export.gram ExportStatement <- 'EXPORT' 'DATABASE' ExportSource? StringLiteral GenericCopyOptionList?), so WITH is an observed limit; the page documents no catalog before the directory"
 
 [[definition_reading]]
 definition = "doc.sql.query-syntax.from::join-clause"
@@ -1692,7 +1704,7 @@ reason = "the text is a list literal ([ ... ], list page), another valid express
 [[suppress]]
 form = "dd.expressions.struct.op-subscript"
 kind = "required_operand_missing"
-target = "<struct> #2"
+target = "<tuple>"
 note = "omit <struct>"
 reason = "the text is a list literal ([ ... ], list page), another valid expression"
 
@@ -5497,6 +5509,377 @@ kind = "alternative"
 target = "<generated-column> → STORED"
 reason = "DuckDB 2.0.0 refuses a STORED generated column (Can not create a STORED generated column), which the diagram offers beside VIRTUAL"
 
+[[suppress]]
+form = "dd.expressions.data-types.map"
+kind = "required_operand_missing"
+target = "<value-type>"
+note = "omit <value-type>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.expressions.list.op-contained-by"
+kind = "required_operand_missing"
+target = "<list1>"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.expressions.list.op-contains"
+kind = "required_operand_missing"
+target = "<list1>"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.expressions.list.op-spaceship"
+kind = "required_operand_missing"
+target = "<list1>"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-diff"
+kind = "required_operand_missing"
+target = "<enddate>"
+note = "omit <enddate>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-diff"
+kind = "required_operand_missing"
+target = "<enddate> #2"
+note = "omit <enddate>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-part"
+kind = "required_operand_missing"
+target = "<date>"
+note = "omit <date>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-part"
+kind = "required_operand_missing"
+target = "<date> #2"
+note = "omit <date>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-sub"
+kind = "required_operand_missing"
+target = "<enddate>"
+note = "omit <enddate>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-sub"
+kind = "required_operand_missing"
+target = "<enddate> #2"
+note = "omit <enddate>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-trunc"
+kind = "required_operand_missing"
+target = "<date>"
+note = "omit <date>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-trunc"
+kind = "required_operand_missing"
+target = "<date> #2"
+note = "omit <date>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.geometry.st-intersects-extent"
+kind = "required_operand_missing"
+target = "<geometry> #3"
+note = "omit <geometry>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-cosine-distance"
+kind = "required_operand_missing"
+target = "<list1> #2"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-cosine-distance"
+kind = "required_operand_missing"
+target = "<list2>"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-distance"
+kind = "required_operand_missing"
+target = "<list1> #2"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-distance"
+kind = "required_operand_missing"
+target = "<list2>"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-all"
+kind = "required_operand_missing"
+target = "<list1> #3"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-all"
+kind = "required_operand_missing"
+target = "<list2>"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-all"
+kind = "required_operand_missing"
+target = "<list2> #2"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-all"
+kind = "required_operand_missing"
+target = "<list2> #4"
+note = "omit <list2>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-any"
+kind = "required_operand_missing"
+target = "<list1> #3"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-any"
+kind = "required_operand_missing"
+target = "<list2>"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-any"
+kind = "required_operand_missing"
+target = "<list2> #2"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.map.map-extract-value"
+kind = "required_operand_missing"
+target = "<key>"
+note = "omit <key>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.map.map-extract-value"
+kind = "required_operand_missing"
+target = "<map> #2"
+note = "omit <map>"
+reason = "the text is a list literal ([ ... ], list page), another valid expression"
+
+[[suppress]]
+form = "dd.functions.map.switch"
+kind = "required_operand_missing"
+target = "<default> in [ , <default> ]"
+note = "omit <default>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.numeric.decimal-division"
+kind = "required_operand_missing"
+target = "<scale> in [ , <scale> ]"
+note = "omit <scale>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.regular-expressions.regexp-extract"
+kind = "required_operand_missing"
+target = "<options> in [ , <options> ]"
+note = "omit <options>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.regular-expressions.regexp-extract"
+kind = "required_operand_missing"
+target = "<options> in [ , <options> ] #2"
+note = "omit <options>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.regular-expressions.regexp-extract-all"
+kind = "required_operand_missing"
+target = "<options> in [ , <options> ]"
+note = "omit <options>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.regular-expressions.regexp-extract-all"
+kind = "required_operand_missing"
+target = "<options> in [ , <options> ] #2"
+note = "omit <options>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-contains"
+kind = "required_operand_missing"
+target = "<entry>"
+note = "omit <entry>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-contains"
+kind = "required_operand_missing"
+target = "<entry> #2"
+note = "omit <entry>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-extract"
+kind = "required_operand_missing"
+target = "'<entry>'"
+note = "omit '<entry>'"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-extract"
+kind = "required_operand_missing"
+target = "<idx>"
+note = "omit <idx>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-position"
+kind = "required_operand_missing"
+target = "<entry>"
+note = "omit <entry>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-position"
+kind = "required_operand_missing"
+target = "<entry> #2"
+note = "omit <entry>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.text.array-slice"
+kind = "required_operand_missing"
+target = "<end>"
+note = "omit <end>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.text.array-slice"
+kind = "required_operand_missing"
+target = "<end> #2"
+note = "omit <end>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.text.starts-with"
+kind = "required_operand_missing"
+target = "<search_string>"
+note = "omit <search_string>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.text.starts-with"
+kind = "required_operand_missing"
+target = "<string> #2"
+note = "omit <string>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-diff"
+kind = "required_operand_missing"
+target = "<endtime>"
+note = "omit <endtime>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-diff"
+kind = "required_operand_missing"
+target = "<endtime> #2"
+note = "omit <endtime>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-part"
+kind = "required_operand_missing"
+target = "<time>"
+note = "omit <time>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-part"
+kind = "required_operand_missing"
+target = "<time> #2"
+note = "omit <time>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-sub"
+kind = "required_operand_missing"
+target = "<endtime>"
+note = "omit <endtime>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-sub"
+kind = "required_operand_missing"
+target = "<endtime> #2"
+note = "omit <endtime>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.timestamp.strptime"
+kind = "required_operand_missing"
+target = "<format-list>"
+note = "omit <format-list>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.timestamp.strptime"
+kind = "required_operand_missing"
+target = "<format>"
+note = "omit <format>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.timestamp.try-strptime"
+kind = "required_operand_missing"
+target = "<format-list>"
+note = "omit <format-list>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.timestamp.try-strptime"
+kind = "required_operand_missing"
+target = "<format>"
+note = "omit <format>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.utility.equi-width-bins"
+kind = "required_operand_missing"
+target = "<nice>"
+note = "omit <nice>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
 [[limit]]
 form = "dd.ddl.alter-database"
 kind = "positive"
@@ -7084,11 +7467,13 @@ context = "raw"
 
 [[limit]]
 form = "dd.utility.export.export-database"
-kind = "negative_neighbour"
-note = "WITH before the option list"
+kind = "option_present"
+target = "WITH"
+note = "the diagram's WITH before the option list, which DuckDB 2.0.0 refuses"
 anchor = "doc.sql.statements.export / `EXPORT DATABASE` / Syntax"
 sql = "EXPORT DATABASE 'd1' WITH ( FORMAT csv )"
 context = "raw"
+expect = "observe"
 
 [[limit]]
 form = "dd.ddl.create-macro"
@@ -7211,3 +7596,303 @@ note = "a double-quoted parameter type and a trailing comma; any parameter type 
 anchor = "doc.sql.statements.prepare / `PREPARE` / Syntax"
 sql = "PREPARE s1 ( \"INTEGER\" , ) AS SELECT 1"
 context = "raw"
+
+[[reading]]
+form = "dd.functions.creating-json.to-json"
+grammar_sha256 = "0b4ccc16ceae41ee1fc14990913be9eceab552f777273ccbb6474b553f681e96"
+grammar = ["TO_JSON ( <any> )", "JSON_QUOTE ( <any> )", "ARRAY_TO_JSON ( <list> )", "ROW_TO_JSON ( <struct> )"]
+reason = "the page says row_to_json accepts only a STRUCT, so its argument is a struct where the signature table prints list"
+
+[[reading]]
+form = "dd.functions.regular-expressions.regexp-extract"
+grammar_sha256 = "5314e11e2322c475135d6034490f785c9630edd5a754356232e0ad27d92d5ae0"
+grammar = ["REGEXP_EXTRACT ( <string> , <pattern> [ , <group> ] [ , <options> ] )", "REGEXP_EXTRACT ( <string> , <pattern> , <name_list> [ , <options> ] )"]
+reason = "the page prints the default of group as `group = 0`; the default is prose, not text to write, so group is an optional integer argument"
+
+[[reading]]
+form = "dd.functions.regular-expressions.regexp-extract-all"
+grammar_sha256 = "60357f87a34d30d2fb5c2545abfa3a02b86847ae958d671c1db9c061ac684b98"
+grammar = ["REGEXP_EXTRACT_ALL ( <string> , <regex> [ , <group> ] [ , <options> ] )", "REGEXP_EXTRACT_ALL ( <string> , <regex> , <name_list> [ , <options> ] )"]
+reason = "the page prints the default of group as `group = 0`; the default is prose, not text to write, so group is an optional integer argument"
+
+[[reading]]
+form = "dd.functions.partitioned-writes.hive-partition-component"
+grammar_sha256 = "a447791e2071203c6f7723e3403f960f5c438eb277781ff149c5cb90e311fd3a"
+grammar = ["HIVE_PARTITION_COMPONENT ( '<name>' , <value> )"]
+reason = "the page passes the partition name only as a string ('year', 'a/b'), so the name is a string literal"
+
+[[reading]]
+form = "dd.functions.utility.make-type"
+grammar_sha256 = "157033add7a63e8aa2a90e0c96ef513ee2d908204511d4e7b7fc710836c11021"
+grammar = ["MAKE_TYPE ( '<name>' [ , <type-modifier> ... ] )"]
+reason = "the page passes the type name as a string and its modifiers after it (make_type('DECIMAL', 10, 2)), so the name is a string literal and the rest repeat"
+
+[[reading]]
+form = "dd.expressions.lambda.lambda-expression"
+grammar_sha256 = "2c175c7017af84101286af075d405914cb1732fda52b8fadd67cb666af17444a"
+grammar = ["LAMBDA <parameters> : <expression>"]
+reason = "the page's Syntax block, token for token (lambda <parameters> : <expression>)"
+
+[[reading]]
+form = "dd.expressions.list.op-contained-by"
+grammar_sha256 = "0b97493f4b499a4a3ce6dc4605a170c9be4a4dd5575c20b99aaae44c057d1954"
+grammar = ["<list1> <@ <list2>"]
+reason = "the page prints the operator between two lists (list1 <@ list2)"
+
+[[reading]]
+form = "dd.expressions.list.op-contains"
+grammar_sha256 = "3e211ec799fd28098c6d6edfe249e3736f1ee17841a5125c61cc914bf3883908"
+grammar = ["<list1> @> <list2>"]
+reason = "the page prints the operator between two lists (list1 @> list2)"
+
+[[reading]]
+form = "dd.expressions.list.op-spaceship"
+grammar_sha256 = "747396a01e38c2bc057796c66107ea07b9933af935c626789a2d0a8bf498f2e6"
+grammar = ["<list1> <=> <list2>"]
+reason = "the page prints the operator between two lists (list1 <=> list2)"
+
+[[reading]]
+form = "dd.functions.csv-overview.read-csv"
+grammar_sha256 = "71aaadbc3e2a644d4252e28d428d4f8f7fa2991d6f66aca22befa43a09133122"
+grammar = ["READ_CSV ( <path> [ , <parameter> = <value> ... ] )"]
+reason = "the page documents read_csv only; read_csv_auto is not on it"
+
+[[reading]]
+form = "dd.functions.struct.struct-extract"
+grammar_sha256 = "b5f662c5f007f01d95eda0487d7b545e6c5a283950bc3c3826afe7f1f704ae34"
+grammar = ["STRUCT_EXTRACT ( <struct> , '<entry>' )", "STRUCT_EXTRACT ( <tuple> , <idx> )"]
+reason = "the page extracts by position only from TUPLEs (struct_extract(row(42, 84), 1)), so the indexed operand is a tuple"
+
+[[reading]]
+form = "dd.functions.timestamp.strptime"
+grammar_sha256 = "522ac21f9f60d00df45c31503d032d8d1cb925ac47c019d9036152211dc27a76"
+grammar = ["STRPTIME ( <text> , <format-list> )", "STRPTIME ( <text> , <format> )"]
+reason = "format-list is one placeholder, a list of format strings, not format minus list"
+
+[[reading]]
+form = "dd.functions.timestamp.try-strptime"
+grammar_sha256 = "fbbb6f40ec9428a7157e6d7ee67f7b7b065b7efddfbf495b4a3dd2fbcbe6d741"
+grammar = ["TRY_STRPTIME ( <text> , <format-list> )", "TRY_STRPTIME ( <text> , <format> )"]
+reason = "format-list is one placeholder, a list of format strings, not format minus list"
+
+[[reading]]
+form = "dd.functions.aggregates.avg"
+grammar_sha256 = "9b134f5931b5c0e84abc540476641f8d14efae12317177aa95ef4176c3c5dc4a"
+grammar = ["AVG ( <arg> )", "MEAN ( <arg> )"]
+reason = "the Alias row prints mean bare; DuckDB's function table gives mean the parameters of avg, so the alias is called as avg is"
+
+[[reading]]
+form = "dd.functions.aggregates.fsum"
+grammar_sha256 = "39224d17fa1de9af021fd4d7b4d037c804dba667a271768960648148fd80bb88"
+grammar = ["FSUM ( <arg> )", "SUMKAHAN ( <arg> )", "KAHAN_SUM ( <arg> )"]
+reason = "the Alias row prints sumkahan and kahan_sum bare; DuckDB's function table gives sumkahan and kahan_sum the parameters of fsum, so the alias is called as fsum is"
+
+[[reading]]
+form = "dd.functions.aggregates.list"
+grammar_sha256 = "b57f62fcbb0b334de3504a16b02ba85a82c0fa71d82760cca871db20515f53f9"
+grammar = ["LIST ( <arg> )", "ARRAY_AGG ( <arg> )"]
+reason = "the Alias row prints array_agg bare; DuckDB's function table gives array_agg the parameters of list, so the alias is called as list is"
+
+[[reading]]
+form = "dd.functions.date.date-diff"
+grammar_sha256 = "beb36e5b725578fd9bc372aa2676f0a1a38dc903a320f5878cffdba9ac60049e"
+grammar = ["DATE_DIFF ( <part> , <startdate> , <enddate> )", "DATEDIFF ( <part> , <startdate> , <enddate> )"]
+reason = "the Alias row prints datediff bare; DuckDB's function table gives datediff the parameters of date_diff, so the alias is called as date_diff is"
+
+[[reading]]
+form = "dd.functions.date.date-part"
+grammar_sha256 = "79178069e87a6f486e3781ed17a432f8c2f0898cdfbb40adc6cefa9ff43d2039"
+grammar = ["DATE_PART ( <part> , <date> )", "DATEPART ( <part> , <date> )"]
+reason = "the Alias row prints datepart bare; DuckDB's function table gives datepart the parameters of date_part, so the alias is called as date_part is"
+
+[[reading]]
+form = "dd.functions.date.date-sub"
+grammar_sha256 = "f728e3c67a09a5304268913a55d1f2dd3e9e86b7fda373aaf6dd2bb33ae6a6a4"
+grammar = ["DATE_SUB ( <part> , <startdate> , <enddate> )", "DATESUB ( <part> , <startdate> , <enddate> )"]
+reason = "the Alias row prints datesub bare; DuckDB's function table gives datesub the parameters of date_sub, so the alias is called as date_sub is"
+
+[[reading]]
+form = "dd.functions.date.date-trunc"
+grammar_sha256 = "8b8bfb9139382d02bffb2b71ef35fa9eb7d9f26394360b3caebf81211e1b4a03"
+grammar = ["DATE_TRUNC ( <part> , <date> )", "DATETRUNC ( <part> , <date> )"]
+reason = "the Alias row prints datetrunc bare; DuckDB's function table gives datetrunc the parameters of date_trunc, so the alias is called as date_trunc is"
+
+[[reading]]
+form = "dd.functions.geometry.st-aswkb"
+grammar_sha256 = "7b6bd1248806f5f6063801c15403e8b7be0d64a3c5f136d0202b765b048b5aa7"
+grammar = ["ST_ASWKB ( <geometry> )", "ST_ASBINARY ( <geometry> )"]
+reason = "the Alias row prints ST_AsBinary bare; DuckDB's function table gives ST_AsBinary the parameters of ST_AsWKB, so the alias is called as ST_AsWKB is"
+
+[[reading]]
+form = "dd.functions.json-functions.json-extract-path"
+grammar_sha256 = "4cdf4feac795ae75d278ad22ee4048a80385e6be6331925d7cfaa923d9f0b46f"
+grammar = ["JSON_EXTRACT_PATH ( <json> , <path> )", "JSON_EXTRACT_PATH_TEXT ( <json> , <path> )"]
+reason = "the Alias row prints json_extract_path and json_extract_path_text bare; DuckDB's function table gives json_extract_path and json_extract_path_text the parameters of json_extract_path, so the alias is called as json_extract_path is"
+
+[[reading]]
+form = "dd.functions.struct.struct-contains"
+grammar_sha256 = "90baa568c11350dad949c9afea3b6d67b56a8730bdd0c7fc96ea717e98e05411"
+grammar = ["STRUCT_CONTAINS ( <struct> , <entry> )", "STRUCT_HAS ( <struct> , <entry> )"]
+reason = "the Alias row prints struct_has bare; DuckDB's function table gives struct_has the parameters of struct_contains, so the alias is called as struct_contains is"
+
+[[reading]]
+form = "dd.functions.struct.struct-position"
+grammar_sha256 = "5a79410de96ac5b1eafa4d025ea893ce9199d44fb574dbc6716d96f77e71f2bf"
+grammar = ["STRUCT_POSITION ( <struct> , <entry> )", "STRUCT_INDEXOF ( <struct> , <entry> )"]
+reason = "the Alias row prints struct_indexof bare; DuckDB's function table gives struct_indexof the parameters of struct_position, so the alias is called as struct_position is"
+
+[[reading]]
+form = "dd.functions.text.array-slice"
+grammar_sha256 = "727838c12b64949c53025bb6d7b46372a5338f733ac6dc9e0374880d1b40705e"
+grammar = ["ARRAY_SLICE ( <list> , <begin> , <end> )", "LIST_SLICE ( <list> , <begin> , <end> )"]
+reason = "the Alias row prints list_slice bare; DuckDB's function table gives list_slice the parameters of array_slice, so the alias is called as array_slice is"
+
+[[reading]]
+form = "dd.functions.text.format-bytes"
+grammar_sha256 = "871c4418748e4189793df6567901691ceb09b7074052d7116120f2e982c500c0"
+grammar = ["FORMAT_BYTES ( <integer> )", "FORMATREADABLESIZE ( <integer> )", "PG_SIZE_PRETTY ( <integer> )"]
+reason = "the Alias row prints formatReadableSize and pg_size_pretty bare; DuckDB's function table gives formatReadableSize and pg_size_pretty the parameters of format_bytes, so the alias is called as format_bytes is"
+
+[[reading]]
+form = "dd.functions.time.date-diff"
+grammar_sha256 = "7c87080c569081749461d41ae101c32eed26edfff60ba8c6c4c12a289fe6464d"
+grammar = ["DATE_DIFF ( <part> , <starttime> , <endtime> )", "DATEDIFF ( <part> , <starttime> , <endtime> )"]
+reason = "the Alias row prints datediff bare; DuckDB's function table gives datediff the parameters of date_diff, so the alias is called as date_diff is"
+
+[[reading]]
+form = "dd.functions.time.date-part"
+grammar_sha256 = "3bc40a55d23305a94409034e7ad3127018d9cb4bc15271347084094082b7d1a2"
+grammar = ["DATE_PART ( <part> , <time> )", "DATEPART ( <part> , <time> )"]
+reason = "the Alias row prints datepart bare; DuckDB's function table gives datepart the parameters of date_part, so the alias is called as date_part is"
+
+[[reading]]
+form = "dd.functions.time.date-sub"
+grammar_sha256 = "28a30738e38268ae529679fe5e755190eca6858686b6adfa55d11b865aa63849"
+grammar = ["DATE_SUB ( <part> , <starttime> , <endtime> )", "DATESUB ( <part> , <starttime> , <endtime> )"]
+reason = "the Alias row prints datesub bare; DuckDB's function table gives datesub the parameters of date_sub, so the alias is called as date_sub is"
+
+[[reading]]
+form = "dd.functions.numeric.abs"
+grammar_sha256 = "2fb978003dc15d1ee6addd276d2de7384b558c6ec1b2d6d465512d7a4fa45251"
+grammar = ["ABS ( <x> )", "@ <x>"]
+reason = "the Alias row prints the prefix operator @, written before its operand"
+
+[[reading]]
+form = "dd.functions.list.list-cosine-distance"
+grammar_sha256 = "494f574eaaa7fe64db2627df40cac739808773685c197c7b448588dcc72f39d2"
+grammar = ["LIST_COSINE_DISTANCE ( <list1> , <list2> )", "<list1> <=> <list2>"]
+reason = "the Alias row prints the operator <=>, written between the two lists"
+
+[[reading]]
+form = "dd.functions.list.list-distance"
+grammar_sha256 = "db8be1615f5a417e6336ce939c2bded2164c898359949aac1bcf60f754c2a63d"
+grammar = ["LIST_DISTANCE ( <list1> , <list2> )", "<list1> <-> <list2>"]
+reason = "the Alias row prints the operator <->, written between the two lists"
+
+[[reading]]
+form = "dd.functions.list.list-has-all"
+grammar_sha256 = "e637def75f9dcdbb9a2812e51f60e8e41f4163448b0cf5d768f12a555fbf22d4"
+grammar = ["LIST_HAS_ALL ( <list1> , <list2> )", "ARRAY_HAS_ALL ( <list1> , <list2> )", "<list1> @> <list2>", "<list2> <@ <list1>"]
+reason = "the Alias row prints array_has_all, which DuckDB's function table gives list_has_all's parameters, and the operators @> and <@, written between the lists with the containing list on the open side"
+
+[[reading]]
+form = "dd.functions.list.list-has-any"
+grammar_sha256 = "69c3083952ef2375e924369c1f49829e5c0aac198c6fe433046a217cdc7134fb"
+grammar = ["LIST_HAS_ANY ( <list1> , <list2> )", "ARRAY_HAS_ANY ( <list1> , <list2> )", "<list1> && <list2>"]
+reason = "the Alias row prints array_has_any, which DuckDB's function table gives list_has_any's parameters, and the operator &&, written between the lists"
+
+[[reading]]
+form = "dd.functions.geometry.st-intersects-extent"
+grammar_sha256 = "7fbfc2a083a78699751684a775fe501fc6d757d98da22d578b53bf9500e00944"
+grammar = ["ST_INTERSECTS_EXTENT ( <geometry> , <geometry> )", "<geometry> && <geometry>"]
+reason = "the page says ST_Intersects_Extent is equivalent to the && operator, written between the two geometries"
+
+[[reading]]
+form = "dd.functions.text.starts-with"
+grammar_sha256 = "46f3a847001c32a295b6f5d390027ef9ce95d9ef42a0b4cb97806e5f1ef4a24c"
+grammar = ["STARTS_WITH ( <string> , <search_string> )", "<string> ^@ <search_string>"]
+reason = "the Alias row prints the operator ^@ (string ^@ search_string)"
+
+[[reading]]
+form = "dd.functions.map.map-extract-value"
+grammar_sha256 = "c88e89443ceec890427d39c743bec7e85044b32f30de42187ef8c6e21bf10f3c"
+grammar = ["MAP_EXTRACT_VALUE ( <map> , <key> )", "<map> \\[ <key> \\]"]
+reason = "the Aliases row prints map[key], a subscript with literal brackets after the map"
+
+[[reading]]
+form = "dd.functions.aggregates.grouping"
+grammar_sha256 = "1ada9b280f056524b00e19593f02b4c438691f48c76e24d7d02343e80a45c0fd"
+grammar = ["GROUPING ( )", "GROUPING_ID ( )"]
+reason = "the Alias row prints grouping_id(), which DuckDB's function table gives grouping's parameters"
+
+[[reading]]
+form = "dd.functions.grouping-sets.grouping-id"
+grammar_sha256 = "261bb675b6d226b8b64c1b419f1a68d89e4cca0adc7659f634a585bc8907f090"
+grammar = ["GROUPING_ID ( [ <expr> [ , <expr> ... ] ] )"]
+reason = "the section is headed by GROUPING_ID() and its prose writes GROUPING_ID() with no argument as well as with the grouping's expressions (GROUPING_ID(y, q, m)), so the argument list is optional"
+
+[[reading]]
+form = "dd.functions.list.list-aggregate"
+grammar_sha256 = "7a3accf0c19226a187f76d6b09dacd40065dbf31df6937761e7540966a24e746"
+grammar = ["LIST_AGGREGATE ( <list> , <function_name> [ , <argument> ... ] )", "AGGREGATE ( <list> , <function_name> [ , <argument> ... ] )", "ARRAY_AGGR ( <list> , <function_name> [ , <argument> ... ] )", "ARRAY_AGGREGATE ( <list> , <function_name> [ , <argument> ... ] )", "LIST_AGGR ( <list> , <function_name> [ , <argument> ... ] )"]
+reason = "the page writes the aggregate's own arguments as `...` after the function name and passes them there (list_aggregate([2, 4, 8, 42], 'string_agg', '|'); list_aggr([1, 2, 3], 'string_agg', '-')), so they are an optional repeated argument"
+
+[[reading]]
+form = "dd.functions.metadata.parquet-bloom-probe"
+grammar_sha256 = "bef16007eb51e327897425e902cfe93c744916bb04ec0ceeaa40b721aeaa12c2"
+grammar = ["PARQUET_BLOOM_PROBE ( <path> , '<column-name>' , <value> )"]
+reason = "the page passes the column name as a string (parquet_bloom_probe('my_file.parquet', 'my_col', 500)), so it is a string literal"
+
+[[reading]]
+form = "dd.functions.read-duckdb.read-duckdb"
+grammar_sha256 = "31cc623b128014f86b93904cb22c667b1be8e486400950bcb4a7c20abbdcbc86"
+grammar = ["READ_DUCKDB ( '<path>' [ , TABLE_NAME = '<table-to-read>' ] )"]
+reason = "the page's Syntax block names the one parameter, read_duckdb('path_to_database', table_name = 'table_to_read'), and says table_name is optional when every database holds a single table"
+
+[[reading]]
+form = "dd.functions.utility.equi-width-bins"
+grammar_sha256 = "46bb271c7e102a04b7dd1a6dd448e57ef188bbd5271e82e5b9233ba5f08c3795"
+grammar = ["EQUI_WIDTH_BINS ( <min> , <max> , <bincount> , <nice> )"]
+reason = "the page's example passes nice by position (equi_width_bins(0.1, 2.7, 4, true)); `nice := false` prints its default, and DuckDB 2.0.0 requires the fourth argument and names it nice_rounding, so nice is a fourth positional boolean"
+
+[[reading]]
+form = "dd.functions.date.today"
+grammar_sha256 = "b6b7a16ca467d7c1e64cdd7827f8bab3e316dc266b76b6ecb9e1901236325ca3"
+grammar = ["TODAY ( )", "CURRENT_DATE"]
+reason = "the Alias row prints current_date, which needs no parentheses and is not in DuckDB's function table, so it is written bare"
+
+[[reading]]
+form = "dd.functions.time.current-localtime"
+grammar_sha256 = "8d347520d44b5aff799c9c3c458ed24ca773d3c1b58cb1f34cb89b9d4f60a99e"
+grammar = ["CURRENT_LOCALTIME ( )", "LOCALTIME"]
+reason = "the Alias row prints localtime, which needs no parentheses and is not in DuckDB's function table, so it is written bare"
+
+[[reading]]
+form = "dd.functions.time.get-current-time"
+grammar_sha256 = "96189197e936e9ccf25db43d46d417fa92445d04b47080f89f7d545f994cf371"
+grammar = ["GET_CURRENT_TIME ( )", "CURRENT_TIME"]
+reason = "the Alias row prints current_time, which needs no parentheses and is not in DuckDB's function table, so it is written bare"
+
+[[reading]]
+form = "dd.functions.map.switch"
+grammar_sha256 = "eecf41809c927c5d9cdcfec6a68df6618ac3524e2ca9974bbdf697106b738a7e"
+grammar = ["SWITCH ( <key> , <map> [ , <default> ] )"]
+reason = "the page documents an optional third argument, switch(key, map, default)"
+
+[[reading]]
+form = "dd.functions.numeric.decimal-division"
+grammar_sha256 = "2a8a82108afa4cc97afa4c6defc5742fd3ef57058184334662af7704e9c66f30"
+grammar = ["DECIMAL_DIVISION ( <x> , <y> [ , <scale> ] )"]
+reason = "the page says an optional third argument sets the scale of the result"
+
+[[reading]]
+form = "dd.expressions.struct.tuple-literal"
+grammar_sha256 = "9ef6e1fd6b18b126357c479e4ec96262e9f3f0f91241593c891f880947acf02b"
+grammar = ["( <expr> , <expr> [ , <expr> ... ] )", "( <expr> , )"]
+reason = "the page documents a single-element tuple written with a trailing comma, (x,)"
+
+[[reading]]
+form = "dd.expressions.time.time-literal"
+grammar_sha256 = "e60232d8699a70dd065f2dc1042addfc4c9fb1e9305c4752721389e92f838bfe"
+grammar = ["{ TIME | TIMETZ | TIME_NS } '<time>'"]
+reason = "the page creates instances with the type names as a keyword, and its table names TIME, TIMETZ and TIME_NS"

@@ -242,6 +242,7 @@ fn join_constructs(join: &Join) -> Vec<Construct> {
         using_alias,
         span: _,
         nearest_by: _,
+        by_type: _,
     } = join;
     let mut constructs = vec![Construct::new(
         ConstructFamily::Join,

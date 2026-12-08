@@ -5483,9 +5483,9 @@ source = "doc.configuration.overview"
 anchor = "Examples"
 kind = "call"
 grammar = [
-  "write_log(<message> [ , level := <level> ] [ , scope := <scope> ] )",
+  "write_log(<message> [ , level := <level> ] [ , scope := <scope> ] [ , log_type := <log-type> ] )",
 ]
-grammar_sha256 = "61de52182669314a663fcfd594c6e47eb6e67d131ca508f9018c95fde0531f66"
+grammar_sha256 = "b18d1c91c764821ed2e356e2aa777d6264fcc3af6480f41d68cdee9f15454efb"
 uses = []
 status = "catalogued"
 

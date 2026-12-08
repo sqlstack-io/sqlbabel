@@ -890,6 +890,7 @@ impl Parser {
             export_state: false,
             qualified_name: Vec::new(),
             quoted: false,
+            filter_where_omitted: false,
         }))
     }
 }
