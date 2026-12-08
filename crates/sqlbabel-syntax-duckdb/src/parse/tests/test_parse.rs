@@ -266,6 +266,11 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: false },
         },
         VerdictTestCase {
+            description: "JOIN BY refuses a type word DuckDB has no join type for",
+            sql: "SELECT 1 FROM t1 JOIN BY (TYPE OUTER) t1 ON 1",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: false },
+        },
+        VerdictTestCase {
             description: "UPDATE EXTENSIONS is a statement of its own",
             sql: "UPDATE EXTENSIONS (json)",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },

@@ -194,10 +194,14 @@ impl Parser<'_> {
             let (right, nested) = self.table_ref()?;
             let right: Expression = collapse(right, nested);
             let constraint: JoinConstraint = self.join_qualifier()?;
-            let Some(kind) = join_by_kind(&word.name) else {
-                self.gap("join_by", start);
-                return Ok(join(right, JoinKind::Inner, constraint, (false, false)));
-            };
+            let kind: JoinKind = join_by_kind(&word.name).unwrap_or_else(|| {
+                let message: String = format!(
+                    "Enum value: unrecognized value \"{}\" for enum \"JoinType\"",
+                    word.name
+                );
+                self.refuse_later(&message, start);
+                JoinKind::Inner
+            });
             let mut node: Join = join(right, kind, constraint, (false, false));
             node.by_type = Some(word);
             return Ok(node);
