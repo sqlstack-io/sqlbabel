@@ -10,6 +10,7 @@ use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, bytes, float, int, numeric, text_value,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::{may_be_nan, null_of};
+use crate::bigquery::conversion::_helpers::functions::strings::formatted;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
 };
@@ -17,7 +18,9 @@ use crate::bigquery::conversion::_helpers::support::numbers::{
     Reading, numeric_text, read_numeric, rounded_int, scaled_int,
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
-use crate::bigquery::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::bigquery::conversion::_helpers::support::tree::{
+    field, node_kind, outside, refused, understood,
+};
 use crate::bigquery::conversion::constants::{
     BOOLEAN_TEXT_ERROR, CAST_FORMAT_SYNTAX, CAST_RULE, DOUBLE_ZERO, FLOAT_PATTERN,
     GENERAL_SCIENTIFIC_BELOW, NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR,
@@ -31,6 +34,17 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let target = target_type(field(node, "to"))?;
     let value = expression(field(node, "this"), site)?;
     if !field(node, "format").is_null() {
+        let bytes_format = match node_kind(field(node, "format")) {
+            Some(("literal", literal)) if kind != TRY_CAST_KIND => literal
+                .get("value")
+                .and_then(Value::as_str)
+                .and_then(|format| formatted(&value, target, format)),
+            _ => None,
+        };
+        if let Some(converted) = bytes_format {
+            let _rule = site.log.rule(CAST_RULE);
+            return Ok(converted);
+        }
         let numeric = matches!(
             value.data_type,
             BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::Numeric
