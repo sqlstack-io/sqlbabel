@@ -62,6 +62,21 @@ pub const NUMERIC_PATTERN: &str =
 pub const FLOAT_PATTERN: &str = "(?i)[ \\t\\n\\r\\v\\f]*[+-]?([0-9]+[.]?[0-9]*([e][+-]?[0-9]+)?|[.][0-9]+([e][+-]?[0-9]+)?|inf|infinity|nan)[ \\t\\n\\r\\v\\f]*";
 /// The message of a guard raising for text that is no INT64, FLOAT64 or NUMERIC.
 pub const NUMBER_TEXT_ERROR: &str = "text rejected as a number";
+/// Text BigQuery reads as a DATE: a four-digit year, then a month and a day of one or two digits.
+pub const DATE_TEXT_PATTERN: &str = "[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}";
+/// Text BigQuery reads as a TIME: hour, minute and second of one or two digits, a second of 60, and up to 6 fraction digits.
+pub const TIME_TEXT_PATTERN: &str =
+    "([01]?[0-9]|2[0-3]):[0-5]?[0-9]:([0-5]?[0-9]|60)([.][0-9]{1,6})?";
+/// What BigQuery reads between a DATETIME's date and time.
+pub const DATETIME_SEPARATOR: &str = "[ Tt]";
+/// A second of 60 with its fraction, which BigQuery reads as the next minute, and the minute's last microsecond it is read as before one is added.
+pub const LEAP_SECOND_PATTERN: &str = ":60([.][0-9]*)?$";
+pub const LAST_MICROSECOND: &str = ":59.999999";
+/// The messages of guards raising for text that is no DATE, DATETIME or TIME, worded as DuckDB's classifier reads their kinds.
+pub const DATE_TEXT_ERROR: &str = "invalid date field format: BigQuery reads no DATE in the text";
+pub const DATETIME_TEXT_ERROR: &str =
+    "invalid timestamp field format: BigQuery reads no DATETIME in the text";
+pub const TIME_TEXT_ERROR: &str = "invalid time text: BigQuery reads no TIME in it to cast to TIME";
 /// The message of a guard raising for text that is no BOOL.
 pub const BOOLEAN_TEXT_ERROR: &str = "Bad bool value: cannot cast to BOOL";
 /// The message of a guard raising for a non-finite FLOAT64 cast to INT64 or NUMERIC.
@@ -270,13 +285,36 @@ const BOOLEAN_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::BooleanText,
     snowflake: &[],
 };
+/// Text that is not a DATE.
+const DATE_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::DateText,
+    snowflake: &[],
+};
+/// Text that is not a DATETIME or TIMESTAMP.
+const TIMESTAMP_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::TimestampText,
+    snowflake: &[],
+};
+/// Text that is not a TIME.
+const TIME_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::TimeText,
+    snowflake: &[],
+};
 /// The errors each rule raises where BigQuery raises the same kind.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW, DIVISION_BY_ZERO]),
     (BITWISE_RULE, &[INVALID_ARGUMENT]),
     (
         CAST_RULE,
-        &[OVERFLOW, NUMBER_TEXT, BOOLEAN_TEXT, INVALID_ARGUMENT],
+        &[
+            OVERFLOW,
+            NUMBER_TEXT,
+            BOOLEAN_TEXT,
+            DATE_TEXT,
+            TIMESTAMP_TEXT,
+            TIME_TEXT,
+            INVALID_ARGUMENT,
+        ],
     ),
     (
         MATH_RULE,
@@ -346,7 +384,5 @@ pub const MICROS_PER_SECOND_TEXT: &str = "1000000";
 pub const MICROS_PER_MILLI_TEXT: &str = "1000";
 /// The function that returns the last day of a period.
 pub const LAST_DAY_NAME: &str = "LAST_DAY";
-/// A time zone written as a fixed offset east of UTC, such as `+05:30` or `UTC-8`, as a regular expression.
-pub const OFFSET_PATTERN: &str = "^(UTC)?[+-][0-9]{1,2}(:[0-9]{2})?$";
 /// The message of a guard raising where BigQuery moves a TIMESTAMP by an INTERVAL with months.
 pub const TIMESTAMP_MONTHS_ERROR: &str = "argument rejected: TIMESTAMP +/- INTERVAL is not supported for intervals with non-zero MONTH or YEAR part";

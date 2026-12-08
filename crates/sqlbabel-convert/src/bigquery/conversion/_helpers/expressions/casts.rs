@@ -13,6 +13,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{may_be_nan, 
 use crate::bigquery::conversion::_helpers::expressions::temporal::{
     range_literal, temporal_literal,
 };
+use crate::bigquery::conversion::_helpers::expressions::texts::temporal_from_text;
 use crate::bigquery::conversion::_helpers::functions::strings::formatted;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
@@ -288,6 +289,7 @@ pub(crate) fn cast_value(
         (Datetime, Timestamp) => typed(format!("timezone('UTC', {x})"), target),
         (Date, String) => plain("VARCHAR"),
         (Datetime | Time | Timestamp, String) => temporal_text(value),
+        (String, to) if let Some(read) = temporal_from_text(value, to, safe) => read,
         (from, to) => {
             return Err(outside(
                 "cast",

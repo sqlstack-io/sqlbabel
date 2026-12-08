@@ -8,6 +8,9 @@ use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::support::guards::quoted_text;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{field, refused, understood};
+use crate::bigquery::conversion::_helpers::support::zones::{
+    known_zone, offset_minutes, zoned_instant,
+};
 use crate::bigquery::conversion::constants::{
     DAY_LIMIT, DAY_PART, DAYS_PER_WEEK, FEBRUARY, HOUR_PART, INTERVAL_ERROR, MAX_DAY, MAX_HOUR,
     MAX_MINUTE, MAX_MONTH, MAX_YEAR, MICRO_DIGITS, MICROS_LIMIT, MICROS_PER_HOUR, MICROS_PER_MILLI,
@@ -15,6 +18,14 @@ use crate::bigquery::conversion::constants::{
     NANO_DIGITS, SECOND_PART, UNBOUNDED,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+
+/// Minutes in an hour, for an offset written as hours and minutes.
+const MINUTES_PER_HOUR: i64 = 60;
+/// BigQuery's first and last TIMESTAMP in microseconds since 1970-01-01 UTC, and the first and last days of its range.
+const MIN_TIMESTAMP_MICROS: i128 = -62_135_596_800_000_000;
+const MAX_TIMESTAMP_MICROS: i128 = 253_402_300_799_999_999;
+const FIRST_DAY: &str = "0001-01-01";
+const LAST_DAY: &str = "9999-12-31";
 
 /// A `DATE`, `DATETIME`, `TIME` or `TIMESTAMP` literal's text, as DuckDB's literal of the same value.
 pub(crate) fn temporal_literal(kind: &str, text: &str) -> Result<Emitted, Refusal> {
@@ -28,12 +39,19 @@ pub(crate) fn temporal_literal(kind: &str, text: &str) -> Result<Emitted, Refusa
         refused(
             "literal",
             format!(
-                "`{text}` is not a {} literal BigQuery reads",
+                "`{text}` is not a {} literal SQLBabel reads as BigQuery does",
                 kind.to_uppercase()
             ),
         )
     })?;
-    Ok(temporal(data_type, canonical))
+    match (data_type, canonical.rsplit_once(' ')) {
+        (BigqueryType::Timestamp, Some((local, name))) if local.contains(' ') => Ok(Emitted {
+            sql: zoned_instant(&quoted_text(name), &format!("TIMESTAMP {}", quoted_text(local))),
+            data_type,
+            constant: None,
+        }),
+        _ => Ok(temporal(data_type, canonical)),
+    }
 }
 
 /// A known date or time of `data_type` in its canonical text.
@@ -89,7 +107,7 @@ fn clock(text: &str) -> Option<String> {
     })
 }
 
-/// A datetime and a zone, `Z`, `UTC`, an offset or a zone name, read in UTC when it has none.
+/// A datetime and its zone as BigQuery spells them: `Z` or an offset right after the time, or a space and `UTC`, `UTC` and an offset, or a zone name; read in UTC with none.
 fn instant(text: &str) -> Option<String> {
     let (date, rest) = text.split_once([' ', 'T', 't']).unwrap_or((text, ""));
     let time_end = rest
@@ -100,36 +118,33 @@ fn instant(text: &str) -> Option<String> {
         true => format!("{} 00:00:00", civil_date(date)?),
         false => format!("{} {}", civil_date(date)?, clock(time)?),
     };
-    let zone = zone.strip_prefix(' ').unwrap_or(zone);
-    let zone = match zone {
-        "" | "Z" | "z" | "UTC" => "+00:00".to_owned(),
-        _ if zone.starts_with(['+', '-']) => offset(zone)?,
-        _ if !time.is_empty() && named_zone(zone) => format!(" {zone}"),
-        _ => return None,
+    let spelled = match (time.is_empty(), zone, zone.strip_prefix(' ')) {
+        (_, "", _) | (false, "Z" | "z", _) | (false, _, Some("UTC")) => Some(0),
+        (false, _, None) if zone.starts_with(['+', '-']) => offset_minutes(zone),
+        (false, _, Some(spaced)) if spaced.starts_with("UTC") => offset_minutes(spaced),
+        (false, _, Some(name)) if known_zone(name) => {
+            return in_years(&datetime).then(|| format!("{datetime} {name}"));
+        }
+        _ => None,
+    }?;
+    let (sign, minutes) = match spelled < 0 {
+        true => ('-', -spelled),
+        false => ('+', spelled),
     };
-    Some(format!("{datetime}{zone}"))
+    let canonical = format!(
+        "{datetime}{sign}{:02}:{:02}",
+        minutes / MINUTES_PER_HOUR,
+        minutes % MINUTES_PER_HOUR
+    );
+    let micros = utc_micros(&canonical)?;
+    (MIN_TIMESTAMP_MICROS..=MAX_TIMESTAMP_MICROS)
+        .contains(&micros)
+        .then_some(canonical)
 }
 
-/// `+H`, `+HH` or `+HH:MM`, either sign, as `+HH:MM`.
-fn offset(text: &str) -> Option<String> {
-    let (sign, rest) = text.split_at(1);
-    let (hours, minutes) = rest.split_once(':').unwrap_or((rest, "0"));
-    let (hours, minutes) = (digits(hours, 2)?, digits(minutes, 2)?);
-    (hours <= MAX_HOUR && minutes <= MAX_MINUTE).then(|| format!("{sign}{hours:02}:{minutes:02}"))
-}
-
-/// An IANA zone name such as `America/Los_Angeles`, which DuckDB's ICU and BigQuery both read from the zone database.
-fn named_zone(text: &str) -> bool {
-    text.contains('/') && text.split('/').all(zone_part)
-}
-
-/// One `/`-separated part of a zone name: letters, digits, `_`, `+` and `-`.
-fn zone_part(part: &str) -> bool {
-    !part.is_empty() && part.chars().all(zone_character)
-}
-
-fn zone_character(c: char) -> bool {
-    c.is_ascii_alphanumeric() || "_+-".contains(c)
+/// Whether a wall-clock datetime falls inside BigQuery's range in every zone: not on its first or last day.
+fn in_years(datetime: &str) -> bool {
+    !(datetime.starts_with(FIRST_DAY) || datetime.starts_with(LAST_DAY))
 }
 
 /// A non-empty run of decimal digits as a number; `None` for any other text or one too large.
@@ -453,7 +468,10 @@ pub(crate) fn range_literal(text: &str, data_type: BigqueryType) -> Result<Emitt
         };
         match temporal_literal(kind, part)?.constant {
             Some(Constant::Temporal(value)) => Ok(Some(value)),
-            _ => Err(wrong()),
+            _ => Err(refused(
+                "cast",
+                format!("no rule writes the range bound `{part}`, in a named zone"),
+            )),
         }
     };
     let (lo, hi) = (bound(lo)?, bound(hi)?);

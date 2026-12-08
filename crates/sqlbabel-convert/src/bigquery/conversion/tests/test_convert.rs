@@ -265,6 +265,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (CASE WHEN \"x1\" = 0 THEN error('Division by zero') ELSE to_microseconds(10000001 // \"x1\") END) AS \"r\"",
         },
         ConvertTestCase {
+            description: "a local time a named zone repeats when clocks go back is its earlier instant, as BigQuery reads it",
+            query: "SELECT TIMESTAMP '2016-11-06 01:30:00 America/Los_Angeles' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT least(timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00'), CASE WHEN timezone('America/Los_Angeles', timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00' - INTERVAL 3 HOUR) + INTERVAL 3 HOUR) = TIMESTAMP '2016-11-06 01:30:00' THEN",
+        },
+        ConvertTestCase {
+            description: "a zone BigQuery rejects raises its error rather than ICU's reading of the name",
+            query: "SELECT DATETIME(TIMESTAMP '2016-07-30 12:00:00+00', 'PST') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('argument rejected: Invalid time zone: PST')",
+        },
+        ConvertTestCase {
+            description: "a compact offset of three digits reads as hours and one minute digit",
+            query: "SELECT TIMESTAMP '2016-07-30 12:34:56+055' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+05:05' AS \"r\"",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",
@@ -322,6 +337,24 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT INTERVAL 1 DAY * NULL AS r FROM input ORDER BY ordinal",
             expected_construct: "node:mul",
             expected_reason: "literal NULL operand",
+        },
+        RefuseTestCase {
+            description: "an abbreviation ICU reads but BigQuery rejects as a zone",
+            query: "SELECT TIMESTAMP '2016-11-06 01:30:00 PST' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "SQLBabel reads as BigQuery does",
+        },
+        RefuseTestCase {
+            description: "a zone name in another case, which BigQuery reads case-sensitively",
+            query: "SELECT TIMESTAMP '2016-11-06 01:30:00 america/los_angeles' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "SQLBabel reads as BigQuery does",
+        },
+        RefuseTestCase {
+            description: "an offset past 14 hours, which BigQuery rejects",
+            query: "SELECT TIMESTAMP '2016-07-30 12:34:56+15' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "SQLBabel reads as BigQuery does",
         },
         RefuseTestCase {
             description: "NUMERIC math is computed in decimal by BigQuery",

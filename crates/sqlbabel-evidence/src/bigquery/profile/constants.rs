@@ -140,6 +140,11 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::NumericOverflow,
     ),
     ("Invalid Datetime", ErrorKind::NumericOverflow),
+    ("Invalid date: ", ErrorKind::DateText),
+    ("Invalid datetime string", ErrorKind::TimestampText),
+    ("Invalid time string", ErrorKind::TimeText),
+    ("Invalid timestamp: ", ErrorKind::TimestampText),
+    ("Invalid time zone: ", ErrorKind::InvalidArgument),
     ("Interval field", ErrorKind::InvalidArgument),
     ("Interval division by zero", ErrorKind::DivisionByZero),
     (

@@ -10,13 +10,17 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::support::guards::{guarded, quoted_text, typed};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
+use crate::bigquery::conversion::_helpers::support::zones::{
+    SERVER_ZONE, SERVER_ZONE_ERROR, ZONE_ERROR, either_zone, known_zone, offset_minutes, offset_sql,
+    zoned_instant,
+};
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
     DATE_RANGE_ERROR, LAST_DAY_NAME, MAX_DATE_SQL, MAX_DATETIME_SQL, MAX_TIMESTAMP_SQL,
     MAX_UNIX_MICROS, MICROS_PER_MILLI_TEXT, MICROS_PER_SECOND_TEXT, MIN_DATE_SQL, MIN_DATETIME_SQL,
-    MIN_TIMESTAMP_SQL, MIN_UNIX_MICROS, OFFSET_PATTERN, TEMPORAL_RULE, UNIX_DATE_MAX,
+    MIN_TIMESTAMP_SQL, MIN_UNIX_MICROS, TEMPORAL_RULE, UNIX_DATE_MAX,
     UNIX_DATE_MIN,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
@@ -43,8 +47,6 @@ enum Part {
     Datetime,
 }
 
-const MINUTES_PER_HOUR: i64 = 60;
-const TWO_DIGITS: usize = 2;
 /// Microseconds in a day, and in each part TIME_ADD and TIME_SUB move a TIME by.
 const MICROS_PER_DAY: i128 = 86_400_000_000;
 const TIME_PART_MICROS: &[(Part, i128)] = &[
@@ -203,63 +205,24 @@ fn extract_field(value: &Value) -> Option<Part> {
     Some(Part::Week(weekday(day)?))
 }
 
-/// How a time zone argument reaches DuckDB: a zone name, or a fixed offset in minutes east of UTC.
+/// How a time zone argument reaches DuckDB: a zone name both engines read, a fixed offset in minutes east of UTC, one read from the data, or a known zone BigQuery rejects.
 enum Zone {
     Named(String),
     Offset(i64),
     Read(String),
+    Rejected(String),
 }
 
-/// A time zone argument: a known `+HH[:MM]` offset folds to arithmetic, every other value is a zone name for ICU.
+/// A time zone argument: a known offset folds to arithmetic, a known name both engines read goes to ICU, and BigQuery's error for any other known text.
 fn zone(value: &Emitted) -> Zone {
     match &value.constant {
-        Some(Constant::Text(text)) => match offset_minutes(text) {
-            Some(minutes) => Zone::Offset(minutes),
-            None => Zone::Named(quoted_text(text)),
+        Some(Constant::Text(text)) => match (offset_minutes(text), known_zone(text)) {
+            (Some(minutes), _) => Zone::Offset(minutes),
+            (None, true) => Zone::Named(quoted_text(text)),
+            (None, false) if text == SERVER_ZONE => Zone::Rejected(quoted_text(SERVER_ZONE_ERROR)),
+            (None, false) => Zone::Rejected(quoted_text(&format!("{ZONE_ERROR}{text}"))),
         },
         _ => Zone::Read(value.sql.clone()),
-    }
-}
-
-/// The minutes east of UTC of a zone read from the data that is an offset such as `+05:30` or `UTC-8`.
-fn offset_sql(zone: &str) -> String {
-    format!(
-        "(CASE WHEN contains({zone}, '-') THEN -1 ELSE 1 END * (CAST(regexp_extract({zone}, '([0-9]{{1,2}})', 1) AS INTEGER) * 60 + coalesce(TRY_CAST(regexp_extract({zone}, ':([0-9]{{2}})$', 1) AS INTEGER), 0)))"
-    )
-}
-
-/// `by_offset` when a zone read from the data is an offset, which ICU does not read, else `by_name`.
-fn either_zone(zone: &str, by_offset: String, by_name: String) -> String {
-    format!(
-        "(CASE WHEN regexp_matches({zone}, '{OFFSET_PATTERN}') THEN {by_offset} ELSE {by_name} END)"
-    )
-}
-
-/// The minutes east of UTC of `+H`, `+HH`, `+HH:MM` or the same after `UTC`, such as `-08` or `UTC+5:30`.
-fn offset_minutes(text: &str) -> Option<i64> {
-    let rest = text
-        .strip_prefix("UTC")
-        .or_else(|| text.strip_prefix("utc"))
-        .unwrap_or(text);
-    let (sign, digits) = match rest.as_bytes().first()? {
-        b'+' => (1, &rest[1..]),
-        b'-' => (-1, &rest[1..]),
-        _ => return None,
-    };
-    let (hours, minutes) = digits.split_once(':').unwrap_or((digits, "0"));
-    let hours = small_number(hours)?;
-    let minutes = small_number(minutes)?;
-    Some(sign * (hours * MINUTES_PER_HOUR + minutes))
-}
-
-/// One or two decimal digits as a number.
-fn small_number(text: &str) -> Option<i64> {
-    match (1..=TWO_DIGITS).contains(&text.len()) {
-        true => text.bytes().try_fold(0_i64, |total, byte| {
-            byte.is_ascii_digit()
-                .then(|| total * 10 + i64::from(byte - b'0'))
-        }),
-        false => None,
     }
 }
 
@@ -268,6 +231,7 @@ fn local(timestamp: &str, zone: Option<&Zone>) -> String {
     match zone {
         None => format!("timezone('UTC', {timestamp})"),
         Some(Zone::Named(name)) => format!("timezone({name}, {timestamp})"),
+        Some(Zone::Rejected(message)) => format!("CAST(error({message}) AS TIMESTAMP)"),
         Some(Zone::Offset(minutes)) => {
             format!("(timezone('UTC', {timestamp}) + to_minutes({minutes}))")
         }
@@ -286,7 +250,8 @@ fn local(timestamp: &str, zone: Option<&Zone>) -> String {
 fn instant(datetime: &str, zone: Option<&Zone>) -> String {
     match zone {
         None => format!("timezone('UTC', {datetime})"),
-        Some(Zone::Named(name)) => format!("timezone({name}, {datetime})"),
+        Some(Zone::Named(name)) => zoned_instant(name, datetime),
+        Some(Zone::Rejected(message)) => format!("CAST(error({message}) AS TIMESTAMPTZ)"),
         Some(Zone::Offset(minutes)) => {
             format!("timezone('UTC', {datetime} - to_minutes({minutes}))")
         }
@@ -296,7 +261,7 @@ fn instant(datetime: &str, zone: Option<&Zone>) -> String {
                 "timezone('UTC', {datetime} - to_minutes({}))",
                 offset_sql(zone)
             ),
-            format!("timezone({zone}, {datetime})"),
+            zoned_instant(zone, datetime),
         ),
     }
 }
@@ -825,7 +790,7 @@ fn truncated(
                 _ => value.sql.clone(),
             };
             let cut = match (part, week_day(part), duckdb_part(part)) {
-                (Part::Microsecond, ..) => wall,
+                (Part::Microsecond, ..) => wall.clone(),
                 (_, Some(day), _) => format!(
                     "CAST({} AS TIMESTAMP)",
                     week_start(&format!("CAST({wall} AS DATE)"), day)
@@ -833,8 +798,15 @@ fn truncated(
                 (_, _, Some(part_name)) => format!("date_trunc('{part_name}', {wall})"),
                 _ => return Err(unsupported()),
             };
-            return Ok(match kind {
-                BigqueryType::Timestamp => in_range(instant(&cut, zone.as_ref()), kind),
+            let within_hour = matches!(
+                part,
+                Part::Millisecond | Part::Second | Part::Minute | Part::Hour
+            ) && matches!(zone, Some(Zone::Named(_) | Zone::Read(_)));
+            return Ok(match (kind, within_hour) {
+                (BigqueryType::Timestamp, true) => {
+                    in_range(format!("({} - ({wall} - {cut}))", value.sql), kind)
+                }
+                (BigqueryType::Timestamp, false) => in_range(instant(&cut, zone.as_ref()), kind),
                 _ => in_range(cut, kind),
             });
         }
