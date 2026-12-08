@@ -168,6 +168,18 @@ pub enum TypeSpelling {
     Dec,
     /// `NUMERIC` for `DECIMAL`.
     Numeric,
+    /// DuckDB: `INT128` for `HUGEINT`.
+    Int128,
+    /// DuckDB: `UINT8` for `UTINYINT`.
+    UInt8,
+    /// DuckDB: `UINT16` for `USMALLINT`.
+    UInt16,
+    /// DuckDB: `UINT32` for `UINTEGER`.
+    UInt32,
+    /// DuckDB: `UINT64` for `UBIGINT`.
+    UInt64,
+    /// DuckDB: `UINT128` for `UHUGEINT`.
+    UInt128,
     /// `TIMESTAMP_LTZ` for `TIMESTAMP`.
     #[serde(rename = "TIMESTAMP_LTZ")]
     TimestampLtz,
@@ -218,22 +230,52 @@ pub enum DataType {
         spelling: Option<TypeSpelling>,
     },
     /// Signed 128-bit integer (DuckDB HUGEINT, ClickHouse Int128, StarRocks LARGEINT).
-    Int128,
+    Int128 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 8-bit integer (DuckDB UTINYINT, ClickHouse UInt8).
     #[serde(rename = "uint8")]
-    UInt8,
+    UInt8 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 16-bit integer (DuckDB USMALLINT, ClickHouse UInt16).
     #[serde(rename = "uint16")]
-    UInt16,
+    UInt16 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 32-bit integer (DuckDB UINTEGER, ClickHouse UInt32).
     #[serde(rename = "uint32")]
-    UInt32,
+    UInt32 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 64-bit integer (DuckDB UBIGINT, ClickHouse UInt64).
     #[serde(rename = "uint64")]
-    UInt64,
+    UInt64 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// Unsigned 128-bit integer (DuckDB UHUGEINT, ClickHouse UInt128).
     #[serde(rename = "uint128")]
-    UInt128,
+    UInt128 {
+        /// DuckDB: the alias written instead of the type's name
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ast(skip)]
+        spelling: Option<TypeSpelling>,
+    },
     /// FLOAT with optional precision and scale; `real_spelling` records a `REAL` spelling.
     Float {
         precision: Option<u32>,
@@ -675,11 +717,11 @@ impl DataType {
     /// Canonical unsigned type names and their bit-width aliases.
     pub fn from_unsigned_name(name: &str) -> Option<Self> {
         match name.to_ascii_uppercase().as_str() {
-            "UTINYINT" | "UINT8" => Some(Self::UInt8),
-            "USMALLINT" | "UINT16" => Some(Self::UInt16),
-            "UINTEGER" | "UINT32" => Some(Self::UInt32),
-            "UBIGINT" | "UINT64" => Some(Self::UInt64),
-            "UHUGEINT" | "UINT128" => Some(Self::UInt128),
+            "UTINYINT" | "UINT8" => Some(Self::UInt8 { spelling: None }),
+            "USMALLINT" | "UINT16" => Some(Self::UInt16 { spelling: None }),
+            "UINTEGER" | "UINT32" => Some(Self::UInt32 { spelling: None }),
+            "UBIGINT" | "UINT64" => Some(Self::UInt64 { spelling: None }),
+            "UHUGEINT" | "UINT128" => Some(Self::UInt128 { spelling: None }),
             _ => None,
         }
     }

@@ -126,10 +126,12 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
                 .join(", ")
         ),
         format!(
-            "obligations: {} declared, {} met, {} unmet, {} held, {} unmeasured; a form matches only \
-             when every required obligation is met; {} recorded translation cases cite none",
+            "obligations: {} declared, {} met ({} only by a rejection both engines share), {} unmet, {} held, \
+             {} unmeasured; a form matches only when every required obligation is met; {} recorded \
+             translation cases cite none",
             report.obligations.declared,
             report.obligations.met,
+            report.obligations.proved_by_rejection,
             report.obligations.unmet,
             report.obligations.held,
             report.obligations.unmeasured,

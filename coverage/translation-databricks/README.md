@@ -51,7 +51,9 @@ file lists only what differs.
 - `obligations/functions.toml`: one obligation per generated type-combination, NULL-argument and
   error-parity case of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_databricks.py`; `make translation-files` fails when the
-  committed file differs from its build. Boundary cases are not cited, because the case generator
+  committed file differs from its build. A generated error-parity case whose Databricks receipt
+  returned rows becomes a type-combination obligation, since Databricks accepted its value; a
+  hand-written one keeps error parity. Boundary cases are not cited, because the case generator
   records no boundary subkind; the report lists them as uncited. A type-combination case that a
   signed-off declared-refusal group sets aside cites instead the form's other type-combination cases
   running the same query over the same argument types that no group sets aside, when its divergence
@@ -78,7 +80,11 @@ file lists only what differs.
 
 ```sh
 make translation-files
-uv run python -m scripts.build_translation_obligations_databricks --cases <pinned>/convert/databricks/cases
+sqlbabel pending --evidence crates/sqlbabel-policy/policy-databricks.toml --cases <pinned>/convert/databricks/cases \
+  --results <pinned>/convert/databricks/results --out target/obligation-hashes/databricks \
+  --hashes target/obligation-hashes/databricks.json
+uv run python -m scripts.build_translation_obligations_databricks --cases <pinned>/convert/databricks/cases \
+  --hashes target/obligation-hashes/databricks.json --receipts <pinned>/convert/databricks/results
 syntax-coverage results target/translation-statements-databricks.json --root coverage/syntax-databricks \
   --evidence <pinned>/syntax/databricks --cases <pinned>/convert/databricks/cases --write-baseline
 ```

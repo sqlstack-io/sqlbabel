@@ -161,7 +161,6 @@ impl Parser<'_> {
                 parameters,
                 if_exists,
                 cascade: false,
-                table_macro: false,
             })));
         }
         Ok(Expression::DropObject(Box::new(DropObject {
