@@ -193,6 +193,7 @@ impl Parser {
                     inferred_type: None,
                     span: SourceSpan::default(),
                     written_as: None,
+                    comma: false,
                 }));
                 return Ok(Some(Expression::Not(Box::new(UnaryOp {
                     operator_span: Default::default(),
@@ -352,6 +353,7 @@ impl Parser {
                 inferred_type: None,
                 span: SourceSpan::default(),
                 written_as: None,
+                comma: false,
             }));
             return if negate {
                 Ok(Expression::Not(Box::new(UnaryOp {
@@ -377,6 +379,7 @@ impl Parser {
                 inferred_type: None,
                 span: SourceSpan::default(),
                 written_as: None,
+                comma: false,
             }));
             return if negate {
                 Ok(Expression::Not(Box::new(UnaryOp {
@@ -402,6 +405,7 @@ impl Parser {
                 inferred_type: None,
                 span: SourceSpan::default(),
                 written_as: None,
+                comma: false,
             }));
             return if negate {
                 Ok(Expression::Not(Box::new(UnaryOp {
@@ -461,6 +465,7 @@ impl Parser {
                         inferred_type: None,
                         span: SourceSpan::default(),
                         written_as: None,
+                        comma: false,
                     }))
                 } else {
                     Expression::NullSafeNeq(Box::new(BinaryOp {
@@ -473,6 +478,7 @@ impl Parser {
                         inferred_type: None,
                         span: SourceSpan::default(),
                         written_as: None,
+                        comma: false,
                     }))
                 };
                 return Ok(expr);
