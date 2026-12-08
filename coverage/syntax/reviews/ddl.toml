@@ -7732,3 +7732,190 @@ note = "Approved at its last review with the same definition, obligations and ca
 [review.definitions]
 "sf.ddl.create-streamlit.create-streamlit" = "1dc0a603e8ea7a7c7113ccbebbe0fbb308a2ac7be7305e74e56754fbc6d32b27"
 "sf.ddl.create-streamlit.define-streamlit" = "e0cc75a886f2d0f5cc8ea1328b4d762e201e74dbba12a8627a4d3cf45a0a919f"
+
+[[review]]
+id = "ddl-172"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-ai-function.as",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (k88658593258f) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 90201, missing data type), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-ai-function.as" = "66823943d82d642f645ff19add49b8d233c944e011f89f33eaf042c74ac616f1"
+
+[review.definitions]
+"sf.ddl.create-ai-function.as" = "8fa12f88f80bb31cc6b8caedba3312f3baa40301f11267d94afc4ec6a575c8f4"
+
+[[review]]
+id = "ddl-173"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-ai-function.from-experiment-run",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (k24a994f3835d) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 2003, an object that does not exist), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-ai-function.from-experiment-run" = "b8a847ae7366d5e19091126847d3c4cb524a0a2328973cd09b034a2717ce1ce2"
+
+[review.definitions]
+"sf.ddl.create-ai-function.from-experiment-run" = "58308f3772fd79188e5ca0d8c4e5cca7db950f64c46aff3a69e58e0ba4c5a455"
+
+[[review]]
+id = "ddl-174"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-external-function.function-returns-api-integration-as",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (k96bee74f5a11) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 2003, an object that does not exist), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-external-function.function-returns-api-integration-as" = "ae9ef71adeb5fae9202ef511cd5a2ab8afc0dcc36d45a8f44f20ad0845ff1ed6"
+
+[review.definitions]
+"sf.ddl.create-external-function.function-returns-api-integration-as" = "e00395c24075e22be5b24a771d284b255a63c5e3bc4923e86e34f13bc7d4313b"
+
+[[review]]
+id = "ddl-175"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-function-spcs.function-returns-service-endpoint",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (kfd819b0ca258) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 2003, an object that does not exist), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-function-spcs.function-returns-service-endpoint" = "3c34640ffb8f67b526d33e0d25d5ee4477c73fad5fb3180e5dcb5dcdb6f23109"
+
+[review.definitions]
+"sf.ddl.create-function-spcs.function-returns-service-endpoint" = "4839747a65417ff3148cdbad94ffc64249872a8ebf89acffe47c5c6abd8d1193"
+
+[[review]]
+id = "ddl-176"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-function.create-function-returns-language",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (kdd699ada6fcc) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 1480, a language or handler error), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-function.create-function-returns-language" = "0894404100e240d7579ca85be773c39b805e766fb0961f826853455cc76166e6"
+
+[review.definitions]
+"sf.ddl.create-function.create-function-returns-language" = "446dea35dfc8bc476a9ff0c982e333a3e83a14d9302b5ddb7b418ca56038260b"
+
+[[review]]
+id = "ddl-177"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-function.create-function-returns-language.scala-handler",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (kb9d6e3c96655) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 1011, a language or handler error), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-function.create-function-returns-language.scala-handler" = "60dd09bcc01d89d51d9b0eef342eb34b80996c6b392f1ab25811bf011dc446f4"
+
+[review.definitions]
+"sf.ddl.create-function.create-function-returns-language.scala-handler" = "d175cd733cfb02ea67ff1f4124c4c477f17dc9e42e3829761ec010ae6baea71c"
+
+[[review]]
+id = "ddl-178"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-function.create-function-returns-table",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (k4a212ead87a2) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 90201, missing data type), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-function.create-function-returns-table" = "9e46db0f625097684196227ed592ece469dfb746b5d4e29bb68d9bbd0ffed5bb"
+
+[review.definitions]
+"sf.ddl.create-function.create-function-returns-table" = "586099fb246a45217126b1c52d2bb1ebb900e2f6efb4d3028d082ccb39d34ed8"
+
+[[review]]
+id = "ddl-179"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-function.create-function-returns-table-2",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (kf5edb566b120) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 1011, a language or handler error), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-function.create-function-returns-table-2" = "d0af550ee05935cf34b1bf382714e34064815074da41b5b06dd330d57ea5e835"
+
+[review.definitions]
+"sf.ddl.create-function.create-function-returns-table-2" = "272e17e0bd56300dbf76532cc5d67f245b5c5eab03a18a99ff35929b7caf0c16"
+
+[[review]]
+id = "ddl-180"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-function.create-function-returns-table.javascript-handler",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (kc9a1049758e0) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 90201, missing data type), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-function.create-function-returns-table.javascript-handler" = "8495b1e97ea4939bd98d5e1cc1dcf90468adbeeacf098605ddf958a1492b78c1"
+
+[review.definitions]
+"sf.ddl.create-function.create-function-returns-table.javascript-handler" = "6291311667f470061f3222fb2c2f8d17d52f5a1b0a306bb01158520a0ebbd4c2"
+
+[[review]]
+id = "ddl-181"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-function.create-function-returns-table.python-handler",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (kf08c3d77da8c) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 90201, missing data type), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-function.create-function-returns-table.python-handler" = "7a32001d112a69bc0ffcc379b7b088638e46d5fd3de622105c079e1976e8d048"
+
+[review.definitions]
+"sf.ddl.create-function.create-function-returns-table.python-handler" = "069033087eccaa5bf622fcde1ac5a9d99bb48576ee356b12afd69f2da9cdd082"
+
+[[review]]
+id = "ddl-182"
+family = "ddl"
+parser_tree = "1ae2260614e4b78539c6290f5399246d6d15bc98"
+reviewed_utc = "2026-12-08T11:47:07Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-language",
+]
+note = "Approved at its last review with the same definition, obligations and cases. The one accepted case whose parse tree changed with the parser at 1ae22606 (k9aaf2fadc865) writes the lone argument ( v1 ), which now reads as an argument named v1 with no type, where it was a type named v1 with no name. That is how Snowflake reads it: the receipt stops after parsing (errno 90201, missing data type), and the DEFINE PROCEDURE receipts say so outright (ke513a9dc8ff9: Missing data type for argument 'V1'; ka1384dcb0fb3: Missing name for argument 'NUMBER(38,0)' for a lone INT)."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-language" = "cec6a349b7dda955ae855699622c688a55776c6adf4e5d66d5c841f7faadb279"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-language" = "14a78f6bf90e55c84e4565f3987f295376649dc8f7f2197b61ce74785eb5ef04"
