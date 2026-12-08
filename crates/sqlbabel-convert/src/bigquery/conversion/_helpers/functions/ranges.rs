@@ -8,7 +8,7 @@ use crate::bigquery::conversion::_helpers::expressions::temporal::temporal;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::outside_function;
-use crate::bigquery::conversion::constants::{RANGE_START, TEMPORAL_RULE};
+use crate::bigquery::conversion::constants::{ALWAYS_FALSE, RANGE_START, TEMPORAL_RULE};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// One bound of a range: known and missing, known, or read from the struct when converting cannot know it.
@@ -83,42 +83,101 @@ fn range_function(name: &str, values: &[Emitted]) -> Result<Emitted, Refusal> {
         ("RANGE_OVERLAPS", [a, b]) if a.data_type == b.data_type => {
             a.data_type.range_element().ok_or_else(unsupported)?;
             let ((a_lo, a_hi), (b_lo, b_hi)) = (bounds(a), bounds(b));
-            let terms = [before(&a_lo, &b_hi, "<"), before(&b_lo, &a_hi, "<")];
+            let terms = [
+                ordered((&a_lo, End::Start), (&b_hi, End::Finish)),
+                ordered((&b_lo, End::Start), (&a_hi, End::Finish)),
+            ];
             Ok(predicate(&[a, b], &terms))
         }
         _ => Err(unsupported()),
     }
 }
 
-/// Whether `outer` contains all of `inner`: `outer` starts no later and ends no earlier, an unbounded end reaching every value.
+/// Whether `outer` contains all of `inner`: `outer` starts no later and ends no earlier.
 fn within(outer: &Emitted, inner: &Emitted) -> Result<Emitted, Refusal> {
     let ((o_lo, o_hi), (i_lo, i_hi)) = (bounds(outer), bounds(inner));
-    let terms = [before(&o_lo, &i_lo, "<="), before(&i_hi, &o_hi, "<=")];
+    let terms = [
+        ordered((&o_lo, End::Start), (&i_lo, End::Start)),
+        ordered((&i_hi, End::Finish), (&o_hi, End::Finish)),
+    ];
     Ok(predicate(&[outer, inner], &terms))
 }
 
-/// `start <op> end` where a missing start lies before everything and a missing end after it; `None` when always true.
-fn before(start: &Bound, end: &Bound, op: &str) -> Option<String> {
-    let sql = |bound: &Bound| match bound {
+/// Which end of its range a bound is: a missing start lies before every value, a missing end after every value.
+#[derive(Clone, Copy, PartialEq)]
+enum End {
+    Start,
+    Finish,
+}
+
+/// `left <= right` at the same end, `left < right` for a start against a finish, a missing bound at its own end; `None` when always true.
+fn ordered(left: (&Bound, End), right: (&Bound, End)) -> Option<String> {
+    let ((left, left_end), (right, right_end)) = (left, right);
+    let makes_true = sided([
+        (left, left_end == End::Start),
+        (right, right_end == End::Finish),
+    ]);
+    let makes_false = sided([
+        (left, left_end == End::Finish),
+        (right, right_end == End::Start),
+    ]);
+    if makes_true
+        .iter()
+        .any(|bound| matches!(bound, Bound::Unbounded))
+    {
+        return None;
+    }
+    if makes_false
+        .iter()
+        .any(|bound| matches!(bound, Bound::Unbounded))
+    {
+        return Some(ALWAYS_FALSE.to_owned());
+    }
+    let op = match left_end == right_end {
+        true => "<=",
+        false => "<",
+    };
+    let comparison = format!("{} {op} {}", bound_sql(left), bound_sql(right));
+    let trues: Vec<String> = makes_true
+        .iter()
+        .filter_map(|bound| missing(bound))
+        .collect();
+    let falses: Vec<String> = makes_false
+        .iter()
+        .filter_map(|bound| missing(bound))
+        .map(|null| format!("NOT {null}"))
+        .collect();
+    let checked = match falses.is_empty() {
+        true => comparison,
+        false => format!("({} AND {comparison})", falses.join(" AND ")),
+    };
+    Some(match trues.is_empty() {
+        true => checked,
+        false => format!("({} OR {checked})", trues.join(" OR ")),
+    })
+}
+
+/// The bounds whose flag is set.
+fn sided<'a>(bounds: [(&'a Bound, bool); 2]) -> Vec<&'a Bound> {
+    bounds
+        .into_iter()
+        .filter_map(|(bound, side)| side.then_some(bound))
+        .collect()
+}
+
+/// A bound's SQL; empty when unbounded.
+fn bound_sql(bound: &Bound) -> String {
+    match bound {
         Bound::Known(value) | Bound::Read(value) => value.clone(),
         Bound::Unbounded => String::new(),
-    };
-    match (start, end) {
-        (Bound::Unbounded, _) | (_, Bound::Unbounded) => None,
-        (Bound::Known(_), Bound::Known(_)) => Some(format!("{} {op} {}", sql(start), sql(end))),
-        _ => {
-            let missing: Vec<String> = [start, end]
-                .iter()
-                .filter(|bound| matches!(bound, Bound::Read(_)))
-                .map(|bound| format!("{} IS NULL", sql(bound)))
-                .collect();
-            Some(format!(
-                "({} OR {} {op} {})",
-                missing.join(" OR "),
-                sql(start),
-                sql(end)
-            ))
-        }
+    }
+}
+
+/// The test that a bound read from a struct is missing.
+fn missing(bound: &Bound) -> Option<String> {
+    match bound {
+        Bound::Read(sql) => Some(format!("{sql} IS NULL")),
+        Bound::Known(_) | Bound::Unbounded => None,
     }
 }
 
@@ -145,9 +204,10 @@ fn predicate(arguments: &[&Emitted], terms: &[Option<String>]) -> Emitted {
         .filter(|argument| argument.constant.is_none())
         .map(|argument| format!("{} IS NULL", argument.sql))
         .collect();
-    let body = match present.is_empty() {
-        true => "TRUE".to_owned(),
-        false => present.join(" AND "),
+    let body = match (present.contains(&ALWAYS_FALSE), present.is_empty()) {
+        (true, _) => ALWAYS_FALSE.to_owned(),
+        (false, true) => "TRUE".to_owned(),
+        (false, false) => present.join(" AND "),
     };
     let sql = match unknown.is_empty() || (!reads && !present.is_empty()) {
         true => format!("({body})"),

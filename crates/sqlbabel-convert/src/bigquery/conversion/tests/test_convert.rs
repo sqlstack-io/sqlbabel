@@ -55,6 +55,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (DATE '2020-01-31' < DATE '2020-02-01') AS \"r\"",
         },
         ConvertTestCase {
+            description: "a range with an UNBOUNDED start is not within one that starts at a date",
+            query: "SELECT RANGE_CONTAINS(RANGE<DATE> '[2020-01-01, 2020-02-01)', RANGE<DATE> '[UNBOUNDED, 2020-01-15)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (FALSE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a range with an UNBOUNDED start is within another with an UNBOUNDED start",
+            query: "SELECT RANGE_CONTAINS(RANGE<DATE> '[UNBOUNDED, 2020-02-01)', RANGE<DATE> '[UNBOUNDED, 2020-01-15)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (DATE '2020-01-15' <= DATE '2020-02-01') AS \"r\"",
+        },
+        ConvertTestCase {
             description: "RANGE_START of a literal with an UNBOUNDED start is a NULL date",
             query: "SELECT RANGE_START(RANGE<DATE> '[UNBOUNDED, 2020-02-01)') AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(NULL AS DATE) AS \"r\"",

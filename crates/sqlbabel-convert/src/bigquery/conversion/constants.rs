@@ -321,3 +321,5 @@ pub const HOUR_PART: usize = 3;
 pub const SECOND_PART: usize = 5;
 /// The range function that reads a range's lower bound.
 pub const RANGE_START: &str = "RANGE_START";
+/// A range comparison that converting proves false.
+pub const ALWAYS_FALSE: &str = "FALSE";
