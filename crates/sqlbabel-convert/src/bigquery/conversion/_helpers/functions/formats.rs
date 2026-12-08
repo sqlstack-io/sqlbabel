@@ -1,8 +1,9 @@
-//! `FORMAT_DATE`, `FORMAT_DATETIME`, `FORMAT_TIME` and `FORMAT_TIMESTAMP`: a known format string, element by element, as DuckDB expressions that write the same text.
+//! `FORMAT_DATE`, `FORMAT_DATETIME`, `FORMAT_TIME`, `FORMAT_TIMESTAMP` and `STRING` of a TIMESTAMP: a known format string, element by element, as DuckDB expressions that write the same text.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::bigquery::conversion::_helpers::expressions::casts::cast_value;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, is_null};
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::functions::dates::{Zone, rejected, zone};
@@ -13,17 +14,47 @@ use crate::bigquery::conversion::_helpers::support::zones::{either_zone, offset_
 use crate::bigquery::conversion::constants::TEMPORAL_RULE;
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
-/// Each function, the type it formats, and the elements BigQuery writes as plain text for that type.
-const FORMAT_FUNCTIONS: [(&str, BigqueryType, &str); 4] = [
-    ("FORMAT_DATE", BigqueryType::Date, "cHIklMPpRrSsTXZz"),
-    ("FORMAT_DATETIME", BigqueryType::Datetime, "Zz"),
-    (
-        "FORMAT_TIME",
-        BigqueryType::Time,
-        "AaBbhCcDdeFGgjmQsUuVWwxYyZz",
-    ),
-    ("FORMAT_TIMESTAMP", BigqueryType::Timestamp, ""),
+/// A formatting function: its name, the type it formats, the elements BigQuery writes as plain text for that type, and the format it always uses, if any, after which it writes a nonzero fraction in milliseconds or microseconds and the offset without `:00` minutes.
+struct Function {
+    name: &'static str,
+    kind: BigqueryType,
+    escaped: &'static str,
+    format: Option<&'static str>,
+}
+const FORMAT_FUNCTIONS: [Function; 5] = [
+    Function {
+        name: "FORMAT_DATE",
+        kind: BigqueryType::Date,
+        escaped: "cHIklMPpRrSsTXZz",
+        format: None,
+    },
+    Function {
+        name: "FORMAT_DATETIME",
+        kind: BigqueryType::Datetime,
+        escaped: "Zz",
+        format: None,
+    },
+    Function {
+        name: "FORMAT_TIME",
+        kind: BigqueryType::Time,
+        escaped: "AaBbhCcDdeFGgjmQsUuVWwxYyZz",
+        format: None,
+    },
+    Function {
+        name: "FORMAT_TIMESTAMP",
+        kind: BigqueryType::Timestamp,
+        escaped: "",
+        format: None,
+    },
+    Function {
+        name: "STRING",
+        kind: BigqueryType::Timestamp,
+        escaped: "",
+        format: Some("%E4Y-%m-%d %H:%M:%S"),
+    },
 ];
+/// The minutes of an offset STRING drops when they are zero.
+const ZERO_MINUTES: &str = ":00";
 /// The elements DuckDB's strftime writes as BigQuery does, measured over years 0 to 10000.
 const STRFTIME_ELEMENTS: &str = "AaBbdHhIjMmpSTUuVWwXy";
 /// The elements BigQuery writes as a sequence of others.
@@ -84,7 +115,37 @@ pub(crate) fn format_call(
 ) -> Option<Result<Emitted, Refusal>> {
     let function = FORMAT_FUNCTIONS
         .iter()
-        .find(|(function, ..)| *function == name)?;
+        .find(|function| function.name == name)?;
+    let values = match arguments
+        .iter()
+        .map(|argument| expression(argument, site))
+        .collect::<Result<Vec<_>, _>>()
+    {
+        Ok(values) => values,
+        Err(refusal) => return Some(Err(refusal)),
+    };
+    let format = function.format.map(|format| Emitted {
+        sql: quoted_text(format),
+        data_type: BigqueryType::String,
+        constant: Some(Constant::Text(format.to_owned())),
+    });
+    let timestamp = |value: &Emitted| {
+        matches!(
+            value.data_type,
+            BigqueryType::Timestamp | BigqueryType::Null
+        )
+    };
+    let values = match (format, &values[..]) {
+        (None, _) => values,
+        (Some(_), [value]) if timestamp(value) && !safe => {
+            let _rule = site.log.rule(TEMPORAL_RULE);
+            return Some(cast_value(value, BigqueryType::String, false));
+        }
+        (Some(format), [value, ..]) if timestamp(value) => {
+            std::iter::once(format).chain(values).collect()
+        }
+        _ => return None,
+    };
     let _rule = site.log.rule(TEMPORAL_RULE);
     if safe {
         return Some(Err(refused_function(
@@ -92,21 +153,19 @@ pub(crate) fn format_call(
             format!("no rule converts SAFE.{name}"),
         )));
     }
-    Some(formatted(function, arguments, site))
+    Some(formatted(function, &values))
 }
 
-fn formatted(
-    function: &(&str, BigqueryType, &str),
-    arguments: &[Value],
-    site: Site<'_>,
-) -> Result<Emitted, Refusal> {
-    let &(name, kind, escaped) = function;
-    let values = arguments
-        .iter()
-        .map(|argument| expression(argument, site))
-        .collect::<Result<Vec<_>, _>>()?;
+fn formatted(function: &Function, values: &[Emitted]) -> Result<Emitted, Refusal> {
+    let &Function {
+        name,
+        kind,
+        escaped,
+        format: fixed,
+    } = function;
+    let trims = fixed.is_some();
     let zoned = kind == BigqueryType::Timestamp;
-    let (format, value, zone_value) = match &values[..] {
+    let (format, value, zone_value) = match values {
         [format, value] => (format, value, None),
         [format, value, zone_value] if zoned => (format, value, Some(zone_value)),
         _ => {
@@ -148,9 +207,13 @@ fn formatted(
             rejected(&message, &value.sql, "VARCHAR"),
             BigqueryType::String,
         )),
-        (BigqueryType::Timestamp, Some(Zone::Named(name))) => {
-            bound(&value.sql, named_offset(&name, &value.sql), text, escaped).map_err(unsupported)
-        }
+        (BigqueryType::Timestamp, Some(Zone::Named(name))) => bound(
+            &value.sql,
+            named_offset(&name, &value.sql),
+            text,
+            (escaped, trims),
+        )
+        .map_err(unsupported),
         (BigqueryType::Timestamp, Some(Zone::Read(read))) => {
             let by_offset = offset_sql(&read);
             let by_name = named_offset(&read, &value.sql);
@@ -158,7 +221,7 @@ fn formatted(
                 &value.sql,
                 either_zone(&read, &value.sql, by_offset, by_name),
                 text,
-                escaped,
+                (escaped, trims),
             )
             .map_err(unsupported)
         }
@@ -169,7 +232,11 @@ fn formatted(
             };
             let clock = plain_clock(kind, &value.sql, minutes);
             let sql = assembled(
-                pieces(text, escaped, kind, &clock).map_err(unsupported)?,
+                fixed_pieces(
+                    pieces(text, escaped, kind, &clock).map_err(unsupported)?,
+                    trims,
+                    &clock,
+                ),
                 &clock.wall,
             );
             Ok(typed(sql, BigqueryType::String))
@@ -205,8 +272,13 @@ fn named_offset(name: &str, timestamp: &str) -> String {
     )
 }
 
-/// A TIMESTAMP formatted at the offset `offset` reads, bound once by a lambda.
-fn bound(timestamp: &str, offset: String, text: &str, escaped: &str) -> Result<Emitted, String> {
+/// A TIMESTAMP formatted at the offset `offset` reads, bound once by a lambda; `escaped` holds the elements written as text and whether an offset's zero minutes are dropped.
+fn bound(
+    timestamp: &str,
+    offset: String,
+    text: &str,
+    (escaped, trims): (&str, bool),
+) -> Result<Emitted, String> {
     let utc = format!("timezone('UTC', {timestamp})");
     let clock = Clock {
         wall: format!("({utc} + to_minutes({OFFSET_NAME}))"),
@@ -214,13 +286,36 @@ fn bound(timestamp: &str, offset: String, text: &str, escaped: &str) -> Result<E
         offset: Offset::Sql(OFFSET_NAME.to_owned()),
     };
     let body = assembled(
-        pieces(text, escaped, BigqueryType::Timestamp, &clock)?,
+        fixed_pieces(
+            pieces(text, escaped, BigqueryType::Timestamp, &clock)?,
+            trims,
+            &clock,
+        ),
         &clock.wall,
     );
     Ok(typed(
         format!("list_transform([{offset}], lambda {OFFSET_NAME}: {body})[1]"),
         BigqueryType::String,
     ))
+}
+
+/// The pieces, and with `fixed` a nonzero fraction in milliseconds where it is whole ones and microseconds otherwise and the offset without zero minutes after them, as STRING writes a TIMESTAMP.
+fn fixed_pieces(mut pieces: Vec<Piece>, fixed: bool, clock: &Clock) -> Vec<Piece> {
+    if !fixed {
+        return pieces;
+    }
+    let wall = &clock.wall;
+    pieces.push(Piece::Sql(format!(
+        "CASE WHEN microsecond({wall}) % 1000000 = 0 THEN '' WHEN microsecond({wall}) % 1000 = 0 THEN strftime({wall}, '.%g') ELSE strftime({wall}, '.%f') END"
+    )));
+    pieces.push(match offset_piece(ZONE_OFFSET, true, &clock.offset) {
+        Piece::Text(text) => {
+            Piece::Text(text.strip_suffix(ZERO_MINUTES).unwrap_or(&text).to_owned())
+        }
+        Piece::Sql(sql) => Piece::Sql(format!("regexp_replace({sql}, '{ZERO_MINUTES}$', '')")),
+        piece => piece,
+    });
+    pieces
 }
 
 /// The pieces as one DuckDB string expression: text and strftime elements in runs, each run one strftime call over `wall`, so a NULL value writes NULL.

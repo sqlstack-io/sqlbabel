@@ -369,6 +369,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "list_transform([(epoch_us(timezone('America/Los_Angeles', TIMESTAMPTZ '0001-01-02 00:00:00+00:00')) - epoch_us(TIMESTAMPTZ '0001-01-02 00:00:00+00:00')) // 60000000]",
         },
         ConvertTestCase {
+            description: "STRING of a TIMESTAMP in a zone writes whole milliseconds as three digits and drops the offset's zero minutes",
+            query: "SELECT STRING(TIMESTAMP '2016-07-30 12:34:56+00', '-07') AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN microsecond((timezone('UTC', TIMESTAMPTZ '2016-07-30 12:34:56+00:00') + to_minutes(-420))) % 1000 = 0 THEN strftime((timezone('UTC', TIMESTAMPTZ '2016-07-30 12:34:56+00:00') + to_minutes(-420)), '.%g')",
+        },
+        ConvertTestCase {
             description: "PARSE_DATE of a literal folds to the date BigQuery reads",
             query: "SELECT PARSE_DATE('%Y%m%d', '20240101') AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT DATE '2024-01-01' AS \"r\"",
