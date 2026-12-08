@@ -195,10 +195,13 @@ impl Parser<'_> {
             let right: Expression = collapse(right, nested);
             let constraint: JoinConstraint = self.join_qualifier()?;
             let kind: JoinKind = join_by_kind(&word.name).unwrap_or_else(|| {
-                let message: String = format!(
-                    "Enum value: unrecognized value \"{}\" for enum \"JoinType\"",
-                    word.name
-                );
+                let written: &str = strip_join_suffix(&word.name);
+                let message: String = match written.eq_ignore_ascii_case("INVALID") {
+                    true => format!("\"{written}\" is not a valid join type for JOIN BY"),
+                    false => format!(
+                        "Enum value: unrecognized value \"{written}\" for enum \"JoinType\""
+                    ),
+                };
                 self.refuse_later(&message, start);
                 JoinKind::Inner
             });
@@ -753,18 +756,28 @@ fn sample_rows(digits: &str, value: f64) -> Option<i128> {
 
 /// The join kind `JOIN BY ( TYPE word )` names: DuckDB's `JoinType` value, `_JOIN` optional.
 fn join_by_kind(word: &str) -> Option<JoinKind> {
-    let upper: String = word.to_ascii_uppercase();
-    Some(match upper.strip_suffix("_JOIN").unwrap_or(&upper) {
-        "INNER" => JoinKind::Inner,
-        "LEFT" => JoinKind::Left,
-        "RIGHT" => JoinKind::Right,
-        "FULL" => JoinKind::Full,
-        "SEMI" => JoinKind::Semi,
-        "ANTI" => JoinKind::Anti,
-        "RIGHT_SEMI" => JoinKind::RightSemi,
-        "RIGHT_ANTI" => JoinKind::RightAnti,
-        "MARK" => JoinKind::Mark,
-        "SINGLE" => JoinKind::Single,
-        _ => return None,
-    })
+    Some(
+        match strip_join_suffix(word).to_ascii_uppercase().as_str() {
+            "INNER" => JoinKind::Inner,
+            "LEFT" => JoinKind::Left,
+            "RIGHT" => JoinKind::Right,
+            "FULL" => JoinKind::Full,
+            "SEMI" => JoinKind::Semi,
+            "ANTI" => JoinKind::Anti,
+            "RIGHT_SEMI" => JoinKind::RightSemi,
+            "RIGHT_ANTI" => JoinKind::RightAnti,
+            "MARK" => JoinKind::Mark,
+            "SINGLE" => JoinKind::Single,
+            _ => return None,
+        },
+    )
+}
+
+/// A `JOIN BY` type word without its `_JOIN` suffix, which DuckDB drops before reading the type.
+fn strip_join_suffix(word: &str) -> &str {
+    let cut: usize = word.len().saturating_sub("_JOIN".len());
+    match word.is_char_boundary(cut) && word[cut..].eq_ignore_ascii_case("_JOIN") {
+        true => &word[..cut],
+        false => word,
+    }
 }
