@@ -531,3 +531,156 @@ note = "The tree loses meaning, under the stricter documented-use standard, as d
 
 [review.definitions]
 "dd.utility.attach.attach" = "667d415099d48abe3b348b9032ade44deb4e158f815355cab516ab1061632747"
+
+[[review]]
+id = "dd-utility-031"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.analyze",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. k217acdbed624 ANALYZE is now a utility statement of kind ANALYZE instead of an analyze node with invented empty fields. The earlier approval holds."
+
+[review.fingerprints]
+"dd.utility.analyze" = "466b9d15ef54994d1eeebc9c99a168d805784988c728e473e3a02269694a49e6"
+
+[review.definitions]
+"dd.utility.analyze" = "931258301fd1f1d11a28548611f47505f7cc132cc7ce51005ee2f228672ed939"
+
+[[review]]
+id = "dd-utility-032"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.attach.detach",
+]
+note = "The earlier concern is resolved: k21c2e7fe9143 DETACH DATABASE d1 and k93afdcf78188 DETACH DATABASE IF EXISTS d1 set database_keyword, apart from DETACH d1. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.attach.detach" = "0a6ce9a54ed3af502a1468e13db546cba7d8e227202fa828f3c4e7eca7873f4f"
+
+[review.definitions]
+"dd.utility.attach.detach" = "620e5f48f3717d3e62769b462310cf269a959e16484518971a26e9c107fd484c"
+
+[[review]]
+id = "dd-utility-033"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.checkpoint",
+]
+note = "The earlier concern is resolved: k0de324280814 CHECKPOINT and k5e24a8a42ce6 FORCE CHECKPOINT d1 are utility statements of kinds CHECKPOINT and FORCE CHECKPOINT, with d1 kept as an identifier and no invented qualifiers. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.checkpoint" = "a8a6171dab6526b7070ef223d33163cfde154e645d8327bb16cede2532c84689"
+
+[review.definitions]
+"dd.utility.checkpoint" = "a485903111b5f60616d62ede3b8e38ddbe167199fad7a9b1e86bca27adcdcbfa"
+
+[[review]]
+id = "dd-utility-034"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.export.import-database",
+]
+note = "The earlier concern is resolved: kf9dd029a505b IMPORT DATABASE 'd1' is a utility statement of kind IMPORT DATABASE with the string operand, no longer the same tree as PRAGMA import_database ( 'd1' ). Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.export.import-database" = "7f85b49d48554e40e1792caec2aeb753933ef0ac251cdf75676b79cc325c7751"
+
+[review.definitions]
+"dd.utility.export.import-database" = "7a9fe0c58fafe290bf6a9fec241881cbd1cf86c385533f709596c16401f23cd9"
+
+[[review]]
+id = "dd-utility-035"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.prepare.deallocate",
+]
+note = "The earlier concern is resolved: kb77e9e1b449b DEALLOCATE PREPARE s1 is a utility statement of kind DEALLOCATE PREPARE and k765056f7191b DEALLOCATE s1 one of kind DEALLOCATE, with quoting kept (k4c1af3e5aeea \"s1 Q\"). Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.prepare.deallocate" = "c8e82cfd24bca4d37e4384617a6b7bf1f85f6409342dacd5cd1da2e2014b73b2"
+
+[review.definitions]
+"dd.utility.prepare.deallocate" = "8ac8bf9e63143e19dfcecba015ceb29fbbab6d216352fdeae5c6312b69d0395b"
+
+[[review]]
+id = "dd-utility-036"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.list-tables.show-all-tables",
+]
+note = "The earlier concern is resolved: k45ea7f3cadc6 SHOW keeps an empty keyword list and k32f89dd27419 SHOW ALL TABLES keeps ALL TABLES, so bare SHOW no longer invents keywords. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.list-tables.show-all-tables" = "73837bbc1f50b23b2fc0448e1fd6e44e693afa8116b598c23002c0fa39788041"
+
+[review.definitions]
+"dd.utility.list-tables.show-all-tables" = "89cd93865951fd425fa75248bbe186ad7a16aab22ee8a8cdf603b34ee513ce89"
+
+[[review]]
+id = "dd-utility-037"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.show.show",
+]
+note = "The earlier concern is resolved: kfd3d979d1fb4 SHOW n1 and k37b14aa3854c SHOW SELECT 1 keep only the keywords written (none), with n1 a table target and the query a select target, instead of the invented SETTING and QUERY. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.show.show" = "0e2f021aa36ee965b8dc3ab9be887ac4a9935a816ed5e1647f2be9eac135995a"
+
+[review.definitions]
+"dd.utility.show.show" = "206eb7916e58c18fe5b49af95fca3e9ef64ce16a9af22c33aeab0b51f2248af2"
+
+[[review]]
+id = "dd-utility-038"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.vacuum",
+]
+note = "The earlier concern is resolved: kdc2eb52ac838 VACUUM t1 ( \"c1 Q\" ) keeps each column as an identifier marked quoted, and k0a4540e8c33c VACUUM and k389b807fffe5 VACUUM ANALYZE t1 ( c1 , c1 ) are utility statements of kind VACUUM, the second with its ANALYZE option. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.vacuum" = "cdd0f0555465d632477a49aee648f74d28d610afeb681212492e3c38a680ce6d"
+
+[review.definitions]
+"dd.utility.vacuum" = "cbc31f8da356c08aa6821caa19b83d28857f41eab730c61a415f234efabd2eae"
+
+[[review]]
+id = "dd-utility-039"
+family = "utility"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.profiling.explain-sql",
+]
+note = "The earlier concern still holds: ka0e0fa9ae6a7 EXPLAIN ( SQL ) SELECT 1 still stores (SQL) as properties [[\"sql\",\"\"]], a raw key and value pair with an invented empty value. The form went stale only because k9697eaa76b51's MERGE action is now a merge_action node, which is right."
+
+[review.fingerprints]
+"dd.utility.profiling.explain-sql" = "6f8f4f3828c5252257d797de65ba6c6d73e91b6c2776bf2181ccfe0a07c4acc4"
+
+[review.definitions]
+"dd.utility.profiling.explain-sql" = "446d0ccb59a26378c9aa72542763126a5b0706b7279cd0970c692abd867a7e83"

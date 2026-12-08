@@ -320,3 +320,88 @@ note = "Read against the pinned duckdb-web b68c2955 from page (Nearest Joins) an
 
 [review.definitions]
 "dd.query.from.nearest-join" = "d6c4ef38bb56756f6dd3980f9943e15c509816cede25e3c2fa9f3027df5a4141"
+
+[[review]]
+id = "dd-query-017"
+family = "query"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.select",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. k809964424765 ROLLUP ( 1 ) and k8e6b0215e352 CUBE ( 1 ) inside a WITH now give rollup and cube nodes instead of calls. The earlier approval holds."
+
+[review.fingerprints]
+"dd.query.select" = "83d593d5d4d585afdd61bc24efa3258db90ed9e9cdc434fb639e2cc0d34ee308"
+
+[review.definitions]
+"dd.query.select" = "05a70b27f14f0f22ddbb66a3dfc03534d18d3da116d70094e0c8261263ba0d3c"
+
+[[review]]
+id = "dd-query-018"
+family = "query"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.friendly-sql.replacement-scan",
+]
+note = "The earlier concern is resolved: k415dc9896a27 FROM 'p1.csv' marks the name quoted, apart from k11fc329f9bd2 FROM m1. It shares the tree of FROM \"p1.csv\", which DuckDB 2.0.0 resolves the same way: with a table named p1.csv beside a file p1.csv, both read the table. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.query.friendly-sql.replacement-scan" = "caa8cf2e68fd0827ac0a26dc6104bb099e62ffe8e2d11483dd45d45e9d10fc21"
+
+[review.definitions]
+"dd.query.friendly-sql.replacement-scan" = "eccf71cf97830cde0f790c44e805ecbc9de07ace575762df36c4dc8577b9f741"
+
+[[review]]
+id = "dd-query-019"
+family = "query"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.from.with-ordinality",
+]
+note = "The earlier concern is resolved: kde4c9178ef06 FROM range ( 3 ) WITH ORDINALITY sets implicit on its lateral node, so it differs from FROM LATERAL range ( 3 ) WITH ORDINALITY. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.query.from.with-ordinality" = "f2abb8032991890b21a5a9aec079017e9f3cbcc8fd9b67c39643e1158ed379f1"
+
+[review.definitions]
+"dd.query.from.with-ordinality" = "963b58b26f5cdfae3cbab484a6911118ea008623fd8007fcaac43dd574af6db6"
+
+[[review]]
+id = "dd-query-020"
+family = "query"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.groupby",
+]
+note = "The earlier concern is resolved: k299a62a0d20b GROUPING SETS ( ( ) ), k994cc23d4c4f GROUPING SETS ( ( 1 ) ) and k9022daa27157 CUBE ( 1 ) give grouping_sets and cube nodes, and ROLLUP a rollup node, instead of calls with raw names. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.query.groupby" = "12aa2ebfbc44bd3c88fa453e2caf95055d778cea1ad2263e66ee57cfcf85ceca"
+
+[review.definitions]
+"dd.query.groupby" = "e4f1bda927954eecd5fb5c0f2916229056cbe78dc301ddca9dda987a662afcde"
+
+[[review]]
+id = "dd-query-021"
+family = "query"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.sample",
+]
+note = "The earlier concern is resolved: k5cd72abd9775 USING SAMPLE 10 and k6e1f03612319 USING SAMPLE ( 10 ) give method Row, the row count samples.md describes, and still differ from USING SAMPLE 10 ROWS. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.query.sample" = "7717ff131a21173a2d21cfda803fcedaae434c7cd5dc05ec630bc2d49e68704a"
+
+[review.definitions]
+"dd.query.sample" = "4a3483c4b52c73dff1b488e5fe77383502d22b5914b05ea97af7e02e2a17f272"

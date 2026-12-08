@@ -8330,3 +8330,54 @@ note = "The earlier concern is resolved: a reading passes nice by position, as u
 
 [review.definitions]
 "dd.functions.utility.equi-width-bins" = "2f4aea5ae7fb50ad02d444d3fbb1f019c3f414fdfebb2e318354e03f22763ee6"
+
+[[review]]
+id = "dd-functions-407"
+family = "functions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.functions.aggregates.grouping",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. kd50ec73df08f and kf1986c6eb578 GROUP BY ROLLUP ( c1 ) now give a rollup node instead of a call named ROLLUP. The earlier approval holds."
+
+[review.fingerprints]
+"dd.functions.aggregates.grouping" = "c978b3045fc1acec9ca48a1c9bd540f8e3ed2e20def77f8fec488ba4c412036b"
+
+[review.definitions]
+"dd.functions.aggregates.grouping" = "b2802507ba73b41ba4f91fb3b7f6c99480566b89b253a30d72556bce6ac165d9"
+
+[[review]]
+id = "dd-functions-408"
+family = "functions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.functions.grouping-sets.grouping-id",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. kf1986c6eb578, kf0cc10173597 and kf8444108b2ab GROUP BY ROLLUP ( c1 ) now give a rollup node instead of a call named ROLLUP. The earlier approval holds."
+
+[review.fingerprints]
+"dd.functions.grouping-sets.grouping-id" = "a3f308fc981137c95551fa6b8149b0c5cd5ff97567c13bcd0335edc1fb7ab237"
+
+[review.definitions]
+"dd.functions.grouping-sets.grouping-id" = "a0e4db607509870d53b2244ae3f30abc8cb235d331bb43a97551a1d8530f7706"
+
+[[review]]
+id = "dd-functions-409"
+family = "functions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.functions.date.extract",
+]
+note = "The earlier concern is resolved: kb37ec096cb37 EXTRACT ( year FROM DATE '2026-01-01' ) gives an extract node with field Year over the date literal. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.functions.date.extract" = "9fa12c8cecbe57c8a0f9fba0377cb6cb8ff4778d68a1a484315c3ce120f9a5a2"
+
+[review.definitions]
+"dd.functions.date.extract" = "cb78ba68fd114150df403da7bafb2a1fb2e394a1cf856c564deca29a200098f3"
