@@ -1262,9 +1262,9 @@ source = "doc.sql.functions.list"
 anchor = "Slicing"
 kind = "special"
 grammar = [
-  "<list> [ [ <begin> ] : { [ <end> ] [ : <step> ] | - : <step> } ]",
+  "<list> [ [ <begin> ] : { [ <end> ] | <end> : <step> | - : <step> } ]",
 ]
-grammar_sha256 = "07a997fa235c6c15813d5bd2a0a8352557c751ad89ef9ffe064da87034986fab"
+grammar_sha256 = "4ded9ea740825bc580b20a081fab7195e8086c5dcd4a2d5318bebc9f86a62c1c"
 uses = []
 status = "catalogued"
 
@@ -1483,9 +1483,9 @@ source = "doc.sql.data-types.numeric"
 anchor = "Specifying the `WIDTH` and the `SCALE`"
 kind = "special"
 grammar = [
-  "{ DECIMAL | NUMERIC } [ ( [ <width> [ , <scale> ] ] ) ]",
+  "{ DECIMAL | NUMERIC } [ ( [ <width> [ , [ <scale> ] ] ] ) ]",
 ]
-grammar_sha256 = "a282a9734a00794fc59330e5c5bb29d1446755b1d8d1aa80759c5255dbbc9a8d"
+grammar_sha256 = "1221f4bf492d19321d20e79a8b539fef0e744e9f0782b85c6215d5e0ea62d0c8"
 uses = []
 status = "catalogued"
 

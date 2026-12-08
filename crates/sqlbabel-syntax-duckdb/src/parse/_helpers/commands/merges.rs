@@ -2,13 +2,13 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
-use sqlbabel_syntax::expressions::operators::models::Returning;
+use sqlbabel_syntax::expressions::operators::models::{MergeAction, Returning};
 use sqlbabel_syntax::expressions::queries::models::With;
 use sqlbabel_syntax::expressions::statements::models::{Merge, When, Whens};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    JoinConstraint, binary, boolean, column_from, joined_table, star, tuple, var,
+    JoinConstraint, boolean, column_from, joined_table, star, tuple, var,
 };
 
 /// The clause kinds whose unconditional clause makes a later one of the same kind unreachable.
@@ -89,9 +89,7 @@ impl Parser<'_> {
         let not: bool = self.eat_kw("NOT");
         self.expect_kw("MATCHED")?;
         let by_source: bool = not && self.eat_kws(&["BY", "SOURCE"]);
-        if not && !by_source {
-            self.eat_kws(&["BY", "TARGET"]);
-        }
+        let by_target: bool = not && !by_source && self.eat_kws(&["BY", "TARGET"]);
         let condition: Option<Box<Expression>> = match self.eat_kw("AND") {
             true => Some(Box::new(self.expression()?)),
             false => None,
@@ -104,7 +102,7 @@ impl Parser<'_> {
         };
         let when: Expression = Expression::When(Box::new(When {
             matched: Some(Box::new(boolean(!not))),
-            source: by_source.then(|| Box::new(boolean(true))),
+            source: (by_source || by_target).then(|| Box::new(boolean(by_source))),
             condition,
             then: Box::new(then),
             not_written_as: None,
@@ -121,7 +119,7 @@ impl Parser<'_> {
         match word.as_str() {
             "DELETE" => {
                 self.at += 1;
-                Ok(var("DELETE"))
+                Ok(merge_action("DELETE", |_| {}))
             }
             "UPDATE" => {
                 self.at += 1;
@@ -149,18 +147,17 @@ impl Parser<'_> {
             if self.eat_char('*') {
                 return Ok(tuple(vec![var("UPDATE"), star_all()]));
             }
-            let assignments: Vec<Expression> = self
+            let set: Vec<(Expression, Expression)> = self
                 .set_clauses()?
                 .into_iter()
-                .map(|(target, value)| {
-                    binary(Expression::Eq, Expression::Identifier(target), value)
-                })
+                .map(|(target, value)| (Expression::Identifier(target), value))
                 .collect();
-            return Ok(tuple(vec![var("UPDATE"), tuple(assignments)]));
+            return Ok(merge_action("UPDATE", |action| action.set = set));
         }
         Ok(match self.by_name_or_position() {
+            Some(BY_NAME) => merge_action("UPDATE", |action| action.by_name = true),
             Some(order) => tuple(vec![var("UPDATE"), var(order)]),
-            None => var("UPDATE"),
+            None => merge_action("UPDATE", |_| {}),
         })
     }
 
@@ -168,16 +165,22 @@ impl Parser<'_> {
     fn merge_insert(&mut self) -> Parsing<Expression> {
         let mut parts: Vec<Expression> = vec![var("INSERT")];
         if self.is_char('(') || self.kw("VALUES") {
-            if self.is_char('(') {
-                let columns: Vec<Identifier> =
-                    self.parenthesized(|parser| parser.name(is_identifier))?;
-                parts.push(name_tuple(columns));
-            }
+            let columns: Vec<Expression> = match self.is_char('(') {
+                true => self
+                    .parenthesized(|parser| parser.name(is_identifier))?
+                    .into_iter()
+                    .map(Expression::Identifier)
+                    .collect(),
+                false => Vec::new(),
+            };
             self.expect_kw("VALUES")?;
             self.expect_char('(')?;
-            parts.push(tuple(self.expression_list(')')?));
+            let values: Vec<Expression> = self.expression_list(')')?;
             self.expect_char(')')?;
-            return Ok(tuple(parts));
+            return Ok(merge_action("INSERT", |action| {
+                action.columns = columns;
+                action.values = values;
+            }));
         }
         if self.eat_kws(&["DEFAULT", "VALUES"]) {
             parts.push(var("DEFAULT VALUES"));
@@ -189,8 +192,11 @@ impl Parser<'_> {
         if self.eat_char('*') {
             parts.push(star_all());
         }
-        Ok(match parts.len() {
-            1 => var("INSERT"),
+        Ok(match parts.as_slice() {
+            [_] => merge_action("INSERT", |_| {}),
+            [_, Expression::Var(order)] if order.this == BY_NAME => {
+                merge_action("INSERT", |action| action.by_name = true)
+            }
             _ => tuple(parts),
         })
     }
@@ -198,10 +204,28 @@ impl Parser<'_> {
     /// `ByNameOrPosition?`: `BY NAME` or `BY POSITION`, when present.
     fn by_name_or_position(&mut self) -> Option<&'static str> {
         if self.eat_kws(&["BY", "NAME"]) {
-            return Some("BY NAME");
+            return Some(BY_NAME);
         }
         self.eat_kws(&["BY", "POSITION"]).then_some("BY POSITION")
     }
+}
+
+const BY_NAME: &str = "BY NAME";
+
+/// A `MergeAction` of `kind`, its parts set by `fill`.
+fn merge_action(kind: &str, fill: impl FnOnce(&mut MergeAction)) -> Expression {
+    let mut action: MergeAction = MergeAction {
+        kind: kind.to_owned(),
+        all_by_name: false,
+        by_name: false,
+        columns: Vec::new(),
+        values: Vec::new(),
+        set: Vec::new(),
+        condition: None,
+        set_trailing_comma: false,
+    };
+    fill(&mut action);
+    Expression::MergeAction(Box::new(action))
 }
 
 /// `*`, every column.

@@ -5,7 +5,7 @@ use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
 use sqlbabel_syntax::expressions::queries::models::Ordered;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label, is_reserved_word};
-use crate::parse::_helpers::tree::nodes::{null, tuple, var};
+use crate::parse::_helpers::tree::nodes::{column_from, literal, null, tuple, var};
 use crate::parse::constants::{
     MODIFIERS_ONLY_IN_ORDER_BY, OIDS, ORDER_BY_OPTION, PARTITION_PATH_ONE, PARTITION_PATH_OPTION,
     PARTITION_PATH_VALUE,
@@ -156,20 +156,29 @@ impl Parser<'_> {
 
     /// `RelOption`: `name[.name...] [= DefArg]` or `'name' [= DefArg]`.
     fn rel_option(&mut self) -> Parsing<RelOption> {
-        let mut parts: Vec<String> = Vec::new();
-        match self.string_at(0) {
-            true => parts.push(self.advance()?.value),
-            false => {
-                parts.push(self.name(is_col_label)?.name);
-                while self.eat_char('.') {
-                    parts.push(self.name(is_col_label)?.name);
-                }
+        let (name, key): (String, Expression) = match self.string_at(0) {
+            true => {
+                let value: String = self.advance()?.value;
+                (value.clone(), literal(Literal::String(value)))
             }
-        }
-        let name: String = parts.join(".");
+            false => {
+                let mut parts: Vec<Identifier> = vec![self.name(is_col_label)?];
+                while self.eat_char('.') {
+                    parts.push(self.name(is_col_label)?);
+                }
+                let names: Vec<&str> = parts.iter().map(|part| part.name.as_str()).collect();
+                let name: String = names.join(".");
+                let key: Expression = match parts.len() {
+                    1 => Expression::Identifier(parts.remove(0)),
+                    _ => column_from(parts),
+                };
+                (name, key)
+            }
+        };
         if !self.eat_char('=') {
             return Ok(RelOption {
                 name,
+                key,
                 value: RelValue::Absent,
                 expression: null(),
                 text: NULL_WORD.to_owned(),
@@ -181,6 +190,7 @@ impl Parser<'_> {
             self.sql[self.tokens[first].start..self.tokens[self.at - 1].end].to_owned();
         Ok(RelOption {
             name,
+            key,
             value,
             expression,
             text,
@@ -220,6 +230,8 @@ impl Parser<'_> {
 /// One `RelOption`: its dotted name, its value's class, its value and the value as written.
 pub(crate) struct RelOption {
     pub(crate) name: String,
+    /// The key as written: a string, a name or a dotted name, quoting kept.
+    pub(crate) key: Expression,
     pub(crate) value: RelValue,
     pub(crate) expression: Expression,
     pub(crate) text: String,

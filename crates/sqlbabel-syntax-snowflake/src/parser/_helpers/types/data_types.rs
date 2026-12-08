@@ -530,6 +530,7 @@ impl Parser {
             DataType::Int {
                 length: Some(n),
                 integer_spelling: true,
+                ..
             } => format!("INTEGER({})", n),
             DataType::Int {
                 length: Some(n), ..
@@ -537,6 +538,7 @@ impl Parser {
             DataType::Int {
                 length: None,
                 integer_spelling: true,
+                ..
             } => "INTEGER".to_string(),
             DataType::Int { length: None, .. } => "INT".to_string(),
             DataType::BigInt {
@@ -596,12 +598,12 @@ impl Parser {
             DataType::Decimal {
                 precision: Some(p),
                 scale: Some(s),
-                spelling: _,
+                ..
             } => format!("DECIMAL({}, {})", p, s),
             DataType::Decimal {
                 precision: Some(p),
                 scale: None,
-                spelling: _,
+                ..
             } => format!("DECIMAL({})", p),
             DataType::Decimal {
                 precision: None, ..
@@ -943,10 +945,12 @@ impl Parser {
             "INT" => DataType::Int {
                 length: None,
                 integer_spelling: false,
+                spelling: None,
             },
             "INTEGER" => DataType::Int {
                 length: None,
                 integer_spelling: true,
+                spelling: None,
             },
             "BIGINT" => DataType::BigInt {
                 length: None,
@@ -978,6 +982,8 @@ impl Parser {
                 precision: None,
                 scale: None,
                 spelling: None,
+                empty_parens: false,
+                empty_scale: false,
             },
             "BOOLEAN" | "BOOL" => DataType::Boolean,
             "CHAR" | "CHARACTER" | "NCHAR" => DataType::Char {

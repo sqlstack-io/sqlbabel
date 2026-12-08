@@ -50,10 +50,12 @@ fn named_type(name: &str, modifiers: &[u32]) -> Option<DataType> {
         "INT" if plain => DataType::Int {
             length: None,
             integer_spelling: false,
+            spelling: None,
         },
         "INTEGER" if plain => DataType::Int {
             length: None,
             integer_spelling: true,
+            spelling: None,
         },
         "BIGINT" if plain => DataType::BigInt {
             length: None,
@@ -85,6 +87,8 @@ fn named_type(name: &str, modifiers: &[u32]) -> Option<DataType> {
             precision: first,
             scale: second,
             spelling: None,
+            empty_parens: false,
+            empty_scale: false,
         },
         "TEXT" if plain => DataType::Text,
         "VARCHAR" if modifiers.len() <= 1 => DataType::VarChar {
