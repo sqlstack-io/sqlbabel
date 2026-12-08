@@ -472,6 +472,13 @@ pub enum DataType {
         name: String,
     },
 
+    /// A non-built-in type name written quoted or with arguments, keeping its quoting and arguments.
+    UserDefined {
+        name: Box<Identifier>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        arguments: Vec<Identifier>,
+    },
+
     /// A type kept as written with its parameters in fields, as `NUMBER(9, 2)` or `NCHAR VARYING(5)`.
     Named {
         /// The type name as written, upper-cased, such as `NUMBER` or `NCHAR VARYING`.
@@ -654,8 +661,27 @@ impl DataType {
         matches!(self, DataType::Unknown)
     }
 
-    /// A [`DataType::Named`] type as the common variant or custom name it denotes, or none.
+    /// A [`DataType::Named`] or [`DataType::UserDefined`] type as the variant or custom name it denotes.
     pub fn unnamed(&self) -> Option<DataType> {
+        if let DataType::UserDefined { name, arguments } = self {
+            let written = |identifier: &Identifier| match identifier.quoted {
+                true => format!("\"{}\"", identifier.name),
+                false => identifier.name.clone(),
+            };
+            let name = match arguments.is_empty() {
+                true => written(name),
+                false => format!(
+                    "{}({})",
+                    written(name),
+                    arguments
+                        .iter()
+                        .map(written)
+                        .collect::<Vec<String>>()
+                        .join(", ")
+                ),
+            };
+            return Some(DataType::Custom { name });
+        }
         let DataType::Named {
             name,
             precision,

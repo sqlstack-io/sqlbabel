@@ -1114,7 +1114,7 @@ anchor = "Examples"
 kind = "call"
 label = "write-log"
 family = "functions"
-grammar = ["write_log(<message> [ , level := <level> ] [ , scope := <scope> ] )"]
+grammar = ["write_log(<message> [ , level := <level> ] [ , scope := <scope> ] [ , log_type := <log-type> ] )"]
 basis = "example"
 page_sha256 = "ffd6d825c7388bea7ec2ae11b25cba3882ce4aa6e043e564851e8078dd09d359"
 

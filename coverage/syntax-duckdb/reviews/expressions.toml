@@ -1466,3 +1466,547 @@ note = "Re-reviewed after the form's definition gained the keyword options of it
 
 [review.definitions]
 "dd.expressions.aggregates.subscript-dot" = "22d0d7b17acbc31a193381a27f860c49ecc306f4b9714764da1d7569ceb4340b"
+
+[[review]]
+id = "dd-expressions-062"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.collations",
+]
+note = "The earlier concern is resolved: the valid case now collates a string, as collations.md does ('hello' COLLATE NOCASE = 'hElLO'): kd5d71f77eced SELECT ( 'a' COLLATE nocase ) is accepted and the tree keeps a collation node named nocase. The quoted names kfbfaea49d7d7 \"nocase Q\" and kdb5da040911f \"SELECT\" keep double_quoted true and are refused only in the catalog (collation does not exist), after parsing. The grammar <expr> COLLATE <collation-name> matches the collate.js railroad diagram, and the missing-operand cases ka9c2c71c2ec2 and k8302cebeb231 are syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.collations" = "4de0bb7667b590881efd1ef473dc37b230e9028521e41570d3ca2bf57770ee17"
+
+[review.definitions]
+"dd.expressions.collations" = "ed96d889798256e36efba8494f7633d4acc4415a2918b9acf0d8a9cf820dea7b"
+
+[[review]]
+id = "dd-expressions-063"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.comparison-operators.comparison-operators",
+]
+note = "The earlier concern is resolved: o001, o002, o004 and o006 now use a comparison operator from the page's table (the `=` or `==` row, NULL = NULL): k4e76e16c904e SELECT ( 1 = 1 ) is accepted with an eq tree, where the old case used arithmetic +. The grammar <expr> <binary-operator> <expr> matches rrdiagram2 (comparison.js) token for token. The missing-operator case k61b6e6f72652 SELECT ( 1 1 ) and the missing-operand case k193c3d086fb1 SELECT ( 1 = ) are syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.comparison-operators.comparison-operators" = "e892c68e4440c123675feb422a191a0b4accfd7ce22f98c712925462b02d13b7"
+
+[review.definitions]
+"dd.expressions.comparison-operators.comparison-operators" = "2270cfc679d386730a09445fe8d345d20a394cc795fce5b3d55044c5b186de45"
+
+[[review]]
+id = "dd-expressions-064"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.list",
+]
+note = "The earlier concern is resolved: a reading now reads LIST as <type-name> [ ], the DDL that overview.md's nested-type table gives for LIST (INTEGER[]). kcfa3b8845837 SELECT CAST ( NULL AS INTEGER [ ] ) is accepted with tree list{element_type int}. The negatives kcd55ddc39ead SELECT CAST ( NULL AS [ ] ) and k3549e18a1784 SELECT CAST ( NULL AS 'INT' [ ] ) are syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.data-types.list" = "19559d878e54293d708887200a045c5b95e07a7799788d14e7f35b4a7faf9b25"
+
+[review.definitions]
+"dd.expressions.data-types.list" = "11f26627bdab8d24d79100897bc66530f53ed661527e1d6f20ad2b04cf8cffce"
+
+[[review]]
+id = "dd-expressions-065"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.map",
+]
+note = "The earlier concern is resolved: a reading now reads MAP as MAP ( <key-type> , <value-type> ), from overview.md's DDL MAP(INTEGER, VARCHAR). k34b7101f525d SELECT CAST ( NULL AS MAP ( VARCHAR , INTEGER ) ) is accepted with tree map{key_type var_char, value_type int}, no longer a custom name. The string-literal key and value negatives k794cb3369b6d and kaf6115f16540, the missing key k700dc3d65476, and the missing-paren cases k11483377289a and k5961c23a3b33 are all syntax_error."
+
+[review.fingerprints]
+"dd.expressions.data-types.map" = "3331c8b38fb8d96563c76905a98179be237953b18e2dbdbc97fa79188ad31e6d"
+
+[review.definitions]
+"dd.expressions.data-types.map" = "6672bc6dd9b67dd5e5127ee59be128e034599a75bfd3d0cd1f680a562eae363d"
+
+[[review]]
+id = "dd-expressions-066"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.date.op-plus",
+]
+note = "The grammar <x> + <y> has untyped operand placeholders. The only valid case ka8c2142034a0 SELECT ( 1 + 1 ) is accepted, not refused in the binder, and its tree is add over both literals. k09cce796453f SELECT ( 1 + ) is syntax_error as expected. date.md's rows type the operands (DATE '1992-03-22' + 5), but an untyped operator form whose number operands parse and bind stays approved, as the earlier review found; the cases did not change."
+
+[review.fingerprints]
+"dd.expressions.date.op-plus" = "9a28d9da0d71b36c456298df98b0c129a9ec7606e9f92a4bea5e1c05877bad1f"
+
+[review.definitions]
+"dd.expressions.date.op-plus" = "0901cad67b9f2f227e06c9ea324b9203353bfdd78b8f6f3a6e2bbd602a946d2f"
+
+[[review]]
+id = "dd-expressions-067"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.geometry.op-and-and",
+]
+note = "The earlier concern is resolved: the operands are now geometries, as in geometry.md's example 'POINT(5 5)'::GEOMETRY && 'LINESTRING(0 0, 10 20)'::GEOMETRY. kd13b931664e2 SELECT ( 'POINT (0 0)'::GEOMETRY && 'POINT (0 0)'::GEOMETRY ) is accepted; the tree keeps operator && between two geometry casts with double_colon_syntax true. The missing right operand case kc91f12df5893 SELECT ( 'POINT (0 0)'::GEOMETRY && ) is syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.geometry.op-and-and" = "5d82f8a6c7af0814489daf6fd18ea8467fc9a8bbf2f85b38be212f21ccad8e13"
+
+[review.definitions]
+"dd.expressions.geometry.op-and-and" = "5250c76529f4398c22c89c17a22a6e89047f0cb5502fa8c28aca57cc99dfd352"
+
+[[review]]
+id = "dd-expressions-068"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.interval.op-plus",
+]
+note = "The grammar <x> + <y> has untyped operand placeholders. The only valid case ka8c2142034a0 SELECT ( 1 + 1 ) is accepted, not refused in the binder, with an add tree, and k09cce796453f SELECT ( 1 + ) is syntax_error. interval.md's rows type the operands (INTERVAL 1 HOUR + INTERVAL 5 HOUR), but an untyped operator form whose number operands parse and bind stays approved, as the earlier review found; the cases did not change."
+
+[review.fingerprints]
+"dd.expressions.interval.op-plus" = "9a28d9da0d71b36c456298df98b0c129a9ec7606e9f92a4bea5e1c05877bad1f"
+
+[review.definitions]
+"dd.expressions.interval.op-plus" = "fa52fac2567ba5598ee236a605d9cdbb74d1a1ebafeefdb0dfe5cbdca52b9116"
+
+[[review]]
+id = "dd-expressions-069"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.lambda.lambda-expression",
+]
+note = "The earlier concern is resolved: a reading LAMBDA <parameters> : <expression> copies the page's Syntax block (lambda ⟨parameters⟩ : ⟨expression⟩) token for token. k06863d58d27a SELECT LIST_TRANSFORM ( [ 1 ] , LAMBDA x1 :x1 + 1 ) and the three-parameter k82bc5cfbfd58 SELECT LIST_REDUCE ( [ 'a' , 'b' ] , LAMBDA x , y , i : x || y ) are accepted inside list functions, as the page passes lambdas. The trees keep a lambda node with each parameter name and colon true. The missing parameters k765d8cf18964 and missing expression k66b17228744c are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.lambda.lambda-expression" = "faf8967fec5a2221870a2c21ccc5f1c3ae59f6be8405f3aa89473d03225e65d1"
+
+[review.definitions]
+"dd.expressions.lambda.lambda-expression" = "4cbcae6eda94f1a23df3aa169202d471981cd66645f2043a88c8b9c9177f7b41"
+
+[[review]]
+id = "dd-expressions-070"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.list.op-and-and",
+]
+note = "The earlier concern is resolved: the operands are now lists, as list.md prints list1 && list2 ([1, 2, 3, 4, 5] && [2, 5, 5, 6]). k91365e2bfd87 SELECT ( [ 1 ] && [ 1 ] ) is accepted with tree operator && between two arrays. k6154f2ee600c SELECT ( [ 1 ] && ) is syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.list.op-and-and" = "e09ac89bac6d237cf2884dcf2a7c4b6debfb2830ed90e23e1ce546553a7d6132"
+
+[review.definitions]
+"dd.expressions.list.op-and-and" = "87f0f057da3760e0415e0055e18b961f3d60994e63828b117284861d02d74246"
+
+[[review]]
+id = "dd-expressions-071"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.list.op-arrow-distance",
+]
+note = "The earlier concern is resolved: the operands are now lists of numbers, as list.md prints list1 <-> list2 ([1, 2, 3] <-> [1, 2, 5]). k5babed991655 SELECT ( [ 1.0 ] <-> [ 1.0 ] ) is accepted with tree operator <-> between two arrays. k9adde4e9c782 SELECT ( [ 1.0 ] <-> ) is syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.list.op-arrow-distance" = "cece0cfca6a437beee59b4aa700f96e6920b16c6dd4c45bede1eae41da0a4095"
+
+[review.definitions]
+"dd.expressions.list.op-arrow-distance" = "0d3bf888707d76da460a5793e94b0682467d32968ba1d35c860edf467ab8aa45"
+
+[[review]]
+id = "dd-expressions-072"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.list.op-contained-by",
+]
+note = "Both earlier concerns are resolved. A reading <list1> <@ <list2> now matches list.md's list1 <@ list2, and k7b83cad464ba SELECT ( [ 1 ] <@ [ 1 ] ) fills both sides with lists and is accepted, with tree operator <@ between two arrays. k95d9a5cd234d SELECT ( [ 1 ] <@ ) is syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.list.op-contained-by" = "376be6282da8bdd391ead9f7bd34a361c5e1c79b76eb732012738d043f47c17d"
+
+[review.definitions]
+"dd.expressions.list.op-contained-by" = "91adbfd4bd154da6321c9f04f5a72e21914fe93faad294ebee06d10b7378cf1a"
+
+[[review]]
+id = "dd-expressions-073"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.list.op-contains",
+]
+note = "Both earlier concerns are resolved. A reading <list1> @> <list2> now matches list.md's list1 @> list2, and k6604f2320245 SELECT ( [ 1 ] @> [ 1 ] ) fills both sides with lists and is accepted, with tree operator @> between two arrays. k99466db9c59b SELECT ( [ 1 ] @> ) is syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.list.op-contains" = "08da5654e751adbcb75480df61bf4ea8bb522fbbf276ae0daa8c701acd4af091"
+
+[review.definitions]
+"dd.expressions.list.op-contains" = "f8787a9f4cb29abf72c43405dc837ecae343e707abe66b32c8404dc3a9b6d442"
+
+[[review]]
+id = "dd-expressions-074"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.list.op-spaceship",
+]
+note = "Both earlier concerns are resolved. A reading <list1> <=> <list2> now matches list.md's list1 <=> list2 ([1, 2, 3] <=> [1, 2, 5]), and kd75387e249e4 SELECT ( [ 1.0 ] <=> [ 1.0 ] ) fills both sides with lists and is accepted, with tree operator <=> between two arrays. k954df89b3186 SELECT ( [ 1.0 ] <=> ) is syntax_error as expected."
+
+[review.fingerprints]
+"dd.expressions.list.op-spaceship" = "738558c0cc70efee9fb56dd3210b79267c5bf236f1c7575ed6fc4d3a155415f2"
+
+[review.definitions]
+"dd.expressions.list.op-spaceship" = "1fd9ca30b6d9ba7ad09e3081069dd1602a09b473d8f7301a9a572db6c8d30812"
+
+[[review]]
+id = "dd-expressions-075"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.numeric.op-plus",
+]
+note = "The documented use is tested as numeric.md's + row shows it (Addition, 2 + 3): ka8c2142034a0 SELECT ( 1 + 1 ) is accepted with an add tree over both number literals. k09cce796453f SELECT ( 1 + ) is syntax_error as expected, and the grammar <x> + <y> matches the operator row."
+
+[review.fingerprints]
+"dd.expressions.numeric.op-plus" = "9a28d9da0d71b36c456298df98b0c129a9ec7606e9f92a4bea5e1c05877bad1f"
+
+[review.definitions]
+"dd.expressions.numeric.op-plus" = "a1d5a5afdd09f94a4377194337673c8bf2a9aede2f285209317c2ae13e7bfcd3"
+
+[[review]]
+id = "dd-expressions-076"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.pattern-matching.like",
+]
+note = "The earlier concern is resolved: the escape character is now a string, as in the page's ESCAPE '$'. k4c007561730c SELECT ( 'a' NOT LIKE 'a%' ESCAPE '$' ) is accepted with tree like{negated true, escape string $}, and the base case kf91115bcd2ed SELECT ( 'a' LIKE 'a%' ) is accepted. The grammar matches like.js GenerateLike. The column operands in kc0fff0a99ac4 and kfc79f5afd197 parse and fail only in the binder (no column m1), which is fine for an expression operand. The missing pattern k05329e0f9b66 and missing escape kb772b412f0a5 are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.pattern-matching.like" = "66251843e59a15da2ea9cf9a87778230af14d8251f3cdccb005a99f24d1a8eee"
+
+[review.definitions]
+"dd.expressions.pattern-matching.like" = "6e660e7c6a25326e98f250065f2e7e1414b1795cffd9c88cfee629173b4bdc03"
+
+[[review]]
+id = "dd-expressions-077"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.star.columns-columns-lambda",
+]
+note = "The earlier missing-FROM concern is resolved: every positive now reads FROM t1 with setup CREATE TABLE t1. But the *COLUMNS alternative is never tested in its documented use. star.md says UNPACK may be replaced by * when applied directly to COLUMNS and shows it only inside a parent call (SELECT coalesce(*COLUMNS(*)) AS result FROM ...). The only *COLUMNS case, o003 k14914a928a2a SELECT ( * COLUMNS ( * EXCLUDE ( c1 ) ) ) FROM t1, puts it at the root of the select list, and DuckDB refuses it in the binder (semantic_error: *COLUMNS not allowed at the root level, use COLUMNS instead). The case needs a parent function, such as coalesce ( * COLUMNS ( * ) )."
+
+[review.fingerprints]
+"dd.expressions.star.columns-columns-lambda" = "21a8f922dc02eb67d0c89f79c6c171797808c9fd64d95990768d093bd2f0c3f8"
+
+[review.definitions]
+"dd.expressions.star.columns-columns-lambda" = "74605ce628ac28c38eabd87f11916a22c9ee226ca7a031e2eec1dda10f40bdf9"
+
+[[review]]
+id = "dd-expressions-078"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.star.subscript-dot",
+]
+note = "The earlier concern is resolved: the positives now have a table in FROM, as star.md requires. k9491c16d5ff6 SELECT ( * EXCLUDE ( c1 ) ) FROM t1 and k90daa903bf45 SELECT ( t1 . * EXCLUDE ( c1 ) ) FROM t1, with setup CREATE TABLE t1, are accepted, and their trees keep star with table t1 and except c1. The quoted names k9934a559ac55 \"t1 Q\" and k91c0e7eb35aa \"SELECT\" keep quoted true and fail only in the binder (table not found). The missing table name kb5a230005abe and the string table name ke88f787cb74a are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.star.subscript-dot" = "19c917ace5b6faaca65d58b9bf8d995afb534a7a5045865c0e42bbe59b4459c6"
+
+[review.definitions]
+"dd.expressions.star.subscript-dot" = "7144980a1784a3a7cd6f8b3f40d45ab26a6b08d9872060a219cd8d5b156f1540"
+
+[[review]]
+id = "dd-expressions-079"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.star.unpack",
+]
+note = "The earlier tree concern still holds: k7d5faf98a940 SELECT ( UNPACK ( COLUMNS ( v1 ) ) ) FROM t1 parses to function{name unpack, args [columns{unpack null}]}, a plain function call, while the documented equivalent *COLUMNS sets the columns node's unpack flag, so the tree loses what UNPACK means. The documented use is also never exercised. The case has no setup, so DuckDB refuses it because t1 does not exist (semantic_error: Table with name t1 does not exist). It also places UNPACK at the root instead of inside a parent expression as star.md does (SELECT coalesce(UNPACK(COLUMNS(['a', 'b', 'c']))) AS result FROM ...)."
+
+[review.fingerprints]
+"dd.expressions.star.unpack" = "c30c8fc9686c0478a0961d919f65ce69feb8fcdec1d62007f3ace4967a4130b1"
+
+[review.definitions]
+"dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
+
+[[review]]
+id = "dd-expressions-080"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.struct.op-subscript",
+]
+note = "The earlier concern is resolved: a reading <tuple> [ <idx> ] now indexes a tuple, as struct.md does ((row(42, 84))[1]). kcfd3e4c63a7c SELECT ( ( ROW ( 42 , 84 ) ) [ 1 ] ) is accepted with a tree subscript over row(42, 84) at index 1. The entry form k66acdceeb17d SELECT ( { 'k' :1 } [ 'k' ] ) is accepted with a string key. The missing-index cases kb4706bd7dad3 and kaa72021beea7 are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.struct.op-subscript" = "76dd76b232b83df18fd732e641abb23794a01c7c373a502dfb14671616995f7c"
+
+[review.definitions]
+"dd.expressions.struct.op-subscript" = "13e88b718b54d11bac517b85d574f712b0855720838cfa7605ae9a78ba51ad4d"
+
+[[review]]
+id = "dd-expressions-081"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.struct.tuple-literal",
+]
+note = "The earlier concern is resolved: a reading adds ( <expr> , ) for struct.md's single-element tuple (x,). kbcff3027bc00 SELECT ( ( 1 , ) ) is accepted, and its tree is a tuple with one expression, not a parenthesised value. The two- and three-element cases k58a5ed27c9cc and k04e651df0837 are accepted. k4e1abdd3b04a SELECT ( ( , ) ) and the unclosed kfa1678d5754c are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.struct.tuple-literal" = "bfac076f787e4190cd885b34242f59ba2088cf0b6643572b73af3de133d468a8"
+
+[review.definitions]
+"dd.expressions.struct.tuple-literal" = "7a14e877847a5bd3852b01356eeda493498d81bf16b28abf8e4e7d302c7ee39b"
+
+[[review]]
+id = "dd-expressions-082"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.time.op-plus",
+]
+note = "The grammar <x> + <y> has untyped operand placeholders. The only valid case ka8c2142034a0 SELECT ( 1 + 1 ) is accepted, not refused in the binder, with an add tree, and k09cce796453f SELECT ( 1 + ) is syntax_error. time.md's row types the operands (TIME '01:02:03' + INTERVAL 5 HOUR), but an untyped operator form whose number operands parse and bind stays approved, as the earlier review found; the cases did not change."
+
+[review.fingerprints]
+"dd.expressions.time.op-plus" = "9a28d9da0d71b36c456298df98b0c129a9ec7606e9f92a4bea5e1c05877bad1f"
+
+[review.definitions]
+"dd.expressions.time.op-plus" = "e4184c87fac3dd751f053dc550c5b5866d1f286137b89a02f5ff79bbd79ff511"
+
+[[review]]
+id = "dd-expressions-083"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.time.time-literal",
+]
+note = "The earlier concern is resolved: a reading { TIME | TIMETZ | TIME_NS } '<time>' adds TIME_NS, which time.md's table names. kb94ba1b2dfa3 SELECT ( TIME '12:00:00' ), k3b0366d9496f SELECT ( TIMETZ '12:00:00' ) and k1980c0552864 SELECT ( TIME_NS '12:00:00' ) are all accepted. Their trees keep the type: a time literal, a time cast with timezone true, and TIME_NS by name, a type without parameters. kb3c9419d5a89 SELECT ( TIME m1 ) is syntax_error."
+
+[review.fingerprints]
+"dd.expressions.time.time-literal" = "dc3a08a7c1c81c4dcc49cd3cc963b0eeff08d6a2864e96cf8a00d14604ac9d67"
+
+[review.definitions]
+"dd.expressions.time.time-literal" = "8af8b96afb4f65edc35fc2b11bda17ba7e1d3bb448f811cd96fed6493d36eb20"
+
+[[review]]
+id = "dd-expressions-084"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.timestamp.op-plus",
+]
+note = "The grammar <x> + <y> has untyped operand placeholders. The only valid case ka8c2142034a0 SELECT ( 1 + 1 ) is accepted, not refused in the binder, with an add tree, and k09cce796453f SELECT ( 1 + ) is syntax_error. timestamp.md's row types the operands (TIMESTAMP '1992-03-22 01:02:03' + INTERVAL 5 DAY), but an untyped operator form whose number operands parse and bind stays approved, as the earlier review found; the cases did not change."
+
+[review.fingerprints]
+"dd.expressions.timestamp.op-plus" = "9a28d9da0d71b36c456298df98b0c129a9ec7606e9f92a4bea5e1c05877bad1f"
+
+[review.definitions]
+"dd.expressions.timestamp.op-plus" = "471d76be4a00fca814282dfc0015a3adf5ba9f8e98df02728d1c729f095c6f94"
+
+[[review]]
+id = "dd-expressions-085"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.timestamptz.op-plus",
+]
+note = "The grammar <x> + <y> has untyped operand placeholders. The only valid case ka8c2142034a0 SELECT ( 1 + 1 ) is accepted, not refused in the binder, with an add tree, and k09cce796453f SELECT ( 1 + ) is syntax_error. timestamptz.md's row types the operands (TIMESTAMPTZ '1992-03-22 01:02:03' + INTERVAL 5 DAY), but an untyped operator form whose number operands parse and bind stays approved, as the earlier review found; the cases did not change."
+
+[review.fingerprints]
+"dd.expressions.timestamptz.op-plus" = "9a28d9da0d71b36c456298df98b0c129a9ec7606e9f92a4bea5e1c05877bad1f"
+
+[review.definitions]
+"dd.expressions.timestamptz.op-plus" = "8181b1dfc21825c0a5a7eaa8fb708b6b4583b0b27ed9c6cc3e21e11c405cc35f"
+
+[[review]]
+id = "dd-expressions-086"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.window-functions.cume-dist",
+]
+note = "The earlier concern is resolved: cume_dist is now called with OVER, as window_functions.md documents it. k319058f42e24 SELECT ( CUME_DIST ( ) OVER ( ) ) and the ORDER BY option k60cabc5716de SELECT ( CUME_DIST ( ORDER BY 1 ) OVER ( ) ) are accepted, and the trees keep window_function with its over clause and the argument order_by. The missing ordering k997453acc56d, the missing BY kcd973932b588 and the paren negatives are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.window-functions.cume-dist" = "9848b311803415a211ab915bed3a33b950dfd8b383720a72b7136f6f89a88aa4"
+
+[review.definitions]
+"dd.expressions.window-functions.cume-dist" = "ad349da82388e9a0769112b9e536582140369d58657917b499f2fea83e6639a3"
+
+[[review]]
+id = "dd-expressions-087"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.window-functions.fill",
+]
+note = "The earlier concern is resolved: fill is now called with OVER. ka27ee9fd5b58 SELECT ( FILL ( 1 ORDER BY 1 ) OVER ( ) ) is accepted, and the tree keeps the ordering in the call. kb6ca4a846085 SELECT ( FILL ( 1 ) OVER ( ) ) parses and is refused only in the binder (FILL functions must have only one ORDER BY expression), after parsing, which matches the page's rule that there must be only one ordering key. Both grammar lines match the page's heading and overview row. The missing ordering ke2b7f7722c34 and missing BY kc19703ebc7f3 are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.window-functions.fill" = "b00e947f76b168e9c1cf496b2daee82e5929658f800b94e0527d48e8f7519dd7"
+
+[review.definitions]
+"dd.expressions.window-functions.fill" = "8eeb4060d49fac4ab9abd950e38ea8ccbe60206e75c50224b9ff5e16b00e6a48"
+
+[[review]]
+id = "dd-expressions-088"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.window-functions.ntile",
+]
+note = "The earlier concern is resolved: ntile is now called with OVER and an integer bucket count, as the page's ntile(4) does. kf994c6fa170c SELECT ( NTILE ( 1 ) OVER ( ) ) and k1f9c97d1b787 SELECT ( NTILE ( 1 ORDER BY 1 ) OVER ( ) ) are accepted, and the trees keep window_function with over and the argument order_by. The missing ordering k1bd52a9c6f7f, the missing BY ke875b79517e0 and the paren negatives are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.window-functions.ntile" = "f26c19cf01d80379e36cecd284443b4e0ce7bbd1ac8f55486516770708a02f06"
+
+[review.definitions]
+"dd.expressions.window-functions.ntile" = "0b428b3b2c3459dcc38d617b5495cb30eb2a23bb9fee771cd28355008d15e174"
+
+[[review]]
+id = "dd-expressions-089"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.window-functions.percent-rank",
+]
+note = "The earlier concern is resolved: percent_rank is now called with OVER, as window_functions.md documents it. k5dcb382d39f6 SELECT ( PERCENT_RANK ( ) OVER ( ) ) and k70db474a0dca SELECT ( PERCENT_RANK ( ORDER BY 1 ) OVER ( ) ) are accepted with window_function trees. The missing ordering k9decae41964b, the missing BY ke49e7d661711 and the paren negatives are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.window-functions.percent-rank" = "3067f72623bc2e605afa2fda21cbbc3945d7eb04a1e2fc8e2b2bcfcc6f5865e7"
+
+[review.definitions]
+"dd.expressions.window-functions.percent-rank" = "bae76fcd05d05227ed52c8866ec46155628b087b52cf41819c2f8d3f431f9ea9"
+
+[[review]]
+id = "dd-expressions-090"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.window-functions.rank",
+]
+note = "The earlier concern is resolved: rank is now called with OVER, as window_functions.md documents it. kc3c504ba8e23 SELECT ( RANK ( ) OVER ( ) ) and k348c7dd4dc94 SELECT ( RANK ( ORDER BY 1 ) OVER ( ) ) are accepted with window_function trees. The missing ordering k9366a94fa729, the missing BY kb31a44be63b9 and the paren negatives are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.window-functions.rank" = "499a9ce34426dca22b323153912fd96ee5b0e0f994802ae9b4c40948dae0ce66"
+
+[review.definitions]
+"dd.expressions.window-functions.rank" = "4922a028d6278f4ac8b9ea301d929069d21b360294b6b3434cb81eaf4c52be51"
+
+[[review]]
+id = "dd-expressions-091"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.window-functions.row-number",
+]
+note = "The earlier concern is resolved: row_number is now called with OVER, as window_functions.md documents it. k388e298a33d6 SELECT ( ROW_NUMBER ( ) OVER ( ) ) and ke5754a82c360 SELECT ( ROW_NUMBER ( ORDER BY 1 ) OVER ( ) ) are accepted with window_function trees. The missing ordering k492d76003201, the missing BY kc1f97b320b7b and the paren negatives are syntax_error."
+
+[review.fingerprints]
+"dd.expressions.window-functions.row-number" = "8ddf3a33cfb799727c505e16636af959cd1ccb8a41089d76681eb5edd38b8054"
+
+[review.definitions]
+"dd.expressions.window-functions.row-number" = "2361ca1a4a007c6f833b664079991897e3c7d9cb6695e26919f5529fa0b72874"
+
+[[review]]
+id = "dd-expressions-092"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.star.columns-columns-lambda",
+]
+note = "The earlier concern is resolved: COLUMNS and *COLUMNS are now written inside a call, as the page uses them (coalesce(*COLUMNS(*))), against t1 from the setup. k211a4342372a SELECT COALESCE ( COLUMNS ( 'c.*' ) ) FROM t1, k3c65a49671cd COALESCE ( COLUMNS ( LAMBDA c , i :TRUE ) ) and the *COLUMNS case SELECT COALESCE ( * COLUMNS ( * EXCLUDE ( c1 ) ) ) FROM t1 are accepted; the last has a columns node with unpack true over a star with except c1. The two quoted-qualifier variants (k23571b73e735 \"SELECT\" . *, \"t1 Q\" . *) end in binder errors for the unknown table, after parsing. All 9 negatives are rejected."
+
+[review.fingerprints]
+"dd.expressions.star.columns-columns-lambda" = "cfd3a762403897c9ddffc42f7b3b0f18d45c9929d769f9f7ba3a6fad5de3bf54"
+
+[review.definitions]
+"dd.expressions.star.columns-columns-lambda" = "74605ce628ac28c38eabd87f11916a22c9ee226ca7a031e2eec1dda10f40bdf9"
+
+[[review]]
+id = "dd-expressions-093"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.star.unpack",
+]
+note = "The case concern is resolved: k6310bc9cdd95 SELECT COALESCE ( UNPACK ( COLUMNS ( * ) ) ) FROM t1 runs inside a call against t1, as star.md's coalesce(UNPACK(COLUMNS(['a', 'b', 'c']))), and is accepted. The tree concern still holds: UNPACK ( COLUMNS ( * ) ) parses as a plain function call named unpack around a columns node whose unpack flag is null, while the equivalent *COLUMNS spelling sets unpack true, so the tree does not record the unpacking the page describes. This waits on the parser fix."
+
+[review.fingerprints]
+"dd.expressions.star.unpack" = "1263d7b029a354650aabc112b730d0ee304fdd3a5a3402f2acc8e456baa33cd1"
+
+[review.definitions]
+"dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"

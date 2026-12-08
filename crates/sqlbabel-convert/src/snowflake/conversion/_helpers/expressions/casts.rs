@@ -892,7 +892,7 @@ pub(crate) fn data_type_name(data_type: &Value) -> Option<String> {
         .unwrap_or(false);
     Some(match object.get("data_type")?.as_str()? {
         "custom" => object.get("name")?.as_str()?.to_owned(),
-        "named" => data_type_name(&unnamed_type(data_type)?)?,
+        "named" | "user_defined" => data_type_name(&unnamed_type(data_type)?)?,
         "decimal" => with_arguments("NUMBER", &[number("precision"), number("scale")]),
         "int" | "big_int" | "small_int" | "tiny_int" => "INT".to_owned(),
         "float" | "double" => "FLOAT".to_owned(),
