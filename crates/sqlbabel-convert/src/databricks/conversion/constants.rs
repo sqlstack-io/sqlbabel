@@ -511,8 +511,8 @@ pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 pub const MAP_RULE: &str = "rule.databricks.map";
 /// A struct built from constant field names, written as Databricks returns it.
 pub const STRUCT_RULE: &str = "rule.databricks.struct";
-/// Functions whose rewrite types a bare NULL argument itself, as the common type of its other arguments: the `map(...)` constructor, whose NULL keys raise and whose NULL values take the other values' type.
-pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
+/// Functions whose rewrite types a bare NULL argument itself: the `map(...)` constructor, whose NULL keys raise and whose NULL values take the other values' type, and `named_struct(...)`, whose NULL value is a VOID field that an array of structs widens to the other elements' type.
+pub const NULL_TYPED_FUNCTIONS: [&str; 2] = ["MAP", "NAMED_STRUCT"];
 /// SEQUENCE of integer bounds and ARRAY_REPEAT, raising where Databricks rejects the step or the length.
 pub const ARRAY_LENGTH_RULE: &str = "rule.databricks.array_length";
 /// The IP address functions, rejecting text no reading takes as an address or block.
