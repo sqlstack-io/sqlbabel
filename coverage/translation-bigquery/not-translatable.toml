@@ -170,17 +170,6 @@ forms = [
 ]
 
 [[group]]
-id = "geography-values"
-reason = "DuckDB core has no GEOGRAPHY type. The spatial extension's GEOMETRY is planar, so neither values nor the functions over them match BigQuery's spherical semantics."
-forms = [
-  "bq.expressions.data-types.geography",
-  "bq.functions.geography.st-astext",
-  "bq.functions.geography.st-geogfrom",
-  "bq.functions.geography.st-geogfromtext",
-  "bq.functions.geography.st-geogpoint",
-]
-
-[[group]]
 id = "property-graph-ddl"
 reason = "CREATE and DROP PROPERTY GRAPH define a graph of nodes and edges over tables. DuckDB core has no property graphs, and its parser rejects both statements."
 forms = [
