@@ -1660,6 +1660,36 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "\"https://x\"",
         },
         ValueTestCase {
+            description: "== keeps its spelling on the = node",
+            sql: "SELECT 1 == 2",
+            pointer: "/0/select/expressions/0/eq/written_as",
+            expected_json: "\"==\"",
+        },
+        ValueTestCase {
+            description: "!= keeps its spelling on the <> node",
+            sql: "SELECT 1 != 2",
+            pointer: "/0/select/expressions/0/neq/written_as",
+            expected_json: "\"!=\"",
+        },
+        ValueTestCase {
+            description: "<> has no spelling of its own to keep",
+            sql: "SELECT 1 <> 2",
+            pointer: "/0/select/expressions/0/neq",
+            expected_json: r#"{"left":{"literal":{"literal_type":"number","value":"1"}},"left_comments":[],"operator_comments":[],"right":{"literal":{"literal_type":"number","value":"2"}},"trailing_comments":[]}"#,
+        },
+        ValueTestCase {
+            description: "NOTNULL is the postfix form of IS NOT NULL",
+            sql: "SELECT 1 NOTNULL",
+            pointer: "/0/select/expressions/0/is_null",
+            expected_json: r#"{"not":true,"postfix_form":true,"this":{"literal":{"literal_type":"number","value":"1"}}}"#,
+        },
+        ValueTestCase {
+            description: "IS NULL is not the postfix form",
+            sql: "SELECT 1 IS NULL",
+            pointer: "/0/select/expressions/0/is_null/postfix_form",
+            expected_json: "false",
+        },
+        ValueTestCase {
             description: "a trigger keeps its MERGE body as a statement",
             sql: "CREATE TRIGGER tr AFTER INSERT ON t FOR EACH ROW MERGE INTO u USING t ON TRUE WHEN MATCHED THEN DELETE",
             pointer: "/0/create_trigger/body/Statements/0/merge/this/table/name/name",

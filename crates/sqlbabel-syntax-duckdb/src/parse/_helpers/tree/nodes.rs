@@ -192,11 +192,12 @@ pub(crate) fn between(
     }))
 }
 
-pub(crate) fn null_test(this: Expression, not: bool) -> Expression {
+/// `IS [NOT] NULL`, or the postfix `ISNULL` and `NOTNULL` when `postfix_form`.
+pub(crate) fn null_test(this: Expression, not: bool, postfix_form: bool) -> Expression {
     Expression::IsNull(Box::new(IsNull {
         this,
         not,
-        postfix_form: false,
+        postfix_form,
         span: SourceSpan(None),
     }))
 }
