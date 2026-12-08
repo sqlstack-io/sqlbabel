@@ -50,7 +50,7 @@ def main(argv: list[str] | None = None) -> int:
             raise RecorderError(
                 f"{with_setup} pending cases have setup, which this command does not record: "
                 "each needs its own schema, created and dropped around it, and its placeholders "
-                "substituted, as the recording guard in docs/architecture.md does"
+                "substituted, which the recorder's guard provides (docs/architecture.md, Setup cases)"
             )
         settings: ConnectionSettings = connection_settings(arguments)
         print("sqlbabel-record: connecting to Snowflake and recording…", file=sys.stderr)
