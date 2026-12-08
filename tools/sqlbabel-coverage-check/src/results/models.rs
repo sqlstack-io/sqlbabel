@@ -265,6 +265,9 @@ pub struct NotTranslatableGroup {
     pub id: String,
     pub reason: String,
     pub forms: Vec<String>,
+    /// DuckDB functions the reason says DuckDB lacks; the group goes stale once the pinned DuckDB catalogue has one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub duckdb_absent: Vec<String>,
 }
 
 /// `declared-refusals.toml`: statements a declared divergence makes DuckDB raise on where the source returned rows, grouped with a reason a reviewer signs off.

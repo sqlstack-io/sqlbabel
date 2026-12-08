@@ -38,6 +38,105 @@ cases = ["cases/translation/functions/bit.bit-count.toml#t003_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.compression.zstd-compress.t001"
+form = "bq.functions.compression.zstd-compress"
+kind = "type_combination"
+target = "BYTES"
+note = "ZSTD_DECOMPRESS_TO_BYTES(ZSTD_COMPRESS(x1)) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-compress.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.t002"
+form = "bq.functions.compression.zstd-compress"
+kind = "null_argument"
+target = "BYTES"
+note = "ZSTD_DECOMPRESS_TO_BYTES(ZSTD_COMPRESS(x1)) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-compress.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.t003"
+form = "bq.functions.compression.zstd-compress"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "ZSTD_DECOMPRESS_TO_STRING(ZSTD_COMPRESS(x1, level => x2)) with arguments of type STRING, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-compress.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.t004"
+form = "bq.functions.compression.zstd-compress"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "ZSTD_DECOMPRESS_TO_STRING(ZSTD_COMPRESS(x1, level => x2)) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-compress.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.compression.zstd-compress.t005"
+form = "bq.functions.compression.zstd-compress"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "ZSTD_DECOMPRESS_TO_STRING(ZSTD_COMPRESS(x1, level => x2)) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-compress.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.t001"
+form = "bq.functions.compression.zstd-decompress-to-bytes"
+kind = "type_combination"
+target = "BYTES"
+note = "ZSTD_DECOMPRESS_TO_BYTES(ZSTD_COMPRESS(x1)) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-decompress-to-bytes.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-bytes.t002"
+form = "bq.functions.compression.zstd-decompress-to-bytes"
+kind = "null_argument"
+target = "BYTES"
+note = "ZSTD_DECOMPRESS_TO_BYTES(ZSTD_COMPRESS(x1)) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-decompress-to-bytes.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.t001"
+form = "bq.functions.compression.zstd-decompress-to-string"
+kind = "type_combination"
+target = "STRING"
+note = "ZSTD_DECOMPRESS_TO_STRING(ZSTD_COMPRESS(x1)) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-decompress-to-string.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.compression.zstd-decompress-to-string.t002"
+form = "bq.functions.compression.zstd-decompress-to-string"
+kind = "null_argument"
+target = "STRING"
+note = "ZSTD_DECOMPRESS_TO_STRING(ZSTD_COMPRESS(x1)) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/compression.zstd-decompress-to-string.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "bq.functions.conditional-expressions.coalesce.t001"
 form = "bq.functions.conditional-expressions.coalesce"
 kind = "type_combination"
@@ -343,6 +442,17 @@ note = "NULLIF(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/conditional-expressions.nullif.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.conversion.cast.t023"
+form = "bq.functions.conversion.cast"
+kind = "type_combination"
+target = "FLOAT64"
+note = "FLOAT64 to STRING where %.15g does not read back, for negative zero, below 1e-4, at 1e15 and for a subnormal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conversion.cast.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -695,6 +805,193 @@ note = "SAFE_CAST(x1 AS INT64) of a NULL FLOAT64."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/conversion.safe-cast.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.debugging.error.t001"
+form = "bq.functions.debugging.error"
+kind = "type_combination"
+target = "STRING"
+note = "IF(x1 = 'BigQuery', 'ok', ERROR(CONCAT('bad: ', x1))) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/debugging.error.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.debugging.error.t002"
+form = "bq.functions.debugging.error"
+kind = "null_argument"
+target = "STRING"
+note = "IF(x1 = 'BigQuery', 'ok', ERROR(CONCAT('bad: ', x1))) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/debugging.error.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.farm-fingerprint.t001"
+form = "bq.functions.hash.farm-fingerprint"
+kind = "type_combination"
+target = "STRING"
+note = "FARM_FINGERPRINT(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.farm-fingerprint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.farm-fingerprint.t002"
+form = "bq.functions.hash.farm-fingerprint"
+kind = "type_combination"
+target = "BYTES"
+note = "FARM_FINGERPRINT(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.farm-fingerprint.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.farm-fingerprint.t003"
+form = "bq.functions.hash.farm-fingerprint"
+kind = "null_argument"
+target = "STRING"
+note = "FARM_FINGERPRINT(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.farm-fingerprint.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.md5.t001"
+form = "bq.functions.hash.md5"
+kind = "type_combination"
+target = "STRING"
+note = "MD5(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.md5.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.md5.t002"
+form = "bq.functions.hash.md5"
+kind = "type_combination"
+target = "BYTES"
+note = "MD5(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.md5.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.md5.t003"
+form = "bq.functions.hash.md5"
+kind = "null_argument"
+target = "STRING"
+note = "MD5(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.md5.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha1.t001"
+form = "bq.functions.hash.sha1"
+kind = "type_combination"
+target = "STRING"
+note = "SHA1(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha1.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha1.t002"
+form = "bq.functions.hash.sha1"
+kind = "type_combination"
+target = "BYTES"
+note = "SHA1(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha1.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha1.t003"
+form = "bq.functions.hash.sha1"
+kind = "null_argument"
+target = "STRING"
+note = "SHA1(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha1.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha256.t001"
+form = "bq.functions.hash.sha256"
+kind = "type_combination"
+target = "STRING"
+note = "SHA256(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha256.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha256.t002"
+form = "bq.functions.hash.sha256"
+kind = "type_combination"
+target = "BYTES"
+note = "SHA256(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha256.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha256.t003"
+form = "bq.functions.hash.sha256"
+kind = "null_argument"
+target = "STRING"
+note = "SHA256(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha256.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha512.t001"
+form = "bq.functions.hash.sha512"
+kind = "type_combination"
+target = "STRING"
+note = "SHA512(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha512.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha512.t002"
+form = "bq.functions.hash.sha512"
+kind = "type_combination"
+target = "BYTES"
+note = "SHA512(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha512.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.hash.sha512.t003"
+form = "bq.functions.hash.sha512"
+kind = "null_argument"
+target = "STRING"
+note = "SHA512(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/hash.sha512.toml#t003_null"]
 required = true
 
 [[obligation]]
@@ -2653,4 +2950,2853 @@ note = "TRUNC(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.trunc.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ascii.t001"
+form = "bq.functions.string.ascii"
+kind = "type_combination"
+target = "STRING"
+note = "ASCII(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ascii.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ascii.t002"
+form = "bq.functions.string.ascii"
+kind = "type_combination"
+target = "BYTES"
+note = "ASCII(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ascii.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ascii.t003"
+form = "bq.functions.string.ascii"
+kind = "null_argument"
+target = "STRING"
+note = "ASCII(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ascii.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.byte-length.t001"
+form = "bq.functions.string.byte-length"
+kind = "type_combination"
+target = "STRING"
+note = "BYTE_LENGTH(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.byte-length.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.byte-length.t002"
+form = "bq.functions.string.byte-length"
+kind = "type_combination"
+target = "BYTES"
+note = "BYTE_LENGTH(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.byte-length.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.byte-length.t003"
+form = "bq.functions.string.byte-length"
+kind = "null_argument"
+target = "STRING"
+note = "BYTE_LENGTH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.byte-length.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.char-length.t001"
+form = "bq.functions.string.char-length"
+kind = "type_combination"
+target = "STRING"
+note = "CHAR_LENGTH(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.char-length.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.char-length.t002"
+form = "bq.functions.string.char-length"
+kind = "null_argument"
+target = "STRING"
+note = "CHAR_LENGTH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.char-length.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.character-length.t001"
+form = "bq.functions.string.character-length"
+kind = "type_combination"
+target = "STRING"
+note = "CHARACTER_LENGTH(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.character-length.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.character-length.t002"
+form = "bq.functions.string.character-length"
+kind = "null_argument"
+target = "STRING"
+note = "CHARACTER_LENGTH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.character-length.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.chr.t001"
+form = "bq.functions.string.chr"
+kind = "type_combination"
+target = "INT64"
+note = "CHR(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.chr.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.chr.t002"
+form = "bq.functions.string.chr"
+kind = "null_argument"
+target = "INT64"
+note = "CHR(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.chr.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.code-points-to-bytes.t001"
+form = "bq.functions.string.code-points-to-bytes"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "CODE_POINTS_TO_BYTES(x1) with arguments of type ARRAY<INT64>."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.code-points-to-bytes.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.code-points-to-bytes.t002"
+form = "bq.functions.string.code-points-to-bytes"
+kind = "null_argument"
+target = "ARRAY<INT64>"
+note = "CODE_POINTS_TO_BYTES(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.code-points-to-bytes.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.code-points-to-string.t001"
+form = "bq.functions.string.code-points-to-string"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "CODE_POINTS_TO_STRING(x1) with arguments of type ARRAY<INT64>."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.code-points-to-string.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.code-points-to-string.t002"
+form = "bq.functions.string.code-points-to-string"
+kind = "null_argument"
+target = "ARRAY<INT64>"
+note = "CODE_POINTS_TO_STRING(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.code-points-to-string.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.collate.t001"
+form = "bq.functions.string.collate"
+kind = "type_combination"
+target = "STRING"
+note = "COLLATE(x1, 'und:ci') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.collate.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.collate.t002"
+form = "bq.functions.string.collate"
+kind = "null_argument"
+target = "STRING"
+note = "COLLATE(x1, 'und:ci') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.collate.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.collate.t003"
+form = "bq.functions.string.collate"
+kind = "type_combination"
+target = "STRING"
+note = "COLLATE(x1, '') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.collate.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.collate.t004"
+form = "bq.functions.string.collate"
+kind = "null_argument"
+target = "STRING"
+note = "COLLATE(x1, '') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.collate.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.concat.t001"
+form = "bq.functions.string.concat"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "CONCAT(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.concat.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.concat.t002"
+form = "bq.functions.string.concat"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "CONCAT(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.concat.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.concat.t003"
+form = "bq.functions.string.concat"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "CONCAT(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.concat.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.concat.t004"
+form = "bq.functions.string.concat"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "CONCAT(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.concat.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.concat.t005"
+form = "bq.functions.string.concat"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "CONCAT(x1, x2, x1) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.concat.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.concat.t006"
+form = "bq.functions.string.concat"
+kind = "null_argument"
+target = "BYTES, BYTES"
+note = "CONCAT(x1, x2, x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.concat.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.concat.t007"
+form = "bq.functions.string.concat"
+kind = "null_argument"
+target = "BYTES, BYTES"
+note = "CONCAT(x1, x2, x1) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.concat.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.contains-substr.t001"
+form = "bq.functions.string.contains-substr"
+kind = "type_combination"
+target = "STRING"
+note = "CONTAINS_SUBSTR(x1, 'big') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.contains-substr.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.contains-substr.t002"
+form = "bq.functions.string.contains-substr"
+kind = "null_argument"
+target = "STRING"
+note = "CONTAINS_SUBSTR(x1, 'big') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.contains-substr.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.contains-substr.t003"
+form = "bq.functions.string.contains-substr"
+kind = "type_combination"
+target = "STRING"
+note = "CONTAINS_SUBSTR(x1, ',B') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.contains-substr.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.contains-substr.t004"
+form = "bq.functions.string.contains-substr"
+kind = "null_argument"
+target = "STRING"
+note = "CONTAINS_SUBSTR(x1, ',B') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.contains-substr.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t001"
+form = "bq.functions.string.edit-distance"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "EDIT_DISTANCE counts characters of a STRING. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t002"
+form = "bq.functions.string.edit-distance"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "EDIT_DISTANCE counts bytes of BYTES. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t003"
+form = "bq.functions.string.edit-distance"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "EDIT_DISTANCE of 128 distinct characters: receipt of edit_distance_alphabet. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t004"
+form = "bq.functions.string.edit-distance"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "EDIT_DISTANCE(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t005"
+form = "bq.functions.string.edit-distance"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "EDIT_DISTANCE(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t006"
+form = "bq.functions.string.edit-distance"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "EDIT_DISTANCE(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t007"
+form = "bq.functions.string.edit-distance"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "EDIT_DISTANCE(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t008"
+form = "bq.functions.string.edit-distance"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "EDIT_DISTANCE(x1, x2, max_distance => 1) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t009"
+form = "bq.functions.string.edit-distance"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "EDIT_DISTANCE(x1, x2, max_distance => 1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.edit-distance.t010"
+form = "bq.functions.string.edit-distance"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "EDIT_DISTANCE(x1, x2, max_distance => 1) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.edit-distance.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ends-with.t001"
+form = "bq.functions.string.ends-with"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "ENDS_WITH(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ends-with.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ends-with.t002"
+form = "bq.functions.string.ends-with"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "ENDS_WITH(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ends-with.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ends-with.t003"
+form = "bq.functions.string.ends-with"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "ENDS_WITH(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ends-with.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ends-with.t004"
+form = "bq.functions.string.ends-with"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "ENDS_WITH(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ends-with.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-base32.t001"
+form = "bq.functions.string.from-base32"
+kind = "type_combination"
+target = "STRING"
+note = "FROM_BASE32 of lower case and of groups padded or not. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-base32.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-base32.t002"
+form = "bq.functions.string.from-base32"
+kind = "error_parity"
+target = "STRING"
+note = "FROM_BASE32 raises for leftover bits that are not zero. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-base32.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-base32.t003"
+form = "bq.functions.string.from-base32"
+kind = "error_parity"
+target = "STRING"
+note = "FROM_BASE32 raises for padding short of a whole group. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-base32.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-base32.t004"
+form = "bq.functions.string.from-base32"
+kind = "type_combination"
+target = "STRING"
+note = "FROM_BASE32(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-base32.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-base32.t005"
+form = "bq.functions.string.from-base32"
+kind = "null_argument"
+target = "STRING"
+note = "FROM_BASE32(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-base32.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-base64.t001"
+form = "bq.functions.string.from-base64"
+kind = "type_combination"
+target = "STRING"
+note = "FROM_BASE64(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-base64.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-base64.t002"
+form = "bq.functions.string.from-base64"
+kind = "null_argument"
+target = "STRING"
+note = "FROM_BASE64(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-base64.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-hex.t001"
+form = "bq.functions.string.from-hex"
+kind = "type_combination"
+target = "STRING"
+note = "FROM_HEX(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-hex.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.from-hex.t002"
+form = "bq.functions.string.from-hex"
+kind = "null_argument"
+target = "STRING"
+note = "FROM_HEX(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.from-hex.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.initcap.t001"
+form = "bq.functions.string.initcap"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "INITCAP leaves delimiters as they are, matches them by case, and with no delimiters capitalises only the first character. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.initcap.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.initcap.t002"
+form = "bq.functions.string.initcap"
+kind = "type_combination"
+target = "STRING"
+note = "INITCAP's default delimiters. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.initcap.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.initcap.t003"
+form = "bq.functions.string.initcap"
+kind = "type_combination"
+target = "STRING"
+note = "INITCAP of a character DuckDB cases otherwise: receipt of special_casing. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.initcap.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.initcap.t004"
+form = "bq.functions.string.initcap"
+kind = "type_combination"
+target = "STRING"
+note = "INITCAP(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.initcap.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.initcap.t005"
+form = "bq.functions.string.initcap"
+kind = "null_argument"
+target = "STRING"
+note = "INITCAP(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.initcap.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.initcap.t006"
+form = "bq.functions.string.initcap"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "INITCAP(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.initcap.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.initcap.t007"
+form = "bq.functions.string.initcap"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "INITCAP(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.initcap.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.initcap.t008"
+form = "bq.functions.string.initcap"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "INITCAP(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.initcap.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t001"
+form = "bq.functions.string.instr"
+kind = "type_combination"
+target = "STRING, STRING, INT64, INT64"
+note = "INSTR searching backwards, for an empty value and overlapping occurrences, and NULL before the position error. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t002"
+form = "bq.functions.string.instr"
+kind = "error_parity"
+target = "STRING, STRING, INT64, INT64"
+note = "INSTR raises for position 0. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t003"
+form = "bq.functions.string.instr"
+kind = "error_parity"
+target = "STRING, STRING, INT64, INT64"
+note = "INSTR raises for occurrence 0. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t004"
+form = "bq.functions.string.instr"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "INSTR(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t005"
+form = "bq.functions.string.instr"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "INSTR(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t006"
+form = "bq.functions.string.instr"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "INSTR(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t007"
+form = "bq.functions.string.instr"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "INSTR(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t008"
+form = "bq.functions.string.instr"
+kind = "type_combination"
+target = "STRING, STRING, INT64, INT64"
+note = "INSTR(x1, x2, x3, x4) with arguments of type STRING, STRING, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t009"
+form = "bq.functions.string.instr"
+kind = "null_argument"
+target = "STRING, STRING, INT64, INT64"
+note = "INSTR(x1, x2, x3, x4) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t010"
+form = "bq.functions.string.instr"
+kind = "null_argument"
+target = "STRING, STRING, INT64, INT64"
+note = "INSTR(x1, x2, x3, x4) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t011"
+form = "bq.functions.string.instr"
+kind = "null_argument"
+target = "STRING, STRING, INT64, INT64"
+note = "INSTR(x1, x2, x3, x4) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.instr.t012"
+form = "bq.functions.string.instr"
+kind = "null_argument"
+target = "STRING, STRING, INT64, INT64"
+note = "INSTR(x1, x2, x3, x4) with NULL as argument 4."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.instr.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.left.t001"
+form = "bq.functions.string.left"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "LEFT(x1, x2) with arguments of type STRING, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.left.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.left.t002"
+form = "bq.functions.string.left"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "LEFT(x1, x2) with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.left.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.left.t003"
+form = "bq.functions.string.left"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "LEFT(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.left.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.left.t004"
+form = "bq.functions.string.left"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "LEFT(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.left.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.length.t001"
+form = "bq.functions.string.length"
+kind = "type_combination"
+target = "STRING"
+note = "LENGTH(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.length.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.length.t002"
+form = "bq.functions.string.length"
+kind = "type_combination"
+target = "BYTES"
+note = "LENGTH(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.length.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.length.t003"
+form = "bq.functions.string.length"
+kind = "null_argument"
+target = "STRING"
+note = "LENGTH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.length.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lower.t001"
+form = "bq.functions.string.lower"
+kind = "type_combination"
+target = "STRING"
+note = "LOWER of a dotted capital I and a final sigma: receipt of special_casing. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lower.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lower.t002"
+form = "bq.functions.string.lower"
+kind = "type_combination"
+target = "STRING"
+note = "LOWER(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lower.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lower.t003"
+form = "bq.functions.string.lower"
+kind = "type_combination"
+target = "BYTES"
+note = "LOWER(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lower.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lower.t004"
+form = "bq.functions.string.lower"
+kind = "null_argument"
+target = "STRING"
+note = "LOWER(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lower.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t001"
+form = "bq.functions.string.lpad"
+kind = "type_combination"
+target = "STRING, INT64, STRING"
+note = "LPAD writing 1,048,575 bytes: a two-byte pad just inside BigQuery's 1 MB output limit. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t002"
+form = "bq.functions.string.lpad"
+kind = "error_parity"
+target = "STRING, INT64, STRING"
+note = "LPAD writing 1,048,577 bytes: BigQuery raises past its 1 MB output limit. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t003"
+form = "bq.functions.string.lpad"
+kind = "error_parity"
+target = "STRING, INT64"
+note = "LPAD to one character past the 1 MB output limit. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t004"
+form = "bq.functions.string.lpad"
+kind = "error_parity"
+target = "BYTES, INT64"
+note = "LPAD of BYTES to one byte past the 1 MB output limit. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t005"
+form = "bq.functions.string.lpad"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "LPAD(x1, x2) with arguments of type STRING, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t006"
+form = "bq.functions.string.lpad"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "LPAD(x1, x2) with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t007"
+form = "bq.functions.string.lpad"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "LPAD(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t008"
+form = "bq.functions.string.lpad"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "LPAD(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t009"
+form = "bq.functions.string.lpad"
+kind = "type_combination"
+target = "STRING, INT64, STRING"
+note = "LPAD(x1, x2, x3) with arguments of type STRING, INT64, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t010"
+form = "bq.functions.string.lpad"
+kind = "type_combination"
+target = "BYTES, INT64, BYTES"
+note = "LPAD(x1, x2, x3) with arguments of type BYTES, INT64, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t011"
+form = "bq.functions.string.lpad"
+kind = "null_argument"
+target = "STRING, INT64, STRING"
+note = "LPAD(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t012"
+form = "bq.functions.string.lpad"
+kind = "null_argument"
+target = "STRING, INT64, STRING"
+note = "LPAD(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.lpad.t013"
+form = "bq.functions.string.lpad"
+kind = "null_argument"
+target = "STRING, INT64, STRING"
+note = "LPAD(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.lpad.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ltrim.t001"
+form = "bq.functions.string.ltrim"
+kind = "type_combination"
+target = "STRING"
+note = "LTRIM(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ltrim.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ltrim.t002"
+form = "bq.functions.string.ltrim"
+kind = "null_argument"
+target = "STRING"
+note = "LTRIM(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ltrim.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ltrim.t003"
+form = "bq.functions.string.ltrim"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "LTRIM(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ltrim.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ltrim.t004"
+form = "bq.functions.string.ltrim"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "LTRIM(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ltrim.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ltrim.t005"
+form = "bq.functions.string.ltrim"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "LTRIM(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ltrim.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.ltrim.t006"
+form = "bq.functions.string.ltrim"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "LTRIM(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.ltrim.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t001"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t002"
+form = "bq.functions.string.normalize"
+kind = "null_argument"
+target = "STRING"
+note = "NORMALIZE(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t003"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE(x1, NFKC) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t004"
+form = "bq.functions.string.normalize"
+kind = "null_argument"
+target = "STRING"
+note = "NORMALIZE(x1, NFKC) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t005"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE(x1, NFD) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t006"
+form = "bq.functions.string.normalize"
+kind = "null_argument"
+target = "STRING"
+note = "NORMALIZE(x1, NFD) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize-and-casefold.t001"
+form = "bq.functions.string.normalize-and-casefold"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE_AND_CASEFOLD(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize-and-casefold.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize-and-casefold.t002"
+form = "bq.functions.string.normalize-and-casefold"
+kind = "null_argument"
+target = "STRING"
+note = "NORMALIZE_AND_CASEFOLD(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize-and-casefold.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize-and-casefold.t003"
+form = "bq.functions.string.normalize-and-casefold"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE_AND_CASEFOLD(x1, NFKD) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize-and-casefold.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize-and-casefold.t004"
+form = "bq.functions.string.normalize-and-casefold"
+kind = "null_argument"
+target = "STRING"
+note = "NORMALIZE_AND_CASEFOLD(x1, NFKD) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize-and-casefold.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.octet-length.t001"
+form = "bq.functions.string.octet-length"
+kind = "type_combination"
+target = "STRING"
+note = "OCTET_LENGTH(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.octet-length.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.octet-length.t002"
+form = "bq.functions.string.octet-length"
+kind = "type_combination"
+target = "BYTES"
+note = "OCTET_LENGTH(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.octet-length.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.octet-length.t003"
+form = "bq.functions.string.octet-length"
+kind = "null_argument"
+target = "STRING"
+note = "OCTET_LENGTH(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.octet-length.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-contains.t001"
+form = "bq.functions.string.regexp-contains"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "REGEXP_CONTAINS of BYTES, where . matches one byte. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-contains.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-contains.t002"
+form = "bq.functions.string.regexp-contains"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "REGEXP_CONTAINS of BYTES with the i flag, which folds ASCII letters only: receipt of bytes_case_folding. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-contains.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-contains.t003"
+form = "bq.functions.string.regexp-contains"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "REGEXP_CONTAINS(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-contains.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-contains.t004"
+form = "bq.functions.string.regexp-contains"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "REGEXP_CONTAINS(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-contains.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-contains.t005"
+form = "bq.functions.string.regexp-contains"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_CONTAINS(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-contains.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-contains.t006"
+form = "bq.functions.string.regexp-contains"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_CONTAINS(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-contains.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract.t001"
+form = "bq.functions.string.regexp-extract"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract.t002"
+form = "bq.functions.string.regexp-extract"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "REGEXP_EXTRACT(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract.t003"
+form = "bq.functions.string.regexp-extract"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract.t004"
+form = "bq.functions.string.regexp-extract"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract.t005"
+form = "bq.functions.string.regexp-extract"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract.t006"
+form = "bq.functions.string.regexp-extract"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract.t007"
+form = "bq.functions.string.regexp-extract"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract-all.t001"
+form = "bq.functions.string.regexp-extract-all"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT_ALL(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract-all.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract-all.t002"
+form = "bq.functions.string.regexp-extract-all"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "REGEXP_EXTRACT_ALL(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract-all.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract-all.t003"
+form = "bq.functions.string.regexp-extract-all"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT_ALL(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract-all.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract-all.t004"
+form = "bq.functions.string.regexp-extract-all"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_EXTRACT_ALL(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract-all.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract-groups.t001"
+form = "bq.functions.string.regexp-extract-groups"
+kind = "type_combination"
+target = "STRING"
+note = "REGEXP_EXTRACT_GROUPS(x1, '(B)(i)g') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract-groups.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract-groups.t002"
+form = "bq.functions.string.regexp-extract-groups"
+kind = "null_argument"
+target = "STRING"
+note = "REGEXP_EXTRACT_GROUPS(x1, '(B)(i)g') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract-groups.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract-groups.t003"
+form = "bq.functions.string.regexp-extract-groups"
+kind = "type_combination"
+target = "BYTES"
+note = "REGEXP_EXTRACT_GROUPS(x1, b'(a)(b)') with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract-groups.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-extract-groups.t004"
+form = "bq.functions.string.regexp-extract-groups"
+kind = "null_argument"
+target = "BYTES"
+note = "REGEXP_EXTRACT_GROUPS(x1, b'(a)(b)') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-extract-groups.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t001"
+form = "bq.functions.string.regexp-instr"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "REGEXP_INSTR(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t002"
+form = "bq.functions.string.regexp-instr"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "REGEXP_INSTR(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t003"
+form = "bq.functions.string.regexp-instr"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_INSTR(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t004"
+form = "bq.functions.string.regexp-instr"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_INSTR(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t005"
+form = "bq.functions.string.regexp-instr"
+kind = "type_combination"
+target = "STRING, STRING, INT64, INT64"
+note = "REGEXP_INSTR(x1, x2, x3, x4, 1) with arguments of type STRING, STRING, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t006"
+form = "bq.functions.string.regexp-instr"
+kind = "null_argument"
+target = "STRING, STRING, INT64, INT64"
+note = "REGEXP_INSTR(x1, x2, x3, x4, 1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t007"
+form = "bq.functions.string.regexp-instr"
+kind = "null_argument"
+target = "STRING, STRING, INT64, INT64"
+note = "REGEXP_INSTR(x1, x2, x3, x4, 1) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t008"
+form = "bq.functions.string.regexp-instr"
+kind = "null_argument"
+target = "STRING, STRING, INT64, INT64"
+note = "REGEXP_INSTR(x1, x2, x3, x4, 1) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t009"
+form = "bq.functions.string.regexp-instr"
+kind = "null_argument"
+target = "STRING, STRING, INT64, INT64"
+note = "REGEXP_INSTR(x1, x2, x3, x4, 1) with NULL as argument 4."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-replace.t001"
+form = "bq.functions.string.regexp-replace"
+kind = "type_combination"
+target = "STRING, STRING, STRING"
+note = "REGEXP_REPLACE(x1, x2, x3) with arguments of type STRING, STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-replace.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-replace.t002"
+form = "bq.functions.string.regexp-replace"
+kind = "type_combination"
+target = "BYTES, BYTES, BYTES"
+note = "REGEXP_REPLACE(x1, x2, x3) with arguments of type BYTES, BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-replace.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-replace.t003"
+form = "bq.functions.string.regexp-replace"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "REGEXP_REPLACE(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-replace.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-replace.t004"
+form = "bq.functions.string.regexp-replace"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "REGEXP_REPLACE(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-replace.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-replace.t005"
+form = "bq.functions.string.regexp-replace"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "REGEXP_REPLACE(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-replace.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-substr.t001"
+form = "bq.functions.string.regexp-substr"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "REGEXP_SUBSTR(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-substr.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-substr.t002"
+form = "bq.functions.string.regexp-substr"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "REGEXP_SUBSTR(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-substr.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-substr.t003"
+form = "bq.functions.string.regexp-substr"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_SUBSTR(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-substr.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-substr.t004"
+form = "bq.functions.string.regexp-substr"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "REGEXP_SUBSTR(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-substr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.repeat.t001"
+form = "bq.functions.string.repeat"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "REPEAT to exactly the 1 MB output limit, and an empty value repeated any number of times. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.repeat.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.repeat.t002"
+form = "bq.functions.string.repeat"
+kind = "error_parity"
+target = "STRING, INT64"
+note = "REPEAT to two bytes past the 1 MB output limit. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.repeat.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.repeat.t003"
+form = "bq.functions.string.repeat"
+kind = "error_parity"
+target = "BYTES, INT64"
+note = "REPEAT of BYTES past the 1 MB output limit. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.repeat.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.repeat.t004"
+form = "bq.functions.string.repeat"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "REPEAT(x1, x2) with arguments of type STRING, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.repeat.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.repeat.t005"
+form = "bq.functions.string.repeat"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "REPEAT(x1, x2) with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.repeat.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.repeat.t006"
+form = "bq.functions.string.repeat"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "REPEAT(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.repeat.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.repeat.t007"
+form = "bq.functions.string.repeat"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "REPEAT(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.repeat.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.replace.t001"
+form = "bq.functions.string.replace"
+kind = "type_combination"
+target = "STRING, STRING, STRING"
+note = "REPLACE(x1, x2, x3) with arguments of type STRING, STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.replace.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.replace.t002"
+form = "bq.functions.string.replace"
+kind = "type_combination"
+target = "BYTES, BYTES, BYTES"
+note = "REPLACE(x1, x2, x3) with arguments of type BYTES, BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.replace.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.replace.t003"
+form = "bq.functions.string.replace"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "REPLACE(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.replace.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.replace.t004"
+form = "bq.functions.string.replace"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "REPLACE(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.replace.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.replace.t005"
+form = "bq.functions.string.replace"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "REPLACE(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.replace.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.reverse.t001"
+form = "bq.functions.string.reverse"
+kind = "type_combination"
+target = "STRING"
+note = "REVERSE(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.reverse.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.reverse.t002"
+form = "bq.functions.string.reverse"
+kind = "type_combination"
+target = "BYTES"
+note = "REVERSE(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.reverse.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.reverse.t003"
+form = "bq.functions.string.reverse"
+kind = "null_argument"
+target = "STRING"
+note = "REVERSE(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.reverse.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.right.t001"
+form = "bq.functions.string.right"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "RIGHT(x1, x2) with arguments of type STRING, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.right.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.right.t002"
+form = "bq.functions.string.right"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "RIGHT(x1, x2) with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.right.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.right.t003"
+form = "bq.functions.string.right"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "RIGHT(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.right.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.right.t004"
+form = "bq.functions.string.right"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "RIGHT(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.right.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t001"
+form = "bq.functions.string.rpad"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "RPAD to exactly the 1 MB output limit. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t002"
+form = "bq.functions.string.rpad"
+kind = "error_parity"
+target = "STRING, INT64"
+note = "RPAD to one character past the 1 MB output limit. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t003"
+form = "bq.functions.string.rpad"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "RPAD(x1, x2) with arguments of type STRING, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t004"
+form = "bq.functions.string.rpad"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "RPAD(x1, x2) with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t005"
+form = "bq.functions.string.rpad"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "RPAD(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t006"
+form = "bq.functions.string.rpad"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "RPAD(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t007"
+form = "bq.functions.string.rpad"
+kind = "type_combination"
+target = "STRING, INT64, STRING"
+note = "RPAD(x1, x2, x3) with arguments of type STRING, INT64, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t008"
+form = "bq.functions.string.rpad"
+kind = "type_combination"
+target = "BYTES, INT64, BYTES"
+note = "RPAD(x1, x2, x3) with arguments of type BYTES, INT64, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t009"
+form = "bq.functions.string.rpad"
+kind = "null_argument"
+target = "STRING, INT64, STRING"
+note = "RPAD(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t010"
+form = "bq.functions.string.rpad"
+kind = "null_argument"
+target = "STRING, INT64, STRING"
+note = "RPAD(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rpad.t011"
+form = "bq.functions.string.rpad"
+kind = "null_argument"
+target = "STRING, INT64, STRING"
+note = "RPAD(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rpad.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rtrim.t001"
+form = "bq.functions.string.rtrim"
+kind = "type_combination"
+target = "STRING"
+note = "RTRIM(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rtrim.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rtrim.t002"
+form = "bq.functions.string.rtrim"
+kind = "null_argument"
+target = "STRING"
+note = "RTRIM(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rtrim.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rtrim.t003"
+form = "bq.functions.string.rtrim"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "RTRIM(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rtrim.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rtrim.t004"
+form = "bq.functions.string.rtrim"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "RTRIM(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rtrim.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rtrim.t005"
+form = "bq.functions.string.rtrim"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "RTRIM(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rtrim.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.rtrim.t006"
+form = "bq.functions.string.rtrim"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "RTRIM(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.rtrim.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.safe-convert-bytes-to-string.t001"
+form = "bq.functions.string.safe-convert-bytes-to-string"
+kind = "type_combination"
+target = "BYTES"
+note = "SAFE_CONVERT_BYTES_TO_STRING(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.safe-convert-bytes-to-string.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.safe-convert-bytes-to-string.t002"
+form = "bq.functions.string.safe-convert-bytes-to-string"
+kind = "null_argument"
+target = "BYTES"
+note = "SAFE_CONVERT_BYTES_TO_STRING(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.safe-convert-bytes-to-string.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.soundex.t001"
+form = "bq.functions.string.soundex"
+kind = "type_combination"
+target = "STRING"
+note = "SOUNDEX(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.soundex.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.soundex.t002"
+form = "bq.functions.string.soundex"
+kind = "null_argument"
+target = "STRING"
+note = "SOUNDEX(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.soundex.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.split.t001"
+form = "bq.functions.string.split"
+kind = "type_combination"
+target = "STRING"
+note = "SPLIT(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.split.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.split.t002"
+form = "bq.functions.string.split"
+kind = "null_argument"
+target = "STRING"
+note = "SPLIT(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.split.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.split.t003"
+form = "bq.functions.string.split"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "SPLIT(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.split.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.split.t004"
+form = "bq.functions.string.split"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "SPLIT(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.split.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.split.t005"
+form = "bq.functions.string.split"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "SPLIT(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.split.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.split.t006"
+form = "bq.functions.string.split"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "SPLIT(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.split.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.starts-with.t001"
+form = "bq.functions.string.starts-with"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "STARTS_WITH(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.starts-with.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.starts-with.t002"
+form = "bq.functions.string.starts-with"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "STARTS_WITH(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.starts-with.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.starts-with.t003"
+form = "bq.functions.string.starts-with"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "STARTS_WITH(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.starts-with.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.starts-with.t004"
+form = "bq.functions.string.starts-with"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "STARTS_WITH(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.starts-with.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.strpos.t001"
+form = "bq.functions.string.strpos"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "STRPOS(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.strpos.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.strpos.t002"
+form = "bq.functions.string.strpos"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "STRPOS(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.strpos.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.strpos.t003"
+form = "bq.functions.string.strpos"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "STRPOS(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.strpos.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.strpos.t004"
+form = "bq.functions.string.strpos"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "STRPOS(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.strpos.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substr.t001"
+form = "bq.functions.string.substr"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "SUBSTR(x1, x2) with arguments of type STRING, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substr.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substr.t002"
+form = "bq.functions.string.substr"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "SUBSTR(x1, x2) with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substr.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substr.t003"
+form = "bq.functions.string.substr"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "SUBSTR(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substr.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substr.t004"
+form = "bq.functions.string.substr"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "SUBSTR(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substr.t005"
+form = "bq.functions.string.substr"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "SUBSTR(x1, x2, x3) with arguments of type STRING, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substr.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substr.t006"
+form = "bq.functions.string.substr"
+kind = "null_argument"
+target = "STRING, INT64, INT64"
+note = "SUBSTR(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substr.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substr.t007"
+form = "bq.functions.string.substr"
+kind = "null_argument"
+target = "STRING, INT64, INT64"
+note = "SUBSTR(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substr.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substr.t008"
+form = "bq.functions.string.substr"
+kind = "null_argument"
+target = "STRING, INT64, INT64"
+note = "SUBSTR(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substr.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substring.t001"
+form = "bq.functions.string.substring"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "SUBSTRING(x1, x2) with arguments of type STRING, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substring.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substring.t002"
+form = "bq.functions.string.substring"
+kind = "type_combination"
+target = "BYTES, INT64"
+note = "SUBSTRING(x1, x2) with arguments of type BYTES, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substring.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substring.t003"
+form = "bq.functions.string.substring"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "SUBSTRING(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substring.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substring.t004"
+form = "bq.functions.string.substring"
+kind = "null_argument"
+target = "STRING, INT64"
+note = "SUBSTRING(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substring.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substring.t005"
+form = "bq.functions.string.substring"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "SUBSTRING(x1, x2, x3) with arguments of type STRING, INT64, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substring.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substring.t006"
+form = "bq.functions.string.substring"
+kind = "null_argument"
+target = "STRING, INT64, INT64"
+note = "SUBSTRING(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substring.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substring.t007"
+form = "bq.functions.string.substring"
+kind = "null_argument"
+target = "STRING, INT64, INT64"
+note = "SUBSTRING(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substring.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.substring.t008"
+form = "bq.functions.string.substring"
+kind = "null_argument"
+target = "STRING, INT64, INT64"
+note = "SUBSTRING(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.substring.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-base32.t001"
+form = "bq.functions.string.to-base32"
+kind = "type_combination"
+target = "BYTES"
+note = "TO_BASE32(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-base32.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-base32.t002"
+form = "bq.functions.string.to-base32"
+kind = "null_argument"
+target = "BYTES"
+note = "TO_BASE32(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-base32.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-base64.t001"
+form = "bq.functions.string.to-base64"
+kind = "type_combination"
+target = "BYTES"
+note = "TO_BASE64(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-base64.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-base64.t002"
+form = "bq.functions.string.to-base64"
+kind = "null_argument"
+target = "BYTES"
+note = "TO_BASE64(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-base64.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-code-points.t001"
+form = "bq.functions.string.to-code-points"
+kind = "type_combination"
+target = "STRING"
+note = "TO_CODE_POINTS(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-code-points.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-code-points.t002"
+form = "bq.functions.string.to-code-points"
+kind = "type_combination"
+target = "BYTES"
+note = "TO_CODE_POINTS(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-code-points.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-code-points.t003"
+form = "bq.functions.string.to-code-points"
+kind = "null_argument"
+target = "STRING"
+note = "TO_CODE_POINTS(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-code-points.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-hex.t001"
+form = "bq.functions.string.to-hex"
+kind = "type_combination"
+target = "BYTES"
+note = "TO_HEX(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-hex.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.to-hex.t002"
+form = "bq.functions.string.to-hex"
+kind = "null_argument"
+target = "BYTES"
+note = "TO_HEX(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.to-hex.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.translate.t001"
+form = "bq.functions.string.translate"
+kind = "error_parity"
+target = "STRING, STRING, STRING"
+note = "TRANSLATE raises for a character twice in its source. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.translate.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.translate.t007"
+form = "bq.functions.string.translate"
+kind = "type_combination"
+target = "STRING, STRING, STRING"
+note = "TRANSLATE maps a multi-byte character and deletes source characters past the target's end. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.translate.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.translate.t002"
+form = "bq.functions.string.translate"
+kind = "type_combination"
+target = "STRING, STRING, STRING"
+note = "TRANSLATE(x1, x2, x3) with arguments of type STRING, STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.translate.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.translate.t003"
+form = "bq.functions.string.translate"
+kind = "type_combination"
+target = "BYTES, BYTES, BYTES"
+note = "TRANSLATE(x1, x2, x3) with arguments of type BYTES, BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.translate.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.translate.t004"
+form = "bq.functions.string.translate"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "TRANSLATE(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.translate.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.translate.t005"
+form = "bq.functions.string.translate"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "TRANSLATE(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.translate.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.translate.t006"
+form = "bq.functions.string.translate"
+kind = "null_argument"
+target = "STRING, STRING, STRING"
+note = "TRANSLATE(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.translate.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.trim.t001"
+form = "bq.functions.string.trim"
+kind = "type_combination"
+target = "STRING"
+note = "TRIM(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.trim.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.trim.t002"
+form = "bq.functions.string.trim"
+kind = "null_argument"
+target = "STRING"
+note = "TRIM(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.trim.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.trim.t003"
+form = "bq.functions.string.trim"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "TRIM(x1, x2) with arguments of type STRING, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.trim.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.trim.t004"
+form = "bq.functions.string.trim"
+kind = "type_combination"
+target = "BYTES, BYTES"
+note = "TRIM(x1, x2) with arguments of type BYTES, BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.trim.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.trim.t005"
+form = "bq.functions.string.trim"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "TRIM(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.trim.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.trim.t006"
+form = "bq.functions.string.trim"
+kind = "null_argument"
+target = "STRING, STRING"
+note = "TRIM(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.trim.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.unicode.t001"
+form = "bq.functions.string.unicode"
+kind = "type_combination"
+target = "STRING"
+note = "UNICODE(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.unicode.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.unicode.t002"
+form = "bq.functions.string.unicode"
+kind = "null_argument"
+target = "STRING"
+note = "UNICODE(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.unicode.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.upper.t001"
+form = "bq.functions.string.upper"
+kind = "type_combination"
+target = "STRING"
+note = "UPPER of characters whose full mapping BigQuery applies and DuckDB's simple tables do not: receipt of special_casing. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.upper.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.upper.t002"
+form = "bq.functions.string.upper"
+kind = "type_combination"
+target = "STRING"
+note = "UPPER(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.upper.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.upper.t003"
+form = "bq.functions.string.upper"
+kind = "type_combination"
+target = "BYTES"
+note = "UPPER(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.upper.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.upper.t004"
+form = "bq.functions.string.upper"
+kind = "null_argument"
+target = "STRING"
+note = "UPPER(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.upper.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.utility.typeof.t001"
+form = "bq.functions.utility.typeof"
+kind = "type_combination"
+target = "INT64"
+note = "TYPEOF(x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.typeof.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.utility.typeof.t002"
+form = "bq.functions.utility.typeof"
+kind = "type_combination"
+target = "STRING"
+note = "TYPEOF(x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.typeof.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.utility.typeof.t003"
+form = "bq.functions.utility.typeof"
+kind = "type_combination"
+target = "FLOAT64"
+note = "TYPEOF(x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.typeof.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.utility.typeof.t004"
+form = "bq.functions.utility.typeof"
+kind = "type_combination"
+target = "BYTES"
+note = "TYPEOF(x1) with arguments of type BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.typeof.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.functions.utility.typeof.t005"
+form = "bq.functions.utility.typeof"
+kind = "null_argument"
+target = "INT64"
+note = "TYPEOF(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.typeof.toml#t005_null"]
 required = true

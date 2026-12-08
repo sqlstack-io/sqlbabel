@@ -23,17 +23,21 @@ only what differs.
   Conversion refuses BIGNUMERIC, ARRAY, STRUCT and any other type, and the importer fails closed on
   a cell it cannot read. Floats compare exactly (`float_ulps` 0).
 - Hand-written cases: a `*.hand.toml` case shows a difference no generated case reaches, such as a
-  NUMERIC whose DuckDB result rounds differently. Each is a receipt for a group in
-  `declared-refusals.toml`.
+  NUMERIC whose DuckDB result rounds differently, a character whose full case mapping DuckDB
+  lacks, or an output past BigQuery's 1 MB string limit. A case tagged `error-parity` is one where
+  BigQuery raises, and DuckDB must raise the same kind of error. A case with
+  `expected_divergence` is the receipt for a group in `declared-refusals.toml`.
 - `form-links.toml`: how operators, clauses, casts, lexical spellings and the query shell link to
   forms. Function calls link by name, and `SAFE.` calls link to the function they qualify.
 - `not-translatable.toml`: groups of forms with no DuckDB equivalent, each form with its own
-  reason, signed off in `reviews/results.toml`. The catalogue's `absent_from_source` forms are in
-  no group and count in no figure.
+  reason, signed off in `reviews/results.toml`. A group whose reason is that DuckDB lacks a
+  function names it in `duckdb_absent`, and the checker fails once the pinned DuckDB catalogue has
+  it. The catalogue's `absent_from_source` forms are in no group and count in no figure.
 - `declared-refusals.toml`: statements conversion refuses where BigQuery returned rows, grouped by
-  refusal code and construct, each group with its reason and recorded receipts. A signed-off group
-  sets its statements aside, so a form whose other statements match counts as matching with
-  declared refusals.
+  refusal code and construct, each group with its reason and recorded receipts (`[[refused]]`),
+  and statements whose converted SQL raises a declared divergence where BigQuery returned rows,
+  grouped by divergence (`[[declared]]`). A signed-off group sets its statements aside, so a form
+  whose other statements match counts as matching with declared refusals.
 - `obligations/<family>.toml`: one obligation per generated type combination and NULL-argument case
   of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_bigquery.py`; `make translation-files` fails when a
