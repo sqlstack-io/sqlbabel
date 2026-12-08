@@ -1989,6 +1989,30 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: r#""INT32""#,
         },
         ValueTestCase {
+            description: "UINT8 keeps its spelling",
+            sql: r#"SELECT CAST(1 AS UINT8)"#,
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"uint8","spelling":"UINT8"}"#,
+        },
+        ValueTestCase {
+            description: "UTINYINT has no spelling",
+            sql: r#"SELECT CAST(1 AS UTINYINT)"#,
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"uint8"}"#,
+        },
+        ValueTestCase {
+            description: "INT128 keeps its spelling",
+            sql: r#"SELECT CAST(1 AS INT128)"#,
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"int128","spelling":"INT128"}"#,
+        },
+        ValueTestCase {
+            description: "UINT128 keeps its spelling",
+            sql: r#"SELECT CAST(1 AS UINT128)"#,
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"uint128","spelling":"UINT128"}"#,
+        },
+        ValueTestCase {
             description: "DECIMAL ( ) stays distinct from DECIMAL",
             sql: r#"SELECT CAST(1 AS DECIMAL())"#,
             pointer: "/0/select/expressions/0/cast/to/empty_parens",
