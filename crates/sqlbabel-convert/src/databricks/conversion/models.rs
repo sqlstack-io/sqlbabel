@@ -3,6 +3,8 @@
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
+use crate::databricks::conversion::constants::NESTED_ELEMENTS;
+
 /// A Databricks SQL type a converted value is known to have.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Hash)]
 #[serde(rename_all = "snake_case")]
