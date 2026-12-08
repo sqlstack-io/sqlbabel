@@ -94,6 +94,12 @@ pub(crate) struct PendingFlagsTestCase {
     pub(crate) expected_flags: Vec<(String, Option<bool>, Option<bool>)>,
 }
 
+/// The listed references, whether the copied case shares the original's hash, and the pending files.
+pub(crate) struct PendingHashesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) expected_outcome: (Vec<&'static str>, bool, usize),
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct ConvertOutcome {
     pub(crate) exit_code: Option<i32>,

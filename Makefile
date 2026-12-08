@@ -610,16 +610,28 @@ SQLITE_RESULTS_ROOTS = --root $(call suite_dir,syntax,sqlite) \
 BIGQUERY_RESULTS_ROOTS = --root $(call suite_dir,syntax,bigquery) \
   --evidence $(call syntax_evidence_dir,bigquery) --cases $(call convert_dir,bigquery,cases)
 
+# Every case's hash, which `sqlbabel pending --hashes` lists so the Databricks and PostgreSQL
+# obligation builds can read each generated error-parity case's source receipt.
+OBLIGATION_HASHES = target/obligation-hashes
+
 # The translation files and every case they cite, read from RESULTS_ROOTS as translation-results
 # reads them, without a replay; check-ci runs it so a gate without verify-recorded still reads them.
 # It credits no form: effect receipts are checked by the full measure, which fails on any missing
 # or stale one and credits an effect form only through statements that cite their receipt.
-translation-files: gate-build
+translation-files: gate-build python-module
 	$(GATE_DIR)/syntax-coverage results --files-only $(RESULTS_ROOTS)
 	$(GATE_DIR)/syntax-coverage results --files-only $(DATABRICKS_RESULTS_ROOTS)
-	uv run python -m scripts.build_translation_obligations_databricks --check --cases $(call convert_dir,databricks,cases)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel pending \
+	  --evidence crates/sqlbabel-policy/policy-databricks.toml $(call convert_paths,databricks) \
+	  --out $(OBLIGATION_HASHES)/databricks --hashes $(OBLIGATION_HASHES)/databricks.json
+	uv run python -m scripts.build_translation_obligations_databricks --check --cases $(call convert_dir,databricks,cases) \
+	  --hashes $(OBLIGATION_HASHES)/databricks.json --receipts $(call convert_dir,databricks,results)
 	$(GATE_DIR)/syntax-coverage results --files-only $(POSTGRES_RESULTS_ROOTS)
-	uv run python -m scripts.build_translation_obligations_postgres --check --cases $(call convert_dir,postgres,cases)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel pending \
+	  --evidence crates/sqlbabel-policy/policy-postgres.toml $(call convert_paths,postgres) \
+	  --out $(OBLIGATION_HASHES)/postgres --hashes $(OBLIGATION_HASHES)/postgres.json
+	uv run python -m scripts.build_translation_obligations_postgres --check --cases $(call convert_dir,postgres,cases) \
+	  --hashes $(OBLIGATION_HASHES)/postgres.json --receipts $(call convert_dir,postgres,results)
 	$(GATE_DIR)/syntax-coverage results --files-only $(SQLITE_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_sqlite --check --cases $(call convert_dir,sqlite,cases)
 	$(GATE_DIR)/syntax-coverage results --files-only $(BIGQUERY_RESULTS_ROOTS)

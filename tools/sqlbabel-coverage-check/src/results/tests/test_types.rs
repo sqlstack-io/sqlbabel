@@ -248,6 +248,14 @@ pub(crate) struct ErrorOnlyTypeTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+/// COUNT_IF's one obligation, citing a case recorded with `cited_outcome` beside a matching statement, and its state and the count of obligations only a shared rejection proves.
+pub(crate) struct ExpectsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) obligations: String,
+    pub(crate) cited_outcome: StatementOutcome,
+    pub(crate) expected_outcome: (ObligationState, usize),
+}
+
 /// COUNT_IF's obligations, its cited case's outcome beside a matching statement, and the states.
 pub(crate) struct ObligationStateTestCase {
     pub(crate) description: &'static str,

@@ -875,6 +875,40 @@ pub(crate) fn pending_flags() -> Vec<(String, Option<bool>, Option<bool>)> {
     flags
 }
 
+/// What `pending --hashes` lists for the cases above and their copies, and how many pending files.
+pub(crate) fn pending_hashes() -> (Vec<(String, String)>, usize) {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    copy_evidence(directory.path());
+    let cases = directory.path().join("cases/relational");
+    std::fs::create_dir_all(&cases).expect("cases directory");
+    let copy = COMPILE_ERROR_CASES.replacen("id = \"plain_alias\"", "id = \"plain_copy\"", 1);
+    std::fs::write(cases.join("aliases.toml"), COMPILE_ERROR_CASES).expect("cases written");
+    std::fs::write(cases.join("copies.toml"), copy).expect("copies written");
+    let hashes = directory.path().join("hashes.json");
+    let status = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
+        .args(["pending", "--hashes"])
+        .arg(&hashes)
+        .current_dir(directory.path())
+        .output()
+        .expect("sqlbabel runs")
+        .status;
+    assert!(status.success(), "pending succeeds");
+    let listed: Vec<serde_json::Value> =
+        serde_json::from_str(&std::fs::read_to_string(hashes).expect("hashes read"))
+            .expect("hashes parse");
+    let pending = std::fs::read_dir(directory.path().join("evidence/pending"))
+        .expect("pending files")
+        .count();
+    let entries = listed
+        .iter()
+        .map(|entry| {
+            let field = |name: &str| entry[name].as_str().unwrap_or_default().to_owned();
+            (field("case_reference"), field("case_hash"))
+        })
+        .collect();
+    (entries, pending)
+}
+
 /// Runs `sqlbabel convert` on `sql` from standard input with `flags` and the repository policy.
 pub(crate) fn run_convert(sql: &str, flags: &[&str], mention: &str) -> ConvertOutcome {
     use std::io::Write;

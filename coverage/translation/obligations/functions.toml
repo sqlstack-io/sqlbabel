@@ -33287,7 +33287,7 @@ required = true
 [[obligation]]
 id = "sf.functions.variance.variance.t004"
 form = "sf.functions.variance.variance"
-kind = "type_combination"
+kind = "error_parity"
 target = "DISTINCT"
 note = "DISTINCT on a group with repeated 4s and 5s. Snowflake refuses VARIANCE(DISTINCT) as an unsupported feature, so a translation must refuse it too."
 catches = "a variance returned where Snowflake refuses DISTINCT"
