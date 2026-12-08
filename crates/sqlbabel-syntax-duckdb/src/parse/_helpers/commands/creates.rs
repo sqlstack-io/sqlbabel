@@ -410,7 +410,6 @@ impl Parser<'_> {
                     );
                     self.refuse_later(&message, start);
                 }
-                self.gap("column_compression", start);
                 column.encoding = Some(method);
             } else if !named && self.eat_kw("COLLATE") {
                 let mut parts: Vec<Identifier> = vec![self.name(is_identifier)?];

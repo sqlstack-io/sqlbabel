@@ -1659,6 +1659,24 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             pointer: "/0/install/from_/literal/value",
             expected_json: "\"https://x\"",
         },
+        ValueTestCase {
+            description: "a trigger keeps its MERGE body as a statement",
+            sql: "CREATE TRIGGER tr AFTER INSERT ON t FOR EACH ROW MERGE INTO u USING t ON TRUE WHEN MATCHED THEN DELETE",
+            pointer: "/0/create_trigger/body/Statements/0/merge/this/table/name/name",
+            expected_json: "\"u\"",
+        },
+        ValueTestCase {
+            description: "an index keeps each WITH option and its value as written, and an option without one",
+            sql: "CREATE INDEX i ON t USING HNSW (a) WITH (metric = 'cosine', m)",
+            pointer: "/0/create_index/with_options",
+            expected_json: r#"[["metric","'cosine'"],["m",""]]"#,
+        },
+        ValueTestCase {
+            description: "a column keeps its compression method",
+            sql: "CREATE TABLE t (a INT USING COMPRESSION RLE)",
+            pointer: "/0/create_table/columns/0/encoding",
+            expected_json: "\"rle\"",
+        },
     ];
     for test_case in test_cases {
         let parsed: Parsed = parse_strict(test_case.sql).expect(test_case.description);

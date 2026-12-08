@@ -380,7 +380,6 @@ impl Parser<'_> {
             false => None,
         };
         let elements: Vec<Ordered> = self.parenthesized(|parser| parser.sort_item())?;
-        let options_start: usize = self.offset();
         let options: Option<Vec<RelOption>> = match self.kw("WITH") {
             true => Some(self.with_list()?),
             false => None,
@@ -410,10 +409,15 @@ impl Parser<'_> {
         if let Some(message) = refusal {
             self.refuse_later(message, start);
         }
-        if options.is_some() {
-            self.gap("index_options", options_start);
-        }
         let mut node: CreateIndex = CreateIndex::new(String::new(), String::new());
+        node.with_options = options
+            .into_iter()
+            .flatten()
+            .map(|option| match option.value {
+                RelValue::Absent => (option.name, String::new()),
+                _ => (option.name, option.text),
+            })
+            .collect();
         node.name = name.unwrap_or_else(Identifier::empty);
         node.table = target;
         node.unique = unique;
@@ -482,25 +486,17 @@ impl Parser<'_> {
             }
             false => None,
         };
-        let body_start: usize = self.offset();
         let with: Option<With> = match self.kw("WITH") {
             true => Some(self.ctes()?),
             false => None,
         };
-        match self.word_at(0).as_deref() {
+        let statement: Expression = match self.word_at(0).as_deref() {
             Some("INSERT") => self.insert_statement(with)?,
             Some("UPDATE") => self.update_statement(with)?,
             Some("DELETE") if self.kw_at(1, "FROM") => self.delete_statement(with)?,
-            Some("MERGE") => {
-                self.skip_statement_rest()?;
-                null()
-            }
+            Some("MERGE") => self.merge_statement(with)?,
             _ => return Err(self.error()),
         };
-        let text: String = self.sql[body_start..self.offset().max(body_start)]
-            .trim_end()
-            .to_owned();
-        self.gap("trigger_body", body_start);
         let mut node: CreateTrigger = CreateTrigger::new(String::new(), String::new());
         node.name = name;
         node.table = target;
@@ -509,7 +505,7 @@ impl Parser<'_> {
         node.for_each = for_each;
         node.referencing = referencing;
         node.or_replace = or_replace;
-        node.body = TriggerBody::Block(text);
+        node.body = TriggerBody::Statements(vec![statement]);
         Ok(Expression::CreateTrigger(Box::new(node)))
     }
 
