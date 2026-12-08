@@ -544,3 +544,13 @@ pub(crate) struct RetiredStatementBaselineTestCase {
     pub(crate) review: String,
     pub(crate) expected_retired: Result<Vec<&'static str>, Vec<&'static str>>,
 }
+
+/// The rows of COUNT_IF's two-column case, its exemption file and sign-offs, and the state the form takes or a fragment of the problem reported.
+pub(crate) struct DistinctArgumentTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) rows: &'static str,
+    pub(crate) exemptions: &'static str,
+    pub(crate) signed: bool,
+    pub(crate) expected_state: Option<ResultState>,
+    pub(crate) expected_problem: &'static str,
+}

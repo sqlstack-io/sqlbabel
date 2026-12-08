@@ -1,0 +1,27 @@
+# Forms whose multi-column translation cases never give one row two different non-NULL values,
+# each group with why the form's cases still tell its arguments apart. A group counts only once a
+# reviewer signs it off in reviews/results.toml; any other such form keeps an unmet requirement.
+
+[[group]]
+id = "literal-arguments"
+reason = "Each of these forms takes its further arguments as literals in the query, as Snowflake requires for some of them, and those literals differ from the input values. Its only multi-column cases feed each column to a call of its own, such as INITCAP(a1, ' ') beside INITCAP(a2, '-') or TRY_BASE64_DECODE_BINARY(a1, NULL) beside TRY_BASE64_DECODE_BINARY(a2, '+/='), or pair one value with NULL to show a NULL argument."
+forms = [
+  "sf.functions.array-sort",
+  "sf.functions.initcap",
+  "sf.functions.map-delete",
+  "sf.functions.map-insert",
+  "sf.functions.map-pick",
+  "sf.functions.object-insert",
+  "sf.functions.reduce",
+  "sf.functions.st-transform",
+  "sf.functions.try-base64-decode-binary",
+  "sf.functions.try-base64-decode-string",
+  "sf.functions.width-bucket",
+]
+
+[[group]]
+id = "equal-keys"
+reason = "MAP_CONSTRUCT's other cases pass different keys and values as literals, such as MAP_CONSTRUCT('b', x, 'a', 1). Its two multi-column cases repeat a value on purpose: two equal keys, which the page says raise an error, and a NULL key beside a NULL value."
+forms = [
+  "sf.functions.map-construct",
+]

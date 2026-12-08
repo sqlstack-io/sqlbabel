@@ -70,6 +70,17 @@ cases = ["cases/translation/expressions/datatype3.built-in-collations.toml#t001"
 required = true
 
 [[obligation]]
+id = "sl.expressions.datatype3.built-in-collations.t002"
+form = "sl.expressions.datatype3.built-in-collations"
+kind = "type_combination"
+target = "text, text"
+note = "The three built-in collations comparing different texts. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/datatype3.built-in-collations.toml#t002_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.expressions.datatype3.integer-affinity.t001"
 form = "sl.expressions.datatype3.integer-affinity"
 kind = "type_combination"
@@ -133,6 +144,28 @@ note = "NOT BETWEEN on text."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/expressions/expr.between.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.between.t003"
+form = "sl.expressions.expr.between"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "BETWEEN with a value, a lower and an upper bound that differ. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.between.toml#t003_distinct"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.between.t004"
+form = "sl.expressions.expr.between"
+kind = "type_combination"
+target = "text, text, text"
+note = "NOT BETWEEN over different texts. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.between.toml#t004_distinct"]
 required = true
 
 [[obligation]]
@@ -1115,6 +1148,28 @@ cases = ["cases/translation/expressions/expr.collate.toml#t002"]
 required = true
 
 [[obligation]]
+id = "sl.expressions.expr.collate.t003"
+form = "sl.expressions.expr.collate"
+kind = "type_combination"
+target = "text, text"
+note = "COLLATE NOCASE comparing texts that differ in case or letter. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.collate.toml#t003_distinct"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.collate.t004"
+form = "sl.expressions.expr.collate"
+kind = "type_combination"
+target = "text, text"
+note = "COLLATE RTRIM comparing texts that differ in trailing or leading spaces. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.collate.toml#t004_distinct"]
+required = true
+
+[[obligation]]
 id = "sl.expressions.expr.column.t001"
 form = "sl.expressions.expr.column"
 kind = "type_combination"
@@ -1189,6 +1244,28 @@ note = "IS NOT DISTINCT FROM."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/expressions/expr.is.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.is.t003"
+form = "sl.expressions.expr.is"
+kind = "type_combination"
+target = "integer, integer"
+note = "IS comparing different values and NULL. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.is.toml#t003_distinct"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.is.t004"
+form = "sl.expressions.expr.is"
+kind = "type_combination"
+target = "integer, integer"
+note = "IS NOT DISTINCT FROM comparing different values and NULL. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.is.toml#t004_distinct"]
 required = true
 
 [[obligation]]
@@ -1343,6 +1420,17 @@ note = "parentheses."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/expressions/expr.parenthesized.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parenthesized.t002"
+form = "sl.expressions.expr.parenthesized"
+kind = "type_combination"
+target = "integer, integer"
+note = "A parenthesized sum of different values, which x1 + x2 * 2 would not give. Each row gives its arguments different values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parenthesized.toml#t002_distinct"]
 required = true
 
 [[obligation]]
