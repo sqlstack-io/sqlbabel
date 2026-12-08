@@ -182,6 +182,7 @@ impl Parser<'_> {
                     _ => DataType::Geometry {
                         subtype: None,
                         srid,
+                        crs: None,
                     },
                 }
             }

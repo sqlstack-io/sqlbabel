@@ -26,6 +26,7 @@ from scripts.syntax_obligations_duckdb.constants import (
     CASES_DIR,
     DIGEST_WIDTH,
     FAMILIES,
+    FORM_SETUPS,
     OBLIGATIONS_DIR,
     OBLIGATIONS_HEADER,
     SESSION,
@@ -74,10 +75,10 @@ def family_cases(  # noqa: PLR0913
     if conflicts:
         raise ObligationError("one SQL text with two expectations:\n" + "\n".join(conflicts))
     session_sha: str = digest(canonical(SESSION))
-    setup: list[str] = []
     cases: list[Row] = []
     for sql, (first, rendered, obligations) in by_sql.items():
         sha: str = digest(sql)
+        setup: list[str] = FORM_SETUPS.get(first, [])
         form: str = case_prefix(sha=sha, first=first, obligations=obligations, kept=kept)
         case: Row = {
             "case_id": f"{form}.k{sha[:DIGEST_WIDTH]}",

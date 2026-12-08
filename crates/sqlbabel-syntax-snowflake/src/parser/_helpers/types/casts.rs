@@ -431,7 +431,11 @@ impl Parser {
         if self.check(TokenType::Geometry) {
             let _token = self.advance()?;
             let (subtype, srid) = self.parse_spatial_type_args()?;
-            return Ok(DataType::Geometry { subtype, srid });
+            return Ok(DataType::Geometry {
+                subtype,
+                srid,
+                crs: None,
+            });
         }
         if self.applies_snowflake_context_rules()
             && self.check(TokenType::Table)
@@ -655,11 +659,18 @@ impl Parser {
                     .into_iter()
                     .map(|f| (f.name, f.data_type))
                     .collect();
-                Ok(DataType::Union { fields })
+                Ok(DataType::Union {
+                    fields,
+                    fields_quoted: Vec::new(),
+                })
             }
             "GEOMETRY" => {
                 let (subtype, srid) = self.parse_spatial_type_args()?;
-                Ok(DataType::Geometry { subtype, srid })
+                Ok(DataType::Geometry {
+                    subtype,
+                    srid,
+                    crs: None,
+                })
             }
             "GEOGRAPHY" => {
                 let (subtype, srid) = self.parse_spatial_type_args()?;
@@ -675,6 +686,7 @@ impl Parser {
                 Ok(DataType::Geometry {
                     subtype: Some(name),
                     srid,
+                    crs: None,
                 })
             }
             "ANY" => {

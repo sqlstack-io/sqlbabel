@@ -239,6 +239,12 @@ pub enum OperatorSpelling {
     /// Databricks: no `=` written between a property's key and its value.
     #[serde(rename = "omitted")]
     Omitted,
+    /// DuckDB: the `~` operator for the `regexp_matches` call.
+    #[serde(rename = "~")]
+    Tilde,
+    /// DuckDB: the `!~` operator for the negated `regexp_matches` call.
+    #[serde(rename = "!~")]
+    BangTilde,
 }
 
 /// The payload of every binary operator variant: arithmetic, comparison, logical, bitwise.
@@ -1188,6 +1194,9 @@ pub struct Lateral {
     pub cross_apply: Option<Box<Expression>>,
     #[serde(default)]
     pub ordinality: Option<Box<Expression>>,
+    /// DuckDB: LATERAL was not written; the node holds a table function's WITH ORDINALITY
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub implicit: bool,
     /// Column aliases for the lateral expression (e.g., LATERAL func() AS alias(col1, col2))
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub column_aliases: Vec<String>,
@@ -1254,6 +1263,9 @@ pub struct MergeAction {
     /// Whether ALL BY NAME follows INSERT or UPDATE
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub all_by_name: bool,
+    /// DuckDB: whether BY NAME, without ALL, follows INSERT
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub by_name: bool,
     /// The INSERT column list, one node per column
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub columns: Vec<Expression>,

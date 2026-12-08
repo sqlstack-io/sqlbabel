@@ -1734,10 +1734,78 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "dd.expressions.data-types.list.o002"
+kind = "required_operand_missing"
+required = true
+target = "<type-name>"
+note = "omit <type-name>"
+
+[[obligation]]
+id = "dd.expressions.data-types.list.o003"
+kind = "operand_type_class"
+required = true
+target = "<type-name>"
+note = "a valid data_type"
+
+[[obligation]]
+id = "dd.expressions.data-types.list.o004"
+kind = "negative_neighbour"
+required = true
+target = "<type-name>"
+note = "a string literal in place of <type-name>"
+
+[[obligation]]
 id = "dd.expressions.data-types.map.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "dd.expressions.data-types.map.o002"
+kind = "required_operand_missing"
+required = true
+target = "<key-type>"
+note = "omit <key-type>"
+
+[[obligation]]
+id = "dd.expressions.data-types.map.o003"
+kind = "operand_type_class"
+required = true
+target = "<key-type>"
+note = "a valid data_type"
+
+[[obligation]]
+id = "dd.expressions.data-types.map.o004"
+kind = "negative_neighbour"
+required = true
+target = "<key-type>"
+note = "a string literal in place of <key-type>"
+
+[[obligation]]
+id = "dd.expressions.data-types.map.o005"
+kind = "operand_type_class"
+required = true
+target = "<value-type>"
+note = "a valid data_type"
+
+[[obligation]]
+id = "dd.expressions.data-types.map.o006"
+kind = "negative_neighbour"
+required = true
+target = "<value-type>"
+note = "a string literal in place of <value-type>"
+
+[[obligation]]
+id = "dd.expressions.data-types.map.o007"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ("
+
+[[obligation]]
+id = "dd.expressions.data-types.map.o008"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
 
 [[obligation]]
 id = "dd.expressions.data-types.smallint.o001"
@@ -3047,61 +3115,32 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.expressions.lambda.lambda-expression.o002"
+id = "dd.expressions.lambda.lambda-expression.o011"
 kind = "required_operand_missing"
 required = true
-target = "<param-name>"
-note = "omit <param-name>"
+target = "<parameters>"
+note = "omit <parameters>"
 
 [[obligation]]
-id = "dd.expressions.lambda.lambda-expression.o003"
+id = "dd.expressions.lambda.lambda-expression.o012"
 kind = "operand_type_class"
 required = true
-target = "<param-name>"
-note = "a valid identifier"
+target = "<parameters>"
+note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.lambda.lambda-expression.o004"
-kind = "option_present"
-required = true
-target = "[ , <param-name> ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "dd.expressions.lambda.lambda-expression.o005"
-kind = "option_absent"
-required = true
-target = "[ , <param-name> ... ]"
-
-[[obligation]]
-id = "dd.expressions.lambda.lambda-expression.o006"
+id = "dd.expressions.lambda.lambda-expression.o013"
 kind = "required_operand_missing"
 required = true
-target = "<expr>"
-note = "omit <expr>"
+target = "<expression>"
+note = "omit <expression>"
 
 [[obligation]]
-id = "dd.expressions.lambda.lambda-expression.o007"
+id = "dd.expressions.lambda.lambda-expression.o014"
 kind = "operand_type_class"
 required = true
-target = "<expr>"
+target = "<expression>"
 note = "a valid expression"
-
-[[obligation]]
-id = "dd.expressions.lambda.lambda-expression.o008"
-kind = "identifier_class"
-required = true
-target = "<param-name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.expressions.lambda.lambda-expression.o009"
-kind = "identifier_class"
-required = true
-target = "<param-name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.expressions.lambda.lambda-expression.o010"
@@ -3477,24 +3516,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.expressions.list.op-contained-by.o002"
+id = "dd.expressions.list.op-contained-by.o005"
 kind = "operand_type_class"
 required = true
-target = "<x>"
+target = "<list1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.list.op-contained-by.o003"
+id = "dd.expressions.list.op-contained-by.o006"
 kind = "required_operand_missing"
 required = true
-target = "<y>"
-note = "omit <y>"
+target = "<list2>"
+note = "omit <list2>"
 
 [[obligation]]
-id = "dd.expressions.list.op-contained-by.o004"
+id = "dd.expressions.list.op-contained-by.o007"
 kind = "operand_type_class"
 required = true
-target = "<y>"
+target = "<list2>"
 note = "a valid operand"
 
 [[obligation]]
@@ -3504,24 +3543,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.expressions.list.op-contains.o002"
+id = "dd.expressions.list.op-contains.o005"
 kind = "operand_type_class"
 required = true
-target = "<x>"
+target = "<list1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.list.op-contains.o003"
+id = "dd.expressions.list.op-contains.o006"
 kind = "required_operand_missing"
 required = true
-target = "<y>"
-note = "omit <y>"
+target = "<list2>"
+note = "omit <list2>"
 
 [[obligation]]
-id = "dd.expressions.list.op-contains.o004"
+id = "dd.expressions.list.op-contains.o007"
 kind = "operand_type_class"
 required = true
-target = "<y>"
+target = "<list2>"
 note = "a valid operand"
 
 [[obligation]]
@@ -3531,24 +3570,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.expressions.list.op-spaceship.o002"
+id = "dd.expressions.list.op-spaceship.o005"
 kind = "operand_type_class"
 required = true
-target = "<x>"
+target = "<list1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.list.op-spaceship.o003"
+id = "dd.expressions.list.op-spaceship.o006"
 kind = "required_operand_missing"
 required = true
-target = "<y>"
-note = "omit <y>"
+target = "<list2>"
+note = "omit <list2>"
 
 [[obligation]]
-id = "dd.expressions.list.op-spaceship.o004"
+id = "dd.expressions.list.op-spaceship.o007"
 kind = "operand_type_class"
 required = true
-target = "<y>"
+target = "<list2>"
 note = "a valid operand"
 
 [[obligation]]
@@ -5682,10 +5721,10 @@ target = "<entry>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.struct.op-subscript.o005"
+id = "dd.expressions.struct.op-subscript.o008"
 kind = "operand_type_class"
 required = true
-target = "<struct> #2"
+target = "<tuple>"
 note = "a valid operand"
 
 [[obligation]]
@@ -5946,6 +5985,20 @@ id = "dd.expressions.struct.tuple-literal.o006"
 kind = "option_absent"
 required = true
 target = "[ , <expr> ... ]"
+
+[[obligation]]
+id = "dd.expressions.struct.tuple-literal.o008"
+kind = "required_operand_missing"
+required = true
+target = "<expr> #3"
+note = "omit <expr>"
+
+[[obligation]]
+id = "dd.expressions.struct.tuple-literal.o009"
+kind = "operand_type_class"
+required = true
+target = "<expr> #3"
+note = "a valid expression"
 
 [[obligation]]
 id = "dd.expressions.struct.tuple-literal.o007"
@@ -6842,16 +6895,22 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.expressions.time.time-literal.o002"
+id = "dd.expressions.time.time-literal.o006"
 kind = "alternative"
 required = true
-target = "{ TIME | TIMETZ } → TIME"
+target = "{ TIME | TIMETZ | TIME_NS } → TIME"
 
 [[obligation]]
-id = "dd.expressions.time.time-literal.o003"
+id = "dd.expressions.time.time-literal.o007"
 kind = "alternative"
 required = true
-target = "{ TIME | TIMETZ } → TIMETZ"
+target = "{ TIME | TIMETZ | TIME_NS } → TIMETZ"
+
+[[obligation]]
+id = "dd.expressions.time.time-literal.o008"
+kind = "alternative"
+required = true
+target = "{ TIME | TIMETZ | TIME_NS } → TIME_NS"
 
 [[obligation]]
 id = "dd.expressions.time.time-literal.o004"

@@ -1297,6 +1297,32 @@ pub(crate) fn redate_one_recording(directory: &Path) {
     std::fs::write(&path, metadata.to_string()).expect("metadata written");
 }
 
+/// The statement `verify --translation-statements` writes for the aggregate case `object_agg_duplicate_key` once its recorded error says it answers the environment for `reason`.
+pub(crate) fn environment_fault_statement(reason: &str) -> serde_json::Value {
+    let directory = aggregate_evidence();
+    let find = |statements: Vec<serde_json::Value>| {
+        statements
+            .into_iter()
+            .find(|statement| {
+                statement["reference"]
+                    .as_str()
+                    .is_some_and(|reference| reference.ends_with("#object_agg_duplicate_key"))
+            })
+            .expect("the case's statement")
+    };
+    let before = find(translation_statements_in(directory.path()));
+    let hash = before["hash"].as_str().expect("the case's hash");
+    let path = directory
+        .path()
+        .join(format!("evidence/results/{hash}.json"));
+    let mut metadata: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("metadata read"))
+            .expect("metadata parses");
+    metadata["error"]["environment"] = reason.into();
+    std::fs::write(&path, metadata.to_string()).expect("metadata written");
+    find(translation_statements_in(directory.path()))
+}
+
 /// A folder holding the evidence pin, the fidelity cases, two aggregate case files, the alias-resolution cases and every result.
 fn aggregate_evidence() -> tempfile::TempDir {
     let directory = tempfile::tempdir().expect("temporary directory");

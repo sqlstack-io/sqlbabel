@@ -171,6 +171,9 @@ pub struct AggregateFunction {
     pub set_quantifier: SetQuantifier,
     /// Optional FILTER (WHERE ...) clause applied to the aggregate.
     pub filter: Option<Expression>,
+    /// DuckDB: `FILTER ( condition )` written without `WHERE`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub filter_where_omitted: bool,
     /// ORDER BY inside aggregate (e.g., JSON_AGG(x ORDER BY y))
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order_by: Vec<Ordered>,

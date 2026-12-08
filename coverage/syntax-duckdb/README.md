@@ -159,9 +159,9 @@ root, grouped by the commit that retired it, with the reason; the builder reserv
 so they are never issued again, and fails if a retired id reappears in `obligations/` or if a
 rebuild drops an id that `retired.toml` does not list, so a changed meaning always takes a new id.
 
-8,818 obligations and 5,702 cases (25 of them observed): query 923/593, dml 623/415, ddl 1,182/901,
-transaction_session 56/41, security_admin 61/36, utility 382/280, functions 4,250/2,636, expressions
-1,341/800. At the pin every scored case's expectation matches the engine's verdict.
+8,980 obligations and 5,857 cases (28 of them observed): query 987/654, dml 669/460, ddl 1,204/922,
+transaction_session 56/41, security_admin 61/36, utility 388/285, functions 4,246/2,641, expressions
+1,369/818. At the pin every scored case's expectation matches the engine's verdict.
 
 ## Receipts
 
@@ -222,12 +222,12 @@ target/debug/syntax-coverage validate --root coverage/syntax-duckdb
 target/debug/syntax-coverage summary --root coverage/syntax-duckdb
 ```
 
-`validate` prints `valid, 994 forms, 5712 receipts (0 superseded or withdrawn)` and `summary`
-prints `checked 994 forms, 0 problems` and `692 of 994 forms verified (69.62%), 0 excluded,
-0 retired (absent from the pinned pages); obligations 8565/8828`. The parser meets 8,565 of the
-8,828 obligations. A form verifies only when every required obligation is met and a current review
-in `reviews/<family>.toml` approves its fingerprint. Independent family reviews approve 692 forms
-and request changes on 272 (`ChangesRequested`). The other 30 are not reviewed yet
+`validate` prints `valid, 994 forms, 6719 receipts (0 superseded or withdrawn)` and `summary`
+prints `checked 994 forms, 0 problems` and `910 of 994 forms verified (91.55%), 0 excluded,
+0 retired (absent from the pinned pages); obligations 8712/8980`. The parser meets 8,712 of the
+8,980 obligations. A form verifies only when every required obligation is met and a current review
+in `reviews/<family>.toml` approves its fingerprint. Independent family reviews approve 910 forms
+and request changes on 54 (`ChangesRequested`). The other 30 are not reviewed yet
 (`Unreviewed`): 13 forms are observed limits (`AwaitingObservation`) and 18 parse only through the
 parser's opaque fallback (`OpaqueFallback`), one form being both. The engine side is complete: every case has one current
 receipt that agrees with its expectation.
@@ -237,7 +237,7 @@ DuckDB 2.0.0 refuses while parsing: `ALTER TABLE ... DROP CONSTRAINT`, `COMMENT 
 `COMMENT ON DATABASE`, `RESET LOCAL` and `SET LOCAL`. They are listed as
 `receipts_still_contradicted` and do not fail the gate.
 
-`baseline.json` is the `snapshot` of these claims, bound to the commit that added the catalogue.
+`baseline.json` is the `snapshot` of these claims, bound to the commit that last changed the catalogue.
 `make syntax-coverage`, part of `check-ci`, runs `diff --root coverage/syntax-duckdb` against it,
 so a met obligation the parser stops supporting, or a catalogue change the baseline was not
 re-recorded for, fails the gate. Re-record it with

@@ -13,7 +13,7 @@ use crate::statements::_helpers::rejections::{declared_compile_errors, keep_spec
 use crate::statements::constants::STATEMENTS_FORMAT;
 use crate::statements::models::{Statement, StatementsFile};
 
-/// Writes every case's statement to `path`, with the SQLSTATE of each error recorded in `results`, and how many, or why it could not.
+/// Writes every case's statement to `path`, with the SQLSTATE and any environment fault of each error recorded in `results`, and how many, or why it could not.
 pub fn write_translation_statements(
     path: &Path,
     (cases, results): (&[LoadedCase], &Path),
@@ -29,8 +29,8 @@ pub fn write_translation_statements(
         let Some(case) = cases.get(verdict.reference.as_str()) else {
             return Err(format!("{}: no such case", verdict.reference));
         };
-        let error_sqlstate = recorded_sqlstate(results, &verdict.hash)?;
-        statements.push(case_statement(case, verdict, converter, error_sqlstate)?);
+        let error = recorded_error(results, &verdict.hash)?;
+        statements.push(case_statement(case, verdict, converter, error)?);
     }
     let statements = keep_specific_rejections(statements, &declared_compile_errors(&cases));
     let count = statements.len();
@@ -43,15 +43,17 @@ pub fn write_translation_statements(
     Ok(count)
 }
 
-/// The SQLSTATE of the error stored for case `hash` in `results`, `None` when no result or no error is stored.
-fn recorded_sqlstate(results: &Path, hash: &str) -> Result<Option<String>, String> {
+/// The SQLSTATE of the error stored for case `hash` in `results`, and why it answers the environment rather than the case, each `None` when no result, no error or no such reason is stored.
+fn recorded_error(results: &Path, hash: &str) -> Result<(Option<String>, Option<String>), String> {
     let path = results.join(format!("{hash}.json"));
     if !path.exists() {
-        return Ok(None);
+        return Ok((None, None));
     }
     let text =
         std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
     let metadata: ResultMetadata =
         serde_json::from_str(&text).map_err(|error| format!("{}: {error}", path.display()))?;
-    Ok(metadata.error.and_then(|error| error.sqlstate))
+    Ok(metadata
+        .error
+        .map_or((None, None), |error| (error.sqlstate, error.environment)))
 }

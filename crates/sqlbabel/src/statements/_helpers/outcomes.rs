@@ -27,7 +27,7 @@ pub(crate) fn case_statement(
     case: &LoadedCase,
     verdict: &CaseVerdict,
     converter: &dyn CaseConverter,
-    error_sqlstate: Option<String>,
+    (error_sqlstate, environment_fault): (Option<String>, Option<String>),
 ) -> Result<Statement, String> {
     let (outcome, codes, refused) = outcome(case, verdict, converter);
     let own = own_functions(case);
@@ -51,6 +51,7 @@ pub(crate) fn case_statement(
         setup_constructs: setup_constructs(case, &own),
         column_types: column_types(case),
         error_sqlstate,
+        environment_fault,
     })
 }
 

@@ -196,6 +196,7 @@ impl Parser {
             replace_using: Vec::new(),
             table_keyword: false,
             on_conflict_chain: Vec::new(),
+            by_position: false,
         })))
     }
 
@@ -405,6 +406,7 @@ impl Parser {
             replace_on: None,
             replace_using: Vec::new(),
             on_conflict_chain: Vec::new(),
+            by_position: false,
         })))
     }
 

@@ -361,3 +361,20 @@ note = "Unverified: typed PREPARE not implemented in DuckDB 2.0.0 (receipts kb03
 
 [review.definitions]
 "dd.utility.prepare.prepare-as" = "5c8709c9a0d4b5d159c28423f58816bd9fa54efa59f2fd5abe485770d357931a"
+
+[[review]]
+id = "dd-utility-021"
+family = "utility"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T12:47:04Z"
+verdict = "approved"
+forms = [
+  "dd.utility.export.export-database",
+]
+note = "The earlier concern about the diagram's WITH is resolved. The reading now records WITH as an observed limit (export.gram ExportStatement has no WITH; the page writes the options as a parenthesised list with no WITH), and a dedicated obligation targets it: o014 k400a31af2217 EXPORT DATABASE 'd1' WITH ( FORMAT csv ) has a syntax_error receipt, which matches its reject expectation. The page's spellings are covered: EXPORT DATABASE 'd1' (ka922ecce7826) and EXPORT DATABASE 'd1' ( FORMAT csv , DELIMITER '|' ) (k2df0c68c36a6, the page's example). Both parse and hit only the directory-access PermissionException at runtime. The trees keep the directory string and the format and delimiter properties with values csv and '|'."
+
+[review.fingerprints]
+"dd.utility.export.export-database" = "7611e3de8e523fc01628308e99aa226fb5d9a73d12eb68039e236d06695dbdf0"
+
+[review.definitions]
+"dd.utility.export.export-database" = "aa4fdde9e561ccacc9a7855fd2386b67d1d3f4dc838356735f5650641e9e4896"
