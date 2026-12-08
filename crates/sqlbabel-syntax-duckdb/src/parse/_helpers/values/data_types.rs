@@ -427,7 +427,10 @@ impl Parser<'_> {
             }
             "ROW" | "STRUCT" => {
                 self.at += 1;
-                return Ok(DataType::Custom { name: word });
+                return Ok(DataType::Struct {
+                    fields: Vec::new(),
+                    nested: true,
+                });
             }
             "MAP" => {
                 self.at += 1;

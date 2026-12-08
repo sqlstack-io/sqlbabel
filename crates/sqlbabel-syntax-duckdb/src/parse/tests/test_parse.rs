@@ -1690,6 +1690,12 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "false",
         },
         ValueTestCase {
+            description: "a bare STRUCT is the empty struct type, not a type named STRUCT",
+            sql: "SELECT CAST(NULL AS STRUCT)",
+            pointer: "/0/select/expressions/0/cast/to",
+            expected_json: r#"{"data_type":"struct","fields":[],"nested":true}"#,
+        },
+        ValueTestCase {
             description: "a trigger keeps its MERGE body as a statement",
             sql: "CREATE TRIGGER tr AFTER INSERT ON t FOR EACH ROW MERGE INTO u USING t ON TRUE WHEN MATCHED THEN DELETE",
             pointer: "/0/create_trigger/body/Statements/0/merge/this/table/name/name",
