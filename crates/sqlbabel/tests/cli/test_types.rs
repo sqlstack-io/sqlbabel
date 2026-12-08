@@ -327,6 +327,14 @@ pub(crate) struct CompareTestCase {
     pub(crate) expected_outcome: &'static str,
 }
 
+/// A recorded error the environment answered, and what `verify --translation-statements` writes for it.
+pub(crate) struct EnvironmentFaultTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) reason: &'static str,
+    pub(crate) expected_outcome: &'static str,
+    pub(crate) expected_fault: &'static str,
+}
+
 /// A recorded case and what `verify --translation-statements` must write for it.
 pub(crate) struct TranslationStatementTestCase {
     pub(crate) description: &'static str,
