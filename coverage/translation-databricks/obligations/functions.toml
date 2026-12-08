@@ -7100,6 +7100,138 @@ cases = ["cases/translation/functions/cume-dist.pd.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.curdate.t001"
+form = "db.functions.curdate"
+kind = "type_combination"
+target = "INT"
+note = "curdate keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/curdate.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.curdate.t002"
+form = "db.functions.curdate"
+kind = "type_combination"
+target = "INT"
+note = "curdate gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/curdate.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.curdate.t003"
+form = "db.functions.curdate"
+kind = "type_combination"
+target = "INT"
+note = "curdate lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/curdate.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t001"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t002"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t003"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t001"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t002"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t003"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t001"
+form = "db.functions.current-timestamp"
+kind = "type_combination"
+target = "INT"
+note = "current_timestamp keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t002"
+form = "db.functions.current-timestamp"
+kind = "error_parity"
+target = "INT"
+note = "current_timestamp with a seconds precision of 3: Databricks takes a precision only from 7 to 9, so it rejects the statement. Hand-written."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t003"
+form = "db.functions.current-timestamp"
+kind = "type_combination"
+target = "INT"
+note = "current_timestamp lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
 id = "db.functions.current-timezone.t001"
 form = "db.functions.current-timezone"
 kind = "type_combination"
@@ -7603,6 +7735,50 @@ note = "date-part with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/date-part.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t001"
+form = "db.functions.date-part.datepart"
+kind = "type_combination"
+target = "DATE"
+note = "datepart of a date column. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.hand.toml#t001_date"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t002"
+form = "db.functions.date-part.datepart"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "datepart of a timestamp column. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.hand.toml#t002_timestamp"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t003"
+form = "db.functions.date-part.datepart"
+kind = "type_combination"
+target = "INTERVAL DAY"
+note = "datepart of a day interval. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.hand.toml#t003_interval"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t004"
+form = "db.functions.date-part.datepart"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "datepart of NULL. Hand-written."
+catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.hand.toml#t004_null"]
 required = true
 
 [[obligation]]
@@ -9784,6 +9960,17 @@ cases = ["cases/translation/functions/first-value.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
+id = "db.functions.flatten.t005"
+form = "db.functions.flatten"
+kind = "type_combination"
+target = "ARRAY<ARRAY<INT>>"
+note = "flatten of an array of arrays, with an empty inner array, a NULL element and a NULL inner array. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/flatten.nested.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.flatten.t001"
 form = "db.functions.flatten"
 kind = "type_combination"
@@ -10947,6 +11134,39 @@ note = "getbit with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/getbit.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.getdate.t001"
+form = "db.functions.getdate"
+kind = "type_combination"
+target = "INT"
+note = "getdate keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/getdate.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.getdate.t002"
+form = "db.functions.getdate"
+kind = "type_combination"
+target = "INT"
+note = "getdate gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/getdate.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.getdate.t003"
+form = "db.functions.getdate"
+kind = "type_combination"
+target = "INT"
+note = "getdate lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/getdate.props.hand.toml#q003"]
 required = true
 
 [[obligation]]
@@ -19079,6 +19299,72 @@ cases = ["cases/translation/functions/ln.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.localtime.t001"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtime.t002"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtime.t003"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtimestamp.t001"
+form = "db.functions.localtimestamp"
+kind = "type_combination"
+target = "INT"
+note = "localtimestamp keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtimestamp.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtimestamp.t002"
+form = "db.functions.localtimestamp"
+kind = "type_combination"
+target = "INT"
+note = "localtimestamp gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtimestamp.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtimestamp.t003"
+form = "db.functions.localtimestamp"
+kind = "type_combination"
+target = "INT"
+note = "localtimestamp lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtimestamp.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
 id = "db.functions.locate.t001"
 form = "db.functions.locate"
 kind = "type_combination"
@@ -20850,6 +21136,17 @@ cases = ["cases/translation/functions/map-from-arrays.toml#t010_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.map-from-entries.t006"
+form = "db.functions.map-from-entries"
+kind = "type_combination"
+target = "ARRAY<STRUCT<k:STRING,v:INT>>"
+note = "map_from_entries of an array of key-value structs, with a NULL value and an empty array. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map-from-entries.structs.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.map-from-entries.t001"
 form = "db.functions.map-from-entries"
 kind = "type_combination"
@@ -21534,12 +21831,23 @@ required = true
 [[obligation]]
 id = "db.functions.minussign.t004"
 form = "db.functions.minussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "INT, INT"
 note = "INT minus INT past the type's end. Hand-written for the phase-2 recording."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/minussign.overflow.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.minussign.t005"
+form = "db.functions.minussign"
+kind = "type_combination"
+target = "INT, INT"
+note = "INT minus INT inside the type, beside a NULL row, at both ends of its range. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/minussign.overflow.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -22277,6 +22585,39 @@ note = "not with a DATE value where the page documents BOOLEAN."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/not.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t001"
+form = "db.functions.now"
+kind = "type_combination"
+target = "INT"
+note = "now keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t002"
+form = "db.functions.now"
+kind = "error_parity"
+target = "INT"
+note = "now with a seconds precision of 3: Databricks takes a precision only from 7 to 9, so it rejects the statement. Hand-written."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t003"
+form = "db.functions.now"
+kind = "type_combination"
+target = "INT"
+note = "now lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q003"]
 required = true
 
 [[obligation]]
@@ -24251,10 +24592,10 @@ required = true
 [[obligation]]
 id = "db.functions.plussign.t016"
 form = "db.functions.plussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "STRING"
 note = "A NULL literal beside a cast that rejects its text, on rows of a join. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t003_join_cast"]
 required = true
@@ -24306,10 +24647,10 @@ required = true
 [[obligation]]
 id = "db.functions.plussign.t001"
 form = "db.functions.plussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "INT"
 note = "An INT sum that overflows, read from the input rows, next to a NULL literal. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n001_overflow_input"]
 required = true
@@ -24317,10 +24658,10 @@ required = true
 [[obligation]]
 id = "db.functions.plussign.t002"
 form = "db.functions.plussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "STRING"
 note = "A cast of text that holds no number, read from the input rows, next to a NULL literal. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n002_malformed_cast_input"]
 required = true
@@ -24328,10 +24669,10 @@ required = true
 [[obligation]]
 id = "db.functions.plussign.t003"
 form = "db.functions.plussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "INT"
 note = "A division by a zero read from the input rows, next to a NULL literal. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n003_divide_by_zero_input"]
 required = true
@@ -46744,6 +47085,17 @@ cases = ["cases/translation/functions/width-bucket.toml#t013_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.window.t006"
+form = "db.functions.window"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ"
+note = "window of a TIMESTAMP_NTZ column with a literal ten-minute duration, including a boundary instant and NULL. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.literal.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.window.t001"
 form = "db.functions.window"
 kind = "type_combination"
@@ -48062,3 +48414,27 @@ catches = "a value returned where Databricks rejects the arguments, or another e
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/zstd-decompress.toml#t004_wrong_kind"]
 required = true
+
+[[obligation]]
+id = "db.functions.now.t004"
+form = "db.functions.now"
+kind = "grammar_alternative"
+target = "NOW ( <precision> )"
+note = "now with a precision gives the statement's one instant at that precision"
+catches = "a second instant read, or the precision dropped"
+reading = "doc.functions.now / Syntax: NOW ( [ <precision> ] )"
+cases = []
+required = true
+held = "the recorded precision of 3 is rejected, since Databricks takes 6 to 9 (default 6; 7 to 9 need the nanosecond feature, not enabled on the recording warehouse); a case with precision 6 waits for a recording session"
+
+[[obligation]]
+id = "db.functions.current-timestamp.t004"
+form = "db.functions.current-timestamp"
+kind = "grammar_alternative"
+target = "CURRENT_TIMESTAMP ( <precision> )"
+note = "current_timestamp with a precision gives the statement's one instant at that precision"
+catches = "a second instant read, or the precision dropped"
+reading = "doc.functions.current_timestamp / Syntax: CURRENT_TIMESTAMP [ ( [ <precision> ] ) ]"
+cases = []
+required = true
+held = "the recorded precision of 3 is rejected, since Databricks takes 6 to 9 (default 6; 7 to 9 need the nanosecond feature, not enabled on the recording warehouse); a case with precision 6 waits for a recording session"
