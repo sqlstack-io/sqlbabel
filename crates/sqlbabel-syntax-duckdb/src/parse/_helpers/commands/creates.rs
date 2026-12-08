@@ -88,7 +88,12 @@ impl Parser<'_> {
             }
             SECRET_KIND => {
                 self.at = first + offset + 1;
-                self.create_secret(or_replace, start)?
+                let lifetime: Option<bool> = match (persistent, temporary) {
+                    (true, _) => Some(true),
+                    (_, true) => Some(false),
+                    _ => None,
+                };
+                self.create_secret(or_replace, lifetime, start)?
             }
             "EXTENSION" if !persistent && !temporary => {
                 self.at = first + offset + 1;

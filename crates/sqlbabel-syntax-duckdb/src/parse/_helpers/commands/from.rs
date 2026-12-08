@@ -4,7 +4,7 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, TableRef};
 use sqlbabel_syntax::expressions::operators::models::Alias;
 use sqlbabel_syntax::expressions::queries::models::{
-    From, Join, JoinKind, Pivot, Sample, SampleMethod, Select, Unpivot,
+    From, Join, JoinKind, NearestBy, Pivot, Sample, SampleMethod, Select, Unpivot,
 };
 use sqlbabel_syntax::expressions::statements::models::{HistoricalData, TableSample};
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
@@ -189,48 +189,41 @@ impl Parser<'_> {
         if !asof && kind.is_none() && self.kw("BY") && self.char_at(1, '(') {
             self.at += 2;
             self.expect_kw("TYPE")?;
-            self.name(is_col_label)?;
+            let word: Identifier = self.name(is_col_label)?;
             self.expect_char(')')?;
             let (right, nested) = self.table_ref()?;
             let right: Expression = collapse(right, nested);
-            self.join_qualifier()?;
-            self.gap("join_by", start);
-            return Ok(join(
-                right,
-                JoinKind::Inner,
-                JoinConstraint::None,
-                (false, false),
-            ));
+            let constraint: JoinConstraint = self.join_qualifier()?;
+            let Some(kind) = join_by_kind(&word.name) else {
+                self.gap("join_by", start);
+                return Ok(join(right, JoinKind::Inner, constraint, (false, false)));
+            };
+            let mut node: Join = join(right, kind, constraint, (false, false));
+            node.by_type = Some(word);
+            return Ok(node);
         }
         let kind_or_inner: JoinKind = kind.unwrap_or(JoinKind::Inner);
         if !asof {
             let bare = self.attempt(|parser| {
                 let right: TableRef = parser.base_table_name()?;
-                parser.nearest_tail()?;
-                Ok(right)
+                let nearest: NearestBy = parser.nearest_tail()?;
+                Ok((right, nearest))
             });
-            if let Ok(right) = bare {
-                self.gap("nearest_join", start);
+            if let Ok((right, nearest)) = bare {
                 let right: Expression = Expression::Table(Box::new(right));
-                return Ok(join(
-                    right,
-                    kind_or_inner,
-                    JoinConstraint::None,
-                    (inner, outer),
-                ));
+                let mut node: Join =
+                    join(right, kind_or_inner, JoinConstraint::None, (inner, outer));
+                node.nearest_by = Some(Box::new(nearest));
+                return Ok(node);
             }
         }
         let (right, nested) = self.table_ref()?;
         let right: Expression = collapse(right, nested);
         if !asof && self.kw_in(0, &["APPROX", "EXACT", "NEAREST"]) {
-            self.nearest_tail()?;
-            self.gap("nearest_join", start);
-            return Ok(join(
-                right,
-                kind_or_inner,
-                JoinConstraint::None,
-                (inner, outer),
-            ));
+            let nearest: NearestBy = self.nearest_tail()?;
+            let mut node: Join = join(right, kind_or_inner, JoinConstraint::None, (inner, outer));
+            node.nearest_by = Some(Box::new(nearest));
+            return Ok(node);
         }
         let kind: JoinKind = match (asof, kind) {
             (true, Some(JoinKind::Left)) => JoinKind::AsOfLeft,
@@ -259,20 +252,27 @@ impl Parser<'_> {
     }
 
     /// `[APPROX|EXACT] NEAREST [n] BY DISTANCE|SIMILARITY expression`, after a join's target.
-    fn nearest_tail(&mut self) -> Parsing<()> {
-        if !self.eat_kw("APPROX") {
-            self.eat_kw("EXACT");
-        }
+    fn nearest_tail(&mut self) -> Parsing<NearestBy> {
+        let approx: bool = self.eat_kw("APPROX");
+        let exact: bool = !approx && self.eat_kw("EXACT");
         self.expect_kw("NEAREST")?;
-        if self.is_kind_number() {
-            self.at += 1;
-        }
+        let results: Option<Expression> = match self.is_kind_number() {
+            true => Some(self.primary_expression()?),
+            false => None,
+        };
         self.expect_kw("BY")?;
-        if !(self.eat_kw("DISTANCE") || self.eat_kw("SIMILARITY")) {
-            return Err(self.error());
-        }
-        self.expression()?;
-        Ok(())
+        let similarity: bool = match self.eat_kw("DISTANCE") {
+            true => false,
+            false if self.eat_kw("SIMILARITY") => true,
+            false => return Err(self.error()),
+        };
+        Ok(NearestBy {
+            exact,
+            unqualified: !approx && !exact,
+            results,
+            similarity,
+            by: self.expression()?,
+        })
     }
 
     /// Whether the current token is a number.
@@ -366,6 +366,7 @@ impl Parser<'_> {
             };
             if let (Expression::Lateral(lateral), true) = (&mut node, with_ordinality) {
                 lateral.ordinality = Some(Box::new(boolean(true)));
+                lateral.implicit = !is_lateral;
             }
             let start: usize = self.offset();
             let node: Expression = self.sampled(node)?;
@@ -744,4 +745,22 @@ fn sample_rows(digits: &str, value: f64) -> Option<i128> {
     }
     let rounded: f64 = value.round_ties_even();
     (rounded < I64_LIMIT).then_some(rounded as i128)
+}
+
+/// The join kind `JOIN BY ( TYPE word )` names: DuckDB's `JoinType` value, `_JOIN` optional.
+fn join_by_kind(word: &str) -> Option<JoinKind> {
+    let upper: String = word.to_ascii_uppercase();
+    Some(match upper.strip_suffix("_JOIN").unwrap_or(&upper) {
+        "INNER" => JoinKind::Inner,
+        "LEFT" => JoinKind::Left,
+        "RIGHT" => JoinKind::Right,
+        "FULL" => JoinKind::Full,
+        "SEMI" => JoinKind::Semi,
+        "ANTI" => JoinKind::Anti,
+        "RIGHT_SEMI" => JoinKind::RightSemi,
+        "RIGHT_ANTI" => JoinKind::RightAnti,
+        "MARK" => JoinKind::Mark,
+        "SINGLE" => JoinKind::Single,
+        _ => return None,
+    })
 }

@@ -490,7 +490,14 @@ impl<'sql> Parser<'sql> {
             REGEX_MATCH => {
                 let mut args: Vec<Expression> = vec![this, pattern];
                 args.extend(escape);
-                negated(not, call(REGEX_MATCH, args))
+                let mut node: Expression = call(REGEX_MATCH, args);
+                if let Expression::Function(function) = &mut node {
+                    function.written_as = Some(match negates {
+                        true => OperatorSpelling::BangTilde,
+                        false => OperatorSpelling::Tilde,
+                    });
+                }
+                negated(not, node)
             }
             other => negated(not, operator(this, other, pattern)),
         })

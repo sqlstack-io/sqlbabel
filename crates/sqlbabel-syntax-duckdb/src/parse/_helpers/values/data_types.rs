@@ -406,13 +406,21 @@ impl Parser<'_> {
             "GEOMETRY" => return self.geometry_type(),
             "UNION" if self.char_at(1, '(') => {
                 self.at += 1;
-                let fields: Vec<(String, DataType)> = self.parenthesized(|parser| {
+                let members: Vec<(Identifier, DataType)> = self.parenthesized(|parser| {
                     let name: Identifier = parser.name(is_identifier)?;
-                    Ok((name.name, parser.data_type()?))
+                    Ok((name, parser.data_type()?))
                 })?;
+                let fields_quoted: Vec<bool> = match members.iter().any(|(name, _)| name.quoted) {
+                    true => members.iter().map(|(name, _)| name.quoted).collect(),
+                    false => Vec::new(),
+                };
+                let fields: Vec<(String, DataType)> = members
+                    .into_iter()
+                    .map(|(name, member)| (name.name, member))
+                    .collect();
                 return Ok(DataType::Union {
                     fields,
-                    fields_quoted: Vec::new(),
+                    fields_quoted,
                 });
             }
             "DOUBLE" if self.kw_at(1, "PRECISION") => {
@@ -501,6 +509,15 @@ impl Parser<'_> {
         let position: usize = self.offset();
         let modifier: Expression = self.expression()?;
         self.expect_char(')')?;
+        if let Expression::Literal(literal) = &modifier
+            && let Literal::String(crs) = literal.as_ref()
+        {
+            return Ok(DataType::Geometry {
+                subtype: None,
+                srid: None,
+                crs: Some(crs.clone()),
+            });
+        }
         if !is_constant(&modifier) && self.nonconstant_modifier.is_none() {
             self.nonconstant_modifier = Some(position);
         }

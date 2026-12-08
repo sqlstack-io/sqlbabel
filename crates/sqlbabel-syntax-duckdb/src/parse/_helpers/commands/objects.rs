@@ -8,11 +8,12 @@ use sqlbabel_syntax::expressions::schema_objects::models::{
     CreateSchema, CreateSequence, CreateTrigger, CreateType, SeqPropKind, SequenceBound,
     TriggerBody, TriggerEvent, TriggerForEach, TriggerReferencing, TriggerTiming, TypeDefinition,
 };
+use sqlbabel_syntax::expressions::statements::models::{CreateExtensionRepository, CreateSecret};
 use sqlbabel_syntax::expressions::tables::models::{CreateIndex, IndexColumn, IndexKeyPart};
 
 use crate::parse::_helpers::commands::options::{CopyOption, CopyValue, RelOption, RelValue};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label, is_identifier};
-use crate::parse::_helpers::tree::nodes::{null, table};
+use crate::parse::_helpers::tree::nodes::{null, string, table};
 use crate::parse::constants::{
     INDEX_COLLATION, INDEX_NAME, INDEX_OPTION_CONSTANT, PARTIAL_INDEX, REPOSITORY_REPLACE,
     SECRET_NO_VALUE, SECRET_TYPE, SECRET_TYPE_CONSTANT, SEQUENCE_CONSTANT, SEQUENCE_MINUS_CHILD,
@@ -307,9 +308,8 @@ impl Parser<'_> {
         let mut definition: Option<TypeDefinition> = None;
         if self.kw("ENUM") && self.char_at(1, '(') {
             self.at += 1;
-            if let Ok(_query) = self.attempt(|parser| parser.parenthesized_query()) {
-                self.gap("enum_query", start);
-                definition = Some(TypeDefinition::Enum(Vec::new()));
+            if let Ok(query) = self.attempt(|parser| parser.parenthesized_query()) {
+                definition = Some(TypeDefinition::EnumQuery(Box::new(query)));
             } else if let Ok(labels) = self.attempt(|parser| parser.enum_labels()) {
                 if self.is_char('[') || self.kw("ARRAY") {
                     self.array_bounds(DataType::Unknown)?;
@@ -559,16 +559,23 @@ impl Parser<'_> {
         Ok(Some(node))
     }
 
-    /// `CreateSecretStmt` after `SECRET`: `[IF NOT EXISTS] [name] [IN storage] (options)`, a gap.
-    pub(crate) fn create_secret(&mut self, or_replace: bool, start: usize) -> Parsing<Expression> {
-        self.create_if_not_exists(or_replace, start)?;
-        let named: bool = self.is(is_identifier);
-        if named {
-            self.at += 1;
-        }
-        if self.eat_kw("IN") {
-            self.name(is_identifier)?;
-        }
+    /// `CreateSecretStmt` after `SECRET`: `[IF NOT EXISTS] [name] [IN storage] (options)`.
+    pub(crate) fn create_secret(
+        &mut self,
+        or_replace: bool,
+        persistent: Option<bool>,
+        start: usize,
+    ) -> Parsing<Expression> {
+        let if_not_exists: bool = self.create_if_not_exists(or_replace, start)?;
+        let name: Option<Identifier> = match self.is(is_identifier) {
+            true => Some(self.name(is_identifier)?),
+            false => None,
+        };
+        let named: bool = name.is_some();
+        let storage: Option<Identifier> = match self.eat_kw("IN") {
+            true => Some(self.name(is_identifier)?),
+            false => None,
+        };
         let options: Vec<CopyOption> = self.generic_copy_options()?;
         if options.iter().any(|option| option.value.is_none()) {
             self.refuse_later(SECRET_NO_VALUE, start);
@@ -583,11 +590,21 @@ impl Parser<'_> {
                 Some(_) => return Err(self.error_with(SECRET_TYPE_CONSTANT, start, false)),
             }
         }
-        self.gap("create_secret", start);
-        Ok(null())
+        let options: Vec<(Identifier, Expression)> = options
+            .into_iter()
+            .map(|option| (option.name, option.expression.unwrap_or_else(null)))
+            .collect();
+        Ok(Expression::CreateSecret(Box::new(CreateSecret {
+            name,
+            or_replace,
+            if_not_exists,
+            persistent,
+            storage,
+            options,
+        })))
     }
 
-    /// `CreateExtensionRepositoryStmt` after `EXTENSION`, a gap.
+    /// `CreateExtensionRepositoryStmt` after `EXTENSION`.
     pub(crate) fn create_extension_repository(
         &mut self,
         or_replace: bool,
@@ -595,23 +612,31 @@ impl Parser<'_> {
     ) -> Parsing<Expression> {
         self.expect_kw("REPOSITORY")?;
         let if_not_exists: bool = self.eat_kws(&["IF", "NOT", "EXISTS"]);
-        self.col_id_or_string()?;
+        let name: Identifier = self.col_id_or_string()?;
         self.eat_kw("WITH");
         self.expect_kw("PREFIX")?;
-        self.expect_string()?;
+        let prefix: Expression = string(&self.expect_string()?);
+        let mut public_keys: Vec<Expression> = Vec::new();
         if self.kw("USING") || self.kw("PUBLIC") {
             self.eat_kw("USING");
             self.expect_kw("PUBLIC")?;
             if !self.eat_kw("KEYS") {
                 self.expect_kw("KEY")?;
             }
-            self.comma_list(|parser| parser.expect_string())?;
+            public_keys = self.comma_list(|parser| Ok(string(&parser.expect_string()?)))?;
         }
         if or_replace && if_not_exists {
             self.refuse_later(REPOSITORY_REPLACE, start);
         }
-        self.gap("extension_repository", start);
-        Ok(null())
+        Ok(Expression::CreateExtensionRepository(Box::new(
+            CreateExtensionRepository {
+                name,
+                or_replace,
+                if_not_exists,
+                prefix: Box::new(prefix),
+                public_keys,
+            },
+        )))
     }
 
     /// `CreateExternalResourceStmt` after `EXTERNAL`: `RESOURCE 'name' [AS alias] [(options)]`, a gap.

@@ -68,6 +68,7 @@ impl Parser<'_> {
         }
         if self.kw("BY") && self.kw_in(1, &["NAME", "POSITION"]) {
             statement.by_name = self.kw_at(1, "NAME");
+            statement.by_position = !statement.by_name;
             self.at += 2;
         }
         if self.is_char('(') && !self.starts_query_at(1) {

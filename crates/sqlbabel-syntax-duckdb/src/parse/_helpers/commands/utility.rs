@@ -58,9 +58,6 @@ impl Parser<'_> {
             true => self.generic_copy_options()?,
             false => Vec::new(),
         };
-        if or_replace {
-            self.gap("attach_or_replace", start);
-        }
         let expressions: Vec<Expression> = options
             .into_iter()
             .map(|option| {
@@ -75,7 +72,7 @@ impl Parser<'_> {
             this: Box::new(this),
             exists,
             expressions,
-            or_replace: false,
+            or_replace,
         })))
     }
 

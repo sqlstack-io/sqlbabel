@@ -266,9 +266,9 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
             expected_verdict: ExpectedVerdict::Rejected { syntax: false },
         },
         VerdictTestCase {
-            description: "UPDATE EXTENSIONS is a statement of its own, kept as a gap",
+            description: "UPDATE EXTENSIONS is a statement of its own",
             sql: "UPDATE EXTENSIONS (json)",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a table named extensions is still updated",
@@ -428,7 +428,7 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
         VerdictTestCase {
             description: "a comparison in a secret option is refused only after parsing",
             sql: "CREATE SECRET s (TYPE s3, k a > ALL (SELECT 1))",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a secret option names each key once without case",
@@ -438,12 +438,12 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
         VerdictTestCase {
             description: "OR in a secret option is refused only after parsing",
             sql: "CREATE SECRET s (TYPE s3, k a IS NOT DISTINCT FROM b OR TRUE)",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
-            description: "a named secret is accepted as a gap",
+            description: "a named secret is accepted",
             sql: "CREATE SECRET s (TYPE s3, KEY_ID 'x', SCOPE ['a', 'b'])",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a view takes only DEFER_BINDING, as a boolean",
@@ -473,7 +473,7 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
         VerdictTestCase {
             description: "an enum may be built from a query",
             sql: "CREATE TYPE t AS ENUM (SELECT 1)",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "ALTER TABLE takes one action",
@@ -819,9 +819,9 @@ fn given_sql_when_parsing_then_the_verdict_is_duckdb() {
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
-            description: "INSTALL AND LOAD and VERSION are gaps the tree cannot hold",
+            description: "INSTALL AND LOAD and VERSION are kept in the tree",
             sql: "INSTALL AND LOAD httpfs VERSION 'v1'",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "a LOAD alias follows its source",
@@ -1222,10 +1222,10 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "true",
         },
         ValueTestCase {
-            description: "a custom type keeps its modifiers",
+            description: "GEOMETRY keeps the CRS it names",
             sql: "SELECT NULL::GEOMETRY('OGC:CRS84')",
-            pointer: "/0/select/expressions/0/cast/to/name",
-            expected_json: "\"GEOMETRY('OGC:CRS84')\"",
+            pointer: "/0/select/expressions/0/cast/to/crs",
+            expected_json: "\"OGC:CRS84\"",
         },
         ValueTestCase {
             description: "CREATE TEMP TYPE keeps TEMP",
@@ -1863,6 +1863,174 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             pointer: "/0/create_table/columns/0/encoding",
             expected_json: "\"rle\"",
         },
+        ValueTestCase {
+            description: "DROP SECRET keeps PERSISTENT and its storage",
+            sql: r#"DROP PERSISTENT SECRET IF EXISTS s1 FROM local"#,
+            pointer: "/0/drop_secret/storage/name",
+            expected_json: r#""local""#,
+        },
+        ValueTestCase {
+            description: "DROP MACRO TABLE stays distinct from DROP MACRO",
+            sql: r#"DROP MACRO TABLE m1"#,
+            pointer: "/0/drop_function/table_macro",
+            expected_json: r#"true"#,
+        },
+        ValueTestCase {
+            description: "DROP EXTENSION REPOSITORY keeps its name",
+            sql: r#"DROP EXTENSION REPOSITORY IF EXISTS r1"#,
+            pointer: "/0/drop_extension_repository/name/name",
+            expected_json: r#""r1""#,
+        },
+        ValueTestCase {
+            description: "INSTALL AND LOAD keeps the version it installs",
+            sql: r#"FORCE INSTALL AND LOAD json FROM core VERSION 'v1'"#,
+            pointer: "/0/install/version/literal/value",
+            expected_json: r#""v1""#,
+        },
+        ValueTestCase {
+            description: "LOAD keeps the repository it loads from",
+            sql: r#"LOAD json FROM r1"#,
+            pointer: "/0/load_extension/from_/identifier/name",
+            expected_json: r#""r1""#,
+        },
+        ValueTestCase {
+            description: "UPDATE EXTENSIONS keeps the extensions it names",
+            sql: r#"UPDATE EXTENSIONS (json)"#,
+            pointer: "/0/update_extensions/names/0/name",
+            expected_json: r#""json""#,
+        },
+        ValueTestCase {
+            description: "CREATE SECRET keeps each option in order",
+            sql: r#"CREATE PERSISTENT SECRET s1 (TYPE s3, KEY_ID 'k')"#,
+            pointer: "/0/create_secret/options/1/0/name",
+            expected_json: r#""KEY_ID""#,
+        },
+        ValueTestCase {
+            description: "CREATE TEMPORARY SECRET is not persistent",
+            sql: r#"CREATE TEMPORARY SECRET (TYPE s3)"#,
+            pointer: "/0/create_secret/persistent",
+            expected_json: r#"false"#,
+        },
+        ValueTestCase {
+            description: "CREATE EXTENSION REPOSITORY keeps its prefix",
+            sql: r#"CREATE EXTENSION REPOSITORY r1 WITH PREFIX 'p' USING PUBLIC KEYS 'k'"#,
+            pointer: "/0/create_extension_repository/prefix/literal/value",
+            expected_json: r#""p""#,
+        },
+        ValueTestCase {
+            description: "ATTACH OR REPLACE keeps OR REPLACE",
+            sql: r#"ATTACH OR REPLACE 'p1.db'"#,
+            pointer: "/0/attach/or_replace",
+            expected_json: r#"true"#,
+        },
+        ValueTestCase {
+            description: "JOIN BY keeps the type word as written",
+            sql: r#"SELECT 1 FROM t1 JOIN BY (TYPE MARK_JOIN) t1 ON 1"#,
+            pointer: "/0/select/joins/0/by_type/name",
+            expected_json: r#""MARK_JOIN""#,
+        },
+        ValueTestCase {
+            description: "JOIN BY gives the join kind DuckDB names",
+            sql: r#"SELECT 1 FROM t1 JOIN BY (TYPE SINGLE) t1 ON 1"#,
+            pointer: "/0/select/joins/0/kind",
+            expected_json: r#""Single""#,
+        },
+        ValueTestCase {
+            description: "JOIN BY keeps its condition",
+            sql: r#"SELECT 1 FROM t1 JOIN BY (TYPE INNER) t1 ON 2"#,
+            pointer: "/0/select/joins/0/on/literal/value",
+            expected_json: r#""2""#,
+        },
+        ValueTestCase {
+            description: "a nearest join without APPROX or EXACT is unqualified",
+            sql: r#"SELECT 1 FROM t1 JOIN t1 NEAREST 3 BY DISTANCE 1"#,
+            pointer: "/0/select/joins/0/nearest_by/unqualified",
+            expected_json: r#"true"#,
+        },
+        ValueTestCase {
+            description: "APPROX NEAREST keeps the count it asks for",
+            sql: r#"SELECT 1 FROM t1 LEFT JOIN t1 APPROX NEAREST 3 BY SIMILARITY 1"#,
+            pointer: "/0/select/joins/0/nearest_by/results/literal/value",
+            expected_json: r#""3""#,
+        },
+        ValueTestCase {
+            description: "an ENUM from a query keeps the query",
+            sql: r#"CREATE TYPE n1 AS ENUM (SELECT 1)"#,
+            pointer: "/0/create_type/definition/EnumQuery/subquery/this/select/expressions/0/literal/value",
+            expected_json: r#""1""#,
+        },
+        ValueTestCase {
+            description: "a tagged dollar string keeps its tag",
+            sql: r#"SELECT $a$x$a$"#,
+            pointer: "/0/select/expressions/0/literal/value",
+            expected_json: r#"["x","a"]"#,
+        },
+        ValueTestCase {
+            description: "~ keeps its spelling on regexp_matches",
+            sql: r#"SELECT 'a' ~ 'b'"#,
+            pointer: "/0/select/expressions/0/function/written_as",
+            expected_json: r#""~""#,
+        },
+        ValueTestCase {
+            description: "!~ keeps its spelling inside the negation",
+            sql: r#"SELECT 'a' !~ 'b'"#,
+            pointer: "/0/select/expressions/0/not/this/function/written_as",
+            expected_json: r#""!~""#,
+        },
+        ValueTestCase {
+            description: "FILTER without WHERE stays distinct",
+            sql: r#"SELECT count(*) FILTER (1 = 1)"#,
+            pointer: "/0/select/expressions/0/aggregate_function/filter_where_omitted",
+            expected_json: r#"true"#,
+        },
+        ValueTestCase {
+            description: "a slice's - end stays distinct from an empty one",
+            sql: r#"SELECT [1, 2][1:-:1]"#,
+            pointer: "/0/select/expressions/0/subscript/index/slice/end_dash",
+            expected_json: r#"true"#,
+        },
+        ValueTestCase {
+            description: "WITH ORDINALITY without LATERAL is implicit",
+            sql: r#"FROM range(3) WITH ORDINALITY"#,
+            pointer: "/0/select/from/expressions/0/lateral/implicit",
+            expected_json: r#"true"#,
+        },
+        ValueTestCase {
+            description: "INSERT BY POSITION stays distinct from a plain INSERT",
+            sql: r#"INSERT INTO t1 BY POSITION VALUES (1)"#,
+            pointer: "/0/insert/by_position",
+            expected_json: r#"true"#,
+        },
+        ValueTestCase {
+            description: "a MERGE UPDATE BY NAME is a merge action",
+            sql: r#"MERGE INTO t USING s ON TRUE WHEN MATCHED THEN UPDATE BY NAME"#,
+            pointer: "/0/merge/whens/whens/expressions/0/when/then/merge_action/by_name",
+            expected_json: r#"true"#,
+        },
+        ValueTestCase {
+            description: "a MERGE INSERT keeps its columns and values",
+            sql: r#"MERGE INTO t USING s ON TRUE WHEN NOT MATCHED THEN INSERT (a) VALUES (1)"#,
+            pointer: "/0/merge/whens/whens/expressions/0/when/then/merge_action/values/0/literal/value",
+            expected_json: r#""1""#,
+        },
+        ValueTestCase {
+            description: "UNION members keep their quoting",
+            sql: r#"SELECT CAST(NULL AS UNION(f1 INTEGER, "f2 Q" INTEGER))"#,
+            pointer: "/0/select/expressions/0/cast/to/fields_quoted",
+            expected_json: r#"[false,true]"#,
+        },
+        ValueTestCase {
+            description: "CONNECT keeps its target",
+            sql: r#"CONNECT 'm'"#,
+            pointer: "/0/connect_database/target/literal/value",
+            expected_json: r#""m""#,
+        },
+        ValueTestCase {
+            description: "DISCONNECT has no target",
+            sql: r#"DISCONNECT"#,
+            pointer: "/0/connect_database",
+            expected_json: r#"{}"#,
+        },
     ];
     for test_case in test_cases {
         let parsed: Parsed = parse_strict(test_case.sql).expect(test_case.description);
@@ -1889,7 +2057,7 @@ fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
         },
         StrictTestCase {
             description: "a gap is kept, not refused",
-            sql: "SELECT 1; CONNECT c1",
+            sql: "SELECT 1; REGISTER r1",
             expected_outcome: Ok((2, 1)),
         },
         StrictTestCase {
@@ -1918,12 +2086,12 @@ fn given_sql_when_parsing_strictly_then_any_error_refuses_it() {
 #[test]
 fn given_a_gap_when_parsing_then_it_names_the_construct_and_its_range() {
     let test_cases = [GapTestCase {
-        description: "a CONNECT is a gap from its first byte to the end of the input",
-        sql: "SELECT 1; CONNECT c1",
+        description: "a REGISTER is a gap from its first byte to the end of the input",
+        sql: "SELECT 1; REGISTER r1",
         expected_gaps: &[Gap {
-            construct: "connect",
+            construct: "register",
             start: 10,
-            end: 20,
+            end: 21,
         }],
     }];
     for test_case in test_cases {

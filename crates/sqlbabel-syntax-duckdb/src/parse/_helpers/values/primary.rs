@@ -112,7 +112,14 @@ impl Parser<'_> {
             }
             TokenKind::DollarString => {
                 self.at += 1;
-                Ok(literal(Literal::DollarString(token.value)))
+                let tag: &str = self.sql[token.start + 1..]
+                    .split('$')
+                    .next()
+                    .unwrap_or_default();
+                Ok(literal(match tag.is_empty() {
+                    true => Literal::DollarString(token.value),
+                    false => Literal::TaggedDollarString(token.value, tag.to_owned()),
+                }))
             }
             TokenKind::Number if token.value.matches('.').count() > 1 => Err(self.error()),
             TokenKind::Number => {
@@ -702,7 +709,8 @@ impl Parser<'_> {
             let index: Expression = start.ok_or_else(|| self.error())?;
             return Ok(Expression::Subscript(Box::new(Subscript { this, index })));
         }
-        let end: Option<Expression> = match self.is_char('-') && self.char_at(1, ':') {
+        let end_dash: bool = self.is_char('-') && self.char_at(1, ':');
+        let end: Option<Expression> = match end_dash {
             true => {
                 self.at += 1;
                 None
@@ -714,7 +722,7 @@ impl Parser<'_> {
             false => None,
         };
         self.expect_char(']')?;
-        if step.is_none() {
+        if step.is_none() && !end_dash {
             return Ok(Expression::ArraySlice(Box::new(ArraySlice {
                 this,
                 start,
@@ -725,7 +733,7 @@ impl Parser<'_> {
             this: start.map(Box::new),
             expression: end.map(Box::new),
             step: step.map(Box::new),
-            end_dash: false,
+            end_dash,
         }));
         Ok(Expression::Subscript(Box::new(Subscript { this, index })))
     }

@@ -1,7 +1,10 @@
 //! `LoadStatement`, `InstallStatement`, `UpdateExtensionsStatement` and `CheckpointStatement`.
 
 use sqlbabel_syntax::Expression;
-use sqlbabel_syntax::expressions::statements::models::Install;
+use sqlbabel_syntax::expressions::names::models::Identifier;
+use sqlbabel_syntax::expressions::statements::models::{
+    ConnectDatabase, Install, LoadExtension, UpdateExtensions,
+};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{boolean, null, string, utility};
@@ -15,9 +18,8 @@ impl Parser<'_> {
         }
     }
 
-    /// `InstallStatement`: an `Install` tree, or a gap when it loads too or names a version.
+    /// `InstallStatement`: an `Install` tree.
     pub(crate) fn install_statement(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let force: bool = self.eat_kw("FORCE");
         self.expect_kw("INSTALL")?;
         let and_load: bool = self.eat_kw("AND");
@@ -26,46 +28,67 @@ impl Parser<'_> {
         }
         let this: Expression = self.identifier_or_string()?;
         let from: Option<Expression> = self.extension_source()?;
-        let versioned: bool = self.eat_kw("VERSION");
-        if versioned {
-            self.identifier_or_string()?;
-        }
-        if and_load || versioned {
-            self.gap("install_options", start);
-            return Ok(null());
-        }
+        let version: Option<Expression> = match self.eat_kw("VERSION") {
+            true => Some(self.identifier_or_string()?),
+            false => None,
+        };
         Ok(Expression::Install(Box::new(Install {
             this: Box::new(this),
             from_: from.map(Box::new),
             force: force.then(|| Box::new(boolean(true))),
-            and_load: false,
-            version: None,
+            and_load,
+            version: version.map(Box::new),
         })))
     }
 
-    /// `LoadStatement`: `LOAD name [FROM source] [AS alias]`, kept as a gap.
+    /// `LoadStatement`: `LOAD name [FROM source] [AS alias]`; the tree has no place for an alias,
+    /// so one is a gap.
     pub(crate) fn load_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("LOAD")?;
-        self.col_id_or_string()?;
-        self.extension_source()?;
+        let this: Expression = self.identifier_or_string()?;
+        let from: Option<Expression> = self.extension_source()?;
         if self.eat_kw("AS") {
             self.name(is_identifier)?;
+            self.gap("load_alias", start);
+            return Ok(null());
         }
-        self.gap("load", start);
-        Ok(null())
+        Ok(Expression::LoadExtension(Box::new(LoadExtension {
+            this: Box::new(this),
+            from_: from.map(Box::new),
+        })))
     }
 
-    /// `UpdateExtensionsStatement`: `UPDATE EXTENSIONS [(name, ...)]`, kept as a gap.
+    /// `UpdateExtensionsStatement`: `UPDATE EXTENSIONS [(name, ...)]`.
     pub(crate) fn update_extensions_statement(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.expect_kw("UPDATE")?;
         self.expect_kw("EXTENSIONS")?;
-        if self.is_char('(') {
-            self.parenthesized(|parser| parser.name(is_identifier))?;
+        let names: Vec<Identifier> = match self.is_char('(') {
+            true => self.parenthesized(|parser| parser.name(is_identifier))?,
+            false => Vec::new(),
+        };
+        Ok(Expression::UpdateExtensions(Box::new(UpdateExtensions {
+            names,
+        })))
+    }
+
+    /// `CONNECT target` or `DISCONNECT`; anything written after them is left to `opaque_statement`.
+    pub(crate) fn connect_statement(&mut self) -> Parsing<Expression> {
+        let first: usize = self.at;
+        let target: Option<Expression> = match self.eat_kw("DISCONNECT") {
+            true => None,
+            false => {
+                self.expect_kw("CONNECT")?;
+                Some(self.identifier_or_string()?)
+            }
+        };
+        if !self.terminal_at(0) {
+            self.at = first;
+            return self.opaque_statement();
         }
-        self.gap("update_extensions", start);
-        Ok(null())
+        Ok(Expression::ConnectDatabase(Box::new(ConnectDatabase {
+            target: target.map(Box::new),
+        })))
     }
 
     /// `CheckpointStatement`: `[FORCE] CHECKPOINT [catalog]`, by the keywords written and the catalog named.
@@ -92,7 +115,7 @@ impl Parser<'_> {
     }
 
     /// `IdentifierOrStringLiteral`: a name as an identifier, or a string as a string literal.
-    fn identifier_or_string(&mut self) -> Parsing<Expression> {
+    pub(crate) fn identifier_or_string(&mut self) -> Parsing<Expression> {
         match self.string_at(0) {
             true => Ok(string(&self.string_lit()?)),
             false => Ok(Expression::Identifier(self.name(is_identifier)?)),

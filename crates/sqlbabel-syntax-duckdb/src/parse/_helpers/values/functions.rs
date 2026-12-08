@@ -157,9 +157,10 @@ impl Parser<'_> {
         }
         let nested: bool = self.window_definitions > 0;
         let mut filter: Option<Expression> = None;
+        let mut filter_where_omitted: bool = false;
         if self.kw("FILTER") && self.char_at(1, '(') {
             self.at += 2;
-            self.eat_kw("WHERE");
+            filter_where_omitted = !self.eat_kw("WHERE");
             filter = Some(self.expression()?);
             self.expect_char(')')?;
         }
@@ -213,6 +214,7 @@ impl Parser<'_> {
                 let mut node = aggregate(call, distinct, filter, ignore_nulls);
                 if let Expression::AggregateFunction(aggregate) = &mut node {
                     aggregate.order_by = order_by;
+                    aggregate.filter_where_omitted = filter_where_omitted;
                 }
                 node
             }
