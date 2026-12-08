@@ -535,7 +535,7 @@ reason = "the parameter names are fixed, so they are written as keywords and onl
 form = "dd.utility.export.export-database"
 grammar_sha256 = "6934e3201fe2eac4b645a0d3458efc9dcb0969f30f32caa4f8a4d726bbc8829d"
 grammar = ["EXPORT DATABASE <directory-name> [ ( <export-option> [ , <export-option> ... ] ) ]"]
-reason = "export.md writes the options as an optional parenthesised list after the directory, with no WITH (EXPORT DATABASE 'target_directory' (FORMAT csv, DELIMITER '|')); the diagram's expandable options reuse the COPY ... TO options diagram, whose WITH 2.0.0 refuses here (export.gram ExportStatement <- 'EXPORT' 'DATABASE' ExportSource? StringLiteral GenericCopyOptionList?), so WITH is a scored reject row; the page documents no catalog before the directory"
+reason = "export.md writes the options as an optional parenthesised list after the directory, with no WITH (EXPORT DATABASE 'target_directory' (FORMAT csv, DELIMITER '|')); the diagram's expandable options reuse the COPY ... TO options diagram, whose WITH 2.0.0 refuses here (export.gram ExportStatement <- 'EXPORT' 'DATABASE' ExportSource? StringLiteral GenericCopyOptionList?), so WITH is an observed limit; the page documents no catalog before the directory"
 
 [[definition_reading]]
 definition = "doc.sql.query-syntax.from::join-clause"
@@ -7096,11 +7096,13 @@ context = "raw"
 
 [[limit]]
 form = "dd.utility.export.export-database"
-kind = "negative_neighbour"
-note = "WITH before the option list"
+kind = "option_present"
+target = "WITH"
+note = "the diagram's WITH before the option list, which DuckDB 2.0.0 refuses"
 anchor = "doc.sql.statements.export / `EXPORT DATABASE` / Syntax"
 sql = "EXPORT DATABASE 'd1' WITH ( FORMAT csv )"
 context = "raw"
+expect = "observe"
 
 [[limit]]
 form = "dd.ddl.create-macro"
@@ -7301,3 +7303,195 @@ form = "dd.functions.timestamp.try-strptime"
 grammar_sha256 = "fbbb6f40ec9428a7157e6d7ee67f7b7b065b7efddfbf495b4a3dd2fbcbe6d741"
 grammar = ["TRY_STRPTIME ( <text> , <format-list> )", "TRY_STRPTIME ( <text> , <format> )"]
 reason = "format-list is one placeholder, a list of format strings, not format minus list"
+
+[[reading]]
+form = "dd.functions.aggregates.avg"
+grammar_sha256 = "9b134f5931b5c0e84abc540476641f8d14efae12317177aa95ef4176c3c5dc4a"
+grammar = ["AVG ( <arg> )", "MEAN ( <arg> )"]
+reason = "the Alias row prints mean bare; DuckDB's function table gives mean the parameters of avg, so the alias is called as avg is"
+
+[[reading]]
+form = "dd.functions.aggregates.fsum"
+grammar_sha256 = "39224d17fa1de9af021fd4d7b4d037c804dba667a271768960648148fd80bb88"
+grammar = ["FSUM ( <arg> )", "SUMKAHAN ( <arg> )", "KAHAN_SUM ( <arg> )"]
+reason = "the Alias row prints sumkahan and kahan_sum bare; DuckDB's function table gives sumkahan and kahan_sum the parameters of fsum, so the alias is called as fsum is"
+
+[[reading]]
+form = "dd.functions.aggregates.list"
+grammar_sha256 = "b57f62fcbb0b334de3504a16b02ba85a82c0fa71d82760cca871db20515f53f9"
+grammar = ["LIST ( <arg> )", "ARRAY_AGG ( <arg> )"]
+reason = "the Alias row prints array_agg bare; DuckDB's function table gives array_agg the parameters of list, so the alias is called as list is"
+
+[[reading]]
+form = "dd.functions.date.date-diff"
+grammar_sha256 = "beb36e5b725578fd9bc372aa2676f0a1a38dc903a320f5878cffdba9ac60049e"
+grammar = ["DATE_DIFF ( <part> , <startdate> , <enddate> )", "DATEDIFF ( <part> , <startdate> , <enddate> )"]
+reason = "the Alias row prints datediff bare; DuckDB's function table gives datediff the parameters of date_diff, so the alias is called as date_diff is"
+
+[[reading]]
+form = "dd.functions.date.date-part"
+grammar_sha256 = "79178069e87a6f486e3781ed17a432f8c2f0898cdfbb40adc6cefa9ff43d2039"
+grammar = ["DATE_PART ( <part> , <date> )", "DATEPART ( <part> , <date> )"]
+reason = "the Alias row prints datepart bare; DuckDB's function table gives datepart the parameters of date_part, so the alias is called as date_part is"
+
+[[reading]]
+form = "dd.functions.date.date-sub"
+grammar_sha256 = "f728e3c67a09a5304268913a55d1f2dd3e9e86b7fda373aaf6dd2bb33ae6a6a4"
+grammar = ["DATE_SUB ( <part> , <startdate> , <enddate> )", "DATESUB ( <part> , <startdate> , <enddate> )"]
+reason = "the Alias row prints datesub bare; DuckDB's function table gives datesub the parameters of date_sub, so the alias is called as date_sub is"
+
+[[reading]]
+form = "dd.functions.date.date-trunc"
+grammar_sha256 = "8b8bfb9139382d02bffb2b71ef35fa9eb7d9f26394360b3caebf81211e1b4a03"
+grammar = ["DATE_TRUNC ( <part> , <date> )", "DATETRUNC ( <part> , <date> )"]
+reason = "the Alias row prints datetrunc bare; DuckDB's function table gives datetrunc the parameters of date_trunc, so the alias is called as date_trunc is"
+
+[[reading]]
+form = "dd.functions.geometry.st-aswkb"
+grammar_sha256 = "7b6bd1248806f5f6063801c15403e8b7be0d64a3c5f136d0202b765b048b5aa7"
+grammar = ["ST_ASWKB ( <geometry> )", "ST_ASBINARY ( <geometry> )"]
+reason = "the Alias row prints ST_AsBinary bare; DuckDB's function table gives ST_AsBinary the parameters of ST_AsWKB, so the alias is called as ST_AsWKB is"
+
+[[reading]]
+form = "dd.functions.json-functions.json-extract-path"
+grammar_sha256 = "4cdf4feac795ae75d278ad22ee4048a80385e6be6331925d7cfaa923d9f0b46f"
+grammar = ["JSON_EXTRACT_PATH ( <json> , <path> )", "JSON_EXTRACT_PATH_TEXT ( <json> , <path> )"]
+reason = "the Alias row prints json_extract_path and json_extract_path_text bare; DuckDB's function table gives json_extract_path and json_extract_path_text the parameters of json_extract_path, so the alias is called as json_extract_path is"
+
+[[reading]]
+form = "dd.functions.struct.struct-contains"
+grammar_sha256 = "90baa568c11350dad949c9afea3b6d67b56a8730bdd0c7fc96ea717e98e05411"
+grammar = ["STRUCT_CONTAINS ( <struct> , <entry> )", "STRUCT_HAS ( <struct> , <entry> )"]
+reason = "the Alias row prints struct_has bare; DuckDB's function table gives struct_has the parameters of struct_contains, so the alias is called as struct_contains is"
+
+[[reading]]
+form = "dd.functions.struct.struct-position"
+grammar_sha256 = "5a79410de96ac5b1eafa4d025ea893ce9199d44fb574dbc6716d96f77e71f2bf"
+grammar = ["STRUCT_POSITION ( <struct> , <entry> )", "STRUCT_INDEXOF ( <struct> , <entry> )"]
+reason = "the Alias row prints struct_indexof bare; DuckDB's function table gives struct_indexof the parameters of struct_position, so the alias is called as struct_position is"
+
+[[reading]]
+form = "dd.functions.text.array-slice"
+grammar_sha256 = "727838c12b64949c53025bb6d7b46372a5338f733ac6dc9e0374880d1b40705e"
+grammar = ["ARRAY_SLICE ( <list> , <begin> , <end> )", "LIST_SLICE ( <list> , <begin> , <end> )"]
+reason = "the Alias row prints list_slice bare; DuckDB's function table gives list_slice the parameters of array_slice, so the alias is called as array_slice is"
+
+[[reading]]
+form = "dd.functions.text.format-bytes"
+grammar_sha256 = "871c4418748e4189793df6567901691ceb09b7074052d7116120f2e982c500c0"
+grammar = ["FORMAT_BYTES ( <integer> )", "FORMATREADABLESIZE ( <integer> )", "PG_SIZE_PRETTY ( <integer> )"]
+reason = "the Alias row prints formatReadableSize and pg_size_pretty bare; DuckDB's function table gives formatReadableSize and pg_size_pretty the parameters of format_bytes, so the alias is called as format_bytes is"
+
+[[reading]]
+form = "dd.functions.time.date-diff"
+grammar_sha256 = "7c87080c569081749461d41ae101c32eed26edfff60ba8c6c4c12a289fe6464d"
+grammar = ["DATE_DIFF ( <part> , <starttime> , <endtime> )", "DATEDIFF ( <part> , <starttime> , <endtime> )"]
+reason = "the Alias row prints datediff bare; DuckDB's function table gives datediff the parameters of date_diff, so the alias is called as date_diff is"
+
+[[reading]]
+form = "dd.functions.time.date-part"
+grammar_sha256 = "3bc40a55d23305a94409034e7ad3127018d9cb4bc15271347084094082b7d1a2"
+grammar = ["DATE_PART ( <part> , <time> )", "DATEPART ( <part> , <time> )"]
+reason = "the Alias row prints datepart bare; DuckDB's function table gives datepart the parameters of date_part, so the alias is called as date_part is"
+
+[[reading]]
+form = "dd.functions.time.date-sub"
+grammar_sha256 = "28a30738e38268ae529679fe5e755190eca6858686b6adfa55d11b865aa63849"
+grammar = ["DATE_SUB ( <part> , <starttime> , <endtime> )", "DATESUB ( <part> , <starttime> , <endtime> )"]
+reason = "the Alias row prints datesub bare; DuckDB's function table gives datesub the parameters of date_sub, so the alias is called as date_sub is"
+
+[[reading]]
+form = "dd.functions.numeric.abs"
+grammar_sha256 = "2fb978003dc15d1ee6addd276d2de7384b558c6ec1b2d6d465512d7a4fa45251"
+grammar = ["ABS ( <x> )", "@ <x>"]
+reason = "the Alias row prints the prefix operator @, written before its operand"
+
+[[reading]]
+form = "dd.functions.list.list-cosine-distance"
+grammar_sha256 = "494f574eaaa7fe64db2627df40cac739808773685c197c7b448588dcc72f39d2"
+grammar = ["LIST_COSINE_DISTANCE ( <list1> , <list2> )", "<list1> <=> <list2>"]
+reason = "the Alias row prints the operator <=>, written between the two lists"
+
+[[reading]]
+form = "dd.functions.list.list-distance"
+grammar_sha256 = "db8be1615f5a417e6336ce939c2bded2164c898359949aac1bcf60f754c2a63d"
+grammar = ["LIST_DISTANCE ( <list1> , <list2> )", "<list1> <-> <list2>"]
+reason = "the Alias row prints the operator <->, written between the two lists"
+
+[[reading]]
+form = "dd.functions.list.list-has-all"
+grammar_sha256 = "e637def75f9dcdbb9a2812e51f60e8e41f4163448b0cf5d768f12a555fbf22d4"
+grammar = ["LIST_HAS_ALL ( <list1> , <list2> )", "ARRAY_HAS_ALL ( <list1> , <list2> )", "<list1> @> <list2>", "<list2> <@ <list1>"]
+reason = "the Alias row prints array_has_all, which DuckDB's function table gives list_has_all's parameters, and the operators @> and <@, written between the lists with the containing list on the open side"
+
+[[reading]]
+form = "dd.functions.list.list-has-any"
+grammar_sha256 = "69c3083952ef2375e924369c1f49829e5c0aac198c6fe433046a217cdc7134fb"
+grammar = ["LIST_HAS_ANY ( <list1> , <list2> )", "ARRAY_HAS_ANY ( <list1> , <list2> )", "<list1> && <list2>"]
+reason = "the Alias row prints array_has_any, which DuckDB's function table gives list_has_any's parameters, and the operator &&, written between the lists"
+
+[[reading]]
+form = "dd.functions.geometry.st-intersects-extent"
+grammar_sha256 = "7fbfc2a083a78699751684a775fe501fc6d757d98da22d578b53bf9500e00944"
+grammar = ["ST_INTERSECTS_EXTENT ( <geometry> , <geometry> )", "<geometry> && <geometry>"]
+reason = "the page says ST_Intersects_Extent is equivalent to the && operator, written between the two geometries"
+
+[[reading]]
+form = "dd.functions.text.starts-with"
+grammar_sha256 = "46f3a847001c32a295b6f5d390027ef9ce95d9ef42a0b4cb97806e5f1ef4a24c"
+grammar = ["STARTS_WITH ( <string> , <search_string> )", "<string> ^@ <search_string>"]
+reason = "the Alias row prints the operator ^@ (string ^@ search_string)"
+
+[[reading]]
+form = "dd.functions.map.map-extract-value"
+grammar_sha256 = "c88e89443ceec890427d39c743bec7e85044b32f30de42187ef8c6e21bf10f3c"
+grammar = ["MAP_EXTRACT_VALUE ( <map> , <key> )", "<map> \\[ <key> \\]"]
+reason = "the Aliases row prints map[key], a subscript with literal brackets after the map"
+
+[[reading]]
+form = "dd.functions.aggregates.grouping"
+grammar_sha256 = "1ada9b280f056524b00e19593f02b4c438691f48c76e24d7d02343e80a45c0fd"
+grammar = ["GROUPING ( )", "GROUPING_ID ( )"]
+reason = "the Alias row prints grouping_id(), which DuckDB's function table gives grouping's parameters"
+
+[[reading]]
+form = "dd.functions.date.today"
+grammar_sha256 = "b6b7a16ca467d7c1e64cdd7827f8bab3e316dc266b76b6ecb9e1901236325ca3"
+grammar = ["TODAY ( )", "CURRENT_DATE"]
+reason = "the Alias row prints current_date, which needs no parentheses and is not in DuckDB's function table, so it is written bare"
+
+[[reading]]
+form = "dd.functions.time.current-localtime"
+grammar_sha256 = "8d347520d44b5aff799c9c3c458ed24ca773d3c1b58cb1f34cb89b9d4f60a99e"
+grammar = ["CURRENT_LOCALTIME ( )", "LOCALTIME"]
+reason = "the Alias row prints localtime, which needs no parentheses and is not in DuckDB's function table, so it is written bare"
+
+[[reading]]
+form = "dd.functions.time.get-current-time"
+grammar_sha256 = "96189197e936e9ccf25db43d46d417fa92445d04b47080f89f7d545f994cf371"
+grammar = ["GET_CURRENT_TIME ( )", "CURRENT_TIME"]
+reason = "the Alias row prints current_time, which needs no parentheses and is not in DuckDB's function table, so it is written bare"
+
+[[reading]]
+form = "dd.functions.map.switch"
+grammar_sha256 = "eecf41809c927c5d9cdcfec6a68df6618ac3524e2ca9974bbdf697106b738a7e"
+grammar = ["SWITCH ( <key> , <map> [ , <default> ] )"]
+reason = "the page documents an optional third argument, switch(key, map, default)"
+
+[[reading]]
+form = "dd.functions.numeric.decimal-division"
+grammar_sha256 = "2a8a82108afa4cc97afa4c6defc5742fd3ef57058184334662af7704e9c66f30"
+grammar = ["DECIMAL_DIVISION ( <x> , <y> [ , <scale> ] )"]
+reason = "the page says an optional third argument sets the scale of the result"
+
+[[reading]]
+form = "dd.expressions.struct.tuple-literal"
+grammar_sha256 = "9ef6e1fd6b18b126357c479e4ec96262e9f3f0f91241593c891f880947acf02b"
+grammar = ["( <expr> , <expr> [ , <expr> ... ] )", "( <expr> , )"]
+reason = "the page documents a single-element tuple written with a trailing comma, (x,)"
+
+[[reading]]
+form = "dd.expressions.time.time-literal"
+grammar_sha256 = "e60232d8699a70dd065f2dc1042addfc4c9fb1e9305c4752721389e92f838bfe"
+grammar = ["{ TIME | TIMETZ | TIME_NS } '<time>'"]
+reason = "the page creates instances with the type names as a keyword, and its table names TIME, TIMETZ and TIME_NS"

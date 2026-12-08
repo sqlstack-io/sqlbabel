@@ -273,6 +273,19 @@ DATE_PART_FILLS: dict[str, str] = {
 }
 VARIANT_OBJECT: str = "{ 'k' : 1 }::VARIANT"
 FORM_FILLS: dict[str, dict[str, str]] = {
+    "dd.expressions.time.time-literal": {"time": "'12:00:00'"},
+    "dd.functions.text.format-bytes": {"integer": "16384"},
+    **dict.fromkeys(
+        (
+            "dd.functions.list.list-cosine-distance",
+            "dd.functions.list.list-distance",
+            "dd.functions.list.list-has-all",
+            "dd.functions.list.list-has-any",
+        ),
+        dict.fromkeys(("list1", "list2"), "[ 1.0 ]"),
+    ),
+    "dd.functions.map.switch": {"key": "'k'", "default": "0"},
+    "dd.functions.numeric.decimal-division": {"scale": "4"},
     "dd.expressions.comparison-operators.comparison-operators": {"binary-operator": "="},
     "dd.expressions.lambda.lambda-expression": {"parameters": "x1", "expression": "x1 + 1"},
     **dict.fromkeys(
