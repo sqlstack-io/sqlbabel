@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
+use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{coerced, expression};
@@ -10,6 +11,10 @@ use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, bytes, float, int, numeric, text_value,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::{may_be_nan, null_of};
+use crate::bigquery::conversion::_helpers::expressions::temporal::{
+    range_literal, temporal_literal,
+};
+use crate::bigquery::conversion::_helpers::expressions::texts::temporal_from_text;
 use crate::bigquery::conversion::_helpers::functions::strings::formatted;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
@@ -19,14 +24,69 @@ use crate::bigquery::conversion::_helpers::support::numbers::{
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
-    field, node_kind, outside, refused, understood,
+    field, flag, node_kind, refused, understood,
 };
 use crate::bigquery::conversion::constants::{
     BOOLEAN_TEXT_ERROR, CAST_FORMAT_SYNTAX, CAST_RULE, DOUBLE_ZERO, FLOAT_PATTERN,
-    GENERAL_SCIENTIFIC_BELOW, NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR,
-    NUMERIC_PATTERN, SPACE_CLASS, TRY_CAST_KIND, UTF8_ERROR,
+    GENERAL_SCIENTIFIC_BELOW, JSON_CAST_KEY, JSON_TYPE_NAME, NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX,
+    NUMBER_TEXT_ERROR, NUMERIC_PATTERN, SPACE_CLASS, TRY_CAST_KIND, UTF8_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+
+/// A DATETIME, TIME or TIMESTAMP as BigQuery writes it: a fraction of 3 digits when whole milliseconds, 6 otherwise, none when whole seconds; a TIMESTAMP in UTC with `+00`.
+fn temporal_text(value: &Emitted) -> Emitted {
+    if let Some(text) = folded_text(value) {
+        return text_value(&text);
+    }
+    let x = &value.sql;
+    let (stamp, pattern, zone) = match value.data_type {
+        BigqueryType::Time => (format!("(DATE '2000-01-01' + {x})"), "%H:%M:%S", ""),
+        BigqueryType::Timestamp => (format!("timezone('UTC', {x})"), "%Y-%m-%d %H:%M:%S", "+00"),
+        _ => (x.clone(), "%Y-%m-%d %H:%M:%S", ""),
+    };
+    let micros = format!("strftime({stamp}, '%f')");
+    typed(
+        format!(
+            "(strftime({stamp}, '{pattern}') || CASE {micros} WHEN '000000' THEN '' \
+             ELSE '.' || CASE WHEN {micros} LIKE '%000' THEN strftime({stamp}, '%g') ELSE {micros} END END || '{zone}')"
+        )
+        .replace("|| '')", ")"),
+        BigqueryType::String,
+    )
+}
+
+/// [`temporal_text`] of a known DATETIME or TIME, or a TIMESTAMP known in UTC.
+fn folded_text(value: &Emitted) -> Option<std::string::String> {
+    let Some(Constant::Temporal(canonical)) = &value.constant else {
+        return None;
+    };
+    let (local, zone) = match value.data_type {
+        BigqueryType::Timestamp => (canonical.strip_suffix("+00:00")?, "+00"),
+        _ => (canonical.as_str(), ""),
+    };
+    let (whole, fraction) = local.split_once('.').unwrap_or((local, ""));
+    let fraction = format!("{fraction:0<6}");
+    let shown = match (fraction.as_str(), fraction.ends_with("000")) {
+        ("000000", _) => std::string::String::new(),
+        (_, true) => format!(".{}", &fraction[..3]),
+        _ => format!(".{fraction}"),
+    };
+    Some(format!("{whole}{shown}{zone}"))
+}
+
+/// The literal kind text of `target` reads as, for the temporal types and ranges.
+fn temporal_kind(target: BigqueryType) -> Option<&'static str> {
+    match target {
+        BigqueryType::Date => Some("date"),
+        BigqueryType::Datetime => Some("datetime"),
+        BigqueryType::Time => Some("time"),
+        BigqueryType::Timestamp => Some("timestamp"),
+        BigqueryType::RangeDate | BigqueryType::RangeDatetime | BigqueryType::RangeTimestamp => {
+            Some("range")
+        }
+        _ => None,
+    }
+}
 
 /// `CAST(x AS T)` or `SAFE_CAST(x AS T)`.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -66,18 +126,45 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
 
 /// The BigQuery type a cast names; a parameterized or other type is refused.
 fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
-    let data_type = understood(node, "data_type", &["data_type"])?;
+    let data_type = understood(
+        node,
+        "data_type",
+        &["data_type", "timezone", "element_type"],
+    )?;
     match field(data_type, "data_type").as_str() {
+        Some("date") => Ok(BigqueryType::Date),
+        Some("time") => Ok(BigqueryType::Time),
+        Some("timestamp") => Ok(match flag(data_type, "timezone") {
+            true => BigqueryType::Timestamp,
+            false => BigqueryType::Datetime,
+        }),
+        Some("interval") => Ok(BigqueryType::Interval),
+        Some("range") => match target_type(field(data_type, "element_type"))? {
+            BigqueryType::Date => Ok(BigqueryType::RangeDate),
+            BigqueryType::Datetime => Ok(BigqueryType::RangeDatetime),
+            BigqueryType::Timestamp => Ok(BigqueryType::RangeTimestamp),
+            other => Err(refused(
+                "cast",
+                format!("no rule casts to a range of {}", other.name()),
+            )),
+        },
         Some("big_int") => Ok(BigqueryType::Int64),
         Some("double") => Ok(BigqueryType::Float64),
         Some("decimal") => Ok(BigqueryType::Numeric),
         Some("boolean") => Ok(BigqueryType::Bool),
         Some("string") => Ok(BigqueryType::String),
         Some("var_binary") => Ok(BigqueryType::Bytes),
-        other => Err(refused(
-            "cast",
-            format!("no rule casts to `{}`", other.unwrap_or_default()),
-        )),
+        other => {
+            let name = other.unwrap_or_default();
+            let key = match name {
+                JSON_TYPE_NAME => JSON_CAST_KEY.to_owned(),
+                _ => name.to_ascii_uppercase(),
+            };
+            Err(missing(
+                Construct::new(ConstructFamily::Cast, key),
+                format!("no rule casts to `{name}`"),
+            ))
+        }
     }
 }
 
@@ -87,12 +174,20 @@ pub(crate) fn cast_value(
     target: BigqueryType,
     safe: bool,
 ) -> Result<Emitted, Refusal> {
-    use BigqueryType::{Bool, Bytes, Float64, Int64, Null, Numeric, String};
+    use BigqueryType::{
+        Bool, Bytes, Date, Datetime, Float64, Int64, Null, Numeric, String, Time, Timestamp,
+    };
     if value.constant == Some(Constant::Null) {
         return Ok(null_of(target));
     }
     if value.data_type == target {
         return Ok(value.clone());
+    }
+    if let (Some(Constant::Text(text)), Some(kind)) = (&value.constant, temporal_kind(target)) {
+        return match target.range_element() {
+            Some(_) => range_literal(text, target),
+            None => temporal_literal(kind, text),
+        };
     }
     if let Some(folded) = folded(value, target, safe) {
         return Ok(folded);
@@ -190,9 +285,22 @@ pub(crate) fn cast_value(
             target,
             safe,
         ),
+        (Datetime, Date) | (Date, Datetime) | (Datetime, Time) => plain(target.duckdb_name()),
+        (Timestamp, Date | Datetime | Time) => typed(
+            match target {
+                Datetime => format!("timezone('UTC', {x})"),
+                _ => format!("CAST(timezone('UTC', {x}) AS {})", target.duckdb_name()),
+            },
+            target,
+        ),
+        (Date, Timestamp) => typed(format!("timezone('UTC', CAST({x} AS TIMESTAMP))"), target),
+        (Datetime, Timestamp) => typed(format!("timezone('UTC', {x})"), target),
+        (Date, String) => plain("VARCHAR"),
+        (Datetime | Time | Timestamp, String) => temporal_text(value),
+        (String, to) if let Some(read) = temporal_from_text(value, to, safe) => read,
         (from, to) => {
-            return Err(outside(
-                "cast",
+            return Err(outside_conditions(
+                Construct::new(ConstructFamily::Cast, to.cast_key()),
                 format!("no rule casts {} to {}", from.name(), to.name()),
             ));
         }

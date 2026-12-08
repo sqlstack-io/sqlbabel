@@ -52,6 +52,36 @@ snowflake = "BYTES"
 duckdb = "BLOB"
 reason = "Both are byte strings, compared bytewise."
 
+[[comparator.type_equality]]
+snowflake = "DATE"
+duckdb = "DATE"
+reason = "Both are days of the proleptic Gregorian calendar; BigQuery's run from year 1 to 9999."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP"
+reason = "Both are a date and a time of day to the microsecond, without a zone."
+
+[[comparator.type_equality]]
+snowflake = "TIME"
+duckdb = "TIME"
+reason = "Both are times of day to the microsecond."
+
+[[comparator.type_equality]]
+snowflake = "TIMESTAMP"
+duckdb = "TIMESTAMPTZ"
+reason = "Both are instants to the microsecond; BigQuery's result is microseconds since the epoch in UTC, compared as the instant."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL"
+duckdb = "INTERVAL"
+reason = "Both hold months, days and microseconds apart, compared field by field; a BigQuery interval with a part below a microsecond is not read."
+
+[[comparator.type_equality]]
+snowflake = "JSON"
+duckdb = "VARCHAR"
+reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"

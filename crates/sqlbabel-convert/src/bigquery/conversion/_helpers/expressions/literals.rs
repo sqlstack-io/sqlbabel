@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::bigquery::conversion::_helpers::expressions::temporal::temporal_literal;
 use crate::bigquery::conversion::_helpers::support::guards::quoted_text;
 use crate::bigquery::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::bigquery::conversion::constants::{DOUBLE_ZERO, NUMERIC_SCALE};
@@ -21,6 +22,9 @@ pub(crate) fn literal(payload: &Value) -> Result<Emitted, Refusal> {
         (Some("number"), Some(text)) => number(text),
         (Some("string" | "raw_string"), Some(text)) => Ok(text_value(text)),
         (Some("byte_string" | "raw_byte_string"), Some(text)) => byte_string(text),
+        (Some(kind @ ("date" | "datetime" | "time" | "timestamp")), Some(text)) => {
+            temporal_literal(kind, text)
+        }
         (Some("joined_string"), _) => joined(value, false),
         (Some("joined_bytes"), _) => joined(value, true),
         (kind, _) => Err(refused(

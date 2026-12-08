@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use arrow::array::StringArray;
+use arrow::array::{ArrayRef, StringArray};
 use arrow::datatypes::{DataType, Field, Schema};
 use arrow::record_batch::RecordBatch;
 use arrow::util::display::array_value_to_string;
@@ -15,6 +15,17 @@ use crate::results::models::{RecordedOutcome, ResultMetadata, WarehouseColumn};
 
 /// The column BigQuery's jobs API returned as `cells` of `type_name`, read as evidence and each value written as Arrow displays it, or why it cannot be read.
 pub(crate) fn read(type_name: &str, cells: &[Option<&str>]) -> Result<Vec<String>, EvidenceError> {
+    let column = read_column(type_name, cells)?;
+    Ok((0..column.len())
+        .map(|row| array_value_to_string(&column, row).expect("a value displays"))
+        .collect())
+}
+
+/// The column BigQuery's jobs API returned as `cells` of `type_name`, read as evidence, or why it cannot be read.
+pub(crate) fn read_column(
+    type_name: &str,
+    cells: &[Option<&str>],
+) -> Result<ArrayRef, EvidenceError> {
     let column = WarehouseColumn {
         name: "r".to_owned(),
         type_code: None,
@@ -59,8 +70,5 @@ pub(crate) fn read(type_name: &str, cells: &[Option<&str>]) -> Result<Vec<String
     let result = bigquery_evidence()
         .recorded_result(&metadata, &rows)
         .expect("BigQuery stores cell text")?;
-    let column = result.rows.batches[0].column(0);
-    Ok((0..column.len())
-        .map(|row| array_value_to_string(column, row).expect("a value displays"))
-        .collect())
+    Ok(Arc::clone(result.rows.batches[0].column(0)))
 }

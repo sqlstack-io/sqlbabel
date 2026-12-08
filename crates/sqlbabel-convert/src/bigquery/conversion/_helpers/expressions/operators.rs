@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, int_constant, is_null, supertype,
 };
+use crate::bigquery::conversion::_helpers::expressions::intervals::temporal_arithmetic;
 use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, bytes, float, int, numeric,
 };
@@ -51,6 +52,9 @@ pub(crate) fn null_of(data_type: BigqueryType) -> Emitted {
 /// `+`, `-` or `*`.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(payload, kind, site)?;
+    if let Some(result) = temporal_arithmetic(kind, &left, &right, site) {
+        return result;
+    }
     let _rule = site.log.rule(ARITHMETIC_RULE);
     arithmetic_of(kind, &left, &right, false)
 }
@@ -198,6 +202,9 @@ pub(crate) fn negated(operand: Emitted, site: Site<'_>, safe: bool) -> Result<Em
 /// `/`: FLOAT64 division raising on a zero divisor and on overflow, as BigQuery does.
 pub(crate) fn division(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(payload, "div", site)?;
+    if let Some(result) = temporal_arithmetic("div", &left, &right, site) {
+        return result;
+    }
     let _rule = site.log.rule(ARITHMETIC_RULE);
     division_of(&left, &right, false)
 }
@@ -548,6 +555,15 @@ pub(crate) fn compared(kind: &str, left: &Emitted, right: &Emitted) -> Result<Em
         Some(data_type) => data_type,
         None => return Err(uncombined(kind, left, right)),
     };
+    if data_type == BigqueryType::Interval || data_type.range_element().is_some() {
+        return Err(outside(
+            kind,
+            format!(
+                "no rule compares {} values: DuckDB orders intervals with a month as 30 days and ranges as structs",
+                data_type.name()
+            ),
+        ));
+    }
     let (a, b) = (coerced(left, data_type), coerced(right, data_type));
     let symbol = match kind {
         "eq" => "=",

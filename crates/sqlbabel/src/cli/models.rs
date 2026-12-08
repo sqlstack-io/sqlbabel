@@ -62,7 +62,7 @@ pub enum Command {
     Review(ReviewArguments),
     /// Convert a SQL project function's body into a DuckDB macro body, printed as JSON.
     Function(FunctionArguments),
-    /// Convert Snowflake SQL, or with `--dialect databricks`, `--dialect postgres` or `--dialect sqlite` Databricks, PostgreSQL or SQLite SQL, into DuckDB SQL, or refuse it.
+    /// Convert SQL in the dialect `--dialect` names, Snowflake by default, into DuckDB SQL, or refuse it.
     Convert(ConvertArguments),
     /// Convert a query and run it on DuckDB over small fixtures, optionally checking its rows.
     Run(RunArguments),
@@ -126,7 +126,7 @@ pub struct CheckArguments {
 pub struct ConvertArguments {
     /// The SQL file; standard input when absent or `-`.
     pub path: Option<PathBuf>,
-    /// The source dialect. Databricks and PostgreSQL support is partial: each converts only what its recorded results prove and refuses the rest, and takes no project, schema, override or Python runtime.
+    /// The source dialect. Every dialect but Snowflake is partial: each converts only what its recorded results prove and refuses the rest, and takes no project, schema, override or Python runtime.
     #[arg(long, value_enum, default_value_t = SourceDialect::Snowflake)]
     pub dialect: SourceDialect,
     /// Declarations a caller passes in memory, as the Python API does, beside the project's.
