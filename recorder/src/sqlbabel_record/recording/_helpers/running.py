@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from sqlbabel_record.recording._helpers.functions import scratch_functions
-from sqlbabel_record.recording.constants import SCRATCH_NONCE_BYTES
+from sqlbabel_record.recording.constants import PLACEHOLDER_OPENING, SCRATCH_NONCE_BYTES
 from sqlbabel_record.recording.exceptions import RecorderError, StatementNotRecordableError
 from sqlbabel_record.recording.models import PendingCase, ScratchFunctions, StatementResult
 from sqlbabel_record.recording.types import WarehouseSession
@@ -74,6 +74,24 @@ def _run_with_functions(*, session: WarehouseSession, case: PendingCase) -> Stat
     finally:
         for statement in scratch.drop_sql:
             session.execute(statement)
+
+
+def run_setup_case(*, session: WarehouseSession, case: PendingCase) -> StatementResult:
+    """The case's setup statements in order, then its query; a failing statement raises first."""
+    reference: str = f"case {case.case_reference} (pending file {case.case_hash}.json)"
+    if any(PLACEHOLDER_OPENING in text for text in (*case.setup, case.source_sql)):
+        raise RecorderError(
+            f"{reference} names a run placeholder: the recording guard substitutes them, "
+            "with the run database and the case's own schema, before setup runs"
+        )
+    for number, statement in enumerate(case.setup, start=1):
+        try:
+            session.execute(statement)
+        except RecorderError as error:
+            raise RecorderError(
+                f"{reference}: setup statement {number} failed, so its query was not run: {error}"
+            ) from error
+    return _run_one(session=session, case=case)
 
 
 def _run_one(*, session: WarehouseSession, case: PendingCase) -> StatementResult:

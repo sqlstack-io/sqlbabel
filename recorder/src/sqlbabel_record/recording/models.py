@@ -19,6 +19,7 @@ class PendingCase:
     duckdb_version: str
     values: bool = True
     setup_sql: tuple[str, ...] = ()
+    setup: tuple[str, ...] = ()
     pinned_parameters: tuple[tuple[str, bool | int | str], ...] = ()
     compile_error: bool = False
     expected_error: bool = False

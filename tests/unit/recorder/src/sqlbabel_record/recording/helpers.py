@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import cast
@@ -81,6 +82,7 @@ class FakeSession:
         self._parameters: SessionParameters = parameters
         self.broken: frozenset[str] = frozenset()
         self.uncompilable: frozenset[str] = frozenset()
+        self.failing_setup: frozenset[str] = frozenset()
         self._batch_fails: bool = batch_fails
         self._log: list[str] = log
 
@@ -112,6 +114,8 @@ class FakeSession:
 
     def execute(self, statement: str) -> None:
         self._log.append(" ".join(statement.split()[:2]).lower())
+        for _ in self.failing_setup.intersection({statement}):
+            raise RecorderError("setup statement failed: 002003 (42S02): Table 'T' does not exist")
 
     def current_schema(self) -> str | None:
         return "ORDERS"
@@ -282,6 +286,46 @@ def precheck(
     except RecorderError as error:
         message = str(error)
     return message, log, len(list(results.glob("*.json")))
+
+
+def record_setup(
+    *, directory: Path, setup: Sequence[str], failing_setup: frozenset[str]
+) -> tuple[str, list[str], bool, bool]:
+    """Record a plain and a setup case; the error, the session log and whether each was stored."""
+    plain: PendingCase = _pending_case(statement="SELECT 1", parameters=())
+    query: str = "SELECT t.c FROM t"
+    with_setup: PendingCase = replace(
+        _pending_case(statement=query, parameters=()), setup=tuple(setup)
+    )
+    log: list[str] = []
+
+    def open_session(_: SessionParameters) -> WarehouseSession:
+        log.append("open")
+        session: FakeSession = FakeSession(
+            responses={"SELECT 1": _rows("SELECT 1"), query: _rows(query)},
+            batch_fails=False,
+            log=log,
+        )
+        session.failing_setup = failing_setup
+        session.uncompilable = frozenset({query})
+        return session
+
+    results: Path = directory / "results"
+    message: str = ""
+    try:
+        record_pending(
+            cases=[with_setup, plain],
+            results=results,
+            open_session=open_session,
+            batch_size=10,
+            clock=lambda: "2026-01-01T00:00:00Z",
+        )
+    except RecorderError as error:
+        message = str(error)
+    stored: list[bool] = [
+        (results / f"{case.case_hash}.json").exists() for case in (plain, with_setup)
+    ]
+    return message, log, stored[0], stored[1]
 
 
 def recorded_parameters(

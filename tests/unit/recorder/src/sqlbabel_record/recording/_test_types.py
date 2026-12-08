@@ -61,6 +61,16 @@ class DefaultsTestCase:
 
 
 @dataclass(frozen=True)
+class SetupTestCase:
+    description: str
+    setup: tuple[str, ...]
+    failing_setup: frozenset[str]
+    expected_message: str
+    expected_log: tuple[str, ...]
+    expected_setup_recorded: bool
+
+
+@dataclass(frozen=True)
 class PrecheckTestCase:
     description: str
     statements: tuple[str, ...]
