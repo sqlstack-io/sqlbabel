@@ -3226,7 +3226,7 @@
     "sf.security_admin.create-role.define-role": "verified",
     "sf.security_admin.create-row-access-policy.or-alter-row-access": "verified",
     "sf.security_admin.create-row-access-policy.row-access-policy-as": "verified",
-    "sf.security_admin.create-secret.create-or-alter-secret": "unverified",
+    "sf.security_admin.create-secret.create-or-alter-secret": "verified",
     "sf.security_admin.create-secret.create-secret-type-cloud-provider-token": "verified",
     "sf.security_admin.create-secret.create-secret-type-generic-string": "verified",
     "sf.security_admin.create-secret.create-secret-type-oauth2": "verified",
