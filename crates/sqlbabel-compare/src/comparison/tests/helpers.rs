@@ -2,9 +2,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use arrow::array::{
-    ArrayRef, Date32Array, Decimal128Array, Float64Array, Int64Array, Int64Builder, ListBuilder,
-    StringArray, TimestampMicrosecondArray, TimestampNanosecondArray,
+    ArrayRef, Date32Array, Decimal128Array, Float64Array, Int64Array, Int64Builder,
+    IntervalMonthDayNanoArray, ListBuilder, StringArray, TimestampMicrosecondArray,
+    TimestampNanosecondArray,
 };
+use arrow::datatypes::IntervalMonthDayNano;
 use arrow::datatypes::{Field, Schema};
 use arrow::record_batch::RecordBatch;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
@@ -49,6 +51,18 @@ pub(crate) fn timestamp_ns(values: &[Option<i64>], zone: &str) -> ArrayRef {
 
 pub(crate) fn timestamp_us(values: &[Option<i64>], zone: &str) -> ArrayRef {
     Arc::new(TimestampMicrosecondArray::from(values.to_vec()).with_timezone(zone))
+}
+
+/// Intervals of months, days and nanoseconds, as DuckDB exports them.
+pub(crate) fn interval(values: &[Option<(i32, i32, i64)>]) -> ArrayRef {
+    Arc::new(IntervalMonthDayNanoArray::from(
+        values
+            .iter()
+            .map(|value| {
+                value.map(|(months, days, nanos)| IntervalMonthDayNano::new(months, days, nanos))
+            })
+            .collect::<Vec<_>>(),
+    ))
 }
 
 pub(crate) fn column(
@@ -116,6 +130,7 @@ fn comparator(float64_ulps: u32) -> ComparatorPolicy {
             equality("VARCHAR(n)", "VARCHAR"),
             equality("DATE", "DATE"),
             equality("TIMESTAMP_TZ(p)", "TIMESTAMPTZ"),
+            equality("INTERVAL", "INTERVAL"),
         ],
         float64_column_ulps: BTreeMap::new(),
     }

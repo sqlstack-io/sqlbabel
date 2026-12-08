@@ -1,6 +1,6 @@
 //! DuckDB type names for the Arrow types DuckDB exports.
 
-use arrow::datatypes::{DataType, TimeUnit};
+use arrow::datatypes::{DataType, IntervalUnit, TimeUnit};
 
 pub(crate) fn duckdb_type_name(data_type: &DataType) -> String {
     match data_type {
@@ -26,6 +26,7 @@ pub(crate) fn duckdb_type_name(data_type: &DataType) -> String {
         DataType::Timestamp(TimeUnit::Millisecond, None) => "TIMESTAMP_MS".to_owned(),
         DataType::Timestamp(TimeUnit::Microsecond, None) => "TIMESTAMP".to_owned(),
         DataType::Timestamp(TimeUnit::Nanosecond, None) => "TIMESTAMP_NS".to_owned(),
+        DataType::Interval(IntervalUnit::MonthDayNano) => "INTERVAL".to_owned(),
         other => format!(
             "ARROW_{}",
             other

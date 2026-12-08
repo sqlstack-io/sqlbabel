@@ -61,6 +61,16 @@ fn given_canonical_values_when_rendering_for_review_then_every_recorded_digit_is
             expected_text: "(empty)",
         },
         RenderValueTestCase {
+            description: "an interval shows its three fields apart, a negative part of a second too",
+            value: CanonicalValue::Interval {
+                months: 14,
+                days: -3,
+                micros: -1,
+            },
+            declared_scale: None,
+            expected_text: "14 months -3 days -0.000001 seconds",
+        },
+        RenderValueTestCase {
             description: "NULL is spelled out",
             value: CanonicalValue::Null,
             declared_scale: None,
