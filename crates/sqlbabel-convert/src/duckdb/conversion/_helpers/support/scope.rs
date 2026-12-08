@@ -1,0 +1,66 @@
+//! What an expression can see: the columns of the relation it reads.
+
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
+use crate::duckdb::conversion::_helpers::support::text::quoted;
+use crate::duckdb::conversion::models::{DuckdbType, Emitted};
+
+/// A relation's columns: the name as defined, and the DuckDB type.
+pub(crate) type Columns = Vec<(String, DuckdbType)>;
+
+/// The columns a query block reads and its outputs.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Scope {
+    /// The columns of the one relation the block reads, in order.
+    pub(crate) columns: Columns,
+    /// The relation's name, which may qualify a column.
+    pub(crate) relation: Option<String>,
+    /// The block's own output names and expressions, which `ORDER BY` may name.
+    pub(crate) outputs: Vec<(String, Emitted)>,
+    /// The columns whose every value is known and none NULL.
+    pub(crate) never_null: Vec<String>,
+}
+
+impl Scope {
+    /// The column `name`, compared without case as DuckDB compares names.
+    pub(crate) fn read(&self, name: &str) -> Result<Emitted, String> {
+        let mut found = self
+            .columns
+            .iter()
+            .filter(|(column, _)| column.eq_ignore_ascii_case(name));
+        match (found.next(), found.next()) {
+            (Some((column, data_type)), None) => Ok(Emitted {
+                sql: quoted(column),
+                data_type: *data_type,
+                constant: None,
+                atomic: true,
+                integer_literal: false,
+            }),
+            (None, _) => Err(format!("`{name}` names no column the query reads")),
+            (Some(_), Some(_)) => Err(format!("`{name}` names several columns the query reads")),
+        }
+    }
+
+    /// The block's one output called `name`, compared without case.
+    pub(crate) fn output(&self, name: &str) -> Option<&Emitted> {
+        let mut found = self
+            .outputs
+            .iter()
+            .filter(|(output, _)| output.eq_ignore_ascii_case(name));
+        match (found.next(), found.next()) {
+            (Some((_, output)), None) => Some(output),
+            _ => None,
+        }
+    }
+}
+
+/// Where an expression is converted.
+#[derive(Clone, Copy)]
+pub(crate) struct Site<'a> {
+    /// The record of rules applied.
+    pub(crate) log: &'a ProvenanceLog,
+    /// What the expression reads.
+    pub(crate) scope: &'a Scope,
+    /// Whether a bare name may be one of the block's output names, as in `ORDER BY`.
+    pub(crate) outputs: bool,
+}

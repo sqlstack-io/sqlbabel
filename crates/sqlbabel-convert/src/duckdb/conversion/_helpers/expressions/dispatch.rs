@@ -1,0 +1,140 @@
+//! Expressions to BigQuery, by node kind.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::expressions::casts::cast;
+use crate::duckdb::conversion::_helpers::expressions::functions::call;
+use crate::duckdb::conversion::_helpers::expressions::literals::{literal, null};
+use crate::duckdb::conversion::_helpers::expressions::operators::{
+    arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not, null_test,
+    Arithmetic,
+};
+use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, flag, identifier, node_kind, refused, understood, unresolved_node,
+};
+use crate::duckdb::conversion::constants::{FUNCTION_KIND, LITERAL_RULE};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+
+/// The BigQuery SQL and DuckDB type of an expression node, or the refusal of its first unhandled part.
+pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some((kind, payload)) = node_kind(node) else {
+        return Err(refused(
+            "expression",
+            "the expression is no single node".to_owned(),
+        ));
+    };
+    match kind {
+        "column" => column(payload, site),
+        "literal" => {
+            let _rule = site.log.rule(LITERAL_RULE);
+            literal(payload)
+        }
+        "boolean" => {
+            let _rule = site.log.rule(LITERAL_RULE);
+            let value = flag(understood(payload, "boolean", &["value"])?, "value");
+            Ok(constant(Constant::Bool(value), DuckdbType::Boolean))
+        }
+        "null" => {
+            let _rule = site.log.rule(LITERAL_RULE);
+            if !payload.is_null() {
+                understood(payload, "null", &[])?;
+            }
+            Ok(null())
+        }
+        "paren" => expression(
+            field(understood(payload, "paren", &["this"])?, "this"),
+            site,
+        ),
+        "neg" => negated(field(understood(payload, "neg", &["this"])?, "this"), site),
+        "add" => arithmetic(kind, payload, Arithmetic::Add, site),
+        "sub" => arithmetic(kind, payload, Arithmetic::Subtract, site),
+        "mul" => arithmetic(kind, payload, Arithmetic::Multiply, site),
+        "div" => arithmetic(kind, payload, Arithmetic::Divide, site),
+        "mod" => arithmetic(kind, payload, Arithmetic::Modulo, site),
+        "operator" => operator(payload, site),
+        "eq" | "neq" | "gt" | "gte" | "lt" | "lte" | "null_safe_eq" | "null_safe_neq" => {
+            comparison(kind, payload, site)
+        }
+        "and" | "or" => logical(kind, payload, site),
+        "not" => not(payload, site),
+        "is_null" => null_test(payload, site),
+        "between" => between(payload, site),
+        "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
+        "bitwise_not" => bitwise_not(payload, site),
+        "cast" | "try_cast" => cast(kind, payload, site),
+        FUNCTION_KIND => call(payload, site),
+        kind => Err(refused(kind, format!("no rule converts a {kind} expression"))),
+    }
+}
+
+/// A known value of `data_type`, written as BigQuery reads it.
+pub(crate) fn constant(value: Constant, data_type: DuckdbType) -> Emitted {
+    Emitted {
+        sql: crate::duckdb::conversion::_helpers::support::text::constant_sql(&value, data_type),
+        data_type,
+        constant: Some(value),
+        atomic: true,
+        integer_literal: false,
+    }
+}
+
+/// `x // y`, `x ** y` and `x ^ y`, which the parser keeps as named operators.
+fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let operator = understood(payload, "operator", &["this", "operator", "expression"])?;
+    let name = match node_kind(field(operator, "operator")) {
+        Some(("var", var)) => field(understood(var, "var", &["this"])?, "this")
+            .as_str()
+            .unwrap_or_default()
+            .to_owned(),
+        _ => String::new(),
+    };
+    let mut pair = serde_json::Map::new();
+    pair.insert("left".to_owned(), field(operator, "this").clone());
+    pair.insert("right".to_owned(), field(operator, "expression").clone());
+    let pair = Value::Object(pair);
+    match name.as_str() {
+        "//" => arithmetic("operator", &pair, Arithmetic::IntegerDivide, site),
+        "**" | "^" => arithmetic("operator", &pair, Arithmetic::Power, site),
+        _ => Err(refused(
+            "operator",
+            format!("no rule converts the operator `{name}`"),
+        )),
+    }
+}
+
+/// A column the query reads, optionally qualified by its relation's name; in `ORDER BY`, also an output name.
+fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let column = understood(payload, "column", &["name", "table"])?;
+    let name = identifier(field(column, "name"))?;
+    match field(column, "table") {
+        Value::Null => {}
+        table => {
+            let qualifier = identifier(table)?;
+            let matches = site
+                .scope
+                .relation
+                .as_deref()
+                .is_some_and(|relation| relation.eq_ignore_ascii_case(&qualifier));
+            if !matches {
+                return Err(unresolved_node(
+                    "column",
+                    format!("`{qualifier}` names no relation the query reads"),
+                ));
+            }
+            return site
+                .scope
+                .read(&name)
+                .map_err(|reason| unresolved_node("column", reason));
+        }
+    }
+    if site.outputs {
+        if let Some(output) = site.scope.output(&name) {
+            return Ok(output.clone());
+        }
+    }
+    site.scope
+        .read(&name)
+        .map_err(|reason| unresolved_node("column", reason))
+}
