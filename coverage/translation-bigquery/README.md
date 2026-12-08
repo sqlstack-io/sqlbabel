@@ -19,8 +19,10 @@ only what differs.
   case's own query, not from the input fixture every case shares. A statement the BigQuery parser
   cannot read links to no form.
 - Result types: a result column equals a DuckDB column of the same type: INT64 and BIGINT, FLOAT64
-  and DOUBLE, NUMERIC and DECIMAL(38,9), BOOL and BOOLEAN, STRING and VARCHAR, BYTES and BLOB.
-  Conversion refuses BIGNUMERIC, ARRAY, STRUCT and any other type, and the importer fails closed on
+  and DOUBLE, NUMERIC and DECIMAL(38,9), BOOL and BOOLEAN, STRING and VARCHAR, BYTES and BLOB,
+  DATE and DATE, DATETIME and TIMESTAMP, TIME and TIME, TIMESTAMP and TIMESTAMPTZ, INTERVAL and
+  INTERVAL, its months, days and microseconds compared one by one. Conversion refuses BIGNUMERIC,
+  ARRAY, STRUCT, RANGE and any other result type, and the importer fails closed on
   a cell it cannot read. Floats compare exactly (`float_ulps` 0).
 - Hand-written cases: a `*.hand.toml` case shows a difference no generated case reaches, such as a
   NUMERIC whose DuckDB result rounds differently, a character whose full case mapping DuckDB

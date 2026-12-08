@@ -39391,6 +39391,204 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o002"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o003"
+kind = "option_absent"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o004"
+kind = "required_operand_missing"
+required = true
+target = "<name>"
+note = "omit <name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o005"
+kind = "operand_type_class"
+required = true
+target = "<name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o006"
+kind = "negative_neighbour"
+required = true
+target = "<name>"
+note = "a string literal in place of <name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o007"
+kind = "required_operand_missing"
+required = true
+target = "<tag_name>"
+note = "omit <tag_name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o008"
+kind = "operand_type_class"
+required = true
+target = "<tag_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o009"
+kind = "negative_neighbour"
+required = true
+target = "<tag_name>"
+note = "a string literal in place of <tag_name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o010"
+kind = "required_operand_missing"
+required = true
+target = "'<tag_value>'"
+note = "omit '<tag_value>'"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o011"
+kind = "operand_type_class"
+required = true
+target = "'<tag_value>'"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o012"
+kind = "negative_neighbour"
+required = true
+target = "'<tag_value>'"
+note = "an unquoted identifier in place of '<tag_value>'"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o013"
+kind = "option_present"
+required = true
+target = "[ , <tag_name> = '<tag_value>' ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o014"
+kind = "option_absent"
+required = true
+target = "[ , <tag_name> = '<tag_value>' ... ]"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o015"
+kind = "required_operand_missing"
+required = true
+target = "<tag_name> in [ , <tag_name> = '<tag_value>' ... ]"
+note = "omit <tag_name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o016"
+kind = "operand_type_class"
+required = true
+target = "<tag_name> in [ , <tag_name> = '<tag_value>' ... ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o017"
+kind = "negative_neighbour"
+required = true
+target = "<tag_name> in [ , <tag_name> = '<tag_value>' ... ]"
+note = "a string literal in place of <tag_name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o018"
+kind = "required_operand_missing"
+required = true
+target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' ... ]"
+note = "omit '<tag_value>'"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o019"
+kind = "operand_type_class"
+required = true
+target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' ... ]"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o020"
+kind = "negative_neighbour"
+required = true
+target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' ... ]"
+note = "an unquoted identifier in place of '<tag_value>'"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o021"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SECRET"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o022"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required EXISTS in [ IF EXISTS ]"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o023"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SET"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o024"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TAG"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o025"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o026"
+kind = "identifier_class"
+required = true
+target = "<name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o027"
+kind = "identifier_class"
+required = true
+target = "<name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o028"
+kind = "identifier_class"
+required = true
+target = "<tag_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.set-tag.o029"
+kind = "identifier_class"
+required = true
+target = "<tag_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
 id = "sf.security_admin.alter-secret.set.syntax.o001"
 kind = "positive"
 required = true
@@ -39565,6 +39763,162 @@ id = "sf.security_admin.alter-secret.set.syntax.o027"
 kind = "identifier_class"
 required = true
 target = "<name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o001"
+kind = "positive"
+required = true
+note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o002"
+kind = "option_present"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o003"
+kind = "option_absent"
+required = true
+target = "[ IF EXISTS ]"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o004"
+kind = "required_operand_missing"
+required = true
+target = "<name>"
+note = "omit <name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o005"
+kind = "operand_type_class"
+required = true
+target = "<name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o006"
+kind = "negative_neighbour"
+required = true
+target = "<name>"
+note = "a string literal in place of <name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o007"
+kind = "required_operand_missing"
+required = true
+target = "<tag_name>"
+note = "omit <tag_name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o008"
+kind = "operand_type_class"
+required = true
+target = "<tag_name>"
+note = "a valid identifier"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o009"
+kind = "negative_neighbour"
+required = true
+target = "<tag_name>"
+note = "a string literal in place of <tag_name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o010"
+kind = "option_present"
+required = true
+target = "[ , <tag_name> ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o011"
+kind = "option_absent"
+required = true
+target = "[ , <tag_name> ... ]"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o012"
+kind = "required_operand_missing"
+required = true
+target = "<tag_name> in [ , <tag_name> ... ]"
+note = "omit <tag_name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o013"
+kind = "operand_type_class"
+required = true
+target = "<tag_name> in [ , <tag_name> ... ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o014"
+kind = "negative_neighbour"
+required = true
+target = "<tag_name> in [ , <tag_name> ... ]"
+note = "a string literal in place of <tag_name>"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o015"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SECRET"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o016"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required EXISTS in [ IF EXISTS ]"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o017"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required UNSET"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o018"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TAG"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o019"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o020"
+kind = "identifier_class"
+required = true
+target = "<name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o021"
+kind = "identifier_class"
+required = true
+target = "<name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o022"
+kind = "identifier_class"
+required = true
+target = "<tag_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "sf.security_admin.alter-secret.unset-tag.o023"
+kind = "identifier_class"
+required = true
+target = "<tag_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
@@ -87815,115 +88169,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ]"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o142"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o143"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o144"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o145"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o146"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o147"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o148"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o149"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o150"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o151"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o152"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o153"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o154"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o155"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o156"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o157"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o015"
 kind = "required_operand_missing"
 required = true
@@ -87997,115 +88242,6 @@ kind = "negative_neighbour"
 required = true
 target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #2"
 note = "an unquoted identifier in place of '<string_literal>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o158"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o159"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o160"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o161"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o162"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o163"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o164"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o165"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o166"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o167"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o168"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o169"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o170"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o171"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o172"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o173"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "an unquoted identifier in place of '<tag_value>'"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o026"
@@ -88238,115 +88374,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #3"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o174"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o175"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o176"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o177"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o178"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o179"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o180"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o181"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o182"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o183"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o184"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o185"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o186"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o187"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o188"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o189"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o042"
 kind = "required_operand_missing"
 required = true
@@ -88464,115 +88491,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #4"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o190"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o191"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o192"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o193"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o194"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o195"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o196"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o197"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o198"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o199"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o200"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o201"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o202"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o203"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o204"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o205"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o059"
 kind = "required_operand_missing"
 required = true
@@ -88669,115 +88587,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #5"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o206"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o207"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o208"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o209"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o210"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o211"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o212"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o213"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o214"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o215"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o216"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o217"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o218"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o219"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o220"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o221"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o073"
 kind = "required_operand_missing"
 required = true
@@ -88797,115 +88606,6 @@ kind = "negative_neighbour"
 required = true
 target = "<name> #6"
 note = "a string literal in place of <name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o222"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o223"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o224"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o225"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o226"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o227"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o228"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o229"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o230"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #6"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o231"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #6"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o232"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #6"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o233"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #6"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o234"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #6"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o235"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #6"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o236"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #6"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o237"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #6"
-note = "an unquoted identifier in place of '<tag_value>'"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o076"
@@ -88962,115 +88662,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #6"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o238"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o239"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o240"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o241"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o242"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o243"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o244"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o245"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o246"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #7"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o247"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #7"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o248"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #7"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o249"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #7"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o250"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #7"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o251"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #7"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o252"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #7"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o253"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #7"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o084"
 kind = "negative_neighbour"
 required = true
@@ -89119,24 +88710,6 @@ required = true
 note = "the form without its required { TRUE | FALSE }"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o254"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o255"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o256"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o112"
 kind = "negative_neighbour"
 required = true
@@ -89171,24 +88744,6 @@ id = "sf.security_admin.create-secret.create-or-alter-secret.o093"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required SECRET_STRING"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o257"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o258"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o259"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o116"
@@ -89245,24 +88800,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o260"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o261"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o262"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o121"
 kind = "negative_neighbour"
 required = true
@@ -89311,24 +88848,6 @@ required = true
 note = "the form without its required API_AUTHENTICATION after '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o263"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o264"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o265"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o127"
 kind = "negative_neighbour"
 required = true
@@ -89369,24 +88888,6 @@ id = "sf.security_admin.create-secret.create-or-alter-secret.o110"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required PASSWORD #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o266"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o267"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o268"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o131"
@@ -89431,24 +88932,6 @@ required = true
 note = "the form without its required GENERIC"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o269"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o270"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o271"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #6"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o135"
 kind = "negative_neighbour"
 required = true
@@ -89479,24 +88962,6 @@ required = true
 note = "the form without its required WORKLOAD_IDENTITY_FEDERATION"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o272"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o273"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o274"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #7"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.create-or-alter-secret.o111"
 kind = "interaction_all_options"
 required = true
@@ -89515,22 +88980,6 @@ id = "sf.security_admin.create-secret.create-or-alter-secret.o107"
 kind = "identifier_class"
 required = true
 target = "<name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o275"
-kind = "identifier_class"
-required = true
-target = "<tag_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.create-or-alter-secret.o276"
-kind = "identifier_class"
-required = true
-target = "<tag_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
@@ -92033,115 +91482,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ]"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o109"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o110"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o111"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o112"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o113"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o114"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o115"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o116"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o117"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ]"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o118"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o119"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o120"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o121"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o122"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o123"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o124"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ]"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o015"
 kind = "required_operand_missing"
 required = true
@@ -92215,115 +91555,6 @@ kind = "negative_neighbour"
 required = true
 target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #2"
 note = "an unquoted identifier in place of '<string_literal>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o125"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o126"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o127"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o128"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o129"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o130"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o131"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o132"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o133"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o134"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o135"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o136"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o137"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o138"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o139"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o140"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #2"
-note = "an unquoted identifier in place of '<tag_value>'"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o026"
@@ -92456,115 +91687,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #3"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o141"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o142"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o143"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o144"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o145"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o146"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o147"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o148"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o149"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o150"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o151"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o152"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o153"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o154"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o155"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o156"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #3"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o042"
 kind = "required_operand_missing"
 required = true
@@ -92682,115 +91804,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #4"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o157"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o158"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o159"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o160"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o161"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o162"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o163"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o164"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o165"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o166"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o167"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o168"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o169"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o170"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o171"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o172"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #4"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o059"
 kind = "required_operand_missing"
 required = true
@@ -92887,115 +91900,6 @@ target = "'<string_literal>' in [ COMMENT = '<string_literal>' ] #5"
 note = "an unquoted identifier in place of '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o173"
-kind = "option_present"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o174"
-kind = "option_absent"
-required = true
-target = "[ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o175"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o176"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o177"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o178"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o179"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o180"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o181"
-kind = "option_present"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o182"
-kind = "option_absent"
-required = true
-target = "[ , <tag_name> = '<tag_value>' , ... ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o183"
-kind = "required_operand_missing"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "omit <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o184"
-kind = "operand_type_class"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "a valid identifier"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o185"
-kind = "negative_neighbour"
-required = true
-target = "<tag_name> in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "a string literal in place of <tag_name>"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o186"
-kind = "required_operand_missing"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "omit '<tag_value>'"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o187"
-kind = "operand_type_class"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "a valid string_literal"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o188"
-kind = "negative_neighbour"
-required = true
-target = "'<tag_value>' in [ , <tag_name> = '<tag_value>' , ... ] #5"
-note = "an unquoted identifier in place of '<tag_value>'"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o073"
 kind = "negative_neighbour"
 required = true
@@ -93032,24 +91936,6 @@ required = true
 note = "the form without its required { TRUE | FALSE }"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o189"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o190"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o191"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ]"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o095"
 kind = "negative_neighbour"
 required = true
@@ -93072,24 +91958,6 @@ id = "sf.security_admin.create-secret.define-secret.o080"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required SECRET_STRING"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o192"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o193"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o194"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #2"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o097"
@@ -93134,24 +92002,6 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o195"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o196"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o197"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #3"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o100"
 kind = "negative_neighbour"
 required = true
@@ -93188,24 +92038,6 @@ required = true
 note = "the form without its required API_AUTHENTICATION after '<string_literal>'"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o198"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o199"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o200"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #4"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o104"
 kind = "negative_neighbour"
 required = true
@@ -93236,24 +92068,6 @@ required = true
 note = "the form without its required PASSWORD #2"
 
 [[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o201"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required TAG in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o202"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o203"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) in [ WITH TAG ( <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' , ... ] ) ] #5"
-
-[[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o094"
 kind = "interaction_all_options"
 required = true
@@ -93272,22 +92086,6 @@ id = "sf.security_admin.create-secret.define-secret.o090"
 kind = "identifier_class"
 required = true
 target = "<name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o204"
-kind = "identifier_class"
-required = true
-target = "<tag_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "sf.security_admin.create-secret.define-secret.o205"
-kind = "identifier_class"
-required = true
-target = "<tag_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 

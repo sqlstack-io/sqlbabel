@@ -676,3 +676,11 @@ forms = [
   "bq.functions.compression.zstd-decompress-to-string",
 ]
 duckdb_absent = ["zstd_compress", "zstd_decompress", "zstd_decompress_to_bytes", "zstd_decompress_to_string"]
+
+[[group]]
+id = "net-public-suffix"
+reason = "NET.PUBLIC_SUFFIX and NET.REG_DOMAIN read a host's suffix from BigQuery's copy of the public suffix list, thousands of rules that change over time. DuckDB has no copy of the list, and rules frozen into the converted SQL would drift from BigQuery's."
+forms = [
+  "bq.functions.net.net-public-suffix",
+  "bq.functions.net.net-reg-domain",
+]

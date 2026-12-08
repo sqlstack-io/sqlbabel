@@ -1,0 +1,172 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "ch-query-001"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "changes_requested"
+forms = [
+  "ch.query.select.all.aggregate-all",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d): o001 case 'SELECT sum ( ALL 1 )' gives set_quantifier none with no other field recording ALL; its tree is identical to the tree of 'SELECT sum ( 1 )' apart from spans, so the ALL keyword the SQL wrote is lost."
+
+[review.fingerprints]
+"ch.query.select.all.aggregate-all" = "9dbdf1b974a49bed70c371c4aa892b61cd2cf55059f891c3f7545cdeba8fda74"
+
+[review.definitions]
+"ch.query.select.all.aggregate-all" = "99c04d8eab71890afeedd64a19378142edf4d87d9f2697e70d02e88b4445f053"
+
+[[review]]
+id = "ch-query-002"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "changes_requested"
+forms = [
+  "ch.query.select.array-join",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a): the page's Using Aliases section documents 'ARRAY JOIN arr AS a' and comma-separated multiple arrays ('ARRAY JOIN arr AS a, arrayEnumerate(arr) AS num'); the grammar '[ LEFT ] ARRAY JOIN <array>' has no slot for the alias or the array list, and no other form covers them."
+
+[review.fingerprints]
+"ch.query.select.array-join" = "05298c07a553d845d45e83323a593c43c82b095c79c43ea1f47e43b46abc62e0"
+
+[review.definitions]
+"ch.query.select.array-join" = "6ee3967cb2ce38667625ebdb0495b287dcc02a6e5fdb29a7204882275fd8cc3f"
+
+[[review]]
+id = "ch-query-003"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.from.from-comma",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page; obligations covered by accepted, well-filled cases; trees keep every argument, clause and spelling."
+
+[review.fingerprints]
+"ch.query.select.from.from-comma" = "3f6c962140b6b0d19586934d47e97889d9bfc7e811d4a54c263ddd862add5886"
+
+[review.definitions]
+"ch.query.select.from.from-comma" = "dd93a04b08d75b287a3ff018bdb59d241a1d2f34fff1f4556e93dc879bd1b29f"
+
+[[review]]
+id = "ch-query-004"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "changes_requested"
+forms = [
+  "ch.query.select.limit-by",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a): the page lists two syntaxes, 'LIMIT [offset_value, ]n BY expressions' and 'LIMIT n OFFSET offset_value BY expressions', plus 'LIMIT n BY ALL'; the grammar has only the first, with no OFFSET or BY ALL slot. Also (d): 'LIMIT 1 , 1 BY 1' stores n and offset in the query's plain limit/offset fields rather than in fields of the LIMIT BY clause."
+
+[review.fingerprints]
+"ch.query.select.limit-by" = "78aab5f79b2cbe4304defc2791dee3a9de7e0a76441c3840f04163c28ce8fa00"
+
+[review.definitions]
+"ch.query.select.limit-by" = "5875a3ff43c749b58cd54dfe92c41f2815438da5fb4442e1d3b77a099c0f1e53"
+
+[[review]]
+id = "ch-query-005"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "changes_requested"
+forms = [
+  "ch.query.select.limit.limit",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (a), on the stricter reading: the page documents the 'LIMIT ... WITH TIES' modifier (e.g. 'LIMIT 0, 5 WITH TIES'); the grammar 'LIMIT <m>' has no [ WITH TIES ] slot and no catalogued form covers it."
+
+[review.fingerprints]
+"ch.query.select.limit.limit" = "a561e54f1a5111d38c144936f1f00b81ab048f862d7cafce505f22cc0294abd4"
+
+[review.definitions]
+"ch.query.select.limit.limit" = "249dfa0fcd0782869eec6bc540f00373e78d6cb7b01072a204ae9b66a442f178"
+
+[[review]]
+id = "ch-query-006"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "changes_requested"
+forms = [
+  "ch.query.select.limit.limit-offset",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d): the page offers 'LIMIT m OFFSET n' and 'LIMIT n, m' as two spellings; o001 'SELECT c1 FROM t1 LIMIT 2 OFFSET 1' and the comma case 'SELECT c1 FROM t1 LIMIT 1 , 2' give identical trees (limit 2, offset 1), so the OFFSET spelling is not recorded. Also (a): no [ WITH TIES ] slot for the documented modifier."
+
+[review.fingerprints]
+"ch.query.select.limit.limit-offset" = "ac0ed9bfdb06da38ad1de28934b4b4d6ec3c45779f61d6ca1311d4450a30930f"
+
+[review.definitions]
+"ch.query.select.limit.limit-offset" = "c1c5e99853382d932b4679edf987abd00d20d326c5437ec109e587dd458462ac"
+
+[[review]]
+id = "ch-query-007"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "changes_requested"
+forms = [
+  "ch.query.select.limit.limit.syntax",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (d): o001 'SELECT c1 FROM t1 LIMIT 1 , 2' gives limit 2, offset 1, identical to the tree of 'SELECT c1 FROM t1 LIMIT 2 OFFSET 1', so the comma spelling is lost. Also (a): the page's 'LIMIT 0, 5 WITH TIES' modifier has no slot."
+
+[review.fingerprints]
+"ch.query.select.limit.limit.syntax" = "64e53ab86c57f4d0501ef4712fe82b8414dfa8e14c42b5432415ce878cd1c6c9"
+
+[review.definitions]
+"ch.query.select.limit.limit.syntax" = "10166d84fae03c58a501d1f484ae1f79e4a656a80dbed6a902aeda35c22460cb"
+
+[[review]]
+id = "ch-query-008"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.with.as",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page; obligations covered by accepted, well-filled cases; trees keep every argument, clause and spelling."
+
+[review.fingerprints]
+"ch.query.select.with.as" = "580d0cead94d1d7b657a22e420ea3f96cf802548866c50351648d499a38053a6"
+
+[review.definitions]
+"ch.query.select.with.as" = "16c7d1d62eab4b7ff07e4df4a89a8acd11b26967f0265381773bae46c2a81f53"
+
+[[review]]
+id = "ch-query-009"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "approved"
+forms = [
+  "ch.query.select.with.as.common-scalar-expressions",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. Grammar matches the page; obligations covered by accepted, well-filled cases; trees keep every argument, clause and spelling."
+
+[review.fingerprints]
+"ch.query.select.with.as.common-scalar-expressions" = "95917fde176bc365c98183c462499fe24e14fc090466e27932001c64158e8c45"
+
+[review.definitions]
+"ch.query.select.with.as.common-scalar-expressions" = "c2a5405d28acb8a5898b9f3a95b94b5bac5453f19e5d81028ddcff875ccee0fe"
+
+[[review]]
+id = "ch-query-010"
+family = "query"
+parser_tree = "e81693caed444245ecb766959c852ba6b382c3af"
+reviewed_utc = "2026-12-08T10:16:55Z"
+verdict = "changes_requested"
+forms = [
+  "ch.query.select.with.with-recursive",
+]
+note = "Read against the pinned ClickHouse page (evidence e4cde3e0), the form's obligations, its cases with their ClickHouse receipts, and the strict parser's trees at this tree. (b), on the stricter reading: the page says a recursive WITH query is always a non-recursive term, then UNION ALL, then a recursive term that references the CTE; every valid case is a non-recursive body such as 'WITH RECURSIVE w1 AS ( SELECT 1 ) SELECT 1', with no UNION ALL and no self-reference."
+
+[review.fingerprints]
+"ch.query.select.with.with-recursive" = "214c852eebae86e00a93d5c2e2fe7f4d4d9fb54a472089abb7a6dda86be66994"
+
+[review.definitions]
+"ch.query.select.with.with-recursive" = "7cb98391328da32c16254a4f5283483b7feae0fa676f8e78ed6e01ed8c8ef23d"

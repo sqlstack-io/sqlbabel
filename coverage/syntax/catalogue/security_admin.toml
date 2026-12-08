@@ -3316,6 +3316,19 @@ uses = []
 status = "catalogued"
 
 [[form]]
+id = "sf.security_admin.alter-secret.set-tag"
+family = "security_admin"
+source = "doc.sql.alter-secret"
+anchor = "Syntax"
+kind = "statement"
+grammar = [
+  "ALTER SECRET [ IF EXISTS ] <name> SET TAG <tag_name> = '<tag_value>' [ , <tag_name> = '<tag_value>' ... ]",
+]
+grammar_sha256 = "9340c6ceee44c8b02aec9f1ddb5d0e206373f4cc9133fd1bbaf1510efa78fb78"
+uses = []
+status = "catalogued"
+
+[[form]]
 id = "sf.security_admin.alter-secret.set.syntax"
 family = "security_admin"
 source = "doc.sql.alter-secret"
@@ -3325,6 +3338,19 @@ grammar = [
   "ALTER SECRET [ IF EXISTS ] <name> SET [ OAUTH_REFRESH_TOKEN = '<token>' ] [ OAUTH_REFRESH_TOKEN_EXPIRY_TIME = '<string_literal>' ] [ COMMENT = '<string_literal>' ]",
 ]
 grammar_sha256 = "dbd2e29efdc002cfbf4a449c01e4819c1eb9ccf447bfa1336daa1ebf0aa86ede"
+uses = []
+status = "catalogued"
+
+[[form]]
+id = "sf.security_admin.alter-secret.unset-tag"
+family = "security_admin"
+source = "doc.sql.alter-secret"
+anchor = "Syntax"
+kind = "statement"
+grammar = [
+  "ALTER SECRET [ IF EXISTS ] <name> UNSET TAG <tag_name> [ , <tag_name> ... ]",
+]
+grammar_sha256 = "f705fc3b92e030a094c13c49e0bdd8d3dab5e7b938ad03faf1cef7c002aa705e"
 uses = []
 status = "catalogued"
 

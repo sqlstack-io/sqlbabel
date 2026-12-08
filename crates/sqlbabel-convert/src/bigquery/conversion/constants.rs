@@ -32,6 +32,8 @@ pub const FUNCTION_KIND: &str = "function";
 pub const ORDINAL_NAME: &str = "ordinal";
 /// The qualifier of a call returning NULL instead of raising.
 pub const SAFE_QUALIFIER: &str = "SAFE";
+/// The qualifier of the functions over IP addresses and URLs.
+pub const NET_QUALIFIER: &str = "NET";
 /// The prefix of the functions that return NULL instead of raising.
 pub const SAFE_PREFIX: &str = "SAFE_";
 /// The syntax key of a refused CAST of a number to STRING with a FORMAT clause.
@@ -62,6 +64,26 @@ pub const NUMERIC_PATTERN: &str =
 pub const FLOAT_PATTERN: &str = "(?i)[ \\t\\n\\r\\v\\f]*[+-]?([0-9]+[.]?[0-9]*([e][+-]?[0-9]+)?|[.][0-9]+([e][+-]?[0-9]+)?|inf|infinity|nan)[ \\t\\n\\r\\v\\f]*";
 /// The message of a guard raising for text that is no INT64, FLOAT64 or NUMERIC.
 pub const NUMBER_TEXT_ERROR: &str = "text rejected as a number";
+/// Text BigQuery reads as a DATE: a four-digit year, then a month and a day of one or two digits.
+pub const DATE_TEXT_PATTERN: &str = "[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}";
+/// Text BigQuery reads as a TIME: hour, minute and second of one or two digits, a second of 60, and up to 6 fraction digits.
+pub const TIME_TEXT_PATTERN: &str =
+    "([01]?[0-9]|2[0-3]):[0-5]?[0-9]:(60|[0-5]?[0-9])([.][0-9]{1,6})?";
+/// What BigQuery reads between a DATETIME's date and time.
+pub const DATETIME_SEPARATOR: &str = "[ Tt]";
+/// A second of 60 with its fraction, which BigQuery reads as the next minute, and the minute's last microsecond it is read as before one is added.
+pub const LEAP_SECOND_PATTERN: &str = ":60([.][0-9]*)?$";
+pub const LAST_MICROSECOND: &str = ":59.999999";
+/// The messages of guards raising for text that is no DATE, DATETIME or TIME, worded as DuckDB's classifier reads their kinds.
+pub const DATE_TEXT_ERROR: &str = "invalid date field format: BigQuery reads no DATE in the text";
+pub const DATETIME_TEXT_ERROR: &str =
+    "invalid timestamp field format: BigQuery reads no DATETIME in the text";
+pub const TIMESTAMP_TEXT_ERROR: &str =
+    "invalid timestamp field format: BigQuery reads no TIMESTAMP in the text";
+pub const ZONE_TEXT_ERROR: &str = "argument rejected: Invalid time zone in the text";
+/// A zone name as a TIMESTAMP's text may end with one, which BigQuery reads only when it knows the name.
+pub const ZONE_NAME_PATTERN: &str = "[A-Za-z][A-Za-z0-9_/+-]*";
+pub const TIME_TEXT_ERROR: &str = "invalid time text: BigQuery reads no TIME in it to cast to TIME";
 /// The message of a guard raising for text that is no BOOL.
 pub const BOOLEAN_TEXT_ERROR: &str = "Bad bool value: cannot cast to BOOL";
 /// The message of a guard raising for a non-finite FLOAT64 cast to INT64 or NUMERIC.
@@ -270,17 +292,112 @@ const BOOLEAN_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::BooleanText,
     snowflake: &[],
 };
+/// Text that is not a DATE.
+const DATE_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::DateText,
+    snowflake: &[],
+};
+/// Text that is not a DATETIME or TIMESTAMP.
+const TIMESTAMP_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::TimestampText,
+    snowflake: &[],
+};
+/// Text that is not a TIME.
+const TIME_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::TimeText,
+    snowflake: &[],
+};
 /// The errors each rule raises where BigQuery raises the same kind.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW, DIVISION_BY_ZERO]),
     (BITWISE_RULE, &[INVALID_ARGUMENT]),
     (
         CAST_RULE,
-        &[OVERFLOW, NUMBER_TEXT, BOOLEAN_TEXT, INVALID_ARGUMENT],
+        &[
+            OVERFLOW,
+            NUMBER_TEXT,
+            BOOLEAN_TEXT,
+            DATE_TEXT,
+            TIMESTAMP_TEXT,
+            TIME_TEXT,
+            INVALID_ARGUMENT,
+        ],
     ),
     (
         MATH_RULE,
         &[OVERFLOW, DIVISION_BY_ZERO, INVALID_ARGUMENT, NUMBER_TEXT],
     ),
     (STRING_RULE, &[INVALID_ARGUMENT]),
+    (
+        TEMPORAL_RULE,
+        &[OVERFLOW, INVALID_ARGUMENT, DIVISION_BY_ZERO],
+    ),
 ];
+/// The rule writing a date, datetime, time, timestamp, interval or range literal or cast.
+pub const TEMPORAL_RULE: &str = "bigquery.temporal";
+/// The rule of the NET functions over IP addresses.
+pub const NET_RULE: &str = "bigquery.net";
+/// The message of a guard raising BigQuery's interval range error.
+pub const INTERVAL_ERROR: &str =
+    "argument rejected: Interval field is out of range; error in INTERVAL expression";
+/// The word a range literal writes for a missing bound.
+pub const UNBOUNDED: &str = "UNBOUNDED";
+/// BigQuery's last year, month, day of a month, hour and minute or second.
+pub const MAX_YEAR: i64 = 9999;
+pub const MAX_MONTH: i64 = 12;
+pub const MAX_DAY: i64 = 31;
+pub const MAX_HOUR: i64 = 23;
+pub const MAX_MINUTE: i64 = 59;
+/// The digits after the point of a microsecond and of a nanosecond.
+pub const MICRO_DIGITS: usize = 6;
+pub const NANO_DIGITS: usize = 9;
+/// The largest magnitude of each interval field BigQuery holds: months, days, and microseconds of its time.
+pub const MONTH_LIMIT: i64 = 120_000;
+pub const DAY_LIMIT: i64 = 3_660_000;
+pub const MICROS_LIMIT: i64 = 316_224_000_000_000_000;
+/// How many months a year and a quarter are, and days a week.
+pub const MONTHS_PER_YEAR: i64 = 12;
+pub const MONTHS_PER_QUARTER: i64 = 3;
+pub const DAYS_PER_WEEK: i64 = 7;
+/// Microseconds in an hour, a minute, a second and a millisecond.
+pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
+pub const MICROS_PER_MINUTE: i64 = 60_000_000;
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+pub const MICROS_PER_MILLI: i64 = 1_000;
+/// February, the last month a civil-day count shifts into the year before.
+pub const FEBRUARY: i64 = 2;
+/// Positions of the day, hour and second parts in an interval's `Year` to `Second` sequence.
+pub const DAY_PART: usize = 2;
+pub const HOUR_PART: usize = 3;
+pub const SECOND_PART: usize = 5;
+/// The range function that reads a range's lower bound.
+pub const RANGE_START: &str = "RANGE_START";
+/// A range comparison that converting proves false.
+pub const ALWAYS_FALSE: &str = "FALSE";
+/// The message of a guard raising where a date, datetime or timestamp result leaves BigQuery's range of years 1 to 9999.
+pub const DATE_RANGE_ERROR: &str = "Overflow: date or time value out of BigQuery's range";
+/// The first and last day, instant and wall clock BigQuery holds, as DuckDB literals.
+pub const MIN_DATE_SQL: &str = "DATE '0001-01-01'";
+pub const MAX_DATE_SQL: &str = "DATE '9999-12-31'";
+pub const MIN_DATETIME_SQL: &str = "TIMESTAMP '0001-01-01 00:00:00'";
+pub const MAX_DATETIME_SQL: &str = "TIMESTAMP '9999-12-31 23:59:59.999999'";
+pub const MIN_TIMESTAMP_SQL: &str = "TIMESTAMPTZ '0001-01-01 00:00:00+00'";
+pub const MAX_TIMESTAMP_SQL: &str = "TIMESTAMPTZ '9999-12-31 23:59:59.999999+00'";
+/// The days and microseconds since 1970-01-01 of BigQuery's first and last day and instant.
+pub const UNIX_DATE_MIN: i64 = -719_162;
+pub const UNIX_DATE_MAX: i64 = 2_932_896;
+pub const MIN_UNIX_MICROS: i64 = -62_135_596_800_000_000;
+pub const MAX_UNIX_MICROS: i64 = 253_402_300_799_999_999;
+/// Microseconds in a second and a millisecond, as SQL text.
+pub const MICROS_PER_SECOND_TEXT: &str = "1000000";
+pub const MICROS_PER_MILLI_TEXT: &str = "1000";
+/// The function that returns the last day of a period.
+pub const LAST_DAY_NAME: &str = "LAST_DAY";
+/// The message of a guard raising where BigQuery moves a TIMESTAMP by an INTERVAL with months.
+pub const TIMESTAMP_MONTHS_ERROR: &str = "argument rejected: TIMESTAMP +/- INTERVAL is not supported for intervals with non-zero MONTH or YEAR part";
+
+/// The parser's name of the JSON type, which a statement's constructs key as a cast to `VARIANT`.
+pub const JSON_TYPE_NAME: &str = "json";
+
+/// The cast key of a cast to JSON.
+pub const JSON_CAST_KEY: &str = "VARIANT";

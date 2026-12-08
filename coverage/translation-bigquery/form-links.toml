@@ -293,3 +293,192 @@ reason = "Column references, aliases, the input relation and its ORDER BY, paren
 [[no_form]]
 constructs = ["node:is", "node:var", "node:tuple"]
 reason = "IS over the name UNKNOWN is read only by the IS UNKNOWN forms' cited cases; a WITH expression's names and its list of bindings belong to the WITH expression form, which links by node:lambda."
+
+# The date and time types, INTERVAL, JSON, GEOGRAPHY and RANGE, which a cast or an input column names.
+# DuckDB's TIMESTAMP is BigQuery's DATETIME and its TIMESTAMPTZ is BigQuery's TIMESTAMP; JSON reads
+# as VARIANT, and a RANGE column, which DuckDB has no type for, as UNKNOWN.
+[[link]]
+constructs = ["cast:DATE"]
+forms = ["bq.expressions.data-types.date"]
+
+[[link]]
+constructs = ["cast:TIME"]
+forms = ["bq.expressions.data-types.time"]
+
+[[link]]
+constructs = ["cast:TIMESTAMP"]
+forms = ["bq.expressions.data-types.datetime"]
+
+[[link]]
+constructs = ["cast:TIMESTAMPTZ"]
+forms = ["bq.expressions.data-types.timestamp"]
+
+[[link]]
+constructs = ["cast:INTERVAL"]
+forms = ["bq.expressions.data-types.interval"]
+
+[[link]]
+constructs = ["cast:VARIANT"]
+forms = ["bq.expressions.data-types.json"]
+
+[[link]]
+constructs = ["cast:GEOGRAPHY"]
+forms = ["bq.expressions.data-types.geography"]
+
+[[link]]
+constructs = ["cast:UNKNOWN"]
+forms = ["bq.expressions.data-types.range"]
+
+# DATE, DATETIME, TIME and TIMESTAMP literals, keyed by their spelling.
+[[link]]
+constructs = ["spelling:date_literal"]
+forms = ["bq.expressions.lexical.date-literals"]
+
+[[link]]
+constructs = ["spelling:datetime_literal"]
+forms = ["bq.expressions.lexical.datetime-literals"]
+
+[[link]]
+constructs = ["spelling:time_literal"]
+forms = ["bq.expressions.lexical.time-literals"]
+
+[[link]]
+constructs = ["spelling:timestamp_literal"]
+forms = ["bq.expressions.lexical.timestamp-literals"]
+
+# A function called with OVER.
+[[link]]
+constructs = ["node:window_function"]
+forms = ["bq.expressions.window-function-calls.window-function-syntax"]
+
+# EXTRACT, and each INTERVAL literal or constructor, credited only by each form's own cases.
+[[cited_forms]]
+forms = [
+  "bq.functions.date.extract",
+  "bq.functions.datetime.extract",
+  "bq.functions.interval.extract",
+  "bq.functions.time.extract",
+  "bq.functions.timestamp.extract",
+]
+reason = "EXTRACT(part FROM x) reads as one node whatever the type of x; each form's cases must extract from its own type."
+constructs = ["node:extract"]
+
+[[cited_forms]]
+forms = [
+  "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range",
+  "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part",
+  "bq.expressions.lexical.interval-literal-with-a-datetime-part-range",
+  "bq.expressions.lexical.interval-literal-with-a-single-datetime-part",
+]
+reason = "INTERVAL literals and INTERVAL values built from parts read as one node; each form's cases must write its own spelling."
+constructs = ["node:interval"]
+
+# A JSON value's subscript by array position or by field name: a field name in a STRING column reads
+# as the position spelling.
+[[cited_forms]]
+forms = [
+  "bq.expressions.operators.json-subscript-operator",
+  "bq.expressions.operators.json-subscript-operator.json-subscript-operator",
+]
+reason = "json[i] and json['field'] read as one subscript node, and a field name held in a column reads as a position; each form's cases must subscript by its own kind of key."
+constructs = ["node:subscript"]
+
+[[no_form]]
+constructs = ["node:extract", "node:interval", "node:subscript", "spelling:subscript_index", "spelling:subscript_key"]
+reason = "EXTRACT is read only by the five EXTRACT forms' cited cases, an INTERVAL value only by the four INTERVAL literal and constructor forms' cited cases, and a subscript only by the JSON subscript forms' cited cases; DATE_ADD and the other functions taking an INTERVAL argument link by name."
+
+[[no_form]]
+constructs = ["fn:WEEK", "node:table_argument", "node:star"]
+reason = "WEEK(<weekday>) is a date part in the grammar of DATE_DIFF, DATE_TRUNC, LAST_DAY and their DATETIME and TIMESTAMP twins, and the TABLE argument with its SELECT * is part of GAP_FILL's grammar; none names a form of its own."
+
+# Subtraction of two dates, datetimes or timestamps, and arithmetic between a date, datetime or
+# timestamp and an INTERVAL or an INTERVAL and an integer, read as the arithmetic node of numbers.
+[[cited_forms]]
+forms = [
+  "bq.expressions.operators.datetime-subtraction",
+  "bq.expressions.operators.datetime-subtraction-2",
+  "bq.expressions.operators.datetime-subtraction.datetime-subtraction",
+  "bq.expressions.operators.interval-arithmetic-operators-3",
+  "bq.expressions.operators.interval-arithmetic-operators-5",
+  "bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators",
+]
+reason = "x - y reads as one node whatever the types of x and y; each form's cases must subtract its own types."
+constructs = ["node:sub"]
+
+[[cited_forms]]
+forms = [
+  "bq.expressions.operators.interval-arithmetic-operators",
+  "bq.expressions.operators.interval-arithmetic-operators-2",
+  "bq.expressions.operators.interval-arithmetic-operators-4",
+]
+reason = "x + y reads as one node whatever the types of x and y; each form's cases must add its own types."
+constructs = ["node:add"]
+
+[[cited_forms]]
+forms = ["bq.expressions.operators.interval-arithmetic-operators-6"]
+reason = "x * y reads as one node whatever the types of x and y; the form's cases must multiply an INTERVAL."
+constructs = ["node:mul"]
+
+[[cited_forms]]
+forms = ["bq.expressions.operators.interval-arithmetic-operators-7"]
+reason = "x / y reads as one node whatever the types of x and y; the form's cases must divide an INTERVAL."
+constructs = ["node:div"]
+
+# CURRENT_DATE, CURRENT_DATETIME, CURRENT_TIME and CURRENT_TIMESTAMP written without parentheses, which
+# only a refusal of the bare call names.
+[[link]]
+constructs = ["node:function", "call_bare:CURRENT_DATE"]
+forms = ["bq.expressions.date.current-date"]
+
+[[link]]
+constructs = ["node:function", "call_bare:CURRENT_DATETIME"]
+forms = ["bq.expressions.datetime.current-datetime"]
+
+[[link]]
+constructs = ["node:function", "call_bare:CURRENT_TIME"]
+forms = ["bq.expressions.time.current-time"]
+
+[[link]]
+constructs = ["node:function", "call_bare:CURRENT_TIMESTAMP"]
+forms = ["bq.expressions.timestamp.current-timestamp"]
+
+# A CAST between a date or time type and STRING with a FORMAT clause. Only a refusal names this key, so
+# a refused one counts against the three format forms, not against CAST.
+[[link]]
+constructs = ["syntax:cast_format"]
+forms = [
+  "bq.expressions.format-elements.format-string-as-literal",
+  "bq.expressions.format-elements.format-string-as-year-part",
+  "bq.expressions.format-elements.format-year-part-as-string",
+]
+
+# JSON literals read as a cast of a string to JSON.
+[[cited_forms]]
+forms = ["bq.expressions.lexical.json-literals"]
+reason = "JSON 'text' shares the tree of CAST('text' AS JSON); its cases must write the literal."
+constructs = ["node:cast", "cast:VARIANT"]
+
+# The specifiers FORMAT reads from its format string.
+[[cited_forms]]
+forms = ["bq.expressions.string.supported-format-specifiers"]
+reason = "Each format specifier is text inside FORMAT's first argument, which links by name to FORMAT; the form's cases must write the specifiers."
+constructs = ["fn:FORMAT"]
+
+# LAST_DAY names a DATE and a DATETIME form, and STRING a JSON and a TIMESTAMP form, each pair taking the
+# same argument counts, so a call fits both and each form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.functions.date.last-day", "bq.functions.datetime.last-day"]
+reason = "LAST_DAY(x[, part]) reads as one call whatever the type of x; each form's cases must pass its own type."
+constructs = ["fn:LAST_DAY"]
+
+[[cited_forms]]
+forms = ["bq.functions.json.string", "bq.functions.timestamp.string"]
+reason = "STRING(x[, zone]) reads as one call whatever the type of x; each form's cases must pass its own type."
+constructs = ["fn:STRING"]
+
+# MAKE_INTERVAL links by the call shape of its reading's first line, which is positional, so a call
+# naming its parts links to no form by name; each case is credited through its own citation.
+[[cited_forms]]
+forms = ["bq.functions.interval.make-interval"]
+reason = "MAKE_INTERVAL(day => x) has a named call shape its reading's first, positional line does not take; its cases must pass the parts the form's obligations name."
+constructs = ["fn:MAKE_INTERVAL"]
