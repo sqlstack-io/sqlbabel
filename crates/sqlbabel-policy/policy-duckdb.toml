@@ -1,0 +1,98 @@
+# SQLBabel evidence policy for DuckDB cases converted to BigQuery: each case's DuckDB source SQL
+# runs on DuckDB for the expected rows, and its BigQuery conversion is recorded on BigQuery. It
+# follows `policy.toml`'s schema and rules; the `snowflake` keys name the recording engine's side,
+# here BigQuery's.
+#
+# Read by the evidence commands with `--evidence crates/sqlbabel-policy/policy-duckdb.toml`.
+#
+# A recorded column keeps the type BigQuery's result schema names; the equalities below are
+# policy-bigquery.toml's, since the same two engines are compared.
+
+schema_version = 2
+source_dialect = "duckdb"
+
+[comparator]
+# BigQuery names a result column by its alias as written, which the conversion writes quoted.
+column_names = "exact"
+# The conversion writes NULLS LAST wherever the DuckDB source orders, so both sides order alike.
+null_order = "nulls_last"
+timestamp_tz = "instant"
+
+[comparator.float_ulps]
+float32 = 0
+float64 = 0
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "BIGINT"
+reason = "Both are signed 64-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "FLOAT64"
+duckdb = "DOUBLE"
+reason = "Both are IEEE 754 doubles; BigQuery's result text reads back to the same double."
+
+[[comparator.type_equality]]
+snowflake = "NUMERIC"
+duckdb = "DECIMAL(38,9)"
+reason = "BigQuery's NUMERIC is a decimal of 38 digits, 9 after the point."
+
+[[comparator.type_equality]]
+snowflake = "BOOL"
+duckdb = "BOOLEAN"
+reason = "Both are TRUE, FALSE or NULL."
+
+[[comparator.type_equality]]
+snowflake = "STRING"
+duckdb = "VARCHAR"
+reason = "UTF-8 text, compared bytewise, as BigQuery compares strings by code point."
+
+[[comparator.type_equality]]
+snowflake = "BYTES"
+duckdb = "BLOB"
+reason = "Both are byte strings, compared bytewise."
+
+[[comparator.type_equality]]
+snowflake = "DATE"
+duckdb = "DATE"
+reason = "Both are days of the proleptic Gregorian calendar; BigQuery's run from year 1 to 9999."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP"
+reason = "Both are a date and a time of day to the microsecond, without a zone."
+
+[[comparator.type_equality]]
+snowflake = "TIME"
+duckdb = "TIME"
+reason = "Both are times of day to the microsecond."
+
+[[comparator.type_equality]]
+snowflake = "TIMESTAMP"
+duckdb = "TIMESTAMPTZ"
+reason = "Both are instants to the microsecond; BigQuery's result is microseconds since the epoch in UTC, compared as the instant."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL"
+duckdb = "INTERVAL"
+reason = "Both hold months, days and microseconds apart, compared field by field; a BigQuery interval with a part below a microsecond is not read."
+
+[[comparator.type_equality]]
+snowflake = "JSON"
+duckdb = "VARCHAR"
+reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
+
+[session_profiles.bigquery-default-v1]
+description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
+duckdb_time_zone = "UTC"
+
+# A case sets no parameter, so its hash names only its SQL.
+[session_profiles.bigquery-default-v1.snowflake]
+
+# The settings a result depends on, proven by the defaults recorded in session_defaults.json.
+[session_profiles.bigquery-default-v1.pinned]
+TIMEZONE = "UTC"
+
+[edge_cases.translation]
+description = "Per-form translation obligations: each documented DuckDB form's cases, measured against BigQuery's recorded results for their conversion."
+required = ["type-combination"]

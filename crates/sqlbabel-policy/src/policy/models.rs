@@ -52,6 +52,8 @@ pub enum EvidenceDialect {
     Sqlite,
     /// BigQuery: input rows as a `UNION ALL` of `SELECT`s of `CAST` literals, BigQuery having no `VALUES`.
     Bigquery,
+    /// DuckDB → BigQuery: DuckDB source SQL, whose BigQuery conversion is recorded on BigQuery.
+    Duckdb,
 }
 
 impl EvidenceDialect {
@@ -63,6 +65,7 @@ impl EvidenceDialect {
             Self::Postgres => "postgres",
             Self::Sqlite => "sqlite",
             Self::Bigquery => "bigquery",
+            Self::Duckdb => "duckdb",
         }
     }
 
@@ -74,6 +77,7 @@ impl EvidenceDialect {
             Self::Postgres => "PostgreSQL",
             Self::Sqlite => "SQLite",
             Self::Bigquery => "BigQuery",
+            Self::Duckdb => "DuckDB",
         }
     }
 
