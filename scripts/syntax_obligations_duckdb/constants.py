@@ -512,7 +512,7 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "dd.functions.pragmas.pragma-table-info": {"table-name": "'t1'"},
     "dd.functions.secrets-manager.which-secret": {
-        "path": "'s3://b1/p1.csv'",
+        "path": "'b1/p1.csv'",
         "secret-type": "'s3'",
     },
     "dd.functions.logging-overview.duckdb-logs-parsed": {"log-type": "'HTTP'"},

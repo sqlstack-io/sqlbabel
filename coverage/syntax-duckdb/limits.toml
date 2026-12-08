@@ -5509,6 +5509,370 @@ kind = "alternative"
 target = "<generated-column> → STORED"
 reason = "DuckDB 2.0.0 refuses a STORED generated column (Can not create a STORED generated column), which the diagram offers beside VIRTUAL"
 
+[[suppress]]
+form = "dd.expressions.data-types.map"
+kind = "required_operand_missing"
+target = "<value-type>"
+note = "omit <value-type>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.expressions.list.op-contained-by"
+kind = "required_operand_missing"
+target = "<list1>"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.expressions.list.op-contains"
+kind = "required_operand_missing"
+target = "<list1>"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.expressions.list.op-spaceship"
+kind = "required_operand_missing"
+target = "<list1>"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-diff"
+kind = "required_operand_missing"
+target = "<enddate>"
+note = "omit <enddate>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-diff"
+kind = "required_operand_missing"
+target = "<enddate> #2"
+note = "omit <enddate>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-part"
+kind = "required_operand_missing"
+target = "<date>"
+note = "omit <date>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-part"
+kind = "required_operand_missing"
+target = "<date> #2"
+note = "omit <date>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-sub"
+kind = "required_operand_missing"
+target = "<enddate>"
+note = "omit <enddate>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-sub"
+kind = "required_operand_missing"
+target = "<enddate> #2"
+note = "omit <enddate>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-trunc"
+kind = "required_operand_missing"
+target = "<date>"
+note = "omit <date>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.date.date-trunc"
+kind = "required_operand_missing"
+target = "<date> #2"
+note = "omit <date>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.geometry.st-intersects-extent"
+kind = "required_operand_missing"
+target = "<geometry> #3"
+note = "omit <geometry>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-cosine-distance"
+kind = "required_operand_missing"
+target = "<list1> #2"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-cosine-distance"
+kind = "required_operand_missing"
+target = "<list2>"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-distance"
+kind = "required_operand_missing"
+target = "<list1> #2"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-distance"
+kind = "required_operand_missing"
+target = "<list2>"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-all"
+kind = "required_operand_missing"
+target = "<list1> #3"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-all"
+kind = "required_operand_missing"
+target = "<list2>"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-all"
+kind = "required_operand_missing"
+target = "<list2> #2"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-all"
+kind = "required_operand_missing"
+target = "<list2> #4"
+note = "omit <list2>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-any"
+kind = "required_operand_missing"
+target = "<list1> #3"
+note = "omit <list1>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-any"
+kind = "required_operand_missing"
+target = "<list2>"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.list.list-has-any"
+kind = "required_operand_missing"
+target = "<list2> #2"
+note = "omit <list2>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.map.map-extract-value"
+kind = "required_operand_missing"
+target = "<key>"
+note = "omit <key>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.map.map-extract-value"
+kind = "required_operand_missing"
+target = "<map> #2"
+note = "omit <map>"
+reason = "the text is a list literal ([ ... ], list page), another valid expression"
+
+[[suppress]]
+form = "dd.functions.map.switch"
+kind = "required_operand_missing"
+target = "<default> in [ , <default> ]"
+note = "omit <default>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.numeric.decimal-division"
+kind = "required_operand_missing"
+target = "<scale> in [ , <scale> ]"
+note = "omit <scale>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.regular-expressions.regexp-extract"
+kind = "required_operand_missing"
+target = "<options> in [ , <options> ]"
+note = "omit <options>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.regular-expressions.regexp-extract"
+kind = "required_operand_missing"
+target = "<options> in [ , <options> ] #2"
+note = "omit <options>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.regular-expressions.regexp-extract-all"
+kind = "required_operand_missing"
+target = "<options> in [ , <options> ]"
+note = "omit <options>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.regular-expressions.regexp-extract-all"
+kind = "required_operand_missing"
+target = "<options> in [ , <options> ] #2"
+note = "omit <options>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-contains"
+kind = "required_operand_missing"
+target = "<entry>"
+note = "omit <entry>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-contains"
+kind = "required_operand_missing"
+target = "<entry> #2"
+note = "omit <entry>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-extract"
+kind = "required_operand_missing"
+target = "'<entry>'"
+note = "omit '<entry>'"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-extract"
+kind = "required_operand_missing"
+target = "<idx>"
+note = "omit <idx>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-position"
+kind = "required_operand_missing"
+target = "<entry>"
+note = "omit <entry>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.struct.struct-position"
+kind = "required_operand_missing"
+target = "<entry> #2"
+note = "omit <entry>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.text.array-slice"
+kind = "required_operand_missing"
+target = "<end>"
+note = "omit <end>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.text.array-slice"
+kind = "required_operand_missing"
+target = "<end> #2"
+note = "omit <end>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.text.starts-with"
+kind = "required_operand_missing"
+target = "<search_string>"
+note = "omit <search_string>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.text.starts-with"
+kind = "required_operand_missing"
+target = "<string> #2"
+note = "omit <string>"
+reason = "DuckDB parses an operator before an operand as a prefix operator (expression.gram CustomPrefixExpression <- OperatorLiteral OtherOperatorExpression), so omitting the left operand leaves valid syntax that fails only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-diff"
+kind = "required_operand_missing"
+target = "<endtime>"
+note = "omit <endtime>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-diff"
+kind = "required_operand_missing"
+target = "<endtime> #2"
+note = "omit <endtime>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-part"
+kind = "required_operand_missing"
+target = "<time>"
+note = "omit <time>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-part"
+kind = "required_operand_missing"
+target = "<time> #2"
+note = "omit <time>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-sub"
+kind = "required_operand_missing"
+target = "<endtime>"
+note = "omit <endtime>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.time.date-sub"
+kind = "required_operand_missing"
+target = "<endtime> #2"
+note = "omit <endtime>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.timestamp.strptime"
+kind = "required_operand_missing"
+target = "<format-list>"
+note = "omit <format-list>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.timestamp.strptime"
+kind = "required_operand_missing"
+target = "<format>"
+note = "omit <format>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.timestamp.try-strptime"
+kind = "required_operand_missing"
+target = "<format-list>"
+note = "omit <format-list>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
+[[suppress]]
+form = "dd.functions.timestamp.try-strptime"
+kind = "required_operand_missing"
+target = "<format>"
+note = "omit <format>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
 [[limit]]
 form = "dd.ddl.alter-database"
 kind = "positive"
