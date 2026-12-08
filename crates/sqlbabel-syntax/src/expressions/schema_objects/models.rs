@@ -1464,6 +1464,9 @@ pub struct CreateObject {
     /// The source's keywords: "BACKUP SET", "SHARE", "REPLICA" or "ARCHIVE"; empty without one, and then left out of the tree
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub source: String,
+    /// The words written before the source's object type, in order, e.g. `DYNAMIC` and `ICEBERG` in a backup set's `FOR DYNAMIC ICEBERG TABLE`
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub source_modifiers: Vec<String>,
     /// The source's operands in order: names, an identifier string or a condition
     #[serde(default)]
     pub operands: Vec<Expression>,
@@ -1500,6 +1503,7 @@ impl Default for CreateObject {
             if_not_exists: false,
             name: TableRef::new(String::new()),
             source: String::new(),
+            source_modifiers: Vec::new(),
             operands: Vec::new(),
             properties: Vec::new(),
             constraints: Vec::new(),

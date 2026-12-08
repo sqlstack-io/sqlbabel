@@ -430,6 +430,7 @@ impl Parser<'_> {
                     asc: element.explicit_asc,
                     nulls_first: element.nulls_first,
                     opclass: None,
+                    string: false,
                 }),
                 _ => node.key_parts.push(IndexKeyPart {
                     expression: Box::new(element.this),

@@ -155,6 +155,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             }));
         }
 
@@ -441,6 +442,7 @@ impl Parser {
                 trailing_comments,
                 span: None,
                 inferred_type: None,
+                position: None,
             });
             return self.maybe_parse_subscript(col);
         }
@@ -777,6 +779,7 @@ impl Parser {
             trailing_comments: Vec::new(),
             span: None,
             inferred_type: None,
+            position: None,
         }))
     }
 
@@ -825,6 +828,7 @@ impl Parser {
             trailing_comments: Vec::new(),
             span: None,
             inferred_type: None,
+            position: None,
         }))
     }
 
@@ -988,6 +992,7 @@ impl Parser {
             trailing_comments: Vec::new(),
             span: None,
             inferred_type: None,
+            position: None,
         }))
     }
 
@@ -1020,6 +1025,7 @@ impl Parser {
             trailing_comments: Vec::new(),
             span: None,
             inferred_type: None,
+            position: None,
         }))
     }
 
@@ -1354,6 +1360,7 @@ impl Parser {
             trailing_comments,
             span: None,
             inferred_type: None,
+            position: None,
         });
         if self.check(TokenType::LParen) && self.check_next(TokenType::Plus) {
             let saved_pos = self.current;
@@ -1651,6 +1658,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     }),
                     field: Identifier::new(field_name),
                     inferred_type: None,
@@ -1684,6 +1692,7 @@ impl Parser {
                 trailing_comments,
                 span: None,
                 inferred_type: None,
+                position: None,
             });
             if self.check(TokenType::LParen) && self.check_next(TokenType::Plus) {
                 let saved_pos = self.current;
@@ -1710,6 +1719,7 @@ impl Parser {
             trailing_comments,
             span: None,
             inferred_type: None,
+            position: None,
         });
         self.maybe_parse_subscript(col)
     }
@@ -1844,6 +1854,7 @@ impl Parser {
             trailing_comments,
             span: None,
             inferred_type: None,
+            position: None,
         });
         if self.check(TokenType::LParen) && self.check_next(TokenType::Plus) {
             let saved_pos = self.current;

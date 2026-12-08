@@ -2055,6 +2055,7 @@ other_receipts_contradicted = [
 "sf.ddl.alter-postgres-instance.unset-tag" = "2 cases without a receipt cite its lost obligations: 1 is never sent to Snowflake (never created with effect (Postgres instance), and no no-effect route applies) and 1 has no receipt yet"
 "sf.ddl.create-application-service.application-service-from-artifact" = "1 case without a receipt cites its lost obligations, and it is never sent to Snowflake (starts a container or application service)"
 "sf.ddl.create-application.application-package-using-version" = "1 case without a receipt cites its lost obligations, and it is never sent to Snowflake (names an existing account object: VERSION)"
+"sf.ddl.create-backup-set.or-alter-backup-set" = "its review went stale when its tree changed, and the re-review requests changes: the page now writes FOR [ DYNAMIC ] [ ICEBERG ] TABLE, which the catalogue grammar predates; it comes back with the catalogue refresh and receipts for the ICEBERG cases"
 "sf.ddl.create-compute-pool" = "6 cases without a receipt cite its lost obligations, and all are never sent to Snowflake (creates or alters a compute pool)"
 "sf.ddl.create-cortex-search.on-attributes-warehouse-target-lag" = "1 case without a receipt cites its lost obligations, and it is never sent to Snowflake (AI or ML spend without a declared AI-credit estimate)"
 "sf.ddl.create-cortex-search.text-indexes-vector-indexes" = "1 case without a receipt cites its lost obligations, and it is never sent to Snowflake (AI or ML spend without a declared AI-credit estimate)"

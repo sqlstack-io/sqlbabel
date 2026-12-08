@@ -821,6 +821,7 @@ impl Parser {
                     trailing_comments: Vec::new(),
                     span: None,
                     inferred_type: None,
+                    position: None,
                 }));
             }
 
@@ -831,6 +832,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             }));
         }
 
@@ -854,6 +856,7 @@ impl Parser {
                     trailing_comments: Vec::new(),
                     span: None,
                     inferred_type: None,
+                    position: None,
                 }));
             }
 
@@ -864,6 +867,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             }));
         }
 

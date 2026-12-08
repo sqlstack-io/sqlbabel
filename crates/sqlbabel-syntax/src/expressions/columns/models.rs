@@ -730,6 +730,11 @@ pub enum AlterTableAction {
         new_name: Identifier,
         if_exists: bool,
     },
+    /// Snowflake: RENAME CONSTRAINT <name> TO <name>
+    RenameConstraint {
+        old_name: Identifier,
+        new_name: Identifier,
+    },
     AlterColumn {
         name: Identifier,
         /// Databricks: the nested field path written after `name`, each part with its quoting, when a struct field is altered, such as `f1` in `c1.f1`
@@ -1278,6 +1283,15 @@ pub struct MaskingPolicyColumnConstraint {
     #[serde(default)]
     pub expressions: Vec<Expression>,
     /// Whether WITH was written before MASKING POLICY
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub with: bool,
+}
+
+/// ProjectionPolicyColumnConstraint
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectionPolicyColumnConstraint {
+    pub this: Box<Expression>,
+    /// Whether WITH was written before PROJECTION POLICY
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub with: bool,
 }

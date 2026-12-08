@@ -385,10 +385,34 @@ fn given_a_snowflake_dynamic_table_user_with_secondary_roles_when_parsing_then_t
 fn given_optional_words_in_table_and_index_ddl_when_parsing_then_they_are_kept() {
     let test_cases = [
         ProjectionTestCase {
-            description: "FORCE after a dynamic table column's masking policy is kept",
+            description: "FORCE after a dynamic table column's masking policy is its own property",
             sql: "ALTER DYNAMIC TABLE v1 ALTER v1 SET MASKING POLICY v1 FORCE ;",
-            pointer: "/0/alter_object/operands/0/tuple/expressions/3/identifier/name",
+            pointer: "/0/alter_object/properties/1/kind",
             expected_value: json!("FORCE"),
+        },
+        ProjectionTestCase {
+            description: "a dynamic table column's masking policy is a property named for the column",
+            sql: "ALTER DYNAMIC TABLE v1 ALTER COLUMN c1 SET MASKING POLICY p1 ;",
+            pointer: "/0/alter_object/properties/0/name/name",
+            expected_value: json!("c1"),
+        },
+        ProjectionTestCase {
+            description: "the policy is the property's value, not an identifier among keywords",
+            sql: "ALTER DYNAMIC TABLE v1 ALTER COLUMN c1 SET MASKING POLICY p1 ;",
+            pointer: "/0/alter_object/properties/0/value/tuple/expressions/0/table/name/name",
+            expected_value: json!("p1"),
+        },
+        ProjectionTestCase {
+            description: "COLUMN before the dynamic table column is kept",
+            sql: "ALTER DYNAMIC TABLE v1 ALTER COLUMN c1 SET MASKING POLICY p1 ;",
+            pointer: "/0/alter_object/properties/0/column_keyword",
+            expected_value: json!(true),
+        },
+        ProjectionTestCase {
+            description: "no COLUMN records none",
+            sql: "ALTER DYNAMIC TABLE v1 ALTER c1 SET MASKING POLICY p1 ;",
+            pointer: "/0/alter_object/properties/0/column_keyword",
+            expected_value: json!(null),
         },
         ProjectionTestCase {
             description: "a dynamic table's ADD after DROP ROW ACCESS POLICY is its own property",
