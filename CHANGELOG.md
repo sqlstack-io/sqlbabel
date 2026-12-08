@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.65.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.65.0...v0.65.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **duckdb:** keep what each documented form wrote in the parser's tree ([#595](https://github.com/sqlstack-io/sqlbabel/issues/595)) ([ada1f26](https://github.com/sqlstack-io/sqlbabel/commit/ada1f2681f14891b70550594ef5fa5bb646c1c28))
+
 ## [0.65.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.64.1...v0.65.0) (2026-12-08)
 
 
