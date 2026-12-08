@@ -447,7 +447,7 @@ impl Parser {
         {
             let token = self.advance()?;
             return Ok(DataType::UserDefined {
-                name: identifier_from_token(token, true),
+                name: Box::new(identifier_from_token(token, true)),
                 arguments: Vec::new(),
             });
         }
@@ -1388,10 +1388,10 @@ impl Parser {
                 }
                 if user_defined {
                     return Ok(DataType::UserDefined {
-                        name: match quoted {
+                        name: Box::new(match quoted {
                             true => Identifier::quoted(raw_name),
                             false => Identifier::new(raw_name),
-                        },
+                        }),
                         arguments,
                     });
                 }
@@ -1401,7 +1401,7 @@ impl Parser {
             }
         } else if user_defined && quoted {
             Ok(DataType::UserDefined {
-                name: Identifier::quoted(raw_name),
+                name: Box::new(Identifier::quoted(raw_name)),
                 arguments: Vec::new(),
             })
         } else {

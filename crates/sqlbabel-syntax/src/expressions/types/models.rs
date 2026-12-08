@@ -429,7 +429,7 @@ pub enum DataType {
 
     /// A non-built-in type name written quoted or with arguments, keeping its quoting and arguments.
     UserDefined {
-        name: Identifier,
+        name: Box<Identifier>,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         arguments: Vec<Identifier>,
     },
@@ -621,10 +621,10 @@ impl DataType {
                 false => identifier.name.clone(),
             };
             let name = match arguments.is_empty() {
-                true => written(name),
+                true => written(&**name),
                 false => format!(
                     "{}({})",
-                    written(name),
+                    written(&**name),
                     arguments
                         .iter()
                         .map(written)
