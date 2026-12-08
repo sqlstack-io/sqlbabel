@@ -1,11 +1,9 @@
 //! Parser expressions: grouping.
 
-use crate::parser::_helpers::statements::snowflake_context::written_comma;
 use crate::parser::constants::BINARY_ARITY;
 use crate::parser::constants::QUALIFIED_NAME_PARTS;
 use crate::parser::constants::RIGHT_PAREN;
 use crate::parser::constants::TERNARY_ARITY;
-use crate::parser::constants::WRITTEN_COMMA;
 use crate::parser::models::Parser;
 use crate::parser::models::ParserDepthScope;
 use sqlbabel_syntax::expressions::columns::models::PrimaryKeyColumnConstraint;
@@ -1113,7 +1111,7 @@ impl Parser {
                         } else if self.check(TokenType::Comma)
                             && self.applies_snowflake_context_rules()
                         {
-                            assignments.push(written_comma());
+                            return Err(self.parse_error("Expected an assignment before the comma"));
                         }
                         if !self.match_token(TokenType::Comma) {
                             break;
@@ -1126,13 +1124,6 @@ impl Parser {
                         return Err(self.parse_error("Expected an assignment after SET"));
                     }
                     set_trailing_comma = self.previous().token_type == TokenType::Comma;
-                    if set_trailing_comma
-                        && assignments.iter().any(|assignment| {
-                            matches!(assignment, Expression::Var(var) if var.this == WRITTEN_COMMA)
-                        })
-                    {
-                        assignments.push(written_comma());
-                    }
                     if !assignments.is_empty() {
                         elements.push(Expression::Tuple(Box::new(Tuple {
                             expressions: assignments,

@@ -50,7 +50,9 @@ pub(crate) fn rendered_type(data_type: &DataType) -> Option<String> {
             }
         }
         DataType::Custom { name } => name.replace(", ", ","),
-        DataType::Named { .. } => return rendered_type(&data_type.unnamed()?),
+        DataType::Named { .. } | DataType::UserDefined { .. } => {
+            return rendered_type(&data_type.unnamed()?);
+        }
         DataType::Array { element_type, .. } => format!("ARRAY({})", rendered_type(element_type)?),
         _ => return None,
     };
