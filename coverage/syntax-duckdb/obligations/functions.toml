@@ -702,17 +702,17 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.aggregates.avg.o002"
+id = "dd.functions.aggregates.avg.o006"
 kind = "operand_type_class"
 required = true
-target = "arg"
+target = "<arg>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.aggregates.avg.o003"
+id = "dd.functions.aggregates.avg.o007"
 kind = "operand_type_class"
 required = true
-target = "arg #2"
+target = "<arg> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -1186,24 +1186,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.aggregates.fsum.o002"
+id = "dd.functions.aggregates.fsum.o007"
 kind = "operand_type_class"
 required = true
-target = "arg"
+target = "<arg>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.aggregates.fsum.o003"
+id = "dd.functions.aggregates.fsum.o008"
 kind = "operand_type_class"
 required = true
-target = "arg #2"
+target = "<arg> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.aggregates.fsum.o004"
+id = "dd.functions.aggregates.fsum.o009"
 kind = "operand_type_class"
 required = true
-target = "arg #3"
+target = "<arg> #3"
 note = "a valid operand"
 
 [[obligation]]
@@ -1255,6 +1255,13 @@ id = "dd.functions.aggregates.grouping.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
+
+[[obligation]]
+id = "dd.functions.aggregates.grouping.o004"
+kind = "alternative"
+required = true
+target = "GROUPING_ID ( )"
+note = "a documented production with no option or operand of its own"
 
 [[obligation]]
 id = "dd.functions.aggregates.grouping.o002"
@@ -1528,17 +1535,17 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.aggregates.list.o002"
+id = "dd.functions.aggregates.list.o006"
 kind = "operand_type_class"
 required = true
-target = "arg"
+target = "<arg>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.aggregates.list.o003"
+id = "dd.functions.aggregates.list.o007"
 kind = "operand_type_class"
 required = true
-target = "arg #2"
+target = "<arg> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -3053,11 +3060,11 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.auto-detection.sniff-csv.o002"
+id = "dd.functions.auto-detection.sniff-csv.o009"
 kind = "operand_type_class"
 required = true
 target = "<filename>"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.auto-detection.sniff-csv.o003"
@@ -3083,22 +3090,6 @@ id = "dd.functions.auto-detection.sniff-csv.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.auto-detection.sniff-csv.o007"
-kind = "identifier_class"
-required = true
-target = "<filename>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.auto-detection.sniff-csv.o008"
-kind = "identifier_class"
-required = true
-target = "<filename>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.bitstring.bit-and.o001"
@@ -4141,31 +4132,31 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.creating-json.to-json.o002"
+id = "dd.functions.creating-json.to-json.o008"
 kind = "operand_type_class"
 required = true
-target = "any"
+target = "<any>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.creating-json.to-json.o003"
+id = "dd.functions.creating-json.to-json.o009"
 kind = "operand_type_class"
 required = true
-target = "any #2"
+target = "<any> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.creating-json.to-json.o004"
+id = "dd.functions.creating-json.to-json.o010"
 kind = "operand_type_class"
 required = true
-target = "list"
+target = "<list>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.creating-json.to-json.o005"
+id = "dd.functions.creating-json.to-json.o011"
 kind = "operand_type_class"
 required = true
-target = "list #2"
+target = "<struct>"
 note = "a valid operand"
 
 [[obligation]]
@@ -4205,26 +4196,6 @@ id = "dd.functions.csv-overview.read-csv.o004"
 kind = "option_absent"
 required = true
 target = "[ , <parameter> = <value> ... ]"
-
-[[obligation]]
-id = "dd.functions.csv-overview.read-csv.o005"
-kind = "operand_type_class"
-required = true
-target = "<path> #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "dd.functions.csv-overview.read-csv.o006"
-kind = "option_present"
-required = true
-target = "[ , <parameter> = <value> ... ] #2"
-note = "the list continued at least once"
-
-[[obligation]]
-id = "dd.functions.csv-overview.read-csv.o007"
-kind = "option_absent"
-required = true
-target = "[ , <parameter> = <value> ... ] #2"
 
 [[obligation]]
 id = "dd.functions.csv-overview.read-csv.o008"
@@ -4284,73 +4255,73 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o002"
+id = "dd.functions.date.date-diff.o014"
 kind = "required_operand_missing"
 required = true
-target = "part"
-note = "omit part"
+target = "<part>"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o003"
+id = "dd.functions.date.date-diff.o015"
 kind = "operand_type_class"
 required = true
-target = "part"
+target = "<part>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o004"
+id = "dd.functions.date.date-diff.o016"
 kind = "required_operand_missing"
 required = true
-target = "startdate"
-note = "omit startdate"
+target = "<startdate>"
+note = "omit <startdate>"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o005"
+id = "dd.functions.date.date-diff.o017"
 kind = "operand_type_class"
 required = true
-target = "startdate"
+target = "<startdate>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o006"
+id = "dd.functions.date.date-diff.o018"
 kind = "operand_type_class"
 required = true
-target = "enddate"
+target = "<enddate>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o007"
+id = "dd.functions.date.date-diff.o019"
 kind = "required_operand_missing"
 required = true
-target = "part #2"
-note = "omit part"
+target = "<part> #2"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o008"
+id = "dd.functions.date.date-diff.o020"
 kind = "operand_type_class"
 required = true
-target = "part #2"
+target = "<part> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o009"
+id = "dd.functions.date.date-diff.o021"
 kind = "required_operand_missing"
 required = true
-target = "startdate #2"
-note = "omit startdate"
+target = "<startdate> #2"
+note = "omit <startdate>"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o010"
+id = "dd.functions.date.date-diff.o022"
 kind = "operand_type_class"
 required = true
-target = "startdate #2"
+target = "<startdate> #2"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.date.date-diff.o011"
+id = "dd.functions.date.date-diff.o023"
 kind = "operand_type_class"
 required = true
-target = "enddate #2"
+target = "<enddate> #2"
 note = "a valid expression"
 
 [[obligation]]
@@ -4372,45 +4343,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.date.date-part.o002"
+id = "dd.functions.date.date-part.o010"
 kind = "required_operand_missing"
 required = true
-target = "part"
-note = "omit part"
+target = "<part>"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.date.date-part.o003"
+id = "dd.functions.date.date-part.o011"
 kind = "operand_type_class"
 required = true
-target = "part"
+target = "<part>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-part.o004"
+id = "dd.functions.date.date-part.o012"
 kind = "operand_type_class"
 required = true
-target = "date"
+target = "<date>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-part.o005"
+id = "dd.functions.date.date-part.o013"
 kind = "required_operand_missing"
 required = true
-target = "part #2"
-note = "omit part"
+target = "<part> #2"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.date.date-part.o006"
+id = "dd.functions.date.date-part.o014"
 kind = "operand_type_class"
 required = true
-target = "part #2"
+target = "<part> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-part.o007"
+id = "dd.functions.date.date-part.o015"
 kind = "operand_type_class"
 required = true
-target = "date #2"
+target = "<date> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -4432,73 +4403,73 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o002"
+id = "dd.functions.date.date-sub.o014"
 kind = "required_operand_missing"
 required = true
-target = "part"
-note = "omit part"
+target = "<part>"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o003"
+id = "dd.functions.date.date-sub.o015"
 kind = "operand_type_class"
 required = true
-target = "part"
+target = "<part>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o004"
+id = "dd.functions.date.date-sub.o016"
 kind = "required_operand_missing"
 required = true
-target = "startdate"
-note = "omit startdate"
+target = "<startdate>"
+note = "omit <startdate>"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o005"
+id = "dd.functions.date.date-sub.o017"
 kind = "operand_type_class"
 required = true
-target = "startdate"
+target = "<startdate>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o006"
+id = "dd.functions.date.date-sub.o018"
 kind = "operand_type_class"
 required = true
-target = "enddate"
+target = "<enddate>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o007"
+id = "dd.functions.date.date-sub.o019"
 kind = "required_operand_missing"
 required = true
-target = "part #2"
-note = "omit part"
+target = "<part> #2"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o008"
+id = "dd.functions.date.date-sub.o020"
 kind = "operand_type_class"
 required = true
-target = "part #2"
+target = "<part> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o009"
+id = "dd.functions.date.date-sub.o021"
 kind = "required_operand_missing"
 required = true
-target = "startdate #2"
-note = "omit startdate"
+target = "<startdate> #2"
+note = "omit <startdate>"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o010"
+id = "dd.functions.date.date-sub.o022"
 kind = "operand_type_class"
 required = true
-target = "startdate #2"
+target = "<startdate> #2"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.date.date-sub.o011"
+id = "dd.functions.date.date-sub.o023"
 kind = "operand_type_class"
 required = true
-target = "enddate #2"
+target = "<enddate> #2"
 note = "a valid expression"
 
 [[obligation]]
@@ -4520,45 +4491,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.date.date-trunc.o002"
+id = "dd.functions.date.date-trunc.o010"
 kind = "required_operand_missing"
 required = true
-target = "part"
-note = "omit part"
+target = "<part>"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.date.date-trunc.o003"
+id = "dd.functions.date.date-trunc.o011"
 kind = "operand_type_class"
 required = true
-target = "part"
+target = "<part>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-trunc.o004"
+id = "dd.functions.date.date-trunc.o012"
 kind = "operand_type_class"
 required = true
-target = "date"
+target = "<date>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-trunc.o005"
+id = "dd.functions.date.date-trunc.o013"
 kind = "required_operand_missing"
 required = true
-target = "part #2"
-note = "omit part"
+target = "<part> #2"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.date.date-trunc.o006"
+id = "dd.functions.date.date-trunc.o014"
 kind = "operand_type_class"
 required = true
-target = "part #2"
+target = "<part> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.date.date-trunc.o007"
+id = "dd.functions.date.date-trunc.o015"
 kind = "operand_type_class"
 required = true
-target = "date #2"
+target = "<date> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -5075,10 +5046,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.date.today.o002"
+id = "dd.functions.date.today.o005"
 kind = "alternative"
 required = true
-target = "CURRENT_DATE ()"
+target = "CURRENT_DATE"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
@@ -6718,6 +6689,27 @@ target = "<geometry> #2"
 note = "a valid operand"
 
 [[obligation]]
+id = "dd.functions.geometry.st-intersects-extent.o007"
+kind = "operand_type_class"
+required = true
+target = "<geometry> #3"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.geometry.st-intersects-extent.o008"
+kind = "required_operand_missing"
+required = true
+target = "<geometry> #4"
+note = "omit <geometry>"
+
+[[obligation]]
+id = "dd.functions.geometry.st-intersects-extent.o009"
+kind = "operand_type_class"
+required = true
+target = "<geometry> #4"
+note = "a valid operand"
+
+[[obligation]]
 id = "dd.functions.geometry.st-intersects-extent.o005"
 kind = "negative_neighbour"
 required = true
@@ -6775,10 +6767,22 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.grouping-sets.grouping-id.o002"
+id = "dd.functions.grouping-sets.grouping-id.o007"
+kind = "option_present"
+required = true
+target = "[ <expr> [ , <expr> ... ] ]"
+
+[[obligation]]
+id = "dd.functions.grouping-sets.grouping-id.o008"
+kind = "option_absent"
+required = true
+target = "[ <expr> [ , <expr> ... ] ]"
+
+[[obligation]]
+id = "dd.functions.grouping-sets.grouping-id.o009"
 kind = "operand_type_class"
 required = true
-target = "<expr>"
+target = "<expr> in [ <expr> [ , <expr> ... ] ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -9597,109 +9601,174 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o002"
+id = "dd.functions.list.list-aggregate.o028"
 kind = "required_operand_missing"
 required = true
-target = "list"
-note = "omit list"
+target = "<list>"
+note = "omit <list>"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o003"
+id = "dd.functions.list.list-aggregate.o029"
 kind = "operand_type_class"
 required = true
-target = "list"
+target = "<list>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o004"
+id = "dd.functions.list.list-aggregate.o031"
 kind = "operand_type_class"
 required = true
-target = "function_name"
-note = "a valid identifier"
+target = "<function_name>"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o005"
+id = "dd.functions.list.list-aggregate.o032"
+kind = "option_present"
+required = true
+target = "[ , <argument> ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o033"
+kind = "option_absent"
+required = true
+target = "[ , <argument> ... ]"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o036"
 kind = "required_operand_missing"
 required = true
-target = "list #2"
-note = "omit list"
+target = "<list> #2"
+note = "omit <list>"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o006"
+id = "dd.functions.list.list-aggregate.o037"
 kind = "operand_type_class"
 required = true
-target = "list #2"
+target = "<list> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o007"
+id = "dd.functions.list.list-aggregate.o039"
 kind = "operand_type_class"
 required = true
-target = "function_name #2"
-note = "a valid identifier"
+target = "<function_name> #2"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o008"
+id = "dd.functions.list.list-aggregate.o040"
+kind = "option_present"
+required = true
+target = "[ , <argument> ... ] #2"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o041"
+kind = "option_absent"
+required = true
+target = "[ , <argument> ... ] #2"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o044"
 kind = "required_operand_missing"
 required = true
-target = "list #3"
-note = "omit list"
+target = "<list> #3"
+note = "omit <list>"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o009"
+id = "dd.functions.list.list-aggregate.o045"
 kind = "operand_type_class"
 required = true
-target = "list #3"
+target = "<list> #3"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o010"
+id = "dd.functions.list.list-aggregate.o047"
 kind = "operand_type_class"
 required = true
-target = "function_name #3"
-note = "a valid identifier"
+target = "<function_name> #3"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o011"
+id = "dd.functions.list.list-aggregate.o048"
+kind = "option_present"
+required = true
+target = "[ , <argument> ... ] #3"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o049"
+kind = "option_absent"
+required = true
+target = "[ , <argument> ... ] #3"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o052"
 kind = "required_operand_missing"
 required = true
-target = "list #4"
-note = "omit list"
+target = "<list> #4"
+note = "omit <list>"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o012"
+id = "dd.functions.list.list-aggregate.o053"
 kind = "operand_type_class"
 required = true
-target = "list #4"
+target = "<list> #4"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o013"
+id = "dd.functions.list.list-aggregate.o055"
 kind = "operand_type_class"
 required = true
-target = "function_name #4"
-note = "a valid identifier"
+target = "<function_name> #4"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o014"
+id = "dd.functions.list.list-aggregate.o056"
+kind = "option_present"
+required = true
+target = "[ , <argument> ... ] #4"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o057"
+kind = "option_absent"
+required = true
+target = "[ , <argument> ... ] #4"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o060"
 kind = "required_operand_missing"
 required = true
-target = "list #5"
-note = "omit list"
+target = "<list> #5"
+note = "omit <list>"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o015"
+id = "dd.functions.list.list-aggregate.o061"
 kind = "operand_type_class"
 required = true
-target = "list #5"
+target = "<list> #5"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-aggregate.o016"
+id = "dd.functions.list.list-aggregate.o063"
 kind = "operand_type_class"
 required = true
-target = "function_name #5"
-note = "a valid identifier"
+target = "<function_name> #5"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o064"
+kind = "option_present"
+required = true
+target = "[ , <argument> ... ] #5"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.o065"
+kind = "option_absent"
+required = true
+target = "[ , <argument> ... ] #5"
 
 [[obligation]]
 id = "dd.functions.list.list-aggregate.o017"
@@ -9712,22 +9781,6 @@ id = "dd.functions.list.list-aggregate.o018"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.list.list-aggregate.o019"
-kind = "identifier_class"
-required = true
-target = "function_name"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.list.list-aggregate.o020"
-kind = "identifier_class"
-required = true
-target = "function_name"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.list.list-any-value.o001"
@@ -10221,24 +10274,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.list.list-cosine-distance.o002"
+id = "dd.functions.list.list-cosine-distance.o007"
 kind = "required_operand_missing"
 required = true
-target = "list1"
-note = "omit list1"
+target = "<list1>"
+note = "omit <list1>"
 
 [[obligation]]
-id = "dd.functions.list.list-cosine-distance.o003"
+id = "dd.functions.list.list-cosine-distance.o008"
 kind = "operand_type_class"
 required = true
-target = "list1"
+target = "<list1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-cosine-distance.o004"
+id = "dd.functions.list.list-cosine-distance.o009"
 kind = "operand_type_class"
 required = true
-target = "list2"
+target = "<list2>"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-distance.o010"
+kind = "operand_type_class"
+required = true
+target = "<list1> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-distance.o011"
+kind = "required_operand_missing"
+required = true
+target = "<list2> #2"
+note = "omit <list2>"
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-distance.o012"
+kind = "operand_type_class"
+required = true
+target = "<list2> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -10324,24 +10398,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.list.list-distance.o002"
+id = "dd.functions.list.list-distance.o007"
 kind = "required_operand_missing"
 required = true
-target = "list1"
-note = "omit list1"
+target = "<list1>"
+note = "omit <list1>"
 
 [[obligation]]
-id = "dd.functions.list.list-distance.o003"
+id = "dd.functions.list.list-distance.o008"
 kind = "operand_type_class"
 required = true
-target = "list1"
+target = "<list1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-distance.o004"
+id = "dd.functions.list.list-distance.o009"
 kind = "operand_type_class"
 required = true
-target = "list2"
+target = "<list2>"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-distance.o010"
+kind = "operand_type_class"
+required = true
+target = "<list1> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-distance.o011"
+kind = "required_operand_missing"
+required = true
+target = "<list2> #2"
+note = "omit <list2>"
+
+[[obligation]]
+id = "dd.functions.list.list-distance.o012"
+kind = "operand_type_class"
+required = true
+target = "<list2> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -10681,11 +10776,11 @@ required = true
 target = "[ , col1 ]"
 
 [[obligation]]
-id = "dd.functions.list.list-grade-up.o005"
+id = "dd.functions.list.list-grade-up.o030"
 kind = "operand_type_class"
 required = true
 target = "col1 in [ , col1 ]"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-grade-up.o006"
@@ -10700,11 +10795,11 @@ required = true
 target = "[ , col2 ]"
 
 [[obligation]]
-id = "dd.functions.list.list-grade-up.o008"
+id = "dd.functions.list.list-grade-up.o031"
 kind = "operand_type_class"
 required = true
 target = "col2 in [ , col2 ]"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-grade-up.o009"
@@ -10726,11 +10821,11 @@ required = true
 target = "[ , col1 ] #2"
 
 [[obligation]]
-id = "dd.functions.list.list-grade-up.o012"
+id = "dd.functions.list.list-grade-up.o032"
 kind = "operand_type_class"
 required = true
 target = "col1 in [ , col1 ] #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-grade-up.o013"
@@ -10745,11 +10840,11 @@ required = true
 target = "[ , col2 ] #2"
 
 [[obligation]]
-id = "dd.functions.list.list-grade-up.o015"
+id = "dd.functions.list.list-grade-up.o033"
 kind = "operand_type_class"
 required = true
 target = "col2 in [ , col2 ] #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-grade-up.o016"
@@ -10771,11 +10866,11 @@ required = true
 target = "[ , col1 ] #3"
 
 [[obligation]]
-id = "dd.functions.list.list-grade-up.o019"
+id = "dd.functions.list.list-grade-up.o034"
 kind = "operand_type_class"
 required = true
 target = "col1 in [ , col1 ] #3"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-grade-up.o020"
@@ -10790,11 +10885,11 @@ required = true
 target = "[ , col2 ] #3"
 
 [[obligation]]
-id = "dd.functions.list.list-grade-up.o022"
+id = "dd.functions.list.list-grade-up.o035"
 kind = "operand_type_class"
 required = true
 target = "col2 in [ , col2 ] #3"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-grade-up.o023"
@@ -10815,83 +10910,93 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
-id = "dd.functions.list.list-grade-up.o026"
-kind = "identifier_class"
-required = true
-target = "col1"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.list.list-grade-up.o027"
-kind = "identifier_class"
-required = true
-target = "col1"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "dd.functions.list.list-grade-up.o028"
-kind = "identifier_class"
-required = true
-target = "col2"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.list.list-grade-up.o029"
-kind = "identifier_class"
-required = true
-target = "col2"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
 id = "dd.functions.list.list-has-all.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.list.list-has-all.o002"
+id = "dd.functions.list.list-has-all.o010"
 kind = "required_operand_missing"
 required = true
-target = "list1"
-note = "omit list1"
+target = "<list1>"
+note = "omit <list1>"
 
 [[obligation]]
-id = "dd.functions.list.list-has-all.o003"
+id = "dd.functions.list.list-has-all.o011"
 kind = "operand_type_class"
 required = true
-target = "list1"
+target = "<list1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-has-all.o004"
+id = "dd.functions.list.list-has-all.o012"
 kind = "operand_type_class"
 required = true
-target = "list2"
+target = "<list2>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-has-all.o005"
+id = "dd.functions.list.list-has-all.o013"
 kind = "required_operand_missing"
 required = true
-target = "list1 #2"
-note = "omit list1"
+target = "<list1> #2"
+note = "omit <list1>"
 
 [[obligation]]
-id = "dd.functions.list.list-has-all.o006"
+id = "dd.functions.list.list-has-all.o014"
 kind = "operand_type_class"
 required = true
-target = "list1 #2"
+target = "<list1> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-has-all.o007"
+id = "dd.functions.list.list-has-all.o015"
 kind = "operand_type_class"
 required = true
-target = "list2 #2"
+target = "<list2> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-has-all.o016"
+kind = "operand_type_class"
+required = true
+target = "<list1> #3"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-has-all.o017"
+kind = "required_operand_missing"
+required = true
+target = "<list2> #3"
+note = "omit <list2>"
+
+[[obligation]]
+id = "dd.functions.list.list-has-all.o018"
+kind = "operand_type_class"
+required = true
+target = "<list2> #3"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-has-all.o019"
+kind = "operand_type_class"
+required = true
+target = "<list2> #4"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-has-all.o020"
+kind = "required_operand_missing"
+required = true
+target = "<list1> #4"
+note = "omit <list1>"
+
+[[obligation]]
+id = "dd.functions.list.list-has-all.o021"
+kind = "operand_type_class"
+required = true
+target = "<list1> #4"
 note = "a valid operand"
 
 [[obligation]]
@@ -10913,45 +11018,66 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.list.list-has-any.o002"
+id = "dd.functions.list.list-has-any.o010"
 kind = "required_operand_missing"
 required = true
-target = "list1"
-note = "omit list1"
+target = "<list1>"
+note = "omit <list1>"
 
 [[obligation]]
-id = "dd.functions.list.list-has-any.o003"
+id = "dd.functions.list.list-has-any.o011"
 kind = "operand_type_class"
 required = true
-target = "list1"
+target = "<list1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-has-any.o004"
+id = "dd.functions.list.list-has-any.o012"
 kind = "operand_type_class"
 required = true
-target = "list2"
+target = "<list2>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-has-any.o005"
+id = "dd.functions.list.list-has-any.o013"
 kind = "required_operand_missing"
 required = true
-target = "list1 #2"
-note = "omit list1"
+target = "<list1> #2"
+note = "omit <list1>"
 
 [[obligation]]
-id = "dd.functions.list.list-has-any.o006"
+id = "dd.functions.list.list-has-any.o014"
 kind = "operand_type_class"
 required = true
-target = "list1 #2"
+target = "<list1> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.list.list-has-any.o007"
+id = "dd.functions.list.list-has-any.o015"
 kind = "operand_type_class"
 required = true
-target = "list2 #2"
+target = "<list2> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-has-any.o016"
+kind = "operand_type_class"
+required = true
+target = "<list1> #3"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.list.list-has-any.o017"
+kind = "required_operand_missing"
+required = true
+target = "<list2> #3"
+note = "omit <list2>"
+
+[[obligation]]
+id = "dd.functions.list.list-has-any.o018"
+kind = "operand_type_class"
+required = true
+target = "<list2> #3"
 note = "a valid operand"
 
 [[obligation]]
@@ -12010,11 +12136,11 @@ required = true
 target = "[ , col1 ]"
 
 [[obligation]]
-id = "dd.functions.list.list-reverse-sort.o005"
+id = "dd.functions.list.list-reverse-sort.o014"
 kind = "operand_type_class"
 required = true
 target = "col1 in [ , col1 ]"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-reverse-sort.o006"
@@ -12036,11 +12162,11 @@ required = true
 target = "[ , col1 ] #2"
 
 [[obligation]]
-id = "dd.functions.list.list-reverse-sort.o009"
+id = "dd.functions.list.list-reverse-sort.o015"
 kind = "operand_type_class"
 required = true
 target = "col1 in [ , col1 ] #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-reverse-sort.o010"
@@ -12053,22 +12179,6 @@ id = "dd.functions.list.list-reverse-sort.o011"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.list.list-reverse-sort.o012"
-kind = "identifier_class"
-required = true
-target = "col1"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.list.list-reverse-sort.o013"
-kind = "identifier_class"
-required = true
-target = "col1"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.list.list-select.o001"
@@ -12392,11 +12502,11 @@ required = true
 target = "[ , col1 ]"
 
 [[obligation]]
-id = "dd.functions.list.list-sort.o005"
+id = "dd.functions.list.list-sort.o023"
 kind = "operand_type_class"
 required = true
 target = "col1 in [ , col1 ]"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-sort.o006"
@@ -12411,11 +12521,11 @@ required = true
 target = "[ , col2 ]"
 
 [[obligation]]
-id = "dd.functions.list.list-sort.o008"
+id = "dd.functions.list.list-sort.o024"
 kind = "operand_type_class"
 required = true
 target = "col2 in [ , col2 ]"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-sort.o009"
@@ -12437,11 +12547,11 @@ required = true
 target = "[ , col1 ] #2"
 
 [[obligation]]
-id = "dd.functions.list.list-sort.o012"
+id = "dd.functions.list.list-sort.o025"
 kind = "operand_type_class"
 required = true
 target = "col1 in [ , col1 ] #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-sort.o013"
@@ -12456,11 +12566,11 @@ required = true
 target = "[ , col2 ] #2"
 
 [[obligation]]
-id = "dd.functions.list.list-sort.o015"
+id = "dd.functions.list.list-sort.o026"
 kind = "operand_type_class"
 required = true
 target = "col2 in [ , col2 ] #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.list.list-sort.o016"
@@ -12479,38 +12589,6 @@ id = "dd.functions.list.list-sort.o018"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "dd.functions.list.list-sort.o019"
-kind = "identifier_class"
-required = true
-target = "col1"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.list.list-sort.o020"
-kind = "identifier_class"
-required = true
-target = "col1"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "dd.functions.list.list-sort.o021"
-kind = "identifier_class"
-required = true
-target = "col2"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.list.list-sort.o022"
-kind = "identifier_class"
-required = true
-target = "col2"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.list.list-stddev-pop.o001"
@@ -13386,32 +13464,32 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.loading-json.read-json.o002"
+id = "dd.functions.loading-json.read-json.o010"
 kind = "operand_type_class"
 required = true
 target = "filename"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.loading-json.read-json.o003"
+id = "dd.functions.loading-json.read-json.o011"
 kind = "operand_type_class"
 required = true
 target = "filename #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.loading-json.read-json.o004"
+id = "dd.functions.loading-json.read-json.o012"
 kind = "operand_type_class"
 required = true
 target = "filename #3"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.loading-json.read-json.o005"
+id = "dd.functions.loading-json.read-json.o013"
 kind = "operand_type_class"
 required = true
 target = "filename #4"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.loading-json.read-json.o006"
@@ -13426,47 +13504,31 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "dd.functions.loading-json.read-json.o008"
-kind = "identifier_class"
-required = true
-target = "filename"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.loading-json.read-json.o009"
-kind = "identifier_class"
-required = true
-target = "filename"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
 id = "dd.functions.loading-json.read-json-objects.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.loading-json.read-json-objects.o002"
+id = "dd.functions.loading-json.read-json-objects.o009"
 kind = "operand_type_class"
 required = true
 target = "filename"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.loading-json.read-json-objects.o003"
+id = "dd.functions.loading-json.read-json-objects.o010"
 kind = "operand_type_class"
 required = true
 target = "filename #2"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.loading-json.read-json-objects.o004"
+id = "dd.functions.loading-json.read-json-objects.o011"
 kind = "operand_type_class"
 required = true
 target = "filename #3"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.loading-json.read-json-objects.o005"
@@ -13479,22 +13541,6 @@ id = "dd.functions.loading-json.read-json-objects.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.loading-json.read-json-objects.o007"
-kind = "identifier_class"
-required = true
-target = "filename"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.loading-json.read-json-objects.o008"
-kind = "identifier_class"
-required = true
-target = "filename"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.loading-json.read-json-objects-parameters.o001"
@@ -14214,24 +14260,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.map.map-extract-value.o002"
+id = "dd.functions.map.map-extract-value.o007"
 kind = "required_operand_missing"
 required = true
-target = "map"
-note = "omit map"
+target = "<map>"
+note = "omit <map>"
 
 [[obligation]]
-id = "dd.functions.map.map-extract-value.o003"
+id = "dd.functions.map.map-extract-value.o008"
 kind = "operand_type_class"
 required = true
-target = "map"
+target = "<map>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.map.map-extract-value.o004"
+id = "dd.functions.map.map-extract-value.o009"
 kind = "operand_type_class"
 required = true
-target = "key"
+target = "<key>"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.map.map-extract-value.o010"
+kind = "operand_type_class"
+required = true
+target = "<map> #2"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.map.map-extract-value.o011"
+kind = "required_operand_missing"
+required = true
+target = "<key> #2"
+note = "omit <key>"
+
+[[obligation]]
+id = "dd.functions.map.map-extract-value.o012"
+kind = "operand_type_class"
+required = true
+target = "<key> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -14328,25 +14395,44 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.map.switch.o002"
+id = "dd.functions.map.switch.o007"
 kind = "required_operand_missing"
 required = true
-target = "key"
-note = "omit key"
+target = "<key>"
+note = "omit <key>"
 
 [[obligation]]
-id = "dd.functions.map.switch.o003"
+id = "dd.functions.map.switch.o008"
 kind = "operand_type_class"
 required = true
-target = "key"
+target = "<key>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.map.switch.o004"
+id = "dd.functions.map.switch.o009"
 kind = "operand_type_class"
 required = true
-target = "map"
+target = "<map>"
 note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.map.switch.o010"
+kind = "option_present"
+required = true
+target = "[ , <default> ]"
+
+[[obligation]]
+id = "dd.functions.map.switch.o011"
+kind = "option_absent"
+required = true
+target = "[ , <default> ]"
+
+[[obligation]]
+id = "dd.functions.map.switch.o012"
+kind = "operand_type_class"
+required = true
+target = "<default> in [ , <default> ]"
+note = "a valid expression"
 
 [[obligation]]
 id = "dd.functions.map.switch.o005"
@@ -14381,18 +14467,18 @@ target = "<path>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.metadata.parquet-bloom-probe.o004"
+id = "dd.functions.metadata.parquet-bloom-probe.o013"
 kind = "required_operand_missing"
 required = true
-target = "<column-name>"
-note = "omit <column-name>"
+target = "'<column-name>'"
+note = "omit '<column-name>'"
 
 [[obligation]]
-id = "dd.functions.metadata.parquet-bloom-probe.o005"
+id = "dd.functions.metadata.parquet-bloom-probe.o014"
 kind = "operand_type_class"
 required = true
-target = "<column-name>"
-note = "a valid identifier"
+target = "'<column-name>'"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.metadata.parquet-bloom-probe.o006"
@@ -14412,22 +14498,6 @@ id = "dd.functions.metadata.parquet-bloom-probe.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.metadata.parquet-bloom-probe.o009"
-kind = "identifier_class"
-required = true
-target = "<column-name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.metadata.parquet-bloom-probe.o010"
-kind = "identifier_class"
-required = true
-target = "<column-name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.metadata.parquet-file-metadata.o001"
@@ -14561,10 +14631,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.numeric.abs.o002"
+id = "dd.functions.numeric.abs.o005"
 kind = "operand_type_class"
 required = true
-target = "x"
+target = "<x>"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.numeric.abs.o006"
+kind = "required_operand_missing"
+required = true
+target = "<x> #2"
+note = "omit <x>"
+
+[[obligation]]
+id = "dd.functions.numeric.abs.o007"
+kind = "operand_type_class"
+required = true
+target = "<x> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -15028,24 +15112,43 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.numeric.decimal-division.o002"
+id = "dd.functions.numeric.decimal-division.o007"
 kind = "required_operand_missing"
 required = true
-target = "x"
-note = "omit x"
+target = "<x>"
+note = "omit <x>"
 
 [[obligation]]
-id = "dd.functions.numeric.decimal-division.o003"
+id = "dd.functions.numeric.decimal-division.o008"
 kind = "operand_type_class"
 required = true
-target = "x"
+target = "<x>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.numeric.decimal-division.o004"
+id = "dd.functions.numeric.decimal-division.o009"
 kind = "operand_type_class"
 required = true
-target = "y"
+target = "<y>"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.numeric.decimal-division.o010"
+kind = "option_present"
+required = true
+target = "[ , <scale> ]"
+
+[[obligation]]
+id = "dd.functions.numeric.decimal-division.o011"
+kind = "option_absent"
+required = true
+target = "[ , <scale> ]"
+
+[[obligation]]
+id = "dd.functions.numeric.decimal-division.o012"
+kind = "operand_type_class"
+required = true
+target = "<scale> in [ , <scale> ]"
 note = "a valid operand"
 
 [[obligation]]
@@ -16622,18 +16725,18 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.partitioned-writes.hive-partition-component.o002"
+id = "dd.functions.partitioned-writes.hive-partition-component.o009"
 kind = "required_operand_missing"
 required = true
-target = "<name>"
-note = "omit <name>"
+target = "'<name>'"
+note = "omit '<name>'"
 
 [[obligation]]
-id = "dd.functions.partitioned-writes.hive-partition-component.o003"
+id = "dd.functions.partitioned-writes.hive-partition-component.o010"
 kind = "operand_type_class"
 required = true
-target = "<name>"
-note = "a valid identifier"
+target = "'<name>'"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.partitioned-writes.hive-partition-component.o004"
@@ -16653,22 +16756,6 @@ id = "dd.functions.partitioned-writes.hive-partition-component.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.partitioned-writes.hive-partition-component.o007"
-kind = "identifier_class"
-required = true
-target = "<name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.partitioned-writes.hive-partition-component.o008"
-kind = "identifier_class"
-required = true
-target = "<name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.partitioned-writes.path-join.o001"
@@ -16884,23 +16971,42 @@ target = "'<path>'"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.read-duckdb.read-duckdb.o003"
+id = "dd.functions.read-duckdb.read-duckdb.o018"
 kind = "option_present"
 required = true
-target = "[ , <parameter> = <value> ... ]"
-note = "the list continued at least once"
+target = "[ , TABLE_NAME = '<table-to-read>' ]"
 
 [[obligation]]
-id = "dd.functions.read-duckdb.read-duckdb.o004"
+id = "dd.functions.read-duckdb.read-duckdb.o019"
 kind = "option_absent"
 required = true
-target = "[ , <parameter> = <value> ... ]"
+target = "[ , TABLE_NAME = '<table-to-read>' ]"
+
+[[obligation]]
+id = "dd.functions.read-duckdb.read-duckdb.o020"
+kind = "required_operand_missing"
+required = true
+target = "'<table-to-read>' in [ , TABLE_NAME = '<table-to-read>' ]"
+note = "omit '<table-to-read>'"
+
+[[obligation]]
+id = "dd.functions.read-duckdb.read-duckdb.o021"
+kind = "operand_type_class"
+required = true
+target = "'<table-to-read>' in [ , TABLE_NAME = '<table-to-read>' ]"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.read-duckdb.read-duckdb.o005"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
+
+[[obligation]]
+id = "dd.functions.read-duckdb.read-duckdb.o022"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required TABLE_NAME in [ , TABLE_NAME = '<table-to-read>' ]"
 
 [[obligation]]
 id = "dd.functions.read-duckdb.read-duckdb.o006"
@@ -16915,116 +17021,116 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o002"
+id = "dd.functions.regular-expressions.regexp-extract.o024"
 kind = "required_operand_missing"
 required = true
-target = "string"
-note = "omit string"
+target = "<string>"
+note = "omit <string>"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o003"
+id = "dd.functions.regular-expressions.regexp-extract.o025"
 kind = "operand_type_class"
 required = true
-target = "string"
+target = "<string>"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o004"
+id = "dd.functions.regular-expressions.regexp-extract.o026"
 kind = "operand_type_class"
 required = true
-target = "pattern"
+target = "<pattern>"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o005"
+id = "dd.functions.regular-expressions.regexp-extract.o027"
 kind = "option_present"
 required = true
-target = "[ , group = 0 ]"
+target = "[ , <group> ]"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o006"
+id = "dd.functions.regular-expressions.regexp-extract.o028"
 kind = "option_absent"
 required = true
-target = "[ , group = 0 ]"
+target = "[ , <group> ]"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o007"
+id = "dd.functions.regular-expressions.regexp-extract.o029"
 kind = "operand_type_class"
 required = true
-target = "group in [ , group = 0 ]"
+target = "<group> in [ , <group> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o008"
+id = "dd.functions.regular-expressions.regexp-extract.o030"
 kind = "option_present"
 required = true
-target = "[ , options ]"
+target = "[ , <options> ]"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o009"
+id = "dd.functions.regular-expressions.regexp-extract.o031"
 kind = "option_absent"
 required = true
-target = "[ , options ]"
+target = "[ , <options> ]"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o010"
+id = "dd.functions.regular-expressions.regexp-extract.o032"
 kind = "operand_type_class"
 required = true
-target = "options in [ , options ]"
+target = "<options> in [ , <options> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o011"
+id = "dd.functions.regular-expressions.regexp-extract.o033"
 kind = "required_operand_missing"
 required = true
-target = "string #2"
-note = "omit string"
+target = "<string> #2"
+note = "omit <string>"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o012"
+id = "dd.functions.regular-expressions.regexp-extract.o034"
 kind = "operand_type_class"
 required = true
-target = "string #2"
+target = "<string> #2"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o013"
+id = "dd.functions.regular-expressions.regexp-extract.o035"
 kind = "required_operand_missing"
 required = true
-target = "pattern #2"
-note = "omit pattern"
+target = "<pattern> #2"
+note = "omit <pattern>"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o014"
+id = "dd.functions.regular-expressions.regexp-extract.o036"
 kind = "operand_type_class"
 required = true
-target = "pattern #2"
+target = "<pattern> #2"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o015"
+id = "dd.functions.regular-expressions.regexp-extract.o037"
 kind = "operand_type_class"
 required = true
-target = "name_list"
-note = "a valid identifier"
+target = "<name_list>"
+note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o016"
+id = "dd.functions.regular-expressions.regexp-extract.o038"
 kind = "option_present"
 required = true
-target = "[ , options ] #2"
+target = "[ , <options> ] #2"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o017"
+id = "dd.functions.regular-expressions.regexp-extract.o039"
 kind = "option_absent"
 required = true
-target = "[ , options ] #2"
+target = "[ , <options> ] #2"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o018"
+id = "dd.functions.regular-expressions.regexp-extract.o040"
 kind = "operand_type_class"
 required = true
-target = "options in [ , options ] #2"
+target = "<options> in [ , <options> ] #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -17046,138 +17152,122 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o022"
-kind = "identifier_class"
-required = true
-target = "name_list"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract.o023"
-kind = "identifier_class"
-required = true
-target = "name_list"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
 id = "dd.functions.regular-expressions.regexp-extract-all.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o002"
+id = "dd.functions.regular-expressions.regexp-extract-all.o024"
 kind = "required_operand_missing"
 required = true
-target = "string"
-note = "omit string"
+target = "<string>"
+note = "omit <string>"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o003"
+id = "dd.functions.regular-expressions.regexp-extract-all.o025"
 kind = "operand_type_class"
 required = true
-target = "string"
+target = "<string>"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o004"
+id = "dd.functions.regular-expressions.regexp-extract-all.o026"
 kind = "operand_type_class"
 required = true
-target = "regex"
+target = "<regex>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o005"
+id = "dd.functions.regular-expressions.regexp-extract-all.o027"
 kind = "option_present"
 required = true
-target = "[ , group = 0 ]"
+target = "[ , <group> ]"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o006"
+id = "dd.functions.regular-expressions.regexp-extract-all.o028"
 kind = "option_absent"
 required = true
-target = "[ , group = 0 ]"
+target = "[ , <group> ]"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o007"
+id = "dd.functions.regular-expressions.regexp-extract-all.o029"
 kind = "operand_type_class"
 required = true
-target = "group in [ , group = 0 ]"
+target = "<group> in [ , <group> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o008"
+id = "dd.functions.regular-expressions.regexp-extract-all.o030"
 kind = "option_present"
 required = true
-target = "[ , options ]"
+target = "[ , <options> ]"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o009"
+id = "dd.functions.regular-expressions.regexp-extract-all.o031"
 kind = "option_absent"
 required = true
-target = "[ , options ]"
+target = "[ , <options> ]"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o010"
+id = "dd.functions.regular-expressions.regexp-extract-all.o032"
 kind = "operand_type_class"
 required = true
-target = "options in [ , options ]"
+target = "<options> in [ , <options> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o011"
+id = "dd.functions.regular-expressions.regexp-extract-all.o033"
 kind = "required_operand_missing"
 required = true
-target = "string #2"
-note = "omit string"
+target = "<string> #2"
+note = "omit <string>"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o012"
+id = "dd.functions.regular-expressions.regexp-extract-all.o034"
 kind = "operand_type_class"
 required = true
-target = "string #2"
+target = "<string> #2"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o013"
+id = "dd.functions.regular-expressions.regexp-extract-all.o035"
 kind = "required_operand_missing"
 required = true
-target = "regex #2"
-note = "omit regex"
+target = "<regex> #2"
+note = "omit <regex>"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o014"
+id = "dd.functions.regular-expressions.regexp-extract-all.o036"
 kind = "operand_type_class"
 required = true
-target = "regex #2"
+target = "<regex> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o015"
+id = "dd.functions.regular-expressions.regexp-extract-all.o037"
 kind = "operand_type_class"
 required = true
-target = "name_list"
-note = "a valid identifier"
+target = "<name_list>"
+note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o016"
+id = "dd.functions.regular-expressions.regexp-extract-all.o038"
 kind = "option_present"
 required = true
-target = "[ , options ] #2"
+target = "[ , <options> ] #2"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o017"
+id = "dd.functions.regular-expressions.regexp-extract-all.o039"
 kind = "option_absent"
 required = true
-target = "[ , options ] #2"
+target = "[ , <options> ] #2"
 
 [[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o018"
+id = "dd.functions.regular-expressions.regexp-extract-all.o040"
 kind = "operand_type_class"
 required = true
-target = "options in [ , options ] #2"
+target = "<options> in [ , <options> ] #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -17197,22 +17287,6 @@ id = "dd.functions.regular-expressions.regexp-extract-all.o021"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o022"
-kind = "identifier_class"
-required = true
-target = "name_list"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.regular-expressions.regexp-extract-all.o023"
-kind = "identifier_class"
-required = true
-target = "name_list"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.regular-expressions.regexp-full-match.o001"
@@ -17846,11 +17920,11 @@ target = "target_type"
 note = "omit target_type"
 
 [[obligation]]
-id = "dd.functions.struct.remap-struct.o005"
+id = "dd.functions.struct.remap-struct.o011"
 kind = "operand_type_class"
 required = true
 target = "target_type"
-note = "a valid data_type"
+note = "a valid operand"
 
 [[obligation]]
 id = "dd.functions.struct.remap-struct.o006"
@@ -17942,45 +18016,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.struct.struct-contains.o002"
+id = "dd.functions.struct.struct-contains.o010"
 kind = "required_operand_missing"
 required = true
-target = "struct"
-note = "omit struct"
+target = "<struct>"
+note = "omit <struct>"
 
 [[obligation]]
-id = "dd.functions.struct.struct-contains.o003"
+id = "dd.functions.struct.struct-contains.o011"
 kind = "operand_type_class"
 required = true
-target = "struct"
+target = "<struct>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.struct.struct-contains.o004"
+id = "dd.functions.struct.struct-contains.o012"
 kind = "operand_type_class"
 required = true
-target = "entry"
+target = "<entry>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.struct.struct-contains.o005"
+id = "dd.functions.struct.struct-contains.o013"
 kind = "required_operand_missing"
 required = true
-target = "struct #2"
-note = "omit struct"
+target = "<struct> #2"
+note = "omit <struct>"
 
 [[obligation]]
-id = "dd.functions.struct.struct-contains.o006"
+id = "dd.functions.struct.struct-contains.o014"
 kind = "operand_type_class"
 required = true
-target = "struct #2"
+target = "<struct> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.struct.struct-contains.o007"
+id = "dd.functions.struct.struct-contains.o015"
 kind = "operand_type_class"
 required = true
-target = "entry #2"
+target = "<entry> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -18002,38 +18076,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.struct.struct-extract.o002"
+id = "dd.functions.struct.struct-extract.o009"
 kind = "required_operand_missing"
 required = true
-target = "struct"
-note = "omit struct"
+target = "<struct>"
+note = "omit <struct>"
 
 [[obligation]]
-id = "dd.functions.struct.struct-extract.o003"
+id = "dd.functions.struct.struct-extract.o010"
 kind = "operand_type_class"
 required = true
-target = "struct"
+target = "<struct>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.struct.struct-extract.o004"
-kind = "required_operand_missing"
-required = true
-target = "struct #2"
-note = "omit struct"
-
-[[obligation]]
-id = "dd.functions.struct.struct-extract.o005"
+id = "dd.functions.struct.struct-extract.o011"
 kind = "operand_type_class"
 required = true
-target = "struct #2"
+target = "'<entry>'"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract.o012"
+kind = "required_operand_missing"
+required = true
+target = "<tuple>"
+note = "omit <tuple>"
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract.o013"
+kind = "operand_type_class"
+required = true
+target = "<tuple>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.struct.struct-extract.o006"
+id = "dd.functions.struct.struct-extract.o014"
 kind = "operand_type_class"
 required = true
-target = "idx"
+target = "<idx>"
 note = "a valid operand"
 
 [[obligation]]
@@ -18243,45 +18324,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.struct.struct-position.o002"
+id = "dd.functions.struct.struct-position.o010"
 kind = "required_operand_missing"
 required = true
-target = "struct"
-note = "omit struct"
+target = "<struct>"
+note = "omit <struct>"
 
 [[obligation]]
-id = "dd.functions.struct.struct-position.o003"
+id = "dd.functions.struct.struct-position.o011"
 kind = "operand_type_class"
 required = true
-target = "struct"
+target = "<struct>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.struct.struct-position.o004"
+id = "dd.functions.struct.struct-position.o012"
 kind = "operand_type_class"
 required = true
-target = "entry"
+target = "<entry>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.struct.struct-position.o005"
+id = "dd.functions.struct.struct-position.o013"
 kind = "required_operand_missing"
 required = true
-target = "struct #2"
-note = "omit struct"
+target = "<struct> #2"
+note = "omit <struct>"
 
 [[obligation]]
-id = "dd.functions.struct.struct-position.o006"
+id = "dd.functions.struct.struct-position.o014"
 kind = "operand_type_class"
 required = true
-target = "struct #2"
+target = "<struct> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.struct.struct-position.o007"
+id = "dd.functions.struct.struct-position.o015"
 kind = "operand_type_class"
 required = true
-target = "entry #2"
+target = "<entry> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -18436,73 +18517,73 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o002"
+id = "dd.functions.text.array-slice.o014"
 kind = "required_operand_missing"
 required = true
-target = "list"
-note = "omit list"
+target = "<list>"
+note = "omit <list>"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o003"
+id = "dd.functions.text.array-slice.o015"
 kind = "operand_type_class"
 required = true
-target = "list"
+target = "<list>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o004"
+id = "dd.functions.text.array-slice.o016"
 kind = "required_operand_missing"
 required = true
-target = "begin"
-note = "omit begin"
+target = "<begin>"
+note = "omit <begin>"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o005"
+id = "dd.functions.text.array-slice.o017"
 kind = "operand_type_class"
 required = true
-target = "begin"
+target = "<begin>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o006"
+id = "dd.functions.text.array-slice.o018"
 kind = "operand_type_class"
 required = true
-target = "end"
+target = "<end>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o007"
+id = "dd.functions.text.array-slice.o019"
 kind = "required_operand_missing"
 required = true
-target = "list #2"
-note = "omit list"
+target = "<list> #2"
+note = "omit <list>"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o008"
+id = "dd.functions.text.array-slice.o020"
 kind = "operand_type_class"
 required = true
-target = "list #2"
+target = "<list> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o009"
+id = "dd.functions.text.array-slice.o021"
 kind = "required_operand_missing"
 required = true
-target = "begin #2"
-note = "omit begin"
+target = "<begin> #2"
+note = "omit <begin>"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o010"
+id = "dd.functions.text.array-slice.o022"
 kind = "operand_type_class"
 required = true
-target = "begin #2"
+target = "<begin> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.text.array-slice.o011"
+id = "dd.functions.text.array-slice.o023"
 kind = "operand_type_class"
 required = true
-target = "end #2"
+target = "<end> #2"
 note = "a valid expression"
 
 [[obligation]]
@@ -18870,24 +18951,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.text.format-bytes.o002"
+id = "dd.functions.text.format-bytes.o007"
 kind = "operand_type_class"
 required = true
-target = "integer"
+target = "<integer>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.text.format-bytes.o003"
+id = "dd.functions.text.format-bytes.o008"
 kind = "operand_type_class"
 required = true
-target = "integer #2"
+target = "<integer> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.text.format-bytes.o004"
+id = "dd.functions.text.format-bytes.o009"
 kind = "operand_type_class"
 required = true
-target = "integer #3"
+target = "<integer> #3"
 note = "a valid operand"
 
 [[obligation]]
@@ -20426,11 +20507,11 @@ target = "regex #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.text.regexp-extract.o015"
+id = "dd.functions.text.regexp-extract.o024"
 kind = "operand_type_class"
 required = true
 target = "name_list"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "dd.functions.text.regexp-extract.o016"
@@ -20468,22 +20549,6 @@ id = "dd.functions.text.regexp-extract.o021"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "dd.functions.text.regexp-extract.o022"
-kind = "identifier_class"
-required = true
-target = "name_list"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.text.regexp-extract.o023"
-kind = "identifier_class"
-required = true
-target = "name_list"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.text.regexp-extract-all.o001"
@@ -20579,11 +20644,11 @@ target = "regex #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.text.regexp-extract-all.o015"
+id = "dd.functions.text.regexp-extract-all.o024"
 kind = "operand_type_class"
 required = true
 target = "name_list"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "dd.functions.text.regexp-extract-all.o016"
@@ -20621,22 +20686,6 @@ id = "dd.functions.text.regexp-extract-all.o021"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "dd.functions.text.regexp-extract-all.o022"
-kind = "identifier_class"
-required = true
-target = "name_list"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.text.regexp-extract-all.o023"
-kind = "identifier_class"
-required = true
-target = "name_list"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.text.regexp-full-match.o001"
@@ -20678,11 +20727,11 @@ required = true
 target = "[ , col2 ]"
 
 [[obligation]]
-id = "dd.functions.text.regexp-full-match.o007"
+id = "dd.functions.text.regexp-full-match.o012"
 kind = "operand_type_class"
 required = true
 target = "col2 in [ , col2 ]"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.text.regexp-full-match.o008"
@@ -20695,22 +20744,6 @@ id = "dd.functions.text.regexp-full-match.o009"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.text.regexp-full-match.o010"
-kind = "identifier_class"
-required = true
-target = "col2"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.text.regexp-full-match.o011"
-kind = "identifier_class"
-required = true
-target = "col2"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.text.regexp-matches.o001"
@@ -21283,25 +21316,60 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.text.starts-with.o002"
+id = "dd.functions.text.starts-with.o007"
 kind = "required_operand_missing"
 required = true
-target = "string"
-note = "omit string"
+target = "<string>"
+note = "omit <string>"
 
 [[obligation]]
-id = "dd.functions.text.starts-with.o003"
+id = "dd.functions.text.starts-with.o008"
 kind = "operand_type_class"
 required = true
-target = "string"
+target = "<string>"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.text.starts-with.o004"
+id = "dd.functions.text.starts-with.o009"
 kind = "operand_type_class"
 required = true
-target = "search_string"
+target = "<search_string>"
 note = "a valid string_literal"
+
+[[obligation]]
+id = "dd.functions.text.starts-with.o010"
+kind = "operand_type_class"
+required = true
+target = "<string> #2"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "dd.functions.text.starts-with.o011"
+kind = "negative_neighbour"
+required = true
+target = "<string> #2"
+note = "an unquoted identifier in place of <string>"
+
+[[obligation]]
+id = "dd.functions.text.starts-with.o012"
+kind = "required_operand_missing"
+required = true
+target = "<search_string> #2"
+note = "omit <search_string>"
+
+[[obligation]]
+id = "dd.functions.text.starts-with.o013"
+kind = "operand_type_class"
+required = true
+target = "<search_string> #2"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "dd.functions.text.starts-with.o014"
+kind = "negative_neighbour"
+required = true
+target = "<search_string> #2"
+note = "an unquoted identifier in place of <search_string>"
 
 [[obligation]]
 id = "dd.functions.text.starts-with.o005"
@@ -22193,10 +22261,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.time.current-localtime.o002"
+id = "dd.functions.time.current-localtime.o005"
 kind = "alternative"
 required = true
-target = "LOCALTIME ()"
+target = "LOCALTIME"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
@@ -22218,73 +22286,73 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o002"
+id = "dd.functions.time.date-diff.o014"
 kind = "required_operand_missing"
 required = true
-target = "part"
-note = "omit part"
+target = "<part>"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o003"
+id = "dd.functions.time.date-diff.o015"
 kind = "operand_type_class"
 required = true
-target = "part"
+target = "<part>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o004"
+id = "dd.functions.time.date-diff.o016"
 kind = "required_operand_missing"
 required = true
-target = "starttime"
-note = "omit starttime"
+target = "<starttime>"
+note = "omit <starttime>"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o005"
+id = "dd.functions.time.date-diff.o017"
 kind = "operand_type_class"
 required = true
-target = "starttime"
+target = "<starttime>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o006"
+id = "dd.functions.time.date-diff.o018"
 kind = "operand_type_class"
 required = true
-target = "endtime"
+target = "<endtime>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o007"
+id = "dd.functions.time.date-diff.o019"
 kind = "required_operand_missing"
 required = true
-target = "part #2"
-note = "omit part"
+target = "<part> #2"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o008"
+id = "dd.functions.time.date-diff.o020"
 kind = "operand_type_class"
 required = true
-target = "part #2"
+target = "<part> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o009"
+id = "dd.functions.time.date-diff.o021"
 kind = "required_operand_missing"
 required = true
-target = "starttime #2"
-note = "omit starttime"
+target = "<starttime> #2"
+note = "omit <starttime>"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o010"
+id = "dd.functions.time.date-diff.o022"
 kind = "operand_type_class"
 required = true
-target = "starttime #2"
+target = "<starttime> #2"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.time.date-diff.o011"
+id = "dd.functions.time.date-diff.o023"
 kind = "operand_type_class"
 required = true
-target = "endtime #2"
+target = "<endtime> #2"
 note = "a valid expression"
 
 [[obligation]]
@@ -22306,45 +22374,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.time.date-part.o002"
+id = "dd.functions.time.date-part.o010"
 kind = "required_operand_missing"
 required = true
-target = "part"
-note = "omit part"
+target = "<part>"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.time.date-part.o003"
+id = "dd.functions.time.date-part.o011"
 kind = "operand_type_class"
 required = true
-target = "part"
+target = "<part>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.time.date-part.o004"
+id = "dd.functions.time.date-part.o012"
 kind = "operand_type_class"
 required = true
-target = "time"
+target = "<time>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.time.date-part.o005"
+id = "dd.functions.time.date-part.o013"
 kind = "required_operand_missing"
 required = true
-target = "part #2"
-note = "omit part"
+target = "<part> #2"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.time.date-part.o006"
+id = "dd.functions.time.date-part.o014"
 kind = "operand_type_class"
 required = true
-target = "part #2"
+target = "<part> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.time.date-part.o007"
+id = "dd.functions.time.date-part.o015"
 kind = "operand_type_class"
 required = true
-target = "time #2"
+target = "<time> #2"
 note = "a valid operand"
 
 [[obligation]]
@@ -22366,73 +22434,73 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o002"
+id = "dd.functions.time.date-sub.o014"
 kind = "required_operand_missing"
 required = true
-target = "part"
-note = "omit part"
+target = "<part>"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o003"
+id = "dd.functions.time.date-sub.o015"
 kind = "operand_type_class"
 required = true
-target = "part"
+target = "<part>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o004"
+id = "dd.functions.time.date-sub.o016"
 kind = "required_operand_missing"
 required = true
-target = "starttime"
-note = "omit starttime"
+target = "<starttime>"
+note = "omit <starttime>"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o005"
+id = "dd.functions.time.date-sub.o017"
 kind = "operand_type_class"
 required = true
-target = "starttime"
+target = "<starttime>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o006"
+id = "dd.functions.time.date-sub.o018"
 kind = "operand_type_class"
 required = true
-target = "endtime"
+target = "<endtime>"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o007"
+id = "dd.functions.time.date-sub.o019"
 kind = "required_operand_missing"
 required = true
-target = "part #2"
-note = "omit part"
+target = "<part> #2"
+note = "omit <part>"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o008"
+id = "dd.functions.time.date-sub.o020"
 kind = "operand_type_class"
 required = true
-target = "part #2"
+target = "<part> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o009"
+id = "dd.functions.time.date-sub.o021"
 kind = "required_operand_missing"
 required = true
-target = "starttime #2"
-note = "omit starttime"
+target = "<starttime> #2"
+note = "omit <starttime>"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o010"
+id = "dd.functions.time.date-sub.o022"
 kind = "operand_type_class"
 required = true
-target = "starttime #2"
+target = "<starttime> #2"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.functions.time.date-sub.o011"
+id = "dd.functions.time.date-sub.o023"
 kind = "operand_type_class"
 required = true
-target = "endtime #2"
+target = "<endtime> #2"
 note = "a valid expression"
 
 [[obligation]]
@@ -22454,10 +22522,10 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.time.get-current-time.o002"
+id = "dd.functions.time.get-current-time.o005"
 kind = "alternative"
 required = true
-target = "CURRENT_TIME ()"
+target = "CURRENT_TIME"
 note = "a documented production with no option or operand of its own"
 
 [[obligation]]
@@ -23492,59 +23560,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.timestamp.strptime.o002"
+id = "dd.functions.timestamp.strptime.o012"
 kind = "required_operand_missing"
 required = true
-target = "text"
-note = "omit text"
+target = "<text>"
+note = "omit <text>"
 
 [[obligation]]
-id = "dd.functions.timestamp.strptime.o003"
+id = "dd.functions.timestamp.strptime.o013"
 kind = "operand_type_class"
 required = true
-target = "text"
+target = "<text>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.timestamp.strptime.o004"
+id = "dd.functions.timestamp.strptime.o014"
 kind = "operand_type_class"
 required = true
-target = "format"
+target = "<format-list>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.timestamp.strptime.o005"
+id = "dd.functions.timestamp.strptime.o015"
 kind = "required_operand_missing"
 required = true
-target = "list"
-note = "omit list"
+target = "<text> #2"
+note = "omit <text>"
 
 [[obligation]]
-id = "dd.functions.timestamp.strptime.o006"
+id = "dd.functions.timestamp.strptime.o016"
 kind = "operand_type_class"
 required = true
-target = "list"
+target = "<text> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.timestamp.strptime.o007"
-kind = "required_operand_missing"
-required = true
-target = "text #2"
-note = "omit text"
-
-[[obligation]]
-id = "dd.functions.timestamp.strptime.o008"
+id = "dd.functions.timestamp.strptime.o017"
 kind = "operand_type_class"
 required = true
-target = "text #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "dd.functions.timestamp.strptime.o009"
-kind = "operand_type_class"
-required = true
-target = "format #2"
+target = "<format>"
 note = "a valid operand"
 
 [[obligation]]
@@ -23664,59 +23718,45 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.timestamp.try-strptime.o002"
+id = "dd.functions.timestamp.try-strptime.o012"
 kind = "required_operand_missing"
 required = true
-target = "text"
-note = "omit text"
+target = "<text>"
+note = "omit <text>"
 
 [[obligation]]
-id = "dd.functions.timestamp.try-strptime.o003"
+id = "dd.functions.timestamp.try-strptime.o013"
 kind = "operand_type_class"
 required = true
-target = "text"
+target = "<text>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.timestamp.try-strptime.o004"
+id = "dd.functions.timestamp.try-strptime.o014"
 kind = "operand_type_class"
 required = true
-target = "format"
+target = "<format-list>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.timestamp.try-strptime.o005"
+id = "dd.functions.timestamp.try-strptime.o015"
 kind = "required_operand_missing"
 required = true
-target = "list"
-note = "omit list"
+target = "<text> #2"
+note = "omit <text>"
 
 [[obligation]]
-id = "dd.functions.timestamp.try-strptime.o006"
+id = "dd.functions.timestamp.try-strptime.o016"
 kind = "operand_type_class"
 required = true
-target = "list"
+target = "<text> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.timestamp.try-strptime.o007"
-kind = "required_operand_missing"
-required = true
-target = "text #2"
-note = "omit text"
-
-[[obligation]]
-id = "dd.functions.timestamp.try-strptime.o008"
+id = "dd.functions.timestamp.try-strptime.o017"
 kind = "operand_type_class"
 required = true
-target = "text #2"
-note = "a valid operand"
-
-[[obligation]]
-id = "dd.functions.timestamp.try-strptime.o009"
-kind = "operand_type_class"
-required = true
-target = "format #2"
+target = "<format>"
 note = "a valid operand"
 
 [[obligation]]
@@ -25104,11 +25144,11 @@ required = true
 target = "[ , keep_parent_names := <boolean> ]"
 
 [[obligation]]
-id = "dd.functions.unnest.unnest-options.o015"
+id = "dd.functions.unnest.unnest-options.o023"
 kind = "operand_type_class"
 required = true
 target = "keep_parent_names in [ , keep_parent_names := <boolean> ]"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "dd.functions.unnest.unnest-options.o016"
@@ -25141,22 +25181,6 @@ id = "dd.functions.unnest.unnest-options.o020"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "dd.functions.unnest.unnest-options.o021"
-kind = "identifier_class"
-required = true
-target = "keep_parent_names"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.unnest.unnest-options.o022"
-kind = "identifier_class"
-required = true
-target = "keep_parent_names"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.utility.alias.o001"
@@ -25579,52 +25603,52 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.utility.equi-width-bins.o002"
+id = "dd.functions.utility.equi-width-bins.o017"
 kind = "required_operand_missing"
 required = true
-target = "min"
-note = "omit min"
+target = "<min>"
+note = "omit <min>"
 
 [[obligation]]
-id = "dd.functions.utility.equi-width-bins.o003"
+id = "dd.functions.utility.equi-width-bins.o018"
 kind = "operand_type_class"
 required = true
-target = "min"
+target = "<min>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.utility.equi-width-bins.o004"
+id = "dd.functions.utility.equi-width-bins.o019"
 kind = "required_operand_missing"
 required = true
-target = "max"
-note = "omit max"
+target = "<max>"
+note = "omit <max>"
 
 [[obligation]]
-id = "dd.functions.utility.equi-width-bins.o005"
+id = "dd.functions.utility.equi-width-bins.o020"
 kind = "operand_type_class"
 required = true
-target = "max"
+target = "<max>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.utility.equi-width-bins.o006"
+id = "dd.functions.utility.equi-width-bins.o021"
 kind = "required_operand_missing"
 required = true
-target = "bincount"
-note = "omit bincount"
+target = "<bincount>"
+note = "omit <bincount>"
 
 [[obligation]]
-id = "dd.functions.utility.equi-width-bins.o007"
+id = "dd.functions.utility.equi-width-bins.o022"
 kind = "operand_type_class"
 required = true
-target = "bincount"
+target = "<bincount>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.utility.equi-width-bins.o008"
+id = "dd.functions.utility.equi-width-bins.o024"
 kind = "operand_type_class"
 required = true
-target = "nice"
+target = "<nice>"
 note = "a valid operand"
 
 [[obligation]]
@@ -25632,12 +25656,6 @@ id = "dd.functions.utility.equi-width-bins.o011"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
-
-[[obligation]]
-id = "dd.functions.utility.equi-width-bins.o013"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required false"
 
 [[obligation]]
 id = "dd.functions.utility.equi-width-bins.o012"
@@ -25889,11 +25907,11 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.utility.glob.o002"
+id = "dd.functions.utility.glob.o005"
 kind = "operand_type_class"
 required = true
 target = "search_path"
-note = "a valid operand"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.utility.glob.o003"
@@ -25953,11 +25971,11 @@ target = "string"
 note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.utility.icu-sort-key.o004"
+id = "dd.functions.utility.icu-sort-key.o009"
 kind = "operand_type_class"
 required = true
 target = "collator"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.utility.icu-sort-key.o005"
@@ -25970,22 +25988,6 @@ id = "dd.functions.utility.icu-sort-key.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.utility.icu-sort-key.o007"
-kind = "identifier_class"
-required = true
-target = "collator"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.utility.icu-sort-key.o008"
-kind = "identifier_class"
-required = true
-target = "collator"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.utility.if.o001"
@@ -26107,18 +26109,18 @@ target = "database_name"
 note = "omit database_name"
 
 [[obligation]]
-id = "dd.functions.utility.in-search-path.o003"
+id = "dd.functions.utility.in-search-path.o011"
 kind = "operand_type_class"
 required = true
 target = "database_name"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.utility.in-search-path.o004"
+id = "dd.functions.utility.in-search-path.o012"
 kind = "operand_type_class"
 required = true
 target = "schema_name"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
 id = "dd.functions.utility.in-search-path.o005"
@@ -26131,38 +26133,6 @@ id = "dd.functions.utility.in-search-path.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.utility.in-search-path.o007"
-kind = "identifier_class"
-required = true
-target = "database_name"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.utility.in-search-path.o008"
-kind = "identifier_class"
-required = true
-target = "database_name"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "dd.functions.utility.in-search-path.o009"
-kind = "identifier_class"
-required = true
-target = "schema_name"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.utility.in-search-path.o010"
-kind = "identifier_class"
-required = true
-target = "schema_name"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.utility.is-histogram-other-bin.o001"
@@ -26196,11 +26166,24 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.utility.make-type.o002"
+id = "dd.functions.utility.make-type.o007"
 kind = "operand_type_class"
 required = true
-target = "name"
-note = "a valid identifier"
+target = "'<name>'"
+note = "a valid string_literal"
+
+[[obligation]]
+id = "dd.functions.utility.make-type.o008"
+kind = "option_present"
+required = true
+target = "[ , <type-modifier> ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "dd.functions.utility.make-type.o009"
+kind = "option_absent"
+required = true
+target = "[ , <type-modifier> ... ]"
 
 [[obligation]]
 id = "dd.functions.utility.make-type.o003"
@@ -26213,22 +26196,6 @@ id = "dd.functions.utility.make-type.o004"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.utility.make-type.o005"
-kind = "identifier_class"
-required = true
-target = "name"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.utility.make-type.o006"
-kind = "identifier_class"
-required = true
-target = "name"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.utility.md5.o001"
@@ -26476,18 +26443,18 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.utility.query-table.o002"
+id = "dd.functions.utility.query-table.o015"
 kind = "operand_type_class"
 required = true
 target = "tbl_name"
-note = "a valid identifier"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "dd.functions.utility.query-table.o003"
+id = "dd.functions.utility.query-table.o016"
 kind = "operand_type_class"
 required = true
 target = "tbl_names"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "dd.functions.utility.query-table.o004"
@@ -26502,11 +26469,11 @@ required = true
 target = "[ by_name ]"
 
 [[obligation]]
-id = "dd.functions.utility.query-table.o006"
+id = "dd.functions.utility.query-table.o017"
 kind = "operand_type_class"
 required = true
 target = "by_name in [ by_name ]"
-note = "a valid identifier"
+note = "a valid operand"
 
 [[obligation]]
 id = "dd.functions.utility.query-table.o007"
@@ -26519,54 +26486,6 @@ id = "dd.functions.utility.query-table.o008"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "dd.functions.utility.query-table.o009"
-kind = "identifier_class"
-required = true
-target = "tbl_name"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.utility.query-table.o010"
-kind = "identifier_class"
-required = true
-target = "tbl_name"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "dd.functions.utility.query-table.o011"
-kind = "identifier_class"
-required = true
-target = "tbl_names"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.utility.query-table.o012"
-kind = "identifier_class"
-required = true
-target = "tbl_names"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "dd.functions.utility.query-table.o013"
-kind = "identifier_class"
-required = true
-target = "by_name"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "dd.functions.utility.query-table.o014"
-kind = "identifier_class"
-required = true
-target = "by_name"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "dd.functions.utility.range.o001"
@@ -26800,18 +26719,18 @@ target = "source_type"
 note = "omit source_type"
 
 [[obligation]]
-id = "dd.functions.utility.replace-type.o005"
+id = "dd.functions.utility.replace-type.o009"
 kind = "operand_type_class"
 required = true
 target = "source_type"
-note = "a valid data_type"
+note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.utility.replace-type.o006"
+id = "dd.functions.utility.replace-type.o010"
 kind = "operand_type_class"
 required = true
 target = "target_type"
-note = "a valid data_type"
+note = "a valid operand"
 
 [[obligation]]
 id = "dd.functions.utility.replace-type.o007"
