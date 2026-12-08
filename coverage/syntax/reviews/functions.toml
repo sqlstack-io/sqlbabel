@@ -11952,3 +11952,20 @@ note = "Re-approval after the cases were regenerated with distinct list items. T
 "sf.functions.last-day" = "d85743f10ea42e9bb88b843efcf2bea3d35c5ccc45c90b76d3e1f09991e9a69b"
 "sf.functions.system-block-internal-stages-public-access-with-exception" = "92170e6fa1bd5aa723b41562d2fd15bdb0d9ac2da102050056b16bdeb13b2748"
 "sf.functions.system-block-snowflake-managed-storage-volume-public-access-with-exception" = "129a12d865ce67d736746cfe7ee0819ce99855bd67620918aef1c7bab9a4cfde"
+
+[[review]]
+id = "functions-132"
+family = "functions"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.minhash.minhash-expr-over",
+]
+note = "(b) stricter reading: o033 (valid <expr1>) has one case, k501514f031da 'SELECT MINHASH ( v1 , DISTINCT 1 , 2 ) OVER ( PARTITION BY 1 )' (syntax_error), which fails on DISTINCT (see o030 k8b26f9e6cef8), not on <expr1>; k796ac6bfb93f no longer carries o033. Its valid fill is never accepted within o033 (o032 kdb45a0a66d8e does accept PARTITION BY 1)."
+
+[review.fingerprints]
+"sf.functions.minhash.minhash-expr-over" = "8df0c912d3fa4d70d9adf88b96ed366bd82a7edad7e11ae1789da0657d981b93"
+
+[review.definitions]
+"sf.functions.minhash.minhash-expr-over" = "b2f59bac21f38bb9abe60c89cbac3b87bda55bb94b2fe268027f569cd84dafdc"

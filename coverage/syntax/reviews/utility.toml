@@ -604,3 +604,139 @@ note = "Re-review of a form whose trees changed, read in full under review brief
 
 [review.definitions]
 "sf.utility.call-with.table-language-sql-as" = "66456e0c2d796426ab2fde1fbc2331d639b881740f2f69a03a4d83bc04260956"
+
+[[review]]
+id = "utility-031"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-scala-runtime-version.scala",
+]
+note = "b: o140's only case k5d283adb7113 is refused (errno 1003) with CALLED ON NULL INPUT after HANDLER. The other on-null receipts (k4247f2bb3ff4, kc82c64830189, ke4daf3a011a4) also place the clause after HANDLER, and functions accept it right after LANGUAGE, so no receipt shows every all-options combination refused, as for utility-022 to 026. a, c and d hold; data_type unknown is the shared no-type value."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-scala-runtime-version.scala" = "924337e790fb93acd97473b2ccd4c5d8657095b11ad8a55b1557fa233852b1a0"
+
+[review.definitions]
+"sf.utility.call-with.table-language-scala-runtime-version.scala" = "bedd82f131d7a25c1453c2b824d0200ff7ae48f8167263ed723c5597a3c7a00a"
+
+[[review]]
+id = "utility-032"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-java-runtime-version",
+]
+note = "(b): null-input clauses are still receipted only after HANDLER (k1fa60b8df942, kb7d1a1f62796 vs kff80743bcfc0; k2913cf2514c7 vs k84af22c68bfb); functions accept them right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954). No case places them there for this form; all-options k8bf48fc80f84 is refused. Needs one such case."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-java-runtime-version" = "a98f254ae862a86a550f49b2b86006d4f1f54e5f0569efe7ab974b128c022c6a"
+
+[review.definitions]
+"sf.utility.call-with.table-language-java-runtime-version" = "a7af24a9f445bf4bbfd3de93211f429e5b4a8e7cc70d759594604edc9b579ce8"
+
+[[review]]
+id = "utility-033"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-java-runtime-version.java",
+]
+note = "(b): only case kc8e433403b65 (all-options) is refused; proof uses sibling sf.utility.call-with.table-language-java-runtime-version receipts, all after HANDLER (k1fa60b8df942, kb7d1a1f62796 vs kff80743bcfc0; k2913cf2514c7 vs k84af22c68bfb). Functions accept the clauses right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954); no case puts them there. Needs one."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-java-runtime-version.java" = "94283823c2fbc2fc57fa91b6bcf93306646a50a80faaae4f44e16ec8b13aba68"
+
+[review.definitions]
+"sf.utility.call-with.table-language-java-runtime-version.java" = "af84c18dc3ea14c793aec7e08ff9ff9752f7a5983a0c0f072e78412726ef6cfe"
+
+[[review]]
+id = "utility-034"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-python-runtime-version",
+]
+note = "(b): null-input clauses are still receipted only after HANDLER (k949565360d49, kdf11f9f7337f vs k151107c64525; k8c66ad94c730 vs k22e45542c004); functions accept them right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954). No case places them there for this form; all-options kc53d049a3b1c is refused. Needs one such case."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-python-runtime-version" = "1a49e97a96490fb051490bff13749be8e53ac2eb7c6d96d8d5e0cf67dff4d17a"
+
+[review.definitions]
+"sf.utility.call-with.table-language-python-runtime-version" = "4cd409943f46704baa69449562336061c21fe9ff254f56d87bf840e479569094"
+
+[[review]]
+id = "utility-035"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-python-runtime-version.python",
+]
+note = "(b): null-input clauses are still receipted only after HANDLER (kdb182d3308ef, k98c184ced70c vs k579764f5905f; ka263ede31c58 vs kad0f1d84ebe0); functions accept them right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954). No case places them there for this form; all-options k56322035f14b is refused. Needs one such case."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-python-runtime-version.python" = "f0e011e07d5656a8a49e33b3e2ed01d5f00e207c9e9bd68e364b0a6553db8f36"
+
+[review.definitions]
+"sf.utility.call-with.table-language-python-runtime-version.python" = "9b69f7876e7823f554ab13c8e41aafe685c746cac77592dc9c3b709603d0c1a0"
+
+[[review]]
+id = "utility-036"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-scala-runtime-version",
+]
+note = "(b): null-input clauses are still receipted only after HANDLER (k4247f2bb3ff4, kc82c64830189 vs k78d41280622d; ke4daf3a011a4 vs k18d82e95f006); functions accept them right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954). No case places them there for this form; o142 k73b4319ef864 is refused. Needs one such case."
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-scala-runtime-version" = "938b220d0747d89aa91acd93b447973280691a5d84c53227c9679df83b91e770"
+
+[review.definitions]
+"sf.utility.call-with.table-language-scala-runtime-version" = "753816500d43e6854ede37b000774caee7cd45e79a6001b87780626cb7f585a1"
+
+[[review]]
+id = "utility-037"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment",
+]
+note = "(b): o076 k899b8ad408d2 includes USING CONFIGURATION v1 ( 1 , 1 ); '( <expr> )' is refused alone (ke17769024717 vs k02c73c517351; kd4a4ab286e69), as is USING ( 1 ) (k32ceef2226b2). The fromDeployment branch 'DEPLOY AS \"d1\" FROM DEPLOYMENT v1' has parts that parse (ka95d2581ec63, k8824f4b26ece) but no case. Missing: accepted all-options case on fromDeployment (or fromSource without expr list)."
+
+[review.fingerprints]
+"sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment" = "c4256d41c7639de1db44d67bd7383e2b2a71ff8b5c37cab40dae0d253b8f4f11"
+
+[review.definitions]
+"sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment" = "8cab5b1fc382f23f96ba40cdc7bd80ea97b0d14b6bf69d8975075f6f2b23169b"
+
+[[review]]
+id = "utility-038"
+family = "utility"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.execute-dcm-project.plan-fromsource-fromdeployment",
+]
+note = "(b): USING's <expr> is still bare 1, but the page requires '<variable_name> => <variable_value>'. Refused as filled: k52475afc9540 vs k1693e22ae18d (1011), plus k86f6644baf3a, kab747e9d7f02, k0ac29c1e83d0, kdfc5b93e69fc, k0648f4f25179; all-options ked48e93667e8 too. Only the misfill is proven refused; missing: accepted case, e.g. PLAN DELTA USING CONFIGURATION v1 ( v1 => 'm' ) ... OUTPUT_PATH 'm'."
+
+[review.fingerprints]
+"sf.utility.execute-dcm-project.plan-fromsource-fromdeployment" = "f1e9e9c7633cb2265562c5f26ac73a0075f851ece6ad2a09494064ddbf3a5317"
+
+[review.definitions]
+"sf.utility.execute-dcm-project.plan-fromsource-fromdeployment" = "e3a6debae66f9ef175c98c3015753ee3c5fdb52e509fe7fa02a542bde1ab21b8"
