@@ -2015,7 +2015,7 @@ note = "The case concern is resolved: k6310bc9cdd95 SELECT COALESCE ( UNPACK ( C
 id = "dd-expressions-094"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.aggregates.subscript-dot",
@@ -2032,7 +2032,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-expressions-095"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.data-types.decimal-prec-scale",
@@ -2049,7 +2049,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-expressions-096"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.data-types.struct",
@@ -2066,7 +2066,7 @@ note = "The earlier concern is resolved: k304ab5142c38 CAST ( NULL AS STRUCT ) g
 id = "dd-expressions-097"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.data-types.tuple",
@@ -2083,7 +2083,7 @@ note = "The earlier concern is resolved: k93d531fcf985 TUPLE ( INTEGER ) and kf4
 id = "dd-expressions-098"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.data-types.union",
@@ -2100,7 +2100,7 @@ note = "The earlier concern is resolved: k63e92b6366cf UNION ( \"f1 Q\" INTEGER 
 id = "dd-expressions-099"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.geometry.geometry-crs-type",
@@ -2117,7 +2117,7 @@ note = "The earlier concern is resolved: k488cf0d706c1 CAST ( NULL AS GEOMETRY (
 id = "dd-expressions-100"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.interval.extract",
@@ -2134,7 +2134,7 @@ note = "The earlier concern is resolved: ke3289627ecbc EXTRACT ( year FROM v1 ) 
 id = "dd-expressions-101"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.time.extract",
@@ -2151,7 +2151,7 @@ note = "The earlier concern is resolved: ke3289627ecbc EXTRACT ( year FROM v1 ) 
 id = "dd-expressions-102"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.timestamp.extract",
@@ -2168,7 +2168,7 @@ note = "The earlier concern is resolved: k4eb68c8fa217 EXTRACT ( v1 FROM v1 ) gi
 id = "dd-expressions-103"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.timestamptz.extract",
@@ -2185,7 +2185,7 @@ note = "The earlier concern is resolved: k4eb68c8fa217 EXTRACT ( v1 FROM v1 ) gi
 id = "dd-expressions-104"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.literal-types.dollar-quoted-string",
@@ -2202,7 +2202,7 @@ note = "The earlier concern is resolved: kf899437b2320 SELECT $t$a$t$ gives a ta
 id = "dd-expressions-105"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.pattern-matching.op-bang-tilde",
@@ -2219,7 +2219,7 @@ note = "The earlier concern is resolved: k9762426056dc 'a' !~ 'a' keeps written_
 id = "dd-expressions-106"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.pattern-matching.op-tilde",
@@ -2236,7 +2236,7 @@ note = "The earlier concern is resolved: k1aa6c0c44852 'a' ~ 'a' keeps written_a
 id = "dd-expressions-107"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.prepared-statements.named-parameter",
@@ -2253,7 +2253,7 @@ note = "The earlier concern is resolved: kac5bfe819ca2 SELECT ( $\"n1 Q\" ) give
 id = "dd-expressions-108"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.struct.struct-type",
@@ -2270,7 +2270,7 @@ note = "The earlier concern is resolved: kb7a8abebfa4e STRUCT ( \"f1 Q\" INTEGER
 id = "dd-expressions-109"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.struct.tuple-type",
@@ -2287,7 +2287,7 @@ note = "The earlier concern is resolved: k93d531fcf985 TUPLE ( INTEGER ) and kf4
 id = "dd-expressions-110"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.union.union-type",
@@ -2304,7 +2304,7 @@ note = "The earlier concern is resolved: k63e92b6366cf UNION ( \"f1 Q\" INTEGER 
 id = "dd-expressions-111"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.text.overlay-placing",
@@ -2321,7 +2321,7 @@ note = "The earlier concern is resolved: k35aca5e77fe8 OVERLAY ( 'a' PLACING v1 
 id = "dd-expressions-112"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.text.position",
@@ -2338,7 +2338,7 @@ note = "The earlier concern is resolved: kb687cc5bf095 POSITION ( 'm' IN 'a' ) k
 id = "dd-expressions-113"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.comparison-operators.isnull-notnull",
@@ -2355,7 +2355,7 @@ note = "The earlier concern is resolved: kf0bcc7a4b7dc 1 ISNULL and k1818e26eb58
 id = "dd-expressions-114"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.comparison-operators.op-bang-eq",
@@ -2372,7 +2372,7 @@ note = "The earlier concern is resolved: k80db7cbab951 1 != 1 keeps written_as !
 id = "dd-expressions-115"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.expressions.comparison-operators.op-eq-eq",
@@ -2389,7 +2389,7 @@ note = "The earlier concern is resolved: ka6d095409944 1 == 1 keeps written_as =
 id = "dd-expressions-116"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.expressions.numeric.decimal-type",
@@ -2406,7 +2406,7 @@ note = "Two concerns still hold. The grammar does not match the page: numeric.md
 id = "dd-expressions-117"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.expressions.list.open-slice",
@@ -2423,7 +2423,7 @@ note = "The grammar concern still holds, since the definition is unchanged: the 
 id = "dd-expressions-118"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.expressions.numeric.integer-aliases",
@@ -2440,7 +2440,7 @@ note = "The earlier concern is resolved: every alias now resolves to its type (k
 id = "dd-expressions-119"
 family = "expressions"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.expressions.star.unpack",

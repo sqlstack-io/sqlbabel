@@ -260,7 +260,7 @@ note = "Fixes-only check of dd-dml-014 after the obligation builder reads the do
 id = "dd-dml-016"
 family = "dml"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.dml.copy.to",
@@ -277,7 +277,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-dml-017"
 family = "dml"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.dml.copy.from",
@@ -294,7 +294,7 @@ note = "The earlier concern is resolved: k3017079500a3 COPY t1 FROM m1 keeps m1 
 id = "dd-dml-018"
 family = "dml"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.dml.copy.legacy-options",
@@ -311,7 +311,7 @@ note = "The earlier concern is resolved: k18d07df7e64e ... WITH DELIMITER 'm' CS
 id = "dd-dml-019"
 family = "dml"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.dml.insert",
@@ -328,7 +328,7 @@ note = "The earlier concern is resolved: k423fd20aa6fb INSERT INTO t1 BY POSITIO
 id = "dd-dml-020"
 family = "dml"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.dml.merge-into",
@@ -345,7 +345,7 @@ note = "The earlier concerns are resolved: every recorded action is a merge_acti
 id = "dd-dml-021"
 family = "dml"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.dml.merge-into.using-columns",

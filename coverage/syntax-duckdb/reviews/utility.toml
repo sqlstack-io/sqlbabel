@@ -383,7 +383,7 @@ note = "The earlier concern about the diagram's WITH is resolved. The reading no
 id = "dd-utility-022"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.connect.connect",
@@ -400,7 +400,7 @@ note = "Read against the pinned duckdb-web b68c2955 connect page (CONNECT { atta
 id = "dd-utility-023"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.connect.disconnect",
@@ -417,7 +417,7 @@ note = "Read against the pinned duckdb-web b68c2955 connect page and the case wi
 id = "dd-utility-024"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.update-extensions",
@@ -434,7 +434,7 @@ note = "Read against the pinned duckdb-web b68c2955 update_extensions page and t
 id = "dd-utility-025"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.load-and-install.load",
@@ -451,7 +451,7 @@ note = "Read against the pinned duckdb-web b68c2955 load_and_install page and th
 id = "dd-utility-026"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.load-and-install.install",
@@ -468,7 +468,7 @@ note = "Read against the pinned duckdb-web b68c2955 load_and_install page (inclu
 id = "dd-utility-027"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.extension-repositories.install-from",
@@ -485,7 +485,7 @@ note = "Read against the pinned duckdb-web b68c2955 extension_repositories page 
 id = "dd-utility-028"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.utility.extension-repositories.create",
@@ -502,7 +502,7 @@ note = "The tree loses meaning, under the stricter documented-use standard: the 
 id = "dd-utility-029"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.extension-repositories.drop",
@@ -519,7 +519,7 @@ note = "Read against the pinned duckdb-web b68c2955 extension_repositories page 
 id = "dd-utility-030"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T16:20:00Z"
+reviewed_utc = "2026-12-08T15:55:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.utility.attach.attach",
@@ -536,7 +536,7 @@ note = "The tree loses meaning, under the stricter documented-use standard, as d
 id = "dd-utility-031"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.analyze",
@@ -553,7 +553,7 @@ note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c29
 id = "dd-utility-032"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.attach.detach",
@@ -570,7 +570,7 @@ note = "The earlier concern is resolved: k21c2e7fe9143 DETACH DATABASE d1 and k9
 id = "dd-utility-033"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.checkpoint",
@@ -587,7 +587,7 @@ note = "The earlier concern is resolved: k0de324280814 CHECKPOINT and k5e24a8a42
 id = "dd-utility-034"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.export.import-database",
@@ -604,7 +604,7 @@ note = "The earlier concern is resolved: kf9dd029a505b IMPORT DATABASE 'd1' is a
 id = "dd-utility-035"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.prepare.deallocate",
@@ -621,7 +621,7 @@ note = "The earlier concern is resolved: kb77e9e1b449b DEALLOCATE PREPARE s1 is 
 id = "dd-utility-036"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.list-tables.show-all-tables",
@@ -638,7 +638,7 @@ note = "The earlier concern is resolved: k45ea7f3cadc6 SHOW keeps an empty keywo
 id = "dd-utility-037"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.show.show",
@@ -655,7 +655,7 @@ note = "The earlier concern is resolved: kfd3d979d1fb4 SHOW n1 and k37b14aa3854c
 id = "dd-utility-038"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.vacuum",
@@ -672,7 +672,7 @@ note = "The earlier concern is resolved: kdc2eb52ac838 VACUUM t1 ( \"c1 Q\" ) ke
 id = "dd-utility-039"
 family = "utility"
 parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
-reviewed_utc = "2026-12-08T17:05:00Z"
+reviewed_utc = "2026-12-08T16:03:00Z"
 verdict = "changes_requested"
 forms = [
   "dd.utility.profiling.explain-sql",
