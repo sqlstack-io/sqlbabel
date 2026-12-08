@@ -513,3 +513,105 @@ note = "The tree loses meaning: IF NOT EXISTS lost. kb178f8e1dfd6 CREATE TRIGGER
 
 [review.definitions]
 "dd.ddl.create-trigger.create-trigger-before-after" = "5d52d59be924a0c634d67bfd48fa8c8f4d2daefa6683fcb647883f053be4955e"
+
+[[review]]
+id = "dd-ddl-032"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-table.as",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. Only k4d876d054a1d UNIQUE and k8e0642c4900d PRIMARY KEY changed: each column constraint is now also listed in the order written. The earlier approval holds."
+
+[review.fingerprints]
+"dd.ddl.create-table.as" = "674d2591de037c450c4347f358a055d06fdd3fd2fc135a29ade4179b2c4fee54"
+
+[review.definitions]
+"dd.ddl.create-table.as" = "46f23b8f205913dbe43874275d1397e2b90c3c36f198697a0fe6c25904f4fc3f"
+
+[[review]]
+id = "dd-ddl-033"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-table.named-check",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. Only k025f26eef364 CREATE TABLE 't1' ( ... CONSTRAINT k1 CHECK ( 1 ) ) changed: the table name written as a string is now quoted, no longer the same tree as bare t1. The earlier approval holds."
+
+[review.fingerprints]
+"dd.ddl.create-table.named-check" = "ee905af95d53886933f5dae7ff73507efecddd3f68b3760f9bcd9692e1c61223"
+
+[review.definitions]
+"dd.ddl.create-table.named-check" = "a1bdd6f8dbe0c4f94c9dae27526757b87b946314f44439d2d354f73c8408bdd6"
+
+[[review]]
+id = "dd-ddl-034"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.table-options",
+]
+note = "The earlier concern is resolved: option keys are now nodes. k306e689e01a7 SET ( m1 = 'v' ) keeps m1 as an identifier and k1a4e51d6f4c4 SET ( 'a' = 'v' ) keeps 'a' as a string, and k66cc6b8afa34 RESET ( m1 ) and kd1a593f6a915 RESET ( 'a' ) differ the same way. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.alter-table.table-options" = "aac8e12313ba326f291e67782bcfae7d26d0c83adfc0046b24183ea401e50323"
+
+[review.definitions]
+"dd.ddl.alter-table.table-options" = "7d7564a624848492784686de41326e170fbb6f38e495257be76a66f44fea29c5"
+
+[[review]]
+id = "dd-ddl-035"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.constraints",
+]
+note = "The earlier concern is resolved: kca01db4f6b11 c1 VARCHAR PRIMARY KEY PRIMARY KEY lists PrimaryKey twice in the written constraints, so it differs from k310f13e5aafc's single PRIMARY KEY, and the other cases list their constraints in the order written. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.constraints" = "8c8293c826c9ead2fad03019f031bbcf5a677ce80d8b93a33b7bf5354fc48a36"
+
+[review.definitions]
+"dd.ddl.constraints" = "7421e6ac5d9fbe8d9bde617ecd80d5194861bba712f65d80c012b3e4044fd51c"
+
+[[review]]
+id = "dd-ddl-036"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-sequence.sequence",
+]
+note = "The earlier concern is resolved: property_order records each written option, so k493793890cf4 ... START WITH 1 NO CYCLE lists NoCycle and differs from ke6ac98a88276 CREATE SEQUENCE q1, and k0dc601f3a688 NO MINVALUE differs from the bare statement. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.create-sequence.sequence" = "328cb82575f3559c40ad2f9611a0634621d97ff0729d01a0e08a6f6bff8c559b"
+
+[review.definitions]
+"dd.ddl.create-sequence.sequence" = "2ff1bf428ac1460a71a8b50bbcd94d0de586d762cd240d673ba4fef5f4f53743"
+
+[[review]]
+id = "dd-ddl-037"
+family = "ddl"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-type",
+]
+note = "The earlier concern is resolved: kc931176c685f STRUCT ( \"f1 Q\" INTEGER ) and k5bbd3a1768fb STRUCT ( \"SELECT\" INTEGER ) mark their field names quoted, and a UNION type's members now carry their quoting beside the name. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.ddl.create-type" = "8a99f43192a80524fa7dca5761d872dd4f64848cd39e04f8021e6ba50624f20f"
+
+[review.definitions]
+"dd.ddl.create-type" = "a1322c0186053ddb2146fba9a544fdc22724e6734fca5f743f8bfcd4a766a333"

@@ -255,3 +255,105 @@ note = "Fixes-only check of dd-dml-014 after the obligation builder reads the do
 
 [review.definitions]
 "dd.dml.copy.to" = "d921e3dbeaab7e13c9ccc21cd3ed5f0eeb7e7853dfe7def62a45526ebc77c99c"
+
+[[review]]
+id = "dd-dml-016"
+family = "dml"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.dml.copy.to",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. Only ked9c964253d9 COPY t1 TO m1 ( FORMAT csv ) changed: the bare file name m1 stays a name instead of becoming the string 'm1'. The earlier approval holds."
+
+[review.fingerprints]
+"dd.dml.copy.to" = "56cefd9db461e19a1ebaa12da5c66ca4b7872b10e1a18d0cff69105fc52bc775"
+
+[review.definitions]
+"dd.dml.copy.to" = "d921e3dbeaab7e13c9ccc21cd3ed5f0eeb7e7853dfe7def62a45526ebc77c99c"
+
+[[review]]
+id = "dd-dml-017"
+family = "dml"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.dml.copy.from",
+]
+note = "The earlier concern is resolved: k3017079500a3 COPY t1 FROM m1 keeps m1 as a bare name, no longer the same tree as FROM 'm1'. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.dml.copy.from" = "09275c60a7d6f45db01efe010e0dd3ce867df08844965f6c51216ba766954c33"
+
+[review.definitions]
+"dd.dml.copy.from" = "94da0c298329ecb1b1641c476932bb55d1bb64c719ead44c84e307a23ca535b9"
+
+[[review]]
+id = "dd-dml-018"
+family = "dml"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.dml.copy.legacy-options",
+]
+note = "The earlier concern is resolved: k18d07df7e64e ... WITH DELIMITER 'm' CSV HEADER keeps CSV as the format's value, so it differs from BINARY, and kadda2d472e04 keeps the bare file name m1. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.dml.copy.legacy-options" = "0b67b8bd19ef92a3067a7fab205a70162cf5fee9201b0df265e36e8d23ed7e78"
+
+[review.definitions]
+"dd.dml.copy.legacy-options" = "e3fcbe5c32fa300ad104f4ccaa0a27c408f88d45f0873c9fb876154a8d21ab3f"
+
+[[review]]
+id = "dd-dml-019"
+family = "dml"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.dml.insert",
+]
+note = "The earlier concern is resolved: k423fd20aa6fb INSERT INTO t1 BY POSITION VALUES ( 1 ) sets by_position, no longer the same tree as kd3c13e0c4613, and kd59967bf9c53 ON CONFLICT DO NOTHING sets do_nothing instead of an identifier NOTHING. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.dml.insert" = "f7df06677e81dfd258eef63b4801269a397b46986141d9d20fa5f64a7b23ce2d"
+
+[review.definitions]
+"dd.dml.insert" = "68a635c23b842167edeb49930d4ef627ac486b6f4cd99792db9efa906e642548"
+
+[[review]]
+id = "dd-dml-020"
+family = "dml"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.dml.merge-into",
+]
+note = "The earlier concerns are resolved: every recorded action is a merge_action node (k101a0cb8bbc4 UPDATE, k1fb7bba6d5c8 DELETE, k136c301ef7bb INSERT VALUES ( 1 ), k3663977d3ce0 INSERT BY NAME with by_name), and kfb48f915965b WHEN NOT MATCHED BY TARGET sets source false, apart from the unqualified form. The grammar matches the pinned merge_into.js railroad. Not recorded: UPDATE BY POSITION, INSERT BY POSITION and INSERT BY NAME * keep the earlier raw tuple; no case writes them. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.dml.merge-into" = "79c19b1c9a84a1eeb8c9c5727bb1a95e8a661640ef970f4bf767ddc2cb13b108"
+
+[review.definitions]
+"dd.dml.merge-into" = "5d57d9efe82fe0cab3604f4428d3d76963e50303ccfeb3079d38bddeb1532b9c"
+
+[[review]]
+id = "dd-dml-021"
+family = "dml"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T17:05:00Z"
+verdict = "approved"
+forms = [
+  "dd.dml.merge-into.using-columns",
+]
+note = "The earlier concern is resolved: kfa8a929b1a55 USING ( c1 ) WHEN MATCHED THEN UPDATE SET c1 = 1 gives a merge_action of kind UPDATE with its set pairs, and ka4e135e37136 gives DELETE, with quoting kept (k41258cbf8942 SET \"c1 Q\" = 1). Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.dml.merge-into.using-columns" = "81de3cca902838e96a581f085122d0a900bfe93c5e03ab4333503fedbc375871"
+
+[review.definitions]
+"dd.dml.merge-into.using-columns" = "795e01bae7f353877e3586f48c6ff8e2af093718fd86f96810fe2e02468d28d1"
