@@ -5873,6 +5873,13 @@ target = "<format>"
 note = "omit <format>"
 reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
 
+[[suppress]]
+form = "dd.functions.utility.equi-width-bins"
+kind = "required_operand_missing"
+target = "<nice>"
+note = "omit <nice>"
+reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
+
 [[limit]]
 form = "dd.ddl.alter-database"
 kind = "positive"
@@ -7827,25 +7834,25 @@ reason = "the section is headed by GROUPING_ID() and its prose writes GROUPING_I
 [[reading]]
 form = "dd.functions.list.list-aggregate"
 grammar_sha256 = "7a3accf0c19226a187f76d6b09dacd40065dbf31df6937761e7540966a24e746"
-grammar = ["list_aggregate( <list> , <function_name> [ , <argument> ... ] )", "aggregate( <list> , <function_name> [ , <argument> ... ] )", "array_aggr( <list> , <function_name> [ , <argument> ... ] )", "array_aggregate( <list> , <function_name> [ , <argument> ... ] )", "list_aggr( <list> , <function_name> [ , <argument> ... ] )"]
+grammar = ["LIST_AGGREGATE ( <list> , <function_name> [ , <argument> ... ] )", "AGGREGATE ( <list> , <function_name> [ , <argument> ... ] )", "ARRAY_AGGR ( <list> , <function_name> [ , <argument> ... ] )", "ARRAY_AGGREGATE ( <list> , <function_name> [ , <argument> ... ] )", "LIST_AGGR ( <list> , <function_name> [ , <argument> ... ] )"]
 reason = "the page writes the aggregate's own arguments as `...` after the function name and passes them there (list_aggregate([2, 4, 8, 42], 'string_agg', '|'); list_aggr([1, 2, 3], 'string_agg', '-')), so they are an optional repeated argument"
 
 [[reading]]
 form = "dd.functions.metadata.parquet-bloom-probe"
 grammar_sha256 = "bef16007eb51e327897425e902cfe93c744916bb04ec0ceeaa40b721aeaa12c2"
-grammar = ["parquet_bloom_probe(<path>, '<column-name>', <value>)"]
+grammar = ["PARQUET_BLOOM_PROBE ( <path> , '<column-name>' , <value> )"]
 reason = "the page passes the column name as a string (parquet_bloom_probe('my_file.parquet', 'my_col', 500)), so it is a string literal"
 
 [[reading]]
 form = "dd.functions.read-duckdb.read-duckdb"
 grammar_sha256 = "31cc623b128014f86b93904cb22c667b1be8e486400950bcb4a7c20abbdcbc86"
-grammar = ["read_duckdb('<path>' [ , table_name = '<table-to-read>' ])"]
+grammar = ["READ_DUCKDB ( '<path>' [ , TABLE_NAME = '<table-to-read>' ] )"]
 reason = "the page's Syntax block names the one parameter, read_duckdb('path_to_database', table_name = 'table_to_read'), and says table_name is optional when every database holds a single table"
 
 [[reading]]
 form = "dd.functions.utility.equi-width-bins"
 grammar_sha256 = "46bb271c7e102a04b7dd1a6dd448e57ef188bbd5271e82e5b9233ba5f08c3795"
-grammar = ["equi_width_bins(min, max, bincount, nice)"]
+grammar = ["EQUI_WIDTH_BINS ( <min> , <max> , <bincount> , <nice> )"]
 reason = "the page's example passes nice by position (equi_width_bins(0.1, 2.7, 4, true)); `nice := false` prints its default, and DuckDB 2.0.0 requires the fourth argument and names it nice_rounding, so nice is a fourth positional boolean"
 
 [[reading]]

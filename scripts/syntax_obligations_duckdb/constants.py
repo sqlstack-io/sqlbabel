@@ -565,10 +565,10 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     },
     "dd.functions.metadata.parquet-bloom-probe": {
         "path": "'p1.parquet'",
-        "'column-name'": "'c1'",
+        "column-name": "'c1'",
         "value": "500",
     },
-    "dd.functions.read-duckdb.read-duckdb": {"'table-to-read'": "'t1'"},
+    "dd.functions.read-duckdb.read-duckdb": {"path": "'p1.duckdb'", "table-to-read": "'t1'"},
     "dd.functions.unnest.unnest-options": {
         "expr": "[ [ 1 , 2 ] , [ 3 ] ]",
         "integer": "2",
