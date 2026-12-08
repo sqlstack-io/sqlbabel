@@ -363,3 +363,12 @@ pub(crate) const MAX_TREE_DEPTH: usize = 8_000;
 
 /// The most keywords written before a JOIN, as in `NATURAL LEFT OUTER JOIN`.
 pub(crate) const MAX_JOIN_PREFIX: usize = 4;
+
+/// The tokens of empty parentheses, as in `DECIMAL()`.
+pub(crate) const EMPTY_PARENS_TOKENS: usize = 2;
+
+/// The postfix test for a value that is not NULL; `ISNULL` is the other.
+pub(crate) const NOTNULL: &str = "NOTNULL";
+
+/// The call that spreads a `COLUMNS` expression's columns into the list around it.
+pub(crate) const UNPACK: &str = "UNPACK";

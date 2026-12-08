@@ -111,8 +111,7 @@ impl Parser<'_> {
     }
 }
 
-/// `SHOW target`: `this` stays empty, since only DuckDB's binder decides whether a name is a
-/// setting or a table; the target's node says whether a name or a query was written.
+/// `SHOW target` with `this` empty, since only DuckDB's binder tells a setting from a table.
 fn show_of(target: Expression) -> Expression {
     let mut node: Show = Show::new("");
     node.target = Some(target);

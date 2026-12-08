@@ -168,8 +168,7 @@ impl Parser<'_> {
         self.analyze_node(&kind, options)
     }
 
-    /// `AnalyzeTarget?` and the utility node of a `VACUUM` or an `ANALYZE` with its options:
-    /// the table, or the table and its columns as a tuple, quoting kept.
+    /// `AnalyzeTarget?` and the `VACUUM` or `ANALYZE` utility node: the table, or it and its columns as a tuple.
     fn analyze_node(&mut self, kind: &str, options: Vec<String>) -> Parsing<Expression> {
         let mut operands: Vec<Expression> = Vec::new();
         if self.is(is_table_name) {

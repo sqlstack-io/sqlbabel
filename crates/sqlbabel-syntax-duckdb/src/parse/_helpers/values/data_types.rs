@@ -9,8 +9,8 @@ use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, is_col_label, is_identifier, is_type_name,
 };
 use crate::parse::constants::{
-    INTEGER_TYPE, INTERVAL_UNITS, MAP_TYPE_PARAMETERS, REAL_TYPE, RENAMED_TYPE_KEYWORDS,
-    WITH_TIME_ZONE,
+    EMPTY_PARENS_TOKENS, INTEGER_TYPE, INTERVAL_UNITS, MAP_TYPE_PARAMETERS, REAL_TYPE,
+    RENAMED_TYPE_KEYWORDS, WITH_TIME_ZONE,
 };
 use crate::scan::models::TokenKind;
 
@@ -476,24 +476,7 @@ impl Parser<'_> {
                 return self.data_type();
             }
             "CHARACTER" | "CHAR" | "NCHAR" | "NATIONAL" => return self.character_type(),
-            "VARCHAR" | "DECIMAL" | "DEC" | "NUMERIC" => {
-                self.at += 1;
-                let first: usize = self.at;
-                let modifiers: Vec<Expression> = self.type_modifiers()?;
-                let mut node: DataType = named_type(&word, &modifiers);
-                if let DataType::Decimal {
-                    empty_parens,
-                    empty_scale,
-                    ..
-                } = &mut node
-                {
-                    let written: usize = self.at - first;
-                    *empty_parens = written == 2;
-                    *empty_scale = modifiers.len() == 1
-                        && self.tokens[self.at - 2].kind == TokenKind::Char(',');
-                }
-                return Ok(node);
-            }
+            "VARCHAR" | "DECIMAL" | "DEC" | "NUMERIC" => return self.modified_type(&word),
             "INT" | "INTEGER" | "SMALLINT" | "BIGINT" | "REAL" | "BOOLEAN" | "FLOAT" => {
                 self.at += 1;
                 return Ok(named_type(&word, &[]));
@@ -545,6 +528,26 @@ impl Parser<'_> {
             },
             known => known,
         })
+    }
+
+    /// `VARCHAR` or `DECIMAL` and its modifiers, with whether a DECIMAL's parentheses or scale were written empty.
+    fn modified_type(&mut self, word: &str) -> Parsing<DataType> {
+        self.at += 1;
+        let first: usize = self.at;
+        let modifiers: Vec<Expression> = self.type_modifiers()?;
+        let mut node: DataType = named_type(word, &modifiers);
+        if let DataType::Decimal {
+            empty_parens,
+            empty_scale,
+            ..
+        } = &mut node
+        {
+            let written: usize = self.at - first;
+            *empty_parens = written == EMPTY_PARENS_TOKENS;
+            *empty_scale =
+                modifiers.len() == 1 && self.tokens[self.at - 2].kind == TokenKind::Char(',');
+        }
+        Ok(node)
     }
 
     /// `GeometryType`: `GEOMETRY`, or `GEOMETRY(crs)` with the modifier written out in its name.
