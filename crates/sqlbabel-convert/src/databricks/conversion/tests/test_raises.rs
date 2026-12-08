@@ -193,6 +193,16 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
+            description: "a join condition on a column of a joined subquery that casts the input rows, a place no recorded case shows",
+            query: "SELECT a.ordinal AS r FROM input AS a JOIN (SELECT ordinal, CAST(s AS INT) AS v FROM input) AS b ON b.v + CAST(NULL AS INT) = 1",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a filter on an overflowing sum before a NULL, a place no recorded case shows",
+            query: "SELECT x1 FROM input WHERE (x1 + 1) + CAST(NULL AS INT) = 1",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
             description: "the NULL on the left of a subtraction from a cast of the input rows, an operator no recorded case shows",
             query: "SELECT CAST(NULL AS INT) - CAST(s AS INT) AS r FROM input",
             expected_reason: NULL_OPERAND,

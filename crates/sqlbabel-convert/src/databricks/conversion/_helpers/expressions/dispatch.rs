@@ -182,12 +182,13 @@ fn null_beside_raising(kind: &str, payload: &Value, derived: bool) -> bool {
     })
 }
 
-/// `x + NULL` on rows a block reads, written so DuckDB evaluates `x` and raises where it raises, as the recorded cases of NULL_EVALUATED_RECORDED show Databricks doing: the NULL second, typed as `x` or untyped, and `x` a row-level INT or DOUBLE of the input rows or of a join. `None` for any other shape, which stays refused.
+/// `x + NULL` on rows a block reads, written so DuckDB evaluates `x` and raises where it raises, as the recorded cases of NULL_EVALUATED_RECORDED show Databricks doing: the NULL second, typed as `x` or untyped, and `x` a row-level INT or DOUBLE the projection of a block without GROUP BY reads from the input rows or a join. `None` for any other shape, which stays refused.
 fn evaluated_null(kind: &str, payload: &Value, site: Site<'_>) -> Result<Option<Emitted>, Refusal> {
     let recorded = NULL_EVALUATED_RECORDED
         .iter()
         .any(|(recorded, _)| *recorded == kind);
-    let rows = !site.scope.derived || site.scope.folds_null;
+    let projected = site.windows && !site.outputs;
+    let rows = projected && (!site.scope.derived || site.scope.folds_null);
     let row_level = !aggregates(&payload["left"])
         && !holds(&payload["left"], &[WINDOW_KIND])
         && !holds(&payload["left"], SUBQUERY_KINDS);
