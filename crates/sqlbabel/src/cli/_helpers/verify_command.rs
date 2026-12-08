@@ -18,6 +18,7 @@ use sqlbabel_evidence::coverage::main::check_coverage::check_coverage;
 use sqlbabel_evidence::coverage::main::load_domains::load_domains;
 use sqlbabel_evidence::coverage::main::load_hazards::load_hazards;
 use sqlbabel_evidence::coverage::models::CoverageReport;
+use sqlbabel_evidence::duckdb::main::verify_reverse_cases::verify_reverse_cases;
 use sqlbabel_evidence::replay::main::replay_on_engine::replay_on_engine;
 use sqlbabel_evidence::replay::models::ReplaySettings;
 use sqlbabel_evidence::results::main::load_recording::load_recording;
@@ -33,7 +34,7 @@ use sqlbabel_evidence::verify::models::{
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::{HASH_DIVERGENCE, PROJECT_UDF};
 use sqlbabel_policy::policy::main::load_policy::load_policy;
-use sqlbabel_policy::policy::models::Policy;
+use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
 use crate::analysis::main::builtin_claims::builtin_claims;
 use crate::analysis::main::builtin_failure_modes::builtin_failure_modes;
@@ -489,17 +490,22 @@ pub(crate) fn run_verification(
     );
     let session_defaults =
         load_session_defaults(&defaults_path).map_err(|error| error.to_string())?;
-    let report = verify_cases(VerifyInputs {
+    let converter = python_converter(&evidence.policy, python);
+    let inputs = VerifyInputs {
         cases: &evidence.cases,
         results: &paths.results,
         policy: &evidence.policy,
-        converter: &python_converter(&evidence.policy, python),
+        converter: &converter,
         claims: &claims,
         failure_modes: &failure_modes,
         audit_results,
         session_defaults: session_defaults.as_ref(),
         replay_cache,
-    })
+    };
+    let report = match evidence.policy.source_dialect {
+        EvidenceDialect::Duckdb => verify_reverse_cases(inputs),
+        _ => verify_cases(inputs),
+    }
     .map_err(|error| error.to_string())?;
     Ok((evidence, report))
 }

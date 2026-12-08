@@ -1,0 +1,68 @@
+//! `verify_reverse_cases`: every DuckDB case's verdict, DuckDB's rows for its source SQL judged against BigQuery's recording of its conversion.
+
+use std::collections::BTreeSet;
+
+use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
+
+use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
+
+use crate::cases::models::CaseRole;
+use crate::duckdb::_helpers::reverse_judge::{ReverseJudged, reverse_judge};
+use crate::errors::EvidenceError;
+use crate::results::main::recorded_hashes::recorded_hashes;
+use crate::verify::_helpers::claims::claim_verdicts;
+use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs, VerifyReport};
+
+/// Replays each case's DuckDB source and compares BigQuery's recording of its conversion; the replay cache, audit results and failure modes are not read.
+pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, EvidenceError> {
+    let VerifyInputs {
+        cases,
+        results,
+        policy,
+        converter,
+        claims,
+        session_defaults,
+        ..
+    } = inputs;
+    let judged: Vec<(ReverseJudged, &str)> = cases
+        .par_iter()
+        .filter(|case| !matches!(case.role, CaseRole::EquivalenceCanonical { .. }))
+        .map(|case| {
+            let judged = reverse_judge(case, (results, session_defaults), policy, converter);
+            (judged, case.reference.as_str())
+        })
+        .collect();
+    let keys: BTreeSet<&str> = judged.iter().map(|(judged, ..)| judged.key.as_str()).collect();
+    let unreferenced_results: Vec<String> = recorded_hashes(results)?
+        .into_iter()
+        .filter(|hash| !keys.contains(hash.as_str()))
+        .collect();
+    let unproven_sessions = judged.iter().filter(|(judged, ..)| judged.unproven).count();
+    let verdicts: Vec<CaseVerdict> = judged
+        .into_iter()
+        .map(|(judged, reference)| CaseVerdict {
+            reference: reference.to_owned(),
+            hash: judged.key,
+            verdict: judged.verdict,
+            provenance: judged.provenance,
+            error_check: judged.error_check,
+            snowflake_message: None,
+            float64_ulps: None,
+            microsecond_receipt: None,
+        })
+        .collect();
+    let verified = merge_provenance(
+        verdicts
+            .iter()
+            .filter(|verdict| verdict.verdict == Verdict::Passed)
+            .filter_map(|verdict| verdict.provenance.as_ref()),
+    );
+    Ok(VerifyReport {
+        claims: claim_verdicts(claims, cases, &verdicts),
+        verified,
+        cases: verdicts,
+        unreferenced_results,
+        unproven_sessions,
+        unexercised_families: Vec::new(),
+    })
+}

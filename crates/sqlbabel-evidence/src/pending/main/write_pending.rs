@@ -55,7 +55,8 @@ pub fn write_pending(
     Ok(summary)
 }
 
-fn remove_stale(out: &Path, wanted: &BTreeSet<String>) -> Result<usize, EvidenceError> {
+/// Removes every pending file in `out` that `wanted` does not name, returning how many.
+pub(crate) fn remove_stale(out: &Path, wanted: &BTreeSet<String>) -> Result<usize, EvidenceError> {
     let entries = std::fs::read_dir(out)
         .map_err(|error| EvidenceError::Io(format!("{}: {error}", out.display())))?;
     let mut removed = 0;
