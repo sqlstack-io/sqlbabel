@@ -3,7 +3,7 @@ use serde_json::json;
 use sqlbabel_syntax::{CallMode, Dialect};
 
 use crate::helpers::{accepted, statements};
-use crate::test_types::{AcceptanceTestCase, ProjectionTestCase};
+use crate::test_types::{AcceptanceTestCase, LoneArgumentTestCase, ProjectionTestCase};
 
 #[test]
 fn given_a_snowflake_procedure_create_when_parsing_then_only_what_snowflake_parses_is_accepted() {
@@ -243,5 +243,110 @@ fn given_a_snowflake_procedure_create_when_parsing_then_the_tree_keeps_its_parts
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_a_lone_word_as_a_function_argument_when_parsing_then_only_a_snowflake_type_name_is_a_type()
+{
+    let test_cases = [
+        LoneArgumentTestCase {
+            description: "TIMESTAMP_LTZ alone is a type",
+            type_word: "TIMESTAMP_LTZ",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "TIMESTAMPLTZ alone is a type",
+            type_word: "TIMESTAMPLTZ",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "TIMESTAMP_NTZ alone is a type",
+            type_word: "TIMESTAMP_NTZ",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "TIMESTAMPNTZ alone is a type",
+            type_word: "TIMESTAMPNTZ",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "TIMESTAMP_TZ alone is a type",
+            type_word: "TIMESTAMP_TZ",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "ARRAY alone is a type",
+            type_word: "ARRAY",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "MAP alone is a type",
+            type_word: "MAP",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "GEOGRAPHY alone is a type",
+            type_word: "GEOGRAPHY",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "GEOMETRY alone is a type",
+            type_word: "GEOMETRY",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "VECTOR alone is a type",
+            type_word: "VECTOR",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "FILE alone is a type",
+            type_word: "FILE",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "DECFLOAT alone is a type",
+            type_word: "DECFLOAT",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "DEC alone is a type",
+            type_word: "DEC",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "NUMBER alone is a type",
+            type_word: "NUMBER",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "VARIANT alone is a type",
+            type_word: "VARIANT",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "INT alone is a type",
+            type_word: "INT",
+            expected_named: false,
+        },
+        LoneArgumentTestCase {
+            description: "a word that names no type is an argument name",
+            type_word: "v1",
+            expected_named: true,
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!(
+            "CREATE FUNCTION f1 ( {} ) RETURNS INT LANGUAGE JAVASCRIPT AS 'm' ;",
+            test_case.type_word
+        );
+        let tree = statements(&sql, Dialect::Snowflake, CallMode::Faithful);
+        let parameter = tree
+            .pointer("/0/create_function/parameters/0")
+            .unwrap_or_else(|| panic!("{}: no parameter", test_case.description));
+        let named = !parameter.get("name").is_none_or(|name| name.is_null())
+            || parameter.pointer("/data_type/data_type") == Some(&json!("unknown"));
+        assert_eq!(named, test_case.expected_named, "{}", test_case.description);
     }
 }

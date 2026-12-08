@@ -192,10 +192,27 @@ impl Parser {
         Ok((None, self.identifier_to_datatype(&word.name)?))
     }
 
-    /// Whether a word names a data type rather than an unknown, user-chosen name.
+    /// Whether a word names a data type rather than an unknown, user-chosen name, including Snowflake's own type names that the generic type table reads as custom names.
     fn names_type(&self, word: &str) -> bool {
         let upper = word.to_ascii_uppercase();
-        convert_name_is_known_custom(&upper)
+        let snowflake_type = matches!(
+            upper.as_str(),
+            "TIMESTAMP_LTZ"
+                | "TIMESTAMPLTZ"
+                | "TIMESTAMP_NTZ"
+                | "TIMESTAMPNTZ"
+                | "TIMESTAMP_TZ"
+                | "ARRAY"
+                | "MAP"
+                | "GEOGRAPHY"
+                | "GEOMETRY"
+                | "VECTOR"
+                | "FILE"
+                | "DECFLOAT"
+                | "DEC"
+        );
+        snowflake_type
+            || convert_name_is_known_custom(&upper)
             || !matches!(
                 self.convert_name_to_type(&upper),
                 Ok(DataType::Custom { .. }) | Err(_)
