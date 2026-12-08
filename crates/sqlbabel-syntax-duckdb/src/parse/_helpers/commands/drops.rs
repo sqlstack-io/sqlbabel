@@ -87,7 +87,6 @@ impl Parser<'_> {
                 parameters: None,
                 if_exists,
                 cascade: behavior.cascade,
-                table_macro: false,
             })),
             ("TYPE", _) => Expression::DropType(Box::new(DropType {
                 name: table(name),

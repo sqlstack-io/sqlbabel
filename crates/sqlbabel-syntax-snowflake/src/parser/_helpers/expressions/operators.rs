@@ -311,7 +311,6 @@ impl Parser {
             parameters,
             if_exists,
             cascade,
-            table_macro: false,
         })))
     }
 
