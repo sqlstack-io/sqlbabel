@@ -2,7 +2,7 @@
 
 use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::constants::{DAY_TO_SECOND, YEAR_TO_MONTH};
-use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, StructField};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 
 use crate::databricks::conversion::tests::test_types::{
     ConvertTestCase, DivergenceTestCase, RefuseTestCase,
