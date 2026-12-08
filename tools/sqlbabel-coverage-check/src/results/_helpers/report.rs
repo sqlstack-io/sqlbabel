@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::files::{
-    cited_forms, convert_refusal_sha256, declared_sha256, group_sha256, shell_forms, signed,
-    subjects,
+    cited_forms, convert_refusal_sha256, declared_sha256, exempt_forms, group_sha256, shell_forms,
+    signed, subjects,
 };
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, arity_findings, link_statement};
@@ -14,8 +14,8 @@ use crate::results::_helpers::obligations::uncited_cases;
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{
-    DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DIVERGENCE_CODE_PREFIX,
-    NOT_TRANSLATABLE_SUBJECT, OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
+    DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DISTINCT_ARGUMENTS_SUFFIX,
+    DIVERGENCE_CODE_PREFIX, NOT_TRANSLATABLE_SUBJECT, OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
 };
 use crate::results::models::{
     FormResult, ObligationKind, ObligationState, ObligationTally, RecordedStatement, ResultState,
@@ -332,6 +332,17 @@ pub(crate) fn form_results(
                 .or_default()
                 .push(obligation.id.clone());
         }
+    }
+    let exempt = exempt_forms(&files.distinct_exemptions, &files.review);
+    for form in files
+        .undistinct
+        .iter()
+        .filter(|form| !exempt.contains(form.as_str()))
+    {
+        unmet
+            .entry(form.as_str())
+            .or_default()
+            .push(format!("{form}{DISTINCT_ARGUMENTS_SUFFIX}"));
     }
     let mut linked: BTreeMap<&str, Vec<&RecordedStatement>> = BTreeMap::new();
     for statement in statements {

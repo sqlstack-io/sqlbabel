@@ -469,6 +469,42 @@ pub struct ResultsFiles {
     pub raising: Vec<RaisingForm>,
     /// The entries `rule-changes.toml` lists.
     pub rule_changes: Vec<RuleChange>,
+    /// The groups `distinct-argument-exemptions.toml` lists.
+    pub distinct_exemptions: DistinctExemptionsFile,
+    /// The forms whose translation cases include one with two or more input columns, and none whose rows ever give two different non-NULL values.
+    pub undistinct: BTreeSet<String>,
+}
+
+/// `distinct-argument-exemptions.toml`: forms whose cases never pass two different values through their input columns, each group with why its other cases still tell the arguments apart.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DistinctExemptionsFile {
+    #[serde(default, rename = "group")]
+    pub groups: Vec<DistinctExemption>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DistinctExemption {
+    /// A stable slug a reviewer's sign-off names.
+    pub id: String,
+    pub reason: String,
+    pub forms: Vec<String>,
+}
+
+/// The input columns and rows of each case in a translation case file; other keys are read elsewhere.
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct CaseRowsFile {
+    #[serde(default)]
+    pub case: Vec<CaseRows>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct CaseRows {
+    #[serde(default)]
+    pub columns: Vec<toml::Value>,
+    #[serde(default)]
+    pub rows: Vec<Vec<toml::Value>>,
 }
 
 /// `rule-changes.toml`: changes to how the measure judges obligations, each binding the exact baselines it moves between.

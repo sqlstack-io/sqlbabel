@@ -51,6 +51,14 @@ separately from syntax coverage, and every figure comes from the checker.
     a case waiting on another PR or a receipt). It is never met, so its form cannot match.
   - unmeasured: `required = false`, `cases = []`, `reason = "<reason>"`, for a documented
     alternative no case can measure. It is never met and does not block its form.
+- Distinct arguments: a form whose translation cases include one with two or more input columns,
+  but no row of any case holding two different non-NULL values, cannot match: such cases cannot
+  tell its arguments apart, so a converter that swaps them would pass. The checker reads the rows
+  of every case file under the cases root, for every dialect's translation files.
+- `distinct-argument-exemptions.toml` (optional): `[[group]]`s with `id`, `reason` and `forms`
+  exempting forms from that rule, for instance where the further arguments are literals in the
+  query. A group counts only once a reviewer signs it off as `distinct-arguments:<id>`, binding its
+  reason and forms by SHA-256; listing a form that does not need it fails.
 - `retired-obligations.toml`: withdrawn obligation ids, each `[[retired]]` with `id`, `form`,
   `reason` and `replaced_by` (live obligation ids). A retired id is never reused.
 - `unsigned-signoffs.toml` (optional): the link indexes, `form-links` and `function-links`, left
