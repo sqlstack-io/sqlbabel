@@ -47,7 +47,8 @@ pub(crate) fn bounded(
 ) -> Emitted {
     let (min, max) = (i128::from(i64::MIN), i128::from(i64::MAX));
     if high > max {
-        site.log.divergence(INT64_RAISE_DIVERGENCE, &data_type.name());
+        site.log
+            .divergence(INT64_RAISE_DIVERGENCE, &data_type.name());
     }
     // A bare column is read where it is tested; anything else is computed once and named `v`.
     let simple = sql

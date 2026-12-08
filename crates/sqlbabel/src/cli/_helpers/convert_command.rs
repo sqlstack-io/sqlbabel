@@ -51,6 +51,7 @@ use crate::cli::models::{
     CheckArguments, CheckDialect, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal,
     ConvertReport, DialectChoices, DialectReporting, ExplainArguments, KnownDifferenceUse,
     OutputArguments, OutputFormat, OverrideListing, RunArguments, RunPrinted, SourceDialect,
+    TargetDialect,
 };
 use crate::run::main::run_query::run_query;
 use crate::run::models::RunInputs;
@@ -60,12 +61,14 @@ use sqlbabel_convert::snowflake::analysis::models::{Analysis, ConversionChoices}
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 
 use crate::cli::constants::{
-    BIGQUERY_REPORTING, DATABRICKS_REPORTING, POSTGRES_REPORTING, SQLITE_REPORTING,
+    BIGQUERY_REPORTING, DATABRICKS_REPORTING, DUCKDB_REPORTING, POSTGRES_REPORTING,
+    SQLITE_REPORTING,
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
+use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
 use sqlbabel_convert::postgres::analysis::main::analyze_effect::analyze_effect as analyze_postgres_effect;
 use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_divergence_help;
@@ -81,6 +84,9 @@ use sqlbabel_parse::bigquery::scan::models::TokenKind as BigqueryToken;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::databricks::scan::main::scan::scan as scan_databricks;
 use sqlbabel_parse::databricks::scan::models::TokenKind as DatabricksToken;
+use sqlbabel_parse::duckdb::parse as parse_duckdb;
+use sqlbabel_parse::duckdb::scan::main::scan::scan as scan_duckdb;
+use sqlbabel_parse::duckdb::scan::models::TokenKind as DuckdbToken;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
 use sqlbabel_parse::postgres::scan::main::scan::scan as scan_postgres;
 use sqlbabel_parse::postgres::scan::models::TokenKind as PostgresToken;
@@ -166,6 +172,25 @@ const BIGQUERY_SCRIPTS: ScriptRules = ScriptRules {
         Err(missing(
             Construct::new(ConstructFamily::Node, "statement"),
             "no rule converts a BigQuery DDL, DML or session statement".to_owned(),
+        ))
+    },
+};
+
+const DUCKDB_SCRIPTS: ScriptRules = ScriptRules {
+    statements: |sql| {
+        separated(
+            sql,
+            scan_duckdb(sql)
+                .iter()
+                .map(|token| (token.start, token.end, token.kind == DuckdbToken::Char(';'))),
+        )
+    },
+    parsed: |sql| parse_duckdb(sql).map_err(|error| error.message),
+    query: |sql| analyze_duckdb(sql).map(|converted| (converted.sql, converted.provenance)),
+    effects: |_| {
+        Err(missing(
+            Construct::new(ConstructFamily::Node, "statement"),
+            "no rule converts a DuckDB DDL, DML or session statement to BigQuery".to_owned(),
         ))
     },
 };
@@ -305,6 +330,7 @@ fn run_printed(arguments: &RunArguments, palette: &Palette) -> RunPrinted {
     let convert = ConvertArguments {
         path: arguments.path.clone(),
         dialect: SourceDialect::Snowflake,
+        target: TargetDialect::Duckdb,
         schema: None,
         overrides: arguments.overrides.clone(),
         verified_overrides: arguments.verified_overrides.clone(),
@@ -938,6 +964,16 @@ pub(crate) fn bigquery_report(
 ) -> Result<ConvertReport, String> {
     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
         Ok(script_conversion(sql, &BIGQUERY_SCRIPTS))
+    })
+}
+
+/// The report of DuckDB `sql` for BigQuery: converted by the DuckDB rules or refused; the Snowflake project options do not apply.
+pub(crate) fn duckdb_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    dialect_report(arguments, sql, &DUCKDB_REPORTING, || {
+        Ok(script_conversion(sql, &DUCKDB_SCRIPTS))
     })
 }
 

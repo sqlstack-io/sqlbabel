@@ -129,6 +129,9 @@ pub struct ConvertArguments {
     /// The source dialect. Every dialect but Snowflake is partial: each converts only what its recorded results prove and refuses the rest, and takes no project, schema, override or Python runtime.
     #[arg(long, value_enum, default_value_t = SourceDialect::Snowflake)]
     pub dialect: SourceDialect,
+    /// The dialect to write: DuckDB, or BigQuery from `--dialect duckdb`.
+    #[arg(long, value_enum, default_value_t = TargetDialect::Duckdb)]
+    pub target: TargetDialect,
     /// Declarations a caller passes in memory, as the Python API does, beside the project's.
     #[arg(skip)]
     pub schema: Option<Schema>,
@@ -525,6 +528,18 @@ pub enum SourceDialect {
     /// SQLite: partial support, refusing anything no recorded result proves.
     Sqlite,
     /// BigQuery GoogleSQL: partial support, refusing anything no recorded result proves.
+    Bigquery,
+    /// DuckDB SQL, converted to BigQuery with `--target bigquery`: partial support, refusing anything no recorded result proves.
+    Duckdb,
+}
+
+/// The dialect `convert` writes: DuckDB from every source, BigQuery from DuckDB.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum TargetDialect {
+    /// DuckDB SQL.
+    #[default]
+    Duckdb,
+    /// BigQuery GoogleSQL, from `--dialect duckdb` only.
     Bigquery,
 }
 

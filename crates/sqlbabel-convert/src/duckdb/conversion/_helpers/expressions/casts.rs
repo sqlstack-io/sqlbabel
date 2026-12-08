@@ -6,7 +6,9 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
-use crate::duckdb::conversion::_helpers::expressions::literals::{decimal, fits, integer_value, numeric_fits};
+use crate::duckdb::conversion::_helpers::expressions::literals::{
+    decimal, fits, integer_value, numeric_fits,
+};
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::support::guards::{Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
@@ -62,7 +64,9 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
             });
             let scale = match length("precision") {
                 None => DEFAULT_DECIMAL.1,
-                Some(_) => length("scale").map_or(0, |value| u8::try_from(value).unwrap_or(u8::MAX)),
+                Some(_) => {
+                    length("scale").map_or(0, |value| u8::try_from(value).unwrap_or(u8::MAX))
+                }
             };
             match precision <= 38 && scale <= precision && precision > 0 {
                 true => Ok(DuckdbType::Decimal { precision, scale }),
@@ -111,9 +115,17 @@ pub(crate) fn converted(
     }
 }
 
-fn to_integer(value: Emitted, target: DuckdbType, try_cast: bool, site: Site<'_>) -> Result<Emitted, Refusal> {
+fn to_integer(
+    value: Emitted,
+    target: DuckdbType,
+    try_cast: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let (low, high) = target.integer_range().unwrap_or((i128::MIN, i128::MAX));
-    let overflow = format!("{INTEGER_OVERFLOW_ERROR} casting to {}", target.physical_name());
+    let overflow = format!(
+        "{INTEGER_OVERFLOW_ERROR} casting to {}",
+        target.physical_name()
+    );
     let outcome = match try_cast {
         true => Outside::Null,
         false => Outside::Raise(&overflow),
@@ -214,7 +226,12 @@ fn text_to_double(value: Emitted, try_cast: bool, site: Site<'_>) -> Result<Emit
     ))
 }
 
-fn to_decimal(value: Emitted, target: DuckdbType, try_cast: bool, site: Site<'_>) -> Result<Emitted, Refusal> {
+fn to_decimal(
+    value: Emitted,
+    target: DuckdbType,
+    try_cast: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let DuckdbType::Decimal { precision, scale } = target else {
         return Err(unconverted(value.data_type, target));
     };
@@ -234,7 +251,10 @@ fn to_decimal(value: Emitted, target: DuckdbType, try_cast: bool, site: Site<'_>
             (false, true) => Ok(constant(Constant::Null, target)),
             (false, false) => Err(outside(
                 "cast",
-                format!("the value is outside {}, so DuckDB raises when converting", target.name()),
+                format!(
+                    "the value is outside {}, so DuckDB raises when converting",
+                    target.name()
+                ),
             )),
         };
     }
@@ -253,7 +273,10 @@ fn to_decimal(value: Emitted, target: DuckdbType, try_cast: bool, site: Site<'_>
                 false => Ok(bounded(sql, target, (1 - whole, whole - 1), outcome, site)),
             }
         }
-        DuckdbType::Decimal { precision: from_precision, scale: from_scale } => {
+        DuckdbType::Decimal {
+            precision: from_precision,
+            scale: from_scale,
+        } => {
             let sql = match from_scale > scale {
                 true => format!("ROUND({}, {scale})", value.sql),
                 false => value.sql.clone(),
@@ -278,9 +301,9 @@ fn to_text(value: Emitted) -> Result<Emitted, Refusal> {
     let text = match (&value.constant, value.data_type) {
         (Some(Constant::Int(number)), _) => Some(number.to_string()),
         (Some(Constant::Bool(flag)), _) => Some(flag.to_string()),
-        (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }) => Some(
-            crate::duckdb::conversion::_helpers::support::text::decimal_text(*unscaled, scale),
-        ),
+        (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }) => {
+            Some(crate::duckdb::conversion::_helpers::support::text::decimal_text(*unscaled, scale))
+        }
         _ => None,
     };
     if let Some(text) = text {
@@ -317,7 +340,9 @@ fn to_boolean(value: Emitted, try_cast: bool, site: Site<'_>) -> Result<Emitted,
         (Some(Constant::Int(number)), _) => {
             return Ok(constant(Constant::Bool(*number != 0), DuckdbType::Boolean));
         }
-        (Some(Constant::Text(text)), _) if text.eq_ignore_ascii_case("true") || text.eq_ignore_ascii_case("false") => {
+        (Some(Constant::Text(text)), _)
+            if text.eq_ignore_ascii_case("true") || text.eq_ignore_ascii_case("false") =>
+        {
             return Ok(constant(
                 Constant::Bool(text.eq_ignore_ascii_case("true")),
                 DuckdbType::Boolean,
@@ -437,8 +462,13 @@ fn double_text(text: &str) -> Option<f64> {
         .iter()
         .any(|name| unsigned.eq_ignore_ascii_case(name));
     let plain = !unsigned.is_empty()
-        && unsigned.bytes().all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'))
-        && unsigned.bytes().next().is_some_and(|byte| byte.is_ascii_digit() || byte == b'.');
+        && unsigned
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'))
+        && unsigned
+            .bytes()
+            .next()
+            .is_some_and(|byte| byte.is_ascii_digit() || byte == b'.');
     match named || plain {
         true => text.parse::<f64>().ok(),
         false => None,
@@ -456,7 +486,10 @@ fn decimal_text_value(text: &str, scale: u8) -> Option<i128> {
     if whole.len() + fraction.len() == 0
         || whole.len() > 38
         || fraction.len() > 38
-        || !whole.bytes().chain(fraction.bytes()).all(|byte| byte.is_ascii_digit())
+        || !whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|byte| byte.is_ascii_digit())
     {
         return None;
     }

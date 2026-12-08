@@ -61,7 +61,9 @@ pub(crate) fn number(text: &str, negative: bool) -> Result<Emitted, Refusal> {
     if precision > MAX_DECIMAL_PRECISION {
         return Err(outside(
             "literal",
-            format!("`{text}` has more digits than a DECIMAL holds, so DuckDB reads it as a DOUBLE no rule writes"),
+            format!(
+                "`{text}` has more digits than a DECIMAL holds, so DuckDB reads it as a DOUBLE no rule writes"
+            ),
         ));
     }
     let unscaled: i128 = format!("{whole}{fraction}").parse().unwrap_or_default();

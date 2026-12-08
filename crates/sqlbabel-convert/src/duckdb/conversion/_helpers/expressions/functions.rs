@@ -54,7 +54,10 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             "no rule converts DISTINCT or ALL in a call".to_owned(),
         ));
     }
-    let mut name = field(node, "name").as_str().unwrap_or_default().to_ascii_lowercase();
+    let mut name = field(node, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
     let mut args: Vec<Emitted> = Vec::new();
     if let [receiver, method] = list(node, "qualified_name") {
         let receiver = identifier(receiver)?;
@@ -64,7 +67,11 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
                 "no rule converts a qualified function name".to_owned(),
             ));
         }
-        args.push(site.scope.read(&receiver).map_err(|reason| refused_function(&name, reason))?);
+        args.push(
+            site.scope
+                .read(&receiver)
+                .map_err(|reason| refused_function(&name, reason))?,
+        );
         name = identifier(method)?.to_ascii_lowercase();
     } else if !list(node, "qualified_name").is_empty() {
         return Err(refused_function(
@@ -85,7 +92,11 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         let _rule = site.log.rule(MATH_RULE);
         let x = doubled(name, x)?;
         float_raise(site, name);
-        return Ok(computed(format!("{bigquery}({})", x.sql), DuckdbType::Double, true));
+        return Ok(computed(
+            format!("{bigquery}({})", x.sql),
+            DuckdbType::Double,
+            true,
+        ));
     }
     match name {
         "add" => arithmetic_call(name, args, Arithmetic::Add, site),
@@ -102,25 +113,44 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             let [y, x] = two(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
             let (y, x) = (doubled(name, y)?, doubled(name, x)?);
-            Ok(computed(format!("ATAN2({}, {})", y.sql, x.sql), DuckdbType::Double, true))
+            Ok(computed(
+                format!("ATAN2({}, {})", y.sql, x.sql),
+                DuckdbType::Double,
+                true,
+            ))
         }
         "cot" => {
             let [x] = one(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
             let x = doubled(name, x)?;
-            Ok(computed(format!("IEEE_DIVIDE(1, TAN({}))", x.sql), DuckdbType::Double, true))
+            Ok(computed(
+                format!("IEEE_DIVIDE(1, TAN({}))", x.sql),
+                DuckdbType::Double,
+                true,
+            ))
         }
         "degrees" | "radians" => {
             let [x] = one(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
             let x = doubled(name, x)?;
-            let factor = if name == "degrees" { DEGREES_PER_RADIAN } else { RADIANS_PER_DEGREE };
+            let factor = if name == "degrees" {
+                DEGREES_PER_RADIAN
+            } else {
+                RADIANS_PER_DEGREE
+            };
             float_raise(site, name);
-            Ok(computed(format!("{} * {factor:?}", x.operand()), DuckdbType::Double, false))
+            Ok(computed(
+                format!("{} * {factor:?}", x.operand()),
+                DuckdbType::Double,
+                false,
+            ))
         }
         "pi" => {
             none(name, &args)?;
-            Ok(constant(Constant::Double(std::f64::consts::PI), DuckdbType::Double))
+            Ok(constant(
+                Constant::Double(std::f64::consts::PI),
+                DuckdbType::Double,
+            ))
         }
         "random" => {
             none(name, &args)?;
@@ -141,7 +171,11 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             let [x, y] = two(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
             let (x, y) = (doubled(name, x)?, doubled(name, y)?);
-            Ok(computed(format!("FLOOR(IEEE_DIVIDE({}, {}))", x.sql, y.sql), DuckdbType::Double, true))
+            Ok(computed(
+                format!("FLOOR(IEEE_DIVIDE({}, {}))", x.sql, y.sql),
+                DuckdbType::Double,
+                true,
+            ))
         }
         "xor" => {
             let [x, y] = two(name, &args)?;
@@ -172,15 +206,27 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         "error" => {
             let [message] = one(name, &args)?;
             match message.data_type {
-                DuckdbType::Varchar => Ok(computed(format!("ERROR({})", message.sql), DuckdbType::Null, true)),
-                other => Err(outside_function(name, format!("error reads a VARCHAR, not a {}", other.name()))),
+                DuckdbType::Varchar => Ok(computed(
+                    format!("ERROR({})", message.sql),
+                    DuckdbType::Null,
+                    true,
+                )),
+                other => Err(outside_function(
+                    name,
+                    format!("error reads a VARCHAR, not a {}", other.name()),
+                )),
             }
         }
         name => Err(refused_function(name, format!("no rule converts {name}"))),
     }
 }
 
-fn arithmetic_call(name: &str, args: Vec<Emitted>, operator: Arithmetic, site: Site<'_>) -> Result<Emitted, Refusal> {
+fn arithmetic_call(
+    name: &str,
+    args: Vec<Emitted>,
+    operator: Arithmetic,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let [left, right] = two(name, &args)?;
     apply(name, operator, left.clone(), right.clone(), site)
 }
@@ -191,13 +237,26 @@ fn absolute(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     let _rule = site.log.rule(MATH_RULE);
     match (&x.constant, x.data_type) {
         (Some(Constant::Null), _) => Ok(x.clone()),
-        (Some(Constant::Int(value)), data_type) if crate::duckdb::conversion::_helpers::expressions::literals::fits(value.abs(), data_type) => {
-            crate::duckdb::conversion::_helpers::expressions::literals::integer_value(value.abs(), data_type)
+        (Some(Constant::Int(value)), data_type)
+            if crate::duckdb::conversion::_helpers::expressions::literals::fits(
+                value.abs(),
+                data_type,
+            ) =>
+        {
+            crate::duckdb::conversion::_helpers::expressions::literals::integer_value(
+                value.abs(),
+                data_type,
+            )
         }
         (Some(Constant::Decimal(value)), data_type @ DuckdbType::Decimal { .. }) => {
-            crate::duckdb::conversion::_helpers::expressions::literals::decimal(value.abs(), data_type)
+            crate::duckdb::conversion::_helpers::expressions::literals::decimal(
+                value.abs(),
+                data_type,
+            )
         }
-        (Some(Constant::Double(value)), _) => Ok(constant(Constant::Double(value.abs()), DuckdbType::Double)),
+        (Some(Constant::Double(value)), _) => {
+            Ok(constant(Constant::Double(value.abs()), DuckdbType::Double))
+        }
         (_, DuckdbType::Unsigned { .. }) => Ok(x.clone()),
         (_, data_type) if data_type.is_integer() => Ok(ranged(
             format!("ABS({})", x.sql),
@@ -208,7 +267,10 @@ fn absolute(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
         (_, data_type) if data_type.is_numeric() => {
             Ok(computed(format!("ABS({})", x.sql), data_type, true))
         }
-        (_, data_type) => Err(outside_function(name, format!("no rule takes abs of a {}", data_type.name()))),
+        (_, data_type) => Err(outside_function(
+            name,
+            format!("no rule takes abs of a {}", data_type.name()),
+        )),
     }
 }
 
@@ -222,7 +284,12 @@ fn sign(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal
         data_type if data_type.is_integer() => format!("SIGN({})", x.sql),
         data_type if data_type.is_numeric() => format!("CAST(SIGN({}) AS INT64)", x.sql),
         DuckdbType::Null => return Ok(constant(Constant::Null, tiny)),
-        data_type => return Err(outside_function(name, format!("no rule takes the sign of a {}", data_type.name()))),
+        data_type => {
+            return Err(outside_function(
+                name,
+                format!("no rule takes the sign of a {}", data_type.name()),
+            ));
+        }
     };
     Ok(computed(sql, tiny, true))
 }
@@ -240,15 +307,29 @@ fn rounding(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
         data_type if data_type.is_integer() && name == "trunc" => Ok(x.clone()),
         data_type if data_type.is_integer() => {
             let x = doubled(name, x)?;
-            Ok(computed(format!("{bigquery}({})", x.sql), DuckdbType::Double, true))
+            Ok(computed(
+                format!("{bigquery}({})", x.sql),
+                DuckdbType::Double,
+                true,
+            ))
         }
         DuckdbType::Decimal { precision, .. } => Ok(computed(
             format!("{bigquery}({})", x.sql),
-            DuckdbType::Decimal { precision, scale: 0 },
+            DuckdbType::Decimal {
+                precision,
+                scale: 0,
+            },
             true,
         )),
-        DuckdbType::Double => Ok(computed(format!("{bigquery}({})", x.sql), DuckdbType::Double, true)),
-        data_type => Err(outside_function(name, format!("no rule takes {name} of a {}", data_type.name()))),
+        DuckdbType::Double => Ok(computed(
+            format!("{bigquery}({})", x.sql),
+            DuckdbType::Double,
+            true,
+        )),
+        data_type => Err(outside_function(
+            name,
+            format!("no rule takes {name} of a {}", data_type.name()),
+        )),
     }
 }
 
@@ -259,7 +340,12 @@ fn round(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
         [x] => (x, 0),
         [x, digits] => match digits.constant {
             Some(Constant::Int(value)) if (-30..=30).contains(&value) => (x, value as i32),
-            _ => return Err(outside_function(name, "round's digits must be a known integer".to_owned())),
+            _ => {
+                return Err(outside_function(
+                    name,
+                    "round's digits must be a known integer".to_owned(),
+                ));
+            }
         },
         _ => return Err(arity(name, args.len())),
     };
@@ -285,7 +371,10 @@ fn round(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
             let kept = u8::try_from(digits).unwrap_or(u8::MAX).min(scale);
             Ok(computed(
                 format!("ROUND({}, {kept})", x.sql),
-                DuckdbType::Decimal { precision, scale: kept },
+                DuckdbType::Decimal {
+                    precision,
+                    scale: kept,
+                },
                 true,
             ))
         }
@@ -302,16 +391,24 @@ fn round_even(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     let [x, digits] = two(name, args)?;
     let _rule = site.log.rule(MATH_RULE);
     match (x.data_type, &digits.constant) {
-        (DuckdbType::Decimal { precision, scale }, Some(Constant::Int(value))) if (0..=i128::from(scale)).contains(value) => {
+        (DuckdbType::Decimal { precision, scale }, Some(Constant::Int(value)))
+            if (0..=i128::from(scale)).contains(value) =>
+        {
             Ok(computed(
                 format!("ROUND({}, {value}, 'ROUND_HALF_EVEN')", x.sql),
-                DuckdbType::Decimal { precision, scale: u8::try_from(*value).unwrap_or(scale) },
+                DuckdbType::Decimal {
+                    precision,
+                    scale: u8::try_from(*value).unwrap_or(scale),
+                },
                 true,
             ))
         }
         (data_type, _) => Err(outside_function(
             name,
-            format!("no rule rounds a {} half to even but a DECIMAL to known digits", data_type.name()),
+            format!(
+                "no rule rounds a {} half to even but a DECIMAL to known digits",
+                data_type.name()
+            ),
         )),
     }
 }
@@ -327,9 +424,16 @@ fn bit_count(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         }
         DuckdbType::Signed { bits } => {
             let mask = (1i128 << bits) - 1;
-            Ok(computed(format!("BIT_COUNT({} & {mask})", x.operand()), tiny, true))
+            Ok(computed(
+                format!("BIT_COUNT({} & {mask})", x.operand()),
+                tiny,
+                true,
+            ))
         }
-        data_type => Err(outside_function(name, format!("no rule counts the bits of a {}", data_type.name()))),
+        data_type => Err(outside_function(
+            name,
+            format!("no rule counts the bits of a {}", data_type.name()),
+        )),
     }
 }
 
@@ -341,8 +445,16 @@ fn coalesce(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     let _rule = site.log.rule(CONDITIONAL_RULE);
     let data_type = shared_type(name, args)?;
     let sql: Vec<&str> = args.iter().map(|arg| arg.sql.as_str()).collect();
-    let bigquery = if name == "ifnull" { "IFNULL" } else { "COALESCE" };
-    Ok(computed(format!("{bigquery}({})", sql.join(", ")), data_type, true))
+    let bigquery = if name == "ifnull" {
+        "IFNULL"
+    } else {
+        "COALESCE"
+    };
+    Ok(computed(
+        format!("{bigquery}({})", sql.join(", ")),
+        data_type,
+        true,
+    ))
 }
 
 /// `nullif(a, b)`, where DuckDB's NaN equals NaN, so DOUBLEs convert only with a known non-NaN `b`.
@@ -358,7 +470,11 @@ fn nullif(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
             "DuckDB's nullif treats NaN as equal to NaN and BigQuery's NULLIF does not".to_owned(),
         ));
     }
-    Ok(computed(format!("NULLIF({}, {})", a.sql, b.sql), data_type, true))
+    Ok(computed(
+        format!("NULLIF({}, {})", a.sql, b.sql),
+        data_type,
+        true,
+    ))
 }
 
 /// `if(condition, then, else)`.
@@ -391,7 +507,9 @@ fn extreme(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refu
         compare("lt", left, right, site)?;
     }
     let bigquery = name.to_ascii_uppercase();
-    let nullable = args.iter().any(|arg| !matches!(arg.constant, Some(ref value) if *value != Constant::Null));
+    let nullable = args
+        .iter()
+        .any(|arg| !matches!(arg.constant, Some(ref value) if *value != Constant::Null));
     let sql = match (nullable, args) {
         (false, _) => {
             let sql: Vec<&str> = args.iter().map(|arg| arg.sql.as_str()).collect();
@@ -410,7 +528,10 @@ fn extreme(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refu
         (true, _) => {
             let sql: Vec<&str> = args.iter().map(|arg| arg.sql.as_str()).collect();
             let aggregate = if name == "greatest" { "MAX" } else { "MIN" };
-            format!("(SELECT {aggregate}(v) FROM UNNEST([{}]) AS v)", sql.join(", "))
+            format!(
+                "(SELECT {aggregate}(v) FROM UNNEST([{}]) AS v)",
+                sql.join(", ")
+            )
         }
     };
     Ok(computed(sql, data_type, true))
@@ -425,11 +546,17 @@ fn shared_type(name: &str, args: &[Emitted]) -> Result<DuckdbType, Refusal> {
             (DuckdbType::Null, data_type, _) => data_type,
             (_, DuckdbType::Null, _) => shared,
             (a, b, _) if a == b => a,
-            (a, b, Some(previous)) if a.is_integer() && b.is_integer() => integer_type(previous, arg),
+            (a, b, Some(previous)) if a.is_integer() && b.is_integer() => {
+                integer_type(previous, arg)
+            }
             (a, b, _) => {
                 return Err(outside_function(
                     name,
-                    format!("DuckDB casts {} and {} to a common type first, which no rule writes", a.name(), b.name()),
+                    format!(
+                        "DuckDB casts {} and {} to a common type first, which no rule writes",
+                        a.name(),
+                        b.name()
+                    ),
                 ));
             }
         };
@@ -469,5 +596,8 @@ fn three<'a>(name: &str, args: &'a [Emitted]) -> Result<[&'a Emitted; 3], Refusa
 }
 
 fn arity(name: &str, count: usize) -> Refusal {
-    outside_function(name, format!("no rule converts {name} with {count} arguments"))
+    outside_function(
+        name,
+        format!("no rule converts {name} with {count} arguments"),
+    )
 }

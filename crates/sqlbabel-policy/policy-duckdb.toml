@@ -82,6 +82,33 @@ snowflake = "JSON"
 duckdb = "VARCHAR"
 reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
 
+# BigQuery raises in three places where DuckDB returns a value. The converted SQL is BigQuery's own
+# expression, which raises there; it never returns a different value.
+
+[divergences.float_raise]
+constructs = ["node:add", "node:sub", "node:mul", "node:operator", "fn:sqrt", "fn:cbrt", "fn:exp", "fn:ln", "fn:log", "fn:log10", "fn:sin", "fn:cos", "fn:tan", "fn:asin", "fn:acos", "fn:atan", "fn:sinh", "fn:cosh", "fn:tanh", "fn:asinh", "fn:acosh", "fn:atanh", "fn:pow", "fn:power", "fn:degrees", "fn:radians", "fn:round"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's domain, such as SQRT(-1), LN(0) or ACOS(2), where DuckDB returns an infinity or NaN. Every other value is the same. The failure is loud, never a wrong value."
+native_errors = []
+
+[divergences.text_raise]
+constructs = ["node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's CAST reads less text as a number or a boolean than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, and 't', 'yes' and '1' as booleans. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
+native_errors = []
+
+[divergences.int64_raise]
+constructs = ["node:add", "node:sub", "node:mul", "node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
+native_errors = []
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"

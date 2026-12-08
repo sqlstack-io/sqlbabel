@@ -76,7 +76,10 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
     for (index, (name, _)) in outputs.iter().enumerate() {
-        if outputs[..index].iter().any(|(other, _)| other.eq_ignore_ascii_case(name)) {
+        if outputs[..index]
+            .iter()
+            .any(|(other, _)| other.eq_ignore_ascii_case(name))
+        {
             return Err(outside(
                 "select",
                 format!("the query names two results `{name}`, which BigQuery rejects"),
@@ -105,7 +108,10 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             data_type => {
                 return Err(outside(
                     "where",
-                    format!("WHERE reads a BOOLEAN, and DuckDB casts the {} first", data_type.name()),
+                    format!(
+                        "WHERE reads a BOOLEAN, and DuckDB casts the {} first",
+                        data_type.name()
+                    ),
                 ));
             }
         }
@@ -142,7 +148,10 @@ fn result_type(data_type: DuckdbType) -> DuckdbType {
 }
 
 /// A clause's expression, `None` when the clause is absent.
-fn clause<'a>(select: &'a serde_json::Map<String, Value>, name: &str) -> Result<Option<&'a Value>, Refusal> {
+fn clause<'a>(
+    select: &'a serde_json::Map<String, Value>,
+    name: &str,
+) -> Result<Option<&'a Value>, Refusal> {
     match field(select, name) {
         Value::Null => Ok(None),
         node => Ok(Some(field(understood(node, name, &["this"])?, "this"))),
@@ -193,7 +202,8 @@ fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
         if key.data_type == DuckdbType::Double {
             return Err(outside(
                 "ordered",
-                "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs".to_owned(),
+                "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
+                    .to_owned(),
             ));
         }
         let nulls_first = match field(ordered, "nulls_first") {
@@ -278,7 +288,10 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), R
         if types.any(|other| other != data_type) {
             return Err(not_fixture(&name));
         }
-        if rows.iter().all(|row| row[index].constant != Some(Constant::Null)) {
+        if rows
+            .iter()
+            .all(|row| row[index].constant != Some(Constant::Null))
+        {
             never_null.push(column.clone());
         }
         columns.push((column.clone(), data_type));
@@ -291,7 +304,10 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), R
                 .iter()
                 .zip(&columns)
                 .map(|(cell, (column, data_type))| {
-                    let value = constant_sql(cell.constant.as_ref().unwrap_or(&Constant::Null), *data_type);
+                    let value = constant_sql(
+                        cell.constant.as_ref().unwrap_or(&Constant::Null),
+                        *data_type,
+                    );
                     match index {
                         0 => format!("{value} AS {}", quoted(column)),
                         _ => value,
@@ -308,7 +324,11 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), R
         never_null,
     };
     Ok((
-        format!("WITH {} AS ({}) ", quoted(&name), selects.join(" UNION ALL ")),
+        format!(
+            "WITH {} AS ({}) ",
+            quoted(&name),
+            selects.join(" UNION ALL ")
+        ),
         scope,
     ))
 }
@@ -323,7 +343,10 @@ fn union_rows<'a>(node: &'a Value, rows: &mut Vec<&'a Value>) -> Result<(), Refu
         Some(("union", union)) => {
             let union = understood(union, "union", &["left", "right", "all"])?;
             if !flag(union, "all") {
-                return Err(refused("union", "the input fixture joins its rows with UNION ALL".to_owned()));
+                return Err(refused(
+                    "union",
+                    "the input fixture joins its rows with UNION ALL".to_owned(),
+                ));
             }
             union_rows(field(union, "left"), rows)?;
             union_rows(field(union, "right"), rows)
@@ -338,6 +361,8 @@ fn union_rows<'a>(node: &'a Value, rows: &mut Vec<&'a Value>) -> Result<(), Refu
 fn not_fixture(name: &str) -> Refusal {
     refused(
         "with",
-        format!("`{name}` is no input fixture: one-row SELECTs of typed constants, each column of one type"),
+        format!(
+            "`{name}` is no input fixture: one-row SELECTs of typed constants, each column of one type"
+        ),
     )
 }

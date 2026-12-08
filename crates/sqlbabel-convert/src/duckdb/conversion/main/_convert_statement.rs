@@ -36,7 +36,8 @@ pub(crate) fn convert_statement(tree: &Expression) -> Result<Converted, Refusal>
     if !parsed.gaps.is_empty() || parsed.statements.len() != 1 {
         return Err(refused(
             "statement",
-            "the emitted BigQuery SQL is not one statement BigQuery's parser reads whole".to_owned(),
+            "the emitted BigQuery SQL is not one statement BigQuery's parser reads whole"
+                .to_owned(),
         ));
     }
     Ok(Converted {

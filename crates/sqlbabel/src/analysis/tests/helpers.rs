@@ -1002,6 +1002,7 @@ fn everyday_arguments(root: &std::path::Path, no_config: bool) -> ConvertArgumen
     ConvertArguments {
         path: None,
         dialect: crate::cli::models::SourceDialect::Snowflake,
+        target: crate::cli::models::TargetDialect::Duckdb,
         schema: None,
         overrides: None,
         verified_overrides: Vec::new(),

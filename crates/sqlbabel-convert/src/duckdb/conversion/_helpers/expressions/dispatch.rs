@@ -7,8 +7,8 @@ use crate::duckdb::conversion::_helpers::expressions::casts::cast;
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
 use crate::duckdb::conversion::_helpers::expressions::literals::{literal, null};
 use crate::duckdb::conversion::_helpers::expressions::operators::{
-    arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not, null_test,
-    Arithmetic,
+    Arithmetic, arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not,
+    null_test,
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -65,7 +65,10 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
         FUNCTION_KIND => call(payload, site),
-        kind => Err(refused(kind, format!("no rule converts a {kind} expression"))),
+        kind => Err(refused(
+            kind,
+            format!("no rule converts a {kind} expression"),
+        )),
     }
 }
 
