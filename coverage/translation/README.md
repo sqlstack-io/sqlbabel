@@ -45,7 +45,11 @@ separately from syntax coverage, and every figure comes from the checker.
   `[[obligation]]` has `id` (`<form>.t<NNN>`), `form`, `kind` (`type_combination`,
   `null_argument`, `boundary` with a `subkind`, `error_parity`, `effect`,
   `grammar_alternative`), `target`, `note`, `catches`,
-  `reading`, `cases` (references `cases/translation/<family>/<file>.toml#<case>`) and `required`.
+  `reading`, `cases` (references `cases/translation/<family>/<file>.toml#<case>`) and `required`,
+  and optionally `expects`: `rows`, `rejection` or `either`. It defaults to `rejection` for
+  `error_parity`, which may declare nothing else, and to `either` for every other kind, since a
+  rejection both engines share also says what the source does with the case. A hand-written
+  obligation that the source must return rows for declares `rows`.
   Two shapes have no case:
   - held: `required = true`, `cases = []`, `held = "<reason>"`, for a case held back (a parse gap,
     a case waiting on another PR or a receipt). It is never met, so its form cannot match.
@@ -101,8 +105,11 @@ forms when it names none. Any other statement counts for every form it links to.
 | `unmeasured` | No recorded statement links to it. |
 
 An obligation is `met` when it cites at least one case and every cited case is `matching` or
-`matching_error` or `matching_rejection`; otherwise it is `unmet`, or `held` or `unmeasured` by its shape. The report lists
-each obligation's state, the `held` and `unmeasured` obligations with their reasons, and the
+`matching_error` or `matching_rejection` and shows what it `expects`: rows (`matching` or matching
+within ULPs) for `rows`, an error or rejection for `rejection`, and either for `either`; otherwise
+it is `unmet`, or `held` or `unmeasured` by its shape. The report counts the met obligations
+proved only by cases both engines rejected, which it does not deduct, and lists each obligation's
+state, the `held` and `unmeasured` obligations with their reasons, and the
 `uncited_cases`: recorded translation cases no obligation cites, which meet no obligation.
 
 ## Figures

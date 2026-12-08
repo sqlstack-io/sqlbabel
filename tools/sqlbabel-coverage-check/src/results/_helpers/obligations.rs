@@ -15,9 +15,9 @@ use crate::results::constants::{
     UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE,
 };
 use crate::results::models::{
-    CaseFileHeader, FormLink, LinksFile, ObligationKind, ObligationState, ObligationsFile,
+    CaseFileHeader, Expects, FormLink, LinksFile, ObligationKind, ObligationState, ObligationsFile,
     RecordedCall, RecordedStatement, ResultsFiles, RetiredFile, StatementOutcome,
-    TranslationObligation,
+    TranslationObligation, UncreditedReason,
 };
 
 /// Every obligation under `directory/obligations`, its cited cases under `cases`, and retired ids.
@@ -262,6 +262,10 @@ fn obligation_problems(
         (Some(_), false) => problems.push("only a boundary obligation has a subkind".to_owned()),
         (None, false) => {}
     }
+    if obligation.kind == ObligationKind::ErrorParity && obligation.expected() != Expects::Rejection
+    {
+        problems.push("an error_parity obligation expects a rejection".to_owned());
+    }
     let prefix = format!("{OBLIGATION_CASES_PREFIX}{TRANSLATION_CASES}{family}/");
     let mut cited: BTreeSet<&str> = BTreeSet::new();
     for case in &obligation.cases {
@@ -334,7 +338,7 @@ pub(crate) fn obligation_states(
                 continue;
             }
             match outcomes.get(reference) {
-                Some(outcome) => met &= outcome.matches(),
+                Some(outcome) => met &= outcome.matches() && shows(obligation.expected(), *outcome),
                 None => problems.push(format!(
                     "obligation {}: no recorded statement is the case {case}",
                     obligation.id
@@ -377,6 +381,58 @@ pub(crate) fn obligation_states(
         true => Ok(states),
         false => Err(problems),
     }
+}
+
+/// Whether a matching `outcome` is what `expects` asks of a cited case.
+fn shows(expects: Expects, outcome: StatementOutcome) -> bool {
+    use StatementOutcome::{Matching, MatchingError, MatchingRejection, MatchingWithinUlps};
+    match expects {
+        Expects::Either => true,
+        Expects::Rows => matches!(outcome, Matching | MatchingWithinUlps),
+        Expects::Rejection => matches!(outcome, MatchingError | MatchingRejection),
+    }
+}
+
+/// How many met obligations only cases both engines rejected prove: each credited case with a recorded outcome is a matching rejection.
+pub(crate) fn proved_by_rejection(
+    files: &ResultsFiles,
+    statements: &[RecordedStatement],
+    states: &BTreeMap<String, ObligationState>,
+) -> usize {
+    let outcomes: BTreeMap<&str, StatementOutcome> = statements
+        .iter()
+        .map(|statement| (statement.reference.as_str(), statement.outcome))
+        .collect();
+    let uncredited = uncredited_cases(&files.links);
+    files
+        .obligations
+        .iter()
+        .filter(|obligation| states.get(&obligation.id) == Some(&ObligationState::Met))
+        .filter(|obligation| only_rejections(&cited_outcomes(obligation, &uncredited, &outcomes)))
+        .count()
+}
+
+/// The recorded outcomes of an obligation's credited cited cases.
+fn cited_outcomes(
+    obligation: &TranslationObligation,
+    uncredited: &BTreeMap<&str, UncreditedReason>,
+    outcomes: &BTreeMap<&str, StatementOutcome>,
+) -> Vec<StatementOutcome> {
+    obligation
+        .cases
+        .iter()
+        .map(|case| case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case))
+        .filter(|reference| !uncredited.contains_key(reference))
+        .filter_map(|reference| outcomes.get(reference).copied())
+        .collect()
+}
+
+/// Whether there is a recorded outcome and every one is a rejection both engines share.
+fn only_rejections(recorded: &[StatementOutcome]) -> bool {
+    !recorded.is_empty()
+        && recorded
+            .iter()
+            .all(|outcome| *outcome == StatementOutcome::MatchingRejection)
 }
 
 /// The forms a recorded statement reaches through links of its own: those its constructs and calls link to, those its refusal names, those its case's setup statements link to, and, through links of type keys alone, the forms other than functions the types of the input columns it references link to.

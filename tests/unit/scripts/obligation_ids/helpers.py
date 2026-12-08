@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import json
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
+from scripts.translation_obligations_databricks.main.build import run_build as databricks_build
 from scripts.translation_obligations_postgres.main.build import run_build as postgres_build
 from scripts.translation_obligations_sqlite.main.build import run_build as sqlite_build
+from tests.unit.scripts.translation_obligations_databricks.helpers import (
+    small_root as databricks_root,
+)
 
 FORM: str = "functions.abs"
 CATALOGUE: str = f'[[form]]\nid = "{FORM}"\nstatus = "catalogued"\n'
@@ -100,3 +107,54 @@ def retired_list(*, root: Path, ids: tuple[str, ...]) -> list[str]:
         )
     )
     return ["--retired", str(retired)]
+
+
+LABELLED: str = "translation/functions/abs.toml#t009"
+
+
+def postgres_receipt_root(*, root: Path) -> tuple[list[str], Path]:
+    """PostgreSQL build arguments over one form's cases under `root`, and the output."""
+    return small_root(root=root, extra=("--declared", "{root}/absent.toml"))
+
+
+def databricks_receipt_root(*, root: Path) -> tuple[list[str], Path]:
+    """Databricks build arguments over one form's cases under `root`, and the output."""
+    catalogue, cases, out = databricks_root(root=root)
+    arguments: list[str] = ["--cases", str(cases), "--catalogue", str(catalogue), "--out", str(out)]
+    return [*arguments, "--grammar", str(root / "absent.toml")], out
+
+
+RECEIPT_ROOTS: dict[str, Callable[..., tuple[list[str], Path]]] = {
+    "databricks": databricks_receipt_root,
+    "postgres": postgres_receipt_root,
+}
+RECEIPT_BUILDS: dict[str, Callable[[list[str] | None], int]] = {
+    "databricks": databricks_build,
+    "postgres": postgres_build,
+}
+
+
+def labelled_case(*, root: Path, tags: str, source: str, receipt_hash: str) -> list[str]:
+    """Add case t009 tagged `tags` with hash h9, and a `source` receipt for `receipt_hash`."""
+    generated: Path = root / "cases" / LABELLED.split("#")[0]
+    generated.write_text(
+        generated.read_text()
+        + f'\n[[case]]\nid = "t009"\ndescription = "d"\ncolumns = []\ntags = {tags}\n'
+    )
+    hashes: Path = root / "hashes.json"
+    receipts: Path = root / "receipts"
+    receipts.mkdir()
+    listed: list[dict[str, str]] = [
+        {"case_reference": "x.toml#t1", "case_hash": "h8"},
+        {"case_reference": LABELLED, "case_hash": "h9"},
+    ]
+    hashes.write_text(json.dumps(listed))
+    (receipts / f"{receipt_hash}.json").write_text(json.dumps({"outcome": source}))
+    return ["--hashes", str(hashes), "--receipts", str(receipts)]
+
+
+def labelled_kind(*, out: Path) -> object:
+    """The kind of the one obligation citing case t009 in the written functions file."""
+    rows: list[dict[str, Any]] = tomllib.loads((out / "functions.toml").read_text())["obligation"]
+    kinds: dict[tuple[str, ...], object] = {tuple(row["cases"]): row["kind"] for row in rows}
+    return kinds[(f"cases/{LABELLED}",)]

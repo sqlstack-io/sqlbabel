@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from scripts.obligation_ids._helpers.ids import committed_rows, retired_ids
+from scripts.obligation_ids._helpers.receipts import source_outcomes
 from scripts.translation_obligations_databricks._helpers.obligations import (
     declared_failures,
     family_entries,
@@ -17,6 +18,7 @@ from scripts.translation_obligations_databricks._helpers.obligations import (
     unfitted_cases,
 )
 from scripts.translation_obligations_databricks.constants import (
+    CASES_PREFIX,
     DEFAULT_CATALOGUE,
     DEFAULT_DECLARED,
     DEFAULT_GRAMMAR,
@@ -49,6 +51,9 @@ def _texts(*, arguments: argparse.Namespace, grammar: dict[str, list[Case]]) -> 
         cases=arguments.cases,
         live=live_forms(catalogue=arguments.catalogue),
         unfitted=unfitted_cases(unfitted=arguments.unfitted),
+        sources=source_outcomes(
+            hashes=arguments.hashes, receipts=arguments.receipts, prefix=CASES_PREFIX
+        ),
     )
     declared: dict[str, str] = declared_failures(
         declared=arguments.declared, policy=arguments.policy, review=arguments.review
@@ -82,6 +87,14 @@ def run_build(argv: list[str] | None = None) -> int:
         type=Path,
         default=DEFAULT_UNFITTED,
         help="the cases `syntax-coverage results` finds fit no argument count of their form",
+    )
+    parser.add_argument(
+        "--hashes",
+        type=Path,
+        help="the list `sqlbabel pending --hashes` writes, naming every case's hash",
+    )
+    parser.add_argument(
+        "--receipts", type=Path, help="the source engine's results, whose outcomes label the cases"
     )
     parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"

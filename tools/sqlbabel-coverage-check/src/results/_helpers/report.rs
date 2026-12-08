@@ -10,7 +10,7 @@ use crate::results::_helpers::files::{
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, arity_findings, link_statement};
 use crate::results::_helpers::no_overload::no_overload_citations;
-use crate::results::_helpers::obligations::uncited_cases;
+use crate::results::_helpers::obligations::{proved_by_rejection, uncited_cases};
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{
@@ -449,6 +449,7 @@ pub(crate) fn assemble(
             ObligationState::DeclaredRefusal => &mut obligations.declared_refusal,
         } += 1;
     }
+    obligations.proved_by_rejection = proved_by_rejection(files, statements, &obligation_states);
     let uncredited = uncredited_cases(&files.links);
     let with_forms: BTreeSet<&str> = links
         .iter()

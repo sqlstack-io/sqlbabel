@@ -12,14 +12,18 @@ from typing import Any
 from scripts.obligation_ids._helpers.ids import case_ids
 from scripts.obligation_ids.types import History
 from scripts.translation_obligations_postgres.constants import (
+    ACCEPTED,
     CASES_PREFIX,
     DECLARED_SUBJECT,
+    ERROR_PARITY_TAG,
+    HAND_WRITTEN_TAG,
     HEADER,
     KINDS,
     LIVE_STATUS,
     NO_INPUT,
     READING,
     READINGS,
+    ROWS,
     TRANSLATION_DIR,
 )
 from scripts.translation_obligations_postgres.types import Case, Entry
@@ -59,13 +63,18 @@ def set_aside_statements(*, declared: Path, review: Path) -> set[str]:
     return statements
 
 
-def _kind(*, case: Case) -> tuple[str, str] | None:
-    """The obligation kind and what it catches for the case's first measured tag."""
+def _kind(*, case: Case, source: str | None) -> tuple[str, str] | None:
+    """The first measured tag's kind; error parity the source accepted is a type combination."""
     kinds: list[tuple[str, str]] = [KINDS[tag] for tag in case["tags"] if tag in KINDS]
-    return kinds[0] if kinds else None
+    kind: tuple[str, str] | None = kinds[0] if kinds else None
+    if kind == KINDS[ERROR_PARITY_TAG] and HAND_WRITTEN_TAG not in case["tags"] and source == ROWS:
+        return ACCEPTED
+    return kind
 
 
-def family_entries(*, cases: Path, live: set[str], set_aside: set[str]) -> dict[str, list[Entry]]:
+def family_entries(
+    *, cases: Path, live: set[str], set_aside: set[str], sources: dict[str, str]
+) -> dict[str, list[Entry]]:
     """Each family's measured cases of live forms, leaving out the statements set aside."""
     families: dict[str, list[Entry]] = defaultdict(list)
     for path in sorted((cases / TRANSLATION_DIR).glob("*/*.toml")):
@@ -75,8 +84,8 @@ def family_entries(*, cases: Path, live: set[str], set_aside: set[str]) -> dict[
             continue
         reference: str = f"{CASES_PREFIX}/{path.relative_to(cases).as_posix()}"
         for case in document["case"]:
-            kind: tuple[str, str] | None = _kind(case=case)
             cited: str = f"{reference}#{case['id']}"
+            kind: tuple[str, str] | None = _kind(case=case, source=sources.get(cited))
             if kind is not None and cited not in set_aside:
                 families[path.parent.name].append((form, cited, case, kind))
     return families
