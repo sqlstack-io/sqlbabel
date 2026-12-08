@@ -842,11 +842,12 @@ required = true
 note = "the form without its required ) in [ ( <export-option> [ , <export-option> ... ] ) ]"
 
 [[obligation]]
-id = "dd.utility.export.export-database.o013"
-kind = "negative_neighbour"
+id = "dd.utility.export.export-database.o014"
+kind = "option_present"
 required = true
+target = "WITH"
 anchor = "doc.sql.statements.export / `EXPORT DATABASE` / Syntax"
-note = "WITH before the option list"
+note = "the diagram's WITH before the option list, which DuckDB 2.0.0 refuses"
 
 [[obligation]]
 id = "dd.utility.export.import-database.o001"
