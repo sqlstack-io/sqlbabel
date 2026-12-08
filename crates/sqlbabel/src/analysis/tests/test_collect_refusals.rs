@@ -105,17 +105,15 @@ fn given_converting_statements_when_collecting_refusals_elsewhere_then_their_sql
 fn given_a_list_holding_a_written_comma_when_converting_then_its_node_is_refused_whole() {
     // A Snowflake MERGE VALUES or SET list keeps a comma with no item before it as a "," element; no
     // translation reads these lists yet, so one that starts to must handle that element before this changes.
-    let test_cases = [
-        CollectedRefusalsTestCase {
-            description: "a MERGE INSERT VALUES list with a comma before its first value",
-            sql: "MERGE INTO customers USING orders ON customers.customer_id = orders.customer_id \
+    let test_cases = [CollectedRefusalsTestCase {
+        description: "a MERGE INSERT VALUES list with a comma before its first value",
+        sql: "MERGE INTO customers USING orders ON customers.customer_id = orders.customer_id \
                   WHEN NOT MATCHED THEN INSERT VALUES ( , 1 )",
-            expected_summary: CollectedSummary {
-                constructs: vec!["node:merge".to_owned()],
-                possibly_incomplete: true,
-            },
+        expected_summary: CollectedSummary {
+            constructs: vec!["node:merge".to_owned()],
+            possibly_incomplete: true,
         },
-    ];
+    }];
     for test_case in test_cases {
         assert_eq!(
             collected_summary(test_case.sql),
