@@ -31,6 +31,47 @@ use crate::bigquery::conversion::constants::{
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
+/// A DATETIME, TIME or TIMESTAMP as BigQuery writes it: a fraction of 3 digits when whole milliseconds, 6 otherwise, none when whole seconds; a TIMESTAMP in UTC with `+00`.
+fn temporal_text(value: &Emitted) -> Emitted {
+    if let Some(text) = folded_text(value) {
+        return text_value(&text);
+    }
+    let x = &value.sql;
+    let (stamp, pattern, zone) = match value.data_type {
+        BigqueryType::Time => (format!("(DATE '2000-01-01' + {x})"), "%H:%M:%S", ""),
+        BigqueryType::Timestamp => (format!("timezone('UTC', {x})"), "%Y-%m-%d %H:%M:%S", "+00"),
+        _ => (x.clone(), "%Y-%m-%d %H:%M:%S", ""),
+    };
+    let micros = format!("strftime({stamp}, '%f')");
+    typed(
+        format!(
+            "(strftime({stamp}, '{pattern}') || CASE {micros} WHEN '000000' THEN '' \
+             ELSE '.' || CASE WHEN {micros} LIKE '%000' THEN strftime({stamp}, '%g') ELSE {micros} END END || '{zone}')"
+        )
+        .replace("|| '')", ")"),
+        BigqueryType::String,
+    )
+}
+
+/// [`temporal_text`] of a known DATETIME or TIME, or a TIMESTAMP known in UTC.
+fn folded_text(value: &Emitted) -> Option<std::string::String> {
+    let Some(Constant::Temporal(canonical)) = &value.constant else {
+        return None;
+    };
+    let (local, zone) = match value.data_type {
+        BigqueryType::Timestamp => (canonical.strip_suffix("+00:00")?, "+00"),
+        _ => (canonical.as_str(), ""),
+    };
+    let (whole, fraction) = local.split_once('.').unwrap_or((local, ""));
+    let fraction = format!("{fraction:0<6}");
+    let shown = match (fraction.as_str(), fraction.ends_with("000")) {
+        ("000000", _) => std::string::String::new(),
+        (_, true) => format!(".{}", &fraction[..3]),
+        _ => format!(".{fraction}"),
+    };
+    Some(format!("{whole}{shown}{zone}"))
+}
+
 /// The literal kind text of `target` reads as, for the temporal types and ranges.
 fn temporal_kind(target: BigqueryType) -> Option<&'static str> {
     match target {
@@ -124,7 +165,9 @@ pub(crate) fn cast_value(
     target: BigqueryType,
     safe: bool,
 ) -> Result<Emitted, Refusal> {
-    use BigqueryType::{Bool, Bytes, Float64, Int64, Null, Numeric, String};
+    use BigqueryType::{
+        Bool, Bytes, Date, Datetime, Float64, Int64, Null, Numeric, String, Time, Timestamp,
+    };
     if value.constant == Some(Constant::Null) {
         return Ok(null_of(target));
     }
@@ -233,6 +276,18 @@ pub(crate) fn cast_value(
             target,
             safe,
         ),
+        (Datetime, Date) | (Date, Datetime) | (Datetime, Time) => plain(target.duckdb_name()),
+        (Timestamp, Date | Datetime | Time) => typed(
+            match target {
+                Datetime => format!("timezone('UTC', {x})"),
+                _ => format!("CAST(timezone('UTC', {x}) AS {})", target.duckdb_name()),
+            },
+            target,
+        ),
+        (Date, Timestamp) => typed(format!("timezone('UTC', CAST({x} AS TIMESTAMP))"), target),
+        (Datetime, Timestamp) => typed(format!("timezone('UTC', {x})"), target),
+        (Date, String) => plain("VARCHAR"),
+        (Datetime | Time | Timestamp, String) => temporal_text(value),
         (from, to) => {
             return Err(outside(
                 "cast",

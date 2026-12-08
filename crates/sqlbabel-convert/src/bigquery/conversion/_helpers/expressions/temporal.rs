@@ -9,9 +9,10 @@ use crate::bigquery::conversion::_helpers::support::guards::quoted_text;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::bigquery::conversion::constants::{
-    DAY_LIMIT, DAYS_PER_WEEK, INTERVAL_ERROR, MAX_DAY, MAX_HOUR, MAX_MINUTE, MAX_MONTH, MAX_YEAR,
-    MICRO_DIGITS, MICROS_LIMIT, MICROS_PER_HOUR, MICROS_PER_MILLI, MICROS_PER_MINUTE,
-    MICROS_PER_SECOND, MONTH_LIMIT, MONTHS_PER_QUARTER, MONTHS_PER_YEAR, NANO_DIGITS, UNBOUNDED,
+    DAY_LIMIT, DAY_PART, DAYS_PER_WEEK, FEBRUARY, HOUR_PART, INTERVAL_ERROR, MAX_DAY, MAX_HOUR,
+    MAX_MINUTE, MAX_MONTH, MAX_YEAR, MICRO_DIGITS, MICROS_LIMIT, MICROS_PER_HOUR, MICROS_PER_MILLI,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, MONTH_LIMIT, MONTHS_PER_QUARTER, MONTHS_PER_YEAR,
+    NANO_DIGITS, SECOND_PART, UNBOUNDED,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -119,50 +120,67 @@ fn offset(text: &str) -> Option<String> {
 
 /// An IANA zone name such as `America/Los_Angeles`, which DuckDB's ICU and BigQuery both read from the zone database.
 fn named_zone(text: &str) -> bool {
-    text.contains('/')
-        && text.split('/').all(|part| {
-            !part.is_empty()
-                && part
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || "_+-".contains(c))
-        })
+    text.contains('/') && text.split('/').all(zone_part)
+}
+
+/// One `/`-separated part of a zone name: letters, digits, `_`, `+` and `-`.
+fn zone_part(part: &str) -> bool {
+    !part.is_empty() && part.chars().all(zone_character)
+}
+
+fn zone_character(c: char) -> bool {
+    c.is_ascii_alphanumeric() || "_+-".contains(c)
+}
+
+/// A non-empty run of decimal digits as a number; `None` for any other text or one too large.
+fn decimal(text: &str) -> Option<i64> {
+    match text.is_empty() {
+        true => None,
+        false => text.bytes().try_fold(0_i64, |total, byte| {
+            byte.is_ascii_digit()
+                .then(|| total.checked_mul(10)?.checked_add(i64::from(byte - b'0')))
+                .flatten()
+        }),
+    }
 }
 
 /// Microseconds since 1970-01-01 in UTC of a timestamp's canonical text with an offset; `None` in a named zone.
 fn utc_micros(canonical: &str) -> Option<i128> {
     let (local, zone) = canonical.split_at(canonical.len().checked_sub(6)?);
-    let sign: i128 = match zone.as_bytes().first()? {
+    let sign: i64 = match zone.as_bytes().first()? {
         b'+' => 1,
         b'-' => -1,
         _ => return None,
     };
-    let number = |text: &str| text.parse::<i128>().ok();
     let (date, time) = local.split_once(' ')?;
-    let [year, month, day] = date.split('-').map(number).collect::<Option<Vec<_>>>()?[..] else {
+    let [year, month, day] = date.split('-').map(decimal).collect::<Option<Vec<_>>>()?[..] else {
         return None;
     };
     let (whole, fraction) = time.split_once('.').unwrap_or((time, ""));
-    let [hour, minute, second] = whole.split(':').map(number).collect::<Option<Vec<_>>>()?[..]
+    let [hour, minute, second] = whole.split(':').map(decimal).collect::<Option<Vec<_>>>()?[..]
     else {
         return None;
     };
-    let micros = number(&format!("{fraction:0<MICRO_DIGITS$}"))?;
-    let shifted = if month <= 2 { year - 1 } else { year };
+    let micros = decimal(&format!("{fraction:0<MICRO_DIGITS$}"))?;
+    let shifted = if month <= FEBRUARY { year - 1 } else { year };
     let era = shifted.div_euclid(400);
     let year_of_era = shifted - era * 400;
     let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
     let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     let days = era * 146_097 + day_of_era - 719_468;
-    let offset = number(&zone[1..3])? * 60 + number(&zone[4..6])?;
+    let offset = decimal(&zone[1..3])? * 60 + decimal(&zone[4..6])?;
     let minutes = days * 1440 + hour * 60 + minute - sign * offset;
-    Some((minutes * 60 + second) * i128::from(MICROS_PER_SECOND) + micros)
+    Some(i128::from(
+        (minutes * 60 + second) * MICROS_PER_SECOND + micros,
+    ))
 }
 
 /// One to `width` decimal digits as a number.
-fn digits(text: &str, width: usize) -> Option<u32> {
-    (!text.is_empty() && text.len() <= width && text.bytes().all(|b| b.is_ascii_digit()))
-        .then(|| text.parse().ok())
-        .flatten()
+fn digits(text: &str, width: usize) -> Option<i64> {
+    match text.len() <= width {
+        true => decimal(text),
+        false => None,
+    }
 }
 
 /// `INTERVAL n part` or `INTERVAL 'text' part TO part`, its months, days and microseconds kept apart.
@@ -303,7 +321,7 @@ fn spanned(text: &str, from: &str, to: &str) -> Result<Emitted, Refusal> {
         let (negative, section) = signed(take()?);
         let values = section
             .split('-')
-            .map(|v| digits(v, NANO_DIGITS).map(i64::from))
+            .map(|v| digits(v, NANO_DIGITS))
             .collect::<Option<Vec<_>>>()
             .ok_or_else(wrong)?;
         months = match (first, last.min(1), values.as_slice()) {
@@ -314,22 +332,24 @@ fn spanned(text: &str, from: &str, to: &str) -> Result<Emitted, Refusal> {
         };
         months = if negative { -months } else { months };
     }
-    if first <= 2 && last >= 2 {
+    if first <= DAY_PART && last >= DAY_PART {
         let (negative, section) = signed(take()?);
-        let count = i64::from(digits(section, NANO_DIGITS).ok_or_else(wrong)?);
+        let count = digits(section, NANO_DIGITS).ok_or_else(wrong)?;
         days = if negative { -count } else { count };
     }
-    if last >= 3 {
+    if last >= HOUR_PART {
         let (negative, section) = signed(take()?);
         let (whole, fraction) = section.split_once('.').unwrap_or((section, ""));
         let units = [MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND];
-        let start = first.max(3) - 3;
+        let start = first.max(HOUR_PART) - HOUR_PART;
         let values: Vec<&str> = whole.split(':').collect();
-        if values.len() != last - 3 - start + 1 || (!fraction.is_empty() && last != 5) {
+        if values.len() != last - HOUR_PART - start + 1
+            || (!fraction.is_empty() && last != SECOND_PART)
+        {
             return Err(wrong());
         }
         for (value, unit) in values.iter().zip(&units[start..]) {
-            micros += i64::from(digits(value, NANO_DIGITS).ok_or_else(wrong)?) * unit;
+            micros += digits(value, NANO_DIGITS).ok_or_else(wrong)? * unit;
         }
         micros += fraction_micros(fraction).ok_or_else(|| {
             refused(
@@ -355,10 +375,10 @@ fn fraction_micros(fraction: &str) -> Option<i64> {
         return None;
     }
     let (micro, nano) = fraction.split_at(fraction.len().min(MICRO_DIGITS));
-    nano.bytes()
-        .all(|b| b == b'0')
-        .then(|| format!("{micro:0<MICRO_DIGITS$}").parse().ok())
-        .flatten()
+    match nano.bytes().all(|b| b == b'0') {
+        true => decimal(&format!("{micro:0<MICRO_DIGITS$}")),
+        false => None,
+    }
 }
 
 fn signed(text: &str) -> (bool, &str) {

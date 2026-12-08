@@ -321,8 +321,12 @@ fn signed(part: &str) -> (bool, &str) {
 
 /// A non-empty run of decimal digits as a number.
 fn unsigned(digits: &str) -> Option<i64> {
-    match !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
-        true => digits.parse().ok(),
-        false => None,
+    match digits.is_empty() {
+        true => None,
+        false => digits.bytes().try_fold(0_i64, |total, byte| {
+            byte.is_ascii_digit()
+                .then(|| total.checked_mul(10)?.checked_add(i64::from(byte - b'0')))
+                .flatten()
+        }),
     }
 }

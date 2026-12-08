@@ -8,7 +8,7 @@ use crate::bigquery::conversion::_helpers::expressions::temporal::temporal;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::outside_function;
-use crate::bigquery::conversion::constants::TEMPORAL_RULE;
+use crate::bigquery::conversion::constants::{RANGE_START, TEMPORAL_RULE};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// One bound of a range: known and missing, known, or read from the struct when converting cannot know it.
@@ -48,7 +48,7 @@ fn range_function(name: &str, values: &[Emitted]) -> Result<Emitted, Refusal> {
             if is_null(range) {
                 return Ok(null_of(element));
             }
-            let start = name == "RANGE_START";
+            let start = name == RANGE_START;
             Ok(match &range.constant {
                 Some(Constant::Range(lo, hi)) => match if start { lo } else { hi } {
                     Some(value) => temporal(element, value.clone()),

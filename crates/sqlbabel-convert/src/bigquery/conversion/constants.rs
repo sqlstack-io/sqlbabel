@@ -292,11 +292,11 @@ pub const INTERVAL_ERROR: &str =
 /// The word a range literal writes for a missing bound.
 pub const UNBOUNDED: &str = "UNBOUNDED";
 /// BigQuery's last year, month, day of a month, hour and minute or second.
-pub const MAX_YEAR: u32 = 9999;
-pub const MAX_MONTH: u32 = 12;
-pub const MAX_DAY: u32 = 31;
-pub const MAX_HOUR: u32 = 23;
-pub const MAX_MINUTE: u32 = 59;
+pub const MAX_YEAR: i64 = 9999;
+pub const MAX_MONTH: i64 = 12;
+pub const MAX_DAY: i64 = 31;
+pub const MAX_HOUR: i64 = 23;
+pub const MAX_MINUTE: i64 = 59;
 /// The digits after the point of a microsecond and of a nanosecond.
 pub const MICRO_DIGITS: usize = 6;
 pub const NANO_DIGITS: usize = 9;
@@ -313,3 +313,11 @@ pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
 pub const MICROS_PER_MINUTE: i64 = 60_000_000;
 pub const MICROS_PER_SECOND: i64 = 1_000_000;
 pub const MICROS_PER_MILLI: i64 = 1_000;
+/// February, the last month a civil-day count shifts into the year before.
+pub const FEBRUARY: i64 = 2;
+/// Positions of the day, hour and second parts in an interval's `Year` to `Second` sequence.
+pub const DAY_PART: usize = 2;
+pub const HOUR_PART: usize = 3;
+pub const SECOND_PART: usize = 5;
+/// The range function that reads a range's lower bound.
+pub const RANGE_START: &str = "RANGE_START";

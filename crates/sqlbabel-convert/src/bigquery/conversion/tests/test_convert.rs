@@ -60,6 +60,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT CAST(NULL AS DATE) AS \"r\"",
         },
         ConvertTestCase {
+            description: "a DATETIME literal cast to STRING pads its fraction to whole milliseconds",
+            query: "SELECT CAST(DATETIME '2016-07-30 12:34:56.1' AS STRING) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '2016-07-30 12:34:56.100' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a TIMESTAMP cast to DATE takes the day in UTC, whatever DuckDB's session zone",
+            query: "SELECT CAST(TIMESTAMP '2016-07-30 23:30:00-08' AS DATE) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(timezone('UTC', TIMESTAMPTZ '2016-07-30 23:30:00-08:00') AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "^ is XOR, which DuckDB spells xor",
             query: "SELECT x1 ^ 3 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT xor(\"x1\", 3) AS \"r\"",
