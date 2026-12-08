@@ -103,7 +103,7 @@ fn bucketed(
         [value, width] => (
             expression(value, site)?,
             expression(width, site)?,
-            temporal(function.kind, function.origin.to_owned()),
+            default_origin(function.kind),
         ),
         [value, width, origin] => (
             expression(value, site)?,
@@ -137,22 +137,7 @@ fn bucketed(
             false,
         ));
     }
-    let [months, ..] = fields(&width.sql);
-    let in_buckets = format!("time_bucket({}, {}, {})", width.sql, value.sql, origin.sql);
-    let month_start = matches!(&origin.constant, Some(Constant::Temporal(text))
-        if text.get(YEAR_AND_MONTH..).is_some_and(|rest| MONTH_STARTS.contains(&rest)));
-    let result = match (function.allowed[0] && !month_start, known_width) {
-        (false, _) | (true, Some([0, ..])) => in_buckets,
-        (true, Some([count, ..])) => in_months(
-            [&value.sql, &origin.sql],
-            (Some(count), &count.to_string()),
-            function.kind,
-        ),
-        (true, None) => format!(
-            "(CASE WHEN {months} = 0 THEN {in_buckets} ELSE {} END)",
-            in_months([&value.sql, &origin.sql], (None, &months), function.kind)
-        ),
-    };
+    let result = bucket_start(function.kind, &value.sql, &width, &origin);
     let width_check = known_width
         .is_none()
         .then(|| vec![width_rejected(&width.sql, function.allowed)]);
@@ -180,6 +165,98 @@ fn bucketed(
         function.kind,
         false,
     ))
+}
+
+/// The bucket function's rules for values of `kind`.
+fn rules(kind: BigqueryType) -> Bucketing<'static> {
+    BUCKET_FUNCTIONS
+        .into_iter()
+        .find(|function| function.kind == kind)
+        .unwrap_or(BUCKET_FUNCTIONS[0])
+}
+
+/// The origin BigQuery buckets values of `kind` from when none is given.
+pub(crate) fn default_origin(kind: BigqueryType) -> Emitted {
+    temporal(kind, rules(kind).origin.to_owned())
+}
+
+/// Whether BigQuery buckets values of `kind` by a width of these months, days and microseconds.
+pub(crate) fn bucket_width_allowed(kind: BigqueryType, parts: [i128; 3]) -> bool {
+    valid_width(parts, rules(kind).allowed)
+}
+
+/// The start of the bucket of `width` from `origin` that holds the value `value` of `kind`, which may start before BigQuery's range: DuckDB's `time_bucket` where its buckets are BigQuery's, month arithmetic from the origin where they are not.
+pub(crate) fn bucket_start(
+    kind: BigqueryType,
+    value: &str,
+    width: &Emitted,
+    origin: &Emitted,
+) -> String {
+    let [months, ..] = fields(&width.sql);
+    let in_buckets = format!("time_bucket({}, {value}, {})", width.sql, origin.sql);
+    let month_start = matches!(&origin.constant, Some(Constant::Temporal(text))
+        if text.get(YEAR_AND_MONTH..).is_some_and(|rest| MONTH_STARTS.contains(&rest)));
+    match (rules(kind).allowed[0] && !month_start, known(width)) {
+        (false, _) | (true, Some([0, ..])) => in_buckets,
+        (true, Some([count, ..])) => in_months(
+            [value, &origin.sql],
+            (Some(count), &count.to_string()),
+            kind,
+        ),
+        (true, None) => format!(
+            "(CASE WHEN {months} = 0 THEN {in_buckets} ELSE {} END)",
+            in_months([value, &origin.sql], (None, &months), kind)
+        ),
+    }
+}
+
+/// The number of whole buckets of a known valid `width` from `origin` to the start of the bucket holding `value`, counted down for values before the origin.
+pub(crate) fn bucket_index(
+    kind: BigqueryType,
+    value: &str,
+    [months, days, micros]: [i128; 3],
+    origin: &Emitted,
+) -> String {
+    let start = match &origin.constant {
+        Some(Constant::Temporal(text)) => micros_of(kind, text).map(|micros| micros.to_string()),
+        _ => None,
+    }
+    .unwrap_or_else(|| format!("epoch_us({})", origin.sql));
+    let origin = &origin.sql;
+    if months != 0 {
+        let elapsed = format!("date_diff('month', {origin}, {value})");
+        return format!(
+            "CAST(floor(({elapsed} - CAST({origin} + to_months({elapsed}) > {value} AS INTEGER)) / {months}) AS BIGINT)"
+        );
+    }
+    let (elapsed, width) = match kind {
+        BigqueryType::Date => (format!("date_diff('day', {origin}, {value})"), days),
+        _ => (
+            format!("(epoch_us({value}) - {start})"),
+            days * MICROS_PER_DAY + micros,
+        ),
+    };
+    format!("({elapsed} // {width} - CAST({elapsed} % {width} < 0 AS BIGINT))")
+}
+
+/// The start of the bucket `index` buckets of a known valid `width` after `origin`, a value of `kind`.
+pub(crate) fn bucket_at(
+    kind: BigqueryType,
+    index: &str,
+    [months, days, micros]: [i128; 3],
+    origin: &str,
+) -> String {
+    match (months, kind) {
+        (0, BigqueryType::Date) => format!("({origin} + CAST({index} * {days} AS INTEGER))"),
+        (0, _) => format!(
+            "({origin} + to_microseconds({index} * {}))",
+            days * MICROS_PER_DAY + micros
+        ),
+        (_, BigqueryType::Date) => {
+            format!("CAST({origin} + to_months(CAST({index} * {months} AS INTEGER)) AS DATE)")
+        }
+        _ => format!("({origin} + to_months(CAST({index} * {months} AS INTEGER)))"),
+    }
 }
 
 /// Whether BigQuery buckets by a width of these months, days and microseconds: exactly one part non-zero, none negative, and only parts the function allows.

@@ -5,6 +5,10 @@ use crate::bigquery::conversion::tests::test_types::{ConvertTestCase, RefuseTest
 
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS x1, CAST(2.5 AS FLOAT64) AS f \
      UNION ALL SELECT 2, CAST(NULL AS INT64), CAST('NaN' AS FLOAT64)) ";
+/// A time series for GAP_FILL: a DATETIME, a partition, and a FLOAT64 and a STRING to fill.
+const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME '2020-01-01 00:00:00' AS DATETIME) AS t, \
+     CAST(1 AS INT64) AS p, CAST(2.5 AS FLOAT64) AS f, CAST('a' AS STRING) AS s \
+     UNION ALL SELECT 2, DATETIME '2020-01-01 03:00:00', 1, 4.0, 'b') ";
 
 #[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
@@ -435,6 +439,77 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     for test_case in test_cases {
         let refusal =
             analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_a_time_series_when_gap_filled_then_buckets_and_fills_are_bigquerys() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "hourly buckets count from BigQuery's default origin, its microseconds folded",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, value_columns => [('f', 'locf')]) ORDER BY t",
+            expected_select: "(epoch_us(\"gap_low\") - -631152000000000) // 3600000000",
+        },
+        ConvertTestCase {
+            description: "a FLOAT64 interpolates as std::lerp does, and toward an infinite or NaN end as that end's limit",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, partitioning_columns => ['p'], value_columns => [('f', 'linear')]) ORDER BY t",
+            expected_select: "WHEN NOT (isfinite(\"gap_a0\") AND isfinite(\"gap_b0\")) OR",
+        },
+    ];
+    for test_case in test_cases {
+        let sql = format!("{SERIES_FIXTURE}{}", test_case.query);
+        let converted = analyze(&sql).unwrap_or_else(|refusal| {
+            panic!("{}: refused: {}", test_case.description, refusal.reason)
+        });
+        assert!(
+            converted.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            converted.sql
+        );
+    }
+}
+
+#[test]
+fn given_a_gap_fill_no_rule_proves_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "interpolating a STRING, which BigQuery rejects",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, value_columns => [('s', 'linear')]) ORDER BY t",
+            expected_construct: "fn:GAP_FILL",
+            expected_reason: "of this type this way",
+        },
+        RefuseTestCase {
+            description: "a column used as both partition and value, which BigQuery rejects",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, partitioning_columns => ['p'], value_columns => [('p', 'locf')]) ORDER BY t",
+            expected_construct: "fn:GAP_FILL",
+            expected_reason: "more than once",
+        },
+        RefuseTestCase {
+            description: "keeping NULL values, which no rule fills",
+            query: "SELECT * FROM GAP_FILL(TABLE input, 't', INTERVAL 1 HOUR, value_columns => [('f', 'locf')], ignore_null_values => FALSE) ORDER BY t",
+            expected_construct: "fn:GAP_FILL",
+            expected_reason: "ignores NULL values",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(&format!("{SERIES_FIXTURE}{}", test_case.query))
+            .expect_err(test_case.description);
         assert_eq!(
             refusal
                 .construct

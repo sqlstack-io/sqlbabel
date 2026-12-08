@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, rendered,
 };
+use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -44,15 +45,16 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             (sql, Some((name, columns)))
         }
     };
-    let columns = match (field(select, "from"), &fixture) {
-        (Value::Null, _) => Vec::new(),
-        (from, Some((name, columns))) if reads(from, name)? => columns.clone(),
-        _ => {
-            return Err(refused(
-                "from",
-                "no rule reads a relation other than the input fixture".to_owned(),
-            ));
+    let (columns, source) = match (field(select, "from"), &fixture) {
+        (Value::Null, _) => (Vec::new(), None),
+        (from, Some((name, columns))) if reads(from, name)? => {
+            (columns.clone(), Some(quoted(name)))
         }
+        (from, Some((name, columns))) => match gap_fill(from, (name, columns), log)? {
+            Some((sql, columns)) => (columns, Some(sql)),
+            None => return Err(other_relation()),
+        },
+        _ => return Err(other_relation()),
     };
     let mut scope = Scope {
         columns,
@@ -60,6 +62,11 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
     };
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     for item in list(select, "expressions") {
+        if let Some(("star", star)) = node_kind(item) {
+            understood(star, "star", &[])?;
+            outputs.extend(scope.columns.iter().map(column_output));
+            continue;
+        }
         let site = Site {
             log,
             scope: &scope,
@@ -75,11 +82,8 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         .map(|(name, emitted)| format!("{} AS {}", output(emitted), quoted(name)))
         .collect();
     let mut sql = format!("{prefix}SELECT {}", items.join(", "));
-    if let Some((name, _)) = fixture
-        .as_ref()
-        .filter(|_| !field(select, "from").is_null())
-    {
-        sql.push_str(&format!(" FROM {}", quoted(name)));
+    if let Some(source) = source {
+        sql.push_str(&format!(" FROM {source}"));
     }
     let row = Site {
         log,
@@ -126,6 +130,26 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
     }
     Ok((sql, columns))
+}
+
+/// The refusal of FROM reading anything but the input fixture or GAP_FILL over it.
+fn other_relation() -> Refusal {
+    refused(
+        "from",
+        "no rule reads a relation other than the input fixture".to_owned(),
+    )
+}
+
+/// A column `SELECT *` projects, read by its name.
+fn column_output((name, data_type): &(String, BigqueryType)) -> (String, Emitted) {
+    (
+        name.clone(),
+        Emitted {
+            sql: quoted(name),
+            data_type: *data_type,
+            constant: None,
+        },
+    )
 }
 
 /// The type a result column has: a bare NULL is INT64.
