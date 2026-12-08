@@ -4508,3 +4508,301 @@ note = "Every clause parses alone: LIKE k74422fa35c24, LIMIT ... FROM kbd6ae653f
 
 [review.definitions]
 "sf.security_admin.show-row-access-policies" = "be506ee175eb39d934a5c0860a328fc6074b77245e012e68dc41971a4e877a9c"
+
+[[review]]
+id = "security-admin-057"
+family = "security_admin"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.alter-aggregation-policy.set-tag",
+  "sf.security_admin.alter-aggregation-policy.unset-tag",
+  "sf.security_admin.alter-authentication-policy.set",
+  "sf.security_admin.alter-backup-policy.set-tag",
+  "sf.security_admin.alter-backup-policy.unset-tag",
+  "sf.security_admin.alter-connection.disable-failover",
+  "sf.security_admin.alter-data-movement-policy.add-alert-rules",
+  "sf.security_admin.alter-data-movement-policy.add-enforce-rules",
+  "sf.security_admin.alter-data-movement-policy.remove-alert-rules",
+  "sf.security_admin.alter-data-movement-policy.remove-enforce-rules",
+  "sf.security_admin.alter-data-movement-policy.set-alert-rules",
+  "sf.security_admin.alter-data-movement-policy.set-enforce-rules",
+  "sf.security_admin.alter-database-role.set-tag",
+  "sf.security_admin.alter-database-role.unset-tag",
+  "sf.security_admin.alter-feature-policy.set-tag",
+  "sf.security_admin.alter-feature-policy.unset-tag",
+  "sf.security_admin.alter-join-policy.set-tag",
+  "sf.security_admin.alter-join-policy.unset-tag",
+  "sf.security_admin.alter-masking-policy.set-tag",
+  "sf.security_admin.alter-masking-policy.unset-tag",
+  "sf.security_admin.alter-network-policy.add-allowed-network-rule-list-blocked-network-rule-list",
+  "sf.security_admin.alter-network-policy.remove-allowed-network-rule-list-blocked-network-rule-list",
+  "sf.security_admin.alter-network-policy.set",
+  "sf.security_admin.alter-network-policy.set-tag",
+  "sf.security_admin.alter-network-policy.unset-tag",
+  "sf.security_admin.alter-network-rule.set-value-list",
+  "sf.security_admin.alter-organization-account.unset",
+  "sf.security_admin.alter-organization-user-group.add-organization-users",
+  "sf.security_admin.alter-organization-user-group.remove-organization-users",
+  "sf.security_admin.alter-organization-user-group.set-visibility-all-accounts",
+  "sf.security_admin.alter-password-policy.set-tag",
+  "sf.security_admin.alter-password-policy.unset-tag",
+  "sf.security_admin.alter-privacy-policy.set-tag",
+  "sf.security_admin.alter-privacy-policy.unset-tag",
+  "sf.security_admin.alter-projection-policy.set-tag",
+  "sf.security_admin.alter-projection-policy.unset-tag",
+  "sf.security_admin.alter-resource-monitor",
+  "sf.security_admin.alter-role.set-tag",
+  "sf.security_admin.alter-role.unset-tag",
+  "sf.security_admin.alter-row-access-policy.set-tag",
+  "sf.security_admin.alter-row-access-policy.unset-tag",
+  "sf.security_admin.alter-session-policy.set",
+  "sf.security_admin.alter-session-policy.set-tag",
+  "sf.security_admin.alter-session-policy.unset-tag",
+  "sf.security_admin.alter-share.set-tag",
+  "sf.security_admin.alter-share.unset-tag",
+  "sf.security_admin.alter-snapshot-policy.set-tag",
+  "sf.security_admin.alter-snapshot-policy.unset-tag",
+  "sf.security_admin.alter-storage-lifecycle-policy.unset-archive-for-days-comment-tag",
+  "sf.security_admin.alter-user.unset",
+  "sf.security_admin.alter-user.unset-tag",
+  "sf.security_admin.create-authentication-policy.create-authentication-policy",
+  "sf.security_admin.create-authentication-policy.create-or-alter-authentication",
+  "sf.security_admin.create-backup-policy.backup-policy",
+  "sf.security_admin.create-data-movement-policy",
+  "sf.security_admin.create-network-policy.define-network-policy",
+  "sf.security_admin.create-network-rule.create-network-rule-type",
+  "sf.security_admin.create-network-rule.create-or-alter-network",
+  "sf.security_admin.create-network-rule.define-network-rule",
+  "sf.security_admin.create-row-access-policy.or-alter-row-access",
+  "sf.security_admin.create-row-access-policy.row-access-policy-as",
+  "sf.security_admin.create-secret.create-secret-type-cloud-provider-token",
+  "sf.security_admin.create-secret.create-secret-type-generic-string",
+  "sf.security_admin.create-secret.create-secret-type-oauth2",
+  "sf.security_admin.create-secret.create-secret-type-oauth2.syntax",
+  "sf.security_admin.create-secret.create-secret-type-password",
+  "sf.security_admin.create-secret.create-secret-type-symmetric-key",
+  "sf.security_admin.create-secret.create-secret-type-workload-identity-federation",
+  "sf.security_admin.create-session-policy",
+  "sf.security_admin.create-snapshot-policy",
+  "sf.security_admin.create-storage-lifecycle-policy",
+  "sf.security_admin.grant-privilege-application",
+  "sf.security_admin.grant-privilege-application-role",
+  "sf.security_admin.grant-privilege-user",
+  "sf.security_admin.grant-privilege.create-schema-modify-monitor",
+  "sf.security_admin.revoke-privilege-application",
+  "sf.security_admin.revoke-privilege-user",
+]
+note = "Re-approval of 77 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met."
+
+[review.fingerprints]
+"sf.security_admin.alter-aggregation-policy.set-tag" = "4c074bfd08bb3b1391fae079c29342da7116a7d948740bfb87706d298ad2abac"
+"sf.security_admin.alter-aggregation-policy.unset-tag" = "7c761b6ba34fac83abd57cdf058b6ec6034f0bba687509f28157dd55c801388f"
+"sf.security_admin.alter-authentication-policy.set" = "5af31ee2be00c5239c13cab510d5e9f2ef964076298ea739edc840e7252f9806"
+"sf.security_admin.alter-backup-policy.set-tag" = "ed9513eec90d427940f46ac8cfe3cf028cb4e25acc53f61544b7748b99f622c9"
+"sf.security_admin.alter-backup-policy.unset-tag" = "f2972deeeb9215a4aeda813fc6c357a48d64421b80bb5e52c47e41c1a9acb92a"
+"sf.security_admin.alter-connection.disable-failover" = "36ae992b4ef08fad92e793a824909ea6e09f01b82ec9cba53c8fa1d265ee4389"
+"sf.security_admin.alter-data-movement-policy.add-alert-rules" = "3b36a2ddc9773e20a4d2dffbe7a24981a115d1195d6a19dde6dd828c0abbd3c2"
+"sf.security_admin.alter-data-movement-policy.add-enforce-rules" = "5aad7f54630e9e1517ccf67b051a7f718740a3d988c81924f1156241fe08826b"
+"sf.security_admin.alter-data-movement-policy.remove-alert-rules" = "ea63488fbbce6ee9fbe28887d9aa2493603b7ee5e4593014e912bfb51417aba3"
+"sf.security_admin.alter-data-movement-policy.remove-enforce-rules" = "12e4407f9c7f3377fcab5675e660f8b86ede6a1343f786c045ccef899ec16e3b"
+"sf.security_admin.alter-data-movement-policy.set-alert-rules" = "b4d2fb94a8ad807282b341fb848e67756026539388023fde72078d08850cddad"
+"sf.security_admin.alter-data-movement-policy.set-enforce-rules" = "de8d701bba30b3eefcf7a5cd248bbe4da1d91a9fa74321693889cf679cec47bf"
+"sf.security_admin.alter-database-role.set-tag" = "f23ae7c3c9304f2168fe4119cc83081d0861bb13c3f9b2685ed1ba254d241215"
+"sf.security_admin.alter-database-role.unset-tag" = "f960df5b116c4224501a2f027d9d15f1c4700af2aea27540729614d6f91939a6"
+"sf.security_admin.alter-feature-policy.set-tag" = "06ffa4d12fd62b2ce48b0e5587f7ffe4eec2b32d16b98550bcab2629b6c0f4c1"
+"sf.security_admin.alter-feature-policy.unset-tag" = "84539ba70122ef4344d32543434d438c430c77464bf17b3dcc5722d7d091ade2"
+"sf.security_admin.alter-join-policy.set-tag" = "f5e803730ce5a1f1c42f43d4385a342f84772a0c9d671596d00e655e652d1fe6"
+"sf.security_admin.alter-join-policy.unset-tag" = "ded8ab0b129c7972f27bd8307dfd26e343fc936200bfcc65fae93bff2980be89"
+"sf.security_admin.alter-masking-policy.set-tag" = "7014632756c89c2b64ad94b0cb5816e657e0a77d38953f000aeb743e35bc1ebb"
+"sf.security_admin.alter-masking-policy.unset-tag" = "5e1be0c75d2fb05fdc2c020c4307f7b6e26e2afd312cd70040a819137048c50d"
+"sf.security_admin.alter-network-policy.add-allowed-network-rule-list-blocked-network-rule-list" = "2dab8d9531339cb09b41d37ad0b718b41b32a8cdf9c93ec3309ef6ec3ae3470b"
+"sf.security_admin.alter-network-policy.remove-allowed-network-rule-list-blocked-network-rule-list" = "873f6131181c4ab02536e6eb3f316b432e568e0a49df780d079d8ad06b4d5202"
+"sf.security_admin.alter-network-policy.set" = "4bb173e8a5bbb7e54abfeb7b36935ee9146a914d6e26c9db9c7336c8f1fdad70"
+"sf.security_admin.alter-network-policy.set-tag" = "83831913924fe94b0ad630b1fb9fbf5129371b6e698c410a9b1c142d14738cbd"
+"sf.security_admin.alter-network-policy.unset-tag" = "f02898cd17181e55e63a075e39f405f584420c99c37e92c82583563d6c7a61f3"
+"sf.security_admin.alter-network-rule.set-value-list" = "8283adac495bd694186b823220e107b0cd4cf051d3458411ca1c4c5a9a771746"
+"sf.security_admin.alter-organization-account.unset" = "74d776ffae3707e1ae19fd8868e147343e39abd312f5d0169d08b003c7ae20e1"
+"sf.security_admin.alter-organization-user-group.add-organization-users" = "dfb23d6791ba5940fb246b53a4ca25adf04346e473f0170b84de165252f20a90"
+"sf.security_admin.alter-organization-user-group.remove-organization-users" = "63e661652f98b8126d329970ede43debe10ba3d4505efc6a75545dc0f9f50c28"
+"sf.security_admin.alter-organization-user-group.set-visibility-all-accounts" = "4fa7eb57a26d7592b90377521925d5f285d2e9890123b0f8d2da49863140c896"
+"sf.security_admin.alter-password-policy.set-tag" = "0beba99d3aebdd6033609de4406982051b0d2e072ab85fad53f27d845898e476"
+"sf.security_admin.alter-password-policy.unset-tag" = "f27f0ce3345f267b01623e02ab9ba3a4a0160a4cf241344a2ae92c997d14d869"
+"sf.security_admin.alter-privacy-policy.set-tag" = "2b50c17e7f9d57071c409e628e931c32c0fb1b442731bf9b17b113e238cf8195"
+"sf.security_admin.alter-privacy-policy.unset-tag" = "5000b99a0eb6cd4683cab1ae1bdd5c8d2fa22efa75e16dbd08d8d76c34d6fcbf"
+"sf.security_admin.alter-projection-policy.set-tag" = "48ba331eaa8a24f9ed9aa1c24f8858b5102325501fbf503d79d0a6dcc0bbfb36"
+"sf.security_admin.alter-projection-policy.unset-tag" = "613feb5121ebe5b6dcedb7a8911e966dd2bd3ba820e22520ac8a9b4e9911e470"
+"sf.security_admin.alter-resource-monitor" = "e3e08dcff4908b6eab1f9ca8322ed13a7654103a42cb2d755a02030cb9a052fc"
+"sf.security_admin.alter-role.set-tag" = "320aa84b1406a404078598d8d0268ffbad88e7870cb1e037ecb83c78aa2cdc0f"
+"sf.security_admin.alter-role.unset-tag" = "e80f52d3666ef75d650f82373ca87028b1180136a4f20eb868cd9e10f801c7f8"
+"sf.security_admin.alter-row-access-policy.set-tag" = "0558a9e75c78e8f31a7bdf2d007f7c5292e5c696c187eafb2ca8763202e080d1"
+"sf.security_admin.alter-row-access-policy.unset-tag" = "2efe8b74b327cf9ac7d5d7e0fa49dcc5e11bcd9729a4b5f2dff878a5a1ad476e"
+"sf.security_admin.alter-session-policy.set" = "ab4d919c5ba823452fa4af7c13fe2e87a21eda575bf3ce25229edf42e4fb91a8"
+"sf.security_admin.alter-session-policy.set-tag" = "c286b9221a9fc2c1c917ac3ce20149d151231c707439c55fe3f6186f6d5f730b"
+"sf.security_admin.alter-session-policy.unset-tag" = "f2ac0de0c803557e62a6fbfd146ebc6e894ee2b1f6baeaa7e5e5d6b4f27e2cb4"
+"sf.security_admin.alter-share.set-tag" = "f53257f30790739bcbdcaebea0e0c04ebbcd5e262dd7fdefe3fd48472f9729e7"
+"sf.security_admin.alter-share.unset-tag" = "6a966f18bac2977cff7d7812c3762846ac061797fe95fd97e444855175e5e8f5"
+"sf.security_admin.alter-snapshot-policy.set-tag" = "d86e1520f02651dafa454f709f347699865a199171e5b7b0ab704304d717443a"
+"sf.security_admin.alter-snapshot-policy.unset-tag" = "3fb4df1efbb6cd3851c668da7363c50ac7edfd362ac82f5ce38af5d1c4bb85b6"
+"sf.security_admin.alter-storage-lifecycle-policy.unset-archive-for-days-comment-tag" = "e4ee5ac61fe741aae41f09743b81740f4757a4182a52baf22f3993375acb6754"
+"sf.security_admin.alter-user.unset" = "2eb513004af607a2d752e31e268a53a068475c7edc80669a3ac45e9ccff8a642"
+"sf.security_admin.alter-user.unset-tag" = "9a016db3fffc3f4cec75fa15638b33175b5a4840685ba0a37abf83aaca23355b"
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "9dafbe701ee8f8d3eb6312109a9a9bf77fb7a8b28d55bdc0575c588d781307a3"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "099cf3ecccf352c2c77cb0354ea75ff45be83f923bc100a41554fef648669363"
+"sf.security_admin.create-backup-policy.backup-policy" = "cb008a18d213ae23beac7ccc61c66cc7a78dc52ed8bbaee5ed6944ddde1c6d72"
+"sf.security_admin.create-data-movement-policy" = "9880f013ef3461498616b049b8fa95cb17fa691e4ba935b6281c3249d99b0872"
+"sf.security_admin.create-network-policy.define-network-policy" = "0da1d6c2d55e8d3adcf81a499cd5824c24b3977865ae78353aa91f39db7b7201"
+"sf.security_admin.create-network-rule.create-network-rule-type" = "dd559d272da5d2879b45adba1ca8465f5b6f74ac84ae9a7ce9e49519f88015ca"
+"sf.security_admin.create-network-rule.create-or-alter-network" = "447dbd9e94f716dcbfacd0b24d386e6b5a2406a2266c4145a1c17167286b7576"
+"sf.security_admin.create-network-rule.define-network-rule" = "adb5b19729480f8199e4863bd793cab9e0bf2d3e797dce5a3aab4ee9246f727a"
+"sf.security_admin.create-row-access-policy.or-alter-row-access" = "2260fc952e53ae382746688f61c37dc1fbc7c4dbea5d4b5501729ee935b5da40"
+"sf.security_admin.create-row-access-policy.row-access-policy-as" = "cc8cb489ac7e25aa343f9bf762cacc93c5e2dddf5a39cec5ce1f03d2b7eaa261"
+"sf.security_admin.create-secret.create-secret-type-cloud-provider-token" = "b925f99852c980e11ba93b098e4c86cfda3d74cc50d98e49b7308860a3c46c96"
+"sf.security_admin.create-secret.create-secret-type-generic-string" = "bed72dc95bce9eb83bc9b1bac72d2eb7ac61d5cbf36c07cb0dd63a61e4d20f3e"
+"sf.security_admin.create-secret.create-secret-type-oauth2" = "1507f70f103eb6b8d2e78506c9aff23b094fd935ee89a26415be2e267c8fdd40"
+"sf.security_admin.create-secret.create-secret-type-oauth2.syntax" = "b88524b69f1dee506fe970fe4a9fa56f34d2886d64f163d88095f2ec3c37ec1c"
+"sf.security_admin.create-secret.create-secret-type-password" = "0e2b2f6811027cd49c966549bfa2de02f45d45f5eba7a0a34214eefc45cfd63d"
+"sf.security_admin.create-secret.create-secret-type-symmetric-key" = "9622cada261a2e7f847695cb0a47a0b1257a1a726bcb491ed7d3e3960407b340"
+"sf.security_admin.create-secret.create-secret-type-workload-identity-federation" = "62cd3bf354a2390683bfc2df58e4cba3a382659b952f5e1546e2c81a124db775"
+"sf.security_admin.create-session-policy" = "d77ffbc27f14c76b8b7713025d4db07992b119c7ece61d0e69ce3826a3b31487"
+"sf.security_admin.create-snapshot-policy" = "29141366f51ca29d60306e74f1fe7c467c163fa80396e77ddd78d7d84a059ae1"
+"sf.security_admin.create-storage-lifecycle-policy" = "5b1de4cb1e12a7c626af08b964b4df0b1c73719ab5206146d9cd3f44e02bf389"
+"sf.security_admin.grant-privilege-application" = "5632213d1559ceb3c2350c102985181355bf08ce8c3f144ca88ad62505ddfefc"
+"sf.security_admin.grant-privilege-application-role" = "e73fa4d90f95848048d4ee7cf3828180784a77401177f78d02c88cfaf6cb6dd7"
+"sf.security_admin.grant-privilege-user" = "5982357de9078f133d1ffd00095c55ccb768ac5d57e4181e1974714df8b4dfe8"
+"sf.security_admin.grant-privilege.create-schema-modify-monitor" = "8c1ce6873e58617e3c15f6bfd80ef9c83c249e119d0f77e4894ecda26bbb0fde"
+"sf.security_admin.revoke-privilege-application" = "83eedc07b97f1c8999edeb0e9630d2e6fd0121ab270f37457639d46f2231bfe2"
+"sf.security_admin.revoke-privilege-user" = "942831fd7c60484b29cddf4d068d0e05507c1827c81e8acd2b63b74830abdf83"
+
+[review.definitions]
+"sf.security_admin.alter-aggregation-policy.set-tag" = "8889f1053a6a0b36174c1edb61a5583108ce142d8f026bb258382e17b17cc6bd"
+"sf.security_admin.alter-aggregation-policy.unset-tag" = "4be77f54966545d5546b07b25e6d259fb304fe45e0ab143e68b20a57b361125b"
+"sf.security_admin.alter-authentication-policy.set" = "2f8613a9664ed533d4158be0554e84e8e38d3bfdaf36789a2bec246e969065da"
+"sf.security_admin.alter-backup-policy.set-tag" = "000622d419cb864b0f8114a4ef081a9d2355a8b9ffd4c0c3ca1b3350fa954f79"
+"sf.security_admin.alter-backup-policy.unset-tag" = "ab2ddf7eddf1882975f74307125d098997672f8528ab1260ae52bec31c892868"
+"sf.security_admin.alter-connection.disable-failover" = "993e4d11f10931476ec36999c2eae9e745d73502fc93a76598239c840be80e77"
+"sf.security_admin.alter-data-movement-policy.add-alert-rules" = "d550325f923522efc62158146349bef5a5a5e55e7d1203f6c3b8b5ddb1551b36"
+"sf.security_admin.alter-data-movement-policy.add-enforce-rules" = "cb80dd2eecfe689ba9b42d0c22c82ec1d950d784a548074596dd65d67e097131"
+"sf.security_admin.alter-data-movement-policy.remove-alert-rules" = "17d2fe222645f30cd397c6e27c612c9915d25d748feaee3e9dfbfb2f9e17cef6"
+"sf.security_admin.alter-data-movement-policy.remove-enforce-rules" = "0418b91b201a1217c8dc1507aa78eebf01c05c0f59e3a36b9395d849292ab3ec"
+"sf.security_admin.alter-data-movement-policy.set-alert-rules" = "5a77f8c695f14bb361c9af387b172f2e5d637a9e605f75ae896b8af77d6e728d"
+"sf.security_admin.alter-data-movement-policy.set-enforce-rules" = "cab3f4ff441371b6d4e10923ec1cdccd17525f86ea5c6ff39f558580f491e9df"
+"sf.security_admin.alter-database-role.set-tag" = "1b6c543c0ffaf99570fce9f53616b82e0b85e2dfde6300ecbb2364ff12a46fa2"
+"sf.security_admin.alter-database-role.unset-tag" = "9b35f76557644bf399b7683562157f679e29b588b29f7e15c4791fb2abfa90f5"
+"sf.security_admin.alter-feature-policy.set-tag" = "2e789987054df6ffb415624469cbbe78164c2a147126ed37b3b86ed2c280548c"
+"sf.security_admin.alter-feature-policy.unset-tag" = "74f859bebd28028de026bf49e89e8ac67c5dcc69b81bf707715121300411a190"
+"sf.security_admin.alter-join-policy.set-tag" = "39167457190649099f8483498c3eda6ea248d8f2ee124f63fe4e0fe772b8c440"
+"sf.security_admin.alter-join-policy.unset-tag" = "673f7508dec91faead01f78a35ce8810630f92ad357915c77930ce256fd91b3d"
+"sf.security_admin.alter-masking-policy.set-tag" = "8311be526495676bd8efa07a6fe0c4410b34c0f2142cfcb7452b9c0f31189558"
+"sf.security_admin.alter-masking-policy.unset-tag" = "b513248bc57d5e7b79c20cbe39f17ebd6bd9f21cf78fa43f1a8fc0b3d675a0e0"
+"sf.security_admin.alter-network-policy.add-allowed-network-rule-list-blocked-network-rule-list" = "555db62c0861ee1050e425d64a4607ea7eac93d79525ce0cd89a94a9db845836"
+"sf.security_admin.alter-network-policy.remove-allowed-network-rule-list-blocked-network-rule-list" = "2803a811d32dbb2124247c4709ce725bca8907900b2eed17ecd8390546d652af"
+"sf.security_admin.alter-network-policy.set" = "8a5c02f4118a842dfe494fa903db9bec522e1cf8bbc3a8c611a94e432bfadc30"
+"sf.security_admin.alter-network-policy.set-tag" = "7a200b615ccde9de089cab2b50fe4733313b7de2b88e83e372a662c8e5467d9b"
+"sf.security_admin.alter-network-policy.unset-tag" = "446a05c1c24f491d00b294c88be3a44588f8b3eb79cf1feffefc2ed3c8b21136"
+"sf.security_admin.alter-network-rule.set-value-list" = "38de72c2b38410e9e6d8c0f9e11aa59ca4d266417cdf0b642972a0c19b279056"
+"sf.security_admin.alter-organization-account.unset" = "0bea134352d8002b910d249f14c15589adcd89a566c4a505d128cc5a73fe62de"
+"sf.security_admin.alter-organization-user-group.add-organization-users" = "0df7befaf39b54677acaf497ec8f335b0ee797c7d3c9f2fc09e1c9828860f40c"
+"sf.security_admin.alter-organization-user-group.remove-organization-users" = "ca8ab1f09646a993fd09e27fdd382d0dece2fe379c25667a288f47a5483526d8"
+"sf.security_admin.alter-organization-user-group.set-visibility-all-accounts" = "c792e77383e5042dbe175e06ab68a950651fcbaa515298efbe952d45857a0fde"
+"sf.security_admin.alter-password-policy.set-tag" = "741ba4029ed4c7c13e122b4f01a47ab56ebc59277993e8bae7ba0f69b70af5e1"
+"sf.security_admin.alter-password-policy.unset-tag" = "3b877d4a09f060345535d05e0270aa69388361d54866318253d6ad9b8fae74db"
+"sf.security_admin.alter-privacy-policy.set-tag" = "7f8c5021bfa11575765061e03873eda8e01d6fb5b193014bff35c84bb65e90f0"
+"sf.security_admin.alter-privacy-policy.unset-tag" = "612dde2e5ae9081f44848d21590fdaaa8b61f7e9aa5e28177d9f2d4766d9f4a8"
+"sf.security_admin.alter-projection-policy.set-tag" = "072cb45f08a3acf09f9d19c2ae871cb0629b39b011e50f34dfac19fc58c97da1"
+"sf.security_admin.alter-projection-policy.unset-tag" = "7eea5677f59e36023ac9e9e7ee2571cd02c193ff957bcaaad4e469a4b22496f3"
+"sf.security_admin.alter-resource-monitor" = "f13fcedae974020ef11452607613b23fad1c64e8773cdd5d4f377127a5a2ec15"
+"sf.security_admin.alter-role.set-tag" = "5d0bcb87d4e9979fec2f7911b39c32523c961333a6cd8db94bae54279bf685e5"
+"sf.security_admin.alter-role.unset-tag" = "7fde98e5a4aeec3c1960178bb53bf674d19f9d65d3139705c48e0229ac76d853"
+"sf.security_admin.alter-row-access-policy.set-tag" = "db69675d1c2040a193d34d80d206855504824db45664881b5dd01053345d6fa0"
+"sf.security_admin.alter-row-access-policy.unset-tag" = "4bbb5adcbac98d4a39dda875e424b75a9e032ee7b8309aa152bfbb77ac0a38ba"
+"sf.security_admin.alter-session-policy.set" = "b172082f30e5f2097d9fd2313f443a02a8c833cecba124e12a157a134901620a"
+"sf.security_admin.alter-session-policy.set-tag" = "b7b732f67d9f116d7bc6d2be8ec7bd8c6be821a531919530c7282a55389b1259"
+"sf.security_admin.alter-session-policy.unset-tag" = "fdd97d685ef9bc369cf22b8e359f993264991ac23b7f2f67497389c704212878"
+"sf.security_admin.alter-share.set-tag" = "f22a95ca46748092c7096c1f12adbeab85940531b4d7824dc951961b5937ac22"
+"sf.security_admin.alter-share.unset-tag" = "0613e51e48df2fa903d8315f61e7af22757026f2293dd013e77ef6d49fb4a9af"
+"sf.security_admin.alter-snapshot-policy.set-tag" = "bc9c58f60225a1b1452950f2f8951a0723fa17d463a9850b1e0d007e7b02208e"
+"sf.security_admin.alter-snapshot-policy.unset-tag" = "073e61a18c224a9ee28edcf574cbd5d7869328b58e180db3a04f43c6f86d7171"
+"sf.security_admin.alter-storage-lifecycle-policy.unset-archive-for-days-comment-tag" = "194971986cfd16fea636a49a77b32f06e70482487c2cd482dc9aa89784359d72"
+"sf.security_admin.alter-user.unset" = "60ca423314c2453e2d3e2299a1b1279f15e2cf94ac512b337e21d5581a6cab80"
+"sf.security_admin.alter-user.unset-tag" = "887a22d4899b63426761575fe9b62bc2e373ac086e1b7f0b43e7a5a03d6e34d5"
+"sf.security_admin.create-authentication-policy.create-authentication-policy" = "91c32822123ba5dffcd2899d3c9f7f4d7f76acaa72e35b04ec6af8b71c69782b"
+"sf.security_admin.create-authentication-policy.create-or-alter-authentication" = "05d854a4a3cc92681b55f851f9b882979d991f43e9e7e4fa86598b1046407e41"
+"sf.security_admin.create-backup-policy.backup-policy" = "0ca9900f3e582e4728f3669d83399ba2423afb7d0cc2b7a525a8790ef3934b67"
+"sf.security_admin.create-data-movement-policy" = "60628c3861de4b39eb1e08e7e5a8804f43b301c13f3a4b84a1c8afc361797b8f"
+"sf.security_admin.create-network-policy.define-network-policy" = "ddb6c1e4114709dfae03adbd38d83e877e1dec06777b17f2ce7abd0ab79e9704"
+"sf.security_admin.create-network-rule.create-network-rule-type" = "d4abf5df7a60b7ff437ce8a953c09b6e8beae34b7bbe33c472da2a8938428b34"
+"sf.security_admin.create-network-rule.create-or-alter-network" = "02de357950cc187c0058eb69af328e03714fa7e2b743ecc38d0bbefc185896d4"
+"sf.security_admin.create-network-rule.define-network-rule" = "2a5429251f1a24b62131f6144577a2d9425472355123c302e47356bb00075452"
+"sf.security_admin.create-row-access-policy.or-alter-row-access" = "af2b23bda162f6fc23e2237f4dd115aaaa09fe1fe3ac86da91d97377eebc25f8"
+"sf.security_admin.create-row-access-policy.row-access-policy-as" = "ab112d10d5fe5e6a7d08b996139ede512054636c8275cc5b51dd4f1a0e1a8be2"
+"sf.security_admin.create-secret.create-secret-type-cloud-provider-token" = "3148c13619710182c477a80e7c189d1342d0c57ab92bead32037daab2f2fbf9c"
+"sf.security_admin.create-secret.create-secret-type-generic-string" = "d0dce229a859e18e608e3367e558a4813914195811ba465971ceeae7e6709276"
+"sf.security_admin.create-secret.create-secret-type-oauth2" = "283669e86cbd2feed32cdd92287d928f4b466b84083050f4f9541574dfeb3445"
+"sf.security_admin.create-secret.create-secret-type-oauth2.syntax" = "21ffd5c25e836017472d463f5ad99c2e50ab52fd6707d42b74e0161ae391568f"
+"sf.security_admin.create-secret.create-secret-type-password" = "ab111251eb4e9b995d10d4e77144e86fcd9b563a3cb7c4599709ed086b58052d"
+"sf.security_admin.create-secret.create-secret-type-symmetric-key" = "52894ade3bf3825979102fdab5d38a169542ebb97ab70b1b2c9bb4114abd6ddc"
+"sf.security_admin.create-secret.create-secret-type-workload-identity-federation" = "e4f9de61dd74435348f53b9f88402281828a6ec7af85773bdbf03b7f45f8d4d9"
+"sf.security_admin.create-session-policy" = "2eae18433f9b06af39ba8566b6ddcbbab78189f2c7c6caeea6f7f3e2cda09aa2"
+"sf.security_admin.create-snapshot-policy" = "4c34c3c6956bfe30e4863c53b68df1d7cecef5da4d373ba1526440c893ccdc20"
+"sf.security_admin.create-storage-lifecycle-policy" = "8665b98dca1048abdea0c35f7990f3f66bc17b725ceca8daee0b251d4ea25610"
+"sf.security_admin.grant-privilege-application" = "75f64f05c4447246ea22e779a0812ead6f861b55d06d2b06dfa0766f559416b0"
+"sf.security_admin.grant-privilege-application-role" = "5266f25a76110e6ebb18c6c62a180a658e54fb43af5a50bb14a74fe9e2a6b8db"
+"sf.security_admin.grant-privilege-user" = "9dbf730f055574942677b02e2eca92750aa041eb640a37da90c83d84bff5c305"
+"sf.security_admin.grant-privilege.create-schema-modify-monitor" = "7b9278d1706ec49f56440ca61d6bba69efb3eff327fb0be86f10c6ae393dd4df"
+"sf.security_admin.revoke-privilege-application" = "3ee45f34d55b1760127f33e7c82d0c1ff526cdfc6021da9364ae6460a3d1f98b"
+"sf.security_admin.revoke-privilege-user" = "1954b3e8da6da9b29b19a32b419f77283c5f6491bcc3205ee9f66cf3e56789fa"
+
+[[review]]
+id = "security-admin-058"
+family = "security_admin"
+parser_tree = "a72ca37c62b851fdc01f4568c86002c2c2ab3a68"
+reviewed_utc = "2026-12-07T21:41:42Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.alter-account.set-contact",
+  "sf.security_admin.alter-account.set-tag",
+  "sf.security_admin.alter-account.unset",
+  "sf.security_admin.alter-account.unset-tag",
+  "sf.security_admin.alter-organization-account.set-tag",
+  "sf.security_admin.alter-organization-account.unset-tag",
+  "sf.security_admin.alter-organization.set-domain-names",
+  "sf.security_admin.alter-user-add-workload-identity",
+  "sf.security_admin.alter-user.set-tag",
+  "sf.security_admin.create-network-policy.create-network-policy",
+  "sf.security_admin.create-network-policy.create-or-alter-network",
+  "sf.security_admin.create-resource-monitor",
+  "sf.security_admin.create-role.create-role",
+]
+note = "Re-approval after the cases were regenerated with distinct list items: each keeps the obligations, the cited SQL up to numbering, the receipt phases and the local verdicts of its approved review, under the same parser tree; only the renumbered cases moved the fingerprint. Every obligation is met."
+
+[review.fingerprints]
+"sf.security_admin.alter-account.set-contact" = "eba0eb92d63ee0b47b2adedbc0fe85e32d642ebf0512310a1d657120242b7b69"
+"sf.security_admin.alter-account.set-tag" = "3f6d4ac5b62cbfb273ddc273103111a6e011f52e3d259f8f9fa3679887dd814a"
+"sf.security_admin.alter-account.unset" = "a73c8f35452d8f0cab978283d58035cf53004f6664787f33aa6e05aa1967d77e"
+"sf.security_admin.alter-account.unset-tag" = "be9280db9741422b4519d23e8e5ba274c54e5309cfbb16bd200e5c51ed0d9f7e"
+"sf.security_admin.alter-organization-account.set-tag" = "a9114a2c6bca3ebc47843699c9825a8fca7774d6f00fc14d3aa65627d5bfeb0d"
+"sf.security_admin.alter-organization-account.unset-tag" = "6d27c1e6cad921efa7cf580f697dadd30bf9e6380f96fb6318790a2d6f6549bb"
+"sf.security_admin.alter-organization.set-domain-names" = "d51e0943ce681b618e7b699ea7563ffd8e4245075b479e477ffe24037df8d75e"
+"sf.security_admin.alter-user-add-workload-identity" = "e3dcc8b97fdc1be813f30ede4d66112a828d21701cfc658e479335e28cb61cc9"
+"sf.security_admin.alter-user.set-tag" = "4671ba7effb5819de0fba9b51b622072b8a737f852b56d337d3d9ea5f8648726"
+"sf.security_admin.create-network-policy.create-network-policy" = "618a0536ad840cead758151da0f143965892520d28fba552ef5f0bf4526bc17a"
+"sf.security_admin.create-network-policy.create-or-alter-network" = "7c053cf19d6d8ef2dcda27a4feaf1dde225d8478256045578a71b27dee97dc85"
+"sf.security_admin.create-resource-monitor" = "e224bb0c46da2a2e615b3237ecc43e75a134e0fd8063ab55bb5d19b8b4fb3dfa"
+"sf.security_admin.create-role.create-role" = "004445f235ae96d0319e89196a6fc68254efdebcadb3c044c8d2b2f5dcccd1c5"
+
+[review.definitions]
+"sf.security_admin.alter-account.set-contact" = "3483e516ff89a27185d7b4598875b026d3592443afe3685c20088f8a264639d7"
+"sf.security_admin.alter-account.set-tag" = "634a6895e7b885bed8c97d7a03e76eed0fcb6d23a0f1d254b74bffce9e55615f"
+"sf.security_admin.alter-account.unset" = "78fe76cd8d822fa14e79896d62043003a605a2df0b10156f5ea9748fd1c570b4"
+"sf.security_admin.alter-account.unset-tag" = "a22eff6ab0f4300705bb8d192017b97110049d36bae8dfd07f2917ca58e71826"
+"sf.security_admin.alter-organization-account.set-tag" = "49563a3e726aa61dba7372d2c27d505537e88109679deba7c6ace5e98dd9741a"
+"sf.security_admin.alter-organization-account.unset-tag" = "1e8d11c65b016f75a4ff822596312772ac899f79b2dbfccc4732b44a924d3503"
+"sf.security_admin.alter-organization.set-domain-names" = "5285e65c1ae691b1e6484617fc7c81d38976269585235eb3f98637421c6587b8"
+"sf.security_admin.alter-user-add-workload-identity" = "53cf1772f27abb277cb997de3e1ef7d58d9ca78f49ea855dbe7ee3f3c93af50f"
+"sf.security_admin.alter-user.set-tag" = "f4e96c82fc095be7b6f53933dae2b66bcbd5015b6d76aae36328b52b89a0f26d"
+"sf.security_admin.create-network-policy.create-network-policy" = "ebdca19ce8c5f87328120f788175d9ffd66e782966ef8eea1e93f603a22071ce"
+"sf.security_admin.create-network-policy.create-or-alter-network" = "c9cc1c672184dbb2c7203c333ad83ef016aa95f9a18adc703a5aaa4b6f2a8d79"
+"sf.security_admin.create-resource-monitor" = "6908b5383c32d4abd1ae8398dc480cbd12e492bb69610c871208a715648208af"
+"sf.security_admin.create-role.create-role" = "c6b2f1ff9d586bbc8161871974e48734c7d36a94f921f125abd3eac8f5f7ec38"

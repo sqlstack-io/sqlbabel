@@ -1119,3 +1119,26 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "sf.classes.forecast.methods.forecast.series-value-series-colname-input-data-timestamp-colname" = "211d0dc32b60645aea7eb806ede7504603f9b570c69c01eabc5bf8244e72bd13"
 "sf.classes.forecast.methods.show-evaluation-metrics.show-evaluation-metrics-input-data-timestamp-colname-target-colname" = "381905ccdffdbc720ad6d6fb00fa500e87fb773211a16f17e86f41cdda541cd9"
 "sf.classes.top-insights.methods.get-drivers" = "3192c79042729c3e8aac333204e584252b837d5ba75f1322a3169f61d59dcf44"
+
+[[review]]
+id = "classes-017"
+family = "classes"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.classes.budget.methods.get-service-type-usage",
+  "sf.classes.budget.methods.get-spending-history",
+  "sf.classes.custom-classifier.methods.add-regex",
+]
+note = "Re-approval of 3 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met."
+
+[review.fingerprints]
+"sf.classes.budget.methods.get-service-type-usage" = "b2c02cea87e02a8d6daabc64d042bcc766e52fdd63264eb5c2af774984162622"
+"sf.classes.budget.methods.get-spending-history" = "c97bb79909b34e50c022c0f8bd25a873b7bba6f89c65f169fdfc8c405c233cda"
+"sf.classes.custom-classifier.methods.add-regex" = "111a56b0600f0ce581493e47e8ac85bc06999790b592ce9f931dd1b4b99e22e1"
+
+[review.definitions]
+"sf.classes.budget.methods.get-service-type-usage" = "19be2f05e33a738d43bfcd7247c1068c7fda9d227f5178a8a5f5c3dadc926a5f"
+"sf.classes.budget.methods.get-spending-history" = "ae60e6b316912fe47b01566d6b8e04d12578eeeb0c2045d0bd127dacc964e960"
+"sf.classes.custom-classifier.methods.add-regex" = "afb8cc0de528d3b06e79f61ae8057dd577ab37762eca9222b24580de671135a8"

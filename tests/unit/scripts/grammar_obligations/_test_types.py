@@ -138,6 +138,7 @@ class DistinctListTestCase:
     grammar: str
     expected_sql: list[str]
     fills: dict[str, str] = field(default_factory=dict)
+    references: dict[str, frozenset[str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
