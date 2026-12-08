@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::literals::quoted_text;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::jsons::{object_unread, textual};
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Site, column_read};
@@ -12,8 +13,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    FUNCTION_KIND, GENERATOR_RULE, RANGE_NAME, SELECT_GENERATOR_NAME, SELECT_GENERATOR_POSITION,
-    SELECT_GENERATORS,
+    FUNCTION_KIND, GENERATOR_RULE, LAMBDA_ELEMENT, RANGE_NAME, SELECT_GENERATOR_NAME,
+    SELECT_GENERATOR_POSITION, SELECT_GENERATORS,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -62,6 +63,7 @@ pub(crate) fn generated(
             let value = expression(value, site)?;
             exploded(matches!(base, "POSEXPLODE"), &value)?
         }
+        ("INLINE", [value]) => inlined(&expression(value, site)?)?,
         ("JSON_TUPLE", [json, keys @ ..]) if !outer && !keys.is_empty() => {
             json_tuple(json, keys, site)?
         }
@@ -160,6 +162,37 @@ fn exploded(positions: bool, value: &Emitted) -> Result<Parts, Refusal> {
         names,
         parts,
         Some(format!("generate_subscripts({list}, 1)")),
+    ))
+}
+
+/// INLINE of an array of structs: a column per field, named after it, and a row per element, all NULL for a NULL element.
+fn inlined(value: &Emitted) -> Result<Parts, Refusal> {
+    let x = &value.sql;
+    let DatabricksType::Array(Element::Struct(fields)) = value.data_type else {
+        return Err(outside(
+            "lateral_view",
+            format!(
+                "no rule inlines a {}, no array of structs, which Databricks rejects",
+                value.data_type.name()
+            ),
+        ));
+    };
+    let parts = fields
+        .iter()
+        .map(|field| {
+            (
+                format!(
+                    "unnest(list_transform({x}, lambda {LAMBDA_ELEMENT}: struct_extract({LAMBDA_ELEMENT}, {})))",
+                    quoted_text(field.name)
+                ),
+                field.data_type,
+            )
+        })
+        .collect();
+    Ok((
+        fields.iter().map(|field| field.name.to_owned()).collect(),
+        parts,
+        Some(format!("generate_subscripts({x}, 1)")),
     ))
 }
 

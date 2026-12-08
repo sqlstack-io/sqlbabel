@@ -1,4 +1,4 @@
-//! Databricks arrays of structs, from MAP_ENTRIES and ARRAYS_ZIP, converted to DuckDB, and the ones refused.
+//! Databricks arrays of structs, built, inlined and returned by MAP_ENTRIES and ARRAYS_ZIP, converted to DuckDB, and the ones refused.
 
 use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::models::{DatabricksType, Element, StructField};
@@ -51,6 +51,34 @@ fn given_a_function_returning_an_array_of_structs_when_converted_then_it_is_writ
                 },
             ]))],
         },
+        ConvertTestCase {
+            description: "an array of structs widens a VOID field to the other elements' type",
+            query: "SELECT array(named_struct('a', x1, 'b', s), named_struct('a', 2, 'b', NULL)) AS r FROM input",
+            expected_sql: &["AS STRUCT(\"a\" INTEGER, \"b\" VARCHAR))]"],
+            expected_types: &[DatabricksType::Array(Element::Struct(&[
+                StructField {
+                    name: "a",
+                    data_type: DatabricksType::Int,
+                },
+                StructField {
+                    name: "b",
+                    data_type: DatabricksType::String,
+                },
+            ]))],
+        },
+        ConvertTestCase {
+            description: "INLINE returns a column per field, named after it, in parallel unnests",
+            query: "SELECT ordinal, inline(array(named_struct('a', x1, 'b', s))) FROM input",
+            expected_sql: &[
+                "unnest(list_transform([{'a': \"x1\", 'b': \"s\"}], lambda element: struct_extract(element, 'a')))",
+                "unnest(list_transform([{'a': \"x1\", 'b': \"s\"}], lambda element: struct_extract(element, 'b')))",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::Int,
+                DatabricksType::String,
+            ],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -84,6 +112,16 @@ fn given_struct_array_elements_when_a_rule_would_compare_or_name_them_then_it_is
             description: "ARRAYS_ZIP of an expression, whose field Databricks names by its position",
             query: "SELECT arrays_zip(array(x1)) AS r FROM input",
             expected_reason: "no rule names an ARRAYS_ZIP field after an argument that is no bare column",
+        },
+        RefuseTestCase {
+            description: "INLINE of an array of integers, which Databricks rejects",
+            query: "SELECT inline(array(x1)) FROM input",
+            expected_reason: "no rule inlines a ARRAY<INT>, no array of structs, which Databricks rejects",
+        },
+        RefuseTestCase {
+            description: "an array of structs whose field names differ has no one element type",
+            query: "SELECT array(named_struct('a', x1), named_struct('b', x1)) AS r FROM input",
+            expected_reason: "the arguments are outside its rewrite",
         },
     ];
     for test_case in test_cases {

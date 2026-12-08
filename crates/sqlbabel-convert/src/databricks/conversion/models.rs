@@ -193,6 +193,7 @@ impl Element {
             DatabricksType::Float => Some(Self::Float),
             DatabricksType::Double => Some(Self::Double),
             DatabricksType::Null => Some(Self::Null),
+            DatabricksType::Struct(fields) => Some(Self::Struct(fields)),
             _ => None,
         }
     }

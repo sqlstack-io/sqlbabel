@@ -17,6 +17,7 @@ use crate::databricks::conversion::_helpers::functions::intervals::{
 use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, quotient, remainder,
 };
+use crate::databricks::conversion::_helpers::functions::structs::struct_type;
 use crate::databricks::conversion::_helpers::queries::query::subquery;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -29,7 +30,7 @@ use crate::databricks::conversion::constants::{
     LOWER_CASE_COLLATION, MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER,
     NULL_TEST_RULE, UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, StructField};
 
 /// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, on a decimal and a decimal or an integer, an interval times an integer, or a date plus an interval or a number of days.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -648,10 +649,31 @@ pub(crate) fn common_type(values: &[Emitted]) -> Option<DatabricksType> {
             (T::Null, data_type) => data_type,
             (common, data_type) if common == data_type => common,
             (T::Double, data_type) | (data_type, T::Double) if data_type.is_integral() => T::Double,
+            (T::Struct(common), T::Struct(fields)) => common_struct(common, fields)?,
             (common, data_type) => wider_integer(common, data_type)?,
         };
     }
     Some(common)
+}
+
+/// The struct both shapes widen to: the same field names in order, each field's one type or the other's where one is VOID; `None` otherwise.
+fn common_struct(left: &[StructField], right: &[StructField]) -> Option<DatabricksType> {
+    if left.len() != right.len() {
+        return None;
+    }
+    let fields: Option<Vec<(String, DatabricksType)>> = left
+        .iter()
+        .zip(right)
+        .map(|(left, right)| {
+            let data_type = match (left.data_type, right.data_type) {
+                (data_type, DatabricksType::Null) | (DatabricksType::Null, data_type) => data_type,
+                (left_type, right_type) if left_type == right_type => left_type,
+                _ => return None,
+            };
+            (left.name == right.name).then(|| (left.name.to_owned(), data_type))
+        })
+        .collect();
+    Some(struct_type(&fields?))
 }
 
 /// `value`'s SQL, cast to `data_type` when its own type differs and is not NULL.

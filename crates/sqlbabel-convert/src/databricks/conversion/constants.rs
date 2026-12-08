@@ -575,6 +575,8 @@ pub const MAX_CUBE_COLUMNS: usize = 10;
 pub const GENERATOR_RULE: &str = "rule.databricks.generator";
 /// The generators a SELECT list item may call, whose rows join each row the block reads.
 pub const SELECT_GENERATORS: &[&str] = &[
+    "INLINE",
+    "INLINE_OUTER",
     "EXPLODE",
     "EXPLODE_OUTER",
     "POSEXPLODE",
