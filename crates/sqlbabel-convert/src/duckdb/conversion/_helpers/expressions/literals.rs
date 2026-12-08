@@ -20,6 +20,16 @@ pub(crate) fn literal(payload: &Value) -> Result<Emitted, Refusal> {
             Constant::Text(value.to_owned()),
             DuckdbType::Varchar,
         )),
+        "tagged_dollar_string" => match field(literal, "value").get(0).and_then(Value::as_str) {
+            Some(body) => Ok(constant(
+                Constant::Text(body.to_owned()),
+                DuckdbType::Varchar,
+            )),
+            None => Err(refused(
+                "literal",
+                "the tagged dollar string has no body".to_owned(),
+            )),
+        },
         "hex_string" => hex_blob(value),
         "bit_string" => Err(outside(
             "literal",

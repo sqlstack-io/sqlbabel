@@ -45,6 +45,16 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             query: "SELECT round(d, 1) AS r FROM input",
             expected_sql: "SELECT ROUND(d * 10.0) / 10.0 AS r FROM input",
         },
+        ConvertTestCase {
+            description: "the postfix ISNULL is IS NULL",
+            query: "SELECT b ISNULL AS r FROM input",
+            expected_sql: "SELECT b IS NULL AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a tagged dollar string is its body as text",
+            query: "SELECT $tag$a$b$tag$ AS r FROM input",
+            expected_sql: "SELECT 'a$b' AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted =

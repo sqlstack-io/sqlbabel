@@ -535,7 +535,7 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
 /// `x IS [NOT] NULL`, `x ISNULL` and `x NOTNULL`.
 pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(COMPARISON_RULE);
-    let test = understood(payload, "is_null", &["this", "not"])?;
+    let test = understood(payload, "is_null", &["this", "not", "postfix_form"])?;
     let this = expression(field(test, "this"), site)?;
     let not = flag(test, "not");
     if let Some(value) = &this.constant {
