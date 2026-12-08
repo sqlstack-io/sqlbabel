@@ -66,3 +66,27 @@ TIMEZONE = "UTC"
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against BigQuery's recorded results."
 required = ["type-combination"]
+
+[divergences.special_casing]
+constructs = ["fn:UPPER", "fn:LOWER", "fn:INITCAP"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery cases STRING by Unicode's full mappings in a newer version than DuckDB's simple tables: UPPER('ß') is 'SS', LOWER('İ') is 'i' and a combining dot, and a final Σ lowers to ς. The converted SQL raises for text holding such a character, the sets generated from Unicode's SpecialCasing and changed mappings; every other character cases the same. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: special_casing: *"]
+
+[divergences.bytes_case_folding]
+constructs = ["fn:REGEXP_CONTAINS", "fn:REGEXP_REPLACE"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery matches a BYTES regular expression byte by byte in RE2's Latin-1 mode, which folds case for ASCII letters only; the converted SQL reads each byte as the character of its value in DuckDB's UTF-8 RE2, which folds case for every Latin-1 letter. It raises for a pattern setting the i flag where the value or the pattern holds a byte above 0x7F; every other match is the same. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: bytes_case_folding: *"]
+
+[divergences.edit_distance_alphabet]
+constructs = ["fn:EDIT_DISTANCE"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's EDIT_DISTANCE counts characters of a STRING and bytes of BYTES; DuckDB's levenshtein counts bytes. The converted SQL maps each distinct character or byte of the two values to a one-byte character, which keeps every distance, and raises where the two values hold more than 127 distinct ones. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: edit_distance_alphabet: *"]

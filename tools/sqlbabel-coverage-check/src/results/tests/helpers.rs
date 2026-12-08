@@ -123,6 +123,25 @@ pub(crate) fn list_signoff(form: &str) -> String {
     )
 }
 
+/// The not-translatable group listing `form` whose reason says DuckDB lacks each function in `absent`.
+pub(crate) fn absent_list(form: &str, absent: &[&str]) -> String {
+    let names: Vec<String> = absent.iter().map(|name| format!("\"{name}\"")).collect();
+    format!("{}duckdb_absent = [{}]\n", list(form), names.join(", "))
+}
+
+/// A reviewer's sign-off of the group `absent_list(form, absent)` writes.
+pub(crate) fn absent_list_signoff(form: &str, absent: &[&str]) -> String {
+    let names: String = absent
+        .iter()
+        .map(|name| format!("\nduckdb_absent:{name}"))
+        .collect();
+    format!(
+        "[[signoff]]\nsubject = \"not-translatable:hosted\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-11-05T10:00:00Z\"\n",
+        sha256(&format!("{LIST_REASON}\n{form}{names}"))
+    )
+}
+
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
 pub(crate) const MATCHING: &str = "translation/functions/count-if.toml#t009";
 
@@ -578,6 +597,61 @@ pub(crate) fn measure_tolerant(
         &StatementsFile {
             format: STATEMENTS_FORMAT.to_owned(),
             statements,
+        },
+    )
+}
+
+/// The reason of the fixture's distinct-argument exemption group.
+const EXEMPTION_REASON: &str = "its other cases give each argument its own value";
+
+/// The distinct-argument exemption group `repeated` listing COUNT_IF's form.
+pub(crate) const EXEMPTION: &str = "[[group]]\nid = \"repeated\"\nreason = \"its other cases give each argument its own value\"\nforms = [\"sf.functions.count-if\"]\n";
+
+/// A reviewer's sign-off of the group `EXEMPTION` writes.
+pub(crate) fn exemption_signoff() -> String {
+    format!(
+        "[[signoff]]\nsubject = \"distinct-arguments:repeated\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-12-08T10:00:00Z\"\n",
+        sha256(&format!("{EXEMPTION_REASON}\nsf.functions.count-if"))
+    )
+}
+
+/// The measure of a matching COUNT_IF case t001 whose case file holds `rows` over two input columns, under one obligation citing it, with `exemptions` as the exemption file and `review` as the sign-offs.
+pub(crate) fn measure_distinct(
+    (rows, exemptions, review): (&str, &str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", LINKS);
+    write(
+        &translation,
+        "obligations/functions.toml",
+        &obligation(1, &citing(COUNT_IF_CASE)),
+    );
+    write(
+        &translation,
+        "distinct-argument-exemptions.toml",
+        exemptions,
+    );
+    write(&translation, "reviews/results.toml", review);
+    count_if_cases(directory.path());
+    write(
+        directory.path(),
+        "cases/translation/functions/count-if.toml",
+        &format!(
+            "construct = \"sf.functions.count-if\"\n\n[[case]]\nid = \"t001\"\n\
+             columns = [{{ name = \"x1\" }}, {{ name = \"x2\" }}]\nrows = {rows}\n"
+        ),
+    );
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements: vec![coded(COUNT_IF_CASE, (StatementOutcome::Matching, &[]))],
         },
     )
 }

@@ -4,23 +4,27 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::de::DeserializeOwned;
+use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_builtin_function;
 
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::{case_forms, load_obligations};
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
-    ARGUMENT_TYPES_FILE, CONVERT_REFUSAL_HASH_PREFIX, CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE,
-    DECLARED_CONVERT_REFUSAL_SUBJECT, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE,
-    FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINK_SUBJECTS, LINKS_FILE,
-    MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RAISING_FORM_SUBJECT,
-    RAISING_FORMS_FILE, RESULTS_REVIEW_FILE, RETIRED_STATEMENT_SUBJECT, RETIRED_STATEMENTS_FILE,
-    RULE_CHANGE_SUBJECT, RULE_CHANGES_FILE, UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE,
-    UNSIGNED_SIGNOFFS_FILE,
+    ARGUMENT_TYPES_FILE, CAST_KEYWORD, CAST_OPEN, CONVERT_REFUSAL_HASH_PREFIX,
+    CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE, DECLARED_CONVERT_REFUSAL_SUBJECT,
+    DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, DISTINCT_COLUMNS, DISTINCT_EXEMPTION_SUBJECT,
+    DISTINCT_EXEMPTIONS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY,
+    LINK_SUBJECTS, LINKS_FILE, MOVED_STATEMENTS_FILE, NOT_TRANSLATABLE_FILE,
+    NOT_TRANSLATABLE_SUBJECT, NULL_CELL, RAISING_FORM_SUBJECT, RAISING_FORMS_FILE,
+    RESULTS_REVIEW_FILE, RETIRED_STATEMENT_SUBJECT, RETIRED_STATEMENTS_FILE, RULE_CHANGE_SUBJECT,
+    RULE_CHANGES_FILE, TYPE_NAME_PUNCTUATION, TYPE_SUFFIX, UNFITTED_CASES_FILE,
+    UNREACHED_CITATIONS_FILE, UNSIGNED_SIGNOFFS_FILE,
 };
 use crate::results::models::{
-    ArgumentTypesFile, CorrectedForm, CorrectedFormsFile, DeclaredConvertRefusal, DeclaredRefusal,
-    DeclaredRefusalsFile, LinksFile, MovedStatementsFile, NotTranslatableFile,
+    ArgumentTypesFile, CaseRows, CaseRowsFile, CorrectedForm, CorrectedFormsFile,
+    DeclaredConvertRefusal, DeclaredRefusal, DeclaredRefusalsFile, DistinctExemption,
+    DistinctExemptionsFile, LinksFile, MovedStatementsFile, NotTranslatableFile,
     NotTranslatableGroup, RaisingForm, RaisingFormsFile, ResultsFiles, ResultsReviewFile,
     RetiredStatement, RetiredStatementsFile, RuleChange, RuleChangesFile, TranslationObligation,
     UnfittedCasesFile, UnreachedCitationsFile, UnsignedSignoffsFile,
@@ -196,6 +200,16 @@ fn check_list(list: &NotTranslatableFile, catalogued: &BTreeSet<&str>) -> Vec<St
                     group.id
                 ));
             }
+        }
+        for name in group
+            .duckdb_absent
+            .iter()
+            .filter(|name| duckdb_builtin_function(name))
+        {
+            problems.push(format!(
+                "not-translatable {}: the pinned DuckDB now has {name}; review the reason again",
+                group.id
+            ));
         }
     }
     problems
@@ -378,6 +392,17 @@ pub(crate) fn load_files(
     let unsigned_signoffs = load_unsigned(directory)?;
     let raising = load_raising(directory, catalogued)?;
     let rule_changes = load_rule_changes(directory)?;
+    let undistinct = undistinct_forms(cases, &case_forms)?;
+    let exemptions_path = directory.join(DISTINCT_EXEMPTIONS_FILE);
+    let distinct_exemptions: DistinctExemptionsFile = parse(
+        &exemptions_path,
+        &read_text(&exemptions_path).map_err(|problem| vec![problem])?,
+    )
+    .map_err(|problem| vec![problem])?;
+    let exemption_problems = check_exemptions(&distinct_exemptions, catalogued, &undistinct);
+    if !exemption_problems.is_empty() {
+        return Err(exemption_problems);
+    }
     let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
     uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
@@ -403,6 +428,8 @@ pub(crate) fn load_files(
         unsigned_signoffs,
         raising,
         rule_changes,
+        distinct_exemptions,
+        undistinct,
     })
 }
 
@@ -664,6 +691,10 @@ pub(crate) fn group_sha256(group: &NotTranslatableGroup) -> String {
         text.push('\n');
         text.push_str(form);
     }
+    for name in &group.duckdb_absent {
+        text.push_str("\nduckdb_absent:");
+        text.push_str(name);
+    }
     content_sha256(text.as_bytes())
 }
 
@@ -809,5 +840,199 @@ pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec
         let current = signed(&files.review, &subject, &retired_statement_sha256(entry));
         subjects.push((subject, current));
     }
+    for group in &files.distinct_exemptions.groups {
+        let subject = exemption_subject(group);
+        let current = signed(&files.review, &subject, &exemption_sha256(group));
+        subjects.push((subject, current));
+    }
     subjects
+}
+
+/// The forms, by the case files under `cases` that `case_forms` maps to them, with a case of two or more input columns and rows, and no row of any case giving two different non-NULL values; or every problem reading a file.
+pub(crate) fn undistinct_forms(
+    cases: &Path,
+    case_forms: &BTreeMap<String, String>,
+) -> Result<BTreeSet<String>, Vec<String>> {
+    let mut multi: BTreeSet<&str> = BTreeSet::new();
+    let mut distinct: BTreeSet<&str> = BTreeSet::new();
+    let mut problems: Vec<String> = Vec::new();
+    for (relative, form) in case_forms {
+        let path = cases.join(relative);
+        let parsed = std::fs::read_to_string(&path)
+            .map_err(|error| error.to_string())
+            .and_then(|text| {
+                toml::from_str::<CaseRowsFile>(&text).map_err(|error| error.to_string())
+            });
+        let file = match parsed {
+            Ok(file) => file,
+            Err(error) => {
+                problems.push(format!("{}: {error}", path.display()));
+                continue;
+            }
+        };
+        for case in file.case.iter().filter(|case| multi_column(case)) {
+            multi.insert(form);
+            if case.rows.iter().any(|row| distinct_row(row)) {
+                distinct.insert(form);
+            }
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(multi
+            .difference(&distinct)
+            .map(|form| (*form).to_owned())
+            .collect()),
+        false => Err(problems),
+    }
+}
+
+/// Whether a case has enough input columns, and rows, to pass two different arguments.
+fn multi_column(case: &CaseRows) -> bool {
+    case.columns.len() >= DISTINCT_COLUMNS && !case.rows.is_empty()
+}
+
+/// Whether a row holds two different non-NULL values.
+fn distinct_row(row: &[toml::Value]) -> bool {
+    let values: BTreeSet<String> = row
+        .iter()
+        .map(|cell| match cell {
+            toml::Value::String(text) => cell_value(text),
+            other => format!("{other:?}"),
+        })
+        .filter(|text| !text.eq_ignore_ascii_case(NULL_CELL))
+        .collect();
+    values.len() >= DISTINCT_COLUMNS
+}
+
+/// A cell as the value it writes: `CAST(x AS T)` and `x::T` read as `x`, and a decimal number by its value, so `1` and `1.0` are one value.
+fn cell_value(cell: &str) -> String {
+    let mut text = cell.trim();
+    loop {
+        let cast = text
+            .get(..CAST_OPEN.len())
+            .filter(|open| open.eq_ignore_ascii_case(CAST_OPEN))
+            .and_then(|_| text[CAST_OPEN.len()..].strip_suffix(')'))
+            .and_then(|inner| {
+                inner
+                    .to_ascii_uppercase()
+                    .rfind(CAST_KEYWORD)
+                    .map(|index| &inner[..index])
+            });
+        let suffixed = text
+            .rsplit_once(TYPE_SUFFIX)
+            .filter(|(_, type_name)| is_type_name(type_name));
+        match (cast, suffixed) {
+            (Some(value), _) | (None, Some((value, _))) => text = value.trim(),
+            (None, None) => break,
+        }
+    }
+    decimal_value(text).unwrap_or_else(|| text.to_owned())
+}
+
+/// Whether `text` can name a type after `::`: letters, digits and the punctuation of a type's parameters.
+fn is_type_name(text: &str) -> bool {
+    !text.is_empty()
+        && text.chars().all(|character| {
+            character.is_ascii_alphanumeric() || TYPE_NAME_PUNCTUATION.contains(character)
+        })
+}
+
+/// A decimal number without leading or trailing zeros, such as `-1.5` for `-01.50`; `None` for anything else.
+fn decimal_value(text: &str) -> Option<String> {
+    let (sign, digits) = match text.strip_prefix('-') {
+        Some(rest) => ("-", rest),
+        None => ("", text.strip_prefix('+').unwrap_or(text)),
+    };
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    let numeric = !(whole.is_empty() && fraction.is_empty())
+        && whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|byte| byte.is_ascii_digit());
+    if !numeric {
+        return None;
+    }
+    let (whole, fraction) = (
+        whole.trim_start_matches('0'),
+        fraction.trim_end_matches('0'),
+    );
+    let sign = match whole.is_empty() && fraction.is_empty() {
+        true => "",
+        false => sign,
+    };
+    Some(format!("{sign}{whole}.{fraction}"))
+}
+
+/// Every problem with the exemptions: ids, reasons, unknown forms, a form listed twice, or one that needs no exemption because a case of it gives distinct values or it has no multi-column case.
+pub(crate) fn check_exemptions(
+    exemptions: &DistinctExemptionsFile,
+    catalogued: &BTreeSet<&str>,
+    undistinct: &BTreeSet<String>,
+) -> Vec<String> {
+    let mut problems: Vec<String> = Vec::new();
+    let mut ids: BTreeSet<&str> = BTreeSet::new();
+    let mut listed: BTreeSet<&str> = BTreeSet::new();
+    for group in &exemptions.groups {
+        if !is_slug(&group.id) || !ids.insert(&group.id) {
+            problems.push(format!(
+                "distinct-argument exemption {}: needs a distinct lower-case slug id",
+                group.id
+            ));
+        }
+        if group.reason.trim().is_empty() || group.forms.is_empty() {
+            problems.push(format!(
+                "distinct-argument exemption {}: needs a reason and forms",
+                group.id
+            ));
+        }
+        for form in &group.forms {
+            if !catalogued.contains(form.as_str()) {
+                problems.push(format!(
+                    "distinct-argument exemption {}: {form} is not a catalogued form",
+                    group.id
+                ));
+            }
+            if !listed.insert(form) {
+                problems.push(format!(
+                    "distinct-argument exemption {}: {form} is listed twice",
+                    group.id
+                ));
+            }
+            if !undistinct.contains(form) {
+                problems.push(format!(
+                    "distinct-argument exemption {}: {form} needs none, as no multi-column case of it repeats one value in every row",
+                    group.id
+                ));
+            }
+        }
+    }
+    problems
+}
+
+/// The SHA-256 an exemption group's sign-off binds: its reason, then each form on its own line.
+pub(crate) fn exemption_sha256(group: &DistinctExemption) -> String {
+    let mut text: String = group.reason.clone();
+    for form in &group.forms {
+        text.push('\n');
+        text.push_str(form);
+    }
+    content_sha256(text.as_bytes())
+}
+
+/// The sign-off subject of an exemption group.
+pub(crate) fn exemption_subject(group: &DistinctExemption) -> String {
+    format!("{DISTINCT_EXEMPTION_SUBJECT}{}", group.id)
+}
+
+/// The forms of every signed-off exemption group.
+pub(crate) fn exempt_forms<'a>(
+    exemptions: &'a DistinctExemptionsFile,
+    review: &ResultsReviewFile,
+) -> BTreeSet<&'a str> {
+    exemptions
+        .groups
+        .iter()
+        .filter(|group| signed(review, &exemption_subject(group), &exemption_sha256(group)))
+        .flat_map(|group| group.forms.iter().map(String::as_str))
+        .collect()
 }

@@ -150,3 +150,15 @@ subject = "declared-convert-refusal:variant-typed-across-kinds-group-by"
 sha256 = "d6ba584ba194e2b9f30db35bd9b5e429716f18431daaa7334fe75938116cf723"
 scope = "full"
 reviewed_utc = "2026-12-05T02:44:47Z"
+
+[[signoff]]
+subject = "distinct-arguments:literal-arguments"
+sha256 = "a89a6d105b5814c4dec01b97573b9341e635a6a4c98204eb1cafb89d9aa1073c"
+scope = "full"
+reviewed_utc = "2026-12-08T03:29:21Z"
+
+[[signoff]]
+subject = "distinct-arguments:equal-keys"
+sha256 = "f4c243f0b52c008350a4fd1b77d191bf56b9c16e326941866ec6f8df47e6ece3"
+scope = "full"
+reviewed_utc = "2026-12-08T03:29:21Z"

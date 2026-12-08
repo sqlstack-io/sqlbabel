@@ -144,3 +144,19 @@ pub const ROW_ORDER_DIVERGENCES: [&str; 2] = ["aggregate_row_order", "float_sum_
 
 /// The keys of a policy divergence that let a DOUBLE result differ within ULPs.
 pub const TOLERANCE_KEYS: [&str; 2] = ["float64_ulps", "float64_family_ulps"];
+/// The file of signed-off groups of forms whose cases may all repeat one value across their argument columns.
+pub const DISTINCT_EXEMPTIONS_FILE: &str = "distinct-argument-exemptions.toml";
+/// The sign-off subject prefix of a distinct-argument exemption group.
+pub const DISTINCT_EXEMPTION_SUBJECT: &str = "distinct-arguments:";
+/// The suffix of the unmet requirement a form without a distinct-argument case carries.
+pub const DISTINCT_ARGUMENTS_SUFFIX: &str = ".distinct-arguments";
+/// A case needs this many input columns before its rows can pass two different arguments.
+pub const DISTINCT_COLUMNS: usize = 2;
+/// The cell text of a NULL input value, compared without case.
+pub const NULL_CELL: &str = "NULL";
+/// How a cell casting its value starts, the keyword before its type, and the suffix naming a cell's type; the value compares without them.
+pub const CAST_OPEN: &str = "CAST(";
+pub const CAST_KEYWORD: &str = " AS ";
+pub const TYPE_SUFFIX: &str = "::";
+/// The characters besides letters and digits a type name after `::` may hold, as in `DECIMAL(10, 2)`.
+pub const TYPE_NAME_PUNCTUATION: &str = " _(),";
