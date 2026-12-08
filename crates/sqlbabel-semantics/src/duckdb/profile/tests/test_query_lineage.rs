@@ -88,6 +88,14 @@ fn given_a_query_when_tracing_lineage_then_each_output_names_its_sources_and_tra
             expected_open_star: false,
         },
         QueryLineageTestCase {
+            description: "a three-part name reads the longest relation prefix in scope, as DuckDB's binder does, not the alias",
+            sql: "SELECT shop.products.sku FROM shop.products, orders AS shop",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[("sku", TransformKind::Direct, &["shop.products.sku"])],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
             description: "DuckDB names an unaliased number by its text",
             sql: "SELECT 1, id FROM ORDERS",
             dialect: Dialect::DuckDB,
