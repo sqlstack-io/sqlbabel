@@ -1976,3 +1976,37 @@ note = "The earlier concern is resolved: row_number is now called with OVER, as 
 
 [review.definitions]
 "dd.expressions.window-functions.row-number" = "2361ca1a4a007c6f833b664079991897e3c7d9cb6695e26919f5529fa0b72874"
+
+[[review]]
+id = "dd-expressions-092"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.star.columns-columns-lambda",
+]
+note = "The earlier concern is resolved: COLUMNS and *COLUMNS are now written inside a call, as the page uses them (coalesce(*COLUMNS(*))), against t1 from the setup. k211a4342372a SELECT COALESCE ( COLUMNS ( 'c.*' ) ) FROM t1, k3c65a49671cd COALESCE ( COLUMNS ( LAMBDA c , i :TRUE ) ) and the *COLUMNS case SELECT COALESCE ( * COLUMNS ( * EXCLUDE ( c1 ) ) ) FROM t1 are accepted; the last has a columns node with unpack true over a star with except c1. The two quoted-qualifier variants (k23571b73e735 \"SELECT\" . *, \"t1 Q\" . *) end in binder errors for the unknown table, after parsing. All 9 negatives are rejected."
+
+[review.fingerprints]
+"dd.expressions.star.columns-columns-lambda" = "cfd3a762403897c9ddffc42f7b3b0f18d45c9929d769f9f7ba3a6fad5de3bf54"
+
+[review.definitions]
+"dd.expressions.star.columns-columns-lambda" = "74605ce628ac28c38eabd87f11916a22c9ee226ca7a031e2eec1dda10f40bdf9"
+
+[[review]]
+id = "dd-expressions-093"
+family = "expressions"
+parser_tree = "70d69f9446854903a303dc5a3b9646269639249a"
+reviewed_utc = "2026-12-08T13:09:50Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.star.unpack",
+]
+note = "The case concern is resolved: k6310bc9cdd95 SELECT COALESCE ( UNPACK ( COLUMNS ( * ) ) ) FROM t1 runs inside a call against t1, as star.md's coalesce(UNPACK(COLUMNS(['a', 'b', 'c']))), and is accepted. The tree concern still holds: UNPACK ( COLUMNS ( * ) ) parses as a plain function call named unpack around a columns node whose unpack flag is null, while the equivalent *COLUMNS spelling sets unpack true, so the tree does not record the unpacking the page describes. This waits on the parser fix."
+
+[review.fingerprints]
+"dd.expressions.star.unpack" = "1263d7b029a354650aabc112b730d0ee304fdd3a5a3402f2acc8e456baa33cd1"
+
+[review.definitions]
+"dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
