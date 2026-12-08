@@ -1,0 +1,36 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "dd-security_admin-001"
+family = "security_admin"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.security_admin.create-secret.create-secret-type",
+]
+note = "Read against the pinned duckdb-web b68c2955 create_secret page and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. k9c5987822074 PERSISTENT and k782b7581966b TEMPORARY set persistent true and false, k7a8d4bf301f5 leaves it unset, k977d7a212ddf sets or_replace, kee0b5e0a7d41 sets if_not_exists, and k0c32d29852fb keeps the name n1, IN memory and each option in order as a key and value (TYPE s3, KEY_ID 1, SECRET 1). ke7f36ecbd67f and kc0ecb192651f keep the name's quoting."
+
+[review.fingerprints]
+"dd.security_admin.create-secret.create-secret-type" = "a9604ac681ab557e6caec30335801cc6052a0c343c266e940b550073853fb82b"
+
+[review.definitions]
+"dd.security_admin.create-secret.create-secret-type" = "6baac1d56b481cfb4e013617da284169d1f000dcf3fda56bb5d9bf8f0a3aa6ec"
+
+[[review]]
+id = "dd-security_admin-002"
+family = "security_admin"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:20:00Z"
+verdict = "approved"
+forms = [
+  "dd.security_admin.create-secret.drop-secret",
+]
+note = "Read against the pinned duckdb-web b68c2955 create_secret page (Syntax for DROP SECRET) and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. kc95aaa9fff0f DROP SECRET n1, k8fce4b2be3a3 PERSISTENT and k597922a77bc2 TEMPORARY stay apart, and kc0fd426c1cb7 keeps IF EXISTS and FROM memory. k53f2f00b0cf2 and ka127eb60bfd4 keep the quoting."
+
+[review.fingerprints]
+"dd.security_admin.create-secret.drop-secret" = "30b8f5a07baaf3e5e4d0c725a232c92329c8052563ee3cbc2fd77a4d1a9cf4fd"
+
+[review.definitions]
+"dd.security_admin.create-secret.drop-secret" = "57b2a55c249c7011530297e5e9c963e1d40880bf67478694e66205ebc4391574"
