@@ -170,6 +170,23 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("NET.", ErrorKind::InvalidArgument),
     ("The first argument of NET.", ErrorKind::InvalidArgument),
     ("The second argument of NET.", ErrorKind::InvalidArgument),
+    ("Failed to parse input string", ErrorKind::InvalidArgument),
+    (
+        "Mismatch between format character",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Out-of-range datetime field in parsing function",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Timezone offset out of valid range",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid result from parsing function",
+        ErrorKind::NumericOverflow,
+    ),
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.
 pub const COMPILE_REASON: &str = "dryRun";

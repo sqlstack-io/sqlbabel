@@ -231,12 +231,13 @@ pub(crate) fn local(timestamp: &str, zone: Option<&Zone>) -> String {
     match zone {
         None => format!("timezone('UTC', {timestamp})"),
         Some(Zone::Named(name)) => zoned_wall(name, timestamp),
-        Some(Zone::Rejected(message)) => format!("CAST(error({message}) AS TIMESTAMP)"),
+        Some(Zone::Rejected(message)) => rejected(message, timestamp, "TIMESTAMP"),
         Some(Zone::Offset(minutes)) => {
             format!("(timezone('UTC', {timestamp}) + to_minutes({minutes}))")
         }
         Some(Zone::Read(zone)) => either_zone(
             zone,
+            timestamp,
             format!(
                 "(timezone('UTC', {timestamp}) + to_minutes({}))",
                 offset_sql(zone)
@@ -246,17 +247,26 @@ pub(crate) fn local(timestamp: &str, zone: Option<&Zone>) -> String {
     }
 }
 
+/// BigQuery's error for a zone it rejects, of DuckDB type `kind`, unless `value` is NULL, which BigQuery reads as NULL before the zone; folded for a literal value.
+pub(crate) fn rejected(message: &str, value: &str, kind: &str) -> String {
+    match value.starts_with("TIMESTAMP") {
+        true => format!("CAST(error({message}) AS {kind})"),
+        false => format!("CAST(CASE WHEN {value} IS NOT NULL THEN error({message}) END AS {kind})"),
+    }
+}
+
 /// The TIMESTAMP a wall-clock DATETIME names in `zone`, UTC when none is given.
-fn instant(datetime: &str, zone: Option<&Zone>) -> String {
+pub(crate) fn instant(datetime: &str, zone: Option<&Zone>) -> String {
     match zone {
         None => format!("timezone('UTC', {datetime})"),
         Some(Zone::Named(name)) => zoned_instant(name, datetime),
-        Some(Zone::Rejected(message)) => format!("CAST(error({message}) AS TIMESTAMPTZ)"),
+        Some(Zone::Rejected(message)) => rejected(message, datetime, "TIMESTAMPTZ"),
         Some(Zone::Offset(minutes)) => {
             format!("timezone('UTC', {datetime} - to_minutes({minutes}))")
         }
         Some(Zone::Read(zone)) => either_zone(
             zone,
+            datetime,
             format!(
                 "timezone('UTC', {datetime} - to_minutes({}))",
                 offset_sql(zone)

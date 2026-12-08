@@ -17,6 +17,7 @@ use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::formats::format_call;
 use crate::bigquery::conversion::_helpers::functions::intervals::interval_call;
 use crate::bigquery::conversion::_helpers::functions::net::net_call;
+use crate::bigquery::conversion::_helpers::functions::parses::parse_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
 use crate::bigquery::conversion::_helpers::support::guards::{
@@ -139,6 +140,9 @@ pub(crate) fn call(
         return result;
     }
     if let Some(result) = format_call(&name, arguments, safe, site) {
+        return result;
+    }
+    if let Some(result) = parse_call(&name, arguments, safe, site) {
         return result;
     }
     let values: Vec<Emitted> = arguments

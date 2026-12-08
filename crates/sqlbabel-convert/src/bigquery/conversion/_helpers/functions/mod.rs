@@ -5,5 +5,6 @@ pub(crate) mod dates;
 pub(crate) mod formats;
 pub(crate) mod intervals;
 pub(crate) mod net;
+pub(crate) mod parses;
 pub(crate) mod ranges;
 pub(crate) mod strings;

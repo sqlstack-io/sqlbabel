@@ -369,6 +369,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "list_transform([(epoch_us(timezone('America/Los_Angeles', TIMESTAMPTZ '0001-01-02 00:00:00+00:00')) - epoch_us(TIMESTAMPTZ '0001-01-02 00:00:00+00:00')) // 60000000]",
         },
         ConvertTestCase {
+            description: "PARSE_DATE of a literal folds to the date BigQuery reads",
+            query: "SELECT PARSE_DATE('%Y%m%d', '20240101') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT DATE '2024-01-01' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "PARSE_DATE of a literal day past its month folds to BigQuery's error",
+            query: "SELECT PARSE_DATE('%Y-%m-%d', '2016-02-30') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('argument rejected: Out-of-range datetime field in parsing function') AS DATE) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "PARSE_DATE of a column fails where BigQuery's greedy %Y would read a digit the expression left to %m",
+            query: "SELECT PARSE_DATE('%Y%m%d', CAST(x1 AS STRING)) AS r FROM input ORDER BY ordinal",
+            expected_select: "length(parsed['year']) < 4",
+        },
+        ConvertTestCase {
             description: "a zone whose history before 1970 ICU reads as another zone's raises before 1970",
             query: "SELECT DATETIME(TIMESTAMP '1960-01-01 00:00:00+00', 'Europe/Amsterdam') AS r FROM input ORDER BY ordinal",
             expected_select: "error('statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970')",
@@ -486,6 +501,18 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT FORMAT_DATE('%10Y', DATE '2016-01-01') AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:FORMAT_DATE",
             expected_reason: "format element %10Y",
+        },
+        RefuseTestCase {
+            description: "an hour element in PARSE_DATE, which BigQuery rejects for a DATE",
+            query: "SELECT PARSE_DATE('%Y %H', '2016 01') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSE_DATE",
+            expected_reason: "BigQuery rejects the format element %H",
+        },
+        RefuseTestCase {
+            description: "a month name followed by a letter, which glibc reads by name length but the expression could split otherwise",
+            query: "SELECT PARSE_DATE('%Y %bx', '2016 Julx') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:PARSE_DATE",
+            expected_reason: "month or weekday name followed by a literal letter",
         },
         RefuseTestCase {
             description: "%J of a TIME, which BigQuery reads on 1970-01-01",

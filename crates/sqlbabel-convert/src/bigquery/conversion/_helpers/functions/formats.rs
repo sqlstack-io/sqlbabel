@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, is_null};
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
-use crate::bigquery::conversion::_helpers::functions::dates::{Zone, zone};
+use crate::bigquery::conversion::_helpers::functions::dates::{Zone, rejected, zone};
 use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{outside_function, refused_function};
@@ -145,7 +145,7 @@ fn formatted(
     };
     match (kind, zone_value.map(zone)) {
         (BigqueryType::Timestamp, Some(Zone::Rejected(message))) => Ok(typed(
-            format!("CAST(error({message}) AS VARCHAR)"),
+            rejected(&message, &value.sql, "VARCHAR"),
             BigqueryType::String,
         )),
         (BigqueryType::Timestamp, Some(Zone::Named(name))) => {
@@ -156,7 +156,7 @@ fn formatted(
             let by_name = named_offset(&read, &value.sql);
             bound(
                 &value.sql,
-                either_zone(&read, by_offset, by_name),
+                either_zone(&read, &value.sql, by_offset, by_name),
                 text,
                 escaped,
             )

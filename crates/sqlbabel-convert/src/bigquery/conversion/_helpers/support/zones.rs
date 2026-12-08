@@ -821,11 +821,28 @@ pub(crate) fn offset_sql(zone: &str) -> String {
     )
 }
 
-/// `by_offset` for a zone read from the data that is a fixed offset, `by_name` for a name BigQuery and DuckDB both read, and BigQuery's error for any other.
-pub(crate) fn either_zone(zone: &str, by_offset: String, by_name: String) -> String {
+/// `by_offset` for a zone read from the data that is a fixed offset, `by_name` for a name BigQuery and DuckDB both read, and BigQuery's error for any other unless `value` is NULL, which BigQuery reads as NULL before the zone.
+pub(crate) fn either_zone(zone: &str, value: &str, by_offset: String, by_name: String) -> String {
     format!(
-        "(CASE WHEN regexp_full_match({zone}, '(UTC)?{OFFSET_PATTERN}') THEN {by_offset} WHEN {} THEN {by_name} WHEN {zone} = '{SERVER_ZONE}' THEN error('{SERVER_ZONE_ERROR}') WHEN {zone} IS NOT NULL THEN error('{ZONE_ERROR}' || {zone}) END)",
+        "(CASE WHEN regexp_full_match({zone}, '(UTC)?{OFFSET_PATTERN}') THEN {by_offset} WHEN {} THEN {by_name} WHEN {value} IS NULL THEN NULL WHEN {zone} = '{SERVER_ZONE}' THEN error('{SERVER_ZONE_ERROR}') WHEN {zone} IS NOT NULL THEN error('{ZONE_ERROR}' || {zone}) END)",
         known_zone_sql(zone)
+    )
+}
+
+/// `body` where a zone read from the data is a fixed offset or a name BigQuery and DuckDB both read, NULL where `value` is NULL, and BigQuery's error for any other zone; `body` may then read the zone without checking it.
+pub(crate) fn checked_zone(zone: &str, value: &str, body: String) -> String {
+    format!(
+        "(CASE WHEN regexp_full_match({zone}, '(UTC)?{OFFSET_PATTERN}') OR {} THEN {body} WHEN {value} IS NULL THEN NULL WHEN {zone} = '{SERVER_ZONE}' THEN error('{SERVER_ZONE_ERROR}') WHEN {zone} IS NOT NULL THEN error('{ZONE_ERROR}' || {zone}) END)",
+        known_zone_sql(zone)
+    )
+}
+
+/// The TIMESTAMP a wall-clock `local` names in a zone read from the data that `checked_zone` has already checked.
+pub(crate) fn checked_instant(zone: &str, local: &str) -> String {
+    format!(
+        "CASE WHEN regexp_full_match({zone}, '(UTC)?{OFFSET_PATTERN}') THEN timezone('UTC', {local} - to_minutes({})) ELSE {} END",
+        offset_sql(zone),
+        zoned_instant(zone, local)
     )
 }
 
