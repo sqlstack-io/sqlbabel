@@ -18,13 +18,11 @@ const SET_KINDS: [(&[&str], &[&str]); 2] = [
 /// The words of a set kind, each of which before `<name> FOR` leaves the kind incomplete.
 const SET_PREFIXES: [&str; 3] = ["BACKUP", "SET", "SNAPSHOT"];
 
-/// What a backup or snapshot set is for, as its words after FOR.
-const SET_TARGETS: [&[&str]; 4] = [
-    &["DATABASE"],
-    &["SCHEMA"],
-    &["DYNAMIC", "TABLE"],
-    &["TABLE"],
-];
+/// What a backup or snapshot set is for, as its words after FOR and any table modifiers.
+const SET_TARGETS: [&[&str]; 3] = [&["DATABASE"], &["SCHEMA"], &["TABLE"]];
+
+/// The optional words before a set's TABLE: `FOR [ DYNAMIC ] TABLE`.
+const SET_TABLE_MODIFIERS: [&str; 1] = ["DYNAMIC"];
 
 /// The kinds that APPLICATION starts, which CREATE APPLICATION is not when a name follows them.
 const APPLICATION_KINDS: [&str; 3] = ["PACKAGE", "ROLE", "SERVICE"];
@@ -59,7 +57,15 @@ impl Parser {
         if !self.match_token(TokenType::For) {
             return Err(self.parse_error("Expected FOR and what the set is for"));
         }
-        let target = self.expect_alter_words(&SET_TARGETS)?;
+        let source_modifiers: Vec<String> = SET_TABLE_MODIFIERS
+            .iter()
+            .filter(|word| self.match_text_seq(&[word]))
+            .map(|word| (*word).to_owned())
+            .collect();
+        let target = match source_modifiers.is_empty() {
+            true => self.expect_alter_words(&SET_TARGETS)?,
+            false => self.expect_alter_words(&[&["TABLE"]])?,
+        };
         let operands = vec![Expression::Table(Box::new(self.parse_object_name()?))];
         let mut properties: Vec<ObjectProperty> = Vec::new();
         while !self.is_at_end() && !self.check(TokenType::Semicolon) {
@@ -89,6 +95,7 @@ impl Parser {
             if_not_exists,
             name,
             source: format!("FOR {target}"),
+            source_modifiers,
             operands,
             properties,
             ..Default::default()

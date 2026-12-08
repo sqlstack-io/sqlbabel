@@ -513,6 +513,9 @@ impl Expression {
             Expression::IndexColumnConstraint(_) => "index_column_constraint",
             Expression::MaskingPolicyColumnConstraint(_) => "masking_policy_column_constraint",
             Expression::NotNullColumnConstraint(_) => "not_null_column_constraint",
+            Expression::ProjectionPolicyColumnConstraint(_) => {
+                "projection_policy_column_constraint"
+            }
             Expression::PrimaryKeyColumnConstraint(_) => "primary_key_column_constraint",
             Expression::UniqueColumnConstraint(_) => "unique_column_constraint",
             Expression::WatermarkColumnConstraint(_) => "watermark_column_constraint",

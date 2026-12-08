@@ -1287,6 +1287,15 @@ pub struct MaskingPolicyColumnConstraint {
     pub with: bool,
 }
 
+/// ProjectionPolicyColumnConstraint
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectionPolicyColumnConstraint {
+    pub this: Box<Expression>,
+    /// Whether WITH was written before PROJECTION POLICY
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub with: bool,
+}
+
 /// NotNullColumnConstraint
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct NotNullColumnConstraint {

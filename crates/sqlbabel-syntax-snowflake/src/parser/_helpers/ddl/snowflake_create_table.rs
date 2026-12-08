@@ -11,7 +11,8 @@ use crate::parser::constants::{
 use crate::parser::models::{Constraint, Parser};
 use sqlbabel_syntax::expressions::columns::models::{
     ColumnConstraint, ColumnDef, ComputedColumn, ConstraintModifiers, ForeignKeyRef,
-    MaskingPolicyColumnConstraint, MatchType, ReferentialAction, TableConstraint,
+    MaskingPolicyColumnConstraint, MatchType, ProjectionPolicyColumnConstraint, ReferentialAction,
+    TableConstraint,
 };
 use sqlbabel_syntax::expressions::functions::models::Function;
 use sqlbabel_syntax::expressions::names::models::Identifier;
@@ -417,16 +418,12 @@ impl Parser {
             let policy = Expression::Table(Box::new(self.parse_iceberg_object_name()?));
             column
                 .options
-                .push(Expression::PropertyEQ(Box::new(BinaryOp::new(
-                    Expression::Var(Box::new(Var {
-                        this: match with {
-                            true => "WITH PROJECTION POLICY",
-                            false => "PROJECTION POLICY",
-                        }
-                        .to_owned(),
-                    })),
-                    policy,
-                ))));
+                .push(Expression::ProjectionPolicyColumnConstraint(Box::new(
+                    ProjectionPolicyColumnConstraint {
+                        this: Box::new(policy),
+                        with,
+                    },
+                )));
             return Ok(column);
         }
         if self.match_text_seq(&["TAG"]) {

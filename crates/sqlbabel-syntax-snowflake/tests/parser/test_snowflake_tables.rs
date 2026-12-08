@@ -1419,6 +1419,24 @@ fn given_a_snowflake_class_method_or_index_string_when_parsing_then_the_tree_kee
             pointer: "/0/create_index/include_strings",
             expected_value: json!([[1, "v2"]]),
         },
+        StatementTestCase {
+            description: "an index key written as a string keeps its text without the quote marks",
+            sql: "CREATE INDEX v1 ON v1 ( v1 , 'v2' ) ;",
+            pointer: "/0/create_index/columns/1/column/name",
+            expected_value: json!("v2"),
+        },
+        StatementTestCase {
+            description: "an index key written as a string is marked as a string",
+            sql: "CREATE INDEX v1 ON v1 ( v1 , 'v2' ) ;",
+            pointer: "/0/create_index/columns/1/string",
+            expected_value: json!(true),
+        },
+        StatementTestCase {
+            description: "an index key written as a name is not marked as a string",
+            sql: "CREATE INDEX v1 ON v1 ( v1 , 'v2' ) ;",
+            pointer: "/0/create_index/columns/0/string",
+            expected_value: json!(null),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

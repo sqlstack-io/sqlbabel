@@ -554,6 +554,7 @@ impl<'sql> Parser<'sql> {
                 asc,
                 nulls_first: None,
                 opclass: None,
+                string: false,
             })
         })?;
         if self.eat_kw("INCLUDE") {
