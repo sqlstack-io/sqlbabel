@@ -1523,6 +1523,17 @@ cases = ["cases/translation/expressions/operators.like-operator.toml#t012_null"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.operators.op-and.t004"
+form = "bq.expressions.operators.op-and"
+kind = "type_combination"
+target = "BOOL, BOOL"
+note = "x1 AND x2 where TRUE meets FALSE and each meets NULL. Each row gives its arguments different values. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-and.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.operators.op-and.t001"
 form = "bq.expressions.operators.op-and"
 kind = "type_combination"
@@ -3126,6 +3137,17 @@ note = "x1 NOT LIKE x2 with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/operators.op-not-like.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.op-or.t004"
+form = "bq.expressions.operators.op-or"
+kind = "type_combination"
+target = "BOOL, BOOL"
+note = "x1 OR x2 where TRUE meets FALSE and each meets NULL. Each row gives its arguments different values. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.op-or.hand.toml#h001"]
 required = true
 
 [[obligation]]
