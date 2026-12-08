@@ -219,6 +219,12 @@ pub(crate) trait DialectRules: Sync {
         false
     }
 
+    /// Whether such a name may read struct fields after its column (`alias.column.field`), as in
+    /// DuckDB; where it may not, the prefix before the last part must name a relation in reach.
+    fn dotted_name_reads_fields(&self) -> bool {
+        true
+    }
+
     /// Whether merging a value of type `from` into a column of type `to` converts the value.
     fn merge_converts(&self, from: &str, to: &str, profile: &dyn DialectProfile) -> bool {
         !profile.same_type(from, to)

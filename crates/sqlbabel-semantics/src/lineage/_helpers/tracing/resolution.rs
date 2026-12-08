@@ -5,6 +5,7 @@ use std::rc::Rc;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 
+use crate::dialects::main::dialect_rules::dialect_rules;
 use crate::lineage::_helpers::findings::checks::value_keyword;
 use crate::lineage::_helpers::tracing::lineages::{
     combined, constant, direct, traced_if, unresolved,
@@ -209,14 +210,17 @@ fn open_column(relation: &str, written: &Identifier, context: LineageContext<'_>
 /// naming a relation in reach (`catalog.schema.table`, `schema.table`, then a table or alias),
 /// then a column, then struct fields; an unqualified column comes last. Unresolved when the
 /// relation prefix wins but a shorter reading also names a known column, since the two
-/// disagree on what is read.
+/// disagree on what is read. A dialect without dotted fields reads only the relation the
+/// parts before the last name.
 pub(crate) fn name_path_lineage(
     parts: &[&Identifier],
     scope: &LineageScope<'_>,
     context: LineageContext<'_>,
 ) -> Lineage {
+    let fields: bool = dialect_rules(context.profile).dotted_name_reads_fields();
     let readings: Vec<(usize, Lineage, bool)> = (0..parts.len().min(4))
         .rev()
+        .filter(|length| fields || *length + 1 == parts.len())
         .filter_map(|length| path_reading(parts, length, scope, context))
         .collect();
     match readings.as_slice() {
