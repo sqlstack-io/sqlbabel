@@ -677,3 +677,53 @@ note = "Alias and variant sweep: the continuation is refused in all three spelli
 
 [review.definitions]
 "sf.query.connect-by" = "696209fbbbb60295bebbe534ecb2cd75690b29470bde4db1c74ba3e349707932"
+
+[[review]]
+id = "query-030"
+family = "query"
+parser_tree = "f3ff8d2ceef5ffcbb908b7b878320aa91d89496a"
+reviewed_utc = "2026-12-07T17:41:25Z"
+verdict = "approved"
+forms = [
+  "sf.query.group-by-cube",
+  "sf.query.group-by-grouping-sets",
+  "sf.query.group-by-rollup",
+  "sf.query.group-by.groupitem",
+  "sf.query.match-recognize.match-recognize-pattern-define-as",
+  "sf.query.order-by.orderitem",
+  "sf.query.pivot",
+  "sf.query.resample",
+  "sf.query.select.select",
+  "sf.query.semantic-view",
+  "sf.query.unpivot",
+  "sf.query.with.select.syntax",
+]
+note = "Re-approval of 12 forms after their cases were regenerated with distinct list items, under review brief version 1. Each old citing case was paired with the new case whose SQL is the same once the numbering is undone, or for a refill with the one new case citing exactly its obligations with its expect, and the parse trees were compared with spans and numbering dropped; every refill was read against its obligations and receipts and still writes the operand or option its obligation names. Every new case has a current receipt and every obligation is met. sf.query.match-recognize.match-recognize-pattern-define-as now writes PATTERN ( a1 a2 ) instead of ( a ); no obligation rests on the pattern's shape."
+
+[review.fingerprints]
+"sf.query.group-by-cube" = "e4e3622f1cfc6a8e35257724adc7166e58b9f251d1e8766455872979965ae30a"
+"sf.query.group-by-grouping-sets" = "62239020057afae08a5967c6074c4d0ba8a9424d4f5ad6eac9e33a7f851a8f8f"
+"sf.query.group-by-rollup" = "ad146589fc513dc576b7e3a19ecbf463e2973ff53f8fe1340d1ba023a0406a32"
+"sf.query.group-by.groupitem" = "dcab7a567ec657ba91e891ee5114c769a55d8a4c780456a4806b7bc1e5441783"
+"sf.query.match-recognize.match-recognize-pattern-define-as" = "bf5855844f4261dcdaab114c679339b8dead31d2f180181246992619c1107c11"
+"sf.query.order-by.orderitem" = "7339415ec0f43aaa0a7ec57a0e7a1c54995b93f27ab3af2d98de49538570158d"
+"sf.query.pivot" = "c61a44b62e70e1612c6713c3e6ff60501c07f80314967c47578833d41a64e71e"
+"sf.query.resample" = "3e43811dbdf9e765ddc4f9a362f6aa42cd568af11442f44cf0858e12876c60c3"
+"sf.query.select.select" = "92fb8cf1c30c8c5a03808481bdb4edf7f6207b78b0cd14d2dd73943eee4a0969"
+"sf.query.semantic-view" = "81c3b1ff8fa3e86400e8289c5aaa9ea634403e0c678f82bef87080eef5c362ea"
+"sf.query.unpivot" = "a1ad049820cb8ef7c4e3306576adae892e8dbb2d7d689a62fb457a08077ccad0"
+"sf.query.with.select.syntax" = "699fdded91018913e12eb0fbd098f227a7fb1dd77959be02f115a4cf47fa3845"
+
+[review.definitions]
+"sf.query.group-by-cube" = "57deaec34f2b33cb07e83d3151e3a080ed505f0c9593e75bb0282fdf4a88cb78"
+"sf.query.group-by-grouping-sets" = "2ef181a4e11a8213a4eea6c85688414917fa0111829c5f496af8ef19a856ee72"
+"sf.query.group-by-rollup" = "66fd5ee1b874d57bf3512366bdbdb627e50a33aead095d76f2c47262281f20ff"
+"sf.query.group-by.groupitem" = "19073bf8d30e6a03d5ff32ec2abf0244f00123c8b014415d9e9184c63eabf6d9"
+"sf.query.match-recognize.match-recognize-pattern-define-as" = "08a8bb437ed725a2cbbf04cac7635422712a4037072906381eafd136887e97f8"
+"sf.query.order-by.orderitem" = "8cf1c7a380d9bf67a38e1858b6e4ebb8057007edb5da0721be847e560ed225ac"
+"sf.query.pivot" = "261a8a130cb6cca5086ccc420fb26449eef2c7be69e80afc1aae1166441ab609"
+"sf.query.resample" = "ae258470c362d09a2a321c6b7951cfe49fef7128c81448030f5f9bbfb4575a3f"
+"sf.query.select.select" = "ec813b31371d2e8eacf29ece7b667f21c11e6f9fb73492b2104eecf35eed7984"
+"sf.query.semantic-view" = "406cf5840e43efe33a65eed9d68f195e708a0d9761d27de6f69072c9aa089be9"
+"sf.query.unpivot" = "aeb866aa5c0d6b37a7e94a910d5c590fb66861c73b27340f62a19728a0f6ab0b"
+"sf.query.with.select.syntax" = "bf8a51d9fa6dcfb3219e50e285126bb3a25985352d688e86885971d113b2cfac"

@@ -190,7 +190,7 @@ form = "sf.functions.infer-schema"
 kind = "required_operand_missing"
 target = "'<file_name>' in [ , '<file_name>' ]"
 note = "omit '<file_name>'"
-sql = "SELECT * FROM TABLE ( INFER_SCHEMA ( LOCATION => '@s1' , FILE_FORMAT => 'm' , FILES => ( 'm' ) , IGNORE_CASE => TRUE , MAX_FILE_COUNT => 1 , MAX_RECORDS_PER_FILE => 1 , KIND => 'm' ) ) ;"
+sql = "SELECT * FROM TABLE ( INFER_SCHEMA ( LOCATION => '@s1' , FILE_FORMAT => 'm' , FILES => ( 'm' ) , IGNORE_CASE => TRUE , MAX_FILE_COUNT => 1 , MAX_RECORDS_PER_FILE => 2 , KIND => 'm' ) ) ;"
 valid_as = "sf.functions.infer-schema positive the documented form with every required part and no optional part"
 reason = "the rejection renders SQL the documented grammar also accepts"
 

@@ -90,73 +90,67 @@ probes = []
 [[unobservable]]
 obligation = "sf.ddl.alter-warehouse.add-tables.o002"
 form = "sf.ddl.alter-warehouse.add-tables"
-construct = "option_present: ALTER WAREHOUSE IF EXISTS v1 ADD TABLES ( v1 , v1 ) ;"
-reason = "not submitted: held by the capture guard in chunk ux-03: warehouse change"
-cause = "not_submitted"
+construct = "option_present: ALTER WAREHOUSE IF EXISTS v1 ADD TABLES ( v1 , v2 ) ;"
+reason = "internal error 603 (XX000, internal code 300016) on the capture in li-wh, with no warehouse V1 present; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-warehouse.add-tables.k815f617a51b7", sql_sha256 = "815f617a51b79be4e389d94e2ebcd5542da6d1fdc47f45dc0bba65854591f3db" },
+  { case_id = "sf.ddl.alter-warehouse.add-tables.ke7295375b59b", sql_sha256 = "e7295375b59bb508f87bd52370140a4a8c0bfa6b023899e333d54561363af62b" },
 ]
-runs = []
+runs = ["li-wh"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-warehouse.add-tables.o010"
 form = "sf.ddl.alter-warehouse.add-tables"
-construct = "the list continued at least once: ALTER WAREHOUSE IF EXISTS v1 ADD TABLES ( v1 , v1 ) ;"
-reason = "not submitted: held by the capture guard in chunk ux-03: warehouse change"
-cause = "not_submitted"
+construct = "the list continued at least once: ALTER WAREHOUSE IF EXISTS v1 ADD TABLES ( v1 , v2 ) ;"
+reason = "internal error 603 (XX000, internal code 300016) on the capture in li-wh, with no warehouse V1 present; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-warehouse.add-tables.k815f617a51b7", sql_sha256 = "815f617a51b79be4e389d94e2ebcd5542da6d1fdc47f45dc0bba65854591f3db" },
+  { case_id = "sf.ddl.alter-warehouse.add-tables.ke7295375b59b", sql_sha256 = "e7295375b59bb508f87bd52370140a4a8c0bfa6b023899e333d54561363af62b" },
 ]
-runs = []
+runs = ["li-wh"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-warehouse.add-tables.o025"
 form = "sf.ddl.alter-warehouse.add-tables"
-construct = "every independent option of one production together: ALTER WAREHOUSE IF EXISTS v1 ADD TABLES ( v1 , v1 ) ;"
-reason = "not submitted: held by the capture guard in chunk ux-03: warehouse change"
-cause = "not_submitted"
+construct = "every independent option of one production together: ALTER WAREHOUSE IF EXISTS v1 ADD TABLES ( v1 , v2 ) ;"
+reason = "internal error 603 (XX000, internal code 300016) on the capture in li-wh, with no warehouse V1 present; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-warehouse.add-tables.k815f617a51b7", sql_sha256 = "815f617a51b79be4e389d94e2ebcd5542da6d1fdc47f45dc0bba65854591f3db" },
+  { case_id = "sf.ddl.alter-warehouse.add-tables.ke7295375b59b", sql_sha256 = "e7295375b59bb508f87bd52370140a4a8c0bfa6b023899e333d54561363af62b" },
 ]
-runs = []
+runs = ["li-wh"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-warehouse.drop-tables.o002"
 form = "sf.ddl.alter-warehouse.drop-tables"
-construct = "option_present: ALTER WAREHOUSE IF EXISTS v1 DROP TABLES ( v1 , v1 ) ;"
-reason = "not submitted: held by the capture guard in chunk ux-03: warehouse change"
-cause = "not_submitted"
+construct = "option_present: ALTER WAREHOUSE IF EXISTS v1 DROP TABLES ( v1 , v2 ) ;"
+reason = "internal error 603 (XX000, internal code 300016) on the capture in li-wh, with no warehouse V1 present; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-warehouse.drop-tables.k963c2aab3d6c", sql_sha256 = "963c2aab3d6c4a35c8c654b810d12087151b4c1884a0eebb6172c28074461f31" },
+  { case_id = "sf.ddl.alter-warehouse.drop-tables.ke64bc6a26d1c", sql_sha256 = "e64bc6a26d1c40732dfc825e689ad2b712a5ecf2cf57606be94d048d40d976fb" },
 ]
-runs = []
+runs = ["li-wh"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-warehouse.drop-tables.o010"
 form = "sf.ddl.alter-warehouse.drop-tables"
-construct = "the list continued at least once: ALTER WAREHOUSE IF EXISTS v1 DROP TABLES ( v1 , v1 ) ;"
-reason = "not submitted: held by the capture guard in chunk ux-03: warehouse change"
-cause = "not_submitted"
+construct = "the list continued at least once: ALTER WAREHOUSE IF EXISTS v1 DROP TABLES ( v1 , v2 ) ;"
+reason = "internal error 603 (XX000, internal code 300016) on the capture in li-wh, with no warehouse V1 present; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-warehouse.drop-tables.k963c2aab3d6c", sql_sha256 = "963c2aab3d6c4a35c8c654b810d12087151b4c1884a0eebb6172c28074461f31" },
+  { case_id = "sf.ddl.alter-warehouse.drop-tables.ke64bc6a26d1c", sql_sha256 = "e64bc6a26d1c40732dfc825e689ad2b712a5ecf2cf57606be94d048d40d976fb" },
 ]
-runs = []
+runs = ["li-wh"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-warehouse.drop-tables.o022"
 form = "sf.ddl.alter-warehouse.drop-tables"
-construct = "every independent option of one production together: ALTER WAREHOUSE IF EXISTS v1 DROP TABLES ( v1 , v1 ) ;"
-reason = "not submitted: held by the capture guard in chunk ux-03: warehouse change"
-cause = "not_submitted"
+construct = "every independent option of one production together: ALTER WAREHOUSE IF EXISTS v1 DROP TABLES ( v1 , v2 ) ;"
+reason = "internal error 603 (XX000, internal code 300016) on the capture in li-wh, with no warehouse V1 present; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-warehouse.drop-tables.k963c2aab3d6c", sql_sha256 = "963c2aab3d6c4a35c8c654b810d12087151b4c1884a0eebb6172c28074461f31" },
+  { case_id = "sf.ddl.alter-warehouse.drop-tables.ke64bc6a26d1c", sql_sha256 = "e64bc6a26d1c40732dfc825e689ad2b712a5ecf2cf57606be94d048d40d976fb" },
 ]
-runs = []
+runs = ["li-wh"]
 probes = []
 
 [[unobservable]]
@@ -796,54 +790,6 @@ runs = []
 probes = []
 
 [[unobservable]]
-obligation = "sf.ddl.show-columns.o002"
-form = "sf.ddl.show-columns"
-construct = "option_present: SHOW COLUMNS LIKE 'm' IN ACCOUNT ;"
-reason = "not submitted: held by the capture guard in chunk ux-08: account-level statement"
-cause = "not_submitted"
-cases = [
-  { case_id = "sf.ddl.show-columns.k08132bc000f4", sql_sha256 = "08132bc000f4e23fcb5983a737a39bc065d77f51ab518178da4f64584168370d" },
-]
-runs = []
-probes = []
-
-[[unobservable]]
-obligation = "sf.ddl.show-columns.o005"
-form = "sf.ddl.show-columns"
-construct = "a valid string_literal: SHOW COLUMNS LIKE 'm' IN ACCOUNT ;"
-reason = "not submitted: held by the capture guard in chunk ux-08: account-level statement"
-cause = "not_submitted"
-cases = [
-  { case_id = "sf.ddl.show-columns.k08132bc000f4", sql_sha256 = "08132bc000f4e23fcb5983a737a39bc065d77f51ab518178da4f64584168370d" },
-]
-runs = []
-probes = []
-
-[[unobservable]]
-obligation = "sf.ddl.show-columns.o007"
-form = "sf.ddl.show-columns"
-construct = "option_present: SHOW COLUMNS LIKE 'm' IN ACCOUNT ;"
-reason = "not submitted: held by the capture guard in chunk ux-08: account-level statement"
-cause = "not_submitted"
-cases = [
-  { case_id = "sf.ddl.show-columns.k08132bc000f4", sql_sha256 = "08132bc000f4e23fcb5983a737a39bc065d77f51ab518178da4f64584168370d" },
-]
-runs = []
-probes = []
-
-[[unobservable]]
-obligation = "sf.ddl.show-columns.o045"
-form = "sf.ddl.show-columns"
-construct = "every independent option of one production together: SHOW COLUMNS LIKE 'm' IN ACCOUNT ;"
-reason = "not submitted: held by the capture guard in chunk ux-08: account-level statement"
-cause = "not_submitted"
-cases = [
-  { case_id = "sf.ddl.show-columns.k08132bc000f4", sql_sha256 = "08132bc000f4e23fcb5983a737a39bc065d77f51ab518178da4f64584168370d" },
-]
-runs = []
-probes = []
-
-[[unobservable]]
 obligation = "sf.ddl.alter-streamlit.unset-secrets-external-access-integrations-query-warehouse.o002"
 form = "sf.ddl.alter-streamlit.unset-secrets-external-access-integrations-query-warehouse"
 construct = "option_present: ALTER STREAMLIT IF EXISTS v1 UNSET SECRETS , EXTERNAL_ACCESS_INTEGRATIONS ;"
@@ -882,78 +828,78 @@ probes = []
 [[unobservable]]
 obligation = "sf.ddl.alter-dynamic-table.clusteringaction.o002"
 form = "sf.ddl.alter-dynamic-table.clusteringaction"
-construct = "option_present: ALTER DYNAMIC TABLE IF EXISTS v1 CLUSTER BY ( 1 , 1 ) ;"
-reason = "internal error 603 (XX000, internal code 300002) on the capture in ux-00 and again on the one-time rerun r603-ux; no capture gives an established phase"
+construct = "option_present: ALTER DYNAMIC TABLE IF EXISTS v1 CLUSTER BY ( 1 , 2 ) ;"
+reason = "internal error 603 (XX000, internal code 300002) on the capture in li-00; the same statement with a repeated item gave 603 in ux-00 and on the one-time rerun r603-ux; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-dynamic-table.clusteringaction.kd7e6398c7b24", sql_sha256 = "d7e6398c7b24c23d7061bef64056327cebec6d342e7db4465e989ea32f909b4b" },
+  { case_id = "sf.ddl.alter-dynamic-table.clusteringaction.k8065da7e8180", sql_sha256 = "8065da7e818098937468d15b468e7f8fe9031ca73f30af4c115f497fa14f279b" },
 ]
-runs = ["ux-00", "r603-ux"]
+runs = ["ux-00", "r603-ux", "li-00"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-dynamic-table.clusteringaction.o020"
 form = "sf.ddl.alter-dynamic-table.clusteringaction"
-construct = "the list continued at least once: ALTER DYNAMIC TABLE IF EXISTS v1 CLUSTER BY ( 1 , 1 ) ;"
-reason = "internal error 603 (XX000, internal code 300002) on the capture in ux-00 and again on the one-time rerun r603-ux; no capture gives an established phase"
+construct = "the list continued at least once: ALTER DYNAMIC TABLE IF EXISTS v1 CLUSTER BY ( 1 , 2 ) ;"
+reason = "internal error 603 (XX000, internal code 300002) on the capture in li-00; the same statement with a repeated item gave 603 in ux-00 and on the one-time rerun r603-ux; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-dynamic-table.clusteringaction.kd7e6398c7b24", sql_sha256 = "d7e6398c7b24c23d7061bef64056327cebec6d342e7db4465e989ea32f909b4b" },
+  { case_id = "sf.ddl.alter-dynamic-table.clusteringaction.k8065da7e8180", sql_sha256 = "8065da7e818098937468d15b468e7f8fe9031ca73f30af4c115f497fa14f279b" },
 ]
-runs = ["ux-00", "r603-ux"]
+runs = ["ux-00", "r603-ux", "li-00"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-iceberg-table.clusteringaction.o002"
 form = "sf.ddl.alter-iceberg-table.clusteringaction"
-construct = "option_present: ALTER ICEBERG TABLE IF EXISTS v1 CLUSTER BY ( 1 , 1 ) ;"
-reason = "internal error 603 (XX000, internal code 300002) on the capture in ux-01 and again on the one-time rerun r603-ux; no capture gives an established phase"
+construct = "option_present: ALTER ICEBERG TABLE IF EXISTS v1 CLUSTER BY ( 1 , 2 ) ;"
+reason = "internal error 603 (XX000, internal code 300002) on the capture in li-00; the same statement with a repeated item gave 603 in ux-01 and on the one-time rerun r603-ux; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-iceberg-table.clusteringaction.kcfd30145649d", sql_sha256 = "cfd30145649df71e34af5479bff1a583cda06c5723bf65097e5cfae9e2a16d4b" },
+  { case_id = "sf.ddl.alter-iceberg-table.clusteringaction.k4b09652025f8", sql_sha256 = "4b09652025f87852d2fd7b751ff7613941a5de979d939e4bcc1708357e7cf627" },
 ]
-runs = ["ux-01", "r603-ux"]
+runs = ["ux-01", "r603-ux", "li-00"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-iceberg-table.clusteringaction.o017"
 form = "sf.ddl.alter-iceberg-table.clusteringaction"
-construct = "the list continued at least once: ALTER ICEBERG TABLE IF EXISTS v1 CLUSTER BY ( 1 , 1 ) ;"
-reason = "internal error 603 (XX000, internal code 300002) on the capture in ux-01 and again on the one-time rerun r603-ux; no capture gives an established phase"
+construct = "the list continued at least once: ALTER ICEBERG TABLE IF EXISTS v1 CLUSTER BY ( 1 , 2 ) ;"
+reason = "internal error 603 (XX000, internal code 300002) on the capture in li-00; the same statement with a repeated item gave 603 in ux-01 and on the one-time rerun r603-ux; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-iceberg-table.clusteringaction.kcfd30145649d", sql_sha256 = "cfd30145649df71e34af5479bff1a583cda06c5723bf65097e5cfae9e2a16d4b" },
+  { case_id = "sf.ddl.alter-iceberg-table.clusteringaction.k4b09652025f8", sql_sha256 = "4b09652025f87852d2fd7b751ff7613941a5de979d939e4bcc1708357e7cf627" },
 ]
-runs = ["ux-01", "r603-ux"]
+runs = ["ux-01", "r603-ux", "li-00"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-table.clusteringaction.o002"
 form = "sf.ddl.alter-table.clusteringaction"
-construct = "option_present: ALTER TABLE IF EXISTS v1 CLUSTER BY ( 1 , 1 ) ;"
-reason = "internal error 603 (XX000, internal code 300002) on the capture in ux-03 and again on the one-time rerun r603-ux; no capture gives an established phase"
+construct = "option_present: ALTER TABLE IF EXISTS v1 CLUSTER BY ( 1 , 2 ) ;"
+reason = "internal error 603 (XX000, internal code 300002) on the capture in li-01; the same statement with a repeated item gave 603 in ux-03 and on the one-time rerun r603-ux; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-table.clusteringaction.k4766deb8b18b", sql_sha256 = "4766deb8b18b0969d5c539e0487f7723a4b433336f41b3f47bf6b96d21d72474" },
+  { case_id = "sf.ddl.alter-table.clusteringaction.kecb43743fc5b", sql_sha256 = "ecb43743fc5b9604738d37ba78e4d527d8d623c213d9ed6491e21d09f34a0d62" },
 ]
-runs = ["ux-03", "r603-ux"]
+runs = ["ux-03", "r603-ux", "li-01"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-table.clusteringaction.o019"
 form = "sf.ddl.alter-table.clusteringaction"
-construct = "the list continued at least once: ALTER TABLE IF EXISTS v1 CLUSTER BY ( 1 , 1 ) ;"
-reason = "internal error 603 (XX000, internal code 300002) on the capture in ux-03 and again on the one-time rerun r603-ux; no capture gives an established phase"
+construct = "the list continued at least once: ALTER TABLE IF EXISTS v1 CLUSTER BY ( 1 , 2 ) ;"
+reason = "internal error 603 (XX000, internal code 300002) on the capture in li-01; the same statement with a repeated item gave 603 in ux-03 and on the one-time rerun r603-ux; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-table.clusteringaction.k4766deb8b18b", sql_sha256 = "4766deb8b18b0969d5c539e0487f7723a4b433336f41b3f47bf6b96d21d72474" },
+  { case_id = "sf.ddl.alter-table.clusteringaction.kecb43743fc5b", sql_sha256 = "ecb43743fc5b9604738d37ba78e4d527d8d623c213d9ed6491e21d09f34a0d62" },
 ]
-runs = ["ux-03", "r603-ux"]
+runs = ["ux-03", "r603-ux", "li-01"]
 probes = []
 
 [[unobservable]]
 obligation = "sf.ddl.alter-table.clusteringaction.o040"
 form = "sf.ddl.alter-table.clusteringaction"
-construct = "every independent option of one production together: ALTER TABLE IF EXISTS v1 CLUSTER BY ( 1 , 1 ) ;"
-reason = "internal error 603 (XX000, internal code 300002) on the capture in ux-03 and again on the one-time rerun r603-ux; no capture gives an established phase"
+construct = "every independent option of one production together: ALTER TABLE IF EXISTS v1 CLUSTER BY ( 1 , 2 ) ;"
+reason = "internal error 603 (XX000, internal code 300002) on the capture in li-01; the same statement with a repeated item gave 603 in ux-03 and on the one-time rerun r603-ux; no capture gives an established phase"
 cases = [
-  { case_id = "sf.ddl.alter-table.clusteringaction.k4766deb8b18b", sql_sha256 = "4766deb8b18b0969d5c539e0487f7723a4b433336f41b3f47bf6b96d21d72474" },
+  { case_id = "sf.ddl.alter-table.clusteringaction.kecb43743fc5b", sql_sha256 = "ecb43743fc5b9604738d37ba78e4d527d8d623c213d9ed6491e21d09f34a0d62" },
 ]
-runs = ["ux-03", "r603-ux"]
+runs = ["ux-03", "r603-ux", "li-01"]
 probes = []
 
 [[unobservable]]

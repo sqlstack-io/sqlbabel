@@ -5156,7 +5156,7 @@ form = "sf.transaction_session.set.set.syntax"
 kind = "negative_neighbour"
 note = "two variables and one expression; the page: the number of expressions must match the number of variables"
 anchor = "doc.sql.set / Usage notes"
-sql = "SET ( v1 , v2 ) = ( 1 ) ;"
+sql = "SET ( x1 , x2 ) = ( 1 ) ;"
 expect = "observe"
 context = "raw"
 
