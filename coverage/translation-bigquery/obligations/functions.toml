@@ -12578,6 +12578,17 @@ cases = ["cases/translation/functions/timestamp.parse-timestamp.toml#t011_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.timestamp.string.t006"
+form = "bq.functions.timestamp.string"
+kind = "type_combination"
+target = "TIMESTAMP, STRING"
+note = "STRING of a TIMESTAMP in a zone east of UTC that moves the last hour of year 9999 into year 10000. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.string.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.timestamp.string.t001"
 form = "bq.functions.timestamp.string"
 kind = "type_combination"
