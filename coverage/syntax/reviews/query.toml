@@ -727,3 +727,37 @@ note = "Re-approval of 12 forms after their cases were regenerated with distinct
 "sf.query.semantic-view" = "406cf5840e43efe33a65eed9d68f195e708a0d9761d27de6f69072c9aa089be9"
 "sf.query.unpivot" = "aeb866aa5c0d6b37a7e94a910d5c590fb66861c73b27340f62a19728a0f6ab0b"
 "sf.query.with.select.syntax" = "bf8a51d9fa6dcfb3219e50e285126bb3a25985352d688e86885971d113b2cfac"
+
+[[review]]
+id = "query-031"
+family = "query"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "approved"
+forms = [
+  "sf.query.select.select.selecting-specific-columns",
+]
+note = "a-d and outcome hold. o025-o031 kb55521a9520e 'SELECT v1 . $1' now gives column{name:\"$1\",table:v1,position:1}, so qualified $<col_position> has its own field; o061 all-options case k182d9ed5aea5 (semantic_error) follows the page."
+
+[review.fingerprints]
+"sf.query.select.select.selecting-specific-columns" = "b78c160e733bd06a97ce95a5f6850e13a55dfc14c38fc5b261261e076b501e2c"
+
+[review.definitions]
+"sf.query.select.select.selecting-specific-columns" = "0540f182eadf51cf744299ecc1d5878fdac705bc932cb9d9b219f8e106ed9143"
+
+[[review]]
+id = "query-032"
+family = "query"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.query.values",
+]
+note = "(b) o048 required_operand_missing '... in [ , ( ... ) ]' (list continued without its item): its only case k319273ad42a5 'SELECT 1 FROM ( VALUES ( 1 ) , ( 2 ) ) ;' fills the second row with 2 rather than omitting it (would be '( 1 ) , ( )'); no current case omits the item."
+
+[review.fingerprints]
+"sf.query.values" = "105e97e695e18a6cea56c6c2e320cf308705d4d56beacc2f6e5f697bdbc15bba"
+
+[review.definitions]
+"sf.query.values" = "8347c38f1618c1414e00d5a75e81b3821fd7671f110ac0fb94799b8068bdf0cb"

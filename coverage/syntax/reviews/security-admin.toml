@@ -4808,6 +4808,74 @@ note = "Re-approval after the cases were regenerated with distinct list items: e
 "sf.security_admin.create-role.create-role" = "c6b2f1ff9d586bbc8161871974e48734c7d36a94f921f125abd3eac8f5f7ec38"
 
 [[review]]
+id = "security-admin-059"
+family = "security_admin"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-authentication-policy.define-authentication-policy",
+]
+note = "d: the comma between CLIENT_POLICY entries is an invented entry. kb098be3ebd4a gives tuple expressions [property_e_q, var ',', property_e_q], and kf71167a24950 without the comma gives two. Snowflake accepts both: each fails only at compile, errno 1006 on a later parameter. A trailing comma is errno 1003 (k08dafed73f24), and Snowflake renders the entries as a map (errno 3618, ke71cea4e1571), so the separator belongs in a flag, not an entry."
+
+[review.fingerprints]
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "a87fa5623b611626b2b2b5cdd43a641b91c67b716f5a5876cffa9e5c53393497"
+
+[review.definitions]
+"sf.security_admin.create-authentication-policy.define-authentication-policy" = "9b4f82a145021e244acd9ec97dbca28db9e6fbdef4a0a815680c220ff7840402"
+
+[[review]]
+id = "security-admin-060"
+family = "security_admin"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool",
+]
+note = "(b): cause of refusal unclear. ka1471b78b27a sets all five properties at once, while the SET syntax lists them as '|' alternatives and the text says 'one or more'. No case sets two properties together or tests IF EXISTS (only 'IF v1' k82be58a0b64c). Each parses alone (k6bdc1d61324a, k0d9bd7d23adf, kb800fbceb044, k8667bcf6d606, k360e997bcc56). No accepted all-options or isolating case."
+
+[review.fingerprints]
+"sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool" = "2487701b1f8816934c3dc7933722ec90dfbd0d6f185fee803f0b5d35e7dedd64"
+
+[review.definitions]
+"sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool" = "437aa3a41375cee4ef54a13f710fdb904ade03bbef6ab95a0c5969f6b3288c66"
+
+[[review]]
+id = "security-admin-061"
+family = "security_admin"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-secret.create-or-alter-secret",
+]
+note = "(b) Override of batch approve: WITH TAG is refused (k800ec2bbddee vs k5a31f49b40f5), but CREATE OR ALTER <object> notes say it doesn't support data governance changes (tags via ATTACH). So the rule-following all-options statement has no WITH TAG; it parses (kc91590b22df9, o010), while o111 is bound only to kd29ae51daf9d (WITH TAG, refused). Needs an accepted case without WITH TAG bound to o111."
+
+[review.fingerprints]
+"sf.security_admin.create-secret.create-or-alter-secret" = "fd8240b459517e27d06a98a64d040713d00214fc9f035532c4ed1df1f7789401"
+
+[review.definitions]
+"sf.security_admin.create-secret.create-or-alter-secret" = "72e61348b7afd21558cc7cc17f13ce032a8b73da3ccc1937f02e5b679938859f"
+
+[[review]]
+id = "security-admin-062"
+family = "security_admin"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.create-secret.define-secret",
+]
+note = "(b): o094 k0adf801958a7 is refused; WITH TAG is refused for this type (k146d4bae2594 vs k30522314db9e) and every DEFINE type (k02ba3c4eb5cc, k0641e36d6368, k368f51da9460, k756ec58830da). DEFINE has CREATE OR ALTER SECRET limits (tags only via SET TAG; sf.security_admin.create-secret.create-or-alter-secret.k23a13d53c488), so the rule-following statement parses (kc2c679479afe) but is bound to o010."
+
+[review.fingerprints]
+"sf.security_admin.create-secret.define-secret" = "6c4d90d9ee1768e790fa401ead991bf0f195c148ef109744f4e0b79f5c497ef7"
+
+[review.definitions]
+"sf.security_admin.create-secret.define-secret" = "1fd2eadefe561ae69e912b2db7675d3629a5fdd21dcf71f3639394c1dd31fca5"
+
+[[review]]
 id = "security-admin-063"
 family = "security_admin"
 parser_tree = "874866e6b1fb56a6a9fb31251ceca53cb8b38dde"

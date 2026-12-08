@@ -7119,6 +7119,601 @@ note = "a: the page's CREATE OR ALTER BACKUP SET block now reads FOR [ DYNAMIC ]
 "sf.ddl.create-backup-set.or-alter-backup-set" = "d70cc399278c045c59dd26999b628666c16e33b03fe542102a9f8aeecc579eaa"
 
 [[review]]
+id = "ddl-136"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-dynamic-table.datagovnpolicytagaction",
+]
+note = "a: form line and dataGovnPolicyTagAction equal live page; b,c: all 272 obligations covered as stated; d: ddl-051 fixed - k052ae31952aa adds column_keyword=true vs kd63f8db9482e, k45a9f1012419 FORCE is {kind FORCE}; no empty names, quoting kept; outcome 207/207"
+
+[review.fingerprints]
+"sf.ddl.alter-dynamic-table.datagovnpolicytagaction" = "94dcf6db107030748fb4123659e268769f1ce3c64996a4900cbcbf896294d16d"
+
+[review.definitions]
+"sf.ddl.alter-dynamic-table.datagovnpolicytagaction" = "3a6b6c122db63436c4a262e71599ae008434bce7d80bc57b26d409df24ac8a6e"
+
+[[review]]
+id = "ddl-137"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-table.datagovnpolicytagaction",
+]
+note = "a: grammar+dataGovnPolicyTagAction equal live block token for token (294/294). b,c: all 348 obligations have fitting cases. d: k3897aa00d68e projection_policy_column_constraint, kfa74b716e013 adds with:true; WITH/COLUMN/IF NOT EXISTS/FORCE/ALTER|MODIFY pairs differ. Outcome check clean."
+
+[review.fingerprints]
+"sf.ddl.alter-table.datagovnpolicytagaction" = "8c16c94c0bfa5d457d213aff85ee90a91539ee2b7735964fa4b922f65fc4a6a1"
+
+[review.definitions]
+"sf.ddl.alter-table.datagovnpolicytagaction" = "8bd77ae3db32243dd14318a35c64fcc4c0ab0daad3750b67ab96a5d0f10fb3fc"
+
+[[review]]
+id = "ddl-138"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-table.create-or-alter-table",
+]
+note = "d, stricter reading: o201/o206 k46aed8edc676, ka58f3b096d10 \", REFERENCES v1 ( v1 , v2 )\" read as column REFERENCES (fine, Snowflake past parser) but type args sit in a raw string: \"data_type\":\"custom\",\"name\":\"v1(v1, v2)\". OR ALTER fixed: or_alter:true in 65/65."
+
+[review.fingerprints]
+"sf.ddl.create-table.create-or-alter-table" = "a99a3d481d7b616bf891d6381eabda43190fc7ecfbdb8d115ea0d085206ab799"
+
+[review.definitions]
+"sf.ddl.create-table.create-or-alter-table" = "1b0a15e828d12219d2cc732c5b3dacd4f6c3dcd0c39ccf55ed95d275d25c1720"
+
+[[review]]
+id = "ddl-139"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.define-procedure",
+]
+note = "d: a lone parameter token is read against Snowflake's own reading. o016 ke513a9dc8ff9 '( v1 )' gives name null and custom type v1, but Snowflake says 'Missing data type for argument V1' (errno 90201), so v1 is the name. o013 ka1384dcb0fb3 '( INT )' gives the same shape where Snowflake reads a type with no name. Also o071, o175, o276, o357, o455, o562, o651. The RETURNS TABLE fixes hold: k0c7e15dfc268 keeps an empty column list, and k28c7fbae942e keeps quoting."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.define-procedure" = "f98fac4a1ce68754c4c0b382333fa0fed7fb017fc9b80ffecfdd5f12a602821b"
+
+[review.definitions]
+"sf.ddl.create-procedure.define-procedure" = "8e21c16fb87cbab84e5363774e096543d1211be53d368932ab813e817a2250e7"
+
+[[review]]
+id = "ddl-140"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-index",
+]
+note = "b: o033's only case kcf215d9e4a90 'CREATE OR REPLACE INDEX IF NOT EXISTS v1 ...' joins OR REPLACE and IF NOT EXISTS, which the page calls mutually exclusive. d (stricter): o040 k06f98b76fca1 'INCLUDE ( 'v1' )' has no include_columns, only side list include_strings:[[0,\"v1\"]]"
+
+[review.fingerprints]
+"sf.ddl.create-index" = "2242919a64bd336ed9a9491c72fa9f8216e267114b6db29b0567e5c2af081d1d"
+
+[review.definitions]
+"sf.ddl.create-index" = "0b7a404224dd2b07e0b4a9dccc08f0dba2b10da3cd007b102c0f80363dc79dab"
+
+[[review]]
+id = "ddl-141"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table.constraintaction",
+]
+note = "d: a custom type keeps its name and arguments as raw text and loses quoting. Snowflake reads ADD REFERENCES ... as a column of a user type (errno 2040), so the column reading is fine, but k4b3584918599 REFERENCES \"v1 Q\" gives type name \"\\\"v1 Q\\\"\" with no quoted flag, and kba89f8a8f646 v1 ( \"v1 Q\" ) gives \"v1(v1 Q)\". RENAME CONSTRAINT is now a structured action that keeps quoting (ka14776b60229)."
+
+[review.fingerprints]
+"sf.ddl.alter-table.constraintaction" = "786f2136f61b6e72e18aac64c31291f18940c436777ee3e093e5bccc6e73fbaa"
+
+[review.definitions]
+"sf.ddl.alter-table.constraintaction" = "e37720bd527213df809df4e433eb049e3b059f29fa874812483903509aec84d0"
+
+[[review]]
+id = "ddl-142"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-backup-set.backup-set-for-table",
+]
+note = "a: the page's CREATE BACKUP SET blocks now read FOR [ DYNAMIC ] [ ICEBERG ] TABLE <table_name>, while the catalogue grammar has FOR [ DYNAMIC ] TABLE; the page changed after the catalogue was pinned. d now holds: DYNAMIC is a source modifier, not a raw string."
+
+[review.fingerprints]
+"sf.ddl.create-backup-set.backup-set-for-table" = "80755948d42f8a9beae850e51d8528301fb3da6783aca8fdcfbd7c6cac5a864f"
+
+[review.definitions]
+"sf.ddl.create-backup-set.backup-set-for-table" = "afb53a3b226aabc70a756653dd335bb279e124fa39b23761d9380be0f5958fe3"
+
+[[review]]
+id = "ddl-143"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-external-table.cloudproviderparams-location-externalstage-file-format",
+]
+note = "b: the quoted stage-name obligations o492 and o493 are met only by cases that put the name inside a string literal, LOCATION = '@\"s1 Q\"', not the identifier @\"s1 Q\". d: LOCATION is now a stage reference with its parts split, but kdc01f9aab91b's string fill keeps its quote marks in the stage name and its only part."
+
+[review.fingerprints]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-file-format" = "e9901731f216896d01ff97887aa039d3435df1502627d1e49c8ee74e086d63e4"
+
+[review.definitions]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-file-format" = "ca40854e7a56b6ebe869e3506d972724b7f405518529911e8d75f806b8f27c4b"
+
+[[review]]
+id = "ddl-144"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type",
+]
+note = "b: the quoted <ext_stage_name> obligation o459 is met only by kb687ff6c6e8a, which writes LOCATION = '@\"s1 Q\"', a string literal, not the double-quoted identifier @\"s1 Q\". d now holds: LOCATION is a stage reference with namespace, stage and path split."
+
+[review.fingerprints]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type" = "9d0573a7ec099e2e2ded83416311393bd6982ba33229b48d3eb43bde115e9480"
+
+[review.definitions]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type" = "6456ed9a14d264c3bc234525e6602604ebe883997e3f53919fd5cc1670fdb404"
+
+[[review]]
+id = "ddl-145"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type.syntax",
+]
+note = "b: the quoted-identifier obligations are met only by string-literal fills. o461 (<ext_stage_name>) by kb687ff6c6e8a LOCATION = '@\"s1 Q\"', and o475 (<namespace>) by k08c71203f32e LOCATION = '@\"v1 Q\".s1'. d now holds: LOCATION is a stage reference with its parts split."
+
+[review.fingerprints]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type.syntax" = "c5889dfe8bd6949ddf17c136f4827093d0e6903bf050ad31e1cada9863a1d938"
+
+[review.definitions]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type.syntax" = "707fd7cd46ce35e77b29368e9a52d2840d6fa9c8c1f88b4a2fa1aeb5c9c74c38"
+
+[[review]]
+id = "ddl-146"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-procedure.set",
+]
+note = "(b), stricter reading: o001 ('no optional part') still has only k4a806aea6ae0 'ALTER PROCEDURE v1 ( ) SET COMMENT = 'm' ;', which includes the optional COMMENT; no current case tries the page's bare SET. (a) matches the Java/Python/Scala SET block; (c) and (d) hold."
+
+[review.fingerprints]
+"sf.ddl.alter-procedure.set" = "cd8361d7f576dbedcd5e80081e6c5d427810ec0df0716c1fb46e2d0f86dcbf2f"
+
+[review.definitions]
+"sf.ddl.alter-procedure.set" = "a07d5d4560dd6999656779019c4ef410d8e07137cd113fba0bb142cdcd16f08b"
+
+[[review]]
+id = "ddl-147"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-event-routing-table",
+]
+note = "(b) o087 k008477577f4f CREATE EVENT ROUTING TABLE \"v1 Q\" WITH RULES v1 = ( REGION_GROUP = g1 ,...) [syntax_error]: bare g1 alone fails (o125 kd80ea56f5a91 m1 rejected, o124 k343bc5c4c335 'g1' accepted), so quoting is untested; same for o097 k29395b3bd6c9 \"SELECT\" and o107 k4ad94ce1d31b, o108 k7c5bd15ce10b, o110 k8892c6d3c2e4, o111 kfb5afce5ef21."
+
+[review.fingerprints]
+"sf.ddl.create-event-routing-table" = "977d20256565a0bc19d9e81f9fa9b06d60040425916fd56dea3cd52e65439d69"
+
+[review.definitions]
+"sf.ddl.create-event-routing-table" = "c89225ecc5a57d0d428d690a47835f36f824e02923db14d01b888dde7a16c6bc"
+
+[[review]]
+id = "ddl-148"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.show-warehouses",
+]
+note = "(b)/(c): every valid <objectPrivilege> fill is still v1, which is not a privilege (page example: WITH PRIVILEGES MODIFY, OPERATE): o042/o043 kb3ccb1d89a97 'SHOW WAREHOUSES WITH PRIVILEGES v1 ;', o039/o040 k9b013a14443f, o045 ka3980f8f2cf6, o027 k60bb276ffb47 likewise, so no case uses a valid WITH PRIVILEGES clause."
+
+[review.fingerprints]
+"sf.ddl.show-warehouses" = "5b92a09f8b88e3db7323f780ae1f06aead4f0b357a037b02c431bad9c2dcb7de"
+
+[review.definitions]
+"sf.ddl.show-warehouses" = "8c9d5afea1aea88b24c91ea92697eaa59c13f4ee6bc0a1fc7d875c663f1326a9"
+
+[[review]]
+id = "ddl-149"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-table-constraint.create-table",
+]
+note = "(b): o379 interaction_all_options still has only k61991e487d83, a syntax_error that fills [ , ... ] with 'm'; receipts refuse VALIDATE after UNIQUE (o550 kd1571750a211) and NOVALIDATE after PRIMARY KEY (ka1c2b3ec3344) or FOREIGN KEY (kbbd4f6758b82), not UNIQUE with NOVALIDATE or PRIMARY KEY with VALIDATE, so none shows every combination refused."
+
+[review.fingerprints]
+"sf.ddl.create-table-constraint.create-table" = "78d02b92a7d89f821f16ef83505497e9f54dce56c5135dfbd7ded98ac5e6a5ed"
+
+[review.definitions]
+"sf.ddl.create-table-constraint.create-table" = "5be6b42750a93bbe73f447249b403699bed3c07982fc4557bd874879c775055d"
+
+[[review]]
+id = "ddl-150"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-database-catalog-linked.set",
+]
+note = "(b): o063's only case k50c8362452d0 combines CONTACT with the other properties, which the page forbids. CONTACT alone parses (k1b9dc48cf1a4) and the other properties together parse in k5c16ae020929, the allowed combination, accepted but tagged o064, not o063. o063 still needs an accepted rule-following case, e.g. k5c16ae020929 re-tagged or a copy of it."
+
+[review.fingerprints]
+"sf.ddl.alter-database-catalog-linked.set" = "d7222f706616b301effeb0555f4b8160a4008eb63053868a26ecbcc10caa78d8"
+
+[review.definitions]
+"sf.ddl.alter-database-catalog-linked.set" = "066e7fefedd26241a806adf541e7784f095b51d12c2f3123c9584299c688d335"
+
+[[review]]
+id = "ddl-151"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-database.set",
+]
+note = "(b): o234's only case k3924d2a31cf8 combines `CONTACT STEWARD = v1 , STEWARD = v1` with every other property, but the page forbids CONTACT with other properties. The same statement without CONTACT parses (k1afc63826b77, o235, semantic_error 1422). o234 still needs a rule-following accepted case, or should be folded into o235/k1afc63826b77."
+
+[review.fingerprints]
+"sf.ddl.alter-database.set" = "e53ebb8630b61b2c2baec1ebd79323cfb07b0073a5a10d39ac17dfb60c613819"
+
+[review.definitions]
+"sf.ddl.alter-database.set" = "08799e403df4666dc5c5d7101019b610822f95a578a78a18b3953fba8e7f78fc"
+
+[[review]]
+id = "ddl-152"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-dynamic-table.searchoptimizationaction",
+]
+note = "(b) Alias/variant sweep: trailing EQUALITY is still refused only after EQUALITY ( v1 ) targets (ADD k6a1af448a40b vs k80e053ee041a; o147 k99a2b99059c3 vs k13bf4478df7d; DROP k121ed09f88cd vs k0d032ab9ffdc). No case writes ADD with SUBSTRING/GEO or DROP ON <column_name>/<expression_id> followed by EQUALITY. SUSPEND/RESUME ON refusals (kbff7908944d1, kdf416f6850bb) unchanged."
+
+[review.fingerprints]
+"sf.ddl.alter-dynamic-table.searchoptimizationaction" = "b8a1d5f4eca418157ff6b0dce2f5ac521c0dfdb46e6cc6f0da7eb730747da9ae"
+
+[review.definitions]
+"sf.ddl.alter-dynamic-table.searchoptimizationaction" = "365f495b09c0b0dc6acdbf3c8da3e0f4c1a51da21064c86af61088420b24ea3e"
+
+[[review]]
+id = "ddl-153"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-dynamic-table.set",
+]
+note = "(b): o117 k8475b9c313a0 includes CONTACT, which the page forbids with other properties; o118 kf96bcf00670e drops CONTACT but separates options with spaces, not the Syntax block's commas. Comma pair k3f6edcb6e837 parses; space pairs k01f11d9a1afc, kfd19d6cac44b, k8a21046360e9, ka8feaa8e1691 are refused. Still missing: an accepted comma-separated all-options case without CONTACT."
+
+[review.fingerprints]
+"sf.ddl.alter-dynamic-table.set" = "4a57049689ca364a897f9c0356c3fa7b955521f1bbf0346375eee0bb5f88c2dd"
+
+[review.definitions]
+"sf.ddl.alter-dynamic-table.set" = "3f9d359ddc3194fbbae7749a494fb1acc0546fb6c7ada307cb6220e952a9fa52"
+
+[[review]]
+id = "ddl-154"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-schema.set",
+]
+note = "(b): o262's only case k9a4c8fae33b4 combines CONTACT STEWARD = v1 , STEWARD = v1 with every other SET property, which the page forbids. CONTACT parses alone (k664fda7a2167, runtime_error), as do other properties (kdab8abdce459, k9dd8c7709b46, k343236100275). Still missing: an accepted all-options case without CONTACT; no receipt shows that combination refused."
+
+[review.fingerprints]
+"sf.ddl.alter-schema.set" = "52b425f2a455bcd9f94c91a32c185dbc527bb38dc142a957715319dcbc0b66fe"
+
+[review.definitions]
+"sf.ddl.alter-schema.set" = "dfc9274a1f40e0006bbd1b4a47bde6ffda2ad24e13a7b82e2d8eca924d5dd657"
+
+[[review]]
+id = "ddl-155"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table-column.drop-default-set-default",
+]
+note = "(b): all-options o095 still has only ka34144a49819, ending ', COLUMN v1 , v1 )': a col2 entry with no action, then bare v1 for '[ , ... ]'. Other elements parse: COLUMN per item (k4d2443569cd8, kaf0c404e2739, k6c2b69556514, ke85093f0a60c, k5d62376d6f72, ka0546ba2644f), SET NOT NULL k9b31b2cc6a62, SET DATA TYPE k1603b71ceae1, col2 with action kabf41cc1ba77. No accepted all-options case."
+
+[review.fingerprints]
+"sf.ddl.alter-table-column.drop-default-set-default" = "3999c82275cae4181a673eaffe0380ec798d002564cafd442adf9d70d63f5634"
+
+[review.definitions]
+"sf.ddl.alter-table-column.drop-default-set-default" = "5fd0c74d2812ef95e187e3036d53206e9bb933a1bc133e55b0c70856f4f340df"
+
+[[review]]
+id = "ddl-156"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table-event-table.set",
+]
+note = "(b): o055's only case k3299e3aae662 combines CONTACT with the other properties, which the page forbids. Without CONTACT the statement is accepted (k005a03a2288c, o056) and CONTACT alone parses (k5738d9fc5c0b, runtime_error). A rule-following all-options combination is accepted, so o055 still needs a rule-following accepted case."
+
+[review.fingerprints]
+"sf.ddl.alter-table-event-table.set" = "5c4a642c866aad4c139bfdabc594548d2ed97804cd7efe0cb2d5e9697f6b2a6f"
+
+[review.definitions]
+"sf.ddl.alter-table-event-table.set" = "cab5561b9561079fe2b30c6b4e1640a7cad26983f5730f65e5a84b69a13af74b"
+
+[[review]]
+id = "ddl-157"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table.set",
+]
+note = "(b): o087's only case ka1be8ae7093f combines CONTACT with every other property, which the page forbids. CONTACT parses on ALTER TABLE (sf.ddl.alter-table-event-table.set.ka9237c5cf4a9, sf.ddl.alter-table-event-table.set.k5738d9fc5c0b) and the statement without CONTACT parses (k1af8a36af625, semantic_error 1420) but is bound to o088, not o087. o087 still has no accepted rule-following case."
+
+[review.fingerprints]
+"sf.ddl.alter-table.set" = "36c23e4bbb0680c32dfb03b396e305adee411a0d013f7dfb4c9afd0f23548329"
+
+[review.definitions]
+"sf.ddl.alter-table.set" = "3569ccacd0ca6b3e6e97d15a60cff6ac1116b2315d29f8759a33327c936b7f73"
+
+[[review]]
+id = "ddl-158"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-task.set",
+]
+note = "(b) Alias/variant sweep: EXECUTE AS USER is still refused only space-separated: o194 k40c1b10b46dd vs ka010c4df52ea (2003), k813b7eb481ee vs k656e3e8c5894; alone it parses (keabe8c10d004); o154 k98072043c837 also contains it. The page allows commas between properties and no case writes ', EXECUTE AS USER', so refusal of every all-options combination is unproven."
+
+[review.fingerprints]
+"sf.ddl.alter-task.set" = "55e83d69a3855209f08aeb65876d2d3b0dc2ec7d3f0e886a646b2490c3049ed0"
+
+[review.definitions]
+"sf.ddl.alter-task.set" = "31b70975fde8afa7258214193f47e14fb58331c97f729e3b0c670bd7145ccd2a"
+
+[[review]]
+id = "ddl-159"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-view.set",
+]
+note = "(b): page says 'You must set each view property individually' and forbids CONTACT with others. o045 ka372016cde8a (with CONTACT) and o057 k07d1f8d8af26 (SECURE CHANGE_TRACKING COMMENT) combine properties, so their refusals fit the page. Single-property statements parse (kd4bbc7d5b27c, ke6453531214c, k807005942229, kbb80b933d68a), but none is recorded for o045/o057."
+
+[review.fingerprints]
+"sf.ddl.alter-view.set" = "22fc54c57fcf622238361e0a69549cc22655a8feaa38f475582eef8fc567772a"
+
+[review.definitions]
+"sf.ddl.alter-view.set" = "0f7a814a0d06f407f249dbc69d9e3573a7f33bd35d4b91365620830ca198176a"
+
+[[review]]
+id = "ddl-160"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-artifact-repository",
+]
+note = "(b): all-options o080 ke9c420895b74 and o098 kacd49b933d8b still use TYPE = APPLICATION with API_INTEGRATION, INDEX_URL, AUTHENTICATION_SECRET, PACKAGE_RETENTION, PyPI-only per the page. Each parses alone (k4875f455a78e, k2351cf0f64a4, kbe3a78521c42, k73a2dd482206, k6711323cf36d, k0c2268a909c7). Only bare TYPE = PYPI exists (k58e320329056); missing: accepted PYPI all-options case."
+
+[review.fingerprints]
+"sf.ddl.create-artifact-repository" = "d765f1789808182692da6237cb7be275c009042d7684557918f0b1c980ff0e8f"
+
+[review.definitions]
+"sf.ddl.create-artifact-repository" = "6e4cc8c4cda7ade36119aa873e4f776a3492b49e4bb44494d04d96d1078d2b8a"
+
+[[review]]
+id = "ddl-161"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-database-catalog-linked",
+]
+note = "(b): o120 k28fcd161cbcb's refusal is not isolated. Each option parses alone: EXTERNAL_VOLUME k4fd12d16b82c, COMMENT kcaa7eddd4b1e, WITH TAG k7ab5b3f0ec6e, CATALOG_CASE_SENSITIVITY kd4283e342dea, WITH CONTACT k2a172240abce, params k734002ff161c, kd7f8a471f88a, kb1e0fffe80b1, k20b9b3c5289f, kbf92fe31706f. No case combines two top-level clauses; missing: accepted all-options or isolating cases."
+
+[review.fingerprints]
+"sf.ddl.create-database-catalog-linked" = "6a2f80b2df3f9b14f76ec264f256d97e501391f1c33e55f9617c9105642c5710"
+
+[review.definitions]
+"sf.ddl.create-database-catalog-linked" = "45ebc8e4aafe08bec5826f579f6a63a61d38ebef4ca22fddab03b17fe629b0c2"
+
+[[review]]
+id = "ddl-162"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-event-table.table",
+]
+note = "(b) Alias/variant sweep: WITH CONTACT is refused after the name (kb2b289150635, k3db3965dad10, kde38386231cb) and after WITH TAG ( ... ) (o147 k57bdd6cd588e, o193 kbeab4331574d), vs k89159ad442c2 accepted. The page's [ WITH ] TAG lets CONTACT follow TAG ( ... ) without WITH; no current case writes that, so refusal of every combination is unproven."
+
+[review.fingerprints]
+"sf.ddl.create-event-table.table" = "280f5a11900ecfad989555a1ca7ae2dce913d7fcea9c95846a6cfa1ca890380d"
+
+[review.definitions]
+"sf.ddl.create-event-table.table" = "247662acdab88624abeb64b33f6cb674facdf474be638c958ae3fe0691f72a9a"
+
+[[review]]
+id = "ddl-163"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-materialized-view",
+]
+note = "(b) Override of batch approve: the refusal proof (k1bfb11bf2ac9 vs k23366745ecb9; k045e34f27afb, k50510380e009, k5f2c33a47ed6, kd792466bf3ec, k997560cb8b62, k7d539e29e2c4) places the column-policy clause only after ')' of ( <column_list> ); no case puts it inside the list as the page reads. o240 k9960bb3d0b3a also pairs OR REPLACE with IF NOT EXISTS. Needs an accepted in-list case or its refusal."
+
+[review.fingerprints]
+"sf.ddl.create-materialized-view" = "d387b3d53f8768bd954e885e59d53993501b6934f92d3ba7ffef47cab10fd56c"
+
+[review.definitions]
+"sf.ddl.create-materialized-view" = "46ab78b2fa375ac771f2dff45ef154ec6456c8d3607170852ed6ae5a26a2e0dc"
+
+[[review]]
+id = "ddl-164"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table",
+]
+note = "(b): null-input/volatility clauses are still receipted only after HANDLER (kaadeefc0af5a, k4273532b5ccf, k372df2211bd8 vs k2f47c331c881; k35893324801e, k657b5011e19b vs k62a4cb0eff48); functions accept them right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954). No case places them there; all-options o138 kc32397112649 is refused. Needs one such case."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table" = "03127399a38d22c4ca3f0d12336c12189f6104801e5050b99a93b6961e138194"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table" = "82dff7a808da0670abfa43ffa436164a04736fff4db8f40684444c07ddb55f22"
+
+[[review]]
+id = "ddl-165"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table-3",
+]
+note = "(b): null-input/volatility clauses are still receipted only after HANDLER (k3bd3507af77f, ke3031837d89b, k7609cfa1023e vs kdaa014bb2cd7; k4f96dc43102e, kd962a97bbbfa vs kf9f0be695adf); functions accept them right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954). No case places them there; all-options k78c1f049b26c is refused. Needs one such case."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table-3" = "3e1ef8cd2744be990977a23c5240a89575414022f23dd6620b1ba6bb2a0def61"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table-3" = "ce30afbbcd0c49dbc08fef818343c585306cae449735f7357f434815a0eff2b9"
+
+[[review]]
+id = "ddl-166"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table.java-handler",
+]
+note = "(b): null-input/volatility clauses are still receipted only after HANDLER (k0de39b3ef17e, k171192e9834f, kd46d3ac387b3 vs k44aa2c4f7c08; k1e145ead043f, k94615dc7ca8c vs k10ac82c8380f); functions accept them right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954). No case places them there; all-options o129 k535df32cbb15 is refused. Needs one such case."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table.java-handler" = "1fff28eb853ec9ea1cff9389f6e281e89c6c254f3a16529ad1bce08fc9bea55f"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table.java-handler" = "1ca2d41de0eee3529650172ee4f200a8322c2baf2c0548ee7ddd260efbf935a7"
+
+[[review]]
+id = "ddl-167"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table.scala-handler",
+]
+note = "(b): null-input/volatility clauses are still receipted only after HANDLER (kb00bd59b4a79, k65f1b5212d1c, k9b1edc07ab4f vs kf8e4ca3209b0; k16183a7447ea, kd39704a40390 vs k0a21873f2499); functions accept them right after LANGUAGE (sf.ddl.create-function.create-function-returns-language.k0814f5396954). No case places them there; all-options kf239f28b38cf is refused. Needs one such case."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table.scala-handler" = "506146c844393afbb0aa320d46676ec37c6f67c7230739fe755d5716dab18eaf"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table.scala-handler" = "bb54f23aecd77f235f06ec6d649a42e5d0eec69f8889401a17b462d0cd8b113b"
+
+[[review]]
+id = "ddl-168"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.create-procedure-returns-table.snowflake-scripting-handler",
+]
+note = "(b): o111 k8b8a27f7784b is refused for the mode keyword with DEFAULT: 'v1 IN INT DEFAULT 1' k2bbe3099a805 and OUT k92fa1a64540d are refused, while k41f66dac2bbb (no mode) and kaaed85e6b801 (no DEFAULT) parse; the other options together parse (k8c129871cc26). No case covers INPUT/OUTPUT with DEFAULT, so refusal of every combination is unproven. 2nd argument still unnamed."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.create-procedure-returns-table.snowflake-scripting-handler" = "76fb57a890230e1f5a80b56da2eb4a57468f52d02b77ea96aa99e1379b17aba7"
+
+[review.definitions]
+"sf.ddl.create-procedure.create-procedure-returns-table.snowflake-scripting-handler" = "70970d1e40208627d1d3e51e9d47a08964b085b95d5c70b89f6ed800833a2318"
+
+[[review]]
+id = "ddl-169"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk",
+]
+note = "(b): o361 kc284922b28a9 fills `[ , ... ]` with a bare `, RELY` (generator fill error), and its UNIQUE carries VALIDATE, refused on UNIQUE (k067ec7a22fe1 vs ka00572ac68b3). That misses inlineCH, where `CHECK ( 1 ) ENABLE VALIDATE` parses (k44d23ac6526f); NOT NULL plus a second column parses (k9e3584b499fd, k080d4c6a485f). Missing: a correctly filled accepted all-options case."
+
+[review.fingerprints]
+"sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk" = "1d64f17c2d5d7e023a2381ad3b8ea3c21d2455b8d69d17159e420063ffe12e08"
+
+[review.definitions]
+"sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk" = "741bf4004033ba826ea144c9f7302285ad223e52c9ae4cf26fe5e7ad82b3e2a9"
+
+[[review]]
+id = "ddl-170"
+family = "ddl"
+parser_tree = "add084af8afcdbc1405122009e01193b5ac41c70"
+reviewed_utc = "2026-12-08T04:13:58Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-view.create-view-as",
+]
+note = "(b): both all-options cases (o326 k6f8a75870d70, o438 k36c9f806af2b) write the column-policy clause after ( <column_list> ). It is refused after the bare view name (k3bb3f06ec8f1 vs k8bbee051dfef; k082c330fb0f3, k98b08a84756e, k3adddbcf6769, k64ac0089a512, ke844f8dc5f5c, ke7b3cab81d33). No case puts it inside the column list, so refusal is unproven. o326 also pairs OR REPLACE with IF NOT EXISTS."
+
+[review.fingerprints]
+"sf.ddl.create-view.create-view-as" = "170a3cb710b91bdaa169dcd7bdee3d40554733380b44f6ce9319e6cad7043da3"
+
+[review.definitions]
+"sf.ddl.create-view.create-view-as" = "019962ccc90d8c0c5baa16d03536cd188672100aec3b63452914ebb8cd1acd6c"
+
+[[review]]
 id = "ddl-171"
 family = "ddl"
 parser_tree = "874866e6b1fb56a6a9fb31251ceca53cb8b38dde"
