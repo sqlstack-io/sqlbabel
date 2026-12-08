@@ -621,10 +621,10 @@ impl DataType {
                 false => identifier.name.clone(),
             };
             let name = match arguments.is_empty() {
-                true => written(&**name),
+                true => written(name),
                 false => format!(
                     "{}({})",
-                    written(&**name),
+                    written(name),
                     arguments
                         .iter()
                         .map(written)
