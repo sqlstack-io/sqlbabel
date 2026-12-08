@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.64.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.64.0...v0.64.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **snowflake-syntax:** keep a property list's written comma as a flag on its pair ([#583](https://github.com/sqlstack-io/sqlbabel/issues/583)) ([b36b6aa](https://github.com/sqlstack-io/sqlbabel/commit/b36b6aa29a8d4b3f9333ef4095c9c5f9cc0db758))
+
 ## [0.64.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.63.0...v0.64.0) (2026-12-08)
 
 
