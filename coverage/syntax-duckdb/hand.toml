@@ -254,7 +254,7 @@ anchor = "Specifying the `WIDTH` and the `SCALE`"
 kind = "special"
 label = "decimal-type"
 family = "expressions"
-grammar = ["{ DECIMAL | NUMERIC } [ ( [ <width> [ , <scale> ] ] ) ]"]
+grammar = ["{ DECIMAL | NUMERIC } [ ( [ <width> [ , [ <scale> ] ] ] ) ]"]
 basis = "prose"
 page_sha256 = "c91139c29736dc94e50495cd99f68f356a102d1bde762f62597e9e8b98a8136c"
 
@@ -1584,7 +1584,7 @@ anchor = "Slicing"
 kind = "special"
 label = "open-slice"
 family = "expressions"
-grammar = ["<list> [ [ <begin> ] : { [ <end> ] [ : <step> ] | - : <step> } ]"]
+grammar = ["<list> [ [ <begin> ] : { [ <end> ] | <end> : <step> | - : <step> } ]"]
 basis = "example"
 page_sha256 = "b4df7bd4510dab6910ed75c4336018b6d8565bf192bba0074805e92d302b70ba"
 
