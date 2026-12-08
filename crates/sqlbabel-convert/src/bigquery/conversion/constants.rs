@@ -283,6 +283,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         &[OVERFLOW, DIVISION_BY_ZERO, INVALID_ARGUMENT, NUMBER_TEXT],
     ),
     (STRING_RULE, &[INVALID_ARGUMENT]),
+    (TEMPORAL_RULE, &[OVERFLOW, INVALID_ARGUMENT]),
 ];
 /// The rule writing a date, datetime, time, timestamp, interval or range literal or cast.
 pub const TEMPORAL_RULE: &str = "bigquery.temporal";
@@ -323,3 +324,24 @@ pub const SECOND_PART: usize = 5;
 pub const RANGE_START: &str = "RANGE_START";
 /// A range comparison that converting proves false.
 pub const ALWAYS_FALSE: &str = "FALSE";
+/// The message of a guard raising where a date, datetime or timestamp result leaves BigQuery's range of years 1 to 9999.
+pub const DATE_RANGE_ERROR: &str = "Overflow: date or time value out of BigQuery's range";
+/// The first and last day, instant and wall clock BigQuery holds, as DuckDB literals.
+pub const MIN_DATE_SQL: &str = "DATE '0001-01-01'";
+pub const MAX_DATE_SQL: &str = "DATE '9999-12-31'";
+pub const MIN_DATETIME_SQL: &str = "TIMESTAMP '0001-01-01 00:00:00'";
+pub const MAX_DATETIME_SQL: &str = "TIMESTAMP '9999-12-31 23:59:59.999999'";
+pub const MIN_TIMESTAMP_SQL: &str = "TIMESTAMPTZ '0001-01-01 00:00:00+00'";
+pub const MAX_TIMESTAMP_SQL: &str = "TIMESTAMPTZ '9999-12-31 23:59:59.999999+00'";
+/// The days and microseconds since 1970-01-01 of BigQuery's first and last day and instant.
+pub const UNIX_DATE_MIN: i64 = -719_162;
+pub const UNIX_DATE_MAX: i64 = 2_932_896;
+pub const MIN_UNIX_MICROS: i64 = -62_135_596_800_000_000;
+pub const MAX_UNIX_MICROS: i64 = 253_402_300_799_999_999;
+/// Microseconds in a second and a millisecond, as SQL text.
+pub const MICROS_PER_SECOND_TEXT: &str = "1000000";
+pub const MICROS_PER_MILLI_TEXT: &str = "1000";
+/// The function that returns the last day of a period.
+pub const LAST_DAY_NAME: &str = "LAST_DAY";
+/// A time zone written as a fixed offset east of UTC, such as `+05:30` or `UTC-8`, as a regular expression.
+pub const OFFSET_PATTERN: &str = "^(UTC)?[+-][0-9]{1,2}(:[0-9]{2})?$";

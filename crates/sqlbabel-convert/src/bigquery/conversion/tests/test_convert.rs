@@ -42,7 +42,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "an interval of a column's days raises past BigQuery's field limit",
             query: "SELECT INTERVAL x1 DAY AS r FROM input ORDER BY ordinal",
-            expected_select: "SELECT if(abs(\"x1\") <= 3660000, to_days(\"x1\"), error('argument rejected: Interval field is out of range; error in INTERVAL expression')) AS \"r\"",
+            expected_select: "SELECT if(abs(\"x1\") > 3660000, error('argument rejected: Interval field is out of range; error in INTERVAL expression'), to_days(\"x1\")) AS \"r\"",
         },
         ConvertTestCase {
             description: "RANGE_CONTAINS of a range literal is two comparisons with its bounds, the end excluded",

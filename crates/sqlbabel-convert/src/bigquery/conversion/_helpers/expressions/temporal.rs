@@ -279,7 +279,7 @@ fn single_part(value: Emitted, part: &str) -> Result<Emitted, Refusal> {
         )),
         None => Ok(Emitted {
             sql: format!(
-                "if(abs({x}) <= {field_limit}, {function}({x}), error('{INTERVAL_ERROR}'))",
+                "if(abs({x}) > {field_limit}, error('{INTERVAL_ERROR}'), {function}({x}))",
                 x = value.sql
             ),
             data_type: BigqueryType::Interval,

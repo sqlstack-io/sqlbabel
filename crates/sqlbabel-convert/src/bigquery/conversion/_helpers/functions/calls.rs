@@ -12,6 +12,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic_of, bytes_bit_count, division_of, may_be_nan, negated, null_of,
 };
+use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
 use crate::bigquery::conversion::_helpers::support::guards::{
@@ -112,6 +113,9 @@ pub(crate) fn call(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let name = name.to_ascii_uppercase();
+    if let Some(result) = date_call(&name, arguments, safe, site) {
+        return result;
+    }
     let values: Vec<Emitted> = arguments
         .iter()
         .enumerate()

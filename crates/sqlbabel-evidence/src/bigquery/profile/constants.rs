@@ -124,6 +124,24 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Invalid input to PARSE_NUMERIC", ErrorKind::NumberText),
+    ("Adding ", ErrorKind::NumericOverflow),
+    ("Subtracting ", ErrorKind::NumericOverflow),
+    (
+        "TIMESTAMP value is out of allowed range",
+        ErrorKind::NumericOverflow,
+    ),
+    ("Overflow in DATE", ErrorKind::NumericOverflow),
+    ("DATE_FROM_UNIX_DATE range is", ErrorKind::NumericOverflow),
+    ("Last day of date", ErrorKind::NumericOverflow),
+    ("Truncating date", ErrorKind::NumericOverflow),
+    ("Truncating to the nearest", ErrorKind::NumericOverflow),
+    (
+        "Invalid date extracted from timestamp",
+        ErrorKind::NumericOverflow,
+    ),
+    ("Invalid Datetime", ErrorKind::NumericOverflow),
+    ("Interval field", ErrorKind::InvalidArgument),
+    ("Input calculates to invalid", ErrorKind::NumericOverflow),
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.
 pub const COMPILE_REASON: &str = "dryRun";

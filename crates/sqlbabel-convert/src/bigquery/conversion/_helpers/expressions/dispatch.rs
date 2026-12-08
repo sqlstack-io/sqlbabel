@@ -14,6 +14,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
 };
 use crate::bigquery::conversion::_helpers::expressions::temporal::interval;
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
+use crate::bigquery::conversion::_helpers::functions::dates::extract;
 use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
 use crate::bigquery::conversion::_helpers::support::guards::float_value;
 use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site};
@@ -106,6 +107,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let _rule = site.log.rule(TEMPORAL_RULE);
             interval(payload, site)
         }
+        "extract" => extract(payload, site),
         FUNCTION_KIND => function(payload, site),
         "method_call" => method_call(payload, site),
         "tuple" => with_expression(payload, site),
