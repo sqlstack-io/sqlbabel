@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
+use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{coerced, expression};
@@ -23,11 +24,11 @@ use crate::bigquery::conversion::_helpers::support::numbers::{
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
-    field, flag, node_kind, outside, refused, understood,
+    field, flag, node_kind, refused, understood,
 };
 use crate::bigquery::conversion::constants::{
     BOOLEAN_TEXT_ERROR, CAST_FORMAT_SYNTAX, CAST_RULE, DOUBLE_ZERO, FLOAT_PATTERN,
-    GENERAL_SCIENTIFIC_BELOW, NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR,
+    GENERAL_SCIENTIFIC_BELOW, JSON_CAST_KEY, JSON_TYPE_NAME, NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR,
     NUMERIC_PATTERN, SPACE_CLASS, TRY_CAST_KIND, UTF8_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
@@ -153,10 +154,17 @@ fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
         Some("boolean") => Ok(BigqueryType::Bool),
         Some("string") => Ok(BigqueryType::String),
         Some("var_binary") => Ok(BigqueryType::Bytes),
-        other => Err(refused(
-            "cast",
-            format!("no rule casts to `{}`", other.unwrap_or_default()),
-        )),
+        other => {
+            let name = other.unwrap_or_default();
+            let key = match name {
+                JSON_TYPE_NAME => JSON_CAST_KEY.to_owned(),
+                _ => name.to_ascii_uppercase(),
+            };
+            Err(missing(
+                Construct::new(ConstructFamily::Cast, key),
+                format!("no rule casts to `{name}`"),
+            ))
+        }
     }
 }
 
@@ -291,8 +299,8 @@ pub(crate) fn cast_value(
         (Datetime | Time | Timestamp, String) => temporal_text(value),
         (String, to) if let Some(read) = temporal_from_text(value, to, safe) => read,
         (from, to) => {
-            return Err(outside(
-                "cast",
+            return Err(outside_conditions(
+                Construct::new(ConstructFamily::Cast, to.cast_key()),
                 format!("no rule casts {} to {}", from.name(), to.name()),
             ));
         }

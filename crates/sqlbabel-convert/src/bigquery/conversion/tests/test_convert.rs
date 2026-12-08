@@ -430,6 +430,18 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "not before its end",
         },
         RefuseTestCase {
+            description: "a cast to JSON names the JSON type's cast key, so the refusal counts against JSON and not against CAST",
+            query: "SELECT CAST('1' AS JSON) AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:VARIANT",
+            expected_reason: "no rule casts to `json`",
+        },
+        RefuseTestCase {
+            description: "a STRING cast to INTERVAL names the INTERVAL type's cast key",
+            query: "SELECT CAST(CAST(x1 AS STRING) AS INTERVAL) AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:INTERVAL",
+            expected_reason: "no rule casts STRING to INTERVAL",
+        },
+        RefuseTestCase {
             description: "a RANGE result has no DuckDB value to compare with",
             query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
             expected_construct: "node:select",

@@ -395,3 +395,9 @@ pub const MICROS_PER_MILLI_TEXT: &str = "1000";
 pub const LAST_DAY_NAME: &str = "LAST_DAY";
 /// The message of a guard raising where BigQuery moves a TIMESTAMP by an INTERVAL with months.
 pub const TIMESTAMP_MONTHS_ERROR: &str = "argument rejected: TIMESTAMP +/- INTERVAL is not supported for intervals with non-zero MONTH or YEAR part";
+
+/// The parser's name of the JSON type, which a statement's constructs key as a cast to `VARIANT`.
+pub const JSON_TYPE_NAME: &str = "json";
+
+/// The cast key of a cast to JSON.
+pub const JSON_CAST_KEY: &str = "VARIANT";

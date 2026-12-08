@@ -247,6 +247,347 @@ cases = ["cases/translation/expressions/data-types.bytes.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range.t001"
+form = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '10:20:30' HOUR TO SECOND."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-datetime-part-range.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range.t002"
+form = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '1-2' YEAR TO MONTH."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-datetime-part-range.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range.t003"
+form = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '3 4' DAY TO HOUR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-datetime-part-range.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range.t004"
+form = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '-5 10:20' DAY TO MINUTE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-datetime-part-range.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range.t005"
+form = "bq.expressions.data-types.construct-an-interval-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '1-2 3 4:5:6.789' YEAR TO SECOND."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-datetime-part-range.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t001"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "type_combination"
+target = "INT64"
+note = "INTERVAL x1 YEAR with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t002"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "null_argument"
+target = "INT64"
+note = "INTERVAL x1 YEAR with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t003"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "type_combination"
+target = "INT64"
+note = "INTERVAL x1 MONTH with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t004"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "null_argument"
+target = "INT64"
+note = "INTERVAL x1 MONTH with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t005"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "type_combination"
+target = "INT64"
+note = "INTERVAL x1 DAY with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t006"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "null_argument"
+target = "INT64"
+note = "INTERVAL x1 DAY with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t007"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "type_combination"
+target = "INT64"
+note = "INTERVAL x1 HOUR with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t013_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t008"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "null_argument"
+target = "INT64"
+note = "INTERVAL x1 HOUR with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t014_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t009"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "type_combination"
+target = "INT64"
+note = "INTERVAL x1 MINUTE with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t017_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t010"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "null_argument"
+target = "INT64"
+note = "INTERVAL x1 MINUTE with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t018_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t011"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "type_combination"
+target = "INT64"
+note = "INTERVAL x1 SECOND with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t021_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t012"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "null_argument"
+target = "INT64"
+note = "INTERVAL x1 SECOND with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t022_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t013"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "type_combination"
+target = "INT64"
+note = "INTERVAL x1 MICROSECOND with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t025_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part.t014"
+form = "bq.expressions.data-types.construct-an-interval-with-a-single-datetime-part"
+kind = "null_argument"
+target = "INT64"
+note = "INTERVAL x1 MICROSECOND with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.construct-an-interval-with-a-single-datetime-part.toml#t026_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.date.t001"
+form = "bq.expressions.data-types.date"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS DATE) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.date.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.date.t002"
+form = "bq.expressions.data-types.date"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS DATE) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.date.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.date.t003"
+form = "bq.expressions.data-types.date"
+kind = "type_combination"
+target = "DATETIME"
+note = "CAST(x1 AS DATE) of DATETIME values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.date.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.date.t004"
+form = "bq.expressions.data-types.date"
+kind = "null_argument"
+target = "DATETIME"
+note = "CAST(x1 AS DATE) of a NULL DATETIME."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.date.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.date.t005"
+form = "bq.expressions.data-types.date"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "CAST(x1 AS DATE) of TIMESTAMP values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.date.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.date.t006"
+form = "bq.expressions.data-types.date"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "CAST(x1 AS DATE) of a NULL TIMESTAMP."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.date.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.datetime.t001"
+form = "bq.expressions.data-types.datetime"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS DATETIME) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.datetime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.datetime.t002"
+form = "bq.expressions.data-types.datetime"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS DATETIME) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.datetime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.datetime.t003"
+form = "bq.expressions.data-types.datetime"
+kind = "type_combination"
+target = "DATE"
+note = "CAST(x1 AS DATETIME) of DATE values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.datetime.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.datetime.t004"
+form = "bq.expressions.data-types.datetime"
+kind = "null_argument"
+target = "DATE"
+note = "CAST(x1 AS DATETIME) of a NULL DATE."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.datetime.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.datetime.t005"
+form = "bq.expressions.data-types.datetime"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "CAST(x1 AS DATETIME) of TIMESTAMP values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.datetime.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.datetime.t006"
+form = "bq.expressions.data-types.datetime"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "CAST(x1 AS DATETIME) of a NULL TIMESTAMP."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.datetime.toml#t007_null"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.data-types.float64.t001"
 form = "bq.expressions.data-types.float64"
 kind = "type_combination"
@@ -266,6 +607,17 @@ note = "CAST(x1 AS FLOAT64) of a NULL STRING."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/data-types.float64.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.geography.t003"
+form = "bq.expressions.data-types.geography"
+kind = "type_combination"
+target = "GEOGRAPHY"
+note = "A GEOGRAPHY column read without returning a GEOGRAPHY value, which no DuckDB type holds."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.geography.toml#t001_type"]
 required = true
 
 [[obligation]]
@@ -423,6 +775,50 @@ cases = ["cases/translation/expressions/data-types.int64.toml#t015_null"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.data-types.interval.t001"
+form = "bq.expressions.data-types.interval"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS INTERVAL) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.interval.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.interval.t002"
+form = "bq.expressions.data-types.interval"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS INTERVAL) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.interval.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.json.t001"
+form = "bq.expressions.data-types.json"
+kind = "type_combination"
+target = "JSON"
+note = "CAST(x1 AS JSON) of JSON values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.json.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.json.t002"
+form = "bq.expressions.data-types.json"
+kind = "null_argument"
+target = "JSON"
+note = "CAST(x1 AS JSON) of a NULL JSON."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.json.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.data-types.null-literal.t001"
 form = "bq.expressions.data-types.null-literal"
 kind = "type_combination"
@@ -563,6 +959,182 @@ note = "CAST(x1 AS STRING) of a NULL BOOL."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/data-types.string.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.time.t001"
+form = "bq.expressions.data-types.time"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS TIME) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.time.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.time.t002"
+form = "bq.expressions.data-types.time"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS TIME) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.time.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.time.t003"
+form = "bq.expressions.data-types.time"
+kind = "type_combination"
+target = "DATETIME"
+note = "CAST(x1 AS TIME) of DATETIME values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.time.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.time.t004"
+form = "bq.expressions.data-types.time"
+kind = "null_argument"
+target = "DATETIME"
+note = "CAST(x1 AS TIME) of a NULL DATETIME."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.time.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.time.t005"
+form = "bq.expressions.data-types.time"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "CAST(x1 AS TIME) of TIMESTAMP values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.time.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.time.t006"
+form = "bq.expressions.data-types.time"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "CAST(x1 AS TIME) of a NULL TIMESTAMP."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.time.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.timestamp.t001"
+form = "bq.expressions.data-types.timestamp"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS TIMESTAMP) of STRING values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.timestamp.t002"
+form = "bq.expressions.data-types.timestamp"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS TIMESTAMP) of a NULL STRING."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.timestamp.t003"
+form = "bq.expressions.data-types.timestamp"
+kind = "type_combination"
+target = "DATE"
+note = "CAST(x1 AS TIMESTAMP) of DATE values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.timestamp.t004"
+form = "bq.expressions.data-types.timestamp"
+kind = "null_argument"
+target = "DATE"
+note = "CAST(x1 AS TIMESTAMP) of a NULL DATE."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.timestamp.t005"
+form = "bq.expressions.data-types.timestamp"
+kind = "type_combination"
+target = "DATETIME"
+note = "CAST(x1 AS TIMESTAMP) of DATETIME values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.timestamp.t006"
+form = "bq.expressions.data-types.timestamp"
+kind = "null_argument"
+target = "DATETIME"
+note = "CAST(x1 AS TIMESTAMP) of a NULL DATETIME."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.date.current-date.t001"
+form = "bq.expressions.date.current-date"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT CURRENT_DATE = CURRENT_DATE() AS r FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/date.current-date.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.date.current-date.t002"
+form = "bq.expressions.date.current-date"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT CURRENT_DATE > DATE '2026-01-01' AS r FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/date.current-date.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.datetime.current-datetime.t001"
+form = "bq.expressions.datetime.current-datetime"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT CURRENT_DATETIME = CURRENT_DATETIME() AS r FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.current-datetime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.datetime.current-datetime.t002"
+form = "bq.expressions.datetime.current-datetime"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT CURRENT_DATETIME = DATETIME(CURRENT_TIMESTAMP) AS r FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.current-datetime.toml#t002_types"]
 required = true
 
 [[obligation]]
@@ -775,6 +1347,215 @@ cases = ["cases/translation/expressions/format-elements.format-string-as-bytes.t
 required = true
 
 [[obligation]]
+id = "bq.expressions.format-elements.format-string-as-literal.t001"
+form = "bq.expressions.format-elements.format-string-as-literal"
+kind = "type_combination"
+target = "DATE"
+note = "CAST(x1 AS STRING FORMAT '\"on\" YYYY-MM-DD') with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-literal.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-literal.t002"
+form = "bq.expressions.format-elements.format-string-as-literal"
+kind = "null_argument"
+target = "DATE"
+note = "CAST(x1 AS STRING FORMAT '\"on\" YYYY-MM-DD') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-literal.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-literal.t003"
+form = "bq.expressions.format-elements.format-string-as-literal"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS DATE FORMAT '\"on\" YYYY-MM-DD') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-literal.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-literal.t004"
+form = "bq.expressions.format-elements.format-string-as-literal"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS DATE FORMAT '\"on\" YYYY-MM-DD') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-literal.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-year-part.t001"
+form = "bq.expressions.format-elements.format-string-as-year-part"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS DATE FORMAT 'YYYY-MM-DD') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-year-part.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-year-part.t002"
+form = "bq.expressions.format-elements.format-string-as-year-part"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS DATE FORMAT 'YYYY-MM-DD') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-year-part.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-year-part.t003"
+form = "bq.expressions.format-elements.format-string-as-year-part"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS DATE FORMAT 'YYYYMMDD') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-year-part.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-year-part.t004"
+form = "bq.expressions.format-elements.format-string-as-year-part"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS DATE FORMAT 'YYYYMMDD') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-year-part.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-year-part.t005"
+form = "bq.expressions.format-elements.format-string-as-year-part"
+kind = "type_combination"
+target = "STRING"
+note = "CAST(x1 AS DATETIME FORMAT 'YYYY-MM-DD HH24:MI:SS') with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-year-part.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-string-as-year-part.t006"
+form = "bq.expressions.format-elements.format-string-as-year-part"
+kind = "null_argument"
+target = "STRING"
+note = "CAST(x1 AS DATETIME FORMAT 'YYYY-MM-DD HH24:MI:SS') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-string-as-year-part.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t001"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "type_combination"
+target = "DATE"
+note = "CAST(x1 AS STRING FORMAT 'YYYY-MM-DD') with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t002"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "type_combination"
+target = "DATETIME"
+note = "CAST(x1 AS STRING FORMAT 'YYYY-MM-DD') with arguments of type DATETIME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t003"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "CAST(x1 AS STRING FORMAT 'YYYY-MM-DD') with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t004"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "null_argument"
+target = "DATE"
+note = "CAST(x1 AS STRING FORMAT 'YYYY-MM-DD') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t005"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "type_combination"
+target = "DATE"
+note = "CAST(x1 AS STRING FORMAT 'DAY, MONTH DD, YYYY') with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t006"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "null_argument"
+target = "DATE"
+note = "CAST(x1 AS STRING FORMAT 'DAY, MONTH DD, YYYY') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t007"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "type_combination"
+target = "TIME"
+note = "CAST(x1 AS STRING FORMAT 'HH24:MI:SS.FF6') with arguments of type TIME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t008"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "type_combination"
+target = "DATETIME"
+note = "CAST(x1 AS STRING FORMAT 'HH24:MI:SS.FF6') with arguments of type DATETIME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t012_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.format-elements.format-year-part-as-string.t009"
+form = "bq.expressions.format-elements.format-year-part-as-string"
+kind = "null_argument"
+target = "TIME"
+note = "CAST(x1 AS STRING FORMAT 'HH24:MI:SS.FF6') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/format-elements.format-year-part-as-string.toml#t013_null"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.functions-reference.chained-function-calls.t001"
 form = "bq.expressions.functions-reference.chained-function-calls"
 kind = "type_combination"
@@ -973,6 +1754,83 @@ cases = ["cases/translation/expressions/lexical.dash-comment.toml#t001_literal"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.lexical.date-literals.t001"
+form = "bq.expressions.lexical.date-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal DATE '2016-07-30'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.date-literals.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.date-literals.t002"
+form = "bq.expressions.lexical.date-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal DATE '0001-01-01'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.date-literals.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.date-literals.t003"
+form = "bq.expressions.lexical.date-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal DATE '9999-12-31'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.date-literals.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.date-literals.t004"
+form = "bq.expressions.lexical.date-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal DATE '2000-2-9'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.date-literals.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.datetime-literals.t001"
+form = "bq.expressions.lexical.datetime-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal DATETIME '2016-07-30 12:34:56.123456'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.datetime-literals.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.datetime-literals.t002"
+form = "bq.expressions.lexical.datetime-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal DATETIME '2016-07-30T12:34:56'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.datetime-literals.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.datetime-literals.t003"
+form = "bq.expressions.lexical.datetime-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal DATETIME '2016-07-30'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.datetime-literals.toml#t003_literal"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.lexical.floating-point.t001"
 form = "bq.expressions.lexical.floating-point"
 kind = "type_combination"
@@ -1102,6 +1960,149 @@ note = "The literal -0XFF."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/lexical.integer.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-datetime-part-range.t001"
+form = "bq.expressions.lexical.interval-literal-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '10:20:30.52' HOUR TO SECOND."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-datetime-part-range.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-datetime-part-range.t002"
+form = "bq.expressions.lexical.interval-literal-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '1-2' YEAR TO MONTH."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-datetime-part-range.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-datetime-part-range.t003"
+form = "bq.expressions.lexical.interval-literal-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '-3 4:5' DAY TO MINUTE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-datetime-part-range.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-datetime-part-range.t004"
+form = "bq.expressions.lexical.interval-literal-with-a-datetime-part-range"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL '0-0 0 25:0:0' YEAR TO SECOND."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-datetime-part-range.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part.t001"
+form = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL 5 DAY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-single-datetime-part.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part.t002"
+form = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL -3 MONTH."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-single-datetime-part.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part.t003"
+form = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL 25 HOUR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-single-datetime-part.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part.t004"
+form = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL 1 QUARTER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-single-datetime-part.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part.t005"
+form = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL 2 WEEK."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-single-datetime-part.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part.t006"
+form = "bq.expressions.lexical.interval-literal-with-a-single-datetime-part"
+kind = "type_combination"
+target = "no input"
+note = "The literal INTERVAL 1 MILLISECOND."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.interval-literal-with-a-single-datetime-part.toml#t006_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.json-literals.t001"
+form = "bq.expressions.lexical.json-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal JSON '{\"a\": 1}'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.json-literals.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.json-literals.t002"
+form = "bq.expressions.lexical.json-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal JSON '[1, 2.5, \"x\"]'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.json-literals.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.json-literals.t003"
+form = "bq.expressions.lexical.json-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal JSON 'null'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.json-literals.toml#t003_literal"]
 required = true
 
 [[obligation]]
@@ -1281,6 +2282,83 @@ cases = ["cases/translation/expressions/lexical.raw-string.toml#t002_literal"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.lexical.time-literals.t001"
+form = "bq.expressions.lexical.time-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIME '12:34:56.123456'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.time-literals.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.time-literals.t002"
+form = "bq.expressions.lexical.time-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIME '1:2:3'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.time-literals.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.time-literals.t003"
+form = "bq.expressions.lexical.time-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIME '23:59:59.999999'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.time-literals.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.timestamp-literals.t001"
+form = "bq.expressions.lexical.timestamp-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIMESTAMP '2016-07-30 12:34:56.123456+00'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.timestamp-literals.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.timestamp-literals.t002"
+form = "bq.expressions.lexical.timestamp-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIMESTAMP '2016-07-30 12:34:56 America/Los_Angeles'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.timestamp-literals.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.timestamp-literals.t003"
+form = "bq.expressions.lexical.timestamp-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIMESTAMP '2016-07-30T12:34:56Z'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.timestamp-literals.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.timestamp-literals.t004"
+form = "bq.expressions.lexical.timestamp-literals"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIMESTAMP '2016-07-30'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.timestamp-literals.toml#t004_literal"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.lexical.triple-quoted-string.t001"
 form = "bq.expressions.lexical.triple-quoted-string"
 kind = "type_combination"
@@ -1300,6 +2378,369 @@ note = "The literal \"\"\"two\nlines\"\"\"."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/lexical.triple-quoted-string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction.t001"
+form = "bq.expressions.operators.datetime-subtraction"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "x1 - x2 with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction.t002"
+form = "bq.expressions.operators.datetime-subtraction"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "x1 - x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction.t003"
+form = "bq.expressions.operators.datetime-subtraction"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "x1 - x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction-2.t001"
+form = "bq.expressions.operators.datetime-subtraction-2"
+kind = "type_combination"
+target = "DATETIME, DATETIME"
+note = "x1 - x2 with arguments of type DATETIME, DATETIME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction-2.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction-2.t002"
+form = "bq.expressions.operators.datetime-subtraction-2"
+kind = "null_argument"
+target = "DATETIME, DATETIME"
+note = "x1 - x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction-2.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction-2.t003"
+form = "bq.expressions.operators.datetime-subtraction-2"
+kind = "null_argument"
+target = "DATETIME, DATETIME"
+note = "x1 - x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction-2.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction.datetime-subtraction.t001"
+form = "bq.expressions.operators.datetime-subtraction.datetime-subtraction"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "x1 - x2 with arguments of type TIMESTAMP, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction.datetime-subtraction.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction.datetime-subtraction.t002"
+form = "bq.expressions.operators.datetime-subtraction.datetime-subtraction"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "x1 - x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction.datetime-subtraction.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.datetime-subtraction.datetime-subtraction.t003"
+form = "bq.expressions.operators.datetime-subtraction.datetime-subtraction"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "x1 - x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.datetime-subtraction.datetime-subtraction.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators.t001"
+form = "bq.expressions.operators.interval-arithmetic-operators"
+kind = "type_combination"
+target = "DATE, INTERVAL"
+note = "x1 + x2 with arguments of type DATE, INTERVAL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators.t002"
+form = "bq.expressions.operators.interval-arithmetic-operators"
+kind = "null_argument"
+target = "DATE, INTERVAL"
+note = "x1 + x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators.t003"
+form = "bq.expressions.operators.interval-arithmetic-operators"
+kind = "null_argument"
+target = "DATE, INTERVAL"
+note = "x1 + x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-2.t001"
+form = "bq.expressions.operators.interval-arithmetic-operators-2"
+kind = "type_combination"
+target = "TIMESTAMP, INTERVAL"
+note = "x1 + x2 with arguments of type TIMESTAMP, INTERVAL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-2.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-2.t002"
+form = "bq.expressions.operators.interval-arithmetic-operators-2"
+kind = "null_argument"
+target = "TIMESTAMP, INTERVAL"
+note = "x1 + x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-2.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-2.t003"
+form = "bq.expressions.operators.interval-arithmetic-operators-2"
+kind = "null_argument"
+target = "TIMESTAMP, INTERVAL"
+note = "x1 + x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-2.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-3.t001"
+form = "bq.expressions.operators.interval-arithmetic-operators-3"
+kind = "type_combination"
+target = "TIMESTAMP, INTERVAL"
+note = "x1 - x2 with arguments of type TIMESTAMP, INTERVAL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-3.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-3.t002"
+form = "bq.expressions.operators.interval-arithmetic-operators-3"
+kind = "null_argument"
+target = "TIMESTAMP, INTERVAL"
+note = "x1 - x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-3.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-3.t003"
+form = "bq.expressions.operators.interval-arithmetic-operators-3"
+kind = "null_argument"
+target = "TIMESTAMP, INTERVAL"
+note = "x1 - x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-3.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-4.t001"
+form = "bq.expressions.operators.interval-arithmetic-operators-4"
+kind = "type_combination"
+target = "DATETIME, INTERVAL"
+note = "x1 + x2 with arguments of type DATETIME, INTERVAL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-4.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-4.t002"
+form = "bq.expressions.operators.interval-arithmetic-operators-4"
+kind = "null_argument"
+target = "DATETIME, INTERVAL"
+note = "x1 + x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-4.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-4.t003"
+form = "bq.expressions.operators.interval-arithmetic-operators-4"
+kind = "null_argument"
+target = "DATETIME, INTERVAL"
+note = "x1 + x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-4.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-5.t001"
+form = "bq.expressions.operators.interval-arithmetic-operators-5"
+kind = "type_combination"
+target = "DATETIME, INTERVAL"
+note = "x1 - x2 with arguments of type DATETIME, INTERVAL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-5.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-5.t002"
+form = "bq.expressions.operators.interval-arithmetic-operators-5"
+kind = "null_argument"
+target = "DATETIME, INTERVAL"
+note = "x1 - x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-5.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-5.t003"
+form = "bq.expressions.operators.interval-arithmetic-operators-5"
+kind = "null_argument"
+target = "DATETIME, INTERVAL"
+note = "x1 - x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-5.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-6.t001"
+form = "bq.expressions.operators.interval-arithmetic-operators-6"
+kind = "type_combination"
+target = "INTERVAL, INT64"
+note = "x1 * x2 with arguments of type INTERVAL, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-6.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-6.t002"
+form = "bq.expressions.operators.interval-arithmetic-operators-6"
+kind = "null_argument"
+target = "INTERVAL, INT64"
+note = "x1 * x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-6.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-6.t003"
+form = "bq.expressions.operators.interval-arithmetic-operators-6"
+kind = "null_argument"
+target = "INTERVAL, INT64"
+note = "x1 * x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-6.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-7.t001"
+form = "bq.expressions.operators.interval-arithmetic-operators-7"
+kind = "type_combination"
+target = "INTERVAL, INT64"
+note = "x1 / x2 with arguments of type INTERVAL, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-7.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-7.t002"
+form = "bq.expressions.operators.interval-arithmetic-operators-7"
+kind = "null_argument"
+target = "INTERVAL, INT64"
+note = "x1 / x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-7.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators-7.t003"
+form = "bq.expressions.operators.interval-arithmetic-operators-7"
+kind = "null_argument"
+target = "INTERVAL, INT64"
+note = "x1 / x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators-7.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators.t001"
+form = "bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators"
+kind = "type_combination"
+target = "DATE, INTERVAL"
+note = "x1 - x2 with arguments of type DATE, INTERVAL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators.interval-arithmetic-operators.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators.t002"
+form = "bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators"
+kind = "null_argument"
+target = "DATE, INTERVAL"
+note = "x1 - x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators.interval-arithmetic-operators.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators.t003"
+form = "bq.expressions.operators.interval-arithmetic-operators.interval-arithmetic-operators"
+kind = "null_argument"
+target = "DATE, INTERVAL"
+note = "x1 - x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.interval-arithmetic-operators.interval-arithmetic-operators.toml#t003_null"]
 required = true
 
 [[obligation]]
@@ -1410,6 +2851,116 @@ note = "x1 IS NOT DISTINCT FROM x2 with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/operators.is-distinct-from-operator.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.t001"
+form = "bq.expressions.operators.json-subscript-operator"
+kind = "type_combination"
+target = "JSON"
+note = "x1[1] with arguments of type JSON."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.t002"
+form = "bq.expressions.operators.json-subscript-operator"
+kind = "null_argument"
+target = "JSON"
+note = "x1[1] with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.t003"
+form = "bq.expressions.operators.json-subscript-operator"
+kind = "type_combination"
+target = "JSON, INT64"
+note = "x1[x2] with arguments of type JSON, INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.t004"
+form = "bq.expressions.operators.json-subscript-operator"
+kind = "null_argument"
+target = "JSON, INT64"
+note = "x1[x2] with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.t005"
+form = "bq.expressions.operators.json-subscript-operator"
+kind = "null_argument"
+target = "JSON, INT64"
+note = "x1[x2] with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.json-subscript-operator.t001"
+form = "bq.expressions.operators.json-subscript-operator.json-subscript-operator"
+kind = "type_combination"
+target = "JSON"
+note = "x1['a'] with arguments of type JSON."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.json-subscript-operator.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.json-subscript-operator.t002"
+form = "bq.expressions.operators.json-subscript-operator.json-subscript-operator"
+kind = "null_argument"
+target = "JSON"
+note = "x1['a'] with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.json-subscript-operator.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.json-subscript-operator.t003"
+form = "bq.expressions.operators.json-subscript-operator.json-subscript-operator"
+kind = "type_combination"
+target = "JSON, STRING"
+note = "x1[x2] with arguments of type JSON, STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.json-subscript-operator.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.json-subscript-operator.t004"
+form = "bq.expressions.operators.json-subscript-operator.json-subscript-operator"
+kind = "null_argument"
+target = "JSON, STRING"
+note = "x1[x2] with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.json-subscript-operator.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.json-subscript-operator.json-subscript-operator.t005"
+form = "bq.expressions.operators.json-subscript-operator.json-subscript-operator"
+kind = "null_argument"
+target = "JSON, STRING"
+note = "x1[x2] with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.json-subscript-operator.json-subscript-operator.toml#t006_null"]
 required = true
 
 [[obligation]]
@@ -3533,4 +5084,136 @@ note = "WITH(a AS x1 + 1, a * x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/operators.with-expression.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.string.supported-format-specifiers.t001"
+form = "bq.expressions.string.supported-format-specifiers"
+kind = "type_combination"
+target = "INT64"
+note = "FORMAT('%d|%5d|%-5d|%05d', x1, x1, x1, x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.string.supported-format-specifiers.t002"
+form = "bq.expressions.string.supported-format-specifiers"
+kind = "null_argument"
+target = "INT64"
+note = "FORMAT('%d|%5d|%-5d|%05d', x1, x1, x1, x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.string.supported-format-specifiers.t003"
+form = "bq.expressions.string.supported-format-specifiers"
+kind = "type_combination"
+target = "FLOAT64"
+note = "FORMAT('%f|%.2f|%e|%g|%E|%G', x1, x1, x1, x1, x1, x1) with arguments of type FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.string.supported-format-specifiers.t004"
+form = "bq.expressions.string.supported-format-specifiers"
+kind = "null_argument"
+target = "FLOAT64"
+note = "FORMAT('%f|%.2f|%e|%g|%E|%G', x1, x1, x1, x1, x1, x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.string.supported-format-specifiers.t005"
+form = "bq.expressions.string.supported-format-specifiers"
+kind = "type_combination"
+target = "STRING"
+note = "FORMAT('%s|%10s|%-10s|%t|%T', x1, x1, x1, x1, x1) with arguments of type STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.string.supported-format-specifiers.t006"
+form = "bq.expressions.string.supported-format-specifiers"
+kind = "null_argument"
+target = "STRING"
+note = "FORMAT('%s|%10s|%-10s|%t|%T', x1, x1, x1, x1, x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.string.supported-format-specifiers.t007"
+form = "bq.expressions.string.supported-format-specifiers"
+kind = "type_combination"
+target = "INT64"
+note = "FORMAT('%x|%X|%o|%i', x1, x1, x1, x1) with arguments of type INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#t013_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.string.supported-format-specifiers.t008"
+form = "bq.expressions.string.supported-format-specifiers"
+kind = "null_argument"
+target = "INT64"
+note = "FORMAT('%x|%X|%o|%i', x1, x1, x1, x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#t014_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.time.current-time.t001"
+form = "bq.expressions.time.current-time"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT CURRENT_TIME = CURRENT_TIME() AS r FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time.current-time.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.time.current-time.t002"
+form = "bq.expressions.time.current-time"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT CURRENT_TIME = TIME(CURRENT_TIMESTAMP) AS r FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time.current-time.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.timestamp.current-timestamp.t001"
+form = "bq.expressions.timestamp.current-timestamp"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT CURRENT_TIMESTAMP = CURRENT_TIMESTAMP() AS r FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp.current-timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.timestamp.current-timestamp.t002"
+form = "bq.expressions.timestamp.current-timestamp"
+kind = "type_combination"
+target = "INT64"
+note = "SELECT CURRENT_TIMESTAMP > TIMESTAMP '2026-01-01 00:00:00+00' AS r FROM input ORDER BY ordinal over INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp.current-timestamp.toml#t002_types"]
 required = true

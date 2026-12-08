@@ -60,6 +60,17 @@ impl BigqueryType {
         }
     }
 
+    /// The cast key a statement's constructs give a cast to the type, which links the type's form.
+    pub fn cast_key(self) -> &'static str {
+        match self {
+            Self::String => "STRING",
+            Self::Bytes => "VARBINARY",
+            Self::Numeric => "DECIMAL",
+            Self::RangeDate | Self::RangeDatetime | Self::RangeTimestamp => "UNKNOWN",
+            other => other.duckdb_name(),
+        }
+    }
+
     /// The BigQuery name of the type, as a result's schema spells it; a bare NULL is INT64.
     pub fn name(self) -> &'static str {
         match self {
