@@ -21,11 +21,12 @@ only what differs.
   crates/sqlbabel-policy/policy-duckdb.toml --translation-statements FILE` runs the DuckDB side
   and compares.
 - Result types: a BigQuery column equals a DuckDB column of the same type: INT64 and any DuckDB
-  integer up to UBIGINT, FLOAT64 and DOUBLE, NUMERIC and a DECIMAL with at most 9 fractional and
-  29 integer digits, BOOL and BOOLEAN, STRING and VARCHAR, BYTES and BLOB, DATE and DATE,
-  DATETIME and TIMESTAMP, TIME and TIME, TIMESTAMP and TIMESTAMPTZ, INTERVAL and INTERVAL. A
-  DuckDB NULL with no type equals BigQuery's INT64 NULL. Any other DuckDB result type, such as
-  HUGEINT, LIST or STRUCT, equals no BigQuery column, so a statement returning one cannot match.
+  integer up to UBIGINT, INT64 and DECIMAL(38,0) (how DuckDB returns HUGEINT; BigQuery raises
+  beyond INT64's range, so equal results stay exact), FLOAT64 and DOUBLE, NUMERIC and a DECIMAL
+  with at most 9 fractional and 29 integer digits, BOOL and BOOLEAN, STRING and VARCHAR, BYTES
+  and BLOB, DATE and DATE, DATETIME and TIMESTAMP, TIME and TIME, TIMESTAMP and TIMESTAMPTZ,
+  INTERVAL and INTERVAL. A DuckDB NULL with no type equals BigQuery's INT64 NULL. Any other
+  DuckDB result type, such as LIST or STRUCT, equals no BigQuery column, so a statement returning one cannot match.
   Floats compare exactly (`float_ulps` 0); conversion
   refuses `cbrt`, whose BigQuery counterpart is not within 1 ulp on every platform, and `ROUND`
   of a DOUBLE to negative digits, where DuckDB returns -0.0 for a negative value that rounds to

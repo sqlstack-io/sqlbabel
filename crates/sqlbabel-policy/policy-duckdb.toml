@@ -86,7 +86,7 @@ reason = "BigQuery's one integer type holds every UBIGINT value; the values comp
 [[comparator.type_equality]]
 snowflake = "INT64"
 duckdb = "DECIMAL(38,0)"
-reason = "BigQuery's one integer type holds every DECIMAL(38,0) value; the values compare exactly."
+reason = "DuckDB returns HUGEINT results as DECIMAL(38,0); INT64 holds only values within its range and BigQuery raises beyond it, so the values that both engines return compare exactly."
 
 [[comparator.type_equality]]
 snowflake = "BOOL"
