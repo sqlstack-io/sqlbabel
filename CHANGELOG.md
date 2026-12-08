@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.62.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.61.0...v0.62.0) (2026-12-07)
+
+
+### Features
+
+* **bigquery:** verify the last graph, property graph, LOAD DATA and AI function forms ([#570](https://github.com/sqlstack-io/sqlbabel/issues/570)) ([cbe6e7d](https://github.com/sqlstack-io/sqlbabel/commit/cbe6e7d95aba6c82a452241e50a7ed6f88fe732f))
+
+
+### Bug Fixes
+
+* **coverage:** count PostgreSQL error-only cases as error parity ([#571](https://github.com/sqlstack-io/sqlbabel/issues/571)) ([737cb06](https://github.com/sqlstack-io/sqlbabel/commit/737cb06a8a1840377b2efa39f8856764baeab994))
+* **coverage:** meet a type obligation only when a cited case returns rows ([#564](https://github.com/sqlstack-io/sqlbabel/issues/564)) ([ffdde83](https://github.com/sqlstack-io/sqlbabel/commit/ffdde83116392bb20be9177d1541ca55975f36c3))
+* **databricks:** key FROM pipelines and cite the bracket sign subscripts ([#560](https://github.com/sqlstack-io/sqlbabel/issues/560)) ([de5d796](https://github.com/sqlstack-io/sqlbabel/commit/de5d79668d4572bd1e880845b3384b39ad3fb654))
+* **website:** keep a week of deploys' hashed assets so cached pages load ([#569](https://github.com/sqlstack-io/sqlbabel/issues/569)) ([0336784](https://github.com/sqlstack-io/sqlbabel/commit/03367844e89bfe4d42e720a232c65f5335276b8f))
+
 ## [0.61.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.60.0...v0.61.0) (2026-12-07)
 
 
