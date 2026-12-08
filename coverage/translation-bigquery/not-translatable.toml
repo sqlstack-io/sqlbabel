@@ -684,23 +684,3 @@ forms = [
   "bq.functions.net.net-public-suffix",
   "bq.functions.net.net-reg-domain",
 ]
-
-[[group]]
-id = "range-values"
-reason = "The RANGE type and its literals, RANGE, RANGE_INTERSECT, GENERATE_RANGE_ARRAY and RANGE_SESSIONIZE each return RANGE<DATE>, RANGE<DATETIME> or RANGE<TIMESTAMP> values. DuckDB has no range type, and a STRUCT or a pair of columns standing in for one is another type with another result shape. RANGE_START, RANGE_END, RANGE_CONTAINS and RANGE_OVERLAPS, which return dates, times and booleans, translate."
-forms = [
-  "bq.expressions.data-types.range",
-  "bq.expressions.lexical.range-literals",
-  "bq.functions.range.generate-range-array",
-  "bq.functions.range.range",
-  "bq.functions.range.range-intersect",
-  "bq.functions.range.range-sessionize",
-]
-
-[[group]]
-id = "system-variables"
-reason = "@@ system variables read and set the state of a BigQuery job, session or script: the project, dataset, location and reservation, the session, job and last job ids, the rows the last DML statement changed, the script's bytes, slots and child jobs, and the session's query label and time zone. DuckDB has no such job, session or script state to read or set."
-forms = [
-  "bq.expressions.system-variables.system-variable",
-  "bq.transaction_session.system-variables.set-system-variable",
-]

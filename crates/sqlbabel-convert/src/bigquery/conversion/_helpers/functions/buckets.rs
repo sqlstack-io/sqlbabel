@@ -60,6 +60,13 @@ const SECONDS_PER_MINUTE: i128 = 60;
 /// The month counted from March from which a year counted from March reaches the next calendar year: January.
 const MARCH_BASED_JANUARY: i128 = 10;
 const FEBRUARY: i128 = 2;
+/// The last day of the month ZetaSQL's month buckets and DuckDB's month arithmetic agree on for any origin.
+const LAST_SHARED_DAY: i128 = 28;
+const MONTH_RANGE: std::ops::Range<usize> = 5..7;
+const DAY_RANGE: std::ops::Range<usize> = 8..10;
+const YEAR_RANGE: std::ops::Range<usize> = 0..4;
+pub(crate) const MONTH_ORIGIN_REASON: &str = "by months from an origin that is not a known day from the 1st to the 28th or a month's last day";
+const MONTH_ORIGIN_ERROR: &str = "statement unsupported: month buckets from an origin after the 28th that is not its month's last day, where ZetaSQL compares the unclamped day";
 
 /// `name(arguments)` for the bucket functions; `None` for any other function.
 pub(crate) fn bucket_call(
@@ -129,6 +136,10 @@ fn bucketed(
         return Ok(null_of(function.kind));
     }
     let known_width = known(&width);
+    let month_check = month_origin_check(function.kind, &width, &origin);
+    if month_check.as_ref().is_some_and(Vec::is_empty) {
+        return Err(unsupported(MONTH_ORIGIN_REASON.to_owned()));
+    }
     if known_width.is_some_and(|parts| !valid_width(parts, function.allowed)) {
         return Ok(guarded(
             vec![(Some(Vec::new()), WIDTH_ERROR)],
@@ -160,7 +171,11 @@ fn bucketed(
         (None, _) => Some(vec![format!("{result} < {}", function.low)]),
     };
     Ok(guarded(
-        vec![(width_check, WIDTH_ERROR), (range_check, DATE_RANGE_ERROR)],
+        vec![
+            (month_check, MONTH_ORIGIN_ERROR),
+            (width_check, WIDTH_ERROR),
+            (range_check, DATE_RANGE_ERROR),
+        ],
         result,
         function.kind,
         false,
@@ -178,6 +193,46 @@ fn rules(kind: BigqueryType) -> Bucketing<'static> {
 /// The origin BigQuery buckets values of `kind` from when none is given.
 pub(crate) fn default_origin(kind: BigqueryType) -> Emitted {
     temporal(kind, rules(kind).origin.to_owned())
+}
+
+/// Whether a width that may count months starts from an origin where ZetaSQL, which compares against the origin's unclamped day, may pick another bucket than DuckDB's month arithmetic.
+pub(crate) fn month_origin_unproven(
+    kind: BigqueryType,
+    width: Option<[i128; 3]>,
+    origin: &Emitted,
+) -> bool {
+    if !rules(kind).allowed[0] || width.is_some_and(|[months, ..]| months == 0) {
+        return false;
+    }
+    let Some(Constant::Temporal(text)) = &origin.constant else {
+        return true;
+    };
+    let part = |range: std::ops::Range<usize>| text.get(range).and_then(|t| t.parse::<i128>().ok());
+    match (part(YEAR_RANGE), part(MONTH_RANGE), part(DAY_RANGE)) {
+        (Some(year), Some(month), Some(day)) => {
+            day > LAST_SHARED_DAY && day != last_day(year, month)
+        }
+        _ => true,
+    }
+}
+
+/// When a bucket by `width` from `origin` may differ from ZetaSQL's: `None` when it cannot, the conditions that all hold when it does, or none at all when it always does.
+fn month_origin_check(kind: BigqueryType, width: &Emitted, origin: &Emitted) -> Option<Vec<String>> {
+    let known_width = known(width);
+    if !month_origin_unproven(kind, known_width, origin) {
+        return None;
+    }
+    let mut conditions = Vec::new();
+    if known_width.is_none() {
+        let [months, ..] = fields(&width.sql);
+        conditions.push(format!("{months} <> 0"));
+    }
+    if origin.constant.is_none() {
+        let o = &origin.sql;
+        conditions.push(format!("day({o}) > {LAST_SHARED_DAY}"));
+        conditions.push(format!("day({o}) <> day(last_day({o}))"));
+    }
+    Some(conditions)
 }
 
 /// Whether BigQuery buckets values of `kind` by a width of these months, days and microseconds.

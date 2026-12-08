@@ -494,7 +494,7 @@ fn week_day(part: Part) -> Option<u8> {
 }
 
 /// The lowest and highest value of a date or time type, as DuckDB literals; `None` for TIME, which wraps.
-fn type_range(kind: BigqueryType) -> Option<(&'static str, &'static str)> {
+pub(crate) fn type_range(kind: BigqueryType) -> Option<(&'static str, &'static str)> {
     match kind {
         BigqueryType::Date => Some((MIN_DATE_SQL, MAX_DATE_SQL)),
         BigqueryType::Datetime => Some((MIN_DATETIME_SQL, MAX_DATETIME_SQL)),

@@ -66,12 +66,17 @@ pub(crate) fn temporal(data_type: BigqueryType, canonical: String) -> Emitted {
     }
 }
 
+const YEAR_DIGITS: usize = 4;
+
 /// `YYYY-[M]M-[D]D` as `YYYY-MM-DD`, a day of years 1 to 9999.
 fn civil_date(text: &str) -> Option<String> {
     let [year, month, day] = text.split('-').collect::<Vec<_>>()[..] else {
         return None;
     };
-    let (year, month, day) = (digits(year, 4)?, digits(month, 2)?, digits(day, 2)?);
+    if year.len() != YEAR_DIGITS {
+        return None;
+    }
+    let (year, month, day) = (digits(year, YEAR_DIGITS)?, digits(month, 2)?, digits(day, 2)?);
     let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     let last = match month {
         2 if leap => 29,
@@ -98,7 +103,11 @@ fn clock(text: &str) -> Option<String> {
     let [hour, minute, second] = text.split(':').collect::<Vec<_>>()[..] else {
         return None;
     };
-    let (second, fraction) = second.split_once('.').unwrap_or((second, ""));
+    let (second, fraction) = match second.split_once('.') {
+        Some((_, "")) => return None,
+        Some(parts) => parts,
+        None => (second, ""),
+    };
     let (hour, minute, second) = (digits(hour, 2)?, digits(minute, 2)?, digits(second, 2)?);
     let fraction_ok =
         fraction.len() <= MICRO_DIGITS && fraction.bytes().all(|b| b.is_ascii_digit());

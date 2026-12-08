@@ -7,7 +7,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::intervals::known;
 use crate::bigquery::conversion::_helpers::functions::buckets::{
-    bucket_at, bucket_index, bucket_width_allowed, default_origin,
+    bucket_at, bucket_index, bucket_width_allowed, default_origin, month_origin_unproven,
+    MONTH_ORIGIN_REASON,
 };
 use crate::bigquery::conversion::_helpers::support::guards::quoted_text;
 use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};
@@ -179,6 +180,9 @@ fn read(
         return Err(unsupported(
             "without a known origin of the time column's type",
         ));
+    }
+    if month_origin_unproven(time.1, Some(width), &origin) {
+        return Err(unsupported(MONTH_ORIGIN_REASON));
     }
     let ignores_nulls = match slots[IGNORE_NULLS] {
         Some(flag) => expression(flag, site)?.constant == Some(Constant::Bool(true)),

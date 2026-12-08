@@ -404,10 +404,7 @@ fn element(
                     true => text(3),
                     false => Ok((
                         3,
-                        vec![Piece::Sql(format!(
-                            "lpad(CAST(year({}) AS VARCHAR), 4, '0')",
-                            clock.wall
-                        ))],
+                        vec![Piece::Sql(format!("printf('%04d', year({}))", clock.wall))],
                     )),
                 }
             }
@@ -472,9 +469,6 @@ fn letter_pieces(letter: char, kind: BigqueryType, clock: &Clock) -> Result<Vec<
         )),
         'P' => Piece::Sql(format!("lower(strftime({wall}, '%p'))")),
         'Q' => number(format!("quarter({wall})")),
-        'J' if kind != BigqueryType::Time => Piece::Sql(format!(
-            "lpad(CAST((weekofyear({wall}) - 1) * 7 + isodow({wall}) AS VARCHAR), 3, '0')"
-        )),
         's' => number(format!(
             "epoch_us(date_trunc('second', {})) // 1000000",
             clock.utc

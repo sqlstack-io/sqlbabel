@@ -5,12 +5,12 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{int_constant, is_null};
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::expressions::temporal::interval_value;
-use crate::bigquery::conversion::_helpers::functions::dates::{date_plus_days, in_range};
+use crate::bigquery::conversion::_helpers::functions::dates::{date_plus_days, in_range, type_range};
 use crate::bigquery::conversion::_helpers::support::guards::{guarded, typed};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::outside;
 use crate::bigquery::conversion::constants::{
-    DAY_LIMIT, DIVISION_BY_ZERO_ERROR, INTERVAL_ERROR, MICROS_LIMIT, MONTH_LIMIT, TEMPORAL_RULE,
+    DATE_RANGE_ERROR, DAY_LIMIT, DIVISION_BY_ZERO_ERROR, INTERVAL_ERROR, MICROS_LIMIT, MONTH_LIMIT, TEMPORAL_RULE,
     TIMESTAMP_MONTHS_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
@@ -131,7 +131,8 @@ fn shifted(kind: &str, point: &Emitted, interval: &Emitted) -> Emitted {
     let op = operator(kind);
     let (p, i) = (&point.sql, &interval.sql);
     if point.data_type != BigqueryType::Timestamp {
-        return in_range(format!("({p} {op} {i})"), result_type);
+        let result = in_range(format!("({p} {op} {i})"), result_type);
+        return step_checked(result, &steps(p, op, interval, false));
     }
     let months = match known(interval) {
         Some([0, ..]) => None,
@@ -145,10 +146,49 @@ fn shifted(kind: &str, point: &Emitted, interval: &Emitted) -> Emitted {
         format!("timezone('UTC', timezone('UTC', {p}) {op} {i})"),
         BigqueryType::Timestamp,
     );
+    let moved = step_checked(moved, &steps(p, op, interval, true));
     guarded(
         vec![(months, TIMESTAMP_MONTHS_ERROR)],
         moved.sql,
         BigqueryType::Timestamp,
+        false,
+    )
+}
+
+/// The values after each step ZetaSQL takes, the months added and then the days, when the interval's fields may differ in sign; with one sign every step lies between the point and the result.
+fn steps(point: &str, op: &str, interval: &Emitted, timestamp: bool) -> Vec<String> {
+    let [months, days, _] = match known(interval) {
+        Some(parts) if parts.iter().all(|p| *p >= 0) || parts.iter().all(|p| *p <= 0) => {
+            return Vec::new();
+        }
+        Some(parts) => parts.map(|part| part.to_string()),
+        None => fields(&interval.sql).map(|field| format!("CAST({field} AS INTEGER)")),
+    };
+    match timestamp {
+        true => vec![format!(
+            "timezone('UTC', timezone('UTC', {point}) {op} to_days({days}))"
+        )],
+        false => {
+            let after_months = format!("({point} {op} to_months({months}))");
+            let after_days = format!("({after_months} {op} to_days({days}))");
+            vec![after_months, after_days]
+        }
+    }
+}
+
+/// `result` raising BigQuery's range error first when a step leaves the range of its type.
+fn step_checked(result: Emitted, steps: &[String]) -> Emitted {
+    let Some((low, high)) = type_range(result.data_type).filter(|_| !steps.is_empty()) else {
+        return result;
+    };
+    let checks: Vec<String> = steps
+        .iter()
+        .map(|step| format!("NOT ({step} BETWEEN {low} AND {high})"))
+        .collect();
+    guarded(
+        vec![(Some(vec![checks.join(" OR ")]), DATE_RANGE_ERROR)],
+        result.sql,
+        result.data_type,
         false,
     )
 }

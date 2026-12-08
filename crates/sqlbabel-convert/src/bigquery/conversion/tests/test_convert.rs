@@ -34,6 +34,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT TIMESTAMPTZ '2000-02-29 00:00:00-08:00' AS \"r\"",
         },
         ConvertTestCase {
+            description: "an interval whose months and days differ in sign raises when the months alone pass year 9999",
+            query: "SELECT DATETIME '9999-12-31 00:00:00' + INTERVAL '0-1 -40' YEAR TO DAY AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') OR NOT (((TIMESTAMP '9999-12-31 00:00:00' + to_months(1)) + to_days(-40)) BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (CASE WHEN NOT ((TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') BETWEEN TIMESTAMP '0001-01-01 00:00:00' AND TIMESTAMP '9999-12-31 23:59:59.999999') THEN error('Overflow: date or time value out of BigQuery''s range') ELSE (TIMESTAMP '9999-12-31 00:00:00' + INTERVAL '1 months -40 days') END) END) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "YEAR TO SECOND keeps months, days and time apart, each section signed on its own",
             query: "SELECT INTERVAL '1-2 -3 4:5:6.7' YEAR TO SECOND AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT INTERVAL '14 months -3 days 04:05:06.7' AS \"r\"",
@@ -530,6 +535,30 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT PARSE_DATE('%Y %bx', '2016 Julx') AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:PARSE_DATE",
             expected_reason: "month or weekday name followed by a literal letter",
+        },
+        RefuseTestCase {
+            description: "a DATE text with a two-digit year, where BigQuery needs four digits",
+            query: "SELECT CAST('20-01-01' AS DATE) AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "`20-01-01` is not a DATE literal",
+        },
+        RefuseTestCase {
+            description: "a TIME whose seconds end in a dot with no digit after it",
+            query: "SELECT TIME '12:00:00.' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:literal",
+            expected_reason: "`12:00:00.` is not a TIME literal",
+        },
+        RefuseTestCase {
+            description: "%J of a TIMESTAMP, which no recorded result shows",
+            query: "SELECT FORMAT_TIMESTAMP('%J', TIMESTAMP '2020-01-01 00:00:00+00') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:FORMAT_TIMESTAMP",
+            expected_reason: "format element %J",
+        },
+        RefuseTestCase {
+            description: "month buckets from an origin on the 30th, where ZetaSQL compares against the unclamped day",
+            query: "SELECT DATE_BUCKET(DATE '2020-02-29', INTERVAL 1 MONTH, DATE '2020-01-30') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:DATE_BUCKET",
+            expected_reason: "by months from an origin",
         },
         RefuseTestCase {
             description: "%J of a TIME, which BigQuery reads on 1970-01-01",
