@@ -35,7 +35,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, ANY_VALUE_NAME, ARRAY_SORT_NAME, BITMAP_BITS,
+    AGGREGATE_RULE, AGGREGATES, ANY_VALUE_NAME, ARRAY_SORT_NAME, BARE_CLOCK_NAMES, BITMAP_BITS,
     BITMAP_POSITION_ERROR, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER,
     COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, CURRENT_TIMEZONE_NAME,
     DECODE_CHARSET_ARGUMENTS, DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
@@ -55,12 +55,25 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let call = understood(
         payload,
         kind,
-        &["name", "args", "set_quantifier", "from_separator", "filter"],
+        &[
+            "name",
+            "args",
+            "set_quantifier",
+            "from_separator",
+            "filter",
+            "no_parens",
+        ],
     )?;
     let name = field(call, "name")
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
+    if flag(call, "no_parens") && !BARE_CLOCK_NAMES.contains(&name.as_str()) {
+        return Err(refused_function(
+            &name,
+            format!("no rule converts {name} written without parentheses"),
+        ));
+    }
     let distinct = match field(call, "set_quantifier").as_str() {
         None | Some("none" | "all") => false,
         Some("distinct") => true,

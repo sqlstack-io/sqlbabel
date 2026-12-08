@@ -353,6 +353,30 @@ pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 pub const CURRENT_TIMEZONE_NAME: &str = "CURRENT_TIMEZONE";
 /// The zone DuckDB's session runs in, as it was set.
 pub const DUCKDB_SESSION_ZONE: &str = "current_setting('TimeZone')";
+/// The clock functions Databricks' grammar also reads as bare keywords, without parentheses.
+pub const BARE_CLOCK_NAMES: &[&str] = &[
+    "CURRENT_DATE",
+    "CURRENT_TIME",
+    "CURRENT_TIMESTAMP",
+    "LOCALTIME",
+];
+/// The clock functions, each read once at the statement's start.
+pub const CLOCK_NAMES: &[&str] = &[
+    "NOW",
+    "GETDATE",
+    "CURDATE",
+    "CURRENT_DATE",
+    "CURRENT_TIME",
+    "CURRENT_TIMESTAMP",
+    "LOCALTIME",
+    "LOCALTIMESTAMP",
+];
+/// Why a clock read inside a transaction is refused: Databricks reads the clock per statement, DuckDB once per transaction.
+pub const CLOCK_IN_TRANSACTION_REASON: &str = "no rule converts a clock read inside a transaction, which Databricks reads per statement and DuckDB once per transaction";
+/// Why a column default reading the clock is refused: an insert inside a transaction would read DuckDB's transaction start.
+pub const CLOCK_DEFAULT_REASON: &str = "no rule converts a column default that reads the clock, which Databricks reads per inserting statement and DuckDB once per transaction";
+/// The one precision a timestamp clock keeps as DuckDB reads it: microseconds, Databricks' default.
+pub const CLOCK_PRECISION: &str = "6";
 /// The struct constructor, whose field names come from its arguments' aliases, columns and positions.
 pub const STRUCT_NAME: &str = "STRUCT";
 /// PARSE_JSON, which reads text as a VARIANT and raises for text it cannot start reading.
@@ -1340,13 +1364,15 @@ pub const DATE_TRUNC_UNITS: &[(&str, &[&str])] = &[
 /// Raised for TIME_BUCKET of a time before 1970, whose bucket no recording shows Databricks counting.
 pub const TIME_BUCKET_ORIGIN_ERROR: &str =
     "no rule writes TIME_BUCKET of a time before 1970-01-01, which no recording shows";
+/// The names DATE_PART reads as the day field.
+pub const DATE_PART_DAYS: &[&str] = &["DAY", "D", "DAYS"];
 /// The fields DATE_PART names other than SECOND, as Spark spells them, with the DuckDB SQL of each and whether it needs a time of day.
 pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
     (&["YEAR", "Y", "YEARS", "YR", "YRS"], "year({x})", false),
     (&["QUARTER", "QTR"], "quarter({x})", false),
     (&["MONTH", "MON", "MONS", "MONTHS"], "month({x})", false),
     (&["WEEK", "W", "WEEKS"], "weekofyear({x})", false),
-    (&["DAY", "D", "DAYS"], "day({x})", false),
+    (DATE_PART_DAYS, "day({x})", false),
     (&["DAYOFWEEK", "DOW"], "dayofweek({x}) + 1", false),
     (&["DAYOFWEEK_ISO", "DOW_ISO"], "isodow({x})", false),
     (&["DOY"], "dayofyear({x})", false),

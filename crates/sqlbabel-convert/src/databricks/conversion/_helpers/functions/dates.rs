@@ -17,22 +17,22 @@ use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field as member, flag, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, DATE_ONLY_FORMAT, DATE_PART_FIELDS, DATE_PART_SECONDS, DATE_READING_ERROR,
-    DATE_TRUNC_UNITS, DATE_YEARS, DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT,
-    DIGITLESS_TIMESTAMP_ERROR, EPOCH_DATE, EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR,
-    EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR, INT_RANGE, INT_SPAN,
-    INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, JAVA_YEAR_MAX, MAKE_TIME_SECONDS_PRECISION,
-    MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO,
-    NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT,
-    SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
-    SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION, TIME_READING_ERROR,
-    TIME_ROUNDING_ERROR, TIME_TRUNC_UNITS, TIME_UNIT_ERROR, TIME_UNIT_SPELLING_ERROR,
-    TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
-    TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
-    UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
-    WEEKDAY_NAMES,
+    CLOCK_PRECISION, DATE_FUNCTION_RULE, DATE_ONLY_FORMAT, DATE_PART_DAYS, DATE_PART_FIELDS,
+    DATE_PART_SECONDS, DATE_READING_ERROR, DATE_TRUNC_UNITS, DATE_YEARS,
+    DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT, DIGITLESS_TIMESTAMP_ERROR, EPOCH_DATE,
+    EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR,
+    INT_RANGE, INT_SPAN, INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, JAVA_YEAR_MAX,
+    MAKE_TIME_SECONDS_PRECISION, MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND,
+    MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT,
+    PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE,
+    SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION,
+    TIME_READING_ERROR, TIME_ROUNDING_ERROR, TIME_TRUNC_UNITS, TIME_UNIT_ERROR,
+    TIME_UNIT_SPELLING_ERROR, TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR,
+    TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR,
+    UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR,
+    UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, IntervalField, Literal};
 
 /// The rewrite of the date function `name`; DAYOFWEEK counts from Sunday = 1, WEEKDAY from Monday = 0, weeks as ISO 8601.
 pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
@@ -51,7 +51,21 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
         "DAYNAME" => |values| name_of(values, "%a"),
         "MONTHNAME" => |values| name_of(values, "%b"),
         "LAST_DAY" => last_day,
-        "DATE_PART" => date_part,
+        "DATE_PART" | "DATEPART" => date_part,
+        "NOW" | "GETDATE" | "CURRENT_TIMESTAMP" => {
+            |values| clock(values, "get_current_timestamp()", DatabricksType::Timestamp)
+        }
+        "CURDATE" | "CURRENT_DATE" => |values| clock(values, "current_date", DatabricksType::Date),
+        "LOCALTIMESTAMP" => |values| {
+            clock(
+                values,
+                "current_localtimestamp()",
+                DatabricksType::TimestampNtz,
+            )
+        },
+        "CURRENT_TIME" | "LOCALTIME" => {
+            |values| clock(values, "current_localtime()", DatabricksType::Time)
+        }
         "TIME_BUCKET" => time_bucket,
         "DATEDIFF" | "DATE_DIFF" => date_diff,
         "TIME_DIFF" => time_difference,
@@ -105,11 +119,25 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
     Some(rewrite)
 }
 
-/// A field of a date or timestamp as INT; a time field takes only a timestamp.
+/// The clock read once at the statement's start, as DuckDB reads it at its transaction's start, typed `data_type`; a timestamp also takes precision 6, its microseconds, and nothing else.
+fn clock(values: &[Emitted], sql: &str, data_type: DatabricksType) -> Option<Emitted> {
+    let kept = match values {
+        [] => true,
+        [precision] => {
+            data_type == DatabricksType::Timestamp
+                && matches!(&precision.literal, Some(Literal::Number(digits)) if digits == CLOCK_PRECISION)
+        }
+        _ => false,
+    };
+    kept.then(|| typed(sql.to_owned(), data_type))
+}
+
+/// A field of a date, timestamp or time as INT; a time field takes no date, a date field no time.
 fn field(values: &[Emitted], template: &str, time: bool) -> Option<Emitted> {
     let [value] = values else { return None };
     match (value.data_type, time) {
         (DatabricksType::Date, false)
+        | (DatabricksType::Time, true)
         | (DatabricksType::Timestamp | DatabricksType::TimestampNtz, _) => Some(typed(
             format!("CAST({} AS INTEGER)", template.replace("{x}", &value.sql)),
             DatabricksType::Int,
@@ -143,16 +171,25 @@ fn date_part(values: &[Emitted]) -> Option<Emitted> {
             )
         });
     }
+    if let DatabricksType::DayTimeInterval {
+        start: IntervalField::Day,
+        ..
+    } = value.data_type
+    {
+        return DATE_PART_DAYS.contains(&name.as_str()).then(|| {
+            typed(
+                format!(
+                    "CAST(({x} - {x} % {MICROS_PER_DAY}) // {MICROS_PER_DAY} AS INTEGER)",
+                    x = value.sql
+                ),
+                DatabricksType::Int,
+            )
+        });
+    }
     let (_, template, time) = DATE_PART_FIELDS
         .iter()
         .find(|(names, ..)| names.contains(&name.as_str()))?;
-    match (value.data_type, *time) {
-        (DatabricksType::Time, true) => Some(typed(
-            format!("CAST({} AS INTEGER)", template.replace("{x}", &value.sql)),
-            DatabricksType::Int,
-        )),
-        _ => field(std::slice::from_ref(value), template, *time),
-    }
+    field(std::slice::from_ref(value), template, *time)
 }
 
 /// `TIME_BUCKET(size, t)` for a positive day-time interval literal: the start of `t`'s bucket counted from 1970-01-01 00:00:00, raising before that origin, which no recording shows.

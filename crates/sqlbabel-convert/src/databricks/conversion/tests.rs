@@ -4,6 +4,8 @@ mod helpers;
 mod test_aggregates;
 #[path = "tests/test_categories.rs"]
 mod test_categories;
+#[path = "tests/test_clocks.rs"]
+mod test_clocks;
 #[path = "tests/test_column_divergences.rs"]
 mod test_column_divergences;
 #[path = "tests/test_convert.rs"]
