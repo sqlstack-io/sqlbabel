@@ -212,8 +212,26 @@ fn given_a_snowflake_column_governance_action_when_parsing_then_each_column_is_a
         ProjectionTestCase {
             description: "a column's WITH PROJECTION POLICY keeps its WITH",
             sql: "CREATE TABLE v1 ( v1 INT WITH PROJECTION POLICY p1 ) ;",
-            pointer: "/0/create_object/operands/0/tuple/expressions/0/column_def/options/0/property_e_q/left/var/this",
-            expected_value: json!("WITH PROJECTION POLICY"),
+            pointer: "/0/create_object/operands/0/tuple/expressions/0/column_def/options/0/projection_policy_column_constraint/with",
+            expected_value: json!(true),
+        },
+        ProjectionTestCase {
+            description: "an added column's PROJECTION POLICY is its own node naming the policy",
+            sql: "ALTER TABLE v1 ADD v1 INT PROJECTION POLICY p1 ;",
+            pointer: "/0/alter_table/actions/0/AddColumn/column/options/0/projection_policy_column_constraint/this/table/name/name",
+            expected_value: json!("p1"),
+        },
+        ProjectionTestCase {
+            description: "an added column's PROJECTION POLICY without WITH records no WITH",
+            sql: "ALTER TABLE v1 ADD v1 INT PROJECTION POLICY p1 ;",
+            pointer: "/0/alter_table/actions/0/AddColumn/column/options/0/projection_policy_column_constraint/with",
+            expected_value: json!(null),
+        },
+        ProjectionTestCase {
+            description: "an added column's WITH PROJECTION POLICY keeps its WITH",
+            sql: "ALTER TABLE v1 ADD v1 INT WITH PROJECTION POLICY p1 ;",
+            pointer: "/0/alter_table/actions/0/AddColumn/column/options/0/projection_policy_column_constraint/with",
+            expected_value: json!(true),
         },
         ProjectionTestCase {
             description: "the first column keeps its name",

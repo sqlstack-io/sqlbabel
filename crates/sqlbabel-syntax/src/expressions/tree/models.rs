@@ -36,6 +36,7 @@ use crate::expressions::columns::models::NotNullColumnConstraint;
 use crate::expressions::columns::models::PathColumnConstraint;
 use crate::expressions::columns::models::PeriodForSystemTimeConstraint;
 use crate::expressions::columns::models::PrimaryKeyColumnConstraint;
+use crate::expressions::columns::models::ProjectionPolicyColumnConstraint;
 use crate::expressions::columns::models::RenameColumn;
 use crate::expressions::columns::models::UniqueColumnConstraint;
 use crate::expressions::columns::models::WatermarkColumnConstraint;
@@ -1309,6 +1310,7 @@ pub enum Expression {
     IndexColumnConstraint(Box<IndexColumnConstraint>),
     MaskingPolicyColumnConstraint(Box<MaskingPolicyColumnConstraint>),
     NotNullColumnConstraint(Box<NotNullColumnConstraint>),
+    ProjectionPolicyColumnConstraint(Box<ProjectionPolicyColumnConstraint>),
     PrimaryKeyColumnConstraint(Box<PrimaryKeyColumnConstraint>),
     UniqueColumnConstraint(Box<UniqueColumnConstraint>),
     WatermarkColumnConstraint(Box<WatermarkColumnConstraint>),

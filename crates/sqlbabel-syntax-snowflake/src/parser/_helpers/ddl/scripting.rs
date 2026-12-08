@@ -1032,6 +1032,7 @@ impl Parser {
                                     trailing_comments: Vec::new(),
                                     span: None,
                                     inferred_type: None,
+                                    position: None,
                                 })
                             })
                             .collect(),
@@ -1152,6 +1153,7 @@ impl Parser {
                                     trailing_comments: Vec::new(),
                                     span: None,
                                     inferred_type: None,
+                                    position: None,
                                 }),
                                 right: nested_value,
                                 left_comments: Vec::new(),
@@ -1168,6 +1170,7 @@ impl Parser {
                                 trailing_comments: Vec::new(),
                                 span: None,
                                 inferred_type: None,
+                                position: None,
                             }));
                         }
                         self.match_token(TokenType::Comma);
@@ -1224,6 +1227,7 @@ impl Parser {
                                         trailing_comments: Vec::new(),
                                         span: None,
                                         inferred_type: None,
+                                        position: None,
                                     }),
                                     right: val,
                                     left_comments: Vec::new(),
@@ -1240,6 +1244,7 @@ impl Parser {
                                     trailing_comments: Vec::new(),
                                     span: None,
                                     inferred_type: None,
+                                    position: None,
                                 }));
                             }
                         } else {
@@ -1334,6 +1339,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             }));
         }
         if self.check(TokenType::Number) {
@@ -1361,6 +1367,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     }));
                 }
                 return Ok(Self::parsed_column(Column {
@@ -1370,6 +1377,7 @@ impl Parser {
                     trailing_comments: Vec::new(),
                     span: None,
                     inferred_type: None,
+                    position: None,
                 }));
             }
             return Ok(Self::parsed_column(Column {
@@ -1379,6 +1387,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             }));
         }
 
@@ -1691,6 +1700,7 @@ impl Parser {
                 trailing_comments: Vec::new(),
                 span: None,
                 inferred_type: None,
+                position: None,
             }));
         }
 

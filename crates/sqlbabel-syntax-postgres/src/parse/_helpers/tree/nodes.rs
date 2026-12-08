@@ -30,6 +30,7 @@ pub(crate) fn column(table: Option<Identifier>, name: Identifier) -> Expression 
         trailing_comments: Vec::new(),
         span: None,
         inferred_type: None,
+        position: None,
     }))
 }
 

@@ -1,5 +1,7 @@
-use crate::helpers::snowflake_kind;
-use crate::test_types::SnowflakeVerdictTestCase;
+use serde_json::json;
+
+use crate::helpers::{snowflake_kind, statement_at};
+use crate::test_types::{SnowflakeVerdictTestCase, StatementTestCase};
 
 #[test]
 fn given_snowflake_alter_table_add_when_parsing_then_the_table_grammar_judges_it() {
@@ -279,6 +281,38 @@ fn given_misplaced_snowflake_table_actions_when_parsing_then_they_are_refused() 
         assert_eq!(
             snowflake_kind(test_case.sql),
             test_case.expected_kind.map(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_snowflake_renamed_constraint_when_parsing_then_both_names_are_structured() {
+    let test_cases = [
+        StatementTestCase {
+            description: "the old name is an identifier",
+            sql: "ALTER TABLE v1 RENAME CONSTRAINT c1 TO c2 ;",
+            pointer: "/0/alter_table/actions/0/RenameConstraint/old_name/name",
+            expected_value: json!("c1"),
+        },
+        StatementTestCase {
+            description: "the new name is an identifier",
+            sql: "ALTER TABLE v1 RENAME CONSTRAINT c1 TO c2 ;",
+            pointer: "/0/alter_table/actions/0/RenameConstraint/new_name/name",
+            expected_value: json!("c2"),
+        },
+        StatementTestCase {
+            description: "a quoted new name keeps its quoting",
+            sql: "ALTER TABLE v1 RENAME CONSTRAINT c1 TO \"v1 Q\" ;",
+            pointer: "/0/alter_table/actions/0/RenameConstraint/new_name/quoted",
+            expected_value: json!(true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            statement_at(test_case.sql, test_case.pointer),
+            test_case.expected_value,
             "{}",
             test_case.description
         );

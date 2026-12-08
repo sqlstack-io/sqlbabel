@@ -118,7 +118,7 @@ impl Parser {
         Ok(parameters)
     }
 
-    /// `( [<column> [<type>]] [, ...] )` after `RETURNS TABLE`; a quoted column name keeps its quotes.
+    /// `( [<column> [<type>]] [, ...] )` after `RETURNS TABLE`; a quoted column name is marked quoted.
     pub(crate) fn parse_procedure_table_columns(&mut self) -> Result<Vec<StructField>> {
         self.expect_token(TokenType::LParen)?;
         let mut columns: Vec<StructField> = Vec::new();
@@ -127,10 +127,10 @@ impl Parser {
                 self.expect_token(TokenType::Comma)?;
             }
             let name = self.expect_procedure_part_name()?;
-            columns.push(StructField::new(
-                name.to_type_field_name(),
-                self.parse_procedure_part_type()?,
-            ));
+            columns.push(StructField {
+                quoted: name.quoted,
+                ..StructField::new(name.name, self.parse_procedure_part_type()?)
+            });
         }
         self.expect_token(TokenType::RParen)?;
         Ok(columns)

@@ -1315,7 +1315,16 @@ impl Parser {
         loop {
             let expr = self.parse_expression()?;
 
+            let written_string: Option<String> = match &expr {
+                Expression::Literal(lit) => match lit.as_ref() {
+                    Literal::String(text) => Some(text.clone()),
+                    _ => None,
+                },
+                _ => None,
+            };
+            let string = written_string.is_some();
             let column = match &expr {
+                _ if string => Identifier::new(written_string.unwrap_or_default()),
                 Expression::Identifier(ident) => ident.clone(),
                 Expression::Column(col) => col.name.clone(),
                 Expression::Function(_func) => Identifier::new(self.expression_to_sql(&expr)),
@@ -1364,6 +1373,7 @@ impl Parser {
                 asc,
                 nulls_first,
                 opclass,
+                string,
             });
             if !self.match_token(TokenType::Comma) {
                 break;

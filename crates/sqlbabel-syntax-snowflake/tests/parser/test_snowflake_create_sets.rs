@@ -34,6 +34,12 @@ fn given_a_snowflake_backup_snapshot_set_or_application_create_when_parsing_then
             expected_accepted: true,
         },
         AcceptanceTestCase {
+            description: "DYNAMIC qualifies only a set's TABLE",
+            sql: "CREATE BACKUP SET v1 FOR DYNAMIC SCHEMA v1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
             description: "a set needs FOR (recorded syntax error)",
             sql: "CREATE BACKUP SET v1 DATABASE v1 ;",
             dialect: Dialect::Snowflake,
@@ -166,7 +172,19 @@ fn given_a_snowflake_backup_snapshot_set_or_application_create_when_parsing_then
             description: "a set keeps what it is for",
             sql: "CREATE BACKUP SET v1 FOR DYNAMIC TABLE d1.s1.t1",
             pointer: "/0/create_object/source",
-            expected_value: json!("FOR DYNAMIC TABLE"),
+            expected_value: json!("FOR TABLE"),
+        },
+        ProjectionTestCase {
+            description: "a set for a dynamic table keeps DYNAMIC as a modifier of its source",
+            sql: "CREATE BACKUP SET v1 FOR DYNAMIC TABLE d1.s1.t1",
+            pointer: "/0/create_object/source_modifiers",
+            expected_value: json!(["DYNAMIC"]),
+        },
+        ProjectionTestCase {
+            description: "a set for a plain table has no source modifiers",
+            sql: "CREATE BACKUP SET v1 FOR TABLE t1",
+            pointer: "/0/create_object/source_modifiers",
+            expected_value: json!(null),
         },
         ProjectionTestCase {
             description: "a set's target is its operand",

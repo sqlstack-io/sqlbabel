@@ -1854,6 +1854,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     });
                     Ok(Expression::Abs(Box::new(new_unary_func(col_expr))))
                 } else if self.check(TokenType::DAt)
@@ -1882,6 +1883,7 @@ impl Parser {
                         trailing_comments: Vec::new(),
                         span: None,
                         inferred_type: None,
+                        position: None,
                     });
 
                     if self.check(TokenType::Plus)

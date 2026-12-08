@@ -472,7 +472,7 @@ impl Parser {
 }
 
 /// A property of `kind` on the column `name`, recording whether COLUMN was written before it.
-fn column_property(
+pub(super) fn column_property(
     kind: &str,
     name: &Identifier,
     value: Option<Expression>,
