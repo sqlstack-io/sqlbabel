@@ -87,6 +87,18 @@ grammar = ["<type-name> \\[ <length> \\]"]
 reason = "ARRAY in the type table names the fixed-length array type, written type[length] (array page)"
 
 [[reading]]
+form = "dd.expressions.data-types.list"
+grammar_sha256 = "463af8152438dc2dfed73e89d206a08ace9d1017560bf7514dc39086a27450f9"
+grammar = ["<type-name> \\[ \\]"]
+reason = "LIST in the type table names the variable-length list type, written type[] (the table's example INTEGER[], list page); the bare word LIST needs its element type"
+
+[[reading]]
+form = "dd.expressions.data-types.map"
+grammar_sha256 = "4cf644d78bfc298f26ba4c170c7a1c04c3d1388e09fdd02534f23433a9a8f227"
+grammar = ["MAP ( <key-type> , <value-type> )"]
+reason = "MAP in the type table is a type constructor that takes its key and value types (the table's example MAP(INTEGER, VARCHAR), map page)"
+
+[[reading]]
 form = "dd.expressions.data-types.tuple"
 grammar_sha256 = "0c30e84d17db2cda7fcaeb79a37c33e75a9e3f81406e6612e5bfe39cc1a06914"
 grammar = ["TUPLE ( <type-name> [ , <type-name> ... ] )"]
@@ -149,8 +161,8 @@ reason = "the page writes the subscript brackets unescaped, so the grammar reads
 [[reading]]
 form = "dd.expressions.struct.op-subscript"
 grammar_sha256 = "d46deeb16f0574bdd816b5bde74f34645aa13ff27f6bb8b0d51d62caed11c60c"
-grammar = ["<struct> \\[ <entry> \\]", "<struct> \\[ <idx> \\]"]
-reason = "the page writes the subscript brackets unescaped, so the grammar reads them as an optional group; read as literal brackets after the operand"
+grammar = ["<struct> \\[ <entry> \\]", "<tuple> \\[ <idx> \\]"]
+reason = "the page writes the subscript brackets unescaped, so the grammar reads them as an optional group; read as literal brackets after the operand. The page indexes by position only TUPLEs ((row(42, 84))[1]), so the indexed operand is a tuple"
 
 [[reading]]
 form = "dd.expressions.map.map-literal"
@@ -1692,7 +1704,7 @@ reason = "the text is a list literal ([ ... ], list page), another valid express
 [[suppress]]
 form = "dd.expressions.struct.op-subscript"
 kind = "required_operand_missing"
-target = "<struct> #2"
+target = "<tuple>"
 note = "omit <struct>"
 reason = "the text is a list literal ([ ... ], list page), another valid expression"
 
@@ -7211,3 +7223,33 @@ note = "a double-quoted parameter type and a trailing comma; any parameter type 
 anchor = "doc.sql.statements.prepare / `PREPARE` / Syntax"
 sql = "PREPARE s1 ( \"INTEGER\" , ) AS SELECT 1"
 context = "raw"
+
+[[reading]]
+form = "dd.functions.creating-json.to-json"
+grammar_sha256 = "0b4ccc16ceae41ee1fc14990913be9eceab552f777273ccbb6474b553f681e96"
+grammar = ["TO_JSON ( <any> )", "JSON_QUOTE ( <any> )", "ARRAY_TO_JSON ( <list> )", "ROW_TO_JSON ( <struct> )"]
+reason = "the page says row_to_json accepts only a STRUCT, so its argument is a struct where the signature table prints list"
+
+[[reading]]
+form = "dd.functions.regular-expressions.regexp-extract"
+grammar_sha256 = "5314e11e2322c475135d6034490f785c9630edd5a754356232e0ad27d92d5ae0"
+grammar = ["REGEXP_EXTRACT ( <string> , <pattern> [ , <group> ] [ , <options> ] )", "REGEXP_EXTRACT ( <string> , <pattern> , <name_list> [ , <options> ] )"]
+reason = "the page prints the default of group as `group = 0`; the default is prose, not text to write, so group is an optional integer argument"
+
+[[reading]]
+form = "dd.functions.regular-expressions.regexp-extract-all"
+grammar_sha256 = "60357f87a34d30d2fb5c2545abfa3a02b86847ae958d671c1db9c061ac684b98"
+grammar = ["REGEXP_EXTRACT_ALL ( <string> , <regex> [ , <group> ] [ , <options> ] )", "REGEXP_EXTRACT_ALL ( <string> , <regex> , <name_list> [ , <options> ] )"]
+reason = "the page prints the default of group as `group = 0`; the default is prose, not text to write, so group is an optional integer argument"
+
+[[reading]]
+form = "dd.functions.partitioned-writes.hive-partition-component"
+grammar_sha256 = "a447791e2071203c6f7723e3403f960f5c438eb277781ff149c5cb90e311fd3a"
+grammar = ["HIVE_PARTITION_COMPONENT ( '<name>' , <value> )"]
+reason = "the page passes the partition name only as a string ('year', 'a/b'), so the name is a string literal"
+
+[[reading]]
+form = "dd.functions.utility.make-type"
+grammar_sha256 = "157033add7a63e8aa2a90e0c96ef513ee2d908204511d4e7b7fc710836c11021"
+grammar = ["MAKE_TYPE ( '<name>' [ , <type-modifier> ... ] )"]
+reason = "the page passes the type name as a string and its modifiers after it (make_type('DECIMAL', 10, 2)), so the name is a string literal and the rest repeat"
