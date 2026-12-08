@@ -76,7 +76,7 @@ fn operator(kind: &str) -> &'static str {
 }
 
 /// An INTERVAL's months, days and microseconds as DuckDB reads them back out of its value.
-fn fields(interval: &str) -> [String; 3] {
+pub(crate) fn fields(interval: &str) -> [String; 3] {
     [
         format!("(datepart('year', {interval}) * 12 + datepart('month', {interval}))"),
         format!("datepart('day', {interval})"),
@@ -87,7 +87,7 @@ fn fields(interval: &str) -> [String; 3] {
 }
 
 /// A known INTERVAL's months, days and microseconds.
-fn known(value: &Emitted) -> Option<[i128; 3]> {
+pub(crate) fn known(value: &Emitted) -> Option<[i128; 3]> {
     match value.constant {
         Some(Constant::Interval {
             months,
@@ -99,7 +99,7 @@ fn known(value: &Emitted) -> Option<[i128; 3]> {
 }
 
 /// A known INTERVAL, or BigQuery's range error when a field is past its limit.
-fn interval_of([months, days, micros]: [i128; 3]) -> Emitted {
+pub(crate) fn interval_of([months, days, micros]: [i128; 3]) -> Emitted {
     let field = |value: i128, limit: i64| match i64::try_from(value) {
         Ok(value) if value.unsigned_abs() <= limit.unsigned_abs() => Some(value),
         Ok(_) | Err(_) => None,

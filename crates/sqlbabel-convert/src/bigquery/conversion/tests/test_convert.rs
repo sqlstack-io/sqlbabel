@@ -290,6 +290,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "THEN error('Overflow: date or time value out of BigQuery''s range')",
         },
         ConvertTestCase {
+            description: "MAKE_INTERVAL of a column checks year * 12 and its sum with month against INT64 without abs, which overflows on INT64's minimum",
+            query: "SELECT MAKE_INTERVAL(x1, 1) AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN (NOT (\"x1\" BETWEEN -768614336404564650 AND 768614336404564650) OR NOT (\"x1\"::HUGEINT * 12 + 1 BETWEEN -9223372036854775808 AND 9223372036854775807)) THEN error('Overflow: int64 overflow')",
+        },
+        ConvertTestCase {
+            description: "JUSTIFY_INTERVAL carries the whole interval's microseconds, not each part in turn",
+            query: "SELECT JUSTIFY_INTERVAL(MAKE_INTERVAL(0, 1, -59, 49)) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT INTERVAL '-26 days -23:00:00' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "JUSTIFY_DAYS of a column truncates its total days toward zero and keeps BigQuery's month limit",
+            query: "SELECT JUSTIFY_DAYS(MAKE_INTERVAL(day => x1)) AS r FROM input ORDER BY ordinal",
+            expected_select: "CASE WHEN abs(total_days) >= 3600030 THEN error(",
+        },
+        ConvertTestCase {
             description: "a literal division by zero folds to BigQuery's error",
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",
@@ -365,6 +380,12 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT TIMESTAMP '2016-07-30 12:34:56+15' AS r FROM input ORDER BY ordinal",
             expected_construct: "node:literal",
             expected_reason: "SQLBabel reads as BigQuery does",
+        },
+        RefuseTestCase {
+            description: "SAFE. on an interval function, which BigQuery rejects",
+            query: "SELECT SAFE.JUSTIFY_DAYS(MAKE_INTERVAL(0, 1)) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:SAFE.JUSTIFY_DAYS",
+            expected_reason: "rejects the SAFE. prefix",
         },
         RefuseTestCase {
             description: "NUMERIC math is computed in decimal by BigQuery",
