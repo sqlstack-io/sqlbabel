@@ -16,7 +16,7 @@ use sqlbabel_compare::values::models::ResultSet;
 
 use crate::bigquery::profile::constants::{
     BOOL_TYPE, BYTES_TYPE, DATE_TYPE, DATETIME_TYPE, FALSE_TEXT, FLOAT64_TYPE, INT64_TYPE,
-    INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, MICROS_PER_SECOND, MICROSECOND_DIGITS,
+    INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, JSON_TYPE, MICROS_PER_SECOND, MICROSECOND_DIGITS,
     MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO, NESTED_TYPE_STARTS, NUMERIC_PRECISION,
     NUMERIC_SCALE, NUMERIC_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, TIME_TYPE,
     TIMESTAMP_TYPE, TRUE_TEXT, UTC_ZONE,
@@ -135,7 +135,7 @@ fn cells(type_name: &str) -> Result<Cells, String> {
         TIME_TYPE => Ok(Cells::Time),
         TIMESTAMP_TYPE => Ok(Cells::Timestamp),
         INTERVAL_TYPE => Ok(Cells::Interval),
-        STRING_TYPE => Ok(Cells::Text),
+        STRING_TYPE | JSON_TYPE => Ok(Cells::Text),
         _ => Err(format!(
             "a {type_name} column is not recorded: no DuckDB type equals it"
         )),

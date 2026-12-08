@@ -9,6 +9,7 @@ pub const NUMERIC_TYPE: &str = "NUMERIC";
 pub const BOOL_TYPE: &str = "BOOL";
 pub const BYTES_TYPE: &str = "BYTES";
 pub const STRING_TYPE: &str = "STRING";
+pub const JSON_TYPE: &str = "JSON";
 pub const DATE_TYPE: &str = "DATE";
 pub const DATETIME_TYPE: &str = "DATETIME";
 pub const TIME_TYPE: &str = "TIME";

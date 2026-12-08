@@ -69,6 +69,12 @@ fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails()
             expected_values: Some(&["a\\b"]),
         },
         RecordedCellsTestCase {
+            description: "JSON is BigQuery's canonical text, its null apart from SQL's NULL",
+            type_name: "JSON",
+            cells: &[Some("{\"a\":[1.5,null],\"b\":1}"), Some("null"), None],
+            expected_values: Some(&["{\"a\":[1.5,null],\"b\":1}", "null", ""]),
+        },
+        RecordedCellsTestCase {
             description: "DATE cells span BigQuery's years 1 to 9999",
             type_name: "DATE",
             cells: &[

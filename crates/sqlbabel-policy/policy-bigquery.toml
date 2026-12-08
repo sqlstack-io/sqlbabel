@@ -77,6 +77,11 @@ snowflake = "INTERVAL"
 duckdb = "INTERVAL"
 reason = "Both hold months, days and microseconds apart, compared field by field; a BigQuery interval with a part below a microsecond is not read."
 
+[[comparator.type_equality]]
+snowflake = "JSON"
+duckdb = "VARCHAR"
+reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"
