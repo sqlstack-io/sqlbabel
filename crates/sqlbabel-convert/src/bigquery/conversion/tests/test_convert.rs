@@ -353,6 +353,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             query: "SELECT 1 / 0 AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(error('Division by zero') AS DOUBLE) AS \"r\"",
         },
+        ConvertTestCase {
+            description: "FORMAT_DATE writes %Y without padding, as strftime does not, and an hour element a DATE lacks as text",
+            query: "SELECT FORMAT_DATE('%Y-%m-%d %H', DATE '0001-02-03') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CAST(year(DATE '0001-02-03') AS VARCHAR) || strftime(DATE '0001-02-03', '-%m-%d %%H')) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "FORMAT_TIMESTAMP's %Z of a known offset folds to BigQuery's UTC-hhmm",
+            query: "SELECT FORMAT_TIMESTAMP('%Z', TIMESTAMP '2016-01-01 00:00:00+00', '-03:30') AS r FROM input ORDER BY ordinal",
+            expected_select: "'UTC-0330')",
+        },
+        ConvertTestCase {
+            description: "a named zone's offset is cut toward zero to minutes, as BigQuery cuts local mean time's seconds",
+            query: "SELECT FORMAT_TIMESTAMP('%H:%M', TIMESTAMP '0001-01-02 00:00:00+00', 'America/Los_Angeles') AS r FROM input ORDER BY ordinal",
+            expected_select: "list_transform([(epoch_us(timezone('America/Los_Angeles', TIMESTAMPTZ '0001-01-02 00:00:00+00:00')) - epoch_us(TIMESTAMPTZ '0001-01-02 00:00:00+00:00')) // 60000000]",
+        },
+        ConvertTestCase {
+            description: "a zone whose history before 1970 ICU reads as another zone's raises before 1970",
+            query: "SELECT DATETIME(TIMESTAMP '1960-01-01 00:00:00+00', 'Europe/Amsterdam') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970')",
+        },
     ];
     for test_case in test_cases {
         let sql = format!("{FIXTURE}{}", test_case.query);
@@ -460,6 +480,18 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT CAST(x1 AS STRING FORMAT '999') AS r FROM input ORDER BY ordinal",
             expected_construct: "syntax:cast_number_format",
             expected_reason: "FORMAT clause",
+        },
+        RefuseTestCase {
+            description: "a format element with a width, which no rule writes",
+            query: "SELECT FORMAT_DATE('%10Y', DATE '2016-01-01') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:FORMAT_DATE",
+            expected_reason: "format element %10Y",
+        },
+        RefuseTestCase {
+            description: "%J of a TIME, which BigQuery reads on 1970-01-01",
+            query: "SELECT FORMAT_TIME('%J', TIME '01:00:00') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:FORMAT_TIME",
+            expected_reason: "format element %J",
         },
     ];
     for test_case in test_cases {

@@ -600,6 +600,144 @@ const ZONE_NAMES: &[&str] = &[
     "WET",
     "Zulu",
 ];
+/// Zones with their own history before 1970 in tzdb's backzone, which BigQuery keeps and ICU reads as links to other zones.
+const BACKZONE_NAMES: &[&str] = &[
+    "Africa/Accra",
+    "Africa/Addis_Ababa",
+    "Africa/Asmara",
+    "Africa/Asmera",
+    "Africa/Bamako",
+    "Africa/Bangui",
+    "Africa/Banjul",
+    "Africa/Blantyre",
+    "Africa/Brazzaville",
+    "Africa/Bujumbura",
+    "Africa/Conakry",
+    "Africa/Dakar",
+    "Africa/Dar_es_Salaam",
+    "Africa/Djibouti",
+    "Africa/Douala",
+    "Africa/Freetown",
+    "Africa/Gaborone",
+    "Africa/Harare",
+    "Africa/Kampala",
+    "Africa/Kigali",
+    "Africa/Kinshasa",
+    "Africa/Libreville",
+    "Africa/Lome",
+    "Africa/Luanda",
+    "Africa/Lubumbashi",
+    "Africa/Lusaka",
+    "Africa/Malabo",
+    "Africa/Maseru",
+    "Africa/Mbabane",
+    "Africa/Mogadishu",
+    "Africa/Niamey",
+    "Africa/Nouakchott",
+    "Africa/Ouagadougou",
+    "Africa/Porto-Novo",
+    "Africa/Timbuktu",
+    "America/Anguilla",
+    "America/Antigua",
+    "America/Argentina/ComodRivadavia",
+    "America/Aruba",
+    "America/Atikokan",
+    "America/Blanc-Sablon",
+    "America/Cayman",
+    "America/Coral_Harbour",
+    "America/Creston",
+    "America/Curacao",
+    "America/Dominica",
+    "America/Ensenada",
+    "America/Grenada",
+    "America/Guadeloupe",
+    "America/Kralendijk",
+    "America/Lower_Princes",
+    "America/Marigot",
+    "America/Montreal",
+    "America/Montserrat",
+    "America/Nassau",
+    "America/Nipigon",
+    "America/Pangnirtung",
+    "America/Port_of_Spain",
+    "America/Rainy_River",
+    "America/Rosario",
+    "America/St_Barthelemy",
+    "America/St_Kitts",
+    "America/St_Lucia",
+    "America/St_Thomas",
+    "America/St_Vincent",
+    "America/Thunder_Bay",
+    "America/Tortola",
+    "America/Virgin",
+    "Antarctica/DumontDUrville",
+    "Antarctica/McMurdo",
+    "Antarctica/South_Pole",
+    "Antarctica/Syowa",
+    "Arctic/Longyearbyen",
+    "Asia/Aden",
+    "Asia/Bahrain",
+    "Asia/Brunei",
+    "Asia/Chongqing",
+    "Asia/Chungking",
+    "Asia/Harbin",
+    "Asia/Kashgar",
+    "Asia/Kuala_Lumpur",
+    "Asia/Kuwait",
+    "Asia/Muscat",
+    "Asia/Phnom_Penh",
+    "Asia/Tel_Aviv",
+    "Asia/Vientiane",
+    "Atlantic/Jan_Mayen",
+    "Atlantic/Reykjavik",
+    "Atlantic/St_Helena",
+    "Australia/Currie",
+    "CET",
+    "EET",
+    "EST",
+    "Europe/Amsterdam",
+    "Europe/Belfast",
+    "Europe/Copenhagen",
+    "Europe/Guernsey",
+    "Europe/Isle_of_Man",
+    "Europe/Jersey",
+    "Europe/Ljubljana",
+    "Europe/Luxembourg",
+    "Europe/Monaco",
+    "Europe/Oslo",
+    "Europe/Sarajevo",
+    "Europe/Skopje",
+    "Europe/Stockholm",
+    "Europe/Tiraspol",
+    "Europe/Vaduz",
+    "Europe/Zagreb",
+    "HST",
+    "Iceland",
+    "Indian/Antananarivo",
+    "Indian/Christmas",
+    "Indian/Cocos",
+    "Indian/Comoro",
+    "Indian/Kerguelen",
+    "Indian/Mahe",
+    "Indian/Mayotte",
+    "Indian/Reunion",
+    "MET",
+    "MST",
+    "Pacific/Chuuk",
+    "Pacific/Enderbury",
+    "Pacific/Funafuti",
+    "Pacific/Johnston",
+    "Pacific/Majuro",
+    "Pacific/Midway",
+    "Pacific/Pohnpei",
+    "Pacific/Ponape",
+    "Pacific/Saipan",
+    "Pacific/Truk",
+    "Pacific/Wake",
+    "Pacific/Wallis",
+    "Pacific/Yap",
+    "WET",
+];
 /// ICU's zone names BigQuery rejects, as a regular expression over a whole name; with DuckDB's own list of exact names they leave ZONE_NAMES.
 const ICU_ONLY_ZONES: &str = "SystemV/.*|Canada/East-Saskatchewan|Factory|US/Pacific-New|ACT|AET|AGT|ART|AST|BET|BST|CAT|CNT|CST|CTT|EAT|ECT|IET|IST|JST|MIT|NET|NST|PLT|PNT|PRT|PST|SST|VST";
 /// A fixed offset as BigQuery reads one after `UTC` or alone: a sign, then `H[H][:M[M]]`, `HHM` or `HHMM`, at most 14 hours.
@@ -610,6 +748,23 @@ pub(crate) const ZONE_ERROR: &str = "argument rejected: Invalid time zone: ";
 pub(crate) const SERVER_ZONE: &str = "localtime";
 pub(crate) const SERVER_ZONE_ERROR: &str =
     "statement unsupported: BigQuery reads the zone localtime as the zone of its servers";
+/// Where ICU's zone history may differ from BigQuery's: before `start`, a moment of the type a conversion reads, which writes a value of DuckDB type `kind`.
+struct History {
+    start: &'static str,
+    kind: &'static str,
+}
+/// An instant before the first after which tzdb links a zone to another only where both agree, and a wall clock before a day later, which every zone reaches after it.
+const INSTANT_HISTORY: History = History {
+    start: "TIMESTAMPTZ '1970-01-01 00:00:00+00'",
+    kind: "TIMESTAMP",
+};
+const WALL_HISTORY: History = History {
+    start: "TIMESTAMP '1970-01-02 00:00:00'",
+    kind: "TIMESTAMPTZ",
+};
+const HISTORY_ERROR: &str =
+    "statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970";
+const YEAR_DIGITS: usize = 4;
 const MINUTES_PER_HOUR: i64 = 60;
 const LAST_MINUTE: i64 = 59;
 const MOST_OFFSET_MINUTES: i64 = 840;
@@ -677,7 +832,77 @@ pub(crate) fn either_zone(zone: &str, by_offset: String, by_name: String) -> Str
 /// The TIMESTAMP a wall-clock `local` names in the named zone `zone`, as BigQuery reads it: a time repeated when clocks go back is its earlier instant, and ICU's reading otherwise.
 pub(crate) fn zoned_instant(zone: &str, local: &str) -> String {
     let earlier = format!("timezone({zone}, {local} - INTERVAL 3 HOUR) + INTERVAL 3 HOUR");
-    format!(
-        "least(timezone({zone}, {local}), CASE WHEN timezone({zone}, {earlier}) = {local} THEN {earlier} END)"
+    with_history(
+        zone,
+        local,
+        &WALL_HISTORY,
+        format!(
+            "least(timezone({zone}, {local}), CASE WHEN timezone({zone}, {earlier}) = {local} THEN {earlier} END)"
+        ),
     )
+}
+
+/// The wall clock of the TIMESTAMP `instant` in the named zone `zone`.
+pub(crate) fn zoned_wall(zone: &str, instant: &str) -> String {
+    with_history(
+        zone,
+        instant,
+        &INSTANT_HISTORY,
+        format!("timezone({zone}, {instant})"),
+    )
+}
+
+/// `value`, raising where `zone` is one whose history before 1970 ICU reads differently and `moment` is before the history's start; folded where either is known.
+fn with_history(zone: &str, moment: &str, history: &History, value: String) -> String {
+    let History { start, kind } = history;
+    let backzone = literal_text(zone).map(|name| BACKZONE_NAMES.contains(&name));
+    let later = temporal_text(moment)
+        .zip(temporal_text(start))
+        .map(|(moment, start)| moment >= start);
+    match (backzone, later) {
+        (Some(false), _) | (_, Some(true)) => value,
+        (Some(true), Some(false)) => format!("CAST(error('{HISTORY_ERROR}') AS {kind})"),
+        (Some(true), None) => {
+            format!("CASE WHEN {moment} < {start} THEN error('{HISTORY_ERROR}') ELSE {value} END")
+        }
+        (None, _) => format!(
+            "CASE WHEN {moment} < {start} AND regexp_full_match({zone}, '{}') THEN error('{HISTORY_ERROR}') ELSE {value} END",
+            backzone_pattern()
+        ),
+    }
+}
+
+/// BACKZONE_NAMES as a regular expression over a whole name, grouped by the area before each name's first `/`.
+fn backzone_pattern() -> String {
+    let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
+    for name in BACKZONE_NAMES {
+        let (area, place) = name.split_once('/').unwrap_or(("", name));
+        match groups.iter_mut().find(|(known, _)| *known == area) {
+            Some((_, places)) => places.push(place),
+            None => groups.push((area, vec![place])),
+        }
+    }
+    groups
+        .iter()
+        .map(|(area, places)| match area.is_empty() {
+            true => places.join("|"),
+            false => format!("{area}/({})", places.join("|")),
+        })
+        .collect::<Vec<_>>()
+        .join("|")
+}
+
+/// The text of SQL that is one single-quoted literal with no quote inside it.
+fn literal_text(sql: &str) -> Option<&str> {
+    sql.strip_prefix('\'')?
+        .strip_suffix('\'')
+        .filter(|text| !text.contains('\''))
+}
+
+/// The canonical text of a TIMESTAMP or TIMESTAMPTZ literal, which orders as its value does over years 1 to 9999.
+fn temporal_text(sql: &str) -> Option<&str> {
+    sql.strip_prefix("TIMESTAMPTZ ")
+        .or_else(|| sql.strip_prefix("TIMESTAMP "))
+        .and_then(literal_text)
+        .filter(|text| text.as_bytes().get(YEAR_DIGITS) == Some(&b'-'))
 }

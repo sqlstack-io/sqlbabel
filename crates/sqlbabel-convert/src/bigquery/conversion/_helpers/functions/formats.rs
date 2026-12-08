@@ -1,0 +1,446 @@
+//! `FORMAT_DATE`, `FORMAT_DATETIME`, `FORMAT_TIME` and `FORMAT_TIMESTAMP`: a known format string, element by element, as DuckDB expressions that write the same text.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, is_null};
+use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
+use crate::bigquery::conversion::_helpers::functions::dates::{Zone, zone};
+use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
+use crate::bigquery::conversion::_helpers::support::scope::Site;
+use crate::bigquery::conversion::_helpers::support::tree::{outside_function, refused_function};
+use crate::bigquery::conversion::_helpers::support::zones::{either_zone, offset_sql, zoned_wall};
+use crate::bigquery::conversion::constants::TEMPORAL_RULE;
+use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+
+/// Each function, the type it formats, and the elements BigQuery writes as plain text for that type.
+const FORMAT_FUNCTIONS: [(&str, BigqueryType, &str); 4] = [
+    ("FORMAT_DATE", BigqueryType::Date, "cHIklMPpRrSsTXZz"),
+    ("FORMAT_DATETIME", BigqueryType::Datetime, "Zz"),
+    (
+        "FORMAT_TIME",
+        BigqueryType::Time,
+        "AaBbhCcDdeFGgjmQsUuVWwxYyZz",
+    ),
+    ("FORMAT_TIMESTAMP", BigqueryType::Timestamp, ""),
+];
+/// The elements DuckDB's strftime writes as BigQuery does, measured over years 0 to 10000.
+const STRFTIME_ELEMENTS: &str = "AaBbdHhIjMmpSTUuVWwXy";
+/// The elements BigQuery writes as a sequence of others.
+const COMPOUND_ELEMENTS: [(char, &str); 8] = [
+    ('c', "%a %b %e %H:%M:%S %Y"),
+    ('D', "%m/%d/%y"),
+    ('x', "%m/%d/%y"),
+    ('F', "%Y-%m-%d"),
+    ('R', "%H:%M"),
+    ('r', "%I:%M:%S %p"),
+    ('n', "\n"),
+    ('t', "\t"),
+];
+const PERCENT: char = '%';
+const EXTENDED: char = 'E';
+const ALTERNATIVE: char = 'O';
+const ANY_DIGITS: char = '*';
+const SECONDS: char = 'S';
+const YEAR: char = 'Y';
+const ZONE_NAME: char = 'Z';
+const ZONE_OFFSET: char = 'z';
+const PADDED_YEAR_DIGITS: &str = "4";
+/// Fraction digits DuckDB's `%f` writes, the most BigQuery writes, and the count above which it writes the element as text.
+const MICRO_DIGITS: usize = 6;
+const MOST_DIGITS: usize = 18;
+const LITERAL_DIGITS_ABOVE: usize = 1024;
+const MINUTES_PER_HOUR: i64 = 60;
+const MICROS_PER_MINUTE: &str = "60000000";
+/// The name the lambda binding a zone's offset in minutes gives it.
+const OFFSET_NAME: &str = "zone_offset";
+
+/// One run of a format's output: text, an element strftime writes, or a DuckDB expression.
+enum Piece {
+    Text(String),
+    Strftime(String),
+    Sql(String),
+}
+
+/// A zone's offset in minutes east of UTC: known, or DuckDB SQL.
+enum Offset {
+    Known(i64),
+    Sql(String),
+}
+
+/// The value formatted: its wall clock as a DuckDB DATE or TIMESTAMP, the same instant's UTC wall clock, and its zone's offset.
+struct Clock {
+    wall: String,
+    utc: String,
+    offset: Offset,
+}
+
+/// `name(arguments)` for the FORMAT_ functions over dates and times; `None` for any other function.
+pub(crate) fn format_call(
+    name: &str,
+    arguments: &[Value],
+    safe: bool,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let function = FORMAT_FUNCTIONS
+        .iter()
+        .find(|(function, ..)| *function == name)?;
+    let _rule = site.log.rule(TEMPORAL_RULE);
+    if safe {
+        return Some(Err(refused_function(
+            name,
+            format!("no rule converts SAFE.{name}"),
+        )));
+    }
+    Some(formatted(function, arguments, site))
+}
+
+fn formatted(
+    function: &(&str, BigqueryType, &str),
+    arguments: &[Value],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let &(name, kind, escaped) = function;
+    let values = arguments
+        .iter()
+        .map(|argument| expression(argument, site))
+        .collect::<Result<Vec<_>, _>>()?;
+    let zoned = kind == BigqueryType::Timestamp;
+    let (format, value, zone_value) = match &values[..] {
+        [format, value] => (format, value, None),
+        [format, value, zone_value] if zoned => (format, value, Some(zone_value)),
+        _ => {
+            return Err(outside_function(
+                name,
+                format!("{name} takes {} arguments here", 2 + usize::from(zoned)),
+            ));
+        }
+    };
+    let typed_as = |value: &Emitted, expected: BigqueryType| {
+        matches!(value.data_type, BigqueryType::Null) || value.data_type == expected
+    };
+    if !typed_as(format, BigqueryType::String)
+        || !typed_as(value, kind)
+        || !zone_value.is_none_or(|zone_value| typed_as(zone_value, BigqueryType::String))
+    {
+        return Err(outside_function(
+            name,
+            format!("{name} takes a format, a {} and a zone name", kind.name()),
+        ));
+    }
+    if is_null(format) || is_null(value) || zone_value.is_some_and(is_null) {
+        return Ok(null_of(BigqueryType::String));
+    }
+    let Some(Constant::Text(text)) = &format.constant else {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} with a format read from the data"),
+        ));
+    };
+    let unsupported = |element: String| {
+        refused_function(
+            name,
+            format!("no rule converts the format element {element} in {name}"),
+        )
+    };
+    match (kind, zone_value.map(zone)) {
+        (BigqueryType::Timestamp, Some(Zone::Rejected(message))) => Ok(typed(
+            format!("CAST(error({message}) AS VARCHAR)"),
+            BigqueryType::String,
+        )),
+        (BigqueryType::Timestamp, Some(Zone::Named(name))) => {
+            bound(&value.sql, named_offset(&name, &value.sql), text, escaped).map_err(unsupported)
+        }
+        (BigqueryType::Timestamp, Some(Zone::Read(read))) => {
+            let by_offset = offset_sql(&read);
+            let by_name = named_offset(&read, &value.sql);
+            bound(
+                &value.sql,
+                either_zone(&read, by_offset, by_name),
+                text,
+                escaped,
+            )
+            .map_err(unsupported)
+        }
+        (_, zone_value) => {
+            let minutes = match zone_value {
+                Some(Zone::Offset(minutes)) => minutes,
+                _ => 0,
+            };
+            let clock = plain_clock(kind, &value.sql, minutes);
+            let sql = assembled(
+                pieces(text, escaped, kind, &clock).map_err(unsupported)?,
+                &clock.wall,
+            );
+            Ok(typed(sql, BigqueryType::String))
+        }
+    }
+}
+
+/// The clock of a value with no zone, or of a TIMESTAMP at a fixed offset of `minutes`.
+fn plain_clock(kind: BigqueryType, sql: &str, minutes: i64) -> Clock {
+    let utc = format!("timezone('UTC', {sql})");
+    let wall = match (kind, minutes) {
+        (BigqueryType::Time, _) => format!("(DATE '1970-01-01' + {sql})"),
+        (BigqueryType::Timestamp, 0) => utc.clone(),
+        (BigqueryType::Timestamp, _) => format!("({utc} + to_minutes({minutes}))"),
+        _ => sql.to_owned(),
+    };
+    let utc = match kind {
+        BigqueryType::Timestamp => utc,
+        _ => wall.clone(),
+    };
+    Clock {
+        wall,
+        utc,
+        offset: Offset::Known(minutes),
+    }
+}
+
+/// A TIMESTAMP's offset in minutes in the named zone `name`, cut toward zero as BigQuery cuts one with seconds before it formats.
+fn named_offset(name: &str, timestamp: &str) -> String {
+    format!(
+        "(epoch_us({}) - epoch_us({timestamp})) // {MICROS_PER_MINUTE}",
+        zoned_wall(name, timestamp)
+    )
+}
+
+/// A TIMESTAMP formatted at the offset `offset` reads, bound once by a lambda.
+fn bound(timestamp: &str, offset: String, text: &str, escaped: &str) -> Result<Emitted, String> {
+    let utc = format!("timezone('UTC', {timestamp})");
+    let clock = Clock {
+        wall: format!("({utc} + to_minutes({OFFSET_NAME}))"),
+        utc,
+        offset: Offset::Sql(OFFSET_NAME.to_owned()),
+    };
+    let body = assembled(
+        pieces(text, escaped, BigqueryType::Timestamp, &clock)?,
+        &clock.wall,
+    );
+    Ok(typed(
+        format!("list_transform([{offset}], lambda {OFFSET_NAME}: {body})[1]"),
+        BigqueryType::String,
+    ))
+}
+
+/// The pieces as one DuckDB string expression: text and strftime elements in runs, each run one strftime call over `wall`, so a NULL value writes NULL.
+fn assembled(pieces: Vec<Piece>, wall: &str) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    let mut run = String::new();
+    let flush = |run: &mut String, parts: &mut Vec<String>| {
+        if !run.is_empty() {
+            parts.push(format!("strftime({wall}, {})", quoted_text(run)));
+            run.clear();
+        }
+    };
+    for piece in pieces {
+        match piece {
+            Piece::Text(text) => run.push_str(&text.replace(PERCENT, "%%")),
+            Piece::Strftime(element) => run.push_str(&element),
+            Piece::Sql(sql) => {
+                flush(&mut run, &mut parts);
+                parts.push(sql);
+            }
+        }
+    }
+    flush(&mut run, &mut parts);
+    match parts.len() {
+        0 => format!("strftime({wall}, '')"),
+        1 => parts.remove(0),
+        _ => format!("({})", parts.join(" || ")),
+    }
+}
+
+/// A format string's pieces as BigQuery reads it for `kind`: `%%` is a percent sign, elements in `escaped` are text, and an element with no rule is refused by name.
+fn pieces(
+    text: &str,
+    escaped: &str,
+    kind: BigqueryType,
+    clock: &Clock,
+) -> Result<Vec<Piece>, String> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out: Vec<Piece> = Vec::new();
+    let mut at = 0;
+    while let Some(&next) = chars.get(at) {
+        if next != PERCENT {
+            out.push(Piece::Text(next.to_string()));
+            at += 1;
+            continue;
+        }
+        let run = chars[at..].iter().take_while(|&&c| c == PERCENT).count();
+        out.push(Piece::Text(PERCENT.to_string().repeat(run / 2)));
+        at += run;
+        if run % 2 == 0 {
+            continue;
+        }
+        let (used, element) = element(&chars[at..], escaped, kind, clock)?;
+        out.extend(element);
+        at += used;
+    }
+    Ok(out)
+}
+
+/// The element after an odd run of percent signs: how many characters it spans and its pieces.
+fn element(
+    rest: &[char],
+    escaped: &str,
+    kind: BigqueryType,
+    clock: &Clock,
+) -> Result<(usize, Vec<Piece>), String> {
+    let named = |used: usize| format!("%{}", rest[..used].iter().collect::<String>());
+    let text = |used: usize| Ok((used, vec![Piece::Text(named(used))]));
+    let escapes = |letter: char| escaped.contains(letter);
+    let Some(&first) = rest.first() else {
+        return Ok((0, vec![Piece::Text(PERCENT.to_string())]));
+    };
+    if first == EXTENDED {
+        let second = rest.get(1).copied().unwrap_or_default();
+        let digits = rest[1..].iter().take_while(|c| c.is_ascii_digit()).count();
+        let after = rest.get(1 + digits).copied().unwrap_or_default();
+        return match (second, digits, after) {
+            (ZONE_OFFSET, ..) if escapes(ZONE_OFFSET) => text(2),
+            (ZONE_OFFSET, ..) => Ok((2, vec![offset_piece(ZONE_OFFSET, true, &clock.offset)])),
+            (ANY_DIGITS, ..) if rest.get(2) == Some(&SECONDS) => match escapes(SECONDS) {
+                true => text(3),
+                false => Ok((3, vec![Piece::Sql(trimmed_fraction(&clock.wall))])),
+            },
+            (_, 1.., YEAR) if rest[1..=digits].iter().collect::<String>() == PADDED_YEAR_DIGITS => {
+                match escapes(YEAR) {
+                    true => text(3),
+                    false => Ok((
+                        3,
+                        vec![Piece::Sql(format!(
+                            "lpad(CAST(year({}) AS VARCHAR), 4, '0')",
+                            clock.wall
+                        ))],
+                    )),
+                }
+            }
+            (_, 1, SECONDS) if escapes(SECONDS) => text(3),
+            (_, 1.., SECONDS) if !escapes(SECONDS) => {
+                let count: String = rest[1..=digits].iter().collect();
+                let places = count
+                    .chars()
+                    .try_fold(0_usize, |total, digit| {
+                        total
+                            .checked_mul(10)?
+                            .checked_add(digit.to_digit(10)? as usize)
+                    })
+                    .filter(|places| {
+                        *places <= LITERAL_DIGITS_ABOVE
+                            && (count.len() == 1 || !count.starts_with('0'))
+                    })
+                    .ok_or_else(|| named(digits + 2))?;
+                Ok((digits + 2, fraction(places.min(MOST_DIGITS), &clock.wall)))
+            }
+            (letter, 0, _) if letter != char::default() && escapes(letter) => text(2),
+            _ => Err(named((digits + 2).min(rest.len()))),
+        };
+    }
+    if first == ALTERNATIVE {
+        return match rest.get(1) {
+            Some(&letter) if escapes(letter) => text(2),
+            _ => Err(named(rest.len().min(2))),
+        };
+    }
+    if first.is_ascii_digit() {
+        let width = rest.iter().take_while(|c| c.is_ascii_digit()).count();
+        return Err(named((width + 1).min(rest.len())));
+    }
+    if escapes(first) {
+        return text(1);
+    }
+    letter_pieces(first, kind, clock).map(|pieces| (1, pieces))
+}
+
+/// A one-letter element not written as text; one with no rule is refused by name.
+fn letter_pieces(letter: char, kind: BigqueryType, clock: &Clock) -> Result<Vec<Piece>, String> {
+    if STRFTIME_ELEMENTS.contains(letter) {
+        return Ok(vec![Piece::Strftime(format!("%{letter}"))]);
+    }
+    if let Some((_, expansion)) = COMPOUND_ELEMENTS.iter().find(|(name, _)| *name == letter) {
+        return pieces(expansion, "", kind, clock);
+    }
+    let wall = &clock.wall;
+    let number = |sql: String| Piece::Sql(format!("CAST({sql} AS VARCHAR)"));
+    let piece = match letter {
+        'Y' => number(format!("year({wall})")),
+        'C' => number(format!("year({wall}) // 100")),
+        'G' => number(format!("isoyear({wall})")),
+        'g' => Piece::Sql(format!(
+            "lpad(CAST(isoyear({wall}) % 100 AS VARCHAR), 2, '0')"
+        )),
+        'e' => Piece::Sql(format!("lpad(CAST(day({wall}) AS VARCHAR), 2, ' ')")),
+        'k' => Piece::Sql(format!("lpad(CAST(hour({wall}) AS VARCHAR), 2, ' ')")),
+        'l' => Piece::Sql(format!(
+            "lpad(CAST((hour({wall}) + 11) % 12 + 1 AS VARCHAR), 2, ' ')"
+        )),
+        'P' => Piece::Sql(format!("lower(strftime({wall}, '%p'))")),
+        'Q' => number(format!("quarter({wall})")),
+        'J' if kind != BigqueryType::Time => Piece::Sql(format!(
+            "lpad(CAST((weekofyear({wall}) - 1) * 7 + isodow({wall}) AS VARCHAR), 3, '0')"
+        )),
+        's' => number(format!(
+            "epoch_us(date_trunc('second', {})) // 1000000",
+            clock.utc
+        )),
+        ZONE_NAME | ZONE_OFFSET => offset_piece(letter, false, &clock.offset),
+        _ => return Err(format!("%{letter}")),
+    };
+    Ok(vec![piece])
+}
+
+/// `%E<places>S`: two-digit seconds and the fraction cut to `places` digits, zeros past the microsecond.
+fn fraction(places: usize, wall: &str) -> Vec<Piece> {
+    match places {
+        0 => vec![Piece::Strftime("%S".to_owned())],
+        1..MICRO_DIGITS => vec![
+            Piece::Strftime("%S.".to_owned()),
+            Piece::Sql(format!("left(strftime({wall}, '%f'), {places})")),
+        ],
+        _ => vec![Piece::Strftime(format!(
+            "%S.%f{}",
+            "0".repeat(places - MICRO_DIGITS)
+        ))],
+    }
+}
+
+/// `%E*S`: two-digit seconds and the fraction without trailing zeros, none when it is zero.
+fn trimmed_fraction(wall: &str) -> String {
+    format!(
+        "strftime({wall}, '%S') || CASE WHEN microsecond({wall}) % 1000000 = 0 THEN '' ELSE '.' || rtrim(strftime({wall}, '%f'), '0') END"
+    )
+}
+
+/// `%Z` (`UTC`, then a sign and hours, or hours and minutes), `%z` (`+hhmm`) or `%Ez` (`+hh:mm`) of an offset.
+fn offset_piece(letter: char, extended: bool, offset: &Offset) -> Piece {
+    match offset {
+        Offset::Known(minutes) => {
+            let sign = if *minutes < 0 { '-' } else { '+' };
+            let (hours, rest) = (
+                minutes.abs() / MINUTES_PER_HOUR,
+                minutes.abs() % MINUTES_PER_HOUR,
+            );
+            Piece::Text(match (letter, extended) {
+                (ZONE_NAME, _) if *minutes == 0 => "UTC".to_owned(),
+                (ZONE_NAME, _) if rest == 0 => format!("UTC{sign}{hours}"),
+                (ZONE_NAME, _) => format!("UTC{sign}{hours:02}{rest:02}"),
+                (_, true) => format!("{sign}{hours:02}:{rest:02}"),
+                _ => format!("{sign}{hours:02}{rest:02}"),
+            })
+        }
+        Offset::Sql(minutes) => {
+            let sign = format!("CASE WHEN {minutes} < 0 THEN '-' ELSE '+' END");
+            let part = |sql: String| format!("lpad(CAST({sql} AS VARCHAR), 2, '0')");
+            let hours = part(format!("abs({minutes}) // 60"));
+            let rest = part(format!("abs({minutes}) % 60"));
+            Piece::Sql(match (letter, extended) {
+                (ZONE_NAME, _) => format!(
+                    "'UTC' || CASE WHEN {minutes} = 0 THEN '' WHEN {minutes} % 60 = 0 THEN {sign} || CAST(abs({minutes}) // 60 AS VARCHAR) ELSE {sign} || {hours} || {rest} END"
+                ),
+                (_, true) => format!("{sign} || {hours} || ':' || {rest}"),
+                _ => format!("{sign} || {hours} || {rest}"),
+            })
+        }
+    }
+}

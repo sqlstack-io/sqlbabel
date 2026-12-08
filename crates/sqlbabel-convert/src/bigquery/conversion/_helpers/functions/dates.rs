@@ -16,7 +16,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 };
 use crate::bigquery::conversion::_helpers::support::zones::{
     SERVER_ZONE, SERVER_ZONE_ERROR, ZONE_ERROR, either_zone, known_zone, offset_minutes,
-    offset_sql, zoned_instant,
+    offset_sql, zoned_instant, zoned_wall,
 };
 use crate::bigquery::conversion::constants::{
     DATE_RANGE_ERROR, LAST_DAY_NAME, MAX_DATE_SQL, MAX_DATETIME_SQL, MAX_TIMESTAMP_SQL,
@@ -206,7 +206,7 @@ fn extract_field(value: &Value) -> Option<Part> {
 }
 
 /// How a time zone argument reaches DuckDB: a zone name both engines read, a fixed offset in minutes east of UTC, one read from the data, or a known zone BigQuery rejects.
-enum Zone {
+pub(crate) enum Zone {
     Named(String),
     Offset(i64),
     Read(String),
@@ -214,7 +214,7 @@ enum Zone {
 }
 
 /// A time zone argument: a known offset folds to arithmetic, a known name both engines read goes to ICU, and BigQuery's error for any other known text.
-fn zone(value: &Emitted) -> Zone {
+pub(crate) fn zone(value: &Emitted) -> Zone {
     match &value.constant {
         Some(Constant::Text(text)) => match (offset_minutes(text), known_zone(text)) {
             (Some(minutes), _) => Zone::Offset(minutes),
@@ -227,10 +227,10 @@ fn zone(value: &Emitted) -> Zone {
 }
 
 /// A TIMESTAMP's wall-clock DATETIME in `zone`, UTC when none is given.
-fn local(timestamp: &str, zone: Option<&Zone>) -> String {
+pub(crate) fn local(timestamp: &str, zone: Option<&Zone>) -> String {
     match zone {
         None => format!("timezone('UTC', {timestamp})"),
-        Some(Zone::Named(name)) => format!("timezone({name}, {timestamp})"),
+        Some(Zone::Named(name)) => zoned_wall(name, timestamp),
         Some(Zone::Rejected(message)) => format!("CAST(error({message}) AS TIMESTAMP)"),
         Some(Zone::Offset(minutes)) => {
             format!("(timezone('UTC', {timestamp}) + to_minutes({minutes}))")
@@ -241,7 +241,7 @@ fn local(timestamp: &str, zone: Option<&Zone>) -> String {
                 "(timezone('UTC', {timestamp}) + to_minutes({}))",
                 offset_sql(zone)
             ),
-            format!("timezone({zone}, {timestamp})"),
+            zoned_wall(zone, timestamp),
         ),
     }
 }
