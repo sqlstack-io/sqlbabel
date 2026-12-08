@@ -5,6 +5,7 @@ use std::rc::Rc;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 
+use crate::dialects::main::dialect_rules::dialect_rules;
 use crate::lineage::_helpers::findings::checks::value_keyword;
 use crate::lineage::_helpers::tracing::lineages::{
     combined, constant, direct, traced_if, unresolved,
@@ -211,6 +212,9 @@ pub(crate) fn name_path_lineage(
     scope: &LineageScope<'_>,
     context: LineageContext<'_>,
 ) -> Lineage {
+    if (2..parts.len().min(4)).any(|length| misnames_relation(&parts[..length], scope, context)) {
+        return unresolved();
+    }
     let readings: Vec<(usize, Lineage, bool)> = (0..parts.len().min(4))
         .rev()
         .filter_map(|length| path_reading(parts, length, scope, context))
@@ -253,19 +257,69 @@ fn path_reading(
         .iter()
         .map(|part| key(part, context))
         .collect();
-    let source: &ScopeSource = scope.sources.iter().find(|source| {
-        let named = |name: &str| context.profile.same_identifier(name, &prefix[last]);
-        match (length, &source.key, &source.query.resolved_name) {
-            (1, Some(key), _) => named(key),
-            (_, Some(key), Some(relation)) => {
-                named(key) && relation_ends(relation, &prefix, context)
-            }
-            _ => false,
-        }
-    })?;
+    let source: &ScopeSource = scope
+        .sources
+        .iter()
+        .find(|source| match (length, &source.key) {
+            (1, Some(key)) => context.profile.same_identifier(key, &prefix[last]),
+            _ => names_source(source, &prefix, context),
+        })?;
     let lineage: Lineage = offered(source, (&column, written), context)
         .unwrap_or_else(|| missing_column(source, written));
     Some((length, lineage, known(source, &column, context).is_some()))
+}
+
+/// Whether `prefix` ends with an in-scope relation's name but names that relation nowhere, as `other.shop.products`.
+fn misnames_relation(
+    prefix: &[&Identifier],
+    scope: &LineageScope<'_>,
+    context: LineageContext<'_>,
+) -> bool {
+    let prefix: Vec<String> = prefix.iter().map(|part| key(part, context)).collect();
+    scope
+        .sources
+        .iter()
+        .any(|source| match (&source.key, &source.query.resolved_name) {
+            (Some(name), Some(_)) => {
+                context
+                    .profile
+                    .same_identifier(name, &prefix[prefix.len() - 1])
+                    && !names_source(source, &prefix, context)
+            }
+            _ => false,
+        })
+}
+
+/// Whether `prefix` names `source`, a stored relation's omitted catalog and schema filled in, as `memory.main.t` or `memory.t` names `FROM t`.
+fn names_source(source: &ScopeSource, prefix: &[String], context: LineageContext<'_>) -> bool {
+    let (Some(name), Some(relation)) = (&source.key, &source.query.resolved_name) else {
+        return false;
+    };
+    let same = |left: &str, right: &str| context.profile.same_identifier(left, right);
+    if !prefix.last().is_some_and(|last| same(name, last)) {
+        return false;
+    }
+    if relation_ends(relation, prefix, context) {
+        return true;
+    }
+    let stored: bool = [&source.query.stored_relation, &source.query.open_relation]
+        .iter()
+        .any(|named| named.as_deref() == Some(relation.as_str()));
+    let Some([catalog, schema]) = dialect_rules(context.profile)
+        .default_catalog_and_schema()
+        .filter(|_| stored)
+    else {
+        return false;
+    };
+    let full: [&str; 3] = match relation.split('.').collect::<Vec<&str>>().as_slice() {
+        [table] => [catalog, schema, table],
+        [written_schema, table] => [catalog, written_schema, table],
+        [written_catalog, written_schema, table] => [written_catalog, written_schema, table],
+        _ => return false,
+    };
+    let catalog_and_table = matches!(prefix, [first, last]
+        if same(first, full[0]) && same(full[1], schema) && same(last, full[2]));
+    catalog_and_table || relation_ends(&full.join("."), prefix, context)
 }
 
 /// Whether the dotted, resolved `relation` ends with every part of `prefix`, as `cat.shop.products` ends with `shop.products`.

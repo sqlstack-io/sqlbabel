@@ -12,7 +12,7 @@
     "catalogue/utility.toml": "65e41037a8ec039baf88c8601075f64209b955aa69576fb8c95fa4ebe6012c3e",
     "sources.toml": "23e7bef14c3cf299b539fdfb997a4d31f7307b8f8690dbab8afbd5b30336c677"
   },
-  "parser_tree": "3dab26355b5d47345124cbf1b7dc6ce6ff0af521",
+  "parser_tree": "55e2aa6aa150928bc10763ceee28871e0d1ea1fb",
   "forms": {
     "dd.ddl.alter-database": "unverified",
     "dd.ddl.alter-table.add-check": "unverified",
@@ -141,7 +141,7 @@
     "dd.expressions.json-functions.op-arrow-text": "verified",
     "dd.expressions.keywords-and-identifiers.backtick-identifier": "verified",
     "dd.expressions.keywords-and-identifiers.identifier": "verified",
-    "dd.expressions.keywords-and-identifiers.qualified-name": "unverified",
+    "dd.expressions.keywords-and-identifiers.qualified-name": "verified",
     "dd.expressions.keywords-and-identifiers.quoted-identifier": "verified",
     "dd.expressions.lambda.lambda-expression": "verified",
     "dd.expressions.list.list-comprehension": "verified",

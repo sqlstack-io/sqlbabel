@@ -156,6 +156,10 @@ impl DialectRules for DuckDbRules {
         true
     }
 
+    fn default_catalog_and_schema(&self) -> Option<[&'static str; 2]> {
+        Some(["memory", "main"])
+    }
+
     fn maps_stored_timestamps(&self) -> bool {
         false
     }
