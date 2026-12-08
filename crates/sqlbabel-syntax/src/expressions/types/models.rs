@@ -231,7 +231,7 @@ pub enum DataType {
     },
     /// Signed 128-bit integer (DuckDB HUGEINT, ClickHouse Int128, StarRocks LARGEINT).
     Int128 {
-        /// DuckDB: the alias written for the type's name, such as UINT8 for UTINYINT
+        /// DuckDB: the alias written instead of the type's name
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ast(skip)]
         spelling: Option<TypeSpelling>,
@@ -239,7 +239,7 @@ pub enum DataType {
     /// Unsigned 8-bit integer (DuckDB UTINYINT, ClickHouse UInt8).
     #[serde(rename = "uint8")]
     UInt8 {
-        /// DuckDB: the alias written for the type's name, such as UINT8 for UTINYINT
+        /// DuckDB: the alias written instead of the type's name
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ast(skip)]
         spelling: Option<TypeSpelling>,
@@ -247,7 +247,7 @@ pub enum DataType {
     /// Unsigned 16-bit integer (DuckDB USMALLINT, ClickHouse UInt16).
     #[serde(rename = "uint16")]
     UInt16 {
-        /// DuckDB: the alias written for the type's name, such as UINT8 for UTINYINT
+        /// DuckDB: the alias written instead of the type's name
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ast(skip)]
         spelling: Option<TypeSpelling>,
@@ -255,7 +255,7 @@ pub enum DataType {
     /// Unsigned 32-bit integer (DuckDB UINTEGER, ClickHouse UInt32).
     #[serde(rename = "uint32")]
     UInt32 {
-        /// DuckDB: the alias written for the type's name, such as UINT8 for UTINYINT
+        /// DuckDB: the alias written instead of the type's name
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ast(skip)]
         spelling: Option<TypeSpelling>,
@@ -263,7 +263,7 @@ pub enum DataType {
     /// Unsigned 64-bit integer (DuckDB UBIGINT, ClickHouse UInt64).
     #[serde(rename = "uint64")]
     UInt64 {
-        /// DuckDB: the alias written for the type's name, such as UINT8 for UTINYINT
+        /// DuckDB: the alias written instead of the type's name
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ast(skip)]
         spelling: Option<TypeSpelling>,
@@ -271,7 +271,7 @@ pub enum DataType {
     /// Unsigned 128-bit integer (DuckDB UHUGEINT, ClickHouse UInt128).
     #[serde(rename = "uint128")]
     UInt128 {
-        /// DuckDB: the alias written for the type's name, such as UINT8 for UTINYINT
+        /// DuckDB: the alias written instead of the type's name
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ast(skip)]
         spelling: Option<TypeSpelling>,
