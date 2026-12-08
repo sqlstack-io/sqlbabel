@@ -684,3 +684,54 @@ note = "The earlier concern still holds: ka0e0fa9ae6a7 EXPLAIN ( SQL ) SELECT 1 
 
 [review.definitions]
 "dd.utility.profiling.explain-sql" = "446d0ccb59a26378c9aa72542763126a5b0706b7279cd0970c692abd867a7e83"
+
+[[review]]
+id = "dd-utility-040"
+family = "utility"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.attach.attach",
+]
+note = "The earlier concern is resolved: k755b1cc6158e ATTACH DATABASE 'p1.db' and k71e6ed9cf5f2 ATTACH OR REPLACE DATABASE ... set database_keyword, so they differ from k4907b63f1b02 ATTACH 'p1.db'. No other case's tree changed. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.attach.attach" = "dff28287cebaceb00d4d82abde2ca618e229b06e1ca5322adfd3d6bed5646191"
+
+[review.definitions]
+"dd.utility.attach.attach" = "667d415099d48abe3b348b9032ade44deb4e158f815355cab516ab1061632747"
+
+[[review]]
+id = "dd-utility-041"
+family = "utility"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.extension-repositories.create",
+]
+note = "The earlier concern is resolved: kfa08980bb20f and ke08adfb3a10c USING PUBLIC KEY 'k' set singular_key, so they differ from k3a4293cd00f5 USING PUBLIC KEYS 'k'. No other case's tree changed. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.extension-repositories.create" = "35b0d8982be34a9d720390e1a7f77183844195b5151464b9b5051ae6cf0682c9"
+
+[review.definitions]
+"dd.utility.extension-repositories.create" = "18afd8c2252f4fdbd20a0e9421eb1779c18189b7ea4cb075de63f904c5a14398"
+
+[[review]]
+id = "dd-utility-042"
+family = "utility"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.profiling.explain-sql",
+]
+note = "The earlier concern is resolved: ka0e0fa9ae6a7 EXPLAIN ( SQL ) SELECT 1 and the four other ( SQL ) cases give options of one property SQL with no value instead of the raw pair with an invented empty value, and ( \"SQL\" ) keeps its quoting. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.utility.profiling.explain-sql" = "7e75aff29a617285652727e6e756ad50a1c639230ce67dc7a1ca9a1eb287e6b7"
+
+[review.definitions]
+"dd.utility.profiling.explain-sql" = "446d0ccb59a26378c9aa72542763126a5b0706b7279cd0970c692abd867a7e83"
