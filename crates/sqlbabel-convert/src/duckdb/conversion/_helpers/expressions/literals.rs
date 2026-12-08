@@ -5,10 +5,10 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::duckdb::conversion::constants::{
+    MAX_DECIMAL_PRECISION, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
-
-/// The most digits a DuckDB DECIMAL holds; a decimal literal with more is a DOUBLE.
-const MAX_DECIMAL_PRECISION: usize = 38;
 
 /// A literal node.
 pub(crate) fn literal(payload: &Value) -> Result<Emitted, Refusal> {
@@ -58,7 +58,7 @@ pub(crate) fn number(text: &str, negative: bool) -> Result<Emitted, Refusal> {
         return Err(unread(text));
     }
     let precision = whole.len() + fraction.len();
-    if precision > MAX_DECIMAL_PRECISION {
+    if precision > usize::from(MAX_DECIMAL_PRECISION) {
         return Err(outside(
             "literal",
             format!(
@@ -66,10 +66,12 @@ pub(crate) fn number(text: &str, negative: bool) -> Result<Emitted, Refusal> {
             ),
         ));
     }
-    let unscaled: i128 = format!("{whole}{fraction}").parse().unwrap_or_default();
+    let unscaled: i128 = format!("{whole}{fraction}")
+        .parse()
+        .map_err(|_| unread(text))?;
     let data_type = DuckdbType::Decimal {
-        precision: u8::try_from(precision.max(1)).unwrap_or(38),
-        scale: u8::try_from(fraction.len()).unwrap_or(38),
+        precision: u8::try_from(precision.max(1)).unwrap_or(MAX_DECIMAL_PRECISION),
+        scale: u8::try_from(fraction.len()).unwrap_or(MAX_DECIMAL_PRECISION),
     };
     let unscaled = if negative { -unscaled } else { unscaled };
     decimal(unscaled, data_type)
@@ -113,7 +115,11 @@ pub(crate) fn decimal(unscaled: i128, data_type: DuckdbType) -> Result<Emitted, 
 /// Whether BigQuery's NUMERIC, 29 digits before the point and 9 after, holds every value of `data_type`.
 pub(crate) fn numeric_fits(data_type: DuckdbType) -> Result<(), Refusal> {
     match data_type {
-        DuckdbType::Decimal { precision, scale } if scale <= 9 && precision - scale <= 29 => Ok(()),
+        DuckdbType::Decimal { precision, scale }
+            if scale <= NUMERIC_SCALE && precision - scale <= NUMERIC_INTEGER_DIGITS =>
+        {
+            Ok(())
+        }
         DuckdbType::Decimal { .. } => Err(outside(
             "decimal",
             format!(
@@ -133,13 +139,10 @@ pub(crate) fn fits(value: i128, data_type: DuckdbType) -> bool {
 }
 
 fn hex_blob(text: &str) -> Result<Emitted, Refusal> {
-    let bytes: Option<Vec<u8>> = (text.len() % 2 == 0)
-        .then(|| {
-            (0..text.len())
-                .step_by(2)
-                .map(|index| u8::from_str_radix(text.get(index..index + 2)?, 16).ok())
-                .collect()
-        })
+    let bytes: Option<Vec<u8>> = text
+        .len()
+        .is_multiple_of(2)
+        .then(|| text.as_bytes().chunks(2).map(hex_byte).collect())
         .flatten();
     match bytes {
         Some(bytes) => Ok(constant(Constant::Bytes(bytes), DuckdbType::Blob)),
@@ -152,4 +155,19 @@ fn hex_blob(text: &str) -> Result<Emitted, Refusal> {
 
 fn unread(text: &str) -> Refusal {
     refused("literal", format!("no rule reads the number `{text}`"))
+}
+
+/// Two hexadecimal digits as the byte they spell.
+fn hex_byte(pair: &[u8]) -> Option<u8> {
+    pair.iter().all(u8::is_ascii_hexdigit).then(|| {
+        pair.iter()
+            .fold(0, |byte, digit| byte * 16 + hex_digit(*digit))
+    })
+}
+
+fn hex_digit(digit: u8) -> u8 {
+    match digit {
+        b'0'..=b'9' => digit - b'0',
+        _ => digit.to_ascii_lowercase() - b'a' + 10,
+    }
 }

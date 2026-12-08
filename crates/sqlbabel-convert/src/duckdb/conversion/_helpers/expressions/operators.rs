@@ -1,5 +1,4 @@
-//! Operators: arithmetic typed and checked as DuckDB types and checks it, comparisons with DuckDB's
-//! NaN order, logic and bitwise operators.
+//! Operators: arithmetic typed and checked as DuckDB does it, comparisons, logic and bitwise.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -16,7 +15,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, node_kind, outside, understood,
 };
 use crate::duckdb::conversion::constants::{
-    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, INTEGER_OVERFLOW_ERROR, LOGIC_RULE,
+    ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR,
+    LOGIC_RULE, NUMERIC_INTEGER_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -61,9 +61,7 @@ pub(crate) fn operands(
     ))
 }
 
-/// The integer type DuckDB gives an operation over two integers: an integer literal takes the other
-/// operand's type when it fits it; else the wider type, and a signed and an unsigned type meet in the
-/// signed one when it is wider, else in BIGINT, or HUGEINT for UBIGINT.
+/// The integer type DuckDB gives an operation over two integers, a fitting literal taking the other's.
 pub(crate) fn integer_type(left: &Emitted, right: &Emitted) -> DuckdbType {
     let fitted =
         |literal: &Emitted, other: DuckdbType| match (&literal.constant, literal.integer_literal) {
@@ -141,15 +139,14 @@ pub(crate) fn arithmetic(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let (left, right) = operands(payload, kind, site)?;
-    apply(kind, operator, left, right, site)
+    apply(kind, operator, (left, right), site)
 }
 
 /// An arithmetic operator applied to two converted operands.
 pub(crate) fn apply(
     kind: &str,
     operator: Arithmetic,
-    left: Emitted,
-    right: Emitted,
+    (left, right): (Emitted, Emitted),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(ARITHMETIC_RULE);
@@ -190,10 +187,10 @@ pub(crate) fn apply(
         (_, DuckdbType::Decimal { .. }) => {
             let data_type = decimal_type(operator, left.data_type, right.data_type);
             numeric_fits(data_type)?;
-            if let (Some(a), Some(b)) = (scaled(&left, data_type), scaled(&right, data_type)) {
-                if let Some(value) = fold_decimal(operator, a, b, &left, &right) {
-                    return decimal(value, data_type);
-                }
+            if let (Some(a), Some(b)) = (scaled(&left, data_type), scaled(&right, data_type))
+                && let Some(value) = fold_decimal(operator, (a, b), (&left, &right))
+            {
+                return decimal(value, data_type);
             }
             Ok(match operator {
                 Arithmetic::Modulo => {
@@ -202,15 +199,14 @@ pub(crate) fn apply(
                 _ => infix(&left, symbol(operator), &right, data_type),
             })
         }
-        (_, data_type) => integer_arithmetic(operator, &left, &right, data_type, site),
+        (_, data_type) => integer_arithmetic(operator, (&left, &right), data_type, site),
     }
 }
 
 /// An integer operation, folded when both operands are known, checked against its DuckDB type.
 fn integer_arithmetic(
     operator: Arithmetic,
-    left: &Emitted,
-    right: &Emitted,
+    (left, right): (&Emitted, &Emitted),
     data_type: DuckdbType,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -226,7 +222,6 @@ fn integer_arithmetic(
         };
         return match value.filter(|value| fits(*value, data_type)) {
             Some(value) => integer_value(value, data_type),
-            // Both operands are known and DuckDB raises: the raise is folded, as DuckDB folds it.
             None if *b == 0
                 && matches!(operator, Arithmetic::IntegerDivide | Arithmetic::Modulo) =>
             {
@@ -258,7 +253,6 @@ fn integer_arithmetic(
             right.operand()
         ),
     };
-    // A remainder is smaller than its divisor, so it always fits its type.
     match operator {
         Arithmetic::Modulo => Ok(computed(sql, data_type, true)),
         _ => Ok(ranged(sql, data_type, &what, site)),
@@ -272,14 +266,13 @@ fn divided(kind: &str, left: &Emitted, right: &Emitted) -> Result<Emitted, Refus
         (&dividend.constant, &divisor.constant)
     {
         let value = a / b;
-        if value.is_finite() || !a.is_finite() || !b.is_finite() || *b == 0.0 {
+        if value.is_finite() || !a.is_finite() || !b.is_finite() || *b == DOUBLE_ZERO {
             return Ok(constant(Constant::Double(value), DuckdbType::Double));
         }
     }
     let nonzero = matches!(divisor.constant, Some(Constant::Double(b)) if b.is_finite() && b.abs() >= MIN_SAFE_DIVISOR);
     let bounded = !matches!(left.data_type, DuckdbType::Double);
     match (nonzero, bounded) {
-        // An integer or DECIMAL over a known nonzero number divides as BigQuery's `/` does, never overflowing.
         (true, true) => Ok(infix(&dividend, "/", &divisor, DuckdbType::Double)),
         _ => Ok(computed(
             format!("IEEE_DIVIDE({}, {})", dividend.sql, divisor.sql),
@@ -291,16 +284,14 @@ fn divided(kind: &str, left: &Emitted, right: &Emitted) -> Result<Emitted, Refus
 
 /// `-x`: a negative literal as DuckDB types it, else the negation checked against its type.
 pub(crate) fn negated(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    if let Some(("literal", literal)) = node_kind(node) {
-        if field(
+    if let Some(("literal", literal)) = node_kind(node)
+        && let Some("number") = field(
             understood(literal, "literal", &["literal_type", "value"])?,
             "literal_type",
         )
         .as_str()
-            == Some("number")
-        {
-            return number(literal["value"].as_str().unwrap_or_default(), true);
-        }
+    {
+        return number(literal["value"].as_str().unwrap_or_default(), true);
     }
     let operand = expression(node, site)?;
     let _rule = site.log.rule(ARITHMETIC_RULE);
@@ -329,6 +320,22 @@ pub(crate) fn negated(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         (data_type, _) => Err(outside(
             "neg",
             format!("no rule negates a {}", data_type.name()),
+        )),
+    }
+}
+
+/// `+x`: the number unchanged, as in BigQuery; no longer a literal DuckDB types by its value.
+pub(crate) fn plus(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let operand = expression(node, site)?;
+    let _rule = site.log.rule(ARITHMETIC_RULE);
+    match operand.data_type {
+        data_type if data_type.is_numeric() || data_type == DuckdbType::Null => Ok(Emitted {
+            integer_literal: false,
+            ..operand
+        }),
+        data_type => Err(outside(
+            "pos",
+            format!("no rule reads `+` of a {}", data_type.name()),
         )),
     }
 }
@@ -453,10 +460,8 @@ fn fold_comparison(kind: &str, left: &Emitted, right: &Emitted) -> Option<Emitte
     let order = match (a, b) {
         (Constant::Null, _) | (_, Constant::Null) => {
             return match kind {
-                "null_safe_eq" | "null_safe_neq" => Some(constant(
-                    Constant::Bool((a == b) == (kind == "null_safe_eq")),
-                    DuckdbType::Boolean,
-                )),
+                "null_safe_eq" => Some(constant(Constant::Bool(a == b), DuckdbType::Boolean)),
+                "null_safe_neq" => Some(constant(Constant::Bool(a != b), DuckdbType::Boolean)),
                 _ => Some(constant(Constant::Null, DuckdbType::Boolean)),
             };
         }
@@ -466,14 +471,12 @@ fn fold_comparison(kind: &str, left: &Emitted, right: &Emitted) -> Option<Emitte
         (Constant::Bool(x), Constant::Bool(y)) => x.cmp(y),
         _ => return None,
     };
-    // DuckDB orders doubles as total_cmp does but for -0, which equals 0, and NaNs of either sign.
-    if let (Constant::Double(x), Constant::Double(y)) = (a, b) {
-        if x.is_nan() != y.is_nan()
-            || (*x == 0.0 && *y == 0.0)
-            || x.is_sign_negative() && x.is_nan()
-        {
-            return None;
-        }
+    if let (Constant::Double(x), Constant::Double(y)) = (a, b)
+        && (x.is_nan() != y.is_nan()
+            || (*x == DOUBLE_ZERO && *y == DOUBLE_ZERO)
+            || x.is_sign_negative() && x.is_nan())
+    {
+        return None;
     }
     let value = match kind {
         "eq" | "null_safe_eq" => order == Ordering::Equal,
@@ -556,7 +559,10 @@ pub(crate) fn logical(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
     for side in [&left, &right] {
         boolean(kind, side)?;
     }
-    let keyword = if kind == "and" { "AND" } else { "OR" };
+    let keyword = match kind {
+        "and" => "AND",
+        _ => "OR",
+    };
     Ok(computed(
         format!("{} {keyword} {}", left.operand(), right.operand()),
         DuckdbType::Boolean,
@@ -596,21 +602,18 @@ pub(crate) fn boolean(kind: &str, operand: &Emitted) -> Result<(), Refusal> {
 /// `x & y` and `x | y` over integers, which two's complement gives alike at any width.
 pub(crate) fn bitwise(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(payload, kind, site)?;
-    bitwise_pair(
-        kind,
-        if kind == "bitwise_and" { "&" } else { "|" },
-        &left,
-        &right,
-        site,
-    )
+    let symbol = match kind {
+        "bitwise_and" => "&",
+        _ => "|",
+    };
+    bitwise_pair(kind, symbol, (&left, &right), site)
 }
 
 /// Two integers combined bit by bit with `symbol`.
 pub(crate) fn bitwise_pair(
     kind: &str,
     symbol: &str,
-    left: &Emitted,
-    right: &Emitted,
+    (left, right): (&Emitted, &Emitted),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(BITWISE_RULE);
@@ -715,10 +718,7 @@ fn scaled(operand: &Emitted, data_type: DuckdbType) -> Option<i128> {
         return None;
     };
     match (&operand.constant, operand.data_type.as_decimal()) {
-        (Some(Constant::Decimal(value)), Some((_, scale))) => Some(*value)
-            .filter(|_| scale <= 38)
-            .map(|value| (value, scale))
-            .map(|(value, _)| value),
+        (Some(Constant::Decimal(value)), Some(_)) => Some(*value),
         (Some(Constant::Int(value)), _) => Some(*value),
         _ => None,
     }
@@ -727,10 +727,8 @@ fn scaled(operand: &Emitted, data_type: DuckdbType) -> Option<i128> {
 /// DECIMAL addition and subtraction of known values, at the result's scale; `None` for the rest.
 fn fold_decimal(
     operator: Arithmetic,
-    a: i128,
-    b: i128,
-    left: &Emitted,
-    right: &Emitted,
+    (a, b): (i128, i128),
+    (left, right): (&Emitted, &Emitted),
 ) -> Option<i128> {
     let scale = |operand: &Emitted| operand.data_type.as_decimal().map_or(0, |(_, scale)| scale);
     let (s1, s2) = (scale(left), scale(right));
@@ -743,5 +741,7 @@ fn fold_decimal(
         Arithmetic::Subtract => a.checked_sub(b),
         _ => None,
     }
-    .filter(|value| value.unsigned_abs() < 10u128.pow(29 + u32::from(target)))
+    .filter(|value| {
+        value.unsigned_abs() < 10u128.pow(u32::from(NUMERIC_INTEGER_DIGITS) + u32::from(target))
+    })
 }

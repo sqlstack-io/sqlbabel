@@ -7,10 +7,11 @@ use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
-use crate::bigquery::profile::_helpers::failures::bigquery_kind;
+use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
+use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
+use crate::bigquery::reverse::constants::{SETUP_UNRECORDED, STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::cases::models::{CaseRole, LoadedCase};
-use crate::duckdb::constants::{SETUP_UNRECORDED, STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
-use crate::duckdb::main::reverse_result_key::reverse_result_key;
+use crate::dialects::types::EvidenceProfile;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
@@ -74,15 +75,14 @@ pub(crate) fn reverse_judge(
         } => return refused(reasons, constructs),
     };
     let key = reverse_result_key(&case.reference, &sql);
-    let judged = |verdict: Verdict, error_check: Option<ErrorCheck>, unproven: bool| {
-        ReverseJudged {
+    let judged =
+        |verdict: Verdict, error_check: Option<ErrorCheck>, unproven: bool| ReverseJudged {
             verdict,
             provenance: Some(provenance.clone()),
             error_check,
             key: key.clone(),
             unproven,
-        }
-    };
+        };
     let stored = match load_result(results, &key) {
         Ok(Some(stored)) => stored,
         Ok(None) => return judged(Verdict::Pending, None, false),
@@ -138,8 +138,9 @@ fn recorded_verdict(
         stored.metadata.outcome,
         RecordedOutcome::Rows | RecordedOutcome::Error
     ) {
-        let reason = "the recording holds no rows and no error, which only a query recording may not"
-            .to_owned();
+        let reason =
+            "the recording holds no rows and no error, which only a query recording may not"
+                .to_owned();
         return (Verdict::Failed { reason }, None);
     }
     let settings = ReplaySettings {
@@ -160,8 +161,8 @@ fn recorded_verdict(
         (Some(recorded), Ok(rows)) => {
             match compare_with_replay(recorded, &rows, case.order, &policy.comparator) {
                 Ok(()) if case.expected_divergence.is_some() => {
-                    let reason = "the case expects a divergence, but BigQuery matched DuckDB"
-                        .to_owned();
+                    let reason =
+                        "the case expects a divergence, but BigQuery matched DuckDB".to_owned();
                     (Verdict::Failed { reason }, None)
                 }
                 Ok(()) => (Verdict::Passed, None),
@@ -226,7 +227,7 @@ fn error_kinds(stored: &StoredResult, error: &str) -> ErrorCheck {
             sqlstate: None,
         };
     };
-    let Some(kind) = bigquery_kind(recorded) else {
+    let Some(kind) = bigquery_evidence().failure_kind(recorded).flatten() else {
         return ErrorCheck::UnknownSnowflakeError {
             errno: recorded.errno,
             sqlstate: recorded.sqlstate.clone(),

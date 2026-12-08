@@ -3,10 +3,10 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
+use crate::bigquery::reverse::constants::RECORDED_DIALECT;
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::constants::EVIDENCE_FORMAT;
-use crate::duckdb::constants::RECORDED_DIALECT;
-use crate::duckdb::main::reverse_result_key::reverse_result_key;
 use crate::errors::EvidenceError;
 use crate::pending::main::write_pending::remove_stale;
 use crate::pending::models::{PendingCase, PendingSummary};
@@ -24,7 +24,10 @@ pub fn write_reverse_pending(
         .map_err(|error| EvidenceError::Io(format!("{}: {error}", out.display())))?;
     let mut summary = PendingSummary::default();
     let mut wanted: BTreeSet<String> = BTreeSet::new();
-    for case in cases.iter().filter(|case| case.role == CaseRole::Conversion) {
+    for case in cases
+        .iter()
+        .filter(|case| case.role == CaseRole::Conversion)
+    {
         let Conversion::Converted { sql, setup, .. } = converter.convert(case) else {
             continue;
         };

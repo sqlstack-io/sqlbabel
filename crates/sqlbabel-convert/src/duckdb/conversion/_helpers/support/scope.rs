@@ -13,8 +13,10 @@ pub(crate) type Columns = Vec<(String, DuckdbType)>;
 pub(crate) struct Scope {
     /// The columns of the one relation the block reads, in order.
     pub(crate) columns: Columns,
-    /// The relation's name, which may qualify a column.
+    /// The relation's name, which may qualify a column unless `alias` hides it.
     pub(crate) relation: Option<String>,
+    /// The alias `FROM` gives the relation, the only name that then qualifies a column.
+    pub(crate) alias: Option<String>,
     /// The block's own output names and expressions, which `ORDER BY` may name.
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The columns whose every value is known and none NULL.

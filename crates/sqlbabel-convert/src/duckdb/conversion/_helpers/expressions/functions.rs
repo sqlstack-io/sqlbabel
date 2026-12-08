@@ -21,7 +21,6 @@ use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 /// Functions over a DOUBLE that BigQuery computes with the same C library call and raises for outside their domain.
 const DOUBLE_FUNCTIONS: &[(&str, &str)] = &[
     ("sqrt", "SQRT"),
-    ("cbrt", "CBRT"),
     ("exp", "EXP"),
     ("ln", "LN"),
     ("log", "LOG10"),
@@ -111,6 +110,10 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         "sign" => sign(name, &args, site),
         "ceil" | "ceiling" | "floor" | "trunc" => rounding(name, &args, site),
         "round" => round(name, &args, site),
+        "cbrt" => Err(outside_function(
+            name,
+            "BigQuery's CBRT may differ from DuckDB's cbrt in the last place: C libraries' cube roots are off by up to 3.67 units".to_owned(),
+        )),
         "round_even" | "roundbankers" => round_even(name, &args, site),
         "atan2" => {
             let [y, x] = two(name, &args)?;
@@ -136,10 +139,9 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             let [x] = one(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
             let x = doubled(name, x)?;
-            let factor = if name == "degrees" {
-                DEGREES_PER_RADIAN
-            } else {
-                RADIANS_PER_DEGREE
+            let factor = match name {
+                "degrees" => DEGREES_PER_RADIAN,
+                _ => RADIANS_PER_DEGREE,
             };
             float_raise_unless_known(site, name, known_double(&x).map(|value| value * factor));
             Ok(computed(
@@ -163,12 +165,12 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             let [x] = one(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
             let x = doubled(name, x)?;
-            let sql = match name {
-                "isnan" => format!("IS_NAN({})", x.sql),
-                "isinf" => format!("IS_INF({})", x.sql),
-                _ => format!("NOT IS_INF({0}) AND NOT IS_NAN({0})", x.sql),
+            let (sql, atomic) = match name {
+                "isnan" => (format!("IS_NAN({})", x.sql), true),
+                "isinf" => (format!("IS_INF({})", x.sql), true),
+                _ => (format!("NOT IS_INF({0}) AND NOT IS_NAN({0})", x.sql), false),
             };
-            Ok(computed(sql, DuckdbType::Boolean, name != "isfinite"))
+            Ok(computed(sql, DuckdbType::Boolean, atomic))
         }
         "fdiv" => {
             let [x, y] = two(name, &args)?;
@@ -182,7 +184,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
         }
         "xor" => {
             let [x, y] = two(name, &args)?;
-            bitwise_pair(name, "^", x, y, site)
+            bitwise_pair(name, "^", (x, y), site)
         }
         "bit_count" => bit_count(name, &args, site),
         "coalesce" | "ifnull" => coalesce(name, &args, site),
@@ -228,7 +230,6 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
 fn libm_value(name: &str, x: f64) -> f64 {
     match name {
         "sqrt" => x.sqrt(),
-        "cbrt" => x.cbrt(),
         "exp" => x.exp(),
         "ln" => x.ln(),
         "log" | "log10" => x.log10(),
@@ -255,7 +256,7 @@ fn arithmetic_call(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let [left, right] = two(name, &args)?;
-    apply(name, operator, left.clone(), right.clone(), site)
+    apply(name, operator, (left.clone(), right.clone()), site)
 }
 
 /// `abs(x)`: within its type, so the smallest value of a narrow signed type raises as in DuckDB.
@@ -325,13 +326,13 @@ fn sign(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal
 fn rounding(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [x] = one(name, args)?;
     let _rule = site.log.rule(MATH_RULE);
-    let bigquery = match name {
-        "ceil" | "ceiling" => "CEIL",
-        "floor" => "FLOOR",
-        _ => "TRUNC",
+    let (bigquery, keeps_integers) = match name {
+        "ceil" | "ceiling" => ("CEIL", false),
+        "floor" => ("FLOOR", false),
+        _ => ("TRUNC", true),
     };
     match x.data_type {
-        data_type if data_type.is_integer() && name == "trunc" => Ok(x.clone()),
+        data_type if data_type.is_integer() && keeps_integers => Ok(x.clone()),
         data_type if data_type.is_integer() => {
             let x = doubled(name, x)?;
             Ok(computed(
@@ -387,11 +388,13 @@ fn round(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
                     DuckdbType::Double,
                     false,
                 ),
-                _ => computed(
-                    format!("ROUND({} / {factor:?}) * {factor:?}", x.operand()),
-                    DuckdbType::Double,
-                    false,
-                ),
+                _ => {
+                    return Err(outside_function(
+                        name,
+                        "BigQuery rounds a DOUBLE to tens or beyond to -0.0 where DuckDB returns 0.0"
+                            .to_owned(),
+                    ));
+                }
             })
         }
         DuckdbType::Decimal { precision, scale } if digits >= 0 => {
@@ -466,17 +469,18 @@ fn bit_count(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
 
 /// `coalesce(...)` and `ifnull(a, b)` over arguments of one type.
 fn coalesce(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
-    if args.is_empty() || (name == "ifnull" && args.len() != 2) {
+    let (bigquery, arity_fits) = match (name, args) {
+        (_, []) => ("COALESCE", false),
+        ("ifnull", [_, _]) => ("IFNULL", true),
+        ("ifnull", _) => ("IFNULL", false),
+        _ => ("COALESCE", true),
+    };
+    if !arity_fits {
         return Err(arity(name, args.len()));
     }
     let _rule = site.log.rule(CONDITIONAL_RULE);
     let data_type = shared_type(name, args)?;
     let sql: Vec<&str> = args.iter().map(|arg| arg.sql.as_str()).collect();
-    let bigquery = if name == "ifnull" {
-        "IFNULL"
-    } else {
-        "COALESCE"
-    };
     Ok(computed(
         format!("{bigquery}({})", sql.join(", ")),
         data_type,
@@ -519,12 +523,12 @@ fn conditional(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, 
 
 /// `greatest` and `least`, which skip NULLs in DuckDB and return NULL for any in BigQuery.
 fn extreme(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
-    if args.len() < 2 {
+    if let [] | [_] = args {
         return Err(arity(name, args.len()));
     }
     let _rule = site.log.rule(CONDITIONAL_RULE);
     let data_type = shared_type(name, args)?;
-    if data_type == DuckdbType::Double && name == "least" {
+    if let (DuckdbType::Double, "least") = (data_type, name) {
         return Err(outside_function(
             name,
             "DuckDB's least skips NaN, which BigQuery's LEAST returns".to_owned(),
@@ -554,7 +558,10 @@ fn extreme(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refu
         }
         (true, _) => {
             let sql: Vec<&str> = args.iter().map(|arg| arg.sql.as_str()).collect();
-            let aggregate = if name == "greatest" { "MAX" } else { "MIN" };
+            let aggregate = match name {
+                "greatest" => "MAX",
+                _ => "MIN",
+            };
             format!(
                 "(SELECT {aggregate}(v) FROM UNNEST([{}]) AS v)",
                 sql.join(", ")

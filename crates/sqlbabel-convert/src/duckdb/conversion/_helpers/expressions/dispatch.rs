@@ -8,7 +8,7 @@ use crate::duckdb::conversion::_helpers::expressions::functions::call;
 use crate::duckdb::conversion::_helpers::expressions::literals::{literal, null};
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not,
-    null_test,
+    null_test, plus,
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -48,6 +48,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             site,
         ),
         "neg" => negated(field(understood(payload, "neg", &["this"])?, "this"), site),
+        "pos" => plus(field(understood(payload, "pos", &["this"])?, "this"), site),
         "add" => arithmetic(kind, payload, Arithmetic::Add, site),
         "sub" => arithmetic(kind, payload, Arithmetic::Subtract, site),
         "mul" => arithmetic(kind, payload, Arithmetic::Multiply, site),
@@ -117,8 +118,9 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             let qualifier = identifier(table)?;
             let matches = site
                 .scope
-                .relation
-                .as_deref()
+                .alias
+                .as_ref()
+                .or(site.scope.relation.as_ref())
                 .is_some_and(|relation| relation.eq_ignore_ascii_case(&qualifier));
             if !matches {
                 return Err(unresolved_node(
@@ -132,10 +134,10 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                 .map_err(|reason| unresolved_node("column", reason));
         }
     }
-    if site.outputs {
-        if let Some(output) = site.scope.output(&name) {
-            return Ok(output.clone());
-        }
+    if site.outputs
+        && let Some(output) = site.scope.output(&name)
+    {
+        return Ok(output.clone());
     }
     site.scope
         .read(&name)

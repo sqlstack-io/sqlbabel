@@ -1,12 +1,11 @@
 //! DuckDB cases verified against BigQuery's recording of their conversion: only equal rows, agreeing errors or a relied divergence's own error pass or diverge.
 
-use serde_json::json;
-
-use crate::duckdb::constants::RECORDED_DIALECT;
-use crate::duckdb::main::reverse_result_key::reverse_result_key;
-use crate::duckdb::tests::helpers::{FixedConversion, reverse_verdict};
-use crate::duckdb::tests::test_types::ReverseTestCase;
-use crate::verify::models::{ErrorCheck, Verdict};
+use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
+use crate::bigquery::reverse::constants::RECORDED_DIALECT;
+use crate::bigquery::reverse::tests::helpers::{raised, reverse_verdict, rows, tag};
+use crate::bigquery::reverse::tests::test_types::FixedConversion;
+use crate::bigquery::reverse::tests::test_types::ReverseTestCase;
+use crate::verify::models::ErrorCheck;
 
 const ADD: &str = "SELECT x1 + 1 AS r FROM input ORDER BY ordinal";
 const OVERFLOW: &str = "SELECT x1 + 9223372036854775807 AS r FROM input ORDER BY ordinal";
@@ -19,31 +18,6 @@ const INT64_RAISE: FixedConversion = FixedConversion {
     sql: CONVERTED,
     divergences: &["int64_raise"],
 };
-
-fn rows(first: &str) -> serde_json::Value {
-    json!({
-        "state": "SUCCEEDED",
-        "columns": [{ "name": "r", "type": "INT64" }],
-        "rows": [[first], [null]],
-        "row_count": 2,
-    })
-}
-
-fn raised(message: &str) -> serde_json::Value {
-    json!({ "state": "FAILED", "error": { "reason": "invalidQuery", "message": message } })
-}
-
-fn tag(verdict: &Verdict) -> &'static str {
-    match verdict {
-        Verdict::Passed => "passed",
-        Verdict::Failed { .. } => "failed",
-        Verdict::Pending => "pending",
-        Verdict::Diverged { .. } => "diverged",
-        Verdict::Refused { .. } => "refused",
-        Verdict::Typed => "typed",
-        Verdict::Unproven { .. } => "unproven",
-    }
-}
 
 #[test]
 fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_then_only_equal_outcomes_pass()

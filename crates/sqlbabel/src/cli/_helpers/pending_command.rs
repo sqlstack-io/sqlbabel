@@ -4,8 +4,8 @@ use std::io::Write;
 use std::process::ExitCode;
 
 use sqlbabel_evidence::bigquery::journal::main::import_bigquery_journal::import_bigquery_journal;
+use sqlbabel_evidence::bigquery::reverse::main::write_reverse_pending::write_reverse_pending;
 use sqlbabel_evidence::databricks::journal::main::import_databricks_journal::import_databricks_journal;
-use sqlbabel_evidence::duckdb::main::write_reverse_pending::write_reverse_pending;
 use sqlbabel_evidence::pending::main::write_pending::write_pending;
 use sqlbabel_evidence::pending::models::PendingSummary;
 use sqlbabel_evidence::postgres::journal::main::import_postgres_journal::import_postgres_journal;

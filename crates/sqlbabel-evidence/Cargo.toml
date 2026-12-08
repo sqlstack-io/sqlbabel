@@ -36,8 +36,6 @@ default = []
 bigquery = []
 # Cases recorded on Databricks SQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
 databricks = ["dep:sqlbabel-syntax-databricks"]
-# DuckDB cases whose BigQuery conversion is recorded on BigQuery: the reverse verify arm.
-duckdb = ["bigquery"]
 # Cases recorded on PostgreSQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
 postgres = ["dep:sqlbabel-syntax-postgres", "dep:sqlbabel-semantics"]
 # Cases recorded on SQLite: their source SQL, results kept with each cell's storage class, journal import, and the scope of effect cases.

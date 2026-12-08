@@ -5,8 +5,7 @@ pub const REVERSE_KEY_FORMAT: &str = "sqlbabel-reverse/1";
 /// The dialect a reverse pending file names, so the BigQuery recorder and importer read it.
 pub const RECORDED_DIALECT: &str = "bigquery";
 /// Why a case the reverse arm cannot replay is refused.
-pub const UNREPLAYED_CASE: &str =
-    "statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role";
+pub const UNREPLAYED_CASE: &str = "statement unsupported: the reverse arm replays only a query case with no setup, effect, clock, typing or equivalence role";
 /// Why a conversion that needs setup statements is refused.
 pub const SETUP_UNRECORDED: &str =
     "statement unsupported: a BigQuery conversion needing setup statements is not recorded";

@@ -4,45 +4,16 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde_json::json;
-use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::bigquery::journal::main::import_bigquery_journal::import_bigquery_journal;
+use crate::bigquery::reverse::main::verify_reverse_cases::verify_reverse_cases;
+use crate::bigquery::reverse::main::write_reverse_pending::write_reverse_pending;
+use crate::bigquery::reverse::tests::test_types::FixedConversion;
 use crate::cases::main::load_cases::load_cases;
-use crate::cases::models::LoadedCase;
-use crate::duckdb::main::verify_reverse_cases::verify_reverse_cases;
-use crate::duckdb::main::write_reverse_pending::write_reverse_pending;
 use crate::pending::models::PendingCase;
 use crate::results::main::content_sha256::content_sha256;
-use crate::verify::models::{CaseVerdict, Conversion, VerifyInputs};
-use crate::verify::types::CaseConverter;
-
-/// A stand-in conversion: fixed BigQuery SQL, relying on the divergences named.
-#[derive(Debug)]
-pub(crate) struct FixedConversion {
-    /// The BigQuery SQL every case converts to.
-    pub sql: &'static str,
-    /// The divergences the conversion relies on.
-    pub divergences: &'static [&'static str],
-}
-
-impl CaseConverter for FixedConversion {
-    fn convert(&self, _case: &LoadedCase) -> Conversion {
-        let mut provenance = Provenance::default();
-        for id in self.divergences {
-            provenance
-                .divergences
-                .insert((*id).to_owned(), ["node:add".to_owned()].into());
-        }
-        Conversion::Converted {
-            sql: self.sql.to_owned(),
-            setup: Vec::new(),
-            provenance: Box::new(provenance),
-            raises: BTreeMap::new(),
-            python: None,
-        }
-    }
-}
+use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs};
 
 /// One DuckDB case reading BIGINT `x1`, its query as given.
 fn case_file(query: &str) -> String {
@@ -84,7 +55,7 @@ pub(crate) fn reverse_verdict(
     write_reverse_pending(&cases, recorded, (&results, &pending), "v2.0.0")
         .expect("pending written");
     let pending_case = only_pending(&pending);
-    if let Some(mut line) = answer {
+    answer.into_iter().for_each(|mut line| {
         line["key"] = json!(pending_case.case_reference);
         line["recorded_at"] = json!("2026-12-08T00:00:00Z");
         line["bytes_billed"] = json!(0);
@@ -93,7 +64,7 @@ pub(crate) fn reverse_verdict(
         std::fs::write(&journal, format!("{line}\n")).expect("journal");
         import_bigquery_journal(&[journal], (&pending, &results), "BigQuery")
             .expect("the journal imports");
-    }
+    });
     let report = verify_reverse_cases(VerifyInputs {
         cases: &cases,
         results: &results,
@@ -119,4 +90,28 @@ fn only_pending(pending: &Path) -> PendingCase {
         .path();
     let text = std::fs::read_to_string(path).expect("pending file");
     serde_json::from_str(&text).expect("a pending case")
+}
+
+/// BigQuery's journal fields for a two-row INT64 result whose first value is `first`.
+pub(crate) fn rows(first: &str) -> serde_json::Value {
+    json!({
+        "state": "SUCCEEDED",
+        "columns": [{ "name": "r", "type": "INT64" }],
+        "rows": [[first], [null]],
+        "row_count": 2,
+    })
+}
+
+/// BigQuery's journal fields for a statement that raised `message`.
+pub(crate) fn raised(message: &str) -> serde_json::Value {
+    json!({ "state": "FAILED", "error": { "reason": "invalidQuery", "message": message } })
+}
+
+/// The name of a verdict's kind in lower case, such as `passed` or `diverged`.
+pub(crate) fn tag(verdict: &Verdict) -> String {
+    format!("{verdict:?}")
+        .split([' ', '{', '('])
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase()
 }

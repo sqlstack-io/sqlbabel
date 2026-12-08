@@ -45,8 +45,16 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
     };
     let mut scope = match (field(select, "from"), fixture) {
         (Value::Null, _) => Scope::default(),
-        (from, Some(fixture)) if reads(from, fixture.relation.as_deref().unwrap_or_default())? => {
-            fixture
+        (from, Some(fixture)) => {
+            match reads(from, fixture.relation.as_deref().unwrap_or_default())? {
+                Some(alias) => Scope { alias, ..fixture },
+                None => {
+                    return Err(refused(
+                        "from",
+                        "no rule reads a relation other than the input fixture".to_owned(),
+                    ));
+                }
+            }
         }
         _ => {
             return Err(refused(
@@ -158,17 +166,23 @@ fn clause<'a>(
     }
 }
 
-/// Whether `FROM` reads the one relation `name`, unaliased.
-fn reads(from: &Value, name: &str) -> Result<bool, Refusal> {
+/// The alias `FROM` gives the one relation `name` when it reads it, `Some(None)` when unaliased, `None` when it reads another.
+fn reads(from: &Value, name: &str) -> Result<Option<Option<String>>, Refusal> {
     let from = understood(from, "from", &["expressions"])?;
     let [source] = list(from, "expressions") else {
-        return Ok(false);
+        return Ok(None);
     };
     let Some(("table", table)) = node_kind(source) else {
-        return Ok(false);
+        return Ok(None);
     };
-    let table = understood(table, "table", &["name"])?;
-    Ok(identifier(field(table, "name"))?.eq_ignore_ascii_case(name))
+    let table = understood(table, "table", &["name", "alias", "alias_explicit_as"])?;
+    if !identifier(field(table, "name"))?.eq_ignore_ascii_case(name) {
+        return Ok(None);
+    }
+    match field(table, "alias") {
+        Value::Null => Ok(Some(None)),
+        alias => Ok(Some(Some(identifier(alias)?))),
+    }
 }
 
 /// One select-list item: `expression AS name`, or a column read by its name.
@@ -241,8 +255,7 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), R
     let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
     let name = identifier(field(cte, "alias"))?;
     let _rule = log.rule(FIXTURE_RULE);
-    let mut selects: Vec<&Value> = Vec::new();
-    union_rows(field(cte, "this"), &mut selects)?;
+    let selects = union_rows(field(cte, "this"))?;
     let cells = Scope::default();
     let site = Site {
         log,
@@ -299,27 +312,12 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), R
     let selects: Vec<String> = rows
         .iter()
         .enumerate()
-        .map(|(index, row)| {
-            let cells: Vec<String> = row
-                .iter()
-                .zip(&columns)
-                .map(|(cell, (column, data_type))| {
-                    let value = constant_sql(
-                        cell.constant.as_ref().unwrap_or(&Constant::Null),
-                        *data_type,
-                    );
-                    match index {
-                        0 => format!("{value} AS {}", quoted(column)),
-                        _ => value,
-                    }
-                })
-                .collect();
-            format!("SELECT {}", cells.join(", "))
-        })
+        .map(|(index, row)| fixture_select(index, row, &columns))
         .collect();
     let scope = Scope {
         columns,
         relation: Some(name.clone()),
+        alias: None,
         outputs: Vec::new(),
         never_null,
     };
@@ -334,12 +332,9 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), R
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
-fn union_rows<'a>(node: &'a Value, rows: &mut Vec<&'a Value>) -> Result<(), Refusal> {
+fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
     match node_kind(node) {
-        Some(("select", select)) => {
-            rows.push(select);
-            Ok(())
-        }
+        Some(("select", select)) => Ok(vec![select]),
         Some(("union", union)) => {
             let union = understood(union, "union", &["left", "right", "all"])?;
             if !flag(union, "all") {
@@ -348,14 +343,34 @@ fn union_rows<'a>(node: &'a Value, rows: &mut Vec<&'a Value>) -> Result<(), Refu
                     "the input fixture joins its rows with UNION ALL".to_owned(),
                 ));
             }
-            union_rows(field(union, "left"), rows)?;
-            union_rows(field(union, "right"), rows)
+            let mut rows = union_rows(field(union, "left"))?;
+            rows.extend(union_rows(field(union, "right"))?);
+            Ok(rows)
         }
         _ => Err(refused(
             "with",
             "the input fixture is a UNION ALL of one-row SELECTs".to_owned(),
         )),
     }
+}
+
+/// One fixture row as a `SELECT` of its constants, the first row naming the columns.
+fn fixture_select(index: usize, row: &[Emitted], columns: &Columns) -> String {
+    let cells: Vec<String> = row
+        .iter()
+        .zip(columns)
+        .map(|(cell, (column, data_type))| {
+            let value = constant_sql(
+                cell.constant.as_ref().unwrap_or(&Constant::Null),
+                *data_type,
+            );
+            match index {
+                0 => format!("{value} AS {}", quoted(column)),
+                _ => value,
+            }
+        })
+        .collect();
+    format!("SELECT {}", cells.join(", "))
 }
 
 fn not_fixture(name: &str) -> Refusal {

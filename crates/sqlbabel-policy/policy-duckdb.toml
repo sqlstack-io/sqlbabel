@@ -28,6 +28,11 @@ duckdb = "BIGINT"
 reason = "Both are signed 64-bit integers."
 
 [[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "ARROW_NULL"
+reason = "DuckDB returns a bare NULL with no type, which BigQuery types INT64; only NULL cells compare equal, so any value BigQuery returns differs."
+
+[[comparator.type_equality]]
 snowflake = "FLOAT64"
 duckdb = "DOUBLE"
 reason = "Both are IEEE 754 doubles; BigQuery's result text reads back to the same double."
@@ -36,6 +41,12 @@ reason = "Both are IEEE 754 doubles; BigQuery's result text reads back to the sa
 snowflake = "NUMERIC"
 duckdb = "DECIMAL(38,9)"
 reason = "BigQuery's NUMERIC is a decimal of 38 digits, 9 after the point."
+
+[[comparator.type_equality]]
+snowflake = "NUMERIC"
+duckdb = "DECIMAL(p,s)"
+free = { s = [0, 9], "p - s" = [0, 29] }
+reason = "NUMERIC is BigQuery's only decimal result type and holds 29 digits before the point and 9 after, so a DuckDB DECIMAL within those bounds returns the same values; they compare by value, whatever the scale. A wider DECIMAL is not admitted, since BigQuery would round its extra scale or raise."
 
 [[comparator.type_equality]]
 snowflake = "INT64"
@@ -127,7 +138,7 @@ reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys 
 # BigQuery, so `native_errors` are the starts of BigQuery's messages, as recorded.
 
 [divergences.float_raise]
-constructs = ["node:add", "node:sub", "node:mul", "node:operator", "fn:sqrt", "fn:cbrt", "fn:exp", "fn:ln", "fn:log", "fn:log10", "fn:sin", "fn:cos", "fn:tan", "fn:asin", "fn:acos", "fn:atan", "fn:sinh", "fn:cosh", "fn:tanh", "fn:asinh", "fn:acosh", "fn:atanh", "fn:pow", "fn:power", "fn:degrees", "fn:radians", "fn:round"]
+constructs = ["node:add", "node:sub", "node:mul", "node:operator", "fn:sqrt", "fn:exp", "fn:ln", "fn:log", "fn:log10", "fn:sin", "fn:cos", "fn:tan", "fn:asin", "fn:acos", "fn:atan", "fn:sinh", "fn:cosh", "fn:tanh", "fn:asinh", "fn:acosh", "fn:atanh", "fn:pow", "fn:power", "fn:degrees", "fn:radians", "fn:round"]
 replay = "warn"
 default = "allow"
 failure = "loud"

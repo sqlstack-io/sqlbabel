@@ -31,11 +31,11 @@ use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::{DataType, Dialect};
 
 use crate::analysis::_helpers::bigquery_conversion::{bigquery_conversion, bigquery_source_types};
-use crate::analysis::_helpers::duckdb_conversion::duckdb_conversion;
 use crate::analysis::_helpers::case_functions::case_functions;
 use crate::analysis::_helpers::databricks_conversion::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
 };
+use crate::analysis::_helpers::duckdb_conversion::duckdb_conversion;
 use crate::analysis::_helpers::override_definition::load_override;
 use crate::analysis::_helpers::postgres_conversion::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,

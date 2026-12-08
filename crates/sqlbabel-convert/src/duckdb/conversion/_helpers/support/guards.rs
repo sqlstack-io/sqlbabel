@@ -1,19 +1,20 @@
-//! Guards: a value checked against bounds where BigQuery's wider type would keep what DuckDB rejects,
-//! operands read as FLOAT64, and the divergences of BigQuery raising where DuckDB returns a value.
+//! Guards: bounds BigQuery's wider types need, FLOAT64 operands, and BigQuery's raising divergences.
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 use crate::duckdb::conversion::constants::{
     FLOAT_RAISE_DIVERGENCE, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
-/// The most digits a DECIMAL may have for its values to read as FLOAT64 alike on both engines: below
-/// 2^53 its unscaled value is exact as a double, so DuckDB's one division by a power of ten rounds once.
+/// The most digits a DECIMAL may have for both engines to read it as the same FLOAT64.
 const EXACT_DOUBLE_DIGITS: u8 = 15;
+/// The largest magnitude a value folded at convert time may reach for both engines to agree it is finite.
+const SAFE_MAGNITUDE: f64 = 1e300;
 
 /// What a guard gives for a value outside its bounds.
 #[derive(Clone, Copy, Debug)]
@@ -24,33 +25,43 @@ pub(crate) enum Outside<'a> {
     Null,
 }
 
+/// The values a guard keeps, `low..=high`, and what it gives for any other.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Bounds<'a> {
+    pub(crate) low: i128,
+    pub(crate) high: i128,
+    pub(crate) outside: Outside<'a>,
+}
+
 /// `sql` of the integer type `data_type`, raising as DuckDB raises when the value leaves the type.
-/// BigQuery computes in INT64, which raises itself beyond it, so only narrower bounds are written.
 pub(crate) fn ranged(sql: String, data_type: DuckdbType, what: &str, site: Site<'_>) -> Emitted {
     let (low, high) = data_type.integer_range().unwrap_or((i128::MIN, i128::MAX));
-    // Negation and abs of a signed value can only leave its type upward.
     let low = match what.ends_with(" negation") || what.ends_with(" abs") {
         true if low < 0 => i128::MIN,
         _ => low,
     };
     let message = format!("{INTEGER_OVERFLOW_ERROR} in {what}");
-    bounded(sql, data_type, (low, high), Outside::Raise(&message), site)
+    let bounds = Bounds {
+        low,
+        high,
+        outside: Outside::Raise(&message),
+    };
+    bounded(sql, data_type, bounds, site)
 }
 
-/// `sql` of `data_type`, its value kept within `low..=high` by the outcome `outside` gives.
+/// `sql` of `data_type`, its value kept within the bounds; a bare column is tested where it is read.
 pub(crate) fn bounded(
     sql: String,
     data_type: DuckdbType,
-    (low, high): (i128, i128),
-    outside: Outside<'_>,
+    bounds: Bounds<'_>,
     site: Site<'_>,
 ) -> Emitted {
+    let Bounds { low, high, outside } = bounds;
     let (min, max) = (i128::from(i64::MIN), i128::from(i64::MAX));
     if high > max {
         site.log
             .divergence(INT64_RAISE_DIVERGENCE, &data_type.name());
     }
-    // A bare column is read where it is tested; anything else is computed once and named `v`.
     let simple = sql
         .chars()
         .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '`'));
@@ -70,10 +81,7 @@ pub(crate) fn bounded(
         }
     };
     let otherwise = match outside {
-        Outside::Raise(message) => format!(
-            "ERROR({})",
-            crate::duckdb::conversion::_helpers::support::text::string_literal(message)
-        ),
+        Outside::Raise(message) => format!("ERROR({})", string_literal(message)),
         Outside::Null => "NULL".to_owned(),
     };
     let sql = match simple {
@@ -122,9 +130,6 @@ pub(crate) fn doubled(kind: &str, operand: &Emitted) -> Result<Emitted, Refusal>
         )),
     }
 }
-
-/// The largest result magnitude a value known at convert time may reach for both engines to agree it is finite without checking it.
-const SAFE_MAGNITUDE: f64 = 1e300;
 
 /// Records that BigQuery raises on a FLOAT64 overflow or an argument outside the function's domain, where DuckDB returns an infinity or NaN.
 pub(crate) fn float_raise(site: Site<'_>, construct: &str) {

@@ -6,8 +6,8 @@ use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 
 use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
 
+use crate::bigquery::reverse::_helpers::reverse_judge::{ReverseJudged, reverse_judge};
 use crate::cases::models::CaseRole;
-use crate::duckdb::_helpers::reverse_judge::{ReverseJudged, reverse_judge};
 use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
 use crate::verify::_helpers::claims::claim_verdicts;
@@ -32,7 +32,10 @@ pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, Ev
             (judged, case.reference.as_str())
         })
         .collect();
-    let keys: BTreeSet<&str> = judged.iter().map(|(judged, ..)| judged.key.as_str()).collect();
+    let keys: BTreeSet<&str> = judged
+        .iter()
+        .map(|(judged, ..)| judged.key.as_str())
+        .collect();
     let unreferenced_results: Vec<String> = recorded_hashes(results)?
         .into_iter()
         .filter(|hash| !keys.contains(hash.as_str()))

@@ -1,6 +1,4 @@
-//! `CAST`, `TRY_CAST` and `::`: DuckDB's conversion of each source type to each target type, written
-//! as BigQuery's `CAST` or `SAFE_CAST` where both convert alike, guarded where BigQuery's wider type
-//! keeps what DuckDB rejects, folded where the value is known, and refused everywhere else.
+//! `CAST`, `TRY_CAST` and `::` as BigQuery's `CAST` or `SAFE_CAST`, guarded, folded or refused.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -10,12 +8,13 @@ use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, numeric_fits,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
-use crate::duckdb::conversion::_helpers::support::guards::{Outside, bounded, doubled};
+use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
-    CAST_RULE, DOUBLE_TEXT_ERROR, INTEGER_OVERFLOW_ERROR, TEXT_RAISE_DIVERGENCE,
+    CAST_RULE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
+    MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -30,7 +29,7 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let target = target_type(field(node, "to"))?;
     let value = expression(field(node, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
-    converted(value, target, kind == "try_cast", site)
+    converted(value, target, kind == TRY_CAST_KIND, site)
 }
 
 /// The DuckDB type a cast's `to` names, among those BigQuery holds.
@@ -68,7 +67,7 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
                     length("scale").map_or(0, |value| u8::try_from(value).unwrap_or(u8::MAX))
                 }
             };
-            match precision <= 38 && scale <= precision && precision > 0 {
+            match precision <= MAX_DECIMAL_PRECISION && scale <= precision && precision > 0 {
                 true => Ok(DuckdbType::Decimal { precision, scale }),
                 false => Err(outside(
                     "cast",
@@ -136,7 +135,9 @@ fn to_integer(
         (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }) => {
             Some(rounded_away(*unscaled, scale))
         }
-        (Some(Constant::Double(number)), _) if number.is_finite() && number.abs() < 1e19 => {
+        (Some(Constant::Double(number)), _)
+            if number.is_finite() && number.abs() < INTEGER_CAST_LIMIT =>
+        {
             Some(number.round_ties_even() as i128)
         }
         (Some(Constant::Text(text)), _) => integer_text(text),
@@ -153,7 +154,7 @@ fn to_integer(
             let (from, to) = source.integer_range().unwrap_or((i128::MIN, i128::MAX));
             match from >= low && to <= high {
                 true => Ok(retyped(value, target)),
-                false => Ok(bounded(value.sql, target, (low, high), outcome, site)),
+                false => Ok(bounded(value.sql, target, Bounds { low, high, outside: outcome }, site)),
             }
         }
         DuckdbType::Boolean => Ok(computed(format!("CAST({} AS INT64)", value.sql), target, true)),
@@ -162,19 +163,18 @@ fn to_integer(
             let sql = format!("CAST({} AS INT64)", value.sql);
             match -whole >= low && whole <= high {
                 true => Ok(computed(sql, target, true)),
-                false => Ok(bounded(sql, target, (low, high), outcome, site)),
+                false => Ok(bounded(sql, target, Bounds { low, high, outside: outcome }, site)),
             }
         }
         DuckdbType::Varchar if !try_cast => {
             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
             let message = format!("{INTEGER_TEXT_ERROR}: the text is outside {}", target.physical_name());
-            Ok(bounded(
-                format!("CAST({} AS INT64)", value.sql),
-                target,
-                (low, high),
-                Outside::Raise(&message),
-                site,
-            ))
+            let bounds = Bounds {
+                low,
+                high,
+                outside: Outside::Raise(&message),
+            };
+            Ok(bounded(format!("CAST({} AS INT64)", value.sql), target, bounds, site))
         }
         DuckdbType::Varchar => Err(outside(
             "try_cast",
@@ -270,7 +270,16 @@ fn to_decimal(
             let sql = format!("CAST({} AS NUMERIC)", value.sql);
             match from > -whole && to < whole {
                 true => Ok(computed(sql, target, true)),
-                false => Ok(bounded(sql, target, (1 - whole, whole - 1), outcome, site)),
+                false => Ok(bounded(
+                    sql,
+                    target,
+                    Bounds {
+                        low: 1 - whole,
+                        high: whole - 1,
+                        outside: outcome,
+                    },
+                    site,
+                )),
             }
         }
         DuckdbType::Decimal {
@@ -393,7 +402,10 @@ fn blob_text(text: &str) -> Option<Vec<u8>> {
             b'\\' => {
                 let hex = text.get(index + 2..index + 4)?;
                 (bytes.get(index + 1) == Some(&b'x')).then_some(())?;
-                out.push(u8::from_str_radix(hex, 16).ok()?);
+                let Ok(byte) = u8::from_str_radix(hex, 16) else {
+                    return None;
+                };
+                out.push(byte);
                 index += 4;
             }
             byte if byte.is_ascii() => {
@@ -449,10 +461,16 @@ fn rescaled(unscaled: i128, from: u8, to: u8) -> Option<i128> {
 fn integer_text(text: &str) -> Option<i128> {
     let trimmed = text.trim_ascii();
     let digits = trimmed.strip_prefix(['+', '-']).unwrap_or(trimmed);
-    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) || digits.len() > 30 {
+    if digits.is_empty()
+        || !digits.bytes().all(|byte| byte.is_ascii_digit())
+        || digits.len() > MAX_INTEGER_TEXT_DIGITS
+    {
         return None;
     }
-    trimmed.parse::<i128>().ok()
+    let Ok(value) = trimmed.parse::<i128>() else {
+        return None;
+    };
+    Some(value)
 }
 
 /// Text both engines read alike as a DOUBLE: a plain decimal number or a named non-finite value.
@@ -469,9 +487,9 @@ fn double_text(text: &str) -> Option<f64> {
             .bytes()
             .next()
             .is_some_and(|byte| byte.is_ascii_digit() || byte == b'.');
-    match named || plain {
-        true => text.parse::<f64>().ok(),
-        false => None,
+    match (named || plain, text.parse::<f64>()) {
+        (true, Ok(value)) => Some(value),
+        _ => None,
     }
 }
 
@@ -484,8 +502,8 @@ fn decimal_text_value(text: &str, scale: u8) -> Option<i128> {
     };
     let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
     if whole.len() + fraction.len() == 0
-        || whole.len() > 38
-        || fraction.len() > 38
+        || whole.len() > usize::from(MAX_DECIMAL_PRECISION)
+        || fraction.len() > usize::from(MAX_DECIMAL_PRECISION)
         || !whole
             .bytes()
             .chain(fraction.bytes())
@@ -493,8 +511,12 @@ fn decimal_text_value(text: &str, scale: u8) -> Option<i128> {
     {
         return None;
     }
-    let digits: i128 = format!("{whole}{fraction}").parse().ok()?;
-    let from = u8::try_from(fraction.len()).ok()?;
+    let (Ok(digits), Ok(from)) = (
+        format!("{whole}{fraction}").parse::<i128>(),
+        u8::try_from(fraction.len()),
+    ) else {
+        return None;
+    };
     let value = rescaled(digits, from, scale)?;
     Some(if negative { -value } else { value })
 }

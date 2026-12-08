@@ -1,6 +1,6 @@
 //! BigQuery spellings: identifiers, string and bytes literals, and constants.
 
-use crate::duckdb::conversion::constants::RESERVED_WORDS;
+use crate::duckdb::conversion::constants::{DOUBLE_ZERO, RESERVED_WORDS};
 use crate::duckdb::conversion::models::{Constant, DuckdbType};
 
 /// A BigQuery identifier for `name`: as written when GoogleSQL reads it so, otherwise quoted in backticks.
@@ -95,7 +95,9 @@ fn double_sql(value: f64) -> String {
         value if value.is_nan() => "CAST('nan' AS FLOAT64)".to_owned(),
         value if value == f64::INFINITY => "CAST('inf' AS FLOAT64)".to_owned(),
         value if value == f64::NEG_INFINITY => "CAST('-inf' AS FLOAT64)".to_owned(),
-        value if value == 0.0 && value.is_sign_negative() => "CAST('-0' AS FLOAT64)".to_owned(),
+        value if value == DOUBLE_ZERO && value.is_sign_negative() => {
+            "CAST('-0' AS FLOAT64)".to_owned()
+        }
         value => {
             let text = format!("{value:?}");
             match text.contains(['.', 'e']) {

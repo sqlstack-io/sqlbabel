@@ -71,6 +71,26 @@ fn given_policy_text_when_parsing_then_schema_and_rules_are_enforced() {
             ),
         },
         PolicyTestCase {
+            description: "a DuckDB pattern may leave a parameter free within a range",
+            replace: "duckdb = \"VARCHAR\"",
+            with: "duckdb = \"VARCHAR(m)\"\nfree = { m = [1, 10] }",
+            expected_error: None,
+        },
+        PolicyTestCase {
+            description: "a free key may not name a parameter the Snowflake side binds",
+            replace: "duckdb = \"VARCHAR\"",
+            with: "duckdb = \"VARCHAR(n)\"\nfree = { n = [1, 10] }",
+            expected_error: Some(
+                "frees `n`, which is not one or the difference of two parameters only the DuckDB side names",
+            ),
+        },
+        PolicyTestCase {
+            description: "a free range may not be empty",
+            replace: "duckdb = \"VARCHAR\"",
+            with: "duckdb = \"VARCHAR(m)\"\nfree = { m = [10, 1] }",
+            expected_error: Some("frees `m` over the empty range [10, 1]"),
+        },
+        PolicyTestCase {
             description: "a DuckDB pattern may not use unbound parameters",
             replace: "duckdb = \"VARCHAR\"",
             with: "duckdb = \"VARCHAR(m)\"",

@@ -36,6 +36,20 @@ pub const FLOAT_RAISE_DIVERGENCE: &str = "float_raise";
 pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
 /// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
+/// The node kind of `TRY_CAST`, which returns NULL where `CAST` raises.
+pub const TRY_CAST_KIND: &str = "try_cast";
+/// The most digits a DuckDB DECIMAL holds.
+pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// Zero as a DOUBLE, which equals -0.
+pub const DOUBLE_ZERO: f64 = 0.0;
+/// The fractional digits BigQuery's NUMERIC holds.
+pub const NUMERIC_SCALE: u8 = 9;
+/// The integer digits BigQuery's NUMERIC holds.
+pub const NUMERIC_INTEGER_DIGITS: u8 = 29;
+/// The magnitude below which a DOUBLE rounds to an integer an i128 holds, so a cast of it folds.
+pub const INTEGER_CAST_LIMIT: f64 = 1e19;
+/// The most digits of integer text a cast folds; longer text is past every integer type.
+pub const MAX_INTEGER_TEXT_DIGITS: usize = 30;
 /// GoogleSQL's reserved keywords, which an identifier quotes.
 pub const RESERVED_WORDS: &[&str] = &[
     "ALL",

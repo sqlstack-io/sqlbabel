@@ -115,6 +115,7 @@ fn comparator(float64_ulps: u32) -> ComparatorPolicy {
         duckdb: duckdb.to_owned(),
         reason: "test".to_owned(),
         wider: Vec::new(),
+        free: Default::default(),
     };
     ComparatorPolicy {
         column_names: ColumnNameMatching::CaseInsensitive,
