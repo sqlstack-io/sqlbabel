@@ -196,7 +196,8 @@ fn diverged(
     (sql, provenance): (&str, &Provenance),
 ) -> Verdict {
     let first_line = bigquery_message.lines().next().unwrap_or_default();
-    if sql.contains(&format!("ERROR('{first_line}')")) {
+    let quoted = first_line.replace('\\', "\\\\").replace('\'', "\\'");
+    if sql.contains(&format!("ERROR('{quoted}')")) {
         return Verdict::Failed {
             reason: format!(
                 "the conversion's own guard raised, but DuckDB returned rows: {first_line}"

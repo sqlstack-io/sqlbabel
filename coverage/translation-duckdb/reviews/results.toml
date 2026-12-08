@@ -37,3 +37,33 @@ subject = "not-translatable:engine-functions"
 sha256 = "bd97a9642a29c15fd05fc6486109b723a2e53aaafa3702fe6e9d77e34763dac9"
 scope = "full"
 reviewed_utc = "2026-12-08T22:33:00Z"
+
+[[signoff]]
+subject = "form-links"
+sha256 = "21b2641cc32aa47fc283d618a0b050385f721c5fb506e0134ae80829bce5d2b6"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "not-translatable:duckdb-only-types"
+sha256 = "2b5ec74afd3e3aa8c0b78198da84d8bef98f0a8632aad07e3a9465703115b8c3"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "not-translatable:files-and-extensions"
+sha256 = "3d49daffd906e1d1c7a7d70e81fb3e5ab0eb1cebba5a7f6cd88feb42755fc54e"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "not-translatable:prepared-and-session"
+sha256 = "20e6768e244ec208d5d16cfa5cebc7f1e65099ec00d1062879c540140075cf5f"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "declared-refusal:text-raise"
+sha256 = "cbdacde0c7740cab91c3bee640e69e0641cbd650bf906722c70f0845fb2a84c0"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
