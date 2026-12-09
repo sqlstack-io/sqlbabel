@@ -4,7 +4,8 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::functions::models::{JSONExtract, Operator};
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
 use sqlbabel_syntax::expressions::operators::models::{
-    CollationExpr, IsTrueFalse, LikeOp, QuantifiedExpr, QuantifiedOp, SimilarToExpr, UnaryOp,
+    BinaryOp, CollationExpr, IsTrueFalse, LikeOp, OperatorSpelling, QuantifiedExpr, QuantifiedOp,
+    SimilarToExpr, UnaryOp,
 };
 use sqlbabel_syntax::expressions::typed_functions::models::AtTimeZone;
 
@@ -12,7 +13,7 @@ use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label};
 use crate::parse::_helpers::tree::nodes::{
     between, binary, call, cast, in_list, lambda, null_test, subquery, var,
 };
-use crate::parse::constants::{GENERIC_OPERATOR_CHARACTERS, SPECIAL_PRECEDENCE_OPERATORS};
+use crate::parse::constants::{GENERIC_OPERATOR_CHARACTERS, NOTNULL, SPECIAL_PRECEDENCE_OPERATORS};
 use crate::scan::models::{Token, TokenKind};
 
 /// The transformer's refusal of `ANY` or `ALL` after an operator that is no comparison.
@@ -78,6 +79,15 @@ fn builder(
     kind: fn(Box<sqlbabel_syntax::expressions::operators::models::BinaryOp>) -> Expression,
 ) -> Build {
     Box::new(move |left, right| binary(kind, left, right))
+}
+
+/// A comparison written in a spelling that shares its node with another, kept in `written_as`.
+fn spelled_builder(kind: fn(Box<BinaryOp>) -> Expression, spelling: OperatorSpelling) -> Build {
+    Box::new(move |left, right| {
+        let mut node: BinaryOp = BinaryOp::new(left, right);
+        node.written_as = Some(spelling);
+        kind(Box::new(node))
+    })
 }
 
 fn text_builder(text: String) -> Build {
@@ -236,7 +246,7 @@ impl<'sql> Parser<'sql> {
             let not: bool = self.kw_at(1, "NOT");
             let at: usize = 1 + usize::from(not);
             let node = match self.word_at(at).as_deref() {
-                Some("NULL" | "UNKNOWN") => null_test(this, not),
+                Some("NULL" | "UNKNOWN") => null_test(this, not, false),
                 Some("TRUE") => Expression::IsTrue(Box::new(IsTrueFalse { this, not })),
                 Some("FALSE") => Expression::IsFalse(Box::new(IsTrueFalse { this, not })),
                 _ => return (this, false),
@@ -246,16 +256,12 @@ impl<'sql> Parser<'sql> {
         }
         if self.kw("NOT") && self.kw_at(1, "NULL") {
             self.at += 2;
-            return (null_test(this, true), true);
+            return (null_test(this, true, false), true);
         }
         match self.word_at(0).as_deref() {
-            Some("NOTNULL") => {
+            Some(word @ ("NOTNULL" | "ISNULL")) => {
                 self.at += 1;
-                (null_test(this, true), true)
-            }
-            Some("ISNULL") => {
-                self.at += 1;
-                (null_test(this, false), true)
+                (null_test(this, word == NOTNULL, true), true)
             }
             _ => (this, false),
         }
@@ -346,17 +352,21 @@ impl<'sql> Parser<'sql> {
     /// The comparison operator at the cursor.
     fn comparison_operator(&self) -> Option<(usize, Build)> {
         let token: &Token = self.peek()?;
-        let kind = match (token.kind, token.value.as_str()) {
-            (TokenKind::Char('='), _) | (TokenKind::Op, "==") => Expression::Eq,
-            (TokenKind::Op, "!=" | "<>") => Expression::Neq,
-            (TokenKind::Char('<'), _) => Expression::Lt,
-            (TokenKind::Char('>'), _) => Expression::Gt,
-            (TokenKind::Op, "<=") => Expression::Lte,
-            (TokenKind::Op, ">=") => Expression::Gte,
+        let build: Build = match (token.kind, token.value.as_str()) {
+            (TokenKind::Char('='), _) => builder(Expression::Eq),
+            (TokenKind::Op, "==") => {
+                spelled_builder(Expression::Eq, OperatorSpelling::DoubleEquals)
+            }
+            (TokenKind::Op, "<>") => builder(Expression::Neq),
+            (TokenKind::Op, "!=") => spelled_builder(Expression::Neq, OperatorSpelling::BangEquals),
+            (TokenKind::Char('<'), _) => builder(Expression::Lt),
+            (TokenKind::Char('>'), _) => builder(Expression::Gt),
+            (TokenKind::Op, "<=") => builder(Expression::Lte),
+            (TokenKind::Op, ">=") => builder(Expression::Gte),
             _ => return None,
         };
         let quantified: bool = self.kw_in(1, &["ANY", "SOME", "ALL"]);
-        (!quantified).then(|| (1, builder(kind)))
+        (!quantified).then_some((1, build))
     }
 
     /// `ComparisonOperand`: `NOT+ IsExpression`, or a `BetweenInLikeExpression`.
@@ -480,7 +490,14 @@ impl<'sql> Parser<'sql> {
             REGEX_MATCH => {
                 let mut args: Vec<Expression> = vec![this, pattern];
                 args.extend(escape);
-                negated(not, call(REGEX_MATCH, args))
+                let mut node: Expression = call(REGEX_MATCH, args);
+                if let Expression::Function(function) = &mut node {
+                    function.written_as = Some(match negates {
+                        true => OperatorSpelling::BangTilde,
+                        false => OperatorSpelling::Tilde,
+                    });
+                }
+                negated(not, node)
             }
             other => negated(not, operator(this, other, pattern)),
         })

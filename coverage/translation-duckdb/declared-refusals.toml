@@ -1,0 +1,21 @@
+# Statements convert refuses where BigQuery returned rows, and statements whose converted SQL raises a
+# declared divergence where DuckDB returned rows, each group set aside from its forms' state once a
+# reviewer signs it off in reviews/results.toml.
+
+[[declared]]
+id = "float-raise"
+divergence = "float_raise"
+reason = "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's domain, where DuckDB returns an infinity or NaN; the converted SQL is BigQuery's own expression, which raises there rather than return another value."
+statements = [
+  "translation/functions/numeric.sqrt.toml#t005_boundary",
+]
+
+[[declared]]
+id = "text-raise"
+divergence = "text_raise"
+reason = "BigQuery's CAST reads less text as a number or a boolean than DuckDB's, such as '1.5' as an INTEGER or 't' as a BOOLEAN; the converted CAST raises on that text rather than return another value."
+statements = [
+  "translation/expressions/cast.cast-try-cast-as.toml#t004_boundary",
+  "translation/expressions/data-types.boolean.toml#t003_boundary",
+  "translation/expressions/data-types.ubigint.toml#t003_boundary",
+]

@@ -3,15 +3,16 @@
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
-use sqlbabel_syntax::expressions::types::models::StructField;
+use sqlbabel_syntax::expressions::types::models::{StructField, TypeSpelling};
 
 use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, is_col_label, is_identifier, is_type_name,
 };
 use crate::parse::constants::{
-    INTEGER_TYPE, INTERVAL_UNITS, MAP_TYPE_PARAMETERS, REAL_TYPE, RENAMED_TYPE_KEYWORDS,
-    WITH_TIME_ZONE,
+    EMPTY_PARENS_TOKENS, INTEGER_TYPE, INTERVAL_UNITS, MAP_TYPE_PARAMETERS, REAL_TYPE,
+    RENAMED_TYPE_KEYWORDS, WITH_TIME_ZONE,
 };
+use crate::scan::models::TokenKind;
 
 /// `ENUM`, whose string modifiers are its members.
 const ENUM_TYPE: &str = "ENUM";
@@ -104,6 +105,29 @@ fn is_interval_unit(word: &str) -> bool {
     INTERVAL_UNITS.iter().any(|(name, _)| *name == word)
 }
 
+/// The alias written for an integer type, when it is not the type's own name.
+fn integer_spelling(name: &str) -> Option<TypeSpelling> {
+    Some(match name {
+        "INT1" => TypeSpelling::Int1,
+        "INT2" => TypeSpelling::Int2,
+        "INT4" => TypeSpelling::Int4,
+        "INT8" => TypeSpelling::Int8,
+        "INT16" => TypeSpelling::Int16,
+        "INT32" => TypeSpelling::Int32,
+        "INT64" => TypeSpelling::Int64,
+        "SHORT" => TypeSpelling::Short,
+        "LONG" => TypeSpelling::Long,
+        "SIGNED" => TypeSpelling::Signed,
+        "INT128" => TypeSpelling::Int128,
+        "UINT8" => TypeSpelling::UInt8,
+        "UINT16" => TypeSpelling::UInt16,
+        "UINT32" => TypeSpelling::UInt32,
+        "UINT64" => TypeSpelling::UInt64,
+        "UINT128" => TypeSpelling::UInt128,
+        _ => return None,
+    })
+}
+
 /// The shared-tree type a DuckDB type name stands for, with its modifiers.
 fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
     let length: Option<u32> = first_length(modifiers);
@@ -111,26 +135,39 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
         "BOOLEAN" | "BOOL" | "LOGICAL" => DataType::Boolean,
         "TINYINT" | "INT1" => DataType::TinyInt {
             length: None,
-            spelling: None,
+            spelling: integer_spelling(name),
         },
-        "SMALLINT" | "INT2" | "SHORT" => DataType::SmallInt {
+        "SMALLINT" | "INT2" | "SHORT" | "INT16" => DataType::SmallInt {
             length: None,
-            spelling: None,
+            spelling: integer_spelling(name),
         },
-        "INTEGER" | "INT" | "INT4" | "SIGNED" => DataType::Int {
+        "INTEGER" | "INT" | "INT4" | "SIGNED" | "INT32" => DataType::Int {
             length: None,
             integer_spelling: name == INTEGER_TYPE,
+            spelling: integer_spelling(name),
         },
-        "BIGINT" | "INT8" | "LONG" => DataType::BigInt {
+        "BIGINT" | "INT8" | "LONG" | "INT64" => DataType::BigInt {
             length: None,
-            spelling: None,
+            spelling: integer_spelling(name),
         },
-        "HUGEINT" | "INT128" => DataType::Int128 { spelling: None },
-        "UTINYINT" => DataType::UInt8 { spelling: None },
-        "USMALLINT" => DataType::UInt16 { spelling: None },
-        "UINTEGER" => DataType::UInt32 { spelling: None },
-        "UBIGINT" => DataType::UInt64 { spelling: None },
-        "UHUGEINT" => DataType::UInt128 { spelling: None },
+        "HUGEINT" | "INT128" => DataType::Int128 {
+            spelling: integer_spelling(name),
+        },
+        "UTINYINT" | "UINT8" => DataType::UInt8 {
+            spelling: integer_spelling(name),
+        },
+        "USMALLINT" | "UINT16" => DataType::UInt16 {
+            spelling: integer_spelling(name),
+        },
+        "UINTEGER" | "UINT32" => DataType::UInt32 {
+            spelling: integer_spelling(name),
+        },
+        "UBIGINT" | "UINT64" => DataType::UInt64 {
+            spelling: integer_spelling(name),
+        },
+        "UHUGEINT" | "UINT128" => DataType::UInt128 {
+            spelling: integer_spelling(name),
+        },
         "FLOAT" | "FLOAT4" | "REAL" => DataType::Float {
             precision: length,
             scale: None,
@@ -143,7 +180,13 @@ fn named_type(name: &str, modifiers: &[Expression]) -> DataType {
         "DECIMAL" | "DEC" | "NUMERIC" => DataType::Decimal {
             precision: length,
             scale: second_length(modifiers),
-            spelling: None,
+            spelling: match name {
+                "DEC" => Some(TypeSpelling::Dec),
+                "NUMERIC" => Some(TypeSpelling::Numeric),
+                _ => None,
+            },
+            empty_parens: false,
+            empty_scale: false,
         },
         "VARCHAR" | "NVARCHAR" => DataType::VarChar {
             length,
@@ -361,7 +404,9 @@ impl Parser<'_> {
                 let fields: Vec<StructField> = self.parenthesized(|parser| {
                     let name: Identifier = parser.name(is_identifier)?;
                     let data_type: DataType = parser.data_type()?;
-                    Ok(StructField::new(name.name, data_type))
+                    let mut field: StructField = StructField::new(name.name, data_type);
+                    field.quoted = name.quoted;
+                    Ok(field)
                 })?;
                 return Ok(DataType::Struct {
                     fields,
@@ -387,22 +432,34 @@ impl Parser<'_> {
             }
             "TUPLE" if self.char_at(1, '(') => {
                 self.at += 1;
-                let start: usize = self.at;
-                self.parenthesized(|parser| parser.data_type())?;
-                return Ok(DataType::Custom {
-                    name: format!("{word}{}", self.text_from(start)),
+                let members: Vec<DataType> = self.parenthesized(|parser| parser.data_type())?;
+                let fields: Vec<StructField> = members
+                    .into_iter()
+                    .map(|member| StructField::new(String::new(), member))
+                    .collect();
+                return Ok(DataType::Struct {
+                    fields,
+                    nested: true,
                 });
             }
             "GEOMETRY" => return self.geometry_type(),
             "UNION" if self.char_at(1, '(') => {
                 self.at += 1;
-                let fields: Vec<(String, DataType)> = self.parenthesized(|parser| {
+                let members: Vec<(Identifier, DataType)> = self.parenthesized(|parser| {
                     let name: Identifier = parser.name(is_identifier)?;
-                    Ok((name.name, parser.data_type()?))
+                    Ok((name, parser.data_type()?))
                 })?;
+                let fields_quoted: Vec<bool> = match members.iter().any(|(name, _)| name.quoted) {
+                    true => members.iter().map(|(name, _)| name.quoted).collect(),
+                    false => Vec::new(),
+                };
+                let fields: Vec<(String, DataType)> = members
+                    .into_iter()
+                    .map(|(name, member)| (name.name, member))
+                    .collect();
                 return Ok(DataType::Union {
                     fields,
-                    fields_quoted: Vec::new(),
+                    fields_quoted,
                 });
             }
             "DOUBLE" if self.kw_at(1, "PRECISION") => {
@@ -419,18 +476,17 @@ impl Parser<'_> {
                 return self.data_type();
             }
             "CHARACTER" | "CHAR" | "NCHAR" | "NATIONAL" => return self.character_type(),
-            "VARCHAR" | "DECIMAL" | "DEC" | "NUMERIC" => {
-                self.at += 1;
-                let modifiers: Vec<Expression> = self.type_modifiers()?;
-                return Ok(named_type(&word, &modifiers));
-            }
+            "VARCHAR" | "DECIMAL" | "DEC" | "NUMERIC" => return self.modified_type(&word),
             "INT" | "INTEGER" | "SMALLINT" | "BIGINT" | "REAL" | "BOOLEAN" | "FLOAT" => {
                 self.at += 1;
                 return Ok(named_type(&word, &[]));
             }
             "ROW" | "STRUCT" => {
                 self.at += 1;
-                return Ok(DataType::Custom { name: word });
+                return Ok(DataType::Struct {
+                    fields: Vec::new(),
+                    nested: true,
+                });
             }
             "MAP" => {
                 self.at += 1;
@@ -474,6 +530,26 @@ impl Parser<'_> {
         })
     }
 
+    /// `VARCHAR` or `DECIMAL` and its modifiers, with whether a DECIMAL's parentheses or scale were written empty.
+    fn modified_type(&mut self, word: &str) -> Parsing<DataType> {
+        self.at += 1;
+        let first: usize = self.at;
+        let modifiers: Vec<Expression> = self.type_modifiers()?;
+        let mut node: DataType = named_type(word, &modifiers);
+        if let DataType::Decimal {
+            empty_parens,
+            empty_scale,
+            ..
+        } = &mut node
+        {
+            let written: usize = self.at - first;
+            *empty_parens = written == EMPTY_PARENS_TOKENS;
+            *empty_scale =
+                modifiers.len() == 1 && self.tokens[self.at - 2].kind == TokenKind::Char(',');
+        }
+        Ok(node)
+    }
+
     /// `GeometryType`: `GEOMETRY`, or `GEOMETRY(crs)` with the modifier written out in its name.
     fn geometry_type(&mut self) -> Parsing<DataType> {
         self.at += 1;
@@ -488,6 +564,15 @@ impl Parser<'_> {
         let position: usize = self.offset();
         let modifier: Expression = self.expression()?;
         self.expect_char(')')?;
+        if let Expression::Literal(literal) = &modifier
+            && let Literal::String(crs) = literal.as_ref()
+        {
+            return Ok(DataType::Geometry {
+                subtype: None,
+                srid: None,
+                crs: Some(crs.clone()),
+            });
+        }
         if !is_constant(&modifier) && self.nonconstant_modifier.is_none() {
             self.nonconstant_modifier = Some(position);
         }

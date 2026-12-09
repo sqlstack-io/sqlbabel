@@ -8,8 +8,10 @@ use sqlbabel_diagnostics::classification::main::classify::classify;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
 use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::constants::SETUP_PLACEHOLDERS;
 use sqlbabel_parse::bigquery::parse::main::parse::parse as parse_bigquery;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
+use sqlbabel_parse::duckdb::parse as parse_duckdb;
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
 use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
@@ -129,12 +131,18 @@ fn type_keys(case: &LoadedCase, data_type: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// Every construct and spelling key of `sql`, one of `case`'s statements.
+/// Every construct and spelling key of `sql`, one of `case`'s statements, each setup placeholder read as the name it stands for.
 fn sql_constructs(
     case: &LoadedCase,
     sql: &str,
     own: &BTreeSet<String>,
 ) -> Result<Vec<String>, String> {
+    let named: String = SETUP_PLACEHOLDERS
+        .iter()
+        .fold(sql.to_owned(), |text, placeholder| {
+            text.replace(placeholder, placeholder.trim_matches(['{', '}']))
+        });
+    let sql: &str = &named;
     let lines = SourceLines::new(sql);
     let statements = match parsed(sql, case.source_dialect) {
         Ok(statements) => statements,
@@ -164,7 +172,9 @@ fn sql_constructs(
             keys.extend(databricks_token_spellings(sql));
             keys
         }
-        EvidenceDialect::Snowflake | EvidenceDialect::Bigquery => token_spellings(sql),
+        EvidenceDialect::Snowflake | EvidenceDialect::Bigquery | EvidenceDialect::Duckdb => {
+            token_spellings(sql)
+        }
     };
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
@@ -346,6 +356,9 @@ fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
         EvidenceDialect::Bigquery => parse_bigquery(sql)
+            .map(|parsed| parsed.statements)
+            .map_err(|error| error.message),
+        EvidenceDialect::Duckdb => parse_duckdb(sql)
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
     }

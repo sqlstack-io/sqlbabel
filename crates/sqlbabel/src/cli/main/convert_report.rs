@@ -3,12 +3,12 @@
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 
 use crate::cli::_helpers::convert_command::{
-    analysis_report, bigquery_report, chosen_options, databricks_report, postgres_report,
-    refused_session, sqlite_report,
+    analysis_report, bigquery_report, chosen_options, databricks_report, duckdb_report,
+    postgres_report, refused_session, sqlite_report,
 };
 use crate::cli::_helpers::project::project_choices;
-use crate::cli::constants::BIND_DIALECT_ERROR;
-use crate::cli::models::{ConvertArguments, ConvertReport, SourceDialect};
+use crate::cli::constants::{BIND_DIALECT_ERROR, TARGET_ERROR};
+use crate::cli::models::{ConvertArguments, ConvertReport, SourceDialect, TargetDialect};
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
 use sqlbabel_convert::snowflake::session::main::parse_session::parse_session;
 use sqlbabel_convert::snowflake::session::main::session_conversion_options::session_conversion_options;
@@ -18,8 +18,13 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
     if !arguments.bindings.is_empty() && arguments.dialect != SourceDialect::Sqlite {
         return Err(BIND_DIALECT_ERROR.to_owned());
     }
+    if (arguments.dialect == SourceDialect::Duckdb) != (arguments.target == TargetDialect::Bigquery)
+    {
+        return Err(TARGET_ERROR.to_owned());
+    }
     match arguments.dialect {
         SourceDialect::Bigquery => bigquery_report(arguments, sql),
+        SourceDialect::Duckdb => duckdb_report(arguments, sql),
         SourceDialect::Databricks => databricks_report(arguments, sql),
         SourceDialect::Postgres => postgres_report(arguments, sql),
         SourceDialect::Sqlite => sqlite_report(arguments, sql),

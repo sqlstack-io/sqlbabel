@@ -5,14 +5,17 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, TableRef};
 use sqlbabel_syntax::expressions::queries::models::{Ordered, With};
 use sqlbabel_syntax::expressions::schema_objects::models::{
-    CreateSchema, CreateSequence, CreateTrigger, CreateType, SequenceBound, TriggerBody,
-    TriggerEvent, TriggerForEach, TriggerReferencing, TriggerTiming, TypeDefinition,
+    CreateSchema, CreateSequence, CreateTrigger, CreateType, SeqPropKind, SequenceBound,
+    TriggerBody, TriggerEvent, TriggerForEach, TriggerReferencing, TriggerTiming, TypeDefinition,
 };
-use sqlbabel_syntax::expressions::tables::models::{CreateIndex, IndexColumn, IndexKeyPart};
+use sqlbabel_syntax::expressions::statements::models::{CreateExtensionRepository, CreateSecret};
+use sqlbabel_syntax::expressions::tables::models::{
+    CreateIndex, IndexColumn, IndexKeyPart, Property,
+};
 
 use crate::parse::_helpers::commands::options::{CopyOption, CopyValue, RelOption, RelValue};
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label, is_identifier};
-use crate::parse::_helpers::tree::nodes::{null, table};
+use crate::parse::_helpers::tree::nodes::{null, string, table};
 use crate::parse::constants::{
     INDEX_COLLATION, INDEX_NAME, INDEX_OPTION_CONSTANT, PARTIAL_INDEX, REPOSITORY_REPLACE,
     SECRET_NO_VALUE, SECRET_TYPE, SECRET_TYPE_CONSTANT, SEQUENCE_CONSTANT, SEQUENCE_MINUS_CHILD,
@@ -179,6 +182,18 @@ impl Parser<'_> {
             find("nomaxvalue").is_some(),
             maximum,
         );
+        node.property_order = settings
+            .iter()
+            .map(|setting| match (setting.key, &setting.value) {
+                ("start", _) => SeqPropKind::Start,
+                ("increment", _) => SeqPropKind::Increment,
+                ("minvalue" | "nominvalue", _) => SeqPropKind::Minvalue,
+                ("maxvalue" | "nomaxvalue", _) => SeqPropKind::Maxvalue,
+                ("cycle", SequenceValue::Integer(1)) => SeqPropKind::Cycle,
+                ("cycle", _) => SeqPropKind::NoCycle,
+                _ => SeqPropKind::OwnedBy,
+            })
+            .collect();
         node.cycle =
             find("cycle").is_some_and(|setting| matches!(setting.value, SequenceValue::Integer(1)));
         Ok(Expression::CreateSequence(Box::new(node)))
@@ -295,9 +310,8 @@ impl Parser<'_> {
         let mut definition: Option<TypeDefinition> = None;
         if self.kw("ENUM") && self.char_at(1, '(') {
             self.at += 1;
-            if let Ok(_query) = self.attempt(|parser| parser.parenthesized_query()) {
-                self.gap("enum_query", start);
-                definition = Some(TypeDefinition::Enum(Vec::new()));
+            if let Ok(query) = self.attempt(|parser| parser.parenthesized_query()) {
+                definition = Some(TypeDefinition::EnumQuery(Box::new(query)));
             } else if let Ok(labels) = self.attempt(|parser| parser.enum_labels()) {
                 if self.is_char('[') || self.kw("ARRAY") {
                     self.array_bounds(DataType::Unknown)?;
@@ -380,7 +394,6 @@ impl Parser<'_> {
             false => None,
         };
         let elements: Vec<Ordered> = self.parenthesized(|parser| parser.sort_item())?;
-        let options_start: usize = self.offset();
         let options: Option<Vec<RelOption>> = match self.kw("WITH") {
             true => Some(self.with_list()?),
             false => None,
@@ -410,10 +423,17 @@ impl Parser<'_> {
         if let Some(message) = refusal {
             self.refuse_later(message, start);
         }
-        if options.is_some() {
-            self.gap("index_options", options_start);
-        }
         let mut node: CreateIndex = CreateIndex::new(String::new(), String::new());
+        node.options = options
+            .into_iter()
+            .flatten()
+            .map(|option| {
+                Expression::Property(Box::new(Property {
+                    value: (option.value != RelValue::Absent).then(|| Box::new(option.expression)),
+                    this: Box::new(option.key),
+                }))
+            })
+            .collect();
         node.name = name.unwrap_or_else(Identifier::empty);
         node.table = target;
         node.unique = unique;
@@ -447,7 +467,7 @@ impl Parser<'_> {
 
     /// `CreateTriggerStmt` after `TRIGGER`; its statement body is a gap.
     pub(crate) fn create_trigger(&mut self, or_replace: bool, start: usize) -> Parsing<Expression> {
-        self.create_if_not_exists(or_replace, start)?;
+        let if_not_exists: bool = self.create_if_not_exists(or_replace, start)?;
         let name: Identifier = self.name(is_identifier)?;
         let timing: TriggerTiming = if self.eat_kw("BEFORE") {
             TriggerTiming::Before
@@ -482,25 +502,17 @@ impl Parser<'_> {
             }
             false => None,
         };
-        let body_start: usize = self.offset();
         let with: Option<With> = match self.kw("WITH") {
             true => Some(self.ctes()?),
             false => None,
         };
-        match self.word_at(0).as_deref() {
+        let statement: Expression = match self.word_at(0).as_deref() {
             Some("INSERT") => self.insert_statement(with)?,
             Some("UPDATE") => self.update_statement(with)?,
             Some("DELETE") if self.kw_at(1, "FROM") => self.delete_statement(with)?,
-            Some("MERGE") => {
-                self.skip_statement_rest()?;
-                null()
-            }
+            Some("MERGE") => self.merge_statement(with)?,
             _ => return Err(self.error()),
         };
-        let text: String = self.sql[body_start..self.offset().max(body_start)]
-            .trim_end()
-            .to_owned();
-        self.gap("trigger_body", body_start);
         let mut node: CreateTrigger = CreateTrigger::new(String::new(), String::new());
         node.name = name;
         node.table = target;
@@ -509,7 +521,8 @@ impl Parser<'_> {
         node.for_each = for_each;
         node.referencing = referencing;
         node.or_replace = or_replace;
-        node.body = TriggerBody::Block(text);
+        node.if_not_exists = if_not_exists;
+        node.body = TriggerBody::Statements(vec![statement]);
         Ok(Expression::CreateTrigger(Box::new(node)))
     }
 
@@ -523,6 +536,7 @@ impl Parser<'_> {
             new_table: None,
             old_row: None,
             new_row: None,
+            old_first: false,
         };
         for index in 0..2 {
             if index == 1 && !self.kw_in(0, &["NEW", "OLD"]) {
@@ -531,6 +545,7 @@ impl Parser<'_> {
             let new: bool = self.eat_kw("NEW");
             if !new {
                 self.expect_kw("OLD")?;
+                node.old_first |= index == 0;
             }
             self.expect_kw("TABLE")?;
             self.expect_kw("AS")?;
@@ -543,6 +558,7 @@ impl Parser<'_> {
                 self.refuse_later(message, start);
             }
         }
+        node.old_first &= node.new_table.is_some();
         if let (Some(new), Some(old)) = (&node.new_table, &node.old_table)
             && new.name.eq_ignore_ascii_case(&old.name)
         {
@@ -551,16 +567,23 @@ impl Parser<'_> {
         Ok(Some(node))
     }
 
-    /// `CreateSecretStmt` after `SECRET`: `[IF NOT EXISTS] [name] [IN storage] (options)`, a gap.
-    pub(crate) fn create_secret(&mut self, or_replace: bool, start: usize) -> Parsing<Expression> {
-        self.create_if_not_exists(or_replace, start)?;
-        let named: bool = self.is(is_identifier);
-        if named {
-            self.at += 1;
-        }
-        if self.eat_kw("IN") {
-            self.name(is_identifier)?;
-        }
+    /// `CreateSecretStmt` after `SECRET`: `[IF NOT EXISTS] [name] [IN storage] (options)`.
+    pub(crate) fn create_secret(
+        &mut self,
+        or_replace: bool,
+        persistent: Option<bool>,
+        start: usize,
+    ) -> Parsing<Expression> {
+        let if_not_exists: bool = self.create_if_not_exists(or_replace, start)?;
+        let name: Option<Identifier> = match self.is(is_identifier) {
+            true => Some(self.name(is_identifier)?),
+            false => None,
+        };
+        let named: bool = name.is_some();
+        let storage: Option<Identifier> = match self.eat_kw("IN") {
+            true => Some(self.name(is_identifier)?),
+            false => None,
+        };
         let options: Vec<CopyOption> = self.generic_copy_options()?;
         if options.iter().any(|option| option.value.is_none()) {
             self.refuse_later(SECRET_NO_VALUE, start);
@@ -575,11 +598,21 @@ impl Parser<'_> {
                 Some(_) => return Err(self.error_with(SECRET_TYPE_CONSTANT, start, false)),
             }
         }
-        self.gap("create_secret", start);
-        Ok(null())
+        let options: Vec<(Identifier, Expression)> = options
+            .into_iter()
+            .map(|option| (option.name, option.expression.unwrap_or_else(null)))
+            .collect();
+        Ok(Expression::CreateSecret(Box::new(CreateSecret {
+            name,
+            or_replace,
+            if_not_exists,
+            persistent,
+            storage,
+            options,
+        })))
     }
 
-    /// `CreateExtensionRepositoryStmt` after `EXTENSION`, a gap.
+    /// `CreateExtensionRepositoryStmt` after `EXTENSION`.
     pub(crate) fn create_extension_repository(
         &mut self,
         or_replace: bool,
@@ -587,23 +620,34 @@ impl Parser<'_> {
     ) -> Parsing<Expression> {
         self.expect_kw("REPOSITORY")?;
         let if_not_exists: bool = self.eat_kws(&["IF", "NOT", "EXISTS"]);
-        self.col_id_or_string()?;
+        let name: Identifier = self.col_id_or_string()?;
         self.eat_kw("WITH");
         self.expect_kw("PREFIX")?;
-        self.expect_string()?;
+        let prefix: Expression = string(&self.expect_string()?);
+        let mut public_keys: Vec<Expression> = Vec::new();
+        let mut singular_key: bool = false;
         if self.kw("USING") || self.kw("PUBLIC") {
             self.eat_kw("USING");
             self.expect_kw("PUBLIC")?;
-            if !self.eat_kw("KEYS") {
+            singular_key = !self.eat_kw("KEYS");
+            if singular_key {
                 self.expect_kw("KEY")?;
             }
-            self.comma_list(|parser| parser.expect_string())?;
+            public_keys = self.comma_list(|parser| Ok(string(&parser.expect_string()?)))?;
         }
         if or_replace && if_not_exists {
             self.refuse_later(REPOSITORY_REPLACE, start);
         }
-        self.gap("extension_repository", start);
-        Ok(null())
+        Ok(Expression::CreateExtensionRepository(Box::new(
+            CreateExtensionRepository {
+                name,
+                or_replace,
+                if_not_exists,
+                prefix: Box::new(prefix),
+                public_keys,
+                singular_key,
+            },
+        )))
     }
 
     /// `CreateExternalResourceStmt` after `EXTERNAL`: `RESOURCE 'name' [AS alias] [(options)]`, a gap.

@@ -48,7 +48,7 @@ impl Parser<'_> {
         if or_replace && exists {
             self.refuse_later(REPLACE_AND_IF_NOT_EXISTS, start);
         }
-        self.eat_kw("DATABASE");
+        let database_keyword: bool = self.eat_kw("DATABASE");
         let path: Expression = self.database_path()?;
         let this: Expression = match self.eat_kw("AS") {
             true => alias(path, self.name(is_identifier)?, true),
@@ -58,9 +58,6 @@ impl Parser<'_> {
             true => self.generic_copy_options()?,
             false => Vec::new(),
         };
-        if or_replace {
-            self.gap("attach_or_replace", start);
-        }
         let expressions: Vec<Expression> = options
             .into_iter()
             .map(|option| {
@@ -71,11 +68,11 @@ impl Parser<'_> {
             })
             .collect();
         Ok(Expression::Attach(Box::new(Attach {
-            database_keyword: false,
+            database_keyword,
             this: Box::new(this),
             exists,
             expressions,
-            or_replace: false,
+            or_replace,
         })))
     }
 
@@ -108,11 +105,11 @@ impl Parser<'_> {
     /// `DetachStatement`: `DETACH [DATABASE] [IF EXISTS] name`.
     pub(crate) fn detach_statement(&mut self) -> Parsing<Expression> {
         self.expect_kw("DETACH")?;
-        self.eat_kw("DATABASE");
+        let database_keyword: bool = self.eat_kw("DATABASE");
         let exists: bool = self.eat_kws(&["IF", "EXISTS"]);
         let name: Identifier = self.name(is_identifier)?;
         Ok(Expression::Detach(Box::new(Detach {
-            database_keyword: false,
+            database_keyword,
             this: Box::new(Expression::Identifier(name)),
             exists,
         })))

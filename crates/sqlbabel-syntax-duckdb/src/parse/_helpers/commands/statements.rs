@@ -74,6 +74,7 @@ impl Parser<'_> {
                 "ANALYZE" | "ANALYSE" => parser.analyze_statement(),
                 "EXPORT" => parser.export_statement(),
                 "IMPORT" => parser.import_statement(),
+                "CONNECT" | "DISCONNECT" => parser.connect_statement(),
                 _ => parser.opaque_statement(),
             }
         })

@@ -414,7 +414,7 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 # The other source dialects' recorded translations, each replayed under its own policy and measured
 # against coverage/translation-<dialect>/results-baseline.json and the baseline at RESULTS_BASE.
 # Rules and equivalences are Snowflake's, so --require-verified applies to its replay only.
-VERIFY_DIALECTS ?= databricks postgres sqlite bigquery
+VERIFY_DIALECTS ?= databricks postgres sqlite bigquery duckdb
 DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
 DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 # A dialect's verify also writes the bytes of DuckDB SQL each converted case emits. A dialect opts into
@@ -609,21 +609,39 @@ SQLITE_RESULTS_ROOTS = --root $(call suite_dir,syntax,sqlite) \
 # The same for BigQuery, whose translation files are coverage/translation-bigquery.
 BIGQUERY_RESULTS_ROOTS = --root $(call suite_dir,syntax,bigquery) \
   --evidence $(call syntax_evidence_dir,bigquery) --cases $(call convert_dir,bigquery,cases)
+# The same for DuckDB, whose cases are converted to BigQuery; its translation files are
+# coverage/translation-duckdb.
+DUCKDB_RESULTS_ROOTS = --root $(call suite_dir,syntax,duckdb) \
+  --evidence $(call syntax_evidence_dir,duckdb) --cases $(call convert_dir,duckdb,cases)
+
+# Every case's hash, which `sqlbabel pending --hashes` lists so the Databricks and PostgreSQL
+# obligation builds can read each generated error-parity case's source receipt.
+OBLIGATION_HASHES = target/obligation-hashes
 
 # The translation files and every case they cite, read from RESULTS_ROOTS as translation-results
 # reads them, without a replay; check-ci runs it so a gate without verify-recorded still reads them.
 # It credits no form: effect receipts are checked by the full measure, which fails on any missing
 # or stale one and credits an effect form only through statements that cite their receipt.
-translation-files: gate-build
+translation-files: gate-build python-module
 	$(GATE_DIR)/syntax-coverage results --files-only $(RESULTS_ROOTS)
 	$(GATE_DIR)/syntax-coverage results --files-only $(DATABRICKS_RESULTS_ROOTS)
-	uv run python -m scripts.build_translation_obligations_databricks --check --cases $(call convert_dir,databricks,cases)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel pending \
+	  --evidence crates/sqlbabel-policy/policy-databricks.toml $(call convert_paths,databricks) \
+	  --out $(OBLIGATION_HASHES)/databricks --hashes $(OBLIGATION_HASHES)/databricks.json
+	uv run python -m scripts.build_translation_obligations_databricks --check --cases $(call convert_dir,databricks,cases) \
+	  --hashes $(OBLIGATION_HASHES)/databricks.json --receipts $(call convert_dir,databricks,results)
 	$(GATE_DIR)/syntax-coverage results --files-only $(POSTGRES_RESULTS_ROOTS)
-	uv run python -m scripts.build_translation_obligations_postgres --check --cases $(call convert_dir,postgres,cases)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel pending \
+	  --evidence crates/sqlbabel-policy/policy-postgres.toml $(call convert_paths,postgres) \
+	  --out $(OBLIGATION_HASHES)/postgres --hashes $(OBLIGATION_HASHES)/postgres.json
+	uv run python -m scripts.build_translation_obligations_postgres --check --cases $(call convert_dir,postgres,cases) \
+	  --hashes $(OBLIGATION_HASHES)/postgres.json --receipts $(call convert_dir,postgres,results)
 	$(GATE_DIR)/syntax-coverage results --files-only $(SQLITE_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_sqlite --check --cases $(call convert_dir,sqlite,cases)
 	$(GATE_DIR)/syntax-coverage results --files-only $(BIGQUERY_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_bigquery --check --cases $(call convert_dir,bigquery,cases)
+	$(GATE_DIR)/syntax-coverage results --files-only $(DUCKDB_RESULTS_ROOTS)
+	uv run python -m scripts.build_translation_obligations_duckdb --check --cases $(call convert_dir,duckdb,cases)
 
 # The result-matching measure over the statements verify wrote, under the policy verify judged them
 # by; see verify-recorded.

@@ -9,8 +9,8 @@ use sqlbabel_policy::policy::models::Policy;
 use crate::cases::models::LoadedCase;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
-use crate::verify::_helpers::judge::divergence_error;
 use crate::verify::_helpers::microsecond_evidence::differs_below_microseconds;
+use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::models::Conversion;
 use crate::verify::types::CaseConverter;
 

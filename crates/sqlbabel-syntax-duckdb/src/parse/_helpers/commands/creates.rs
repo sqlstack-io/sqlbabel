@@ -88,7 +88,12 @@ impl Parser<'_> {
             }
             SECRET_KIND => {
                 self.at = first + offset + 1;
-                self.create_secret(or_replace, start)?
+                let lifetime: Option<bool> = match (persistent, temporary) {
+                    (true, _) => Some(true),
+                    (_, true) => Some(false),
+                    _ => None,
+                };
+                self.create_secret(or_replace, lifetime, start)?
             }
             "EXTENSION" if !persistent && !temporary => {
                 self.at = first + offset + 1;
@@ -385,8 +390,10 @@ impl Parser<'_> {
                 column.constraints.push(ColumnConstraint::NotNull);
             } else if self.eat_kw("UNIQUE") {
                 column.unique = true;
+                column.constraints.push(ColumnConstraint::Unique);
             } else if self.eat_kws(&["PRIMARY", "KEY"]) {
                 column.primary_key = true;
+                column.constraints.push(ColumnConstraint::PrimaryKey);
             } else if self.eat_kw("DEFAULT") {
                 let default: Expression = self.column_default()?;
                 if column.default.replace(default).is_some() {
@@ -410,7 +417,6 @@ impl Parser<'_> {
                     );
                     self.refuse_later(&message, start);
                 }
-                self.gap("column_compression", start);
                 column.encoding = Some(method);
             } else if !named && self.eat_kw("COLLATE") {
                 let mut parts: Vec<Identifier> = vec![self.name(is_identifier)?];

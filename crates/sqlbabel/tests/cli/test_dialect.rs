@@ -1,10 +1,137 @@
 use crate::helpers::{
-    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_convert,
+    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_beside_policy,
+    run_convert, run_with_input,
 };
 use crate::test_types::{
-    ChainValueTestCase, ConvertTestCase, DialectReportTestCase, EpochCountTestCase,
-    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase, StrictModeTestCase, ZoneScriptTestCase,
+    CaseMappingTestCase, ChainValueTestCase, ConvertTestCase, DialectReportTestCase,
+    DiscoveredConfigTestCase, EpochCountTestCase, JvmLimitTestCase, RunErrorTestCase,
+    ScriptTestCase, StrictModeTestCase, ZoneScriptTestCase,
 };
+
+/// One `[allow]` naming known differences of Snowflake, Databricks and PostgreSQL.
+const SHARED_ALLOW: &str =
+    "[allow]\nhash = true\nsin_last_place = false\nempty_bit_string = false\n";
+/// A PostgreSQL cast whose conversion relies on `empty_bit_string`.
+const BIT_STRING_CAST: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST('abc' AS text))) AS input(ordinal, x1)) SELECT CAST(x1 AS bit varying) AS r FROM input ORDER BY ordinal";
+
+#[test]
+fn given_a_sqlbabel_toml_in_the_folder_when_converting_any_dialect_then_each_applies_the_allowances_and_settings_it_knows()
+ {
+    let test_cases = [
+        DiscoveredConfigTestCase {
+            description: "Databricks applies its own name from a shared [allow]",
+            config: SHARED_ALLOW,
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "`sin_last_place`, which the policy refuses",
+            expected_exit_code: Some(1),
+        },
+        DiscoveredConfigTestCase {
+            description: "PostgreSQL applies its own name from the same [allow]",
+            config: SHARED_ALLOW,
+            sql: BIT_STRING_CAST,
+            flags: &["--dialect", "postgres"],
+            mention: "`empty_bit_string`, which the policy refuses",
+            expected_exit_code: Some(1),
+        },
+        DiscoveredConfigTestCase {
+            description: "Snowflake applies hash from the same [allow] and ignores the other dialects' names",
+            config: SHARED_ALLOW,
+            sql: "SELECT HASH(1) AS h",
+            flags: &[],
+            mention: "1 known difference allowed: hash",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "--no-config ignores the folder's file",
+            config: SHARED_ALLOW,
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks", "--no-config"],
+            mention: "1 known difference allowed: sin_last_place",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "the report names the discovered file as what allowed a difference",
+            config: "[allow]\nsin_last_place = true\n",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks", "--json"],
+            mention: "\"allowed_by\": \"the project's sqlbabel.toml\"",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "--strict refuses what the file allows",
+            config: "[allow]\nsin_last_place = true\n",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`sin_last_place`, which the policy refuses",
+            expected_exit_code: Some(1),
+        },
+        DiscoveredConfigTestCase {
+            description: "a name no dialect knows is refused with the nearest one",
+            config: "[allow]\nsin_last_plcae = true\n",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "[allow] names no known difference `sin_last_plcae`; did you mean `sin_last_place`?",
+            expected_exit_code: Some(2),
+        },
+        DiscoveredConfigTestCase {
+            description: "a session setting the dialect declares confirms its assumption under --strict",
+            config: "[project.session]\nTIMEZONE = \"UTC\"\nWEEK_START = 1\n",
+            sql: "SELECT current_timezone() AS z",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "done, converted",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "a declared session setting the dialect refuses names the file and the key",
+            config: "[project.session]\nTIMEZONE = \"America/New_York\"\n",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "the project's sqlbabel.toml sets [project.session] TIMEZONE = America/New_York: \
+                      Databricks conversions are proven only in UTC; give UTC or Etc/UTC, as the \
+                      Databricks session reports it, or pass --no-config, or --config with another file",
+            expected_exit_code: Some(2),
+        },
+        DiscoveredConfigTestCase {
+            description: "a --config file the dialect refuses a setting of is named by its path",
+            config: "[project.session]\nTIMEZONE = \"America/New_York\"\n",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "databricks", "--config", "./sqlbabel.toml"],
+            mention: "./sqlbabel.toml sets [project.session] TIMEZONE = America/New_York",
+            expected_exit_code: Some(2),
+        },
+        DiscoveredConfigTestCase {
+            description: "session settings a dialect does not declare are ignored",
+            config: "[project.session]\nTIMEZONE = \"UTC\"\nWEEK_START = 1\n",
+            sql: BIT_STRING_CAST,
+            flags: &["--dialect", "postgres"],
+            mention: "done, converted",
+            expected_exit_code: Some(0),
+        },
+    ];
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        std::fs::write(directory.path().join("sqlbabel.toml"), test_case.config)
+            .expect("configuration written");
+        let arguments: Vec<&str> = ["convert"]
+            .into_iter()
+            .chain(test_case.flags.iter().copied())
+            .collect();
+
+        let (exit_code, stdout, stderr) =
+            run_with_input(directory.path(), &arguments, test_case.sql);
+
+        assert_eq!(
+            (
+                exit_code,
+                format!("{stdout}{stderr}").contains(test_case.mention)
+            ),
+            (test_case.expected_exit_code, true),
+            "{}: {stdout}{stderr}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_duckdb_reads_it_as_databricks_casts_it()
@@ -596,6 +723,34 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             sql: "SELECT 1 AS r",
             flags: &["--dialect", "bigquery", "--python-runtime"],
             mention: "--dialect bigquery takes no project",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "DuckDB writes BigQuery, checking a SMALLINT sum within its type as DuckDB does",
+            sql: "WITH input AS (SELECT 1 AS ordinal, CAST(7 AS SMALLINT) AS x1) SELECT x1 + 1 AS r FROM input ORDER BY ordinal",
+            flags: &["--dialect", "duckdb", "--target", "bigquery", "--strict"],
+            mention: "sqlbabel convert: done, converted\n",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses a DuckDB float function over a column, which BigQuery raises for outside its domain",
+            sql: "WITH input AS (SELECT 1 AS ordinal, CAST(2 AS DOUBLE) AS x1) SELECT sqrt(x1) AS r FROM input ORDER BY ordinal",
+            flags: &["--dialect", "duckdb", "--target", "bigquery", "--strict"],
+            mention: "`float_raise`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "DuckDB converts only to BigQuery",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "duckdb"],
+            mention: "--dialect duckdb takes --target bigquery",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "only DuckDB converts to BigQuery",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "bigquery", "--target", "bigquery"],
+            mention: "--target bigquery takes --dialect duckdb",
             expected_outcome: convert_outcome(2, false),
         },
         ConvertTestCase {
@@ -1381,6 +1536,74 @@ fn given_a_databricks_zone_spelling_no_recording_covers_when_converting_strictly
             run_convert(test_case.sql, test_case.flags, test_case.mention),
             test_case.expected_outcome,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_lower_and_upper_when_converting_to_bigquery_then_the_guard_stays_unless_case_mapping_is_allowed_outside_strict_mode()
+ {
+    let guarded = "SELECT IF(REGEXP_CONTAINS(x1, r'[";
+    let test_cases = [
+        CaseMappingTestCase {
+            description: "the defaults guard each call and note the characters once",
+            arguments: &["convert", "--dialect", "duckdb", "--target", "bigquery"],
+            policy_file: None,
+            expected_select: guarded,
+            expected_notes: 1,
+        },
+        CaseMappingTestCase {
+            description: "allowed case mapping writes plain LOWER and UPPER with no note",
+            arguments: &[
+                "convert",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+                "--config",
+                "sqlbabel.toml",
+            ],
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_case_mapping.toml"),
+            expected_select: "SELECT LOWER(x1) AS a, UPPER(x1) AS b, LOWER(UPPER(x1)) AS c ",
+            expected_notes: 0,
+        },
+        CaseMappingTestCase {
+            description: "--strict keeps the guard over the allowance",
+            arguments: &[
+                "convert",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+                "--strict",
+                "--config",
+                "sqlbabel.toml",
+            ],
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_case_mapping.toml"),
+            expected_select: guarded,
+            expected_notes: 1,
+        },
+    ];
+    for test_case in test_cases {
+        let (exit_code, stdout, stderr) = run_beside_policy(
+            test_case.arguments,
+            (
+                test_case.policy_file,
+                "WITH input AS (SELECT 1 AS ordinal, 'Ab' AS x1) SELECT lower(x1) AS a, upper(x1) AS b, lower(upper(x1)) AS c FROM input ORDER BY ordinal",
+            ),
+        );
+
+        assert_eq!(exit_code, Some(0), "{}: {stderr}", test_case.description);
+        assert!(
+            stdout.contains(test_case.expected_select),
+            "{}: {stdout}",
+            test_case.description
+        );
+        assert_eq!(
+            stderr.matches("note: lower and upper raise").count(),
+            test_case.expected_notes,
+            "{}: {stderr}",
             test_case.description
         );
     }

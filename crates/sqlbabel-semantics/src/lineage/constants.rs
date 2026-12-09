@@ -180,7 +180,7 @@ pub(crate) const ARGUMENT_TYPED_FUNCTIONS: [(&str, usize); 11] = [
     ("ABS", 0),
 ];
 /// Joins that may NULL-fill the rows of the item they join, and of the items before it.
-pub(crate) const OUTER_LEFT_JOINS: [JoinKind; 9] = [
+pub(crate) const OUTER_LEFT_JOINS: [JoinKind; 10] = [
     JoinKind::Left,
     JoinKind::NaturalLeft,
     JoinKind::AsOfLeft,
@@ -190,6 +190,7 @@ pub(crate) const OUTER_LEFT_JOINS: [JoinKind; 9] = [
     JoinKind::Full,
     JoinKind::NaturalFull,
     JoinKind::Outer,
+    JoinKind::Single,
 ];
 pub(crate) const OUTER_RIGHT_JOINS: [JoinKind; 6] = [
     JoinKind::Right,

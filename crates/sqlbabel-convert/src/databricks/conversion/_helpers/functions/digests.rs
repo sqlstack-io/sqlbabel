@@ -24,14 +24,14 @@ pub(crate) fn digest_rewrite(name: &str) -> Option<Rewrite> {
     Some(rewrite)
 }
 
-/// `HMAC(key, message)` of byte strings: HMAC-SHA256, its key padded to the block and XORed byte by byte, raising for an empty key.
+/// `HMAC(key, message)` of byte strings, a string read as its UTF-8 bytes: HMAC-SHA256, its key padded to the block and XORed byte by byte, raising for an empty key.
 fn hmac(values: &[Emitted]) -> Option<Emitted> {
     let [key, message] = values else { return None };
-    let binary = |value: &Emitted| value.data_type == DatabricksType::Binary;
-    if !binary(key) || !binary(message) || held(&key.sql) {
+    if held(&key.sql) {
         return None;
     }
-    let (k, block, slot) = (&key.sql, HMAC_BLOCK, LAMBDA_INDEX);
+    let (key, message) = (octets(key)?, octets(message)?);
+    let (k, block, slot) = (&key, HMAC_BLOCK, LAMBDA_INDEX);
     let hex_width = 2 * u16::from(block);
     let padded = format!(
         "rpad(hex(CASE WHEN octet_length({k}) > {block} THEN unhex(sha256({k})) ELSE {k} END), {hex_width}, '0')"
@@ -43,7 +43,7 @@ fn hmac(values: &[Emitted]) -> Option<Emitted> {
         )
     };
     let (inner, outer) = HMAC_PADS;
-    let inner = format!("sha256({} || {})", pad(inner), message.sql);
+    let inner = format!("sha256({} || {message})", pad(inner));
     Some(typed(
         format!(
             "CASE WHEN octet_length({k}) = 0 THEN error('{ARGUMENT_REJECTED}: {HMAC_EMPTY_KEY_ERROR}') \
@@ -54,12 +54,10 @@ fn hmac(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `CRC32` of a byte string as BIGINT: the reflected polynomial applied bit by bit, from and to all ones.
+/// `CRC32` of a byte string, or of a string's UTF-8 bytes, as BIGINT: the reflected polynomial applied bit by bit, from and to all ones.
 fn crc32(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
-    if value.data_type != DatabricksType::Binary || held(&value.sql) {
-        return None;
-    }
+    octets(value)?;
     let (total, element, hashed, slot) =
         (LAMBDA_TOTAL, LAMBDA_ELEMENT, LAMBDA_HASHED, LAMBDA_INDEX);
     let bits = format!(
@@ -318,6 +316,15 @@ fn bytes(value: &Emitted) -> Option<String> {
         DatabricksType::Binary => hexed(sql.clone()),
         _ => return None,
     })
+}
+
+/// A byte string, or a string as the UTF-8 bytes Databricks casts it to; `None` for any other type.
+fn octets(value: &Emitted) -> Option<String> {
+    match value.data_type {
+        DatabricksType::Binary => Some(value.sql.clone()),
+        DatabricksType::String => Some(format!("encode({})", value.sql)),
+        _ => None,
+    }
 }
 
 /// Whether `sql` may name a parameter of the lambdas these hashes wrap it in.

@@ -1,0 +1,13 @@
+/// A query over the shared fixture and the whole BigQuery SQL it must convert to, after the fixture.
+pub(crate) struct ConvertTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+}
+
+/// A query over the shared fixture that conversion refuses, and a part of the reason it gives.
+pub(crate) struct RefuseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_reason: &'static str,
+}

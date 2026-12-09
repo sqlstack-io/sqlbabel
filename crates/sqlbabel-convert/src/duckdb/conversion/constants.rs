@@ -1,0 +1,264 @@
+//! The rules of DuckDB conversion: their names, the messages their guards raise and the limits they keep.
+
+/// The deepest tree conversion walks.
+pub const MAX_TREE_DEPTH: usize = 128;
+/// The rule writing the input fixture: a `UNION ALL` of one-row `SELECT`s of typed constants.
+pub const FIXTURE_RULE: &str = "duckdb.fixture";
+/// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
+pub const QUERY_RULE: &str = "duckdb.query";
+/// The rule writing a literal.
+pub const LITERAL_RULE: &str = "duckdb.literal";
+/// The rule writing `CAST`, `TRY_CAST` and `::`.
+pub const CAST_RULE: &str = "duckdb.cast";
+/// The rule writing `+`, `-`, `*`, `/`, `//`, `%` and unary minus, raising where DuckDB raises.
+pub const ARITHMETIC_RULE: &str = "duckdb.arithmetic";
+/// The rule writing the bitwise operators.
+pub const BITWISE_RULE: &str = "duckdb.bitwise";
+/// The rule writing comparisons, `BETWEEN` and the `IS` tests.
+pub const COMPARISON_RULE: &str = "duckdb.comparison";
+/// The rule writing `AND`, `OR` and `NOT`.
+pub const LOGIC_RULE: &str = "duckdb.logic";
+/// The rule writing `CASE`, `IF`, `COALESCE`, `IFNULL`, `NULLIF`, `GREATEST` and `LEAST`.
+pub const CONDITIONAL_RULE: &str = "duckdb.conditional";
+/// The rule writing a mathematical function call.
+pub const MATH_RULE: &str = "duckdb.math";
+/// The rule writing a text or BLOB function call.
+pub const TEXT_RULE: &str = "duckdb.text";
+/// The divergence of a lower or upper guard raising on a character DuckDB and BigQuery map differently.
+pub const CASE_RAISE_DIVERGENCE: &str = "case_raise";
+/// The rule behind DuckDB's JSON, held as a BigQuery STRING and parsed where a function reads its structure.
+pub const JSON_RULE: &str = "duckdb.json";
+/// The divergence of BigQuery's JSON parser rejecting a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels, which DuckDB's reads.
+pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
+/// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
+pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
+/// A guard's message where DuckDB rejects text as JSON, worded as DuckDB's own error.
+pub const JSON_MALFORMED_ERROR: &str = "Conversion Error: Malformed JSON";
+/// What a BigQuery regular expression finds in JSON text only DuckDB reads, read only once BigQuery's parser has failed: a comma before a closing bracket, NaN or Infinity in any case, a number with an exponent past 99 or 210 digits in a row, which every number past the double range has, or 501 opening brackets, which nesting past BigQuery's 500 levels needs.
+pub const JSON_SYNTAX_PATTERN: &str =
+    r"(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*[1-9]\d{2,}|\d{210}|(?:[\[{][^\[{]*){501}";
+/// How serde_json's error begins where JSON text nests past its 128 levels, too deep for it to tell whether DuckDB reads the text.
+pub const SERDE_DEPTH_ERROR: &str = "recursion limit exceeded";
+/// A JSON document's root as a BigQuery JSONPath literal, which reads the whole value.
+pub const JSON_ROOT_PATH: &str = "'$'";
+/// The largest integer DuckDB's json_type calls UBIGINT.
+pub const UBIGINT_MAX: &str = "BIGNUMERIC '18446744073709551615'";
+/// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
+pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
+/// How many characters DuckDB 2.0.0 and BigQuery lowercase differently, final sigma included; `LOWER_DIFFERS` holds them all.
+pub const LOWER_DIFFERENT_CHARACTERS: usize = 57;
+/// How many characters DuckDB 2.0.0 and BigQuery uppercase differently; `UPPER_DIFFERS` holds them all.
+pub const UPPER_DIFFERENT_CHARACTERS: usize = 157;
+/// The guard's message where DuckDB's lower and BigQuery's LOWER differ.
+pub const LOWERCASE_ERROR: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
+/// The guard's message where DuckDB's upper and BigQuery's UPPER differ.
+pub const UPPERCASE_ERROR: &str = "DuckDB and BigQuery uppercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
+/// Code point ranges holding every character whose lower case DuckDB 2.0.0 and BigQuery give differently, final sigma included.
+pub const LOWER_DIFFERS: &[(u32, u32)] = &[
+    (0x130, 0x130),
+    (0x3a3, 0x3a3),
+    (0x1c89, 0x1c89),
+    (0xa7cb, 0xa7dc),
+    (0x10d50, 0x10d65),
+    (0x16ea0, 0x16eb8),
+];
+/// Code point ranges holding every character whose upper case DuckDB 2.0.0 and BigQuery give differently.
+pub const UPPER_DIFFERS: &[(u32, u32)] = &[
+    (0xdf, 0xdf),
+    (0x149, 0x149),
+    (0x19b, 0x19b),
+    (0x1f0, 0x1f0),
+    (0x264, 0x264),
+    (0x390, 0x390),
+    (0x3b0, 0x3b0),
+    (0x587, 0x587),
+    (0x1c8a, 0x1c8a),
+    (0x1e96, 0x1e9a),
+    (0x1f50, 0x1ffc),
+    (0xa7cd, 0xa7db),
+    (0xfb00, 0xfb17),
+    (0x10d70, 0x10d85),
+    (0x16ebb, 0x16ed3),
+];
+/// The node kind of a function call.
+pub const FUNCTION_KIND: &str = "function";
+/// The name of the fixture's ordering column.
+pub const ORDINAL_NAME: &str = "ordinal";
+/// How a guard's message starts when DuckDB raises an integer overflow, which BigQuery's kinds read as an overflow.
+pub const INTEGER_OVERFLOW_ERROR: &str = "Integer Overflow";
+/// A guard's message for text DuckDB rejects but BigQuery reads, worded as BigQuery's own rejection.
+pub const DOUBLE_TEXT_ERROR: &str = "Bad double value";
+/// The divergence of BigQuery raising on a FLOAT64 overflow or an argument outside a function's domain, where DuckDB returns an infinity or NaN.
+pub const FLOAT_RAISE_DIVERGENCE: &str = "float_raise";
+/// The divergence of BigQuery's CAST rejecting text DuckDB reads, such as `'1.5'` as an integer.
+pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
+/// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
+pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
+/// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
+pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The characters of one base64 group, and the most `=` that may pad the last.
+pub const BASE64_GROUP: usize = 4;
+pub const BASE64_MAX_PADDING: usize = 2;
+/// A guard's message where DuckDB's from_base64 rejects text BigQuery decodes, worded as DuckDB's own error.
+pub const BASE64_ERROR: &str = "Conversion Error: Could not decode string as base64";
+/// The function whose `position(needle IN text)` spelling converts to STRPOS.
+pub const POSITION_FUNCTION: &str = "position";
+/// The keyword of position's `needle IN text` spelling.
+pub const POSITION_IN: &str = "IN";
+/// The arguments of `position(needle IN text)`: the needle and the text.
+pub const POSITION_ARGUMENTS: usize = 2;
+/// The kind of an ILIKE pattern match.
+pub const ILIKE_KIND: &str = "i_like";
+/// The function that keeps the first characters, where `right` keeps the last.
+pub const LEFT_FUNCTION: &str = "left";
+/// The most bytes BigQuery's REPEAT, LPAD and RPAD return.
+pub const BIGQUERY_OUTPUT_LIMIT: i128 = 1_048_576;
+/// The most bytes a DuckDB string holds; repeat past it raises DuckDB's Out of Range error.
+pub const DUCKDB_STRING_LIMIT: i128 = 4_294_967_295;
+/// The largest offset or length DuckDB's substring, left and right take; past it they raise.
+pub const SUBSTRING_HIGH: i128 = 4_294_967_295;
+/// The smallest offset or length DuckDB's substring takes; below it, it raises.
+pub const SUBSTRING_LOW: i128 = -4_294_967_296;
+/// A guard's message where DuckDB's substring raises on its offset, worded as DuckDB's own error.
+pub const SUBSTRING_OFFSET_ERROR: &str =
+    "Out of Range Error: Substring offset outside of supported range";
+/// A guard's message where DuckDB's substring or left raises on its length, worded as DuckDB's own error.
+pub const SUBSTRING_LENGTH_ERROR: &str =
+    "Out of Range Error: Substring length outside of supported range";
+/// The node kind of `TRY_CAST`, which returns NULL where `CAST` raises.
+pub const TRY_CAST_KIND: &str = "try_cast";
+/// The most digits a DuckDB DECIMAL holds.
+pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// Zero as a DOUBLE, which equals -0.
+pub const DOUBLE_ZERO: f64 = 0.0;
+/// The fractional digits BigQuery's NUMERIC holds.
+pub const NUMERIC_SCALE: u8 = 9;
+/// The integer digits BigQuery's NUMERIC holds.
+pub const NUMERIC_INTEGER_DIGITS: u8 = 29;
+/// The magnitude below which a DOUBLE rounds to an integer an i128 holds, so a cast of it folds.
+pub const INTEGER_CAST_LIMIT: f64 = 1e19;
+/// The most digits of integer text a cast folds; longer text is past every integer type.
+pub const MAX_INTEGER_TEXT_DIGITS: usize = 30;
+/// GoogleSQL's reserved keywords, which an identifier quotes.
+pub const RESERVED_WORDS: &[&str] = &[
+    "ALL",
+    "AND",
+    "ANY",
+    "ARRAY",
+    "AS",
+    "ASC",
+    "ASSERT_ROWS_MODIFIED",
+    "AT",
+    "BETWEEN",
+    "BY",
+    "CASE",
+    "CAST",
+    "COLLATE",
+    "CONTAINS",
+    "CREATE",
+    "CROSS",
+    "CUBE",
+    "CURRENT",
+    "DEFAULT",
+    "DEFINE",
+    "DESC",
+    "DISTINCT",
+    "ELSE",
+    "END",
+    "ENUM",
+    "ESCAPE",
+    "EXCEPT",
+    "EXCLUDE",
+    "EXISTS",
+    "EXTRACT",
+    "FALSE",
+    "FETCH",
+    "FOLLOWING",
+    "FOR",
+    "FROM",
+    "FULL",
+    "GROUP",
+    "GROUPING",
+    "GROUPS",
+    "HASH",
+    "HAVING",
+    "IF",
+    "IGNORE",
+    "IN",
+    "INNER",
+    "INTERSECT",
+    "INTERVAL",
+    "INTO",
+    "IS",
+    "JOIN",
+    "LATERAL",
+    "LEFT",
+    "LIKE",
+    "LIMIT",
+    "LOOKUP",
+    "MERGE",
+    "NATURAL",
+    "NEW",
+    "NO",
+    "NOT",
+    "NULL",
+    "NULLS",
+    "OF",
+    "ON",
+    "OR",
+    "ORDER",
+    "OUTER",
+    "OVER",
+    "PARTITION",
+    "PRECEDING",
+    "PROTO",
+    "QUALIFY",
+    "RANGE",
+    "RECURSIVE",
+    "RESPECT",
+    "RIGHT",
+    "ROLLUP",
+    "ROWS",
+    "SELECT",
+    "SET",
+    "SOME",
+    "STRUCT",
+    "TABLESAMPLE",
+    "THEN",
+    "TO",
+    "TREAT",
+    "TRUE",
+    "UNBOUNDED",
+    "UNION",
+    "UNNEST",
+    "USING",
+    "WHEN",
+    "WHERE",
+    "WINDOW",
+    "WITH",
+    "WITHIN",
+];
+/// DuckDB's error where `to_base` reads a negative number, which the converted SQL raises as DuckDB words it.
+pub const TO_BASE_NUMBER_ERROR: &str =
+    "Invalid Input Error: 'to_base' number must be greater than or equal to 0";
+/// DuckDB's error where `to_base` reads a radix outside 2 to 36.
+pub const TO_BASE_RADIX_ERROR: &str =
+    "Invalid Input Error: 'to_base' radix must be between 2 and 36";
+/// DuckDB's error where `to_base` reads a minimum length outside 0 to 64.
+pub const TO_BASE_LENGTH_ERROR: &str =
+    "Invalid Input Error: 'to_base' min_length must be between 0 and 64";
+/// The radixes and minimum lengths `to_base` reads.
+pub const TO_BASE_RADIXES: (i128, i128) = (2, 36);
+pub const TO_BASE_LENGTHS: (i128, i128) = (0, 64);
+/// The digits `to_base` writes, in order of their value.
+pub const BASE_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/// DuckDB's error where `unbin` reads a character other than 0 or 1, without the character it names.
+pub const BINARY_DIGIT_ERROR: &str = "Invalid Input Error: Invalid input for binary digit";
+/// The byte-size units `format_bytes` writes past bytes, each 1024 times the one before.
+pub const BINARY_UNITS: (i128, &[&str]) = (1024, &["KiB", "MiB", "GiB", "TiB", "PiB"]);
+/// The byte-size units `formatReadableDecimalSize` writes past bytes, each 1000 times the one before.
+pub const DECIMAL_UNITS: (i128, &[&str]) = (1000, &["kB", "MB", "GB", "TB", "PB"]);
+/// The widest field printf or format converts; a wider one would test the engines' memory limits, not their formatting.
+pub const MAX_FORMAT_WIDTH: usize = 10_000;
+/// Why printf and format refuse to write a DOUBLE: BigQuery's FORMAT rounds some differently.
+pub const DOUBLE_FORMAT_REASON: &str = "BigQuery's FORMAT rounds some doubles differently from DuckDB, such as 0.35 to one digit as 0.4 where DuckDB writes 0.3";

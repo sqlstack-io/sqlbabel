@@ -1,12 +1,12 @@
-//! `parse_config`: a user's `sqlbabel.toml` text, checked against the evidence policy.
+//! `parse_config`: a user's `sqlbabel.toml` text, checked against the dialects' policies.
 
 use crate::config::constants::ALLOW_TABLE;
 use crate::config::main::check_allow::check_allow;
 use crate::config::models::UserConfig;
 use crate::policy::models::Policy;
 
-/// The configuration `text` holds, whose `[allow]` may name only `evidence`'s known differences.
-pub fn parse_config(text: &str, evidence: &Policy) -> Result<UserConfig, String> {
+/// The configuration `text` holds, whose `[allow]` may name any known difference of `policies`.
+pub fn parse_config(text: &str, policies: &[&Policy]) -> Result<UserConfig, String> {
     let config: UserConfig =
         toml::from_str(text).map_err(|error| match text.contains("[divergences.") {
             true => format!(
@@ -18,7 +18,7 @@ pub fn parse_config(text: &str, evidence: &Policy) -> Result<UserConfig, String>
         })?;
     check_allow(
         &config.allow,
-        evidence,
+        policies,
         (
             &format!("[{ALLOW_TABLE}]"),
             "set python_runtime = true under [project] when a Python runtime registers the \

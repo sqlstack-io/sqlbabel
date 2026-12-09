@@ -78,6 +78,31 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::DateText),
         },
         DuckdbMessageTestCase {
+            description: "unbin of a character that is no binary digit",
+            message: "Invalid Input Error: Invalid input for binary digit: 2".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "to_base of a radix it does not take",
+            message: "Invalid Input Error: 'to_base' radix must be between 2 and 36".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "unhex of a character that is no hex digit",
+            message: "Invalid Input Error: Invalid input for hex digit: z".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "chr of a number that is no code point",
+            message: "Invalid Input Error: Invalid UTF8 Codepoint -1".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "from_base64 of text that is no base64, even text naming a range",
+            message: "Conversion Error: Could not decode string \"out of range\" as base64: length must be a multiple of 4".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
             description: "a decimal overflow",
             message: "Out of Range Error: Overflow in multiplication of DECIMAL(38)".to_owned(),
             expected_failure: untagged(ErrorKind::NumericOverflow),

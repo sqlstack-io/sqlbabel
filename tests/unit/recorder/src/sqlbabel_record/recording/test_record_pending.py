@@ -12,11 +12,14 @@ from tests.unit.recorder.src.sqlbabel_record.recording._test_types import (
     PrecheckTestCase,
     RecordedFile,
     RecordTestCase,
+    SetupTestCase,
 )
 from tests.unit.recorder.src.sqlbabel_record.recording.helpers import (
+    SETUP_QUERY,
     broken_case_message,
     precheck,
     record,
+    record_setup,
     recorded_parameters,
 )
 
@@ -27,6 +30,7 @@ _ERROR: RecordedFile = ("error", True, True, True, "null")
 _EXISTING: RecordedFile = ("preexisting", False, True, True, "null")
 _TYPES: RecordedFile = ("types", True, True, True, "2")
 _ALIAS: str = "SELECT 1 AS order"
+_TABLE: tuple[str, ...] = ("CREATE TABLE t (c NUMBER(10,0))", "INSERT INTO t VALUES (10), (NULL)")
 
 
 @pytest.mark.parametrize(
@@ -240,3 +244,80 @@ def test_given_pinned_parameters_when_recording_then_effective_values_are_stored
         test_case.expected_effective,
         True,
     )
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        SetupTestCase(
+            description="a setup case runs its statements, then its query, alone in a fresh "
+            "session after the other cases, compiled only once its setup ran",
+            setup=_TABLE,
+            failing_setup=frozenset(),
+            uncompilable=frozenset(),
+            expected_refusals=(),
+            expected_log=(
+                "open",
+                "one",
+                "close",
+                "open",
+                "create table",
+                "insert into",
+                "one",
+                "close",
+            ),
+            expected_setup_recorded=True,
+        ),
+        SetupTestCase(
+            description="a failing setup statement refuses the case before its query, records "
+            "nothing for it and still closes its session",
+            setup=_TABLE,
+            failing_setup=frozenset({_TABLE[1]}),
+            uncompilable=frozenset(),
+            expected_refusals=(
+                "setup statement 2 failed, so its query was not run: setup "
+                "statement failed: 002003",
+            ),
+            expected_log=("open", "one", "close", "open", "create table", "insert into", "close"),
+            expected_setup_recorded=False,
+        ),
+        SetupTestCase(
+            description="a query that does not compile after its setup is refused, not recorded "
+            "as its error",
+            setup=_TABLE,
+            failing_setup=frozenset(),
+            uncompilable=frozenset({SETUP_QUERY}),
+            expected_refusals=("does not compile on Snowflake after its setup",),
+            expected_log=("open", "one", "close", "open", "create table", "insert into", "close"),
+            expected_setup_recorded=False,
+        ),
+        SetupTestCase(
+            description="an unsubstituted run placeholder refuses the case before any setup runs",
+            setup=("CREATE TABLE {{run_schema}}.t (c NUMBER)",),
+            failing_setup=frozenset(),
+            uncompilable=frozenset(),
+            expected_refusals=("names a run placeholder that was never substituted",),
+            expected_log=("open", "one", "close", "open", "close"),
+            expected_setup_recorded=False,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_case_with_setup_when_recording_then_setup_runs_first_and_fails_closed(
+    test_case: SetupTestCase, tmp_path: Path
+) -> None:
+    log, refusals, plain_recorded, setup_recorded = record_setup(
+        directory=tmp_path,
+        setup=test_case.setup,
+        failing_setup=test_case.failing_setup,
+        uncompilable=test_case.uncompilable,
+    )
+
+    assert tuple(log) == test_case.expected_log
+    assert len(refusals) == len(test_case.expected_refusals)
+    assert all(
+        expected in reason
+        for expected, reason in zip(test_case.expected_refusals, refusals, strict=True)
+    )
+    assert plain_recorded
+    assert setup_recorded == test_case.expected_setup_recorded

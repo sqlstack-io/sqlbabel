@@ -846,6 +846,9 @@ pub struct Describe {
     /// Whether the short DESC was written for DESCRIBE
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub short_form: bool,
+    /// DuckDB: EXPLAIN's parenthesized options, each a `Property` whose value is absent when none was written
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<Expression>,
 }
 
 impl Describe {
@@ -862,6 +865,7 @@ impl Describe {
             as_json: false,
             params: Vec::new(),
             short_form: false,
+            options: Vec::new(),
         }
     }
 }
@@ -1124,6 +1128,9 @@ pub struct CreateExtensionRepository {
     /// The strings after `USING PUBLIC KEYS`
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub public_keys: Vec<Expression>,
+    /// `PUBLIC KEY` was written rather than `PUBLIC KEYS`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub singular_key: bool,
 }
 
 /// DuckDB: `DROP EXTENSION REPOSITORY [IF EXISTS] name`.

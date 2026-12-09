@@ -3,7 +3,7 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
 use sqlbabel_syntax::expressions::operators::models::Export;
-use sqlbabel_syntax::expressions::statements::models::{Analyze, Describe, Pragma};
+use sqlbabel_syntax::expressions::statements::models::Describe;
 use sqlbabel_syntax::expressions::tables::models::Property;
 
 use crate::parse::_helpers::commands::from::is_table_name;
@@ -11,7 +11,7 @@ use crate::parse::_helpers::commands::options::{CopyOption, CopyValue};
 use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, is_col_label, is_identifier, is_reserved_word,
 };
-use crate::parse::_helpers::tree::nodes::{string, var};
+use crate::parse::_helpers::tree::nodes::{string, tuple, utility, var};
 use crate::parse::constants::{DEFAULT_WORD, EXPLAIN_SQL_KIND, EXPLAINABLE_STARTS, QUERY_STARTS};
 
 /// The `Describe` styles that mark an `EXPLAIN`, with `ANALYZE` written before its options or not.
@@ -21,14 +21,12 @@ const EXPLAIN_ANALYZE_STYLE: &str = "EXPLAIN ANALYZE";
 const FORMAT_OPTION: &str = "format";
 const SQL_OPTION: &str = "sql";
 const ANALYZE_OPTION: &str = "analyze";
-/// The `Analyze` kind of a `VACUUM`; an `ANALYZE` has none.
+/// The utility kind of a `VACUUM`.
 const VACUUM_KIND: &str = "VACUUM";
 /// `VacuumLegacyOptions`, in the order they must be written.
 const VACUUM_LEGACY: [&str; 3] = ["FULL", "FREEZE", "VERBOSE"];
 /// The vacuum options DuckDB refuses as not implemented, which a later stage reports.
 const VACUUM_UNIMPLEMENTED: [&str; 4] = ["disable_page_skipping", "freeze", "full", "verbose"];
-/// The pragma `IMPORT DATABASE` is, as DuckDB's transformer writes it.
-const IMPORT_PRAGMA: &str = "import_database";
 /// The transformer's refusals of an `EXPORT DATABASE` format.
 const EXPORT_FORMAT_EXPRESSION: &str =
     "Unsupported parameter type for FORMAT: expected e.g. FORMAT 'csv', 'parquet'";
@@ -38,7 +36,8 @@ const EXPORT_FORMAT_MISSING: &str =
 /// One `ExplainOption`: its name in lower case, and its value as written and as read.
 struct ExplainOption {
     name: String,
-    text: String,
+    /// The name as written, quoting kept.
+    key: Identifier,
     value: Option<Expression>,
 }
 
@@ -67,35 +66,33 @@ impl Parser<'_> {
             }
             .to_owned(),
         );
-        node.properties = options
+        node.options = options
             .into_iter()
-            .map(|option| (option.name, option.text))
+            .map(|option| {
+                Expression::Property(Box::new(Property {
+                    this: Box::new(Expression::Identifier(option.key)),
+                    value: option.value.map(Box::new),
+                }))
+            })
             .collect();
         Ok(Expression::Describe(Box::new(node)))
     }
 
     /// `ExplainOption`: a name, `ANALYZE` or any word but a reserved one, and an optional value.
     fn explain_option(&mut self) -> Parsing<ExplainOption> {
-        let name: String = match self.eat_kw("ANALYZE") || self.eat_kw("ANALYSE") {
-            true => ANALYZE_OPTION.to_owned(),
+        let (name, key): (String, Identifier) = match self.kw("ANALYZE") || self.kw("ANALYSE") {
+            true => (ANALYZE_OPTION.to_owned(), self.name(is_col_label)?),
             false if self.is(is_reserved_word) => return Err(self.error()),
-            false => self.name(is_col_label)?.name.to_lowercase(),
+            false => {
+                let key: Identifier = self.name(is_col_label)?;
+                (key.name.to_lowercase(), key)
+            }
         };
-        if self.terminal_at(0) {
-            return Ok(ExplainOption {
-                name,
-                text: String::new(),
-                value: None,
-            });
-        }
-        let first: usize = self.offset();
-        let value: Expression = self.expression()?;
-        let end: usize = self.tokens[self.at - 1].end;
-        Ok(ExplainOption {
-            name,
-            text: self.sql[first..end].to_owned(),
-            value: Some(value),
-        })
+        let value: Option<Expression> = match self.terminal_at(0) {
+            true => None,
+            false => Some(self.expression()?),
+        };
+        Ok(ExplainOption { name, key, value })
     }
 
     /// `ExplainableStatements`: a query or one of the statements `EXPLAIN` takes.
@@ -145,7 +142,7 @@ impl Parser<'_> {
                 break;
             }
         }
-        self.analyze_node(Some(VACUUM_KIND), options)
+        self.analyze_node(VACUUM_KIND, options)
     }
 
     /// `VacuumOption`: `ANALYZE`, `FREEZE`, `FULL`, `VERBOSE` or a name, as written.
@@ -160,43 +157,36 @@ impl Parser<'_> {
         Ok(self.name(is_identifier)?.name)
     }
 
-    /// `AnalyzeStatement`: `ANALYZE [VERBOSE] [table [(columns)]]`.
+    /// `AnalyzeStatement`: `ANALYZE [VERBOSE] [table [(columns)]]`, `ANALYSE` kept as written.
     pub(crate) fn analyze_statement(&mut self) -> Parsing<Expression> {
+        let kind: String = self.word_at(0).unwrap_or_default();
         self.at += 1;
         let options: Vec<String> = match self.eat_kw("VERBOSE") {
             true => vec!["verbose".to_owned()],
             false => Vec::new(),
         };
-        self.analyze_node(None, options)
+        self.analyze_node(&kind, options)
     }
 
-    /// `AnalyzeTarget?` and the node of a `VACUUM` or an `ANALYZE` with its options.
-    fn analyze_node(&mut self, kind: Option<&str>, options: Vec<String>) -> Parsing<Expression> {
-        let (this, columns) = match self.is(is_table_name) {
-            true => {
-                let table = Expression::Table(Box::new(self.base_table_name()?));
-                let columns: Vec<String> = match self.is_char('(') {
-                    true => self
+    /// `AnalyzeTarget?` and the `VACUUM` or `ANALYZE` utility node: the table, or it and its columns as a tuple.
+    fn analyze_node(&mut self, kind: &str, options: Vec<String>) -> Parsing<Expression> {
+        let mut operands: Vec<Expression> = Vec::new();
+        if self.is(is_table_name) {
+            let table = Expression::Table(Box::new(self.base_table_name()?));
+            operands.push(match self.is_char('(') {
+                true => {
+                    let columns: Vec<Expression> = self
                         .parenthesized(|parser| parser.col_id_or_string())?
                         .into_iter()
-                        .map(|column| column.name)
-                        .collect(),
-                    false => Vec::new(),
-                };
-                (Some(Box::new(table)), columns)
-            }
-            false => (None, Vec::new()),
-        };
-        Ok(Expression::Analyze(Box::new(Analyze {
-            kind: kind.map(str::to_owned),
-            this,
-            options: options.iter().map(|option| var(option)).collect(),
-            mode: None,
-            partition: None,
-            expression: None,
-            properties: Vec::new(),
-            columns,
-        })))
+                        .map(Expression::Identifier)
+                        .collect();
+                    tuple(vec![table, tuple(columns)])
+                }
+                false => table,
+            });
+        }
+        let options: Vec<Expression> = options.iter().map(|option| var(option)).collect();
+        Ok(utility(kind, options, operands))
     }
 
     /// `ExportStatement`: `EXPORT DATABASE [catalog TO] 'path' [(options)]`.
@@ -245,18 +235,12 @@ impl Parser<'_> {
         })))
     }
 
-    /// `ImportStatement`: `IMPORT DATABASE 'path'`, the `import_database` pragma DuckDB reads it as.
+    /// `ImportStatement`: `IMPORT DATABASE 'path'`.
     pub(crate) fn import_statement(&mut self) -> Parsing<Expression> {
         self.expect_kw("IMPORT")?;
         self.expect_kw("DATABASE")?;
         let path: String = self.string_lit()?;
-        Ok(Expression::Pragma(Box::new(Pragma {
-            schema: None,
-            name: Identifier::new(IMPORT_PRAGMA),
-            value: None,
-            args: vec![string(&path)],
-            use_assignment_syntax: false,
-        })))
+        Ok(utility("IMPORT DATABASE", Vec::new(), vec![string(&path)]))
     }
 }
 

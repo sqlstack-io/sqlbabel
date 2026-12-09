@@ -1,0 +1,209 @@
+# SQLBabel evidence policy for DuckDB cases converted to BigQuery: each case's DuckDB source SQL
+# runs on DuckDB for the expected rows, and its BigQuery conversion is recorded on BigQuery. It
+# follows `policy.toml`'s schema and rules; the `snowflake` keys name the recording engine's side,
+# here BigQuery's.
+#
+# Read by the evidence commands with `--evidence crates/sqlbabel-policy/policy-duckdb.toml`.
+#
+# A recorded column keeps the type BigQuery's result schema names; the equalities below are
+# policy-bigquery.toml's, since the same two engines are compared.
+
+schema_version = 2
+source_dialect = "duckdb"
+
+[comparator]
+# BigQuery names a result column by its alias as written, which the conversion writes quoted.
+column_names = "exact"
+# The conversion writes NULLS LAST wherever the DuckDB source orders, so both sides order alike.
+null_order = "nulls_last"
+timestamp_tz = "instant"
+
+[comparator.float_ulps]
+float32 = 0
+float64 = 0
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "BIGINT"
+reason = "Both are signed 64-bit integers."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "ARROW_NULL"
+reason = "DuckDB returns a bare NULL with no type, which BigQuery types INT64; only NULL cells compare equal, so any value BigQuery returns differs."
+
+[[comparator.type_equality]]
+snowflake = "FLOAT64"
+duckdb = "DOUBLE"
+reason = "Both are IEEE 754 doubles; BigQuery's result text reads back to the same double."
+
+[[comparator.type_equality]]
+snowflake = "NUMERIC"
+duckdb = "DECIMAL(38,9)"
+reason = "BigQuery's NUMERIC is a decimal of 38 digits, 9 after the point."
+
+[[comparator.type_equality]]
+snowflake = "NUMERIC"
+duckdb = "DECIMAL(p,s)"
+free = { s = [0, 9], "p - s" = [0, 29] }
+reason = "NUMERIC is BigQuery's only decimal result type and holds 29 digits before the point and 9 after, so a DuckDB DECIMAL within those bounds returns the same values; they compare by value, whatever the scale. A wider DECIMAL is not admitted, since BigQuery would round its extra scale or raise."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "TINYINT"
+reason = "BigQuery's one integer type holds every TINYINT value; the values compare exactly."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "SMALLINT"
+reason = "BigQuery's one integer type holds every SMALLINT value; the values compare exactly."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "INTEGER"
+reason = "BigQuery's one integer type holds every INTEGER value; the values compare exactly."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "UTINYINT"
+reason = "BigQuery's one integer type holds every UTINYINT value; the values compare exactly."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "USMALLINT"
+reason = "BigQuery's one integer type holds every USMALLINT value; the values compare exactly."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "UINTEGER"
+reason = "BigQuery's one integer type holds every UINTEGER value; the values compare exactly."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "UBIGINT"
+reason = "BigQuery's one integer type holds every UBIGINT value; the values compare exactly."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "DECIMAL(38,0)"
+reason = "DuckDB returns HUGEINT results as DECIMAL(38,0); INT64 holds only values within its range and BigQuery raises beyond it, so the values that both engines return compare exactly."
+
+[[comparator.type_equality]]
+snowflake = "BOOL"
+duckdb = "BOOLEAN"
+reason = "Both are TRUE, FALSE or NULL."
+
+[[comparator.type_equality]]
+snowflake = "STRING"
+duckdb = "VARCHAR"
+reason = "UTF-8 text, compared bytewise, as BigQuery compares strings by code point."
+
+[[comparator.type_equality]]
+snowflake = "BYTES"
+duckdb = "BLOB"
+reason = "Both are byte strings, compared bytewise."
+
+[[comparator.type_equality]]
+snowflake = "DATE"
+duckdb = "DATE"
+reason = "Both are days of the proleptic Gregorian calendar; BigQuery's run from year 1 to 9999."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP"
+reason = "Both are a date and a time of day to the microsecond, without a zone."
+
+[[comparator.type_equality]]
+snowflake = "TIME"
+duckdb = "TIME"
+reason = "Both are times of day to the microsecond."
+
+[[comparator.type_equality]]
+snowflake = "TIMESTAMP"
+duckdb = "TIMESTAMPTZ"
+reason = "Both are instants to the microsecond; BigQuery's result is microseconds since the epoch in UTC, compared as the instant."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL"
+duckdb = "INTERVAL"
+reason = "Both hold months, days and microseconds apart, compared field by field; a BigQuery interval with a part below a microsecond is not read."
+
+[[comparator.type_equality]]
+snowflake = "JSON"
+duckdb = "VARCHAR"
+reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys sorted, numbers as BigQuery writes them and JSON null apart from SQL NULL, which the conversion writes."
+
+# BigQuery raises in three places where DuckDB returns a value. The converted SQL is BigQuery's own
+# expression, which raises there; it never returns a different value. Here the raising engine is
+# BigQuery, so `native_errors` are the starts of BigQuery's messages, as recorded.
+
+[divergences.float_raise]
+constructs = ["node:add", "node:sub", "node:mul", "node:operator", "fn:sqrt", "fn:exp", "fn:ln", "fn:log", "fn:log10", "fn:sin", "fn:cos", "fn:tan", "fn:asin", "fn:acos", "fn:atan", "fn:sinh", "fn:cosh", "fn:tanh", "fn:asinh", "fn:acosh", "fn:atanh", "fn:pow", "fn:power", "fn:degrees", "fn:radians", "fn:round"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's domain, such as SQRT(-1), LN(0) or ACOS(2), where DuckDB returns an infinity or NaN. Every other value is the same. The failure is loud, never a wrong value."
+native_errors = ["double overflow*", "Floating point error in function*", "Argument to SQRT cannot be negative*"]
+
+[divergences.text_raise]
+constructs = ["node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's CAST reads less text as a number or a boolean than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, and 't', 'yes' and '1' as booleans. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
+native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*"]
+
+[divergences.int64_raise]
+constructs = ["node:add", "node:sub", "node:mul", "node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
+native_errors = ["Integer Overflow*", "int64 overflow*", "int64 out of range*"]
+
+[divergences.size_raise]
+constructs = ["fn:repeat", "fn:lpad", "fn:rpad"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, where DuckDB returns up to 4 GB. Every output of 1 MB or less is the same. The failure is loud, never a wrong value."
+native_errors = ["Output of REPEAT exceeds max allowed output size*", "Output of LPAD/RPAD exceeds max allowed output size*"]
+
+[divergences.json_syntax_raise]
+constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB reads three spellings standard JSON forbids, which BigQuery's parser rejects: a trailing comma, NaN or Infinity, and a number past the double range. BigQuery's parser also stops at 500 levels of nesting, where DuckDB's reads on. Every other standard JSON text reads the same. The failure is loud, never a wrong value."
+native_errors = ["BigQuery cannot parse this JSON, which DuckDB reads*", "Invalid input: syntax error while parsing*", "Invalid input: number overflow parsing*"]
+
+[divergences.case_raise]
+constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's lower and upper map a few rare characters differently from BigQuery's LOWER and UPPER, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota. The conversion raises on text holding a character of a short class that contains every such character, so the extra characters it holds only raise and never change a value. Every other text gives the same value. --strict keeps this guard: it is the strict form of lower and upper, and set case_mapping = true under [allow] writes plain LOWER and UPPER instead."
+kept_under_strict = true
+native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
+
+[divergences.case_mapping]
+constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case differently, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota; text holding one gets BigQuery's case, with no error. `sqlbabel explain case_mapping` lists them. --strict ignores the allowance and keeps the guard."
+
+[session_profiles.bigquery-default-v1]
+description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
+duckdb_time_zone = "UTC"
+
+# A case sets no parameter, so its hash names only its SQL.
+[session_profiles.bigquery-default-v1.snowflake]
+
+# The settings a result depends on, proven by the defaults recorded in session_defaults.json.
+[session_profiles.bigquery-default-v1.pinned]
+TIMEZONE = "UTC"
+
+[edge_cases.translation]
+description = "Per-form translation obligations: each documented DuckDB form's cases, measured against BigQuery's recorded results for their conversion."
+required = ["type-combination"]

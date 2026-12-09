@@ -94,6 +94,12 @@ pub(crate) struct PendingFlagsTestCase {
     pub(crate) expected_flags: Vec<(String, Option<bool>, Option<bool>)>,
 }
 
+/// The listed references, whether the copied case shares the original's hash, and the pending files.
+pub(crate) struct PendingHashesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) expected_outcome: (Vec<&'static str>, bool, usize),
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct ConvertOutcome {
     pub(crate) exit_code: Option<i32>,
@@ -108,6 +114,16 @@ pub(crate) struct ConvertTestCase {
     pub(crate) flags: &'static [&'static str],
     pub(crate) mention: &'static str,
     pub(crate) expected_outcome: ConvertOutcome,
+}
+
+/// A conversion run beside a `sqlbabel.toml` holding `config`, with what its output mentions and its exit code.
+pub(crate) struct DiscoveredConfigTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) config: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) flags: &'static [&'static str],
+    pub(crate) mention: &'static str,
+    pub(crate) expected_exit_code: Option<i32>,
 }
 
 /// A script converted under the defaults and under `--strict`, with what each mentions.
@@ -565,4 +581,12 @@ pub(crate) struct DialectReportTestCase {
     pub(crate) flags: &'static [&'static str],
     pub(crate) expected_assumptions: serde_json::Value,
     pub(crate) expected_allowed_by: serde_json::Value,
+}
+
+pub(crate) struct CaseMappingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) arguments: &'static [&'static str],
+    pub(crate) policy_file: Option<&'static str>,
+    pub(crate) expected_select: &'static str,
+    pub(crate) expected_notes: usize,
 }
