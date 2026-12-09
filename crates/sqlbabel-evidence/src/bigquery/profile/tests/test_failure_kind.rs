@@ -41,6 +41,18 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "the unbin guard's raise, worded as DuckDB's, is an invalid argument",
+            reason: "invalidQuery",
+            message: "Invalid Input Error: Invalid input for binary digit",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "the to_base guard's raise, worded as DuckDB's, is an invalid argument",
+            reason: "invalidQuery",
+            message: "Invalid Input Error: 'to_base' number must be greater than or equal to 0",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "a known message that does not start the text has no kind",
             reason: "invalidQuery",
             message: "error: division by zero",

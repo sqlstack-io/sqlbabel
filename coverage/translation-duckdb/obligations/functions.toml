@@ -7881,6 +7881,50 @@ cases = ["cases/translation/functions/text.to-base.toml#t011_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.text.to-base.t008"
+form = "dd.functions.text.to-base"
+kind = "null_argument"
+target = "BIGINT"
+note = "to_base(x1, 1) of NULL, a NULL beside an argument out of range."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.to-base.toml#t014_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.text.to-base.t009"
+form = "dd.functions.text.to-base"
+kind = "null_argument"
+target = "INTEGER"
+note = "to_base(5, 1, x1) of NULL, a NULL beside an argument out of range."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.to-base.toml#t015_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.text.to-base.t010"
+form = "dd.functions.text.to-base"
+kind = "null_argument"
+target = "BIGINT, INTEGER"
+note = "to_base(x1, x2) of -3, NULL, a NULL beside an argument out of range."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.to-base.toml#t016_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.text.to-base.t011"
+form = "dd.functions.text.to-base"
+kind = "null_argument"
+target = "BIGINT, INTEGER"
+note = "to_base(x1, x2, 70) of NULL, 1, a NULL beside an argument out of range."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.to-base.toml#t017_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.text.to-base64.t001"
 form = "dd.functions.text.to-base64"
 kind = "type_combination"

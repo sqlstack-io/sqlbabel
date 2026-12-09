@@ -238,3 +238,27 @@ pub const RESERVED_WORDS: &[&str] = &[
     "WITH",
     "WITHIN",
 ];
+/// DuckDB's error where `to_base` reads a negative number, which the converted SQL raises as DuckDB words it.
+pub const TO_BASE_NUMBER_ERROR: &str =
+    "Invalid Input Error: 'to_base' number must be greater than or equal to 0";
+/// DuckDB's error where `to_base` reads a radix outside 2 to 36.
+pub const TO_BASE_RADIX_ERROR: &str =
+    "Invalid Input Error: 'to_base' radix must be between 2 and 36";
+/// DuckDB's error where `to_base` reads a minimum length outside 0 to 64.
+pub const TO_BASE_LENGTH_ERROR: &str =
+    "Invalid Input Error: 'to_base' min_length must be between 0 and 64";
+/// The radixes and minimum lengths `to_base` reads.
+pub const TO_BASE_RADIXES: (i128, i128) = (2, 36);
+pub const TO_BASE_LENGTHS: (i128, i128) = (0, 64);
+/// The digits `to_base` writes, in order of their value.
+pub const BASE_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/// DuckDB's error where `unbin` reads a character other than 0 or 1, without the character it names.
+pub const BINARY_DIGIT_ERROR: &str = "Invalid Input Error: Invalid input for binary digit";
+/// The byte-size units `format_bytes` writes past bytes, each 1024 times the one before.
+pub const BINARY_UNITS: (i128, &[&str]) = (1024, &["KiB", "MiB", "GiB", "TiB", "PiB"]);
+/// The byte-size units `formatReadableDecimalSize` writes past bytes, each 1000 times the one before.
+pub const DECIMAL_UNITS: (i128, &[&str]) = (1000, &["kB", "MB", "GB", "TB", "PB"]);
+/// The widest field printf or format converts; a wider one would test the engines' memory limits, not their formatting.
+pub const MAX_FORMAT_WIDTH: usize = 10_000;
+/// Why printf and format refuse to write a DOUBLE: BigQuery's FORMAT rounds some differently.
+pub const DOUBLE_FORMAT_REASON: &str = "BigQuery's FORMAT rounds some doubles differently from DuckDB, such as 0.35 to one digit as 0.4 where DuckDB writes 0.3";
