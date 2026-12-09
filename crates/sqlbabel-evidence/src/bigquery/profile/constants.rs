@@ -52,6 +52,7 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Conversion Error: Could not decode string as base64",
         ErrorKind::InvalidArgument,
     ),
+    ("Conversion Error: Malformed JSON", ErrorKind::JsonParse),
     (
         "Floating point error in function",
         ErrorKind::InvalidArgument,
