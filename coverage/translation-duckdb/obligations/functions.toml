@@ -1,8 +1,8 @@
 # Translation obligations of family functions: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
 # one case. Written by scripts/build_translation_obligations_duckdb.py from the
-# published cases' tags; boundary cases and the statements a signed declared-refusal group
-# sets aside are uncited. See README.md.
+# published cases' tags; boundary cases are uncited, and an obligation citing only a
+# statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
 id = "dd.functions.blob.decode.t001"
@@ -1894,6 +1894,17 @@ note = "to_microseconds(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/interval.to-microseconds.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.interval.to-millennia.t003"
+form = "dd.functions.interval.to-millennia"
+kind = "type_combination"
+target = "BIGINT"
+note = "to_millennia(x1) with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/interval.to-millennia.toml#t001_types"]
 required = true
 
 [[obligation]]

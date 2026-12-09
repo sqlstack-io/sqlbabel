@@ -1,8 +1,8 @@
 # Translation obligations of family expressions: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
 # one case. Written by scripts/build_translation_obligations_duckdb.py from the
-# published cases' tags; boundary cases and the statements a signed declared-refusal group
-# sets aside are uncited. See README.md.
+# published cases' tags; boundary cases are uncited, and an obligation citing only a
+# statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
 id = "dd.expressions.blob.op-concat.t001"
@@ -2477,6 +2477,17 @@ note = "The literal DATE '1992-02-29'."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/date.date-literal.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.date.date-literal.t003"
+form = "dd.expressions.date.date-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal DATE 'infinity'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/date.date-literal.toml#t003_literal"]
 required = true
 
 [[obligation]]
@@ -5989,6 +6000,17 @@ cases = ["cases/translation/expressions/timestamp.timestamp-literal.toml#t001_li
 required = true
 
 [[obligation]]
+id = "dd.expressions.timestamp.timestamp-literal.t006"
+form = "dd.expressions.timestamp.timestamp-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIMESTAMP_NS '2016-07-30 12:34:56.123456789'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp.timestamp-literal.toml#t002_literal"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.timestamp.timestamp-literal.t003"
 form = "dd.expressions.timestamp.timestamp-literal"
 kind = "type_combination"
@@ -6019,6 +6041,28 @@ note = "The literal TIMESTAMPTZ '2016-07-30 12:34:56+02'."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamp.timestamp-literal.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.timestamp.timestamp-literal.t007"
+form = "dd.expressions.timestamp.timestamp-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal TIMESTAMPTZ_NS '2016-07-30 12:34:56.123456789+02'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp.timestamp-literal.toml#t006_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.timestamp.timestamp-types.t011"
+form = "dd.expressions.timestamp.timestamp-types"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS TIMESTAMP_NS) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp.timestamp-types.toml#t001_types"]
 required = true
 
 [[obligation]]
@@ -6074,6 +6118,17 @@ note = "CAST(x1 AS TIMESTAMP_S) of a NULL VARCHAR."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamp.timestamp-types.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.timestamp.timestamp-types.t012"
+form = "dd.expressions.timestamp.timestamp-types"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS TIMESTAMP WITHOUT TIME ZONE) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp.timestamp-types.toml#t007_types"]
 required = true
 
 [[obligation]]
