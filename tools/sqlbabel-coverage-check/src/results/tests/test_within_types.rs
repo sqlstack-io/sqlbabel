@@ -1,7 +1,8 @@
-use crate::results::models::{RecordedStatement, ResultState, StatementOutcome};
-use crate::results::tests::helpers::{LINKS, measure_greatest, statement};
+use crate::results::models::{RecordedCall, RecordedStatement, ResultState, StatementOutcome};
+use crate::results::tests::helpers::{LINKS, greatest_call, measure_greatest, statement};
 use crate::results::tests::test_types::{
-    MixedTypesTestCase, TypedRefusalTestCase, TypedWithinTestCase, WithinTypesLoadTestCase,
+    CallTypesTestCase, MixedTypesTestCase, TypedRefusalTestCase, TypedWithinTestCase,
+    WithinTypesLoadTestCase,
 };
 
 /// GREATEST's date form linked by name only over DATE or TIMESTAMP columns.
@@ -83,6 +84,7 @@ fn given_within_column_types_when_measuring_then_a_call_reaches_only_its_columns
     ];
     for test_case in test_cases {
         let statements = vec![RecordedStatement {
+            calls: greatest_call(test_case.column_types),
             refused: test_case
                 .refused
                 .iter()
@@ -135,6 +137,7 @@ fn given_a_date_refusal_beside_a_number_match_when_measuring_then_column_types_f
     for test_case in test_cases {
         let statements = vec![
             RecordedStatement {
+                calls: greatest_call(&["cast:NUMBER"]),
                 column_types: vec![vec!["cast:NUMBER".to_owned()]],
                 ..statement(
                     "n.toml#c",
@@ -144,6 +147,7 @@ fn given_a_date_refusal_beside_a_number_match_when_measuring_then_column_types_f
             },
             RecordedStatement {
                 refused: vec!["fn:GREATEST".to_owned()],
+                calls: greatest_call(&["cast:DATE"]),
                 column_types: vec![vec!["cast:DATE".to_owned()]],
                 ..statement(
                     "d.toml#c",
@@ -249,11 +253,89 @@ fn given_columns_of_two_types_within_entries_name_when_measuring_then_the_statem
     ];
     for test_case in test_cases {
         let statements = vec![RecordedStatement {
+            calls: greatest_call(&test_case.column_types[..1]),
             column_types: test_case
                 .column_types
                 .iter()
                 .map(|key| vec![(*key).to_owned()])
                 .collect(),
+            ..statement(
+                "f.toml#c",
+                StatementOutcome::Matching,
+                &["fn:GREATEST", "node:select"],
+            )
+        }];
+        let links = format!("{LINKS}{DATE_WITHIN}{NUMBER_WITHIN}");
+
+        let problems = measure_greatest(statements, &links)
+            .err()
+            .unwrap_or_default();
+
+        assert_eq!(
+            problems.iter().map(String::as_str).collect::<Vec<&str>>(),
+            test_case
+                .expected_problem
+                .into_iter()
+                .collect::<Vec<&str>>(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_narrowed_statement_when_measuring_then_its_calls_must_take_its_columns_type() {
+    let test_cases = [
+        CallTypesTestCase {
+            description: "a call over the DATE column's type narrows with no problem",
+            column_type: "cast:DATE",
+            calls: &[&["DATE", "DATE"]],
+            expected_problem: None,
+        },
+        CallTypesTestCase {
+            description: "a NULL argument takes its type from the DATE one",
+            column_type: "cast:DATE",
+            calls: &[&["DATE", "NULL"]],
+            expected_problem: None,
+        },
+        CallTypesTestCase {
+            description: "a statement narrowed by its DATE column but recording no call of the name fails closed",
+            column_type: "cast:DATE",
+            calls: &[],
+            expected_problem: Some(
+                "f.toml#c: GREATEST is narrowed by its cast:DATE column, but the statement records no call of it to show the call reads that type",
+            ),
+        },
+        CallTypesTestCase {
+            description: "a call taking a NUMBER over a DATE column is a problem",
+            column_type: "cast:DATE",
+            calls: &[&["DATE", "NUMBER"]],
+            expected_problem: Some(
+                "f.toml#c: GREATEST is narrowed by its cast:DATE column, but a call of it takes an argument of the type NUMBER",
+            ),
+        },
+        CallTypesTestCase {
+            description: "a statement whose column narrows nothing needs no call",
+            column_type: "cast:BOOLEAN",
+            calls: &[],
+            expected_problem: None,
+        },
+    ];
+    for test_case in test_cases {
+        let statements = vec![RecordedStatement {
+            calls: test_case
+                .calls
+                .iter()
+                .map(|arguments| RecordedCall {
+                    name: "GREATEST".to_owned(),
+                    arguments: arguments
+                        .iter()
+                        .map(|family| (*family).to_owned())
+                        .collect(),
+                    parsed: false,
+                })
+                .collect(),
+            column_types: vec![vec![test_case.column_type.to_owned()]],
             ..statement(
                 "f.toml#c",
                 StatementOutcome::Matching,

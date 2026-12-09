@@ -243,6 +243,14 @@ pub(crate) struct WithinTypesLoadTestCase {
     pub(crate) expected_problem: Option<&'static str>,
 }
 
+/// The type of a GREATEST statement's one column, the argument types of each GREATEST call it records, and the problem measuring it gives, if any.
+pub(crate) struct CallTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) column_type: &'static str,
+    pub(crate) calls: &'static [&'static [&'static str]],
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
 /// The types of a GREATEST statement's columns, one per column, and the problem measuring it gives, if any.
 pub(crate) struct MixedTypesTestCase {
     pub(crate) description: &'static str,

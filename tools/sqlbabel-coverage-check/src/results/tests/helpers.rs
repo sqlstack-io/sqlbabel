@@ -1315,3 +1315,15 @@ pub(crate) fn unsigned_entry(subject: &str) -> String {
 pub(crate) fn strings(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
 }
+
+/// One GREATEST call taking an argument of each of `types`, the type keys without their `cast:` prefix.
+pub(crate) fn greatest_call(types: &[&str]) -> Vec<RecordedCall> {
+    vec![RecordedCall {
+        name: "GREATEST".to_owned(),
+        arguments: types
+            .iter()
+            .map(|key| key.trim_start_matches("cast:").to_owned())
+            .collect(),
+        parsed: false,
+    }]
+}

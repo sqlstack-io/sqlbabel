@@ -8,8 +8,8 @@ use crate::results::_helpers::arity::{Arity, fits_arity, grammar_arity};
 use crate::results::_helpers::files::shell_forms;
 use crate::results::constants::{
     CALL, CALL_BARE, CALL_KEY_VALUE, CALL_NAMED, CALL_OPTIONALLY_NAMED, CALL_ORDERED, CALL_OVER,
-    CALL_PREFIXES, CALL_SIMILAR, CALL_WITHIN_GROUP, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
-    STATEMENT_REFUSAL, SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
+    CALL_PREFIXES, CALL_SIMILAR, CALL_WITHIN_GROUP, CAST_PREFIX, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
+    NULL_FAMILY, STATEMENT_REFUSAL, SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
 };
 use crate::results::models::{
     LinksFile, RecordedCall, RecordedStatement, StatementOutcome, WithinLink,
@@ -387,8 +387,22 @@ fn typed_forms<'a>(
         .collect()
 }
 
-/// A problem for each statement calling a function whose referenced columns hold two or more of the types the `[[within]]` entries giving the function's forms column types name: no one type then says which form its calls reach.
-pub(crate) fn mixed_type_problems(
+/// The function index of `coverage` under `first`, or the problems `typed_link_problems` finds in `statements` under `links`.
+pub(crate) fn checked_function_index(
+    (coverage, first): (&SyntaxCoverage, &BTreeMap<String, BTreeSet<String>>),
+    statements: &[RecordedStatement],
+    links: &LinksFile,
+) -> Result<FunctionIndex, Vec<String>> {
+    let functions = function_index(coverage, first);
+    let problems = typed_link_problems(statements, &functions, links);
+    match problems.is_empty() {
+        true => Ok(functions),
+        false => Err(problems),
+    }
+}
+
+/// A problem for each statement calling a function whose referenced columns hold two or more of the types the `[[within]]` entries giving the function's forms column types name, as no one type then says which form its calls reach; and for each statement those entries narrow by one such type that records no call of the function, or a call with an argument of another type, as only the call's own arguments show it reads that type. A NULL argument takes its type from the others.
+fn typed_link_problems(
     statements: &[RecordedStatement],
     functions: &FunctionIndex,
     links: &LinksFile,
@@ -412,20 +426,51 @@ pub(crate) fn mixed_type_problems(
             let keys: BTreeSet<&str> = links
                 .within
                 .iter()
-                .filter(|within| forms.iter().any(|(form, _)| types_form(within, form)))
+                .filter(|within| types_any(within, forms))
                 .flat_map(|within| within.column_types.iter().map(String::as_str))
                 .filter(|key| held.contains(key))
                 .collect();
-            if keys.len() > 1 {
+            let reference = &statement.reference;
+            let key = match keys.iter().collect::<Vec<&&str>>().as_slice() {
+                [] => continue,
+                [key] => **key,
+                _ => {
+                    problems.push(format!(
+                        "{reference}: {name} reads columns of the types {}, which [[within]] entries give forms of it; give the case columns of one of them",
+                        keys.into_iter().collect::<Vec<&str>>().join(", ")
+                    ));
+                    continue;
+                }
+            };
+            let calls: Vec<&RecordedCall> = statement
+                .calls
+                .iter()
+                .filter(|call| call.name == name)
+                .collect();
+            if calls.is_empty() {
                 problems.push(format!(
-                    "{}: {name} reads columns of the types {}, which [[within]] entries give forms of it; give the case columns of one of them",
-                    statement.reference,
-                    keys.into_iter().collect::<Vec<&str>>().join(", ")
+                    "{reference}: {name} is narrowed by its {key} column, but the statement records no call of it to show the call reads that type"
+                ));
+            }
+            for family in calls
+                .iter()
+                .flat_map(|call| &call.arguments)
+                .filter(|family| *family != NULL_FAMILY)
+                .filter(|family| key.strip_prefix(CAST_PREFIX) != Some(family.as_str()))
+                .collect::<BTreeSet<&String>>()
+            {
+                problems.push(format!(
+                    "{reference}: {name} is narrowed by its {key} column, but a call of it takes an argument of the type {family}"
                 ));
             }
         }
     }
     problems
+}
+
+/// Whether `within` gives one of `forms` column types.
+fn types_any(within: &WithinLink, forms: &[FunctionForm]) -> bool {
+    forms.iter().any(|(form, _)| types_form(within, form))
 }
 
 /// Whether `within` gives `form` column types.
