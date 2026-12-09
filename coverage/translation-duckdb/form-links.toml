@@ -465,6 +465,33 @@ constructs = ["fn:REGEXP_MATCHES"]
 constructs = ["cast:BIT"]
 forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "dd.functions.bitstring.octet-length"]
 
+# greatest, least, isinf and isfinite each name a form per argument type, and a call reaches them by
+# name; a statement reading columns of one of these types reaches only that type's forms.
+[[within]]
+column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INTEGER"]
+forms = ["dd.functions.numeric.isfinite", "dd.functions.numeric.isinf"]
+
+# The number page's greatest and least also list a VARCHAR signature, so text reaches them too.
+[[within]]
+column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INTEGER", "cast:VARCHAR"]
+forms = ["dd.functions.numeric.greatest", "dd.functions.numeric.least"]
+
+[[within]]
+column_types = ["cast:VARCHAR"]
+forms = ["dd.functions.text.greatest", "dd.functions.text.least"]
+
+[[within]]
+column_types = ["cast:DATE"]
+forms = ["dd.functions.date.greatest", "dd.functions.date.isfinite", "dd.functions.date.isinf", "dd.functions.date.least"]
+
+[[within]]
+column_types = ["cast:TIMESTAMP"]
+forms = ["dd.functions.timestamp.greatest", "dd.functions.timestamp.isfinite", "dd.functions.timestamp.isinf", "dd.functions.timestamp.least"]
+
+[[within]]
+column_types = ["cast:TIMESTAMPTZ"]
+forms = ["dd.functions.timestamptz.greatest", "dd.functions.timestamptz.isfinite", "dd.functions.timestamptz.isinf", "dd.functions.timestamptz.least"]
+
 # Dates, times, timestamps and intervals: EXTRACT and INTERVAL each read as one node whatever the type,
 # and arithmetic over them reads as the arithmetic node of numbers, so each form is credited by its
 # own cases. A DATE or TIME literal keeps its spelling; the other literals and type spellings read as
