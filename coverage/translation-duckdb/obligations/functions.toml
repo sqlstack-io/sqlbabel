@@ -687,6 +687,160 @@ cases = ["cases/translation/functions/creating-json.to-json.toml#t016_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.date.date-add.t001"
+form = "dd.functions.date.date-add"
+kind = "type_combination"
+target = "DATE, INTERVAL"
+note = "date_add(x1, x2) with arguments of type DATE, INTERVAL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-add.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-add.t002"
+form = "dd.functions.date.date-add"
+kind = "null_argument"
+target = "DATE, INTERVAL"
+note = "date_add(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-add.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-add.t003"
+form = "dd.functions.date.date-add"
+kind = "null_argument"
+target = "DATE, INTERVAL"
+note = "date_add(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-add.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-add.t004"
+form = "dd.functions.date.date-add"
+kind = "type_combination"
+target = "DATE"
+note = "date_add(x1, INTERVAL 1 MONTH) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-add.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-add.t005"
+form = "dd.functions.date.date-add"
+kind = "null_argument"
+target = "DATE"
+note = "date_add(x1, INTERVAL 1 MONTH) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-add.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t001"
+form = "dd.functions.date.date-diff"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "date_diff('day', x1, x2) with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t002"
+form = "dd.functions.date.date-diff"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "date_diff('day', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t003"
+form = "dd.functions.date.date-diff"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "date_diff('day', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t004"
+form = "dd.functions.date.date-diff"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "date_diff('week', x1, x2) with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t005"
+form = "dd.functions.date.date-diff"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "date_diff('week', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t006"
+form = "dd.functions.date.date-diff"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "date_diff('week', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t007"
+form = "dd.functions.date.date-diff"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "datediff('month', x1, x2) with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t008"
+form = "dd.functions.date.date-diff"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "datediff('month', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-diff.t009"
+form = "dd.functions.date.date-diff"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "datediff('month', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-diff.toml#t013_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.date.date-part.t001"
 form = "dd.functions.date.date-part"
 kind = "type_combination"
@@ -753,6 +907,215 @@ cases = ["cases/translation/functions/date.date-part.toml#t010_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.date.date-sub.t001"
+form = "dd.functions.date.date-sub"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "date_sub('day', x1, x2) with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-sub.t002"
+form = "dd.functions.date.date-sub"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "date_sub('day', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-sub.t003"
+form = "dd.functions.date.date-sub"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "date_sub('day', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-sub.t004"
+form = "dd.functions.date.date-sub"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "date_sub('year', x1, x2) with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-sub.t005"
+form = "dd.functions.date.date-sub"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "date_sub('year', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-sub.t006"
+form = "dd.functions.date.date-sub"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "date_sub('year', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-sub.t007"
+form = "dd.functions.date.date-sub"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "datesub('month', x1, x2) with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-sub.t008"
+form = "dd.functions.date.date-sub"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "datesub('month', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-sub.t009"
+form = "dd.functions.date.date-sub"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "datesub('month', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-sub.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-trunc.t001"
+form = "dd.functions.date.date-trunc"
+kind = "type_combination"
+target = "DATE"
+note = "date_trunc('month', x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-trunc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-trunc.t002"
+form = "dd.functions.date.date-trunc"
+kind = "null_argument"
+target = "DATE"
+note = "date_trunc('month', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-trunc.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-trunc.t003"
+form = "dd.functions.date.date-trunc"
+kind = "type_combination"
+target = "DATE"
+note = "datetrunc('week', x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-trunc.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-trunc.t004"
+form = "dd.functions.date.date-trunc"
+kind = "null_argument"
+target = "DATE"
+note = "datetrunc('week', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-trunc.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-trunc.t005"
+form = "dd.functions.date.date-trunc"
+kind = "type_combination"
+target = "DATE"
+note = "date_trunc('quarter', x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-trunc.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.date-trunc.t006"
+form = "dd.functions.date.date-trunc"
+kind = "null_argument"
+target = "DATE"
+note = "date_trunc('quarter', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.date-trunc.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.dayname.t001"
+form = "dd.functions.date.dayname"
+kind = "type_combination"
+target = "DATE"
+note = "dayname(x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.dayname.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.dayname.t002"
+form = "dd.functions.date.dayname"
+kind = "null_argument"
+target = "DATE"
+note = "dayname(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.dayname.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.days-in-month.t001"
+form = "dd.functions.date.days-in-month"
+kind = "type_combination"
+target = "DATE"
+note = "days_in_month(x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.days-in-month.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.days-in-month.t002"
+form = "dd.functions.date.days-in-month"
+kind = "null_argument"
+target = "DATE"
+note = "days_in_month(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.days-in-month.toml#t002_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.date.extract.t001"
 form = "dd.functions.date.extract"
 kind = "type_combination"
@@ -794,6 +1157,391 @@ note = "extract(doy from x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/date.extract.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.greatest.t001"
+form = "dd.functions.date.greatest"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "greatest(x1, x2) with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.greatest.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.greatest.t002"
+form = "dd.functions.date.greatest"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "greatest(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.greatest.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.greatest.t003"
+form = "dd.functions.date.greatest"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "greatest(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.greatest.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.isfinite.t001"
+form = "dd.functions.date.isfinite"
+kind = "type_combination"
+target = "DATE"
+note = "isfinite(x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.isfinite.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.isfinite.t002"
+form = "dd.functions.date.isfinite"
+kind = "null_argument"
+target = "DATE"
+note = "isfinite(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.isfinite.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.isinf.t001"
+form = "dd.functions.date.isinf"
+kind = "type_combination"
+target = "DATE"
+note = "isinf(x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.isinf.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.isinf.t002"
+form = "dd.functions.date.isinf"
+kind = "null_argument"
+target = "DATE"
+note = "isinf(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.isinf.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.julian.t001"
+form = "dd.functions.date.julian"
+kind = "type_combination"
+target = "DATE"
+note = "julian(x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.julian.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.julian.t002"
+form = "dd.functions.date.julian"
+kind = "null_argument"
+target = "DATE"
+note = "julian(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.julian.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.last-day.t001"
+form = "dd.functions.date.last-day"
+kind = "type_combination"
+target = "DATE"
+note = "last_day(x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.last-day.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.last-day.t002"
+form = "dd.functions.date.last-day"
+kind = "null_argument"
+target = "DATE"
+note = "last_day(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.last-day.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.least.t001"
+form = "dd.functions.date.least"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "least(x1, x2) with arguments of type DATE, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.least.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.least.t002"
+form = "dd.functions.date.least"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "least(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.least.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.least.t003"
+form = "dd.functions.date.least"
+kind = "null_argument"
+target = "DATE, DATE"
+note = "least(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.least.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.make-date.t001"
+form = "dd.functions.date.make-date"
+kind = "type_combination"
+target = "BIGINT, BIGINT, BIGINT"
+note = "make_date(x1, x2, x3) with arguments of type BIGINT, BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.make-date.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.make-date.t002"
+form = "dd.functions.date.make-date"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "make_date(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.make-date.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.make-date.t003"
+form = "dd.functions.date.make-date"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "make_date(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.make-date.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.make-date.t004"
+form = "dd.functions.date.make-date"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "make_date(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.make-date.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.monthname.t001"
+form = "dd.functions.date.monthname"
+kind = "type_combination"
+target = "DATE"
+note = "monthname(x1) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.monthname.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.monthname.t002"
+form = "dd.functions.date.monthname"
+kind = "null_argument"
+target = "DATE"
+note = "monthname(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.monthname.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.strftime.t001"
+form = "dd.functions.date.strftime"
+kind = "type_combination"
+target = "DATE"
+note = "strftime(x1, '%Y-%m-%d') with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.strftime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.strftime.t002"
+form = "dd.functions.date.strftime"
+kind = "null_argument"
+target = "DATE"
+note = "strftime(x1, '%Y-%m-%d') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.strftime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.strftime.t003"
+form = "dd.functions.date.strftime"
+kind = "type_combination"
+target = "DATE"
+note = "strftime(x1, '%A %d %B %Y') with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.strftime.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.strftime.t004"
+form = "dd.functions.date.strftime"
+kind = "null_argument"
+target = "DATE"
+note = "strftime(x1, '%A %d %B %Y') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.strftime.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.strftime.t005"
+form = "dd.functions.date.strftime"
+kind = "type_combination"
+target = "DATE"
+note = "strftime(x1, '%j|%U|%W|%u|%w') with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.strftime.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.strftime.t006"
+form = "dd.functions.date.strftime"
+kind = "null_argument"
+target = "DATE"
+note = "strftime(x1, '%j|%U|%W|%u|%w') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.strftime.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.time-bucket.t001"
+form = "dd.functions.date.time-bucket"
+kind = "type_combination"
+target = "INTERVAL, DATE"
+note = "time_bucket(x1, x2) with arguments of type INTERVAL, DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.time-bucket.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.time-bucket.t002"
+form = "dd.functions.date.time-bucket"
+kind = "null_argument"
+target = "INTERVAL, DATE"
+note = "time_bucket(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.time-bucket.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.time-bucket.t003"
+form = "dd.functions.date.time-bucket"
+kind = "null_argument"
+target = "INTERVAL, DATE"
+note = "time_bucket(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.time-bucket.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.time-bucket.t004"
+form = "dd.functions.date.time-bucket"
+kind = "type_combination"
+target = "DATE"
+note = "time_bucket(INTERVAL 7 DAY, x1, DATE '2000-01-03') with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.time-bucket.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.time-bucket.t005"
+form = "dd.functions.date.time-bucket"
+kind = "null_argument"
+target = "DATE"
+note = "time_bucket(INTERVAL 7 DAY, x1, DATE '2000-01-03') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.time-bucket.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.time-bucket.t006"
+form = "dd.functions.date.time-bucket"
+kind = "type_combination"
+target = "DATE"
+note = "time_bucket(INTERVAL 1 MONTH, x1, INTERVAL 3 DAY) with arguments of type DATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.time-bucket.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.time-bucket.t007"
+form = "dd.functions.date.time-bucket"
+kind = "null_argument"
+target = "DATE"
+note = "time_bucket(INTERVAL 1 MONTH, x1, INTERVAL 3 DAY) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.time-bucket.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.today.t001"
+form = "dd.functions.date.today"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT today() = CAST(now() AS DATE) AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.today.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.date.today.t002"
+form = "dd.functions.date.today"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT current_date() = today() AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date.today.toml#t002_types"]
 required = true
 
 [[obligation]]
@@ -9663,6 +10411,83 @@ cases = ["cases/translation/functions/text.url-encode.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.time.current-localtime.t001"
+form = "dd.functions.time.current-localtime"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT current_localtime() = CAST(CAST(now() AS TIMESTAMP) AS TIME) AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.current-localtime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-diff.t001"
+form = "dd.functions.time.date-diff"
+kind = "type_combination"
+target = "TIME, TIME"
+note = "date_diff('minute', x1, x2) with arguments of type TIME, TIME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-diff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-diff.t002"
+form = "dd.functions.time.date-diff"
+kind = "null_argument"
+target = "TIME, TIME"
+note = "date_diff('minute', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-diff.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-diff.t003"
+form = "dd.functions.time.date-diff"
+kind = "null_argument"
+target = "TIME, TIME"
+note = "date_diff('minute', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-diff.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-diff.t004"
+form = "dd.functions.time.date-diff"
+kind = "type_combination"
+target = "TIME, TIME"
+note = "datediff('second', x1, x2) with arguments of type TIME, TIME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-diff.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-diff.t005"
+form = "dd.functions.time.date-diff"
+kind = "null_argument"
+target = "TIME, TIME"
+note = "datediff('second', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-diff.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-diff.t006"
+form = "dd.functions.time.date-diff"
+kind = "null_argument"
+target = "TIME, TIME"
+note = "datediff('second', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-diff.toml#t008_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.time.date-part.t001"
 form = "dd.functions.time.date-part"
 kind = "type_combination"
@@ -9704,6 +10529,281 @@ note = "datepart('microsecond', x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/time.date-part.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-sub.t001"
+form = "dd.functions.time.date-sub"
+kind = "type_combination"
+target = "TIME, TIME"
+note = "date_sub('minute', x1, x2) with arguments of type TIME, TIME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-sub.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-sub.t002"
+form = "dd.functions.time.date-sub"
+kind = "null_argument"
+target = "TIME, TIME"
+note = "date_sub('minute', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-sub.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-sub.t003"
+form = "dd.functions.time.date-sub"
+kind = "null_argument"
+target = "TIME, TIME"
+note = "date_sub('minute', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-sub.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-sub.t004"
+form = "dd.functions.time.date-sub"
+kind = "type_combination"
+target = "TIME, TIME"
+note = "datesub('second', x1, x2) with arguments of type TIME, TIME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-sub.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-sub.t005"
+form = "dd.functions.time.date-sub"
+kind = "null_argument"
+target = "TIME, TIME"
+note = "datesub('second', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-sub.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.date-sub.t006"
+form = "dd.functions.time.date-sub"
+kind = "null_argument"
+target = "TIME, TIME"
+note = "datesub('second', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.date-sub.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.get-current-time.t001"
+form = "dd.functions.time.get-current-time"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT CAST(get_current_time() AS TIME) = CAST(CAST(now() AS TIMESTAMP) AS TIME) AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.get-current-time.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.make-time.t001"
+form = "dd.functions.time.make-time"
+kind = "type_combination"
+target = "BIGINT, BIGINT, DOUBLE"
+note = "make_time(x1, x2, x3) with arguments of type BIGINT, BIGINT, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.make-time.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.make-time.t002"
+form = "dd.functions.time.make-time"
+kind = "null_argument"
+target = "BIGINT, BIGINT, DOUBLE"
+note = "make_time(x1, x2, x3) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.make-time.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.make-time.t003"
+form = "dd.functions.time.make-time"
+kind = "null_argument"
+target = "BIGINT, BIGINT, DOUBLE"
+note = "make_time(x1, x2, x3) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.make-time.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.time.make-time.t004"
+form = "dd.functions.time.make-time"
+kind = "null_argument"
+target = "BIGINT, BIGINT, DOUBLE"
+note = "make_time(x1, x2, x3) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.make-time.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.age.t001"
+form = "dd.functions.timestamp.age"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "age(x1, x2) with arguments of type TIMESTAMP, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.age.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.age.t002"
+form = "dd.functions.timestamp.age"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "age(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.age.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.age.t003"
+form = "dd.functions.timestamp.age"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "age(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.age.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.age.t004"
+form = "dd.functions.timestamp.age"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT age(TIMESTAMP '2000-01-01 00:00:00') > INTERVAL 26 YEAR AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.age.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.ago.t001"
+form = "dd.functions.timestamp.ago"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT ago(INTERVAL 1 DAY) = now() - INTERVAL 1 DAY AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.ago.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.century.t001"
+form = "dd.functions.timestamp.century"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "century(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.century.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.century.t002"
+form = "dd.functions.timestamp.century"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "century(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.century.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.current-localtimestamp.t001"
+form = "dd.functions.timestamp.current-localtimestamp"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT current_localtimestamp() = CAST(now() AS TIMESTAMP) AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.current-localtimestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-diff.t001"
+form = "dd.functions.timestamp.date-diff"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_diff('hour', x1, x2) with arguments of type TIMESTAMP, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-diff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-diff.t002"
+form = "dd.functions.timestamp.date-diff"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_diff('hour', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-diff.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-diff.t003"
+form = "dd.functions.timestamp.date-diff"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_diff('hour', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-diff.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-diff.t004"
+form = "dd.functions.timestamp.date-diff"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_diff('month', x1, x2) with arguments of type TIMESTAMP, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-diff.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-diff.t005"
+form = "dd.functions.timestamp.date-diff"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_diff('month', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-diff.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-diff.t006"
+form = "dd.functions.timestamp.date-diff"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_diff('month', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-diff.toml#t008_null"]
 required = true
 
 [[obligation]]
@@ -9751,6 +10851,930 @@ cases = ["cases/translation/functions/timestamp.date-part.toml#t006_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.timestamp.date-sub.t001"
+form = "dd.functions.timestamp.date-sub"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_sub('hour', x1, x2) with arguments of type TIMESTAMP, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-sub.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-sub.t002"
+form = "dd.functions.timestamp.date-sub"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_sub('hour', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-sub.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-sub.t003"
+form = "dd.functions.timestamp.date-sub"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_sub('hour', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-sub.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-sub.t004"
+form = "dd.functions.timestamp.date-sub"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_sub('month', x1, x2) with arguments of type TIMESTAMP, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-sub.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-sub.t005"
+form = "dd.functions.timestamp.date-sub"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_sub('month', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-sub.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-sub.t006"
+form = "dd.functions.timestamp.date-sub"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "date_sub('month', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-sub.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-trunc.t001"
+form = "dd.functions.timestamp.date-trunc"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "date_trunc('hour', x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-trunc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-trunc.t002"
+form = "dd.functions.timestamp.date-trunc"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "date_trunc('hour', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-trunc.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-trunc.t003"
+form = "dd.functions.timestamp.date-trunc"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "date_trunc('week', x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-trunc.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-trunc.t004"
+form = "dd.functions.timestamp.date-trunc"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "date_trunc('week', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-trunc.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-trunc.t005"
+form = "dd.functions.timestamp.date-trunc"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "date_trunc('millisecond', x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-trunc.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.date-trunc.t006"
+form = "dd.functions.timestamp.date-trunc"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "date_trunc('millisecond', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.date-trunc.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.dayname.t001"
+form = "dd.functions.timestamp.dayname"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "dayname(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.dayname.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.dayname.t002"
+form = "dd.functions.timestamp.dayname"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "dayname(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.dayname.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.epoch.t001"
+form = "dd.functions.timestamp.epoch"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "epoch(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.epoch.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.epoch.t002"
+form = "dd.functions.timestamp.epoch"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "epoch(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.epoch.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.epoch-ms.t001"
+form = "dd.functions.timestamp.epoch-ms"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "epoch_ms(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.epoch-ms.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.epoch-ms.t002"
+form = "dd.functions.timestamp.epoch-ms"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "epoch_ms(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.epoch-ms.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.epoch-ns.t001"
+form = "dd.functions.timestamp.epoch-ns"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "epoch_ns(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.epoch-ns.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.epoch-ns.t002"
+form = "dd.functions.timestamp.epoch-ns"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "epoch_ns(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.epoch-ns.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.epoch-us.t001"
+form = "dd.functions.timestamp.epoch-us"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "epoch_us(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.epoch-us.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.epoch-us.t002"
+form = "dd.functions.timestamp.epoch-us"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "epoch_us(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.epoch-us.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.greatest.t001"
+form = "dd.functions.timestamp.greatest"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "greatest(x1, x2) with arguments of type TIMESTAMP, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.greatest.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.greatest.t002"
+form = "dd.functions.timestamp.greatest"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "greatest(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.greatest.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.greatest.t003"
+form = "dd.functions.timestamp.greatest"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "greatest(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.greatest.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.isfinite.t001"
+form = "dd.functions.timestamp.isfinite"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "isfinite(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.isfinite.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.isfinite.t002"
+form = "dd.functions.timestamp.isfinite"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "isfinite(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.isfinite.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.isinf.t001"
+form = "dd.functions.timestamp.isinf"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "isinf(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.isinf.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.isinf.t002"
+form = "dd.functions.timestamp.isinf"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "isinf(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.isinf.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.julian.t001"
+form = "dd.functions.timestamp.julian"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "julian(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.julian.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.julian.t002"
+form = "dd.functions.timestamp.julian"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "julian(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.julian.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.last-day.t001"
+form = "dd.functions.timestamp.last-day"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "last_day(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.last-day.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.last-day.t002"
+form = "dd.functions.timestamp.last-day"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "last_day(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.last-day.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.least.t001"
+form = "dd.functions.timestamp.least"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "least(x1, x2) with arguments of type TIMESTAMP, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.least.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.least.t002"
+form = "dd.functions.timestamp.least"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "least(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.least.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.least.t003"
+form = "dd.functions.timestamp.least"
+kind = "null_argument"
+target = "TIMESTAMP, TIMESTAMP"
+note = "least(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.least.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t001"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "type_combination"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamp(x1, x2, x3, x4, x5, x6) with arguments of type BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t002"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamp(x1, x2, x3, x4, x5, x6) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t003"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamp(x1, x2, x3, x4, x5, x6) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t004"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamp(x1, x2, x3, x4, x5, x6) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t005"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamp(x1, x2, x3, x4, x5, x6) with NULL as argument 4."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t006"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamp(x1, x2, x3, x4, x5, x6) with NULL as argument 5."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t007"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamp(x1, x2, x3, x4, x5, x6) with NULL as argument 6."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t008"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "type_combination"
+target = "BIGINT"
+note = "make_timestamp(x1) with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp.t009"
+form = "dd.functions.timestamp.make-timestamp"
+kind = "null_argument"
+target = "BIGINT"
+note = "make_timestamp(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp-ms.t001"
+form = "dd.functions.timestamp.make-timestamp-ms"
+kind = "type_combination"
+target = "BIGINT"
+note = "make_timestamp_ms(x1) with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp-ms.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp-ms.t002"
+form = "dd.functions.timestamp.make-timestamp-ms"
+kind = "null_argument"
+target = "BIGINT"
+note = "make_timestamp_ms(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp-ms.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp-ns.t001"
+form = "dd.functions.timestamp.make-timestamp-ns"
+kind = "type_combination"
+target = "BIGINT"
+note = "make_timestamp_ns(x1) with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp-ns.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.make-timestamp-ns.t002"
+form = "dd.functions.timestamp.make-timestamp-ns"
+kind = "null_argument"
+target = "BIGINT"
+note = "make_timestamp_ns(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.make-timestamp-ns.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.monthname.t001"
+form = "dd.functions.timestamp.monthname"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "monthname(x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.monthname.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.monthname.t002"
+form = "dd.functions.timestamp.monthname"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "monthname(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.monthname.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strftime.t001"
+form = "dd.functions.timestamp.strftime"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "strftime(x1, '%Y-%m-%d %H:%M:%S.%f') with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strftime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strftime.t002"
+form = "dd.functions.timestamp.strftime"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "strftime(x1, '%Y-%m-%d %H:%M:%S.%f') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strftime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strftime.t003"
+form = "dd.functions.timestamp.strftime"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "strftime(x1, '%I:%M %p') with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strftime.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strftime.t004"
+form = "dd.functions.timestamp.strftime"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "strftime(x1, '%I:%M %p') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strftime.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strftime.t005"
+form = "dd.functions.timestamp.strftime"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "strftime(x1, '%a %b %d %y %G') with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strftime.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strftime.t006"
+form = "dd.functions.timestamp.strftime"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "strftime(x1, '%a %b %d %y %G') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strftime.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strptime.t001"
+form = "dd.functions.timestamp.strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "strptime(x1, '%Y-%m-%d %H:%M:%S') with arguments of type VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strptime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strptime.t002"
+form = "dd.functions.timestamp.strptime"
+kind = "null_argument"
+target = "VARCHAR"
+note = "strptime(x1, '%Y-%m-%d %H:%M:%S') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strptime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strptime.t003"
+form = "dd.functions.timestamp.strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "strptime(x1, ['%d/%m/%Y', '%Y-%m-%d']) with arguments of type VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strptime.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.strptime.t004"
+form = "dd.functions.timestamp.strptime"
+kind = "null_argument"
+target = "VARCHAR"
+note = "strptime(x1, ['%d/%m/%Y', '%Y-%m-%d']) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.strptime.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.time-bucket.t001"
+form = "dd.functions.timestamp.time-bucket"
+kind = "type_combination"
+target = "INTERVAL, TIMESTAMP"
+note = "time_bucket(x1, x2) with arguments of type INTERVAL, TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.time-bucket.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.time-bucket.t002"
+form = "dd.functions.timestamp.time-bucket"
+kind = "null_argument"
+target = "INTERVAL, TIMESTAMP"
+note = "time_bucket(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.time-bucket.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.time-bucket.t003"
+form = "dd.functions.timestamp.time-bucket"
+kind = "null_argument"
+target = "INTERVAL, TIMESTAMP"
+note = "time_bucket(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.time-bucket.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.time-bucket.t004"
+form = "dd.functions.timestamp.time-bucket"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "time_bucket(INTERVAL 15 MINUTE, x1, INTERVAL 5 MINUTE) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.time-bucket.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.time-bucket.t005"
+form = "dd.functions.timestamp.time-bucket"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "time_bucket(INTERVAL 15 MINUTE, x1, INTERVAL 5 MINUTE) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.time-bucket.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.time-bucket.t006"
+form = "dd.functions.timestamp.time-bucket"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "time_bucket(INTERVAL 1 WEEK, x1, TIMESTAMP '2000-01-01 00:00:00') with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.time-bucket.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.time-bucket.t007"
+form = "dd.functions.timestamp.time-bucket"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "time_bucket(INTERVAL 1 WEEK, x1, TIMESTAMP '2000-01-01 00:00:00') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.time-bucket.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.try-strptime.t001"
+form = "dd.functions.timestamp.try-strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "try_strptime(x1, '%Y-%m-%d %H:%M:%S') with arguments of type VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.try-strptime.t002"
+form = "dd.functions.timestamp.try-strptime"
+kind = "null_argument"
+target = "VARCHAR"
+note = "try_strptime(x1, '%Y-%m-%d %H:%M:%S') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.try-strptime.t003"
+form = "dd.functions.timestamp.try-strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "try_strptime(x1, ['%d/%m/%Y', '%Y-%m-%d']) with arguments of type VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamp.try-strptime.t004"
+form = "dd.functions.timestamp.try-strptime"
+kind = "null_argument"
+target = "VARCHAR"
+note = "try_strptime(x1, ['%d/%m/%Y', '%Y-%m-%d']) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.try-strptime.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.age.t001"
+form = "dd.functions.timestamptz.age"
+kind = "type_combination"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "age(x1, x2) with arguments of type TIMESTAMPTZ, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.age.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.age.t002"
+form = "dd.functions.timestamptz.age"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "age(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.age.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.age.t003"
+form = "dd.functions.timestamptz.age"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "age(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.age.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.age.t004"
+form = "dd.functions.timestamptz.age"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT age(TIMESTAMPTZ '2000-01-01 00:00:00+00') > INTERVAL 26 YEAR AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.age.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.current-localtime.t001"
+form = "dd.functions.timestamptz.current-localtime"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT current_localtime() = CAST(CAST(now() AS TIMESTAMP) AS TIME) AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.current-localtime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.current-localtimestamp.t001"
+form = "dd.functions.timestamptz.current-localtimestamp"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT current_localtimestamp() = CAST(now() AS TIMESTAMP) AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.current-localtimestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-diff.t001"
+form = "dd.functions.timestamptz.date-diff"
+kind = "type_combination"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_diff('day', x1, x2) with arguments of type TIMESTAMPTZ, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-diff.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-diff.t002"
+form = "dd.functions.timestamptz.date-diff"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_diff('day', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-diff.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-diff.t003"
+form = "dd.functions.timestamptz.date-diff"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_diff('day', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-diff.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-diff.t004"
+form = "dd.functions.timestamptz.date-diff"
+kind = "type_combination"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_diff('hour', x1, x2) with arguments of type TIMESTAMPTZ, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-diff.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-diff.t005"
+form = "dd.functions.timestamptz.date-diff"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_diff('hour', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-diff.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-diff.t006"
+form = "dd.functions.timestamptz.date-diff"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_diff('hour', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-diff.toml#t008_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.timestamptz.date-part.t001"
 form = "dd.functions.timestamptz.date-part"
 kind = "type_combination"
@@ -9792,6 +11816,754 @@ note = "date_part('epoch', x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/timestamptz.date-part.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-sub.t001"
+form = "dd.functions.timestamptz.date-sub"
+kind = "type_combination"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_sub('day', x1, x2) with arguments of type TIMESTAMPTZ, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-sub.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-sub.t002"
+form = "dd.functions.timestamptz.date-sub"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_sub('day', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-sub.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-sub.t003"
+form = "dd.functions.timestamptz.date-sub"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_sub('day', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-sub.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-sub.t004"
+form = "dd.functions.timestamptz.date-sub"
+kind = "type_combination"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_sub('hour', x1, x2) with arguments of type TIMESTAMPTZ, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-sub.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-sub.t005"
+form = "dd.functions.timestamptz.date-sub"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_sub('hour', x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-sub.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-sub.t006"
+form = "dd.functions.timestamptz.date-sub"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "date_sub('hour', x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-sub.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-trunc.t001"
+form = "dd.functions.timestamptz.date-trunc"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "date_trunc('day', x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-trunc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-trunc.t002"
+form = "dd.functions.timestamptz.date-trunc"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "date_trunc('day', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-trunc.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-trunc.t003"
+form = "dd.functions.timestamptz.date-trunc"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "date_trunc('hour', x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-trunc.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-trunc.t004"
+form = "dd.functions.timestamptz.date-trunc"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "date_trunc('hour', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-trunc.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-trunc.t005"
+form = "dd.functions.timestamptz.date-trunc"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "date_trunc('month', x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-trunc.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.date-trunc.t006"
+form = "dd.functions.timestamptz.date-trunc"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "date_trunc('month', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.date-trunc.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.epoch-ns.t001"
+form = "dd.functions.timestamptz.epoch-ns"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "epoch_ns(x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.epoch-ns.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.epoch-ns.t002"
+form = "dd.functions.timestamptz.epoch-ns"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "epoch_ns(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.epoch-ns.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.epoch-us.t001"
+form = "dd.functions.timestamptz.epoch-us"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "epoch_us(x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.epoch-us.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.epoch-us.t002"
+form = "dd.functions.timestamptz.epoch-us"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "epoch_us(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.epoch-us.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.get-current-timestamp.t001"
+form = "dd.functions.timestamptz.get-current-timestamp"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT get_current_timestamp() = now() AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.get-current-timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.greatest.t001"
+form = "dd.functions.timestamptz.greatest"
+kind = "type_combination"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "greatest(x1, x2) with arguments of type TIMESTAMPTZ, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.greatest.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.greatest.t002"
+form = "dd.functions.timestamptz.greatest"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "greatest(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.greatest.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.greatest.t003"
+form = "dd.functions.timestamptz.greatest"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "greatest(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.greatest.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.isfinite.t001"
+form = "dd.functions.timestamptz.isfinite"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "isfinite(x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.isfinite.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.isfinite.t002"
+form = "dd.functions.timestamptz.isfinite"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "isfinite(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.isfinite.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.isinf.t001"
+form = "dd.functions.timestamptz.isinf"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "isinf(x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.isinf.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.isinf.t002"
+form = "dd.functions.timestamptz.isinf"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "isinf(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.isinf.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.last-day.t001"
+form = "dd.functions.timestamptz.last-day"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "last_day(x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.last-day.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.last-day.t002"
+form = "dd.functions.timestamptz.last-day"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "last_day(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.last-day.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.least.t001"
+form = "dd.functions.timestamptz.least"
+kind = "type_combination"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "least(x1, x2) with arguments of type TIMESTAMPTZ, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.least.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.least.t002"
+form = "dd.functions.timestamptz.least"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "least(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.least.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.least.t003"
+form = "dd.functions.timestamptz.least"
+kind = "null_argument"
+target = "TIMESTAMPTZ, TIMESTAMPTZ"
+note = "least(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.least.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t001"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "type_combination"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6) with arguments of type BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t002"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t003"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t004"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6) with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t005"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6) with NULL as argument 4."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t006"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6) with NULL as argument 5."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t007"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6) with NULL as argument 6."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t008"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "type_combination"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6, 'America/New_York') with arguments of type BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t009"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6, 'America/New_York') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t010"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6, 'America/New_York') with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t011"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6, 'America/New_York') with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t012"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6, 'America/New_York') with NULL as argument 4."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t014_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t013"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6, 'America/New_York') with NULL as argument 5."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t015_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t014"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT, BIGINT, BIGINT, DOUBLE"
+note = "make_timestamptz(x1, x2, x3, x4, x5, x6, 'America/New_York') with NULL as argument 6."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t016_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t015"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "type_combination"
+target = "BIGINT"
+note = "make_timestamptz(x1) with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t019_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.make-timestamptz.t016"
+form = "dd.functions.timestamptz.make-timestamptz"
+kind = "null_argument"
+target = "BIGINT"
+note = "make_timestamptz(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.make-timestamptz.toml#t020_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.now.t001"
+form = "dd.functions.timestamptz.now"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT now() >= TIMESTAMPTZ '2026-01-01 00:00:00+00' AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.now.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.strftime.t001"
+form = "dd.functions.timestamptz.strftime"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "strftime(x1, '%Y-%m-%dT%H:%M:%S.%f%z') with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.strftime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.strftime.t002"
+form = "dd.functions.timestamptz.strftime"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "strftime(x1, '%Y-%m-%dT%H:%M:%S.%f%z') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.strftime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.strftime.t003"
+form = "dd.functions.timestamptz.strftime"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "strftime(x1, '%H:%M %Z') with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.strftime.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.strftime.t004"
+form = "dd.functions.timestamptz.strftime"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "strftime(x1, '%H:%M %Z') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.strftime.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.strptime.t001"
+form = "dd.functions.timestamptz.strptime"
+kind = "type_combination"
+target = "VARCHAR"
+note = "strptime(x1, '%Y-%m-%d %H:%M:%S%z') with arguments of type VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.strptime.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.strptime.t002"
+form = "dd.functions.timestamptz.strptime"
+kind = "null_argument"
+target = "VARCHAR"
+note = "strptime(x1, '%Y-%m-%d %H:%M:%S%z') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.strptime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.time-bucket.t001"
+form = "dd.functions.timestamptz.time-bucket"
+kind = "type_combination"
+target = "INTERVAL, TIMESTAMPTZ"
+note = "time_bucket(x1, x2) with arguments of type INTERVAL, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.time-bucket.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.time-bucket.t002"
+form = "dd.functions.timestamptz.time-bucket"
+kind = "null_argument"
+target = "INTERVAL, TIMESTAMPTZ"
+note = "time_bucket(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.time-bucket.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.time-bucket.t003"
+form = "dd.functions.timestamptz.time-bucket"
+kind = "null_argument"
+target = "INTERVAL, TIMESTAMPTZ"
+note = "time_bucket(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.time-bucket.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.time-bucket.t004"
+form = "dd.functions.timestamptz.time-bucket"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "time_bucket(INTERVAL 1 DAY, x1, 'America/New_York') with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.time-bucket.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.time-bucket.t005"
+form = "dd.functions.timestamptz.time-bucket"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "time_bucket(INTERVAL 1 DAY, x1, 'America/New_York') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.time-bucket.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.time-bucket.t006"
+form = "dd.functions.timestamptz.time-bucket"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "time_bucket(INTERVAL 1 HOUR, x1, INTERVAL 30 MINUTE) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.time-bucket.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.time-bucket.t007"
+form = "dd.functions.timestamptz.time-bucket"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "time_bucket(INTERVAL 1 HOUR, x1, INTERVAL 30 MINUTE) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.time-bucket.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.timezone.t001"
+form = "dd.functions.timestamptz.timezone"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "timezone('America/New_York', x1) with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.timezone.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.timezone.t002"
+form = "dd.functions.timestamptz.timezone"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "timezone('America/New_York', x1) with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.timezone.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.timezone.t003"
+form = "dd.functions.timestamptz.timezone"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "timezone('America/New_York', x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.timezone.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.timezone.t004"
+form = "dd.functions.timestamptz.timezone"
+kind = "type_combination"
+target = "VARCHAR, TIMESTAMPTZ"
+note = "timezone(x1, x2) with arguments of type VARCHAR, TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.timezone.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.timezone.t005"
+form = "dd.functions.timestamptz.timezone"
+kind = "null_argument"
+target = "VARCHAR, TIMESTAMPTZ"
+note = "timezone(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.timezone.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.timezone.t006"
+form = "dd.functions.timestamptz.timezone"
+kind = "null_argument"
+target = "VARCHAR, TIMESTAMPTZ"
+note = "timezone(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.timezone.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.to-timestamp.t001"
+form = "dd.functions.timestamptz.to-timestamp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "to_timestamp(x1) with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.to-timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.to-timestamp.t002"
+form = "dd.functions.timestamptz.to-timestamp"
+kind = "null_argument"
+target = "DOUBLE"
+note = "to_timestamp(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.to-timestamp.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.transaction-timestamp.t001"
+form = "dd.functions.timestamptz.transaction-timestamp"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT transaction_timestamp() = now() AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.transaction-timestamp.toml#t001_types"]
 required = true
 
 [[obligation]]

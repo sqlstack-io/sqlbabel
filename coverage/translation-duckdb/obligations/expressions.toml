@@ -6165,6 +6165,72 @@ cases = ["cases/translation/expressions/timestamp.timestamp-types.toml#t010_null
 required = true
 
 [[obligation]]
+id = "dd.expressions.timestamptz.at-time-zone.t001"
+form = "dd.expressions.timestamptz.at-time-zone"
+kind = "type_combination"
+target = "TIMESTAMPTZ"
+note = "x1 AT TIME ZONE 'America/New_York' with arguments of type TIMESTAMPTZ."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamptz.at-time-zone.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.timestamptz.at-time-zone.t002"
+form = "dd.expressions.timestamptz.at-time-zone"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "x1 AT TIME ZONE 'America/New_York' with arguments of type TIMESTAMP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamptz.at-time-zone.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.timestamptz.at-time-zone.t003"
+form = "dd.expressions.timestamptz.at-time-zone"
+kind = "null_argument"
+target = "TIMESTAMPTZ"
+note = "x1 AT TIME ZONE 'America/New_York' with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamptz.at-time-zone.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.timestamptz.at-time-zone.t004"
+form = "dd.expressions.timestamptz.at-time-zone"
+kind = "type_combination"
+target = "TIMESTAMPTZ, VARCHAR"
+note = "x1 AT TIME ZONE x2 with arguments of type TIMESTAMPTZ, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamptz.at-time-zone.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.timestamptz.at-time-zone.t005"
+form = "dd.expressions.timestamptz.at-time-zone"
+kind = "null_argument"
+target = "TIMESTAMPTZ, VARCHAR"
+note = "x1 AT TIME ZONE x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamptz.at-time-zone.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.timestamptz.at-time-zone.t006"
+form = "dd.expressions.timestamptz.at-time-zone"
+kind = "null_argument"
+target = "TIMESTAMPTZ, VARCHAR"
+note = "x1 AT TIME ZONE x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamptz.at-time-zone.toml#t008_null"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.timestamptz.current-timestamp.t001"
 form = "dd.expressions.timestamptz.current-timestamp"
 kind = "type_combination"
