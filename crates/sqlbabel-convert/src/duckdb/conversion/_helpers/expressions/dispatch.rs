@@ -10,6 +10,9 @@ use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not,
     null_test, plus,
 };
+use crate::duckdb::conversion::_helpers::expressions::patterns::{
+    glob_node, insensitive_match, like_node, similar_node,
+};
 use crate::duckdb::conversion::_helpers::expressions::strings::{concatenated, string_function};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -66,6 +69,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
+        "like" | "i_like" => like_node(kind, payload, site),
+        "glob" => glob_node(payload, site),
+        "similar_to" => similar_node(payload, site),
         "concat" => {
             let concat = understood(payload, "concat", &["left", "right"])?;
             let left = expression(field(concat, "left"), site)?;
@@ -108,6 +114,11 @@ fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     match name.as_str() {
         "//" => arithmetic("operator", &pair, Arithmetic::IntegerDivide, site),
         "**" | "^" => arithmetic("operator", &pair, Arithmetic::Power, site),
+        "~*" => insensitive_match(
+            expression(field(operator, "this"), site)?,
+            expression(field(operator, "expression"), site)?,
+            site,
+        ),
         "^@" => {
             let args = [
                 expression(field(operator, "this"), site)?,

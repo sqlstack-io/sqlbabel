@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::patterns::pattern_function;
 use crate::duckdb::conversion::_helpers::expressions::strings::string_function;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
@@ -47,7 +48,10 @@ pub(crate) fn text_function(
                 true,
             )
         }),
-        _ => return string_function(name, args, site),
+        _ => {
+            return string_function(name, args, site)
+                .or_else(|| pattern_function(name, args, site));
+        }
     };
     Some(converted)
 }
@@ -93,7 +97,7 @@ fn blob_unary(
 }
 
 /// `lower` or `upper`, raising where DuckDB and BigQuery map a character's case differently.
-fn case_mapped(
+pub(crate) fn case_mapped(
     name: &str,
     args: &[Emitted],
     upper: bool,

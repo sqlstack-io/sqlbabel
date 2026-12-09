@@ -112,6 +112,51 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT TRIM(CAST(i AS STRING), ' ') AS r FROM input",
         },
         ConvertTestCase {
+            description: "a LIKE pattern's backslash is literal, as DuckDB has no default escape",
+            query: r"SELECT CAST(i AS VARCHAR) LIKE 'a\b%' AS r FROM input",
+            expected_sql: r"SELECT CAST(i AS STRING) LIKE 'a\\\\b%' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an ESCAPE character becomes BigQuery's backslash",
+            query: "SELECT CAST(i AS VARCHAR) LIKE 'a$%' ESCAPE '$' AS r FROM input",
+            expected_sql: r"SELECT CAST(i AS STRING) LIKE 'a\\%' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a pattern known only when it runs doubles its backslashes",
+            query: "SELECT 'abc' NOT LIKE CAST(i AS VARCHAR) AS r FROM input",
+            expected_sql: r"SELECT 'abc' NOT LIKE REPLACE(CAST(i AS STRING), '\\', '\\\\') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "GLOB matches bytes, as DuckDB's ? and * do, and [!b] negates",
+            query: "SELECT CAST(i AS VARCHAR) GLOB 'a?[!b]*' AS r FROM input",
+            expected_sql: r"SELECT REGEXP_CONTAINS(CAST(CAST(i AS STRING) AS BYTES), rb'\Aa(?s:.)[^b](?s:.*)\z') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_replace without g replaces the first match, its groups moved past the prefix",
+            query: r"SELECT regexp_replace(CAST(i AS VARCHAR), '(b)c', '\1') AS r FROM input",
+            expected_sql: r"SELECT REGEXP_REPLACE(CAST(i AS STRING), r'\A(?s:(.*?))((b)c)', r'\1\3') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_replace with g replaces every match, as BigQuery's REGEXP_REPLACE does",
+            query: "SELECT regexp_replace(CAST(i AS VARCHAR), 'b', 'X', 'g') AS r FROM input",
+            expected_sql: "SELECT REGEXP_REPLACE(CAST(i AS STRING), 'b', 'X') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a full match anchors the pattern at both ends",
+            query: "SELECT regexp_full_match(CAST(i AS VARCHAR), 'a|b') AS r FROM input",
+            expected_sql: r"SELECT REGEXP_CONTAINS(CAST(i AS STRING), r'\A(?:a|b)\z') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "~* ignores case",
+            query: "SELECT CAST(i AS VARCHAR) ~* 'b' AS r FROM input",
+            expected_sql: "SELECT REGEXP_CONTAINS(CAST(i AS STRING), '(?i)b') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_extract gives empty text where nothing matches, where BigQuery gives NULL",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), 'b') AS r FROM input",
+            expected_sql: "SELECT IFNULL(REGEXP_EXTRACT(CAST(i AS STRING), 'b'), LEFT(CAST(i AS STRING), 0)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a tagged dollar string is its body as text",
             query: "SELECT $tag$a$b$tag$ AS r FROM input",
             expected_sql: "SELECT 'a$b' AS r FROM input",
@@ -143,6 +188,16 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "translate of characters known only when it runs refuses, as BigQuery raises on a repeated one",
             query: "SELECT translate('ab', CAST(i AS VARCHAR), 'x') AS r FROM input",
             expected_reason: "no rule converts translate of characters known only when it runs",
+        },
+        RefuseTestCase {
+            description: "regexp_extract of a pattern with two groups refuses, as BigQuery's takes at most one",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)', 2) AS r FROM input",
+            expected_reason: "no rule converts regexp_extract other than",
+        },
+        RefuseTestCase {
+            description: "a GLOB pattern known only when it runs refuses",
+            query: "SELECT 'a' GLOB CAST(i AS VARCHAR) AS r FROM input",
+            expected_reason: "no rule converts a GLOB pattern known only when it runs",
         },
         RefuseTestCase {
             description: "unary plus of text refuses",
