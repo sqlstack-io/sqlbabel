@@ -14,14 +14,14 @@ reason = "Its only case, t003_types_text, aggregates TEXT, which SQLite rejects:
 [[retired]]
 id = "sl.functions.aggregate.percentile.t003"
 form = "sl.functions.aggregate.percentile"
-reason = "Its only case, t003_types_text, aggregates TEXT, which SQLite rejects: \"If any Y input to median() is not NULL and is not a numeric value, an error is raised.\" The case is kept, tagged error parity, and no rows case can give the TEXT type a value."
+reason = "Its only case, t003_types_text, aggregates TEXT, which SQLite rejects: \"Any non-NULL Y input that is not numeric causes an error to be raised.\" The case is kept, tagged error parity, and no rows case can give the TEXT type a value."
 
 [[retired]]
 id = "sl.functions.aggregate.percentile-cont.t003"
 form = "sl.functions.aggregate.percentile-cont"
-reason = "Its only case, t003_types_text, aggregates TEXT, which SQLite rejects: \"If any Y input to median() is not NULL and is not a numeric value, an error is raised.\" The case is kept, tagged error parity, and no rows case can give the TEXT type a value."
+reason = "Its only case, t003_types_text, aggregates TEXT, which SQLite rejects: \"Any non-NULL Y input that is not numeric causes an error to be raised.\" The case is kept, tagged error parity, and no rows case can give the TEXT type a value."
 
 [[retired]]
 id = "sl.functions.aggregate.percentile-disc.t003"
 form = "sl.functions.aggregate.percentile-disc"
-reason = "Its only case, t003_types_text, aggregates TEXT, which SQLite rejects: \"If any Y input to median() is not NULL and is not a numeric value, an error is raised.\" The case is kept, tagged error parity, and no rows case can give the TEXT type a value."
+reason = "Its only case, t003_types_text, aggregates TEXT, which SQLite rejects: \"Any non-NULL Y input that is not numeric causes an error to be raised.\" The case is kept, tagged error parity, and no rows case can give the TEXT type a value."
