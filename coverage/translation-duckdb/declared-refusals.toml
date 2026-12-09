@@ -148,7 +148,7 @@ statements = [
 [[declared]]
 id = "temporal-range-raise-functions"
 divergence = "temporal_range_raise"
-reason = "The date and time functions return or read a value BigQuery cannot hold: an infinity, a year outside 1 to 9999 or a digit below a microsecond, or a move to a time zone that leaves years 1 to 9999. The converted SQL raises there, by its range guard or BigQuery's own range error, where DuckDB returns such a value, rather than return another value. In 1 of these rows DuckDB raises an out-of-range error too."
+reason = "The date and time functions return or read a value BigQuery cannot hold: an infinity, a year outside 1 to 9999 or a digit below a microsecond, or a move to a time zone that leaves years 1 to 9999. The converted SQL raises there, by its range guard or BigQuery's own range error, where DuckDB returns such a value, rather than return another value. In 2 of these rows DuckDB raises an out-of-range error too."
 statements = [
   "translation/expressions/timestamptz.at-time-zone.toml#t004_boundary",
   "translation/expressions/timestamptz.at-time-zone.toml#t005_boundary",
