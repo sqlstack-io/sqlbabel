@@ -1,10 +1,8 @@
-//! JSON numbers as DuckDB prints them: BigQuery keeps a JSON number's text as it is stored, where DuckDB re-prints it, so the converted SQL writes each number again the way DuckDB does.
-//!
-//! DuckDB keeps an integer's digits, `-0` aside, and prints a real as its shortest round-trip digits, fixed while 1e-6 ≤ |x| < 1e21 with `.0` on a whole value, and as `1.5e-7` outside. BigQuery's `CAST(x AS STRING)` prints those digits too, except where the shortest form has 16 significant digits or the value is below the normal range; the SQL raises there.
+//! JSON numbers as DuckDB prints them: an integer keeps its digits, `-0` aside, and a real becomes its shortest round-trip digits, fixed while 1e-6 ≤ |x| < 1e21 with `.0` on a whole value and `1.5e-7` outside; BigQuery keeps the stored text, so the converted SQL writes each number again, raising where BigQuery's `CAST(x AS STRING)` cannot give those digits: a shortest form of 16 significant digits, or a value below the normal range.
 
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::constants::{
-    JSON_NUMBER_ERROR, JSON_TOKEN_PATTERN, SMALLEST_NORMAL_DOUBLE,
+    JSON_NEGATIVE_ZERO, JSON_NUMBER_ERROR, JSON_TOKEN_PATTERN, SMALLEST_NORMAL_DOUBLE,
 };
 
 /// The JSON number token `t` as DuckDB prints it, raising where BigQuery cannot print it alike.
@@ -47,8 +45,55 @@ pub(crate) fn json_text(q: &str) -> String {
     )
 }
 
-/// Whether a JSON number token is one: it starts with a digit or a minus sign.
-pub(crate) fn is_number(q: &str) -> String {
+/// The JSON number token `token` as DuckDB prints it, worked out when the query converts; `None` when it reads no number.
+pub(crate) fn printed_number(token: &str) -> Option<String> {
+    if !token.contains(['.', 'e', 'E']) {
+        return Some(match token {
+            JSON_NEGATIVE_ZERO => "0".to_owned(),
+            _ => token.to_owned(),
+        });
+    }
+    let Ok(value) = token.parse::<f64>() else {
+        return None;
+    };
+    let sign = match token.starts_with('-') {
+        true => "-",
+        false => "",
+    };
+    let scientific = format!("{:e}", value.abs());
+    let (mantissa, exponent) = scientific.split_once('e')?;
+    let Ok(exponent) = exponent.parse::<i32>() else {
+        return None;
+    };
+    let digits = mantissa.replace('.', "");
+    let body = match exponent {
+        _ if digits.trim_start_matches('0').is_empty() => "0.0".to_owned(),
+        0..=20 => {
+            let Ok(whole) = usize::try_from(exponent + 1) else {
+                return None;
+            };
+            let fraction = digits
+                .get(whole..)
+                .filter(|rest| !rest.is_empty())
+                .unwrap_or("0");
+            format!("{:0<whole$}.{fraction}", &digits[..digits.len().min(whole)])
+        }
+        -6..=-1 => {
+            let Ok(zeros) = usize::try_from(-exponent - 1) else {
+                return None;
+            };
+            format!("0.{}{digits}", "0".repeat(zeros))
+        }
+        _ => match digits.split_at(1) {
+            (first, "") => format!("{first}e{exponent}"),
+            (first, rest) => format!("{first}.{rest}e{exponent}"),
+        },
+    };
+    Some(format!("{sign}{body}"))
+}
+
+/// The condition that the JSON token `q` is a number: it starts with a digit or a minus sign.
+pub(crate) fn number_condition(q: &str) -> String {
     format!("REGEXP_CONTAINS({q}, r'^-?[0-9]')")
 }
 
@@ -70,21 +115,4 @@ fn digits(t: &str, result: &str) -> String {
          e AS LENGTH(i) - 1 - (LENGTH(CONCAT(i, f)) - LENGTH(LTRIM(CONCAT(i, f), '0'))) \
          + IFNULL(CAST(REGEXP_EXTRACT(g, r'e([+-][0-9]+)') AS INT64), 0), {result})"
     )
-}
-
-#[cfg(test)]
-mod scratch_dump {
-    #[test]
-    fn scratch_dump_sql() {
-        std::fs::write(
-            "/tmp/json-number-sql.txt",
-            format!(
-                "{}\n{}\n{}\n",
-                super::number_text("v"),
-                super::number_value_text("v"),
-                super::json_text("q")
-            ),
-        )
-        .unwrap();
-    }
 }

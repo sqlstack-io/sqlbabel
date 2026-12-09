@@ -19,7 +19,7 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
+    field, flag, identifier, node_kind, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{FUNCTION_KIND, LITERAL_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};

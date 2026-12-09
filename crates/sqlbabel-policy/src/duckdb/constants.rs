@@ -75,6 +75,38 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "json_number_raise",
+        title: "JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does",
+        differs: "DuckDB re-prints each number it reads out of JSON, such as 2.50 as 2.5 and 1E2 as \
+                  100.0, and the converted SQL writes each number again the same way. It raises where \
+                  BigQuery cannot, on a real whose shortest form has 16 significant digits or one \
+                  below 2.2e-308, and keeps this guard in strict mode.",
+        details: Some(
+            "Integers keep their digits, -0 aside. Reals take DuckDB's shortest round-trip digits, \
+             fixed while 1e-6 <= |x| < 1e21 with .0 on a whole value and exponent form outside. A \
+             cast of a JSON read to DOUBLE or DECIMAL also raises on a string, boolean, array or \
+             object, which DuckDB reads. A JSON literal folds when it converts; otherwise each read \
+             adds a few hundred characters of SQL. Set json_number_text = true under [allow] in \
+             sqlbabel.toml to write plain JSON_VALUE and JSON_QUERY instead. Under --strict the \
+             exact rewrite is used, json_number_text is ignored and the guard can still raise.",
+        ),
+        fine_when: "The JSON's reals have at most 15 significant digits, as most stored values do.",
+        wrong_when: "A real has exactly 16 significant digits or is subnormal: the converted SQL \
+                     raises an error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "json_number_text",
+        title: "Plain JSON reads keep each number's text as stored",
+        differs: "Allowed, JSON reads convert to BigQuery's JSON_VALUE and JSON_QUERY, which keep \
+                  a number's text as stored, such as 2.50 where DuckDB gives 2.5 and 1E2 where it \
+                  gives 100.0.",
+        details: None,
+        fine_when: "The numbers are compared or cast as numbers, or their text is already DuckDB's.",
+        wrong_when: "The number's text is used as text: BigQuery returns the stored spelling, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "case_raise",
         title: "lower and upper raise on a few rare characters",
         differs: "DuckDB and BigQuery map a few rare characters to another case differently, such as \

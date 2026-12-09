@@ -2,6 +2,7 @@ pub(crate) mod casts;
 pub(crate) mod dispatch;
 pub(crate) mod functions;
 pub(crate) mod json;
+pub(crate) mod json_literals;
 pub(crate) mod json_numbers;
 pub(crate) mod literals;
 pub(crate) mod operators;
