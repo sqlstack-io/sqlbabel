@@ -1,5 +1,6 @@
 //! DuckDB's functions that write numbers and bytes as text and read bits back: printf, format, to_base, bin, unbin and the byte-size formatters, written as BigQuery computes them alike.
 
+use std::collections::BTreeSet;
 use std::iter::Peekable;
 use std::str::Chars;
 
@@ -131,7 +132,7 @@ fn written(
 /// A printf format string as BigQuery's FORMAT reads it: `%%`, and `%s` or `%d` (or `%i`) with flags and a width; `None` for any other field.
 fn printf_fields(pattern: &str) -> Option<Fields> {
     let mut spec = String::with_capacity(pattern.len());
-    let mut written = Vec::new();
+    let mut written: Vec<(usize, Kind)> = Vec::new();
     let mut characters = pattern.chars().peekable();
     while let Some(character) = characters.next() {
         if character != '%' {
@@ -161,7 +162,7 @@ fn printf_fields(pattern: &str) -> Option<Fields> {
 /// An fmt format string as BigQuery's FORMAT reads it, given the values' types: `{{`, `}}`, and `{[index][:[<|>][sign][0][width][s|d]]}` of text or an integer; `None` for any other field.
 fn fmt_fields(pattern: &str, types: &[DuckdbType]) -> Option<Fields> {
     let mut spec = String::with_capacity(pattern.len());
-    let mut written = Vec::new();
+    let mut written: Vec<(usize, Kind)> = Vec::new();
     let mut numbered: Option<bool> = None;
     let mut characters = pattern.chars().peekable();
     while let Some(character) = characters.next() {
@@ -185,9 +186,10 @@ fn fmt_fields(pattern: &str, types: &[DuckdbType]) -> Option<Fields> {
                 if *numbered.get_or_insert(manual) != manual {
                     return None;
                 }
-                let argument = match manual {
-                    true => index.parse().ok()?,
-                    false => written.len(),
+                let argument = match (manual, index.parse::<usize>()) {
+                    (false, _) => written.len(),
+                    (true, Ok(argument)) => argument,
+                    (true, Err(_)) => return None,
                 };
                 let (specifier, kind) = fmt_specifier(format, *types.get(argument)?)?;
                 spec.push_str(&specifier);
@@ -196,8 +198,8 @@ fn fmt_fields(pattern: &str, types: &[DuckdbType]) -> Option<Fields> {
             _ => spec.push(character),
         }
     }
-    let used = (0..types.len()).all(|index| written.iter().any(|(argument, _)| *argument == index));
-    used.then_some(Fields { spec, written })
+    let used: BTreeSet<usize> = written.iter().map(|(argument, _)| *argument).collect();
+    (used.len() == types.len()).then_some(Fields { spec, written })
 }
 
 /// The BigQuery specifier of one fmt field's format of a value of `data_type`: text aligns left and integers right unless told otherwise.
@@ -266,7 +268,7 @@ fn based(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refus
             true,
         )
     };
-    let mut checks = Vec::new();
+    let mut checks: Vec<String> = Vec::new();
     let ranged = [
         (Some(&x), (0, i128::from(i64::MAX)), TO_BASE_NUMBER_ERROR),
         (Some(&radix), TO_BASE_RADIXES, TO_BASE_RADIX_ERROR),
@@ -400,7 +402,7 @@ fn binary(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
     }
     let x = text(name, x, site)?;
     if let Some(value) = known_text(&x) {
-        let bits = value.bytes().map(|byte| format!("{byte:08b}")).collect();
+        let bits: String = value.bytes().map(|byte| format!("{byte:08b}")).collect();
         return Ok(constant(Constant::Text(bits), DuckdbType::Varchar));
     }
     Ok(computed(
@@ -447,7 +449,11 @@ fn unbinary(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
 fn unbinned(text: &str) -> Option<Vec<u8>> {
     let bits: Vec<u8> = text
         .chars()
-        .map(|bit| bit.to_digit(2).and_then(|bit| u8::try_from(bit).ok()))
+        .map(|bit| match bit {
+            '0' => Some(0),
+            '1' => Some(1),
+            _ => None,
+        })
         .collect::<Option<_>>()?;
     let first = bits.len() % 8;
     let (head, rest) = bits.split_at(first);
