@@ -182,14 +182,18 @@ fn recorded_verdict(
         }
         (None, Ok(_)) => (diverged(case, &bigquery_message, policy, conversion), None),
         (None, Err(error)) => {
-            let check = divergence_raise(&bigquery_message, policy, conversion.1)
-                .unwrap_or_else(|| error_kinds(stored, &error));
+            let check = match error_kinds(stored, &error) {
+                ErrorCheck::Agrees { kind } => ErrorCheck::Agrees { kind },
+                differs => {
+                    divergence_raise(&bigquery_message, policy, conversion.1).unwrap_or(differs)
+                }
+            };
             (Verdict::Passed, Some(check))
         }
     }
 }
 
-/// Where both engines raised: a divergence the conversion relied on whose declared error BigQuery raised, as the Snowflake arm counts its guards' raises.
+/// Where both engines raised errors of different kinds: a divergence the conversion relied on whose declared error BigQuery raised, as the Snowflake arm counts its guards' raises.
 fn divergence_raise(
     bigquery_message: &str,
     policy: &Policy,

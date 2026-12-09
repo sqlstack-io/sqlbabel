@@ -210,6 +210,18 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             expected_unreferenced: 0,
         },
         ReverseTestCase {
+            description: "both engines raised errors of one kind, though BigQuery's is a relied divergence's own: they agree",
+            query: OVERFLOW,
+            expected_divergence: None,
+            recorded: INT64_RAISE,
+            verified: INT64_RAISE,
+            answer: Some(raised("Integer Overflow")),
+            expected_verdict: "passed",
+            expected_errors_agree: true,
+            expected_divergence_raise: false,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
             description: "both engines raised a declared divergence's error the conversion does not rely on",
             query: OVERFLOW,
             expected_divergence: None,
