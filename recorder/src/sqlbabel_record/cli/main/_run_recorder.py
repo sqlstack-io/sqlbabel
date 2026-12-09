@@ -45,6 +45,14 @@ def main(argv: list[str] | None = None) -> int:
             return dry_run_referee(referee)
         if not cases:
             return run_referee(arguments=arguments, referee=referee, results=results)
+        with_setup: int = sum(1 for case in cases if case.setup)
+        if with_setup:
+            raise RecorderError(
+                f"{with_setup} pending cases have setup, which this command does not record: "
+                "each needs its own schema, created and dropped around it, and its placeholders "
+                "substituted, which the recorder's guard provides "
+                "(docs/architecture.md, Setup cases)"
+            )
         settings: ConnectionSettings = connection_settings(arguments)
         print("sqlbabel-record: connecting to Snowflake and recording…", file=sys.stderr)
         summary: RecordSummary = record_pending(

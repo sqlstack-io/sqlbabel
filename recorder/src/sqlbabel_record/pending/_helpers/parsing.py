@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from sqlbabel_record.recording.constants import (
+    CASE_SETUP_KEY,
     COMPILE_ERROR_KEY,
     EVIDENCE_FORMAT,
     EXPECTED_ERROR_KEY,
@@ -44,6 +45,13 @@ def parse_pending(path: Path) -> PendingCase:
     setup: object = document.get(SETUP_KEY, [])
     if not isinstance(setup, list) or not all(isinstance(statement, str) for statement in setup):
         raise RecorderError(f"{path.name}: setup_sql must be a list of statements")
+    case_setup: object = document.get(CASE_SETUP_KEY, [])
+    if not isinstance(case_setup, list) or not all(
+        isinstance(statement, str) for statement in case_setup
+    ):
+        raise RecorderError(f"{path.name}: setup must be a list of statements")
+    if SETUP_KEY in document and CASE_SETUP_KEY in document:
+        raise RecorderError(f"{path.name}: a case has setup or functions, never both")
     if document["format"] != EVIDENCE_FORMAT or document["case_hash"] != path.stem:
         raise RecorderError(f"{path.name}: unexpected format or case hash")
     parameters: object = document["session_parameters"]
@@ -63,6 +71,7 @@ def parse_pending(path: Path) -> PendingCase:
         duckdb_version=str(document["duckdb_version"]),
         values=values,
         setup_sql=tuple(setup),
+        setup=tuple(case_setup),
         pinned_parameters=tuple(
             sorted((str(key), _value(path=path, value=value)) for key, value in pinned.items())
         ),
