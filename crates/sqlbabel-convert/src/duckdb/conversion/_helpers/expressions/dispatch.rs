@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
+use crate::duckdb::conversion::_helpers::expressions::json::REPRINTED_NUMBERS;
 use crate::duckdb::conversion::_helpers::expressions::literals::{literal, null};
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not,
@@ -18,7 +19,7 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, node_kind, refused, understood, unresolved_node,
+    field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{FUNCTION_KIND, LITERAL_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
@@ -102,6 +103,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let right = expression(field(concat, "right"), site)?;
             concatenated(left, right, site)
         }
+        "j_s_o_n_extract" | "j_s_o_n_extract_scalar" | "j_s_o_n_extract_path" => {
+            Err(outside(kind, REPRINTED_NUMBERS.to_owned()))
+        }
         FUNCTION_KIND => call(payload, site),
         kind => Err(refused(
             kind,
@@ -151,6 +155,7 @@ fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             string_function("starts_with", &args, site)
                 .unwrap_or_else(|| Err(refused("operator", "no rule converts `^@`".to_owned())))
         }
+        "->" | "->>" => Err(outside("operator", REPRINTED_NUMBERS.to_owned())),
         _ => Err(refused(
             "operator",
             format!("no rule converts the operator `{name}`"),

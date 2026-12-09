@@ -147,6 +147,31 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: r"SELECT REPLACE(REGEXP_REPLACE(CAST(i AS STRING), r'([^0-9A-Za-z_\x{80}-\x{10FFFF}\x00])', r'\\\1'), '\x00', r'\x00') AS r FROM input",
         },
         ConvertTestCase {
+            description: "a cast of a JSON literal keeps its text, even a spelling only DuckDB reads",
+            query: "SELECT CAST(' [1, 2,] ' AS JSON) AS r FROM input",
+            expected_sql: "SELECT ' [1, 2,] ' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a cast of text to JSON raises DuckDB's error where neither engine reads it, and the guard's where only DuckDB may",
+            query: "SELECT CAST(CAST(i AS VARCHAR) AS JSON) AS r FROM input",
+            expected_sql: r"SELECT IF(CAST(i AS STRING) IS NULL OR SAFE.PARSE_JSON(CAST(i AS STRING), wide_number_mode => 'round') IS NOT NULL, CAST(i AS STRING), ERROR(IF(REGEXP_CONTAINS(CAST(i AS STRING), r'(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*(?:30[89]|3[1-9]\d|[4-9]\d\d|[1-9]\d{3,})|\d{309}'), 'BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity or a number past the double range', 'Conversion Error: Malformed JSON'))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "json_valid of literal text folds, true for a spelling only DuckDB reads",
+            query: "SELECT json_valid('{\"a\": NaN}') AS r, json_valid('[1 2]') AS s FROM input",
+            expected_sql: "SELECT TRUE AS r, FALSE AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "json_exists of a literal only DuckDB reads folds to the guard's error",
+            query: "SELECT json_exists(CAST('{\"a\": 1e400}' AS JSON), '$.a') AS r FROM input",
+            expected_sql: "SELECT ERROR('BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity or a number past the double range') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "json_array_length is 0 for a value other than an array, NULL where the path names none",
+            query: "SELECT json_array_length(CAST('{\"b\": [1, 2]}' AS JSON), 'b') AS r FROM input",
+            expected_sql: "SELECT IFNULL(ARRAY_LENGTH(JSON_QUERY_ARRAY(JSON_QUERY(PARSE_JSON('{\"b\": [1, 2]}', wide_number_mode => 'round'), '$.b'))), IF(JSON_QUERY(PARSE_JSON('{\"b\": [1, 2]}', wide_number_mode => 'round'), '$.b') IS NULL, NULL, 0)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "one-argument trim strips spaces only, where BigQuery's strips all whitespace",
             query: "SELECT trim(CAST(i AS VARCHAR)) AS r FROM input",
             expected_sql: "SELECT TRIM(CAST(i AS STRING), ' ') AS r FROM input",
@@ -254,6 +279,26 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "a GLOB pattern known only when it runs refuses",
             query: "SELECT 'a' GLOB CAST(i AS VARCHAR) AS r FROM input",
             expected_reason: "no rule converts a GLOB pattern known only when it runs",
+        },
+        RefuseTestCase {
+            description: "-> refuses, as DuckDB re-prints the numbers it reads out of JSON",
+            query: "SELECT CAST('{}' AS JSON) -> '$.a' AS r FROM input",
+            expected_reason: "DuckDB re-prints the numbers it reads out of JSON",
+        },
+        RefuseTestCase {
+            description: "->> refuses for the same reason",
+            query: "SELECT CAST('{}' AS JSON) ->> '$.a' AS r FROM input",
+            expected_reason: "DuckDB re-prints the numbers it reads out of JSON",
+        },
+        RefuseTestCase {
+            description: "json_keys refuses, as BigQuery sorts keys and keeps one of each",
+            query: "SELECT json_keys(CAST('{}' AS JSON)) AS r FROM input",
+            expected_reason: "BigQuery's JSON type sorts them and keeps one of each",
+        },
+        RefuseTestCase {
+            description: "a negative JSON index refuses, as BigQuery's paths count none back",
+            query: "SELECT json_type(CAST('[1]' AS JSON), '$[-1]') AS r FROM input",
+            expected_reason: "BigQuery reads no negative, counted-back or wildcard index",
         },
         RefuseTestCase {
             description: "unary plus of text refuses",

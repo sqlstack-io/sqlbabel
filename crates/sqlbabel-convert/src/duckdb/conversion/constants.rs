@@ -26,6 +26,20 @@ pub const MATH_RULE: &str = "duckdb.math";
 pub const TEXT_RULE: &str = "duckdb.text";
 /// The divergence of a lower or upper guard raising on a character DuckDB and BigQuery map differently.
 pub const CASE_RAISE_DIVERGENCE: &str = "case_raise";
+/// The rule behind DuckDB's JSON, held as a BigQuery STRING and parsed where a function reads its structure.
+pub const JSON_RULE: &str = "duckdb.json";
+/// The divergence of BigQuery's JSON parser rejecting a trailing comma, NaN, Infinity or a number past the double range, which DuckDB's reads.
+pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
+/// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
+pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity or a number past the double range";
+/// A guard's message where DuckDB rejects text as JSON, worded as DuckDB's own error.
+pub const JSON_MALFORMED_ERROR: &str = "Conversion Error: Malformed JSON";
+/// What a BigQuery regular expression finds in JSON text only DuckDB reads: a comma before a closing bracket, NaN or Infinity in any case, or a number past the double range.
+pub const JSON_SYNTAX_PATTERN: &str = r"(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*(?:30[89]|3[1-9]\d|[4-9]\d\d|[1-9]\d{3,})|\d{309}";
+/// A JSON document's root as a BigQuery JSONPath literal, which reads the whole value.
+pub const JSON_ROOT_PATH: &str = "'$'";
+/// The largest integer DuckDB's json_type calls UBIGINT.
+pub const UBIGINT_MAX: &str = "BIGNUMERIC '18446744073709551615'";
 /// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
 pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
 /// How many characters DuckDB 2.0.0 and BigQuery lowercase differently, final sigma included; `LOWER_DIFFERS` holds them all.

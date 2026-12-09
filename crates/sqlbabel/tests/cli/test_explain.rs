@@ -63,6 +63,19 @@ fn given_a_code_or_known_difference_when_explained_then_it_prints_or_the_command
             expected_stderr_mention: "",
         },
         ExplainTestCase {
+            description: "the DuckDB to BigQuery JSON difference names the three spellings and its raise",
+            arguments: &["explain", "json_syntax_raise"],
+            policy_file: None,
+            input: "",
+            expected_exit_code: Some(0),
+            expected_stdout_mentions: &[
+                "json_syntax_raise: BigQuery rejects three JSON spellings DuckDB reads\n",
+                "a trailing comma, NaN or Infinity, and a number past the double range",
+                "\nfails with: an error\n",
+            ],
+            expected_stderr_mention: "",
+        },
+        ExplainTestCase {
             description: "an unregistered code exits 2 and says so",
             arguments: &["explain", "SBL9999"],
             policy_file: None,

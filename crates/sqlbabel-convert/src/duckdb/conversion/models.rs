@@ -34,6 +34,8 @@ pub enum DuckdbType {
     Varchar,
     /// `BLOB`.
     Blob,
+    /// `JSON`, text DuckDB has read as JSON, which BigQuery holds as a STRING.
+    Json,
     /// A bare `NULL`, which takes the type its context gives it.
     Null,
 }
@@ -61,6 +63,7 @@ impl DuckdbType {
             Self::Double => "DOUBLE".to_owned(),
             Self::Varchar => "VARCHAR".to_owned(),
             Self::Blob => "BLOB".to_owned(),
+            Self::Json => "JSON".to_owned(),
             Self::Null => "NULL".to_owned(),
         }
     }
@@ -72,7 +75,7 @@ impl DuckdbType {
             Self::Signed { .. } | Self::Unsigned { .. } | Self::Hugeint | Self::Null => "INT64",
             Self::Decimal { .. } => "NUMERIC",
             Self::Double => "FLOAT64",
-            Self::Varchar => "STRING",
+            Self::Varchar | Self::Json => "STRING",
             Self::Blob => "BYTES",
         }
     }
