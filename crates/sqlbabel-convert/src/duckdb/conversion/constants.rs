@@ -100,6 +100,8 @@ pub const FLOAT_RAISE_DIVERGENCE: &str = "float_raise";
 pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
 /// The divergence of a DuckDB date, time, timestamp or interval BigQuery holds no value for: infinity, a year outside 1 to 9999, 24:00:00, or an interval past BigQuery's limits.
 pub const TEMPORAL_RANGE_DIVERGENCE: &str = "temporal_range_raise";
+/// The divergence of a NaN or infinite amount given to `to_seconds` or `to_milliseconds`, where both engines raise but BigQuery's error is an invalid conversion and DuckDB's an out-of-range interval.
+pub const NON_FINITE_INTERVAL_DIVERGENCE: &str = "non_finite_interval_raise";
 /// The range guard's message where DuckDB's value lies outside BigQuery's range.
 pub const TEMPORAL_RANGE_ERROR: &str = "BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years";
 /// The rule writing dates, times, timestamps and intervals: their parts, arithmetic, clocks and the functions building intervals.

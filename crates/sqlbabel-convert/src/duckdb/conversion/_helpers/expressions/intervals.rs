@@ -17,7 +17,8 @@ use crate::duckdb::conversion::constants::{
     AGO_WORD, CLOCK_FIELD_DIGITS, DAYS_PER_MONTH, INTERVAL_DAYS_LIMIT, INTERVAL_MICROS_LIMIT,
     INTERVAL_MONTHS_LIMIT, LITERAL_KIND, MAX_FRACTION_DIGITS, MICROS_PER_DAY, MICROS_PER_HOUR,
     MICROS_PER_MILLISECOND, MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR,
-    SECONDS_PER_MINUTE, TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR, TEMPORAL_RULE,
+    NON_FINITE_INTERVAL_DIVERGENCE, SECONDS_PER_MINUTE, TEMPORAL_RANGE_DIVERGENCE,
+    TEMPORAL_RANGE_ERROR, TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, Span};
 
@@ -352,6 +353,7 @@ fn fractional(name: &str, args: &[Emitted], per: i64, site: Site<'_>) -> Result<
         };
     }
     site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, name);
+    site.log.divergence(NON_FINITE_INTERVAL_DIVERGENCE, name);
     Ok(computed(
         format!(
             "INTERVAL CAST(ROUND(CAST({} * {per} AS BIGNUMERIC), 0, 'ROUND_HALF_EVEN') AS INT64) MICROSECOND",

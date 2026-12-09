@@ -19,3 +19,14 @@ statements = [
   "translation/expressions/data-types.boolean.toml#t003_boundary",
   "translation/expressions/data-types.ubigint.toml#t003_boundary",
 ]
+
+[[declared]]
+id = "non-finite-interval-error-kind"
+divergence = "non_finite_interval_raise"
+reason = "DuckDB's to_seconds and to_milliseconds raise an out-of-range error on NaN and minus infinity, and the converted SQL raises on them too; only the error's kind differs, as BigQuery reports an invalid conversion of a non-finite number to BIGNUMERIC, so no value differs."
+statements = [
+  "translation/functions/interval.to-milliseconds.toml#t003_boundary",
+  "translation/functions/interval.to-milliseconds.toml#t004_boundary",
+  "translation/functions/interval.to-seconds.toml#t003_boundary",
+  "translation/functions/interval.to-seconds.toml#t004_boundary",
+]

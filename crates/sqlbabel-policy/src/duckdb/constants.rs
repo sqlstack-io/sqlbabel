@@ -123,4 +123,15 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
+    KnownDifference {
+        name: "non_finite_interval_raise",
+        title: "to_seconds and to_milliseconds raise another kind of error on NaN and infinity",
+        differs: "DuckDB and the converted SQL both raise on a NaN or infinite amount, DuckDB with \
+                  an out-of-range interval and BigQuery with an invalid conversion to BIGNUMERIC.",
+        details: None,
+        fine_when: "Every amount is finite, or code needs only to know that the statement raised.",
+        wrong_when: "Code reads the error's kind: the converted SQL raises another kind of error \
+                     where DuckDB raises, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
 ];

@@ -221,6 +221,14 @@ failure = "loud"
 reason = "BigQuery's DATE, DATETIME and TIMESTAMP hold years 1 to 9999 only, with no infinity, its TIME stops before 24:00:00, and its INTERVAL holds at most 10,000 years of months, 3,660,000 days and 87,840,000 hours, where DuckDB holds infinity, minus infinity, years past 9999 or before 1, 24:00:00 and intervals up to 32-bit months and days; DuckDB's TIMESTAMP_NS and TIME_NS also hold digits below a microsecond, which BigQuery's types do not. A value within BigQuery's range and precision converts to the same value; a value outside it, or arithmetic leaving it, raises. The failure is loud, never a wrong value."
 native_errors = ["BigQuery holds no date, time or interval outside its range*", "BigQuery holds no time finer than a microsecond*", "Overflow in DATE *", "Adding * causes overflow", "Interval field * is out of range*"]
 
+[divergences.non_finite_interval_raise]
+constructs = ["fn:to_seconds", "fn:to_milliseconds"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's to_seconds and to_milliseconds raise an out-of-range error on NaN, infinity and minus infinity. The converted SQL raises on them too, but BigQuery's error is an invalid conversion of a non-finite number to BIGNUMERIC, so only the error's kind differs. Every finite amount gives the same interval or the same error. The failure is loud, never a wrong value."
+native_errors = ["Illegal conversion of non-finite floating point number to BIGNUMERIC*"]
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"
