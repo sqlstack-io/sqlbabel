@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.68.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.67.0...v0.68.0) (2026-12-09)
+
+
+### Features
+
+* **databricks:** read and write GEOMETRY and GEOGRAPHY as WKT, WKB and GeoJSON ([#610](https://github.com/sqlstack-io/sqlbabel/issues/610)) ([ea466cd](https://github.com/sqlstack-io/sqlbabel/commit/ea466cd7c09f53ff9515c571b5e23214e4969b90))
+* **duckdb:** convert JSON reads to BigQuery with DuckDB's number printing ([#609](https://github.com/sqlstack-io/sqlbabel/issues/609)) ([68b0658](https://github.com/sqlstack-io/sqlbabel/commit/68b065831440bb2edcc6f98a40b26bdb5db39c9e))
+
 ## [0.67.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.66.0...v0.67.0) (2026-12-09)
 
 
