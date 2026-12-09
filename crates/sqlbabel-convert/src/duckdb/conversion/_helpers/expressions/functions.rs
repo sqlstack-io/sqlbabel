@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
+use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_function;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::json::json_function;
 use crate::duckdb::conversion::_helpers::expressions::operators::{
@@ -104,8 +105,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// The function `name` applied to converted arguments.
 fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, Refusal> {
-    if let Some(converted) =
-        text_function(name, &args, site).or_else(|| json_function(name, &args, site))
+    if let Some(converted) = text_function(name, &args, site)
+        .or_else(|| json_function(name, &args, site))
+        .or_else(|| temporal_function(name, &args, site))
     {
         return converted;
     }

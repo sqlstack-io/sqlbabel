@@ -213,6 +213,19 @@ pub(crate) enum Constant {
     Text(String),
     /// A BLOB.
     Bytes(Vec<u8>),
-    /// A date, time, timestamp or interval, as the BigQuery SQL that writes it: a literal, or the range guard's raise.
+    /// A date, time or timestamp, as the BigQuery SQL that writes it: a literal, or the range guard's raise.
     Temporal(String),
+    /// An interval within BigQuery's range.
+    Interval(Span),
+}
+
+/// An interval's three parts, kept apart as DuckDB and BigQuery both keep them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Span {
+    /// Months, years counting twelve.
+    pub(crate) months: i64,
+    /// Days.
+    pub(crate) days: i64,
+    /// Microseconds.
+    pub(crate) micros: i64,
 }

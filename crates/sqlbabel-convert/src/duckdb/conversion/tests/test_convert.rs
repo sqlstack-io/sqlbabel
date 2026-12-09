@@ -276,6 +276,71 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             query: "SELECT to_base(i, ordinal) AS r FROM input",
             expected_sql: r"SELECT CASE WHEN i IS NULL OR ordinal IS NULL THEN NULL WHEN i < 0 THEN ERROR('Invalid Input Error: \'to_base\' number must be greater than or equal to 0') WHEN ordinal NOT BETWEEN 2 AND 36 THEN ERROR('Invalid Input Error: \'to_base\' radix must be between 2 and 36') ELSE (SELECT STRING_AGG(SUBSTR('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', CAST(MOD(DIV(a.x, p), a.r) AS INT64) + 1, 1), '' ORDER BY e DESC) FROM UNNEST([STRUCT(i AS x, ordinal AS r)]) AS a, UNNEST(GENERATE_ARRAY(0, 63)) AS e, UNNEST([SAFE.POW(CAST(a.r AS BIGNUMERIC), e)]) AS p WHERE e = 0 OR p <= a.x) END AS r FROM input",
         },
+        ConvertTestCase {
+            description: "isodow counts Monday as 1 and Sunday as 7, from BigQuery's Sunday-first DAYOFWEEK",
+            query: "SELECT isodow(DATE '2016-07-31') AS r FROM input",
+            expected_sql: "SELECT MOD(EXTRACT(DAYOFWEEK FROM DATE '2016-07-31') + 5, 7) + 1 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a date plus an integer adds days",
+            query: "SELECT DATE '2016-07-30' + i AS r FROM input",
+            expected_sql: "SELECT DATE_ADD(DATE '2016-07-30', INTERVAL i DAY) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "interval text keeps each part's own sign",
+            query: "SELECT INTERVAL '1 day -25:00:00' AS r FROM input",
+            expected_sql: "SELECT INTERVAL '0-0 1 -25:0:0' YEAR TO SECOND AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "normalized_interval rounds down, so a negative microsecond borrows a month and a day",
+            query: "SELECT normalized_interval(INTERVAL '-0.000001 seconds') AS r FROM input",
+            expected_sql: "SELECT INTERVAL '-0-1 29 23:59:59.999999' YEAR TO SECOND AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "to_seconds rounds half to even, as DuckDB does",
+            query: "SELECT to_seconds(0.0000025) AS r FROM input",
+            expected_sql: "SELECT INTERVAL 2 MICROSECOND AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an interval of 10,000 years is BigQuery's largest",
+            query: "SELECT INTERVAL '120000 months' AS r FROM input",
+            expected_sql: "SELECT INTERVAL 10000 YEAR AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an interval one month past 10,000 years folds to the range guard",
+            query: "SELECT INTERVAL '120001 months' AS r FROM input",
+            expected_sql: "SELECT CAST(ERROR('BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years') AS INTERVAL) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an infinite date folds to the range guard",
+            query: "SELECT DATE 'infinity' AS r FROM input",
+            expected_sql: "SELECT CAST(ERROR('BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years') AS DATE) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a nanosecond timestamp with digits below a microsecond folds to the guard",
+            query: "SELECT TIMESTAMP_NS '2016-07-30 12:34:56.123456789' AS r FROM input",
+            expected_sql: "SELECT DATETIME(CAST(ERROR('BigQuery holds no time finer than a microsecond, and this DuckDB nanosecond value has digits below one') AS TIMESTAMP)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a nanosecond timestamp whose digits below a microsecond are zero is its DATETIME",
+            query: "SELECT TIMESTAMP_NS '2016-07-30 12:34:56.123456000' AS r FROM input",
+            expected_sql: "SELECT DATETIME '2016-07-30 12:34:56.123456' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a timestamp with a half-hour offset keeps it",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+0530' AS r FROM input",
+            expected_sql: "SELECT TIMESTAMP '2016-07-30 12:34:56+05:30' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a time plus an interval drops its days, as DuckDB's clock wraps",
+            query: "SELECT TIME '12:00:00' + INTERVAL '1 day 1 hour' AS r FROM input",
+            expected_sql: "SELECT TIME_ADD(TIME '12:00:00', INTERVAL 1 HOUR) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "the zone of a timestamp is 0 in UTC, reading the value so its guard still raises",
+            query: "SELECT timezone(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
+            expected_sql: "SELECT UNIX_MICROS(TIMESTAMP '2016-07-30 12:34:56+02:00') * 0 AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -399,6 +464,21 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "a DOUBLE rounded to tens refuses, as the engines sign a rounded zero differently",
             query: "SELECT round(d, -1) AS r FROM input",
             expected_reason: "BigQuery to 0.0 for some, such as ROUND(-0.4, -1)",
+        },
+        RefuseTestCase {
+            description: "a time with an offset refuses, as BigQuery has no TIMETZ",
+            query: "SELECT CAST('12:34:56+02' AS TIMETZ) AS r FROM input",
+            expected_reason: "TIMETZ is a time of day with an offset",
+        },
+        RefuseTestCase {
+            description: "a millisecond timestamp with digits it drops refuses, as DuckDB rounds them",
+            query: "SELECT TIMESTAMP_MS '2016-07-30 12:34:56.1234' AS r FROM input",
+            expected_reason: "no rule rounds a VARCHAR to 3 digits",
+        },
+        RefuseTestCase {
+            description: "a part named by a column refuses",
+            query: "SELECT date_part(CAST(i AS VARCHAR), DATE '2016-07-30') AS r FROM input",
+            expected_reason: "a part named by text known only when the query runs",
         },
     ];
     for test_case in test_cases {

@@ -1,14 +1,18 @@
 //! Dates, times and timestamps written as text: read when the query converts as DuckDB reads them and written as BigQuery literals, raising where DuckDB's value lies outside BigQuery's range.
 
+use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
+use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside;
 use crate::duckdb::conversion::constants::{
-    INFINITY_TEXT, MAX_FRACTION_DIGITS, MAX_YEAR, MICROS_PER_DAY, TEMPORAL_RANGE_DIVERGENCE,
-    TEMPORAL_RANGE_ERROR,
+    CLOCK_FIELD_DIGITS, FEBRUARY, HOURS_PER_DAY, INFINITY_TEXT, MAX_FRACTION_DIGITS, MAX_YEAR,
+    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR,
+    NANOSECOND_DIGITS, NANOSECOND_ERROR, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
+    TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR, TEXT_RAISE_DIVERGENCE, YEAR_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -21,9 +25,9 @@ enum Reading {
 
 /// A time of day: hours, minutes, seconds and the digits after the point as written.
 struct Clock {
-    hours: u32,
-    minutes: u32,
-    seconds: u32,
+    hours: i64,
+    minutes: i64,
+    seconds: i64,
     fraction: String,
 }
 
@@ -42,9 +46,10 @@ impl Clock {
 
     /// Microseconds since midnight.
     fn micros(&self) -> i64 {
-        let fraction: i64 = format!("{:0<6}", self.fraction).parse().unwrap_or(0);
-        (i64::from(self.hours) * 3600 + i64::from(self.minutes) * 60 + i64::from(self.seconds))
-            * 1_000_000
+        let fraction: i64 = digit_value(&format!("{:0<6}", self.fraction)).unwrap_or(0);
+        self.hours * MICROS_PER_HOUR
+            + self.minutes * MICROS_PER_MINUTE
+            + self.seconds * MICROS_PER_SECOND
             + fraction
     }
 }
@@ -67,7 +72,7 @@ pub(crate) fn temporal_text(
         Reading::Outside => {
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
             Ok(constant(
-                Constant::Temporal(format!("ERROR({})", string_literal(TEMPORAL_RANGE_ERROR))),
+                Constant::Temporal(range_error(target, TEMPORAL_RANGE_ERROR)),
                 target,
             ))
         }
@@ -79,6 +84,98 @@ pub(crate) fn temporal_text(
             ),
         )),
     }
+}
+
+/// The range guard's raise of `message` as a value of `target`; BigQuery casts an ERROR to a DATE or a TIMESTAMP, and reaches a DATETIME or a TIME only through a TIMESTAMP.
+fn range_error(target: DuckdbType, message: &str) -> String {
+    let raised = format!("ERROR({})", string_literal(message));
+    match target {
+        DuckdbType::Date => format!("CAST({raised} AS DATE)"),
+        DuckdbType::Timestamp => format!("DATETIME(CAST({raised} AS TIMESTAMP))"),
+        DuckdbType::Time => format!("TIME(CAST({raised} AS TIMESTAMP))"),
+        _ => format!("CAST({raised} AS TIMESTAMP)"),
+    }
+}
+
+/// DuckDB's timestamp and time types of another precision: the type they hold in BigQuery and the digits after the point they keep.
+pub(crate) fn unit_type(to: &Value) -> Option<(DuckdbType, usize)> {
+    let name = to.get("name").and_then(Value::as_str)?;
+    match name.to_ascii_uppercase().as_str() {
+        "TIMESTAMP_NS" => Some((DuckdbType::Timestamp, NANOSECOND_DIGITS)),
+        "TIMESTAMPTZ_NS" => Some((DuckdbType::TimestampTz, NANOSECOND_DIGITS)),
+        "TIME_NS" => Some((DuckdbType::Time, NANOSECOND_DIGITS)),
+        "TIMESTAMP_MS" => Some((DuckdbType::Timestamp, 3)),
+        "TIMESTAMP_S" => Some((DuckdbType::Timestamp, 0)),
+        _ => None,
+    }
+}
+
+/// `value` cast to a timestamp or time keeping `digits` after the point: a nanosecond value as its microsecond type, raising where it holds digits below a microsecond; a millisecond or second value only where no digit it drops is set, since DuckDB rounds those.
+pub(crate) fn unit_cast(
+    value: Emitted,
+    (target, digits): (DuckdbType, usize),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let unrounded = |source: DuckdbType| {
+        outside(
+            "cast",
+            format!(
+                "no rule rounds a {} to {digits} digits after the point as DuckDB does",
+                source.name()
+            ),
+        )
+    };
+    let nanoseconds = digits == NANOSECOND_DIGITS;
+    match (&value.constant, value.data_type) {
+        (Some(Constant::Null), _) => Ok(constant(Constant::Null, target)),
+        (Some(Constant::Text(text)), DuckdbType::Varchar) => {
+            let (kept, dropped) = split_fraction(text, MAX_FRACTION_DIGITS.min(digits));
+            if dropped.bytes().all(|byte| byte == b'0') {
+                return temporal_text(&kept, target, site);
+            }
+            if !nanoseconds {
+                return Err(unrounded(DuckdbType::Varchar));
+            }
+            site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
+            Ok(constant(
+                Constant::Temporal(range_error(target, NANOSECOND_ERROR)),
+                target,
+            ))
+        }
+        (_, DuckdbType::Varchar) if nanoseconds && target != DuckdbType::TimestampTz => {
+            site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
+            Ok(computed(
+                format!("CAST({} AS {})", value.sql, target.bigquery_name()),
+                target,
+                true,
+            ))
+        }
+        (_, DuckdbType::Varchar) if nanoseconds => Err(outside(
+            "cast",
+            "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
+                .to_owned(),
+        )),
+        (_, source) if source == target && nanoseconds => Ok(value),
+        (_, source) => Err(unrounded(source)),
+    }
+}
+
+/// `text` with the digits after its point cut to `keep`, and the digits cut.
+fn split_fraction(text: &str, keep: usize) -> (String, String) {
+    let Some(point) = text.find('.') else {
+        return (text.to_owned(), String::new());
+    };
+    let run = text[point + 1..]
+        .bytes()
+        .take_while(u8::is_ascii_digit)
+        .count();
+    let end = point + 1 + run;
+    let cut = point + 1 + keep.min(run);
+    let head = match keep {
+        0 => &text[..point],
+        _ => &text[..cut],
+    };
+    (format!("{head}{}", &text[end..]), text[cut..end].to_owned())
 }
 
 /// DuckDB's reading of `text` as a DATE.
@@ -114,11 +211,11 @@ fn timestamp_reading(text: &str, zoned: bool) -> Reading {
     let (Some((year, month, day)), Some(clock)) = (calendar_date(date), clock_time(clock)) else {
         return Reading::Unread;
     };
-    if clock.hours == 24 {
+    if clock.hours == HOURS_PER_DAY {
         return Reading::Unread;
     }
     let local = i64::from(days_from_civil(year, month, day)) * MICROS_PER_DAY + clock.micros();
-    let instant = local - i64::from(offset) * 60_000_000;
+    let instant = local - offset * MICROS_PER_MINUTE;
     let lowest = i64::from(days_from_civil(1, 1, 1)) * MICROS_PER_DAY;
     let highest = i64::from(days_from_civil(MAX_YEAR, 12, 31) + 1) * MICROS_PER_DAY;
     let within = match zoned {
@@ -130,10 +227,7 @@ fn timestamp_reading(text: &str, zoned: bool) -> Reading {
     }
     let written = format!("{year:04}-{month:02}-{day:02} {}", clock.text());
     Reading::Literal(match zoned {
-        true => format!(
-            "TIMESTAMP '{written}{}'",
-            offset_text(offset)
-        ),
+        true => format!("TIMESTAMP '{written}{}'", offset_text(offset)),
         false => format!("DATETIME '{written}'"),
     })
 }
@@ -141,7 +235,7 @@ fn timestamp_reading(text: &str, zoned: bool) -> Reading {
 /// DuckDB's reading of `text` as a TIME.
 fn time_reading(text: &str) -> Reading {
     match clock_time(text) {
-        Some(clock) if clock.hours == 24 => Reading::Outside,
+        Some(clock) if clock.hours == HOURS_PER_DAY => Reading::Outside,
         Some(clock) => Reading::Literal(format!("TIME '{}'", clock.text())),
         None => Reading::Unread,
     }
@@ -159,14 +253,15 @@ fn calendar_date(text: &str) -> Option<(i32, u32, u32)> {
     let mut parts = text.split('-');
     let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
     if parts.next().is_some()
-        || year.len() != 4
+        || year.len() != YEAR_DIGITS
         || !(1..=2).contains(&month.len())
         || !(1..=2).contains(&day.len())
         || !(year.bytes().chain(month.bytes()).chain(day.bytes())).all(|byte| byte.is_ascii_digit())
     {
         return None;
     }
-    let (year, month, day): (i32, u32, u32) = (year.parse().ok()?, month.parse().ok()?, day.parse().ok()?);
+    let (year, month, day): (i32, u32, u32) =
+        (digit_value(year)?, digit_value(month)?, digit_value(day)?);
     ((1..=12).contains(&month) && (1..=days_in_month(year, month)).contains(&day))
         .then_some((year, month, day))
 }
@@ -176,7 +271,9 @@ fn clock_time(text: &str) -> Option<Clock> {
     let (whole, fraction) = text.split_once('.').unwrap_or((text, ""));
     let mut parts = whole.split(':');
     let (hours, minutes, seconds) = (parts.next()?, parts.next()?, parts.next()?);
-    let digits = |part: &str| part.len() == 2 && part.bytes().all(|byte| byte.is_ascii_digit());
+    let digits = |part: &str| {
+        part.len() == CLOCK_FIELD_DIGITS && part.bytes().all(|byte| byte.is_ascii_digit())
+    };
     if parts.next().is_some()
         || !(digits(hours) && digits(minutes) && digits(seconds))
         || fraction.len() > MAX_FRACTION_DIGITS
@@ -186,37 +283,61 @@ fn clock_time(text: &str) -> Option<Clock> {
         return None;
     }
     let clock = Clock {
-        hours: hours.parse().ok()?,
-        minutes: minutes.parse().ok()?,
-        seconds: seconds.parse().ok()?,
+        hours: digit_value(hours)?,
+        minutes: digit_value(minutes)?,
+        seconds: digit_value(seconds)?,
         fraction: fraction.to_owned(),
     };
-    let midnight_after = clock.hours == 24 && clock.micros() == 24 * 3_600_000_000;
-    (clock.minutes < 60 && clock.seconds < 60 && (clock.hours < 24 || midnight_after))
+    let midnight_after = clock.hours == HOURS_PER_DAY && clock.micros() == MICROS_PER_DAY;
+    (clock.minutes < MINUTES_PER_HOUR
+        && clock.seconds < SECONDS_PER_MINUTE
+        && (clock.hours < HOURS_PER_DAY || midnight_after))
         .then_some(clock)
 }
 
 /// The clock text of `text` and the minutes its `+HH`, `+HH:MM` or `+HHMM` offset adds, none meaning UTC.
-fn split_offset(text: &str) -> Option<(&str, i32)> {
+fn split_offset(text: &str) -> Option<(&str, i64)> {
     let Some(at) = text.rfind(['+', '-']) else {
         return Some((text, 0));
     };
     let (clock, offset) = text.split_at(at);
     let sign = if offset.starts_with('-') { -1 } else { 1 };
-    let digits: String = offset[1..].chars().filter(|character| *character != ':').collect();
+    let digits: String = offset[1..]
+        .chars()
+        .filter(|character| *character != ':')
+        .collect();
     if !matches!(digits.len(), 2 | 4) || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
     }
-    let hours: i32 = digits[..2].parse().ok()?;
-    let minutes: i32 = digits.get(2..).map_or(Some(0), |part| part.parse().ok())?;
-    (hours < 16 && minutes < 60).then_some((clock, sign * (hours * 60 + minutes)))
+    let (hours, minutes) = digits.split_at(CLOCK_FIELD_DIGITS);
+    let hours: i64 = digit_value(hours)?;
+    let minutes: i64 = match minutes {
+        "" => 0,
+        minutes => digit_value(minutes)?,
+    };
+    (hours < OFFSET_HOURS_LIMIT && minutes < MINUTES_PER_HOUR)
+        .then_some((clock, sign * (hours * MINUTES_PER_HOUR + minutes)))
 }
 
 /// An offset of `minutes` as `+HH:MM`.
-fn offset_text(minutes: i32) -> String {
+fn offset_text(minutes: i64) -> String {
     let sign = if minutes < 0 { '-' } else { '+' };
     let minutes = minutes.abs();
     format!("{sign}{:02}:{:02}", minutes / 60, minutes % 60)
+}
+
+/// The value of `text`, a run of ASCII digits, as `T`; `None` for empty text, another character or a value `T` cannot hold.
+pub(crate) fn digit_value<T: TryFrom<i128>>(text: &str) -> Option<T> {
+    if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let value = text.bytes().try_fold(0i128, |value, byte| {
+        value.checked_mul(10)?.checked_add(i128::from(byte - b'0'))
+    })?;
+    match T::try_from(value) {
+        Ok(value) => Some(value),
+        Err(_) => None,
+    }
 }
 
 /// The days in `month` of `year` in the proleptic Gregorian calendar.
@@ -231,12 +352,13 @@ fn days_in_month(year: i32, month: u32) -> u32 {
 
 /// Days since 1970-01-01 of a proleptic Gregorian date.
 fn days_from_civil(year: i32, month: u32, day: u32) -> i32 {
-    let year = if month <= 2 { year - 1 } else { year };
+    let year = if month <= FEBRUARY { year - 1 } else { year };
     let era = year.div_euclid(400);
     let year_of_era = year - era * 400;
+    let march_based = if month > FEBRUARY { -3 } else { 9 };
     let month = i32::try_from(month).unwrap_or(1);
     let day = i32::try_from(day).unwrap_or(1);
-    let day_of_year = (153 * (month + if month > 2 { -3 } else { 9 }) + 2) / 5 + day - 1;
+    let day_of_year = (153 * (month + march_based) + 2) / 5 + day - 1;
     let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     era * 146_097 + day_of_era - 719_468
 }

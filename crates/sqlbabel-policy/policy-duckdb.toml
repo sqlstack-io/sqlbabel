@@ -119,6 +119,26 @@ duckdb = "TIME"
 reason = "Both are times of day to the microsecond."
 
 [[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP_NS"
+reason = "Both are a date and a time of day without a zone, compared as the instant; the conversion raises where DuckDB's value has digits below a microsecond."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP_MS"
+reason = "Both are a date and a time of day without a zone, compared as the instant; a millisecond value is a whole number of microseconds."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP_S"
+reason = "Both are a date and a time of day without a zone, compared as the instant; a second value is a whole number of microseconds."
+
+[[comparator.type_equality]]
+snowflake = "TIME"
+duckdb = "TIME_NS"
+reason = "Both are times of day, compared as the time; the conversion raises where DuckDB's value has digits below a microsecond."
+
+[[comparator.type_equality]]
 snowflake = "TIMESTAMP"
 duckdb = "TIMESTAMPTZ"
 reason = "Both are instants to the microsecond; BigQuery's result is microseconds since the epoch in UTC, compared as the instant."
@@ -150,8 +170,8 @@ constructs = ["node:cast"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "BigQuery's CAST reads less text as a number or a boolean than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, and 't', 'yes' and '1' as booleans. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
-native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*"]
+reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a time than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, 't', 'yes' and '1' as booleans, and a date or time with a missing seconds field, a space around it, an offset DuckDB ignores or more than six digits after the point. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
+native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
 constructs = ["node:add", "node:sub", "node:mul", "node:cast"]
@@ -192,6 +212,14 @@ replay = "warn"
 default = "refuse"
 failure = "value"
 reason = "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case differently, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota; text holding one gets BigQuery's case, with no error. `sqlbabel explain case_mapping` lists them. --strict ignores the allowance and keeps the guard."
+
+[divergences.temporal_range_raise]
+constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's DATE, DATETIME and TIMESTAMP hold years 1 to 9999 only, with no infinity, its TIME stops before 24:00:00, and its INTERVAL holds at most 10,000 years of months, 3,660,000 days and 87,840,000 hours, where DuckDB holds infinity, minus infinity, years past 9999 or before 1, 24:00:00 and intervals up to 32-bit months and days; DuckDB's TIMESTAMP_NS and TIME_NS also hold digits below a microsecond, which BigQuery's types do not. A value within BigQuery's range and precision converts to the same value; a value outside it, or arithmetic leaving it, raises. The failure is loud, never a wrong value."
+native_errors = ["BigQuery holds no date, time or interval outside its range*", "BigQuery holds no time finer than a microsecond*", "Overflow in DATE *", "Adding * causes overflow", "Interval field * is out of range*"]
 
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
