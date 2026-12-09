@@ -544,3 +544,25 @@ reason = "EXTRACT is read only by the EXTRACT forms' cited cases, an INTERVAL va
 [[link]]
 constructs = ["fn:DATEPART"]
 forms = ["dd.functions.date.date-part", "dd.functions.time.date-part"]
+
+# datediff, datesub and datetrunc are the date and time date_diff, date_sub and date_trunc forms' second
+# spellings, and current_date() is today's; the timestamp forms have no second spelling.
+[[link]]
+constructs = ["fn:DATEDIFF"]
+forms = ["dd.functions.date.date-diff", "dd.functions.time.date-diff"]
+
+[[link]]
+constructs = ["fn:DATESUB"]
+forms = ["dd.functions.date.date-sub", "dd.functions.time.date-sub"]
+
+[[link]]
+constructs = ["fn:DATETRUNC"]
+forms = ["dd.functions.date.date-trunc"]
+
+[[link]]
+constructs = ["fn:CURRENT_DATE"]
+forms = ["dd.functions.date.today"]
+
+[[link]]
+constructs = ["node:at_time_zone"]
+forms = ["dd.expressions.timestamptz.at-time-zone"]

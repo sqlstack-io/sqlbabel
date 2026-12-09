@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.70.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.69.0...v0.70.0) (2026-12-09)
+
+
+### Features
+
+* **duckdb:** translate date functions and time zones to BigQuery ([#619](https://github.com/sqlstack-io/sqlbabel/issues/619)) ([23f039d](https://github.com/sqlstack-io/sqlbabel/commit/23f039de4b43c770690dd8c91481b58438253e8d))
+
+## [0.69.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.68.0...v0.69.0) (2026-12-09)
+
+
+### Features
+
+* **databricks:** record effect cases on scratch volumes, files, streaming tables and masks ([#616](https://github.com/sqlstack-io/sqlbabel/issues/616)) ([a09d51d](https://github.com/sqlstack-io/sqlbabel/commit/a09d51dd4208be631460c01c04e16fc6256fa22b))
+* **duckdb:** translate dates, times, timestamps and intervals to BigQuery ([#613](https://github.com/sqlstack-io/sqlbabel/issues/613)) ([544a748](https://github.com/sqlstack-io/sqlbabel/commit/544a7489490c87f6b1965d9a9439fd793a3b1713))
+
+
+### Bug Fixes
+
+* **evidence:** count a hand-written sibling's cases toward a case file's required inputs ([#614](https://github.com/sqlstack-io/sqlbabel/issues/614)) ([97c74e0](https://github.com/sqlstack-io/sqlbabel/commit/97c74e0edee4cd1650fe805e1897c49d9948a2b9))
+
 ## [0.68.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.67.0...v0.68.0) (2026-12-09)
 
 

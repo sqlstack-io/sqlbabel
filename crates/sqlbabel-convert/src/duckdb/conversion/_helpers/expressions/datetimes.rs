@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::date_functions::date_function;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::intervals::{
     interval_function, interval_sum,
@@ -103,7 +104,9 @@ pub(crate) fn temporal_function(
     args: &[Emitted],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
-    if let Some(built) = interval_function(name, args, site) {
+    if let Some(built) =
+        interval_function(name, args, site).or_else(|| date_function(name, args, site))
+    {
         return Some(built);
     }
     let refused = |reason: String| outside_function(name, reason);
