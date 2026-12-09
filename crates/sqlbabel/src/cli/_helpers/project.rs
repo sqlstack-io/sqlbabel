@@ -168,20 +168,31 @@ pub(crate) fn dialect_choices(
         .filter_map(|setting| setting.split_once('='))
         .map(|(name, _)| name.trim().to_ascii_uppercase())
         .collect();
-    let takes: BTreeSet<&str> = declared.iter().map(|known| known.name).collect();
-    let given: Vec<String> = config
-        .project
-        .session
-        .iter()
-        .filter(|(name, _)| {
-            let name = name.to_ascii_uppercase();
-            !named.contains(&name) && takes.contains(name.as_str())
-        })
-        .map(|(name, value)| format!("{name}={}", value.text()))
-        .chain(session.iter().cloned())
-        .collect();
+    let place: &str = shown.as_deref().unwrap_or(CONFIG_FILE_NAME);
     let mut confirmed: BTreeSet<String> = BTreeSet::new();
-    for setting in &given {
+    for (name, value) in &config.project.session {
+        let name = name.to_ascii_uppercase();
+        let Some(known) = declared.iter().find(|known| known.name == name) else {
+            continue;
+        };
+        if named.contains(&name) {
+            continue;
+        }
+        let value = value.text();
+        if !(known.valid)(&value) {
+            return Err(format!(
+                "{place} sets [project.session] {name} = {value}: {}, or pass --no-config, or \
+                 --config with another file",
+                known.rejected
+            ));
+        }
+        allowed.insert(
+            known.confirms.to_owned(),
+            format!("[project.session] {name} in {place}"),
+        );
+        confirmed.insert(known.confirms.to_owned());
+    }
+    for setting in session {
         let (name, assumption) = confirmed_by(setting, dialect, declared)?;
         allowed.insert(assumption.to_owned(), format!("--session {name}"));
         confirmed.insert(assumption.to_owned());

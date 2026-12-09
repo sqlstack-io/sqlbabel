@@ -70,8 +70,9 @@ sqlbabel convert: refused, 1 refusal
 CURRENT_TIMEZONE converts to the time zone of the DuckDB session that runs it, relying on the
 `databricks_session_zone` known difference. Databricks conversions are proven only in UTC, which a
 default warehouse session reports as `Etc/UTC`, so run DuckDB with `SET TimeZone = 'Etc/UTC'`.
-Confirm it with `--session TIMEZONE=Etc/UTC`; without it, `convert` warns, and `--strict` refuses
-CURRENT_TIMEZONE.
+Confirm it with `--session TIMEZONE=Etc/UTC`, or `TIMEZONE = "Etc/UTC"` under `[project.session]`
+in `sqlbabel.toml`; without it, `convert` warns, and `--strict` refuses CURRENT_TIMEZONE. A
+`sqlbabel.toml` whose `TIMEZONE` is another zone exits 2 and names the file.
 
 | Session parameter | Dialect | Values |
 | --- | --- | --- |

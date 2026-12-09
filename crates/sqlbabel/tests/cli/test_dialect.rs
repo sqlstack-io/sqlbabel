@@ -83,6 +83,24 @@ fn given_a_sqlbabel_toml_in_the_folder_when_converting_any_dialect_then_each_app
             expected_exit_code: Some(0),
         },
         DiscoveredConfigTestCase {
+            description: "a declared session setting the dialect refuses names the file and the key",
+            config: "[project.session]\nTIMEZONE = \"America/New_York\"\n",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "the project's sqlbabel.toml sets [project.session] TIMEZONE = America/New_York: \
+                      Databricks conversions are proven only in UTC; give UTC or Etc/UTC, as the \
+                      Databricks session reports it, or pass --no-config, or --config with another file",
+            expected_exit_code: Some(2),
+        },
+        DiscoveredConfigTestCase {
+            description: "a --config file the dialect refuses a setting of is named by its path",
+            config: "[project.session]\nTIMEZONE = \"America/New_York\"\n",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "databricks", "--config", "./sqlbabel.toml"],
+            mention: "./sqlbabel.toml sets [project.session] TIMEZONE = America/New_York",
+            expected_exit_code: Some(2),
+        },
+        DiscoveredConfigTestCase {
             description: "session settings a dialect does not declare are ignored",
             config: "[project.session]\nTIMEZONE = \"UTC\"\nWEEK_START = 1\n",
             sql: BIT_STRING_CAST,
