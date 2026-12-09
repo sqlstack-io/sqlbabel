@@ -24,14 +24,14 @@ pub(crate) fn text_function(
 ) -> Option<Result<Emitted, Refusal>> {
     let converted = match name {
         "length" | "char_length" | "character_length" | "len" => {
-            unary(name, args, DuckdbType::BIGINT, site, |x| {
+            unary((name, args), DuckdbType::BIGINT, site, |x| {
                 (format!("LENGTH({})", x.sql), true)
             })
         }
-        "strlen" => unary(name, args, DuckdbType::BIGINT, site, |x| {
+        "strlen" => unary((name, args), DuckdbType::BIGINT, site, |x| {
             (format!("BYTE_LENGTH({})", x.sql), true)
         }),
-        "bit_length" => unary(name, args, DuckdbType::BIGINT, site, |x| {
+        "bit_length" => unary((name, args), DuckdbType::BIGINT, site, |x| {
             (format!("BYTE_LENGTH({}) * 8", x.sql), false)
         }),
         "octet_length" => blob_unary(name, args, DuckdbType::BIGINT, |x| {
@@ -39,10 +39,10 @@ pub(crate) fn text_function(
         }),
         "lower" | "lcase" => case_mapped(name, args, false, site),
         "upper" | "ucase" => case_mapped(name, args, true, site),
-        "ascii" => unary(name, args, DuckdbType::INTEGER, site, |x| {
+        "ascii" => unary((name, args), DuckdbType::INTEGER, site, |x| {
             (format!("UNICODE({})", x.sql), true)
         }),
-        "unicode" | "ord" => unary(name, args, DuckdbType::INTEGER, site, |x| {
+        "unicode" | "ord" => unary((name, args), DuckdbType::INTEGER, site, |x| {
             (
                 format!("IF({0} = '', -1, UNICODE({1}))", x.operand(), x.sql),
                 true,
@@ -58,8 +58,7 @@ pub(crate) fn text_function(
 
 /// A function of one VARCHAR, as `sql` writes it of the argument; NULL of NULL.
 fn unary(
-    name: &str,
-    args: &[Emitted],
+    (name, args): (&str, &[Emitted]),
     result: DuckdbType,
     site: Site<'_>,
     sql: impl Fn(&Emitted) -> (String, bool),
@@ -161,11 +160,15 @@ fn class(ranges: &[(u32, u32)]) -> String {
 
 /// Whether `value` holds a character in the code point ranges.
 fn holds_any(value: &str, ranges: &[(u32, u32)]) -> bool {
-    value.chars().any(|character| {
-        ranges
-            .iter()
-            .any(|(low, high)| (*low..=*high).contains(&u32::from(character)))
-    })
+    value.chars().any(|character| in_ranges(character, ranges))
+}
+
+/// Whether `character` is in one of the code point ranges.
+fn in_ranges(character: char, ranges: &[(u32, u32)]) -> bool {
+    let point = u32::from(character);
+    ranges
+        .iter()
+        .any(|(low, high)| (*low..=*high).contains(&point))
 }
 
 /// The argument as a VARCHAR: a VARCHAR or NULL as it is, any other type cast as DuckDB casts it.

@@ -69,9 +69,7 @@ use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
-use sqlbabel_convert::duckdb::analysis::main::analyze::{
-    analyze as analyze_duckdb, analyze_with as analyze_duckdb_with,
-};
+use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::conversion::constants::{
     CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS,
     UPPER_DIFFERENT_CHARACTERS,
@@ -194,7 +192,10 @@ const DUCKDB_SCRIPTS: ScriptRules = ScriptRules {
         )
     },
     parsed: |sql| parse_duckdb(sql).map_err(|error| error.message),
-    query: |sql| analyze_duckdb(sql).map(|converted| (converted.sql, converted.provenance)),
+    query: |sql| {
+        analyze_duckdb(sql, DuckdbOptions::default())
+            .map(|converted| (converted.sql, converted.provenance))
+    },
     effects: |_| {
         Err(missing(
             Construct::new(ConstructFamily::Node, "statement"),
@@ -999,7 +1000,7 @@ pub(crate) fn duckdb_report(
     };
     let report = dialect_report(arguments, sql, &DUCKDB_REPORTING, || {
         let query = |sql: &str| {
-            analyze_duckdb_with(sql, options).map(|converted| (converted.sql, converted.provenance))
+            analyze_duckdb(sql, options).map(|converted| (converted.sql, converted.provenance))
         };
         Ok(converted_script(
             sql,

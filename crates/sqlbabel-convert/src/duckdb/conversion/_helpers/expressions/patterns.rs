@@ -11,7 +11,7 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, outside_function, understood,
 };
-use crate::duckdb::conversion::constants::TEXT_RULE;
+use crate::duckdb::conversion::constants::{ILIKE_KIND, TEXT_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// The most capture groups a pattern may hold for its first match to be rewritten: the rewrite adds two, and RE2 rewrites name groups by one digit.
@@ -58,7 +58,7 @@ pub(crate) fn like_node(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
     liked(
         kind,
         (x, pattern, escape),
-        (kind == "i_like", flag(node, "negated")),
+        (kind == ILIKE_KIND, flag(node, "negated")),
         site,
     )
 }

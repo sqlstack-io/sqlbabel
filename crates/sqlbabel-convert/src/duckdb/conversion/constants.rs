@@ -79,8 +79,21 @@ pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The characters of one base64 group, and the most `=` that may pad the last.
+pub const BASE64_GROUP: usize = 4;
+pub const BASE64_MAX_PADDING: usize = 2;
 /// A guard's message where DuckDB's from_base64 rejects text BigQuery decodes, worded as DuckDB's own error.
 pub const BASE64_ERROR: &str = "Conversion Error: Could not decode string as base64";
+/// The function whose `position(needle IN text)` spelling converts to STRPOS.
+pub const POSITION_FUNCTION: &str = "position";
+/// The keyword of position's `needle IN text` spelling.
+pub const POSITION_IN: &str = "IN";
+/// The arguments of `position(needle IN text)`: the needle and the text.
+pub const POSITION_ARGUMENTS: usize = 2;
+/// The kind of an ILIKE pattern match.
+pub const ILIKE_KIND: &str = "i_like";
+/// The function that keeps the first characters, where `right` keeps the last.
+pub const LEFT_FUNCTION: &str = "left";
 /// The most bytes BigQuery's REPEAT, LPAD and RPAD return.
 pub const BIGQUERY_OUTPUT_LIMIT: i128 = 1_048_576;
 /// The most bytes a DuckDB string holds; repeat past it raises DuckDB's Out of Range error.

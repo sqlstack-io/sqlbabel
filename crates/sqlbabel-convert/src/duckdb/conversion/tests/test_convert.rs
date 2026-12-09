@@ -1,4 +1,4 @@
-use crate::duckdb::analysis::main::analyze::{analyze, analyze_with};
+use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
 
@@ -218,10 +218,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         },
     ];
     for test_case in test_cases {
-        let converted =
-            analyze(&format!("{FIXTURE}{}", test_case.query)).unwrap_or_else(|refusal| {
-                panic!("{}: refused: {}", test_case.description, refusal.reason)
-            });
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
         assert_eq!(
             converted.sql,
             format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
@@ -276,8 +277,11 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
         },
     ];
     for test_case in test_cases {
-        let refusal =
-            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .expect_err(test_case.description);
         assert!(
             refusal.reason.contains(test_case.expected_reason),
             "{}: {}",
@@ -304,8 +308,8 @@ fn given_case_mapping_allowed_when_lower_or_upper_converts_then_it_is_bigquerys_
         },
     ];
     for test_case in test_cases {
-        let converted = analyze_with(&format!("{FIXTURE}{}", test_case.query), options)
-            .unwrap_or_else(|refusal| {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query), options).unwrap_or_else(|refusal| {
                 panic!("{}: refused: {}", test_case.description, refusal.reason)
             });
         assert_eq!(

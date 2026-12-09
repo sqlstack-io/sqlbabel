@@ -16,7 +16,9 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, outside_function, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{CONDITIONAL_RULE, FUNCTION_KIND, MATH_RULE};
+use crate::duckdb::conversion::constants::{
+    CONDITIONAL_RULE, FUNCTION_KIND, MATH_RULE, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// Functions over a DOUBLE that BigQuery computes with the same C library call and raises for outside their domain.
@@ -84,8 +86,10 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     for argument in list(node, "args") {
         args.push(expression(argument, site)?);
     }
-    if name == "position" {
-        if field(node, "written_as").as_str() != Some("IN") || args.len() != 2 {
+    if name == POSITION_FUNCTION {
+        if field(node, "written_as").as_str() != Some(POSITION_IN)
+            || args.len() != POSITION_ARGUMENTS
+        {
             return Err(refused_function(
                 &name,
                 "no rule converts position other than position(needle IN text)".to_owned(),

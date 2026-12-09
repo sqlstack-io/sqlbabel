@@ -9,8 +9,9 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
-    BASE64_ERROR, BIGQUERY_OUTPUT_LIMIT, DUCKDB_STRING_LIMIT, SIZE_RAISE_DIVERGENCE,
-    SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW, SUBSTRING_OFFSET_ERROR, TEXT_RULE,
+    BASE64_ERROR, BASE64_GROUP, BASE64_MAX_PADDING, BIGQUERY_OUTPUT_LIMIT, DUCKDB_STRING_LIMIT,
+    LEFT_FUNCTION, SIZE_RAISE_DIVERGENCE, SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW,
+    SUBSTRING_OFFSET_ERROR, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -23,19 +24,19 @@ pub(crate) fn string_function(
     let converted = match name {
         "concat" => joined(name, args, site),
         "concat_ws" => separated(name, args, site),
-        "contains" => strict(name, args, 2, DuckdbType::Boolean, site, |a| {
+        "contains" => strict((name, args), (2, DuckdbType::Boolean), site, |a| {
             (format!("STRPOS({}, {}) > 0", a[0].sql, a[1].sql), false)
         }),
-        "starts_with" | "prefix" => strict(name, args, 2, DuckdbType::Boolean, site, |a| {
+        "starts_with" | "prefix" => strict((name, args), (2, DuckdbType::Boolean), site, |a| {
             (format!("STARTS_WITH({}, {})", a[0].sql, a[1].sql), true)
         }),
-        "ends_with" | "suffix" => strict(name, args, 2, DuckdbType::Boolean, site, |a| {
+        "ends_with" | "suffix" => strict((name, args), (2, DuckdbType::Boolean), site, |a| {
             (format!("ENDS_WITH({}, {})", a[0].sql, a[1].sql), true)
         }),
-        "instr" | "strpos" => strict(name, args, 2, DuckdbType::BIGINT, site, |a| {
+        "instr" | "strpos" => strict((name, args), (2, DuckdbType::BIGINT), site, |a| {
             (format!("STRPOS({}, {})", a[0].sql, a[1].sql), true)
         }),
-        "replace" => strict(name, args, 3, DuckdbType::Varchar, site, |a| {
+        "replace" => strict((name, args), (3, DuckdbType::Varchar), site, |a| {
             (
                 format!("REPLACE({}, {}, {})", a[0].sql, a[1].sql, a[2].sql),
                 true,
@@ -55,26 +56,17 @@ pub(crate) fn string_function(
         "decode" => blob_function(name, args, DuckdbType::Varchar, |x| {
             format!("CAST({x} AS STRING)")
         }),
-        "unhex" | "from_hex" => strict(name, args, 1, DuckdbType::Blob, site, |a| {
+        "unhex" | "from_hex" => strict((name, args), (1, DuckdbType::Blob), site, |a| {
             (format!("FROM_HEX({})", a[0].sql), true)
         }),
-        "encode" => strict(name, args, 1, DuckdbType::Blob, site, |a| {
+        "encode" => strict((name, args), (1, DuckdbType::Blob), site, |a| {
             (format!("CAST({} AS BYTES)", a[0].sql), true)
         }),
         "chr" => character(name, args, site),
         "hex" | "to_hex" => hexadecimal(name, args, site),
-        "from_base64" => strict(name, args, 1, DuckdbType::Blob, site, |a| {
+        "from_base64" => strict((name, args), (1, DuckdbType::Blob), site, |a| {
             let x = &a[0];
-            let valid = known_text(x).map(|text| {
-                text.len() % 4 == 0
-                    && text.bytes().enumerate().all(|(index, byte)| {
-                        byte.is_ascii_alphanumeric()
-                            || matches!(byte, b'+' | b'/')
-                            || (byte == b'='
-                                && index + 2 >= text.len()
-                                && text[index..].bytes().all(|rest| rest == b'='))
-                    })
-            });
+            let valid = known_text(x).map(base64_text);
             let raise = format!("ERROR({})", string_literal(BASE64_ERROR));
             match valid {
                 Some(true) => (format!("FROM_BASE64({})", x.sql), true),
@@ -88,7 +80,7 @@ pub(crate) fn string_function(
                 ),
             }
         }),
-        "regexp_escape" => strict(name, args, 1, DuckdbType::Varchar, site, |a| {
+        "regexp_escape" => strict((name, args), (1, DuckdbType::Varchar), site, |a| {
             (
                 format!(
                     r"REPLACE(REGEXP_REPLACE({}, r'([^0-9A-Za-z_\x{{80}}-\x{{10FFFF}}\x00])', r'\\\1'), '\x00', r'\x00')",
@@ -239,10 +231,8 @@ fn array_to_string(parts: &[Emitted], separator: &str) -> Emitted {
 
 /// A function of `count` text arguments, as `sql` writes it; NULL when any argument is NULL.
 fn strict(
-    name: &str,
-    args: &[Emitted],
-    count: usize,
-    result: DuckdbType,
+    (name, args): (&str, &[Emitted]),
+    (count, result): (usize, DuckdbType),
     site: Site<'_>,
     sql: impl Fn(&[Emitted]) -> (String, bool),
 ) -> Result<Emitted, Refusal> {
@@ -265,10 +255,10 @@ fn strict(
 fn trimmed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let function = name.to_ascii_uppercase();
     match args {
-        [_] => strict(name, args, 1, DuckdbType::Varchar, site, |a| {
+        [_] => strict((name, args), (1, DuckdbType::Varchar), site, |a| {
             (format!("{function}({}, ' ')", a[0].sql), true)
         }),
-        [_, _] => strict(name, args, 2, DuckdbType::Varchar, site, |a| {
+        [_, _] => strict((name, args), (2, DuckdbType::Varchar), site, |a| {
             (format!("{function}({}, {})", a[0].sql, a[1].sql), true)
         }),
         _ => Err(arity(name, args.len())),
@@ -334,7 +324,7 @@ fn sided(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
     let function = name.to_ascii_uppercase();
-    let left = name == "left";
+    let left = name == LEFT_FUNCTION;
     let count = match known_integer(&n) {
         Some(count) if left && count > SUBSTRING_HIGH => {
             return Err(outside_function(
@@ -377,6 +367,7 @@ fn substring(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     if is_null(&x) || is_null(&start) || length.as_ref().is_some_and(is_null) {
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
+    let whole = length.is_none();
     let length = match &length {
         None => SUBSTRING_HIGH,
         Some(length) => match known_integer(length) {
@@ -404,7 +395,7 @@ fn substring(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
                 "no rule converts a negative substring length from a negative start".to_owned(),
             ));
         }
-        Some(start) => known_window(&x.sql, start, length, args.len() == 2),
+        Some(start) => known_window(&x.sql, start, length, whole),
         None if length < 0 => {
             return Err(outside_function(
                 name,
@@ -585,6 +576,17 @@ fn padded(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
     ))
 }
 
+/// Whether `text` is base64 DuckDB decodes: groups of four characters, with `=` only as the last one or two.
+fn base64_text(text: &str) -> bool {
+    let body = text.trim_end_matches('=');
+    let padding = text.len() - body.len();
+    text.len().is_multiple_of(BASE64_GROUP)
+        && padding <= BASE64_MAX_PADDING
+        && body
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/'))
+}
+
 /// `hex` of text or a BLOB, its bytes in uppercase; of an integer, its 64-bit two's complement for a negative one.
 fn hexadecimal(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [x] = args else {
@@ -670,10 +672,11 @@ fn character(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     if is_null(&n) {
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
-    if let Some(character) = known_integer(&n)
-        .and_then(|point| u32::try_from(point).ok())
-        .and_then(char::from_u32)
-    {
+    let character = match known_integer(&n).map(u32::try_from) {
+        Some(Ok(point)) => char::from_u32(point),
+        Some(Err(_)) | None => None,
+    };
+    if let Some(character) = character {
         return Ok(constant(
             Constant::Text(character.to_string()),
             DuckdbType::Varchar,
@@ -748,13 +751,13 @@ pub(crate) fn sliced(
     let x = &x.sql;
     let empty = format!("LEFT({x}, 0)");
     let sql = match (start.unwrap_or(1).max(1), start.is_some_and(|a| a < 0), end) {
-        (first, false, None) if first == 1 => x.clone(),
+        (1, false, None) => x.clone(),
         (first, false, None) => format!("SUBSTR({x}, {first})"),
         (first, false, Some(last)) if last >= 0 && last < first => empty,
         (first, false, Some(last)) if last >= 0 => {
             format!("SUBSTR({x}, {first}, {})", last - first + 1)
         }
-        (first, false, Some(-1)) if first == 1 => x.clone(),
+        (1, false, Some(-1)) => x.clone(),
         (first, false, Some(-1)) => format!("SUBSTR({x}, {first})"),
         (first, false, Some(last)) => format!(
             "SUBSTR(LEFT({x}, GREATEST(LENGTH({x}) - {}, 0)), {first})",
