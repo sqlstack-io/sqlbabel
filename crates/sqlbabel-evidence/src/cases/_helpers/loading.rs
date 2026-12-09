@@ -43,12 +43,14 @@ pub(crate) fn with_listed_divergences(
     (file, problems)
 }
 
+/// The cases of `file`, or its problems; `sibling` holds the tags of its hand-written sibling's cases, which count toward its category's required inputs.
 pub(crate) fn load_file(
     relative: &str,
     file: &CaseFile,
     policy: &Policy,
+    sibling: &BTreeSet<String>,
 ) -> Result<Vec<LoadedCase>, Vec<String>> {
-    let mut problems = file_problems(relative, file, policy);
+    let mut problems = file_problems(relative, file, policy, sibling);
     let warehouse = evidence_profile(policy.source_dialect);
     let one_statement = |statement: &str| {
         warehouse
@@ -284,7 +286,12 @@ fn row_order(case: &CaseDefinition) -> RowOrder {
     }
 }
 
-fn file_problems(relative: &str, file: &CaseFile, policy: &Policy) -> Vec<String> {
+fn file_problems(
+    relative: &str,
+    file: &CaseFile,
+    policy: &Policy,
+    sibling: &BTreeSet<String>,
+) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     if !policy.session_profiles.contains_key(&file.session_profile) {
         problems.push(format!(
@@ -306,6 +313,7 @@ fn file_problems(relative: &str, file: &CaseFile, policy: &Policy) -> Vec<String
                 .cases
                 .iter()
                 .flat_map(|case| case.tags.iter().map(String::as_str))
+                .chain(sibling.iter().map(String::as_str))
                 .collect();
             let missing: Vec<&str> = requirement
                 .required

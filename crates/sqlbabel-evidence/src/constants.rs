@@ -45,6 +45,9 @@ pub const INPUT_RELATION: &str = "input";
 /// The extension of authored case files.
 pub const CASE_FILE_EXTENSION: &str = "toml";
 
+/// The ending of a hand-written case file beside the generated file of the same form, whose cases count toward that file's required inputs.
+pub const HAND_FILE_SUFFIX: &str = ".hand.toml";
+
 /// The extension of metadata and pending files.
 pub const METADATA_EXTENSION: &str = "json";
 
