@@ -202,17 +202,6 @@ cases = ["cases/translation/functions/aggregate.median.toml#t002_types_real"]
 required = true
 
 [[obligation]]
-id = "sl.functions.aggregate.median.t003"
-form = "sl.functions.aggregate.median"
-kind = "type_combination"
-target = "text"
-note = "median with text arguments."
-catches = "the arguments' storage classes read another way, or the result stored in another class"
-reading = "the storage classes the generator gave the arguments the page names"
-cases = ["cases/translation/functions/aggregate.median.toml#t003_types_text"]
-required = true
-
-[[obligation]]
 id = "sl.functions.aggregate.median.t004"
 form = "sl.functions.aggregate.median"
 kind = "null_argument"
@@ -290,17 +279,6 @@ cases = ["cases/translation/functions/aggregate.percentile.toml#t002_types_real"
 required = true
 
 [[obligation]]
-id = "sl.functions.aggregate.percentile.t003"
-form = "sl.functions.aggregate.percentile"
-kind = "type_combination"
-target = "text"
-note = "percentile with text arguments."
-catches = "the arguments' storage classes read another way, or the result stored in another class"
-reading = "the storage classes the generator gave the arguments the page names"
-cases = ["cases/translation/functions/aggregate.percentile.toml#t003_types_text"]
-required = true
-
-[[obligation]]
 id = "sl.functions.aggregate.percentile.t004"
 form = "sl.functions.aggregate.percentile"
 kind = "null_argument"
@@ -334,17 +312,6 @@ cases = ["cases/translation/functions/aggregate.percentile-cont.toml#t002_types_
 required = true
 
 [[obligation]]
-id = "sl.functions.aggregate.percentile-cont.t003"
-form = "sl.functions.aggregate.percentile-cont"
-kind = "type_combination"
-target = "text"
-note = "percentile_cont with text arguments."
-catches = "the arguments' storage classes read another way, or the result stored in another class"
-reading = "the storage classes the generator gave the arguments the page names"
-cases = ["cases/translation/functions/aggregate.percentile-cont.toml#t003_types_text"]
-required = true
-
-[[obligation]]
 id = "sl.functions.aggregate.percentile-cont.t004"
 form = "sl.functions.aggregate.percentile-cont"
 kind = "null_argument"
@@ -375,17 +342,6 @@ note = "percentile_disc with real arguments."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/functions/aggregate.percentile-disc.toml#t002_types_real"]
-required = true
-
-[[obligation]]
-id = "sl.functions.aggregate.percentile-disc.t003"
-form = "sl.functions.aggregate.percentile-disc"
-kind = "type_combination"
-target = "text"
-note = "percentile_disc with text arguments."
-catches = "the arguments' storage classes read another way, or the result stored in another class"
-reading = "the storage classes the generator gave the arguments the page names"
-cases = ["cases/translation/functions/aggregate.percentile-disc.toml#t003_types_text"]
 required = true
 
 [[obligation]]

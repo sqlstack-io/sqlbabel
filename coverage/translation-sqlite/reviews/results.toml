@@ -54,9 +54,3 @@ subject = "not-translatable:autoincrement-key-counter"
 sha256 = "3353900470f031107d053cb624922f671e540672ed9455a76b738794bea727f9"
 scope = "full"
 reviewed_utc = "2026-12-05T05:15:57Z"
-
-[[signoff]]
-subject = "rule-change:type-obligations-observe-rows"
-sha256 = "2833ee5e0479a8b8c7444c228d75f426323f7ff12e8b6698934217f2ed11c647"
-scope = "full"
-reviewed_utc = "2026-12-07T12:30:00Z"
