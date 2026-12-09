@@ -62,6 +62,22 @@ pub(crate) fn string_function(
             (format!("CAST({} AS BYTES)", a[0].sql), true)
         }),
         "chr" => character(name, args, site),
+        "array_extract" => match args {
+            [x, index] => subscripted(name, x.clone(), index.clone(), site),
+            _ => Err(arity(name, args.len())),
+        },
+        "array_slice" | "list_slice" => match args {
+            [x, start, end] if is_null(start) || is_null(end) => {
+                text(name, x, site).map(|_| constant(Constant::Null, DuckdbType::Varchar))
+            }
+            [x, start, end] => sliced(
+                name,
+                x.clone(),
+                (Some(start.clone()), Some(end.clone())),
+                site,
+            ),
+            _ => Err(arity(name, args.len())),
+        },
         _ => return None,
     };
     Some(converted)
@@ -588,6 +604,98 @@ fn character(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
         DuckdbType::Varchar,
         true,
     ))
+}
+
+/// `x[i]` and `array_extract` of text: the character at `i`, counted from the end when negative; `''` at 0 or past either end.
+pub(crate) fn subscripted(
+    name: &str,
+    x: Emitted,
+    index: Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(TEXT_RULE);
+    let x = text(name, &x, site)?;
+    let index = integer(name, &index, 64)?;
+    if is_null(&x) || is_null(&index) {
+        return Ok(constant(Constant::Null, DuckdbType::Varchar));
+    }
+    let sql = match known_integer(&index) {
+        Some(0) => format!("LEFT({}, 0)", x.sql),
+        Some(index) if index > 0 => format!("SUBSTR({}, {index}, 1)", x.sql),
+        Some(index) => format!(
+            "IF(LENGTH({0}) < {1}, '', SUBSTR({0}, {index}, 1))",
+            x.sql, -index
+        ),
+        None => {
+            return Err(outside_function(
+                name,
+                "no rule converts a text subscript known only when it runs".to_owned(),
+            ));
+        }
+    };
+    Ok(computed(sql, DuckdbType::Varchar, true))
+}
+
+/// `x[start:end]`, `array_slice` and `list_slice` of text with known bounds: 1-based and inclusive, a negative bound counted from the end, 0 or an open start the first character, an open end the last, clipped to the string.
+pub(crate) fn sliced(
+    name: &str,
+    x: Emitted,
+    (start, end): (Option<Emitted>, Option<Emitted>),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(TEXT_RULE);
+    let x = text(name, &x, site)?;
+    let bound = |bound: Option<Emitted>| -> Result<Option<Option<i128>>, Refusal> {
+        let Some(bound) = bound else {
+            return Ok(Some(None));
+        };
+        let bound = integer(name, &bound, 64)?;
+        match (is_null(&bound), known_integer(&bound)) {
+            (true, _) => Ok(None),
+            (false, Some(value)) => Ok(Some(Some(value))),
+            (false, None) => Err(outside_function(
+                name,
+                "no rule converts a text slice whose bounds are known only when it runs".to_owned(),
+            )),
+        }
+    };
+    let (Some(start), Some(end)) = (bound(start)?, bound(end)?) else {
+        return Ok(constant(Constant::Null, DuckdbType::Varchar));
+    };
+    if is_null(&x) {
+        return Ok(constant(Constant::Null, DuckdbType::Varchar));
+    }
+    let x = &x.sql;
+    let empty = format!("LEFT({x}, 0)");
+    let sql = match (start.unwrap_or(1).max(1), start.is_some_and(|a| a < 0), end) {
+        (first, false, None) if first == 1 => x.clone(),
+        (first, false, None) => format!("SUBSTR({x}, {first})"),
+        (first, false, Some(last)) if last >= 0 && last < first => empty,
+        (first, false, Some(last)) if last >= 0 => {
+            format!("SUBSTR({x}, {first}, {})", last - first + 1)
+        }
+        (first, false, Some(-1)) if first == 1 => x.clone(),
+        (first, false, Some(-1)) => format!("SUBSTR({x}, {first})"),
+        (first, false, Some(last)) => format!(
+            "SUBSTR(LEFT({x}, GREATEST(LENGTH({x}) - {}, 0)), {first})",
+            -last - 1
+        ),
+        (_, true, None) => format!("SUBSTR({x}, {})", start.unwrap_or_default()),
+        (_, true, Some(last)) if last < 0 && last < start.unwrap_or_default() => empty,
+        (_, true, Some(-1)) => format!("RIGHT({x}, {})", -start.unwrap_or_default()),
+        (_, true, Some(last)) if last < 0 => format!(
+            "RIGHT(LEFT({x}, GREATEST(LENGTH({x}) - {}, 0)), {})",
+            -last - 1,
+            last - start.unwrap_or_default() + 1
+        ),
+        (_, true, Some(_)) => {
+            return Err(outside_function(
+                name,
+                "no rule converts a text slice from a negative start to a positive end".to_owned(),
+            ));
+        }
+    };
+    Ok(computed(sql, DuckdbType::Varchar, true))
 }
 
 /// The argument as it is when it is NULL or an integer that fits the `bits`-bit parameter DuckDB casts it to; casts that may raise are left to a later rule.

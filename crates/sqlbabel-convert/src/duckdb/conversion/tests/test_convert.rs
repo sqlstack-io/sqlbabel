@@ -157,6 +157,21 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT IFNULL(REGEXP_EXTRACT(CAST(i AS STRING), 'b'), LEFT(CAST(i AS STRING), 0)) AS r FROM input",
         },
         ConvertTestCase {
+            description: "a text slice is 1-based and inclusive",
+            query: "SELECT CAST(i AS VARCHAR)[2:4] AS r FROM input",
+            expected_sql: "SELECT SUBSTR(CAST(i AS STRING), 2, 3) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a slice of the last characters counts from the end",
+            query: "SELECT CAST(i AS VARCHAR)[-3:-1] AS r FROM input",
+            expected_sql: "SELECT RIGHT(CAST(i AS STRING), 3) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a negative subscript past the start is empty text, where BigQuery's SUBSTR would clamp it",
+            query: "SELECT CAST(i AS VARCHAR)[-2] AS r FROM input",
+            expected_sql: "SELECT IF(LENGTH(CAST(i AS STRING)) < 2, '', SUBSTR(CAST(i AS STRING), -2, 1)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a tagged dollar string is its body as text",
             query: "SELECT $tag$a$b$tag$ AS r FROM input",
             expected_sql: "SELECT 'a$b' AS r FROM input",

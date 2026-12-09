@@ -13,7 +13,9 @@ use crate::duckdb::conversion::_helpers::expressions::operators::{
 use crate::duckdb::conversion::_helpers::expressions::patterns::{
     glob_node, insensitive_match, like_node, similar_node,
 };
-use crate::duckdb::conversion::_helpers::expressions::strings::{concatenated, string_function};
+use crate::duckdb::conversion::_helpers::expressions::strings::{
+    concatenated, sliced, string_function, subscripted,
+};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, refused, understood, unresolved_node,
@@ -70,6 +72,28 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
         "like" | "i_like" => like_node(kind, payload, site),
+        "subscript" => {
+            let node = understood(payload, "subscript", &["this", "index"])?;
+            subscripted(
+                "subscript",
+                expression(field(node, "this"), site)?,
+                expression(field(node, "index"), site)?,
+                site,
+            )
+        }
+        "array_slice" => {
+            let node = understood(payload, "array_slice", &["this", "start", "end"])?;
+            let bound = |name: &str| match field(node, name) {
+                Value::Null => Ok(None),
+                bound => expression(bound, site).map(Some),
+            };
+            sliced(
+                "slice",
+                expression(field(node, "this"), site)?,
+                (bound("start")?, bound("end")?),
+                site,
+            )
+        }
         "glob" => glob_node(payload, site),
         "similar_to" => similar_node(payload, site),
         "concat" => {
