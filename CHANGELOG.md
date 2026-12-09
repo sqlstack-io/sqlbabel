@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.70.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.69.0...v0.70.0) (2026-12-09)
+
+
+### Features
+
+* **duckdb:** translate date functions and time zones to BigQuery ([#619](https://github.com/sqlstack-io/sqlbabel/issues/619)) ([23f039d](https://github.com/sqlstack-io/sqlbabel/commit/23f039de4b43c770690dd8c91481b58438253e8d))
+
 ## [0.69.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.68.0...v0.69.0) (2026-12-09)
 
 
