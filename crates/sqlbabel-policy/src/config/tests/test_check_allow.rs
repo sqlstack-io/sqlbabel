@@ -45,7 +45,7 @@ fn given_a_callers_allowances_when_checking_them_then_errors_name_where_they_are
 
         let error = check_allow(
             &allow,
-            evidence_policy(),
+            &[evidence_policy()],
             ("[testing.local] allow in project.toml", "register them"),
         )
         .err();

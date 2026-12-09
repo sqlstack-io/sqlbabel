@@ -116,6 +116,16 @@ pub(crate) struct ConvertTestCase {
     pub(crate) expected_outcome: ConvertOutcome,
 }
 
+/// A conversion run beside a `sqlbabel.toml` holding `config`, with what its output mentions and its exit code.
+pub(crate) struct DiscoveredConfigTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) config: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) flags: &'static [&'static str],
+    pub(crate) mention: &'static str,
+    pub(crate) expected_exit_code: Option<i32>,
+}
+
 /// A script converted under the defaults and under `--strict`, with what each mentions.
 pub(crate) struct StrictModeTestCase {
     pub(crate) description: &'static str,

@@ -45,7 +45,7 @@ use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
 use crate::analysis::models::RuleDialect;
 use crate::cli::_helpers::project::{
-    dialect_choices, project_choices, refused_uses, unconfirmed_assumptions,
+    dialect_choices, every_policy, project_choices, refused_uses, unconfirmed_assumptions,
 };
 use crate::cli::models::{
     CheckArguments, CheckDialect, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal,
@@ -596,7 +596,7 @@ fn explain_difference(name: &str) -> Option<String> {
 fn known_differences(config_path: &Path) -> Result<String, String> {
     let config_file = Some(config_path).filter(|path| path.is_file());
     let config = match config_file {
-        Some(path) => load_config(path, evidence_policy()).map_err(|error| error.to_string())?,
+        Some(path) => load_config(path, &every_policy()).map_err(|error| error.to_string())?,
         None => UserConfig::default(),
     };
     let choices = ConversionChoices {
