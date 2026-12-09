@@ -293,9 +293,10 @@ fn copy_file_names(fields: &serde_json::Map<String, Value>) -> Vec<&str> {
         .collect()
 }
 
-/// Whether a `FILES` or `PATTERN` value stays inside its source: not empty, not a path of its own, and with no `..` part.
+/// Whether a `FILES` or `PATTERN` value stays inside its source: not empty, not a path of its own, with no `..` part, and with no glob braces, whose alternatives could hold one.
 fn relative_name_allowed(name: &str) -> bool {
     !name.is_empty()
+        && !name.contains(['{', '}'])
         && !name.starts_with('/')
         && !pathlike(name)
         && name.split(['/', '\\']).all(|part| part != "..")

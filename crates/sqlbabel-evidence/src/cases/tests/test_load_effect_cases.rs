@@ -995,6 +995,12 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("selects the source files with `../*`"),
         },
         LoadTestCase {
+            description: "COPY PATTERN with glob braces is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY INTO t FROM '/Volumes/<home_catalog>/<case_schema>/v1/d' FILEFORMAT = CSV PATTERN = '{..}/*.csv'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("selects the source files with `{..}/*.csv`"),
+        },
+        LoadTestCase {
             description: "COPY FILES naming an absolute path is refused",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY INTO t FROM '/Volumes/<home_catalog>/<case_schema>/v1/d' FILEFORMAT = CSV FILES = ('/x.csv')\"]\nstate = [{ table = \"t\" }]",
