@@ -192,6 +192,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: r#"SELECT NUMERIC '2.68' AS r, 2.5 AS s FROM input"#,
         },
         ConvertTestCase {
+            description: "a read of a JSON literal escaping a surrogate folds to the guard's error, where BigQuery reads a replacement character",
+            query: r#"SELECT CAST('{"s": "\ud83d\ude00"}' AS JSON) ->> '$.s' AS r FROM input"#,
+            expected_sql: "SELECT ERROR('BigQuery reads an escaped surrogate in this JSON as a replacement character, where DuckDB reads the character a pair escapes and rejects a lone one') AS r FROM input",
+        },
+        ConvertTestCase {
             description: "one-argument trim strips spaces only, where BigQuery's strips all whitespace",
             query: "SELECT trim(CAST(i AS VARCHAR)) AS r FROM input",
             expected_sql: "SELECT TRIM(CAST(i AS STRING), ' ') AS r FROM input",

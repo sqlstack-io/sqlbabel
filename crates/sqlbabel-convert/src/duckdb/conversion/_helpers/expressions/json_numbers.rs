@@ -2,7 +2,8 @@
 
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::constants::{
-    JSON_NEGATIVE_ZERO, JSON_NUMBER_ERROR, JSON_TOKEN_PATTERN, SMALLEST_NORMAL_DOUBLE,
+    JSON_ESCAPE_PATTERN, JSON_NEGATIVE_ZERO, JSON_NUMBER_ERROR, JSON_TOKEN_PATTERN,
+    SMALLEST_NORMAL_DOUBLE,
 };
 
 /// The JSON number token `t` as DuckDB prints it, raising where BigQuery cannot print it alike.
@@ -36,12 +37,30 @@ pub(crate) fn number_value_text(t: &str) -> String {
     )
 }
 
-/// The minified JSON text `q` with every number in it written as DuckDB prints it; NULL where `q` is.
-pub(crate) fn json_text(q: &str) -> String {
+/// The minified JSON text `q` written as DuckDB writes it: a string's `\u` escapes with upper-case digits and U+2028 and U+2029 unescaped, and with `numbers` every number as DuckDB prints it; NULL where `q` is.
+pub(crate) fn json_text(q: &str, numbers: bool) -> String {
+    let number = match numbers {
+        true => format!(
+            "WHEN REGEXP_CONTAINS(p, r'^-?[0-9]') THEN {} ",
+            number_text("p")
+        ),
+        false => String::new(),
+    };
     format!(
-        "IF({q} IS NULL, NULL, ARRAY_TO_STRING(ARRAY(SELECT IF(REGEXP_CONTAINS(p, r'^-?[0-9]'), {number}, p) \
+        "IF({q} IS NULL, NULL, ARRAY_TO_STRING(ARRAY(SELECT CASE {number}\
+         WHEN STARTS_WITH(p, '\"') AND STRPOS(p, r'\\u') > 0 THEN {string} ELSE p END \
          FROM UNNEST(REGEXP_EXTRACT_ALL({q}, r'{JSON_TOKEN_PATTERN}')) AS p WITH OFFSET AS k ORDER BY k), ''))",
-        number = number_text("p"),
+        string = escaped("p"),
+    )
+}
+
+/// The JSON string token `p` with BigQuery's `\u` escapes written as DuckDB writes them.
+fn escaped(p: &str) -> String {
+    format!(
+        "ARRAY_TO_STRING(ARRAY(SELECT IF(STARTS_WITH(s, r'\\u'), \
+         IF(s IN (r'\\u2028', r'\\u2029'), CODE_POINTS_TO_STRING([IF(s = r'\\u2028', 8232, 8233)]), \
+         CONCAT(r'\\u', UPPER(SUBSTR(s, 3)))), s) \
+         FROM UNNEST(REGEXP_EXTRACT_ALL({p}, r'{JSON_ESCAPE_PATTERN}')) AS s WITH OFFSET AS m ORDER BY m), '')"
     )
 }
 

@@ -13,8 +13,8 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
     JSON_MALFORMED_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, JSON_NUMBER_TEXT_DIVERGENCE,
-    JSON_ROOT_PATH, JSON_RULE, JSON_SYNTAX_ERROR, JSON_SYNTAX_PATTERN,
-    JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
+    JSON_ROOT_PATH, JSON_RULE, JSON_SURROGATE_ERROR, JSON_SURROGATE_PATTERN, JSON_SYNTAX_ERROR,
+    JSON_SYNTAX_PATTERN, JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -127,8 +127,8 @@ pub(crate) fn json_read(
         Read::Text | Read::Scalar => format!("JSON_QUERY({document}, {path})"),
     };
     let (text, divergence) = match site.options.json_number_text {
-        true => ("q".to_owned(), JSON_NUMBER_TEXT_DIVERGENCE),
-        false => (json_text("q"), JSON_NUMBER_RAISE_DIVERGENCE),
+        true => (json_text("q", false), JSON_NUMBER_TEXT_DIVERGENCE),
+        false => (json_text("q", true), JSON_NUMBER_RAISE_DIVERGENCE),
     };
     site.log.divergence(divergence, construct(name));
     let value = match read {
@@ -138,11 +138,47 @@ pub(crate) fn json_read(
         ),
         Read::Scalar => format!("IF(REGEXP_CONTAINS(q, r'^[\\[{{]') OR q = 'null', NULL, {text})"),
     };
-    let sql = format!("WITH(q AS {query}, {value})");
+    let sql = match &x.constant {
+        Some(Constant::Text(document)) if escapes_surrogate(document) => {
+            site.log
+                .divergence(JSON_SYNTAX_RAISE_DIVERGENCE, construct(name));
+            return Ok(computed(
+                format!("ERROR({})", string_literal(JSON_SURROGATE_ERROR)),
+                data_type,
+                true,
+            ));
+        }
+        Some(_) => format!("WITH(q AS {query}, {value})"),
+        None => format!(
+            "IF(REGEXP_CONTAINS({x}, r'{JSON_SURROGATE_PATTERN}'), ERROR({error}), WITH(q AS {query}, {value}))",
+            x = x.sql,
+            error = string_literal(JSON_SURROGATE_ERROR),
+        ),
+    };
     Ok(Emitted {
         json_read: Some((sql.clone(), query)),
         ..computed(sql, data_type, true)
     })
+}
+
+/// Whether the JSON text `text` escapes a surrogate, `\u` and a code unit from D800 to DFFF.
+fn escapes_surrogate(text: &str) -> bool {
+    let mut characters = text.chars();
+    while let Some(character) = characters.next() {
+        if character != '\\' {
+            continue;
+        }
+        let escape: String = characters.clone().take(3).collect();
+        let mut code = escape.chars();
+        if code.next() == Some('u')
+            && matches!(code.next(), Some('d' | 'D'))
+            && matches!(code.next(), Some('8'..='9' | 'a'..='f' | 'A'..='F'))
+        {
+            return true;
+        }
+        characters.next();
+    }
+    false
 }
 
 /// A JSON path given as an array index, `->0`, as the path text `$[0]`; DuckDB's index counted back from the end has no BigQuery path.

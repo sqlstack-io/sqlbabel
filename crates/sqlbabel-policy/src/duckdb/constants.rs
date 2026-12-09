@@ -59,19 +59,23 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "json_syntax_raise",
-        title: "BigQuery rejects four kinds of JSON DuckDB reads",
+        title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
         differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \
                   range, and nesting past 500 levels in JSON, which BigQuery's JSON parser \
-                  rejects.",
+                  rejects. BigQuery's reads of JSON text also turn an escaped surrogate pair, \
+                  such as \\ud83d\\ude00, into replacement characters.",
         details: Some(
             "The converted SQL raises \"BigQuery cannot parse this JSON, which DuckDB reads\" \
              where json_type, json_exists, json_array_length or json_valid reads such JSON, \
-             and where a cast to JSON cannot tell it from text DuckDB rejects. JSON written \
-             as a literal is read when it converts and relies on nothing when it is standard.",
+             and where a cast to JSON cannot tell it from text DuckDB rejects. A JSON read \
+             raises \"BigQuery reads an escaped surrogate in this JSON\" where the document \
+             escapes a surrogate. JSON written as a literal is read when it converts and relies \
+             on nothing when it is standard and escapes no surrogate.",
         ),
-        fine_when: "Every JSON text the query reads is standard JSON nested at most 500 levels.",
-        wrong_when: "A JSON text holds one of the four: the converted SQL raises an \
-                     error where DuckDB returns a value, never a different value.",
+        fine_when: "Every JSON text the query reads is standard JSON nested at most 500 levels, \
+                    with characters past U+FFFF written as themselves.",
+        wrong_when: "A JSON text holds one of the four or escapes a surrogate: the converted SQL \
+                     raises an error where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

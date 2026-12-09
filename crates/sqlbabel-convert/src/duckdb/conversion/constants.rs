@@ -32,6 +32,12 @@ pub const JSON_RULE: &str = "duckdb.json";
 pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
 /// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
 pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
+/// A guard's message where JSON text escapes a surrogate, which BigQuery's reads of JSON text decode as a replacement character.
+pub const JSON_SURROGATE_ERROR: &str = "BigQuery reads an escaped surrogate in this JSON as a replacement character, where DuckDB reads the character a pair escapes and rejects a lone one";
+/// What a BigQuery regular expression finds where JSON text escapes a surrogate: `\u` and a code unit from D800 to DFFF after an even run of backslashes.
+pub const JSON_SURROGATE_PATTERN: &str = r"(?:^|[^\\])(?:\\\\)*\\u[dD][89a-fA-F]";
+/// The parts of a JSON string token: a `\u` escape, another escape, or a run of other characters.
+pub const JSON_ESCAPE_PATTERN: &str = r"\\u[0-9a-fA-F]{4}|\\.|[^\\]+";
 /// A guard's message where DuckDB rejects text as JSON, worded as DuckDB's own error.
 pub const JSON_MALFORMED_ERROR: &str = "Conversion Error: Malformed JSON";
 /// What a BigQuery regular expression finds in JSON text only DuckDB reads, read only once BigQuery's parser has failed: a comma before a closing bracket, NaN or Infinity in any case, a number with an exponent past 99 or 210 digits in a row, which every number past the double range has, or 501 opening brackets, which nesting past BigQuery's 500 levels needs.

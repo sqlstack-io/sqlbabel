@@ -350,7 +350,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [BigQuery reads less text as a number or a boolean](#text_raise) | `text_raise` | allowed | an error |
 | [BigQuery raises beyond its one integer type](#int64_raise) | `int64_raise` | allowed | an error |
 | [BigQuery's REPEAT, LPAD and RPAD raise past 1 MB](#size_raise) | `size_raise` | allowed | an error |
-| [BigQuery rejects four kinds of JSON DuckDB reads](#json_syntax_raise) | `json_syntax_raise` | allowed | an error |
+| [BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates](#json_syntax_raise) | `json_syntax_raise` | allowed | an error |
 | [JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does](#json_number_raise) | `json_number_raise` | allowed | an error |
 | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
 | [lower and upper raise on a few rare characters](#case_raise) | `case_raise` | allowed | an error |
@@ -391,12 +391,12 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 ### `json_syntax_raise`
 
-**BigQuery rejects four kinds of JSON DuckDB reads.** Allowed by default.
+**BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates.** Allowed by default.
 
-- **What differs:** DuckDB reads a trailing comma, NaN or Infinity, a number past the double range, and nesting past 500 levels in JSON, which BigQuery's JSON parser rejects.
-- **Fine when:** Every JSON text the query reads is standard JSON nested at most 500 levels.
-- **Wrong when:** A JSON text holds one of the four: the converted SQL raises an error where DuckDB returns a value, never a different value.
-- **Details:** The converted SQL raises "BigQuery cannot parse this JSON, which DuckDB reads" where json_type, json_exists, json_array_length or json_valid reads such JSON, and where a cast to JSON cannot tell it from text DuckDB rejects. JSON written as a literal is read when it converts and relies on nothing when it is standard.
+- **What differs:** DuckDB reads a trailing comma, NaN or Infinity, a number past the double range, and nesting past 500 levels in JSON, which BigQuery's JSON parser rejects. BigQuery's reads of JSON text also turn an escaped surrogate pair, such as \ud83d\ude00, into replacement characters.
+- **Fine when:** Every JSON text the query reads is standard JSON nested at most 500 levels, with characters past U+FFFF written as themselves.
+- **Wrong when:** A JSON text holds one of the four or escapes a surrogate: the converted SQL raises an error where DuckDB returns a value, never a different value.
+- **Details:** The converted SQL raises "BigQuery cannot parse this JSON, which DuckDB reads" where json_type, json_exists, json_array_length or json_valid reads such JSON, and where a cast to JSON cannot tell it from text DuckDB rejects. A JSON read raises "BigQuery reads an escaped surrogate in this JSON" where the document escapes a surrogate. JSON written as a literal is read when it converts and relies on nothing when it is standard and escapes no surrogate.
 
 ### `json_number_raise`
 
