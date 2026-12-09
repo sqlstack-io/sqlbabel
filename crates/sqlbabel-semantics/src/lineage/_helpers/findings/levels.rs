@@ -3,6 +3,7 @@
 use rustc_hash::FxHashMap;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::ExpressionWalk;
+use sqlbabel_syntax::expressions::names::models::Column;
 use sqlbabel_syntax::expressions::queries::models::{
     JoinKind, NamedWindow, OrderBy, Over, Select, Subquery, WindowFrameBound, With,
 };
@@ -700,6 +701,25 @@ fn clause_findings(
                     (level.scope.ctes, Some(level.scope), &aliases),
                     context,
                 ));
+            }
+            Expression::NamePath(path) => {
+                if let [table, name, field, ..] = path.parts.as_slice() {
+                    let column = Column {
+                        name: name.clone(),
+                        table: Some(table.clone()),
+                        join_mark: false,
+                        trailing_comments: Vec::new(),
+                        span: None,
+                        inferred_type: None,
+                        position: None,
+                    };
+                    own.extend(field_access_finding(
+                        &column,
+                        field,
+                        (level, &bound),
+                        context,
+                    ));
+                }
             }
             Expression::Dot(dot) => match unannotated(&dot.this) {
                 Expression::Column(column) => {
