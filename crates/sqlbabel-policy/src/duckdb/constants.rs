@@ -88,6 +88,18 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "list_size_raise",
+        title: "list_resize and repeat of a list raise past 1,048,576 elements",
+        differs: "The converted list_resize and repeat of a list raise past 1,048,576 elements, \
+                  where DuckDB builds longer lists. A size known within that limit converts with \
+                  no raise.",
+        details: None,
+        fine_when: "Every resized or repeated list holds at most 1,048,576 elements.",
+        wrong_when: "A list grows past that: the converted SQL raises an error where DuckDB returns \
+                     a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "json_syntax_raise",
         title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
         differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \

@@ -21,8 +21,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, list as items, node_kind, outside_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    FUNCTION_KIND, GENERATE_ARRAY_LIMIT, LIST_HASH_ORDER_REASON, LIST_RULE, LIST_SIZE_REASON,
-    NULL_MASK_ERROR, REPEAT_FOLD_LIMIT,
+    FUNCTION_KIND, GENERATE_ARRAY_LIMIT, LIST_HASH_ORDER_REASON, LIST_RULE, LIST_SIZE_DIVERGENCE,
+    NULL_MASK_ERROR, REPEAT_FOLD_LIMIT, RESIZE_NEGATIVE_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -684,7 +684,18 @@ fn resized(
             ));
         }
         Some(0) => return Ok(emptied(list, site)),
-        known => (within_generate_limit(known, name)? - 1).to_string(),
+        Some(n) => {
+            past_generate_limit(n, name, site);
+            (n - 1).to_string()
+        }
+        None => {
+            site.log.divergence(LIST_SIZE_DIVERGENCE, name);
+            format!(
+                "IF({s} < 0, ERROR({}), {s} - 1)",
+                string_literal(RESIZE_NEGATIVE_ERROR),
+                s = size.operand()
+            )
+        }
     };
     let o = site.scope.fresh("o");
     let x = list.operand();
@@ -729,9 +740,8 @@ fn repeated(
                 site,
             ));
         }
-        count => {
-            within_generate_limit(count, name)?;
-        }
+        Some(count) => past_generate_limit(count, name, site),
+        None => site.log.divergence(LIST_SIZE_DIVERGENCE, name),
     }
     let rows = Rows::at(site);
     let r = site.scope.fresh("r");
@@ -749,11 +759,10 @@ fn repeated(
     ))
 }
 
-/// A `count` of elements known within the most BigQuery's GENERATE_ARRAY returns; any other refuses.
-fn within_generate_limit(count: Option<i128>, name: &str) -> Result<i128, Refusal> {
-    match count {
-        Some(count) if count <= GENERATE_ARRAY_LIMIT => Ok(count),
-        _ => Err(outside_function(name, LIST_SIZE_REASON.to_owned())),
+/// Records that GENERATE_ARRAY raises where its known `count` of elements passes BigQuery's limit.
+fn past_generate_limit(count: i128, name: &str, site: Site<'_>) {
+    if count > GENERATE_ARRAY_LIMIT {
+        site.log.divergence(LIST_SIZE_DIVERGENCE, name);
     }
 }
 

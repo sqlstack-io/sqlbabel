@@ -19,10 +19,10 @@ pub const NULL_LIST_ERROR: &str =
     "BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned";
 /// The divergence of a NULL element in a result column's list, on which BigQuery raises its own error.
 pub const NULL_ELEMENT_DIVERGENCE: &str = "null_element_raise";
+/// The divergence of list_resize and repeat building their positions with GENERATE_ARRAY, which raises past 1,048,576 elements.
+pub const LIST_SIZE_DIVERGENCE: &str = "list_size_raise";
 /// The most elements BigQuery's GENERATE_ARRAY returns.
 pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
-/// Why list_resize and repeat refuse a size known only when it runs or past GENERATE_ARRAY's limit.
-pub const LIST_SIZE_REASON: &str = "the converted SQL builds the list with BigQuery's GENERATE_ARRAY, which raises past 1,048,576 elements where DuckDB builds longer lists, so no rule converts a size known only when it runs or past that limit";
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
 pub const LAMBDA_RULE: &str = "duckdb.lambda";
 /// Why `list_reduce` refuses.
@@ -32,6 +32,8 @@ pub const LIST_HASH_ORDER_REASON: &str = "DuckDB's documentation leaves the orde
 /// DuckDB's error where `list_select` or `list_where` reads a NULL in its second list, which the converted SQL raises too.
 pub const NULL_MASK_ERROR: &str =
     "Invalid Input Error: NULLs are not allowed as list elements in the second input parameter.";
+/// DuckDB's error where `list_resize` is asked for a negative size.
+pub const RESIZE_NEGATIVE_ERROR: &str = "Conversion Error: list_resize cannot take a negative size";
 /// The most copies of a list `repeat` with a known count writes as ARRAY_CONCAT of the list.
 pub const REPEAT_FOLD_LIMIT: i128 = 8;
 /// The rule writing `+`, `-`, `*`, `/`, `//`, `%` and unary minus, raising where DuckDB raises.

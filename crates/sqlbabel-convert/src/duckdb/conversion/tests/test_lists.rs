@@ -1,6 +1,8 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::conversion::models::DuckdbOptions;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, ListSizeTestCase, RefuseTestCase,
+};
 
 /// A list never NULL, a NULL list, a list of DOUBLEs, a BIGINT column named `e`, the name an element's alias would take, and text.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST([1, 2] AS INTEGER[]) AS l, CAST(NULL AS INTEGER[]) AS n, CAST([1.5] AS DOUBLE[]) AS d, CAST(2 AS BIGINT) AS e, CAST('a,b' AS VARCHAR) AS t) ";
@@ -132,16 +134,6 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             expected_reason: "take no part in a match",
         },
         RefuseTestCase {
-            description: "list_resize to a size known only when it runs refuses, as GENERATE_ARRAY has a limit",
-            query: "SELECT list_resize(l, e) AS r FROM input",
-            expected_reason: "past 1,048,576 elements",
-        },
-        RefuseTestCase {
-            description: "repeat past GENERATE_ARRAY's limit refuses",
-            query: "SELECT repeat([1], 2000000) AS r FROM input",
-            expected_reason: "past 1,048,576 elements",
-        },
-        RefuseTestCase {
             description: "list_reduce refuses, as BigQuery has no fold",
             query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
             expected_reason: "no fold",
@@ -158,6 +150,44 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             "{}: {}",
             test_case.description,
             refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_list_sizes_when_converted_then_only_sizes_past_generate_arrays_limit_record_the_raise()
+ {
+    let test_cases = [
+        ListSizeTestCase {
+            description: "a size known within the limit",
+            query: "SELECT list_resize(l, 3) AS r FROM input",
+            expected_raise: false,
+        },
+        ListSizeTestCase {
+            description: "a count known past the limit",
+            query: "SELECT repeat([1], 2000000) AS r FROM input",
+            expected_raise: true,
+        },
+        ListSizeTestCase {
+            description: "a size read from a column",
+            query: "SELECT list_resize(l, e) AS r FROM input",
+            expected_raise: true,
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted
+                .provenance
+                .divergences
+                .contains_key("list_size_raise"),
+            test_case.expected_raise,
+            "{}",
+            test_case.description
         );
     }
 }
