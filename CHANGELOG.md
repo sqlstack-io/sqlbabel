@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.66.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.65.1...v0.66.0) (2026-12-09)
+
+
+### Features
+
+* **duckdb:** bind three-part names by their longest relation prefix ([#598](https://github.com/sqlstack-io/sqlbabel/issues/598)) ([511cb04](https://github.com/sqlstack-io/sqlbabel/commit/511cb0447ad0c6db48a5623623d2ee44591e79a4))
+* **duckdb:** translate numbers, operators, casts and literals to BigQuery ([#599](https://github.com/sqlstack-io/sqlbabel/issues/599)) ([7a45b40](https://github.com/sqlstack-io/sqlbabel/commit/7a45b4024ebf7ed19f641d65102d1a40e9fd305b))
+* **recorder:** run a case's setup statements before its query ([#597](https://github.com/sqlstack-io/sqlbabel/issues/597)) ([b157d1e](https://github.com/sqlstack-io/sqlbabel/commit/b157d1e374bb7c262299fd4da1d0a89a4c0ed099))
+
+
+### Bug Fixes
+
+* **semantics:** read a Snowflake three-part name as schema.table.column ([#601](https://github.com/sqlstack-io/sqlbabel/issues/601)) ([46c60ba](https://github.com/sqlstack-io/sqlbabel/commit/46c60bafea9376598cc95001397dbe4cf657107e))
+
 ## [0.65.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.65.0...v0.65.1) (2026-12-08)
 
 
