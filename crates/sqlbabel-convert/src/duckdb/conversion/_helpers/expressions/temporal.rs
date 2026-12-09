@@ -334,10 +334,10 @@ pub(crate) fn digit_value<T: TryFrom<i128>>(text: &str) -> Option<T> {
     let value = text.bytes().try_fold(0i128, |value, byte| {
         value.checked_mul(10)?.checked_add(i128::from(byte - b'0'))
     })?;
-    match T::try_from(value) {
-        Ok(value) => Some(value),
-        Err(_) => None,
-    }
+    let Ok(value) = T::try_from(value) else {
+        return None;
+    };
+    Some(value)
 }
 
 /// The days in `month` of `year` in the proleptic Gregorian calendar.

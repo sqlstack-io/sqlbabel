@@ -12,6 +12,7 @@ MAX_CARD_CHARS = 90
 # Generated catalogues are checked by scripts/generate_*.py rather than a line cap.
 GENERATED_PAGES: set[str] = {
     "diagnostics/reference.mdx",
+    "known-differences.mdx",
 }
 
 # Phrases that indicate release-note or version-history wording in user docs.
