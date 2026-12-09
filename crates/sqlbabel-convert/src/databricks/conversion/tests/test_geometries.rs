@@ -12,10 +12,11 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES \
 fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_recorded_shapes() {
     let test_cases = [
         ConvertTestCase {
-            description: "ST_ASTEXT and ST_ASWKT write WKT without a space before a parenthesis or after a comma, raising for a shape no recording shows",
+            description: "ST_ASTEXT and ST_ASWKT write WKT without a space before a parenthesis or after a comma, raising for a shape no recording shows or a coordinate that is not a whole number",
             query: "SELECT st_astext(g) AS a, st_aswkt(h) AS b FROM input",
             expected_sql: &[
                 "replace(replace(ST_AsText(geo_shape), ', ', ','), ' (', '(')",
+                "lambda geo_coordinate: regexp_full_match(geo_coordinate, '-?[0-9]+')",
                 "regexp_full_match(ST_AsText(geo_shape), 'POLYGON \\(\\(([^ (),]+ [^ (),]+, ){3,}[^ (),]+ [^ (),]+\\)\\)')",
                 "ELSE CAST(error('no recording shows how Databricks reads this shape') AS VARCHAR) END)[1]",
             ],
@@ -48,6 +49,21 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
                 "ST_AsWKB(TRY(ST_GeomFromWKB(geo_source))) = geo_source",
             ],
             expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "the GEOGRAPHY readers type their result GEOGRAPHY(4326), or GEOGRAPHY(ANY) for TO_GEOGRAPHY and TRY_TO_GEOGRAPHY, and raise past longitude 180 or latitude 90",
+            query: "SELECT st_geogfromwkb(b) AS w, st_geogfromgeojson(s) AS j, to_geography(s) AS t, try_to_geography(b) AS y FROM input",
+            expected_sql: &[
+                "ST_AsWKB(TRY(ST_GeomFromWKB(geo_source))) = geo_source",
+                "error('no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value')",
+                "abs(CAST(geo_coordinate AS DOUBLE)) > CASE WHEN geo_position % 2 = 1 THEN 180 ELSE 90 END",
+            ],
+            expected_types: &[
+                DatabricksType::Geography(Some(4326)),
+                DatabricksType::Geography(Some(4326)),
+                DatabricksType::Geography(None),
+                DatabricksType::Geography(None),
+            ],
         },
         ConvertTestCase {
             description: "ST_ASBINARY and ST_ASGEOJSON write WKB, and GeoJSON without DuckDB's .0, raising for coordinates that are not whole numbers",

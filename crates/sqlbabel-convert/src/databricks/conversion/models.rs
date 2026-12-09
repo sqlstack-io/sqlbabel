@@ -3,8 +3,6 @@
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
-use crate::databricks::conversion::constants::GEOGRAPHY_SRID;
-
 /// A Databricks SQL type a converted value is known to have.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Hash)]
 #[serde(rename_all = "snake_case")]
@@ -76,8 +74,8 @@ pub enum DatabricksType {
     Variant,
     /// `GEOMETRY(srid)`, a planar shape held as DuckDB's core `GEOMETRY`; `None` is `GEOMETRY(ANY)`, whose values the conversions make only with SRID 0.
     Geometry(Option<u32>),
-    /// `GEOGRAPHY(4326)`, a shape on the sphere held as DuckDB's core `GEOMETRY`, only read and written.
-    Geography,
+    /// `GEOGRAPHY(srid)`, a shape on the sphere held as DuckDB's core `GEOMETRY`, only read and written; `None` is `GEOGRAPHY(ANY)`, whose values the conversions make only with SRID 4326.
+    Geography(Option<u32>),
 }
 
 /// One field of a `STRUCT` type.
@@ -247,7 +245,7 @@ impl DatabricksType {
                 format!("STRUCT({})", fields.join(", "))
             }
             Self::Variant => "JSON".to_owned(),
-            Self::Geometry(_) | Self::Geography => "GEOMETRY".to_owned(),
+            Self::Geometry(_) | Self::Geography(_) => "GEOMETRY".to_owned(),
         }
     }
 
@@ -295,7 +293,8 @@ impl DatabricksType {
             Self::Variant => "VARIANT".to_owned(),
             Self::Geometry(Some(srid)) => format!("GEOMETRY({srid})"),
             Self::Geometry(None) => "GEOMETRY(ANY)".to_owned(),
-            Self::Geography => format!("GEOGRAPHY({GEOGRAPHY_SRID})"),
+            Self::Geography(Some(srid)) => format!("GEOGRAPHY({srid})"),
+            Self::Geography(None) => "GEOGRAPHY(ANY)".to_owned(),
         }
     }
 
@@ -347,7 +346,7 @@ impl DatabricksType {
 
     /// Whether the type is a GEOMETRY or a GEOGRAPHY, which no rule compares, orders or groups.
     pub fn is_shape(self) -> bool {
-        matches!(self, Self::Geometry(_) | Self::Geography)
+        matches!(self, Self::Geometry(_) | Self::Geography(_))
     }
 
     /// Whether the type is a number: an integer, a float or a decimal.

@@ -142,7 +142,7 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
                     .map(|srid| DatabricksType::Geometry(Some(srid)))
                     .map_err(|_| refusal("the SRID is outside INT")),
                 ("geography", Some(srid)) if srid == u64::from(GEOGRAPHY_SRID) => {
-                    Ok(DatabricksType::Geography)
+                    Ok(DatabricksType::Geography(Some(GEOGRAPHY_SRID)))
                 }
                 _ => Err(refusal(GEOMETRY_ANY_REFUSAL)),
             };
