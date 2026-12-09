@@ -161,6 +161,38 @@ failure = "loud"
 reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
 native_errors = ["Integer Overflow*", "int64 overflow*", "int64 out of range*"]
 
+[divergences.size_raise]
+constructs = ["fn:repeat", "fn:lpad", "fn:rpad"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, where DuckDB returns up to 4 GB. Every output of 1 MB or less is the same. The failure is loud, never a wrong value."
+native_errors = ["Output of REPEAT exceeds max allowed output size*", "Output of LPAD/RPAD exceeds max allowed output size*"]
+
+[divergences.json_syntax_raise]
+constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB reads three spellings standard JSON forbids, which BigQuery's parser rejects: a trailing comma, NaN or Infinity, and a number past the double range. BigQuery's parser also stops at 500 levels of nesting, where DuckDB's reads on. Every other standard JSON text reads the same. The failure is loud, never a wrong value."
+native_errors = ["BigQuery cannot parse this JSON, which DuckDB reads*", "Invalid input: syntax error while parsing*", "Invalid input: number overflow parsing*"]
+
+[divergences.case_raise]
+constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's lower and upper map a few rare characters differently from BigQuery's LOWER and UPPER, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota. The conversion raises on text holding a character of a short class that contains every such character, so the extra characters it holds only raise and never change a value. Every other text gives the same value. --strict keeps this guard: it is the strict form of lower and upper, and set case_mapping = true under [allow] writes plain LOWER and UPPER instead."
+kept_under_strict = true
+native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
+
+[divergences.case_mapping]
+constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case differently, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota; text holding one gets BigQuery's case, with no error. `sqlbabel explain case_mapping` lists them. --strict ignores the allowance and keeps the guard."
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"

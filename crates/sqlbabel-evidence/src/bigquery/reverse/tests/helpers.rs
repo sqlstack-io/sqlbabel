@@ -15,8 +15,11 @@ use crate::pending::models::PendingCase;
 use crate::results::main::content_sha256::content_sha256;
 use crate::verify::models::{CaseVerdict, Verdict, VerifyInputs};
 
-/// One DuckDB case reading BIGINT `x1`, its query as given.
-fn case_file(query: &str) -> String {
+/// One DuckDB case reading BIGINT `x1`, its query as given, expecting `expected` when set.
+fn case_file(query: &str, expected: Option<&str>) -> String {
+    let expected = expected
+        .map(|id| format!("expected_divergence = \"{id}\"\n"))
+        .unwrap_or_default();
     format!(
         r#"
 category = "translation"
@@ -31,13 +34,13 @@ rows = [["42"], ["NULL"]]
 query = "{query}"
 order = "ordered"
 tags = ["type-combination"]
-"#
+{expected}"#
     )
 }
 
-/// The verdict of the one case whose source is `query`: its conversion's pending file answered by `answer`, if any, then verified under the conversion `verified`.
+/// The verdict of the one case whose source is `query`, expecting `expected`: its conversion's pending file answered by `answer`, if any, then verified under the conversion `verified`.
 pub(crate) fn reverse_verdict(
-    query: &str,
+    (query, expected): (&str, Option<&str>),
     (recorded, answer): (&FixedConversion, Option<serde_json::Value>),
     verified: &FixedConversion,
 ) -> (CaseVerdict, Vec<String>, PendingCase) {
@@ -45,7 +48,7 @@ pub(crate) fn reverse_verdict(
     let root = directory.path();
     let cases_dir = root.join("cases").join("translation");
     std::fs::create_dir_all(&cases_dir).expect("cases directory");
-    std::fs::write(cases_dir.join("form.toml"), case_file(query)).expect("case file");
+    std::fs::write(cases_dir.join("form.toml"), case_file(query, expected)).expect("case file");
     let policy_path =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-duckdb.toml");
     let policy = load_policy(&policy_path).expect("the DuckDB policy is valid");

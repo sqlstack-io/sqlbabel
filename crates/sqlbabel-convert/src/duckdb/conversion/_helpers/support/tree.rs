@@ -111,14 +111,20 @@ pub(crate) fn unresolved_node(kind: &str, reason: String) -> Refusal {
     }
 }
 
-/// A missing-rule refusal of the function `name`.
+/// A missing-rule refusal of the function `name`, keyed by its upper-case name as the parsed call is.
 pub(crate) fn refused_function(name: &str, reason: String) -> Refusal {
-    missing(Construct::new(ConstructFamily::Function, name), reason)
+    missing(
+        Construct::new(ConstructFamily::Function, name.to_ascii_uppercase()),
+        reason,
+    )
 }
 
-/// A refusal of the function `name` whose rule covers it, for arguments outside the rule's types.
+/// A refusal of the function `name` whose rule covers it, for arguments outside the rule's types, keyed by its upper-case name as the parsed call is.
 pub(crate) fn outside_function(name: &str, reason: String) -> Refusal {
-    outside_conditions(Construct::new(ConstructFamily::Function, name), reason)
+    outside_conditions(
+        Construct::new(ConstructFamily::Function, name.to_ascii_uppercase()),
+        reason,
+    )
 }
 
 /// A field's value, `Null` when absent.

@@ -582,3 +582,11 @@ pub(crate) struct DialectReportTestCase {
     pub(crate) expected_assumptions: serde_json::Value,
     pub(crate) expected_allowed_by: serde_json::Value,
 }
+
+pub(crate) struct CaseMappingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) arguments: &'static [&'static str],
+    pub(crate) policy_file: Option<&'static str>,
+    pub(crate) expected_select: &'static str,
+    pub(crate) expected_notes: usize,
+}

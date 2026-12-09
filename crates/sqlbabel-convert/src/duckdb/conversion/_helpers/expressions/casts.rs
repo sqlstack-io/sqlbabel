@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::json::parsed_json;
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, numeric_fits,
 };
@@ -77,13 +78,14 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
         }
         "var_char" | "char" | "text" | "string" | "text_with_length" => Ok(DuckdbType::Varchar),
         "blob" | "binary" | "var_binary" => Ok(DuckdbType::Blob),
+        "json" => Ok(DuckdbType::Json),
         "float" => Err(outside(
             "cast",
             "FLOAT is a 32-bit float, which BigQuery has no type for".to_owned(),
         )),
         name => Err(outside(
             "cast",
-            format!("no rule converts to the {name} type, which DQ-1 leaves to a later rule"),
+            format!("no rule converts to the {name} type yet"),
         )),
     }
 }
@@ -107,7 +109,12 @@ pub(crate) fn converted(
         (_, target) if target.is_integer() => to_integer(value, target, try_cast, site),
         (_, DuckdbType::Double) => to_double(value, try_cast, site),
         (_, DuckdbType::Decimal { .. }) => to_decimal(value, target, try_cast, site),
+        (DuckdbType::Json, DuckdbType::Varchar) => Ok(Emitted {
+            data_type: DuckdbType::Varchar,
+            ..value
+        }),
         (_, DuckdbType::Varchar) => to_text(value),
+        (DuckdbType::Varchar, DuckdbType::Json) => parsed_json(value, site),
         (_, DuckdbType::Boolean) => to_boolean(value, try_cast, site),
         (DuckdbType::Varchar | DuckdbType::Blob, DuckdbType::Blob) => to_blob(value),
         (source, target) => Err(unconverted(source, target)),

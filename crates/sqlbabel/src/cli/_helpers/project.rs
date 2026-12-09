@@ -203,7 +203,7 @@ pub(crate) fn dialect_choices(
         .filter(
             |(name, divergence)| match (conversion.strict, allow.get(*name)) {
                 (_, Some(false)) => true,
-                (true, _) => !confirmed.contains(*name),
+                (true, _) => !confirmed.contains(*name) && !divergence.kept_under_strict,
                 (false, Some(true)) => false,
                 (false, None) => divergence.default == BuiltinDefault::Refuse,
             },

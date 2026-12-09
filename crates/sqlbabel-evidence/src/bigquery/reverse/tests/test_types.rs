@@ -41,6 +41,8 @@ pub(crate) struct ReverseTestCase {
     pub description: &'static str,
     /// The case's DuckDB query.
     pub query: &'static str,
+    /// The divergence the case expects, if any.
+    pub expected_divergence: Option<&'static str>,
     /// The conversion whose pending file BigQuery answered.
     pub recorded: FixedConversion,
     /// The conversion verify judges.
@@ -51,6 +53,8 @@ pub(crate) struct ReverseTestCase {
     pub expected_verdict: &'static str,
     /// Whether DuckDB's and BigQuery's errors agree.
     pub expected_errors_agree: bool,
+    /// Whether both raised and BigQuery's error is a relied divergence's own.
+    pub expected_divergence_raise: bool,
     /// Recordings no current conversion names.
     pub expected_unreferenced: usize,
 }
