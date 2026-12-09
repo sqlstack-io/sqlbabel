@@ -573,3 +573,15 @@ pub(crate) struct DistinctArgumentTestCase {
     pub(crate) expected_state: Option<ResultState>,
     pub(crate) expected_problem: &'static str,
 }
+
+/// IFF's form in the given `[[cited_forms]]` groups, the keys its cited case t001 holds beside `node:column`, and the state it must take or the load problem.
+pub(crate) struct CitedGroupsTestCase {
+    pub(crate) description: &'static str,
+    /// The `[[cited_forms]]` and `[[no_form]]` sections appended to the fixture links.
+    pub(crate) cited: &'static str,
+    pub(crate) keys: &'static [&'static str],
+    /// The form's state, or none when loading fails.
+    pub(crate) expected_state: Option<ResultState>,
+    /// Text the load problems hold, empty when there are none.
+    pub(crate) expected_problem: &'static str,
+}

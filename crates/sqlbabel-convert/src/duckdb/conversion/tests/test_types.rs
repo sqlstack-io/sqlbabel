@@ -11,3 +11,10 @@ pub(crate) struct RefuseTestCase {
     pub(crate) query: &'static str,
     pub(crate) expected_reason: &'static str,
 }
+
+/// A query over the shared fixture and whether its conversion relies on DuckDB's session time zone being UTC.
+pub(crate) struct SessionZoneTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_assumed: bool,
+}

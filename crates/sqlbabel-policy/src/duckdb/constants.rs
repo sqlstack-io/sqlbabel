@@ -23,9 +23,10 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         name: "text_raise",
         title: "BigQuery reads less text as a number or a boolean",
         differs: "BigQuery's CAST rejects text DuckDB reads, such as '1.5' or '1e3' as an integer, \
-                  '1_000' as any number and 't' or 'yes' as a boolean.",
+                  '1_000' as any number, 't' or 'yes' as a boolean and '12:34' as a time.",
         details: None,
-        fine_when: "The text cast holds plain digits, a plain decimal or true and false.",
+        fine_when: "The text cast holds plain digits, a plain decimal, true and false, or a date \
+                    and time written YYYY-MM-DD HH:MM:SS.",
         wrong_when: "The text uses a spelling only DuckDB reads: the converted SQL raises an error \
                      where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
@@ -139,6 +140,51 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         ),
         fine_when: "The text holds none of those characters, or BigQuery's case for them is wanted.",
         wrong_when: "The text holds one: BigQuery returns its own case for it, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "temporal_range_raise",
+        title: "BigQuery holds no infinite or out-of-range date, time or interval",
+        differs: "BigQuery's dates, datetimes and timestamps hold years 1 to 9999 with no \
+                  infinity, its times stop before 24:00:00 and its intervals hold at most 10,000 \
+                  years, where DuckDB holds infinity, years outside 1 to 9999, 24:00:00, larger \
+                  intervals and nanoseconds.",
+        details: Some(
+            "The converted SQL raises where DuckDB's value lies outside BigQuery's range, or where \
+             date arithmetic or an interval leaves it. A date, time or interval written as a \
+             literal is read when it converts and relies on nothing when it lies within range.",
+        ),
+        fine_when: "Every date and time lies between years 1 and 9999 and before 24:00:00 with \
+                    no digit below a microsecond, and every interval within 10,000 years.",
+        wrong_when: "A value is infinite or out of range: the converted SQL raises an error where \
+                     DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "non_finite_interval_raise",
+        title: "to_seconds and to_milliseconds raise another kind of error on NaN and infinity",
+        differs: "DuckDB and the converted SQL both raise on a NaN or infinite amount, DuckDB with \
+                  an out-of-range interval and BigQuery with an invalid conversion to BIGNUMERIC.",
+        details: None,
+        fine_when: "Every amount is finite, or code needs only to know that the statement raised.",
+        wrong_when: "Code reads the error's kind: the converted SQL raises another kind of error \
+                     where DuckDB raises, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "duckdb_session_zone_utc",
+        title: "Local dates, times and parts of a TIMESTAMPTZ read in UTC",
+        differs: "DuckDB reads a TIMESTAMPTZ's date, wall time and parts, offset-less timestamp \
+                  text and its local clock in its session time zone, and the converted SQL reads \
+                  them in UTC, BigQuery's default.",
+        details: Some(
+            "A TIMESTAMPTZ's epoch, and a TIMESTAMPTZ moved by hours, minutes or seconds, are \
+             the same in every zone and rely on nothing. current_timestamp and now() return the \
+             same instant in every zone.",
+        ),
+        fine_when: "DuckDB's TimeZone setting is UTC.",
+        wrong_when: "DuckDB runs in another time zone, such as America/New_York: the converted \
+                     SQL returns the UTC reading, with no error.",
         failure: DivergenceFailure::Value,
     },
 ];

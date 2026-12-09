@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_arithmetic;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, number, numeric_fits,
@@ -149,6 +150,9 @@ pub(crate) fn apply(
     (left, right): (Emitted, Emitted),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    if left.data_type.is_temporal() || right.data_type.is_temporal() {
+        return temporal_arithmetic(kind, operator, (&left, &right), site);
+    }
     let _rule = site.log.rule(ARITHMETIC_RULE);
     let meet = number_type(&left, &right, kind)?;
     match (operator, meet) {

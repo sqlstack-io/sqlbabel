@@ -3,7 +3,11 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_cast;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::intervals::{
+    interval_constant, interval_text,
+};
 use crate::duckdb::conversion::_helpers::expressions::json::parsed_json;
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::{
     number_condition, number_value_text,
@@ -12,6 +16,9 @@ use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, numeric_fits,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    temporal_text, unit_cast, unit_type,
+};
 use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
@@ -32,6 +39,11 @@ const INTEGER_TEXT_ERROR: &str = "Bad int64 value";
 /// A `cast` or `try_cast` node.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, kind, &["this", "to"])?;
+    if let Some(unit) = unit_type(field(node, "to")) {
+        let value = expression(field(node, "this"), site)?;
+        let _rule = site.log.rule(CAST_RULE);
+        return unit_cast(value, unit, site);
+    }
     let target = target_type(field(node, "to"))?;
     let value = expression(field(node, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
@@ -84,6 +96,19 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
         "var_char" | "char" | "text" | "string" | "text_with_length" => Ok(DuckdbType::Varchar),
         "blob" | "binary" | "var_binary" => Ok(DuckdbType::Blob),
         "json" => Ok(DuckdbType::Json),
+        "date" => Ok(DuckdbType::Date),
+        "timestamp" | "time" if length("precision").is_some() => Err(outside(
+            "cast",
+            format!("no rule converts a {name} with a precision"),
+        )),
+        "timestamp" if zoned(to) => Ok(DuckdbType::TimestampTz),
+        "timestamp" => Ok(DuckdbType::Timestamp),
+        "time" if zoned(to) => Err(outside(
+            "cast",
+            "TIMETZ is a time of day with an offset, which BigQuery has no type for".to_owned(),
+        )),
+        "time" => Ok(DuckdbType::Time),
+        "interval" => Ok(DuckdbType::Interval),
         "float" => Err(outside(
             "cast",
             "FLOAT is a 32-bit float, which BigQuery has no type for".to_owned(),
@@ -93,6 +118,11 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
             format!("no rule converts to the {name} type yet"),
         )),
     }
+}
+
+/// Whether a serialised `timestamp` or `time` type carries a zone.
+fn zoned(to: &Value) -> bool {
+    to.get("timezone").and_then(Value::as_bool).unwrap_or(false)
 }
 
 /// `value` converted to `target` as DuckDB's `CAST` converts it, or as `TRY_CAST` does when `try_cast`.
@@ -128,6 +158,35 @@ pub(crate) fn converted(
         (DuckdbType::Varchar, DuckdbType::Json) => parsed_json(value, site),
         (_, DuckdbType::Boolean) => to_boolean(value, try_cast, site),
         (DuckdbType::Varchar | DuckdbType::Blob, DuckdbType::Blob) => to_blob(value),
+        (DuckdbType::Varchar, DuckdbType::Interval) => match &value.constant {
+            Some(Constant::Text(text)) => match interval_text(text) {
+                Some(span) => Ok(interval_constant(span, "cast", site)),
+                None => Err(outside(
+                    "cast",
+                    format!("no rule reads `{text}` as an interval as DuckDB does"),
+                )),
+            },
+            _ => Err(unconverted(source, target)),
+        },
+        (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
+            Some(Constant::Text(text)) => temporal_text(text, target, site),
+            _ if target == DuckdbType::TimestampTz => Err(outside(
+                "cast",
+                "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
+                    .to_owned(),
+            )),
+            _ => {
+                site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
+                Ok(computed(
+                    format!("CAST({} AS {})", value.sql, target.bigquery_name()),
+                    target,
+                    true,
+                ))
+            }
+        },
+        (source, target) if source.is_temporal() && target.is_temporal() => {
+            temporal_cast(value, target, site)
+        }
         (source, target) => Err(unconverted(source, target)),
     }
 }

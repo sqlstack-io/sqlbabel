@@ -1,5 +1,6 @@
 //! Command-line text shared by every command.
 
+use sqlbabel_convert::duckdb::conversion::constants::SESSION_ZONE_DIVERGENCE;
 use sqlbabel_diagnostics::classification::models::ConstructFamily;
 use sqlbabel_policy::policy::constants::{
     DATABRICKS_SESSION_ZONE, TIMEZONE_PARAMETER, UTC_ZONE_SPELLINGS,
@@ -104,7 +105,15 @@ pub(crate) const BIGQUERY_REPORTING: DialectReporting = DialectReporting {
     declared: &[],
     entry: |_| None,
 };
-/// How `convert` reads DuckDB SQL for BigQuery, which declares no session parameter.
+/// The session parameters `--dialect duckdb` takes: DuckDB's time zone, which conversions are proven in only as UTC.
+pub(crate) const DUCKDB_SETTINGS: [DeclaredSetting; 1] = [DeclaredSetting {
+    name: TIMEZONE_PARAMETER,
+    valid: |zone| UTC_ZONE_SPELLINGS.contains(&zone),
+    rejected: "DuckDB conversions for BigQuery are proven only in UTC; give UTC or Etc/UTC, as \
+               DuckDB's TimeZone setting",
+    confirms: SESSION_ZONE_DIVERGENCE,
+}];
+/// How `convert` reads DuckDB SQL for BigQuery, whose only session parameter is DuckDB's time zone.
 pub(crate) const DUCKDB_REPORTING: DialectReporting = DialectReporting {
     dialect: "duckdb",
     title: "DuckDB",
@@ -112,7 +121,7 @@ pub(crate) const DUCKDB_REPORTING: DialectReporting = DialectReporting {
     profile: DUCKDB_PROFILE,
     options_error: DUCKDB_OPTIONS_ERROR,
     policy: duckdb_policy,
-    declared: &[],
+    declared: &DUCKDB_SETTINGS,
     entry: duckdb_difference,
 };
 /// How `convert` reads SQLite, which declares no session parameter.

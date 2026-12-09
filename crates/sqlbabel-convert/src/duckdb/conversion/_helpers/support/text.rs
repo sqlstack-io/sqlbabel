@@ -1,7 +1,9 @@
 //! BigQuery spellings: identifiers, string and bytes literals, and constants.
 
-use crate::duckdb::conversion::constants::{DOUBLE_ZERO, RESERVED_WORDS};
-use crate::duckdb::conversion::models::{Constant, DuckdbType};
+use crate::duckdb::conversion::constants::{
+    DOUBLE_ZERO, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, RESERVED_WORDS,
+};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Span};
 
 /// A BigQuery identifier for `name`: as written when GoogleSQL reads it so, otherwise quoted in backticks.
 pub(crate) fn quoted(name: &str) -> String {
@@ -71,6 +73,58 @@ pub(crate) fn constant_sql(constant: &Constant, data_type: DuckdbType) -> String
         (Constant::Double(value), _) => double_sql(*value),
         (Constant::Text(value), _) => string_literal(value),
         (Constant::Bytes(value), _) => bytes_literal(value),
+        (Constant::Temporal(sql), _) => sql.clone(),
+        (Constant::Interval(span), _) => interval_sql(*span),
+    }
+}
+
+/// BigQuery's literal for an interval: `INTERVAL n unit` when one part holds it, else `INTERVAL 'Y-M D H:M:S' YEAR TO SECOND` with each part's own sign.
+pub(crate) fn interval_sql(span: Span) -> String {
+    let Span {
+        months,
+        days,
+        micros,
+    } = span;
+    let units = [
+        (MICROS_PER_HOUR, "HOUR"),
+        (MICROS_PER_MINUTE, "MINUTE"),
+        (MICROS_PER_SECOND, "SECOND"),
+        (1_000, "MILLISECOND"),
+        (1, "MICROSECOND"),
+    ];
+    match (months, days, micros) {
+        (0, 0, 0) => "INTERVAL 0 DAY".to_owned(),
+        (months, 0, 0) if months % 12 == 0 => format!("INTERVAL {} YEAR", months / 12),
+        (months, 0, 0) => format!("INTERVAL {months} MONTH"),
+        (0, days, 0) => format!("INTERVAL {days} DAY"),
+        (0, 0, micros) => {
+            let (size, unit) = units
+                .iter()
+                .find(|(size, _)| micros % size == 0)
+                .copied()
+                .unwrap_or((1, "MICROSECOND"));
+            format!("INTERVAL {} {unit}", micros / size)
+        }
+        _ => {
+            let sign = |negative: bool| if negative { "-" } else { "" };
+            let whole = micros.unsigned_abs();
+            let fraction = whole % 1_000_000;
+            let seconds = whole / 1_000_000;
+            let fraction = match fraction {
+                0 => String::new(),
+                fraction => format!(".{fraction:06}"),
+            };
+            format!(
+                "INTERVAL '{}{}-{} {days} {}{}:{}:{}{fraction}' YEAR TO SECOND",
+                sign(months < 0),
+                months.unsigned_abs() / 12,
+                months.unsigned_abs() % 12,
+                sign(micros < 0),
+                seconds / 3600,
+                seconds / 60 % 60,
+                seconds % 60,
+            )
+        }
     }
 }
 

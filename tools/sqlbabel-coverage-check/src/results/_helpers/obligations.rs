@@ -15,8 +15,8 @@ use crate::results::constants::{
     UNFITTED_CASES_FILE, UNREACHED_CITATIONS_FILE,
 };
 use crate::results::models::{
-    CaseFileHeader, Expects, FormLink, LinksFile, ObligationKind, ObligationState, ObligationsFile,
-    RecordedCall, RecordedStatement, ResultsFiles, RetiredFile, StatementOutcome,
+    CaseFileHeader, CitedForms, Expects, FormLink, LinksFile, ObligationKind, ObligationState,
+    ObligationsFile, RecordedCall, RecordedStatement, ResultsFiles, RetiredFile, StatementOutcome,
     TranslationObligation, UncreditedReason,
 };
 
@@ -617,8 +617,10 @@ fn cited_form_citations(
             continue;
         }
         let citation = format!("{} {case}", obligation.id);
+        let held = shared.get(reference).map(Vec::as_slice).unwrap_or_default();
         let wide = cited_form_keys(links, &obligation.form)
-            .is_some_and(|keys| holds_all(&every_setup, keys));
+            .filter(|keys| any_holds_all(held, keys))
+            .all(|keys| holds_all(&every_setup, keys));
         match wide {
             true => setup_wide.push(citation),
             false => distinct.push(citation),
@@ -638,15 +640,20 @@ fn citations(obligations: &[TranslationObligation]) -> Vec<(&TranslationObligati
     pairs
 }
 
-/// Whether a statement of `reference` holds every shared key of the `[[cited_forms]]` group listing `form`; false when no group lists it.
+/// Whether one statement of `reference` holds every shared key of one `[[cited_forms]]` group listing `form`; false when no group lists it.
 fn by_shared_key(
     links: &LinksFile,
     shared: &BTreeMap<&str, Vec<BTreeSet<&str>>>,
     (form, reference): (&str, &str),
 ) -> bool {
-    let (Some(keys), Some(held)) = (cited_form_keys(links, form), shared.get(reference)) else {
+    let Some(held) = shared.get(reference) else {
         return false;
     };
+    cited_form_keys(links, form).any(|keys| any_holds_all(held, keys))
+}
+
+/// Whether one of the key sets `held` holds every key of `keys`.
+fn any_holds_all(held: &[BTreeSet<&str>], keys: &[String]) -> bool {
     held.iter().any(|held| holds_all(held, keys))
 }
 
@@ -655,13 +662,18 @@ fn holds_all(held: &BTreeSet<&str>, keys: &[String]) -> bool {
     keys.iter().all(|key| held.contains(key.as_str()))
 }
 
-/// The shared keys of the `[[cited_forms]]` group listing `form`.
-fn cited_form_keys<'a>(links: &'a LinksFile, form: &str) -> Option<&'a [String]> {
+/// The shared keys of each `[[cited_forms]]` group listing `form`.
+fn cited_form_keys<'a>(links: &'a LinksFile, form: &'a str) -> impl Iterator<Item = &'a [String]> {
     links
         .cited_forms
         .iter()
-        .find(|group| group.forms.contains(&form.to_owned()))
+        .filter(move |group| lists_form(group, form))
         .map(|group| group.constructs.as_slice())
+}
+
+/// Whether `group` lists `form`.
+fn lists_form(group: &CitedForms, form: &str) -> bool {
+    group.forms.iter().any(|listed| listed == form)
 }
 
 /// For each case, the key sets its statements hold: each statement's own keys with its setup's and its referenced columns' type keys.

@@ -119,6 +119,26 @@ duckdb = "TIME"
 reason = "Both are times of day to the microsecond."
 
 [[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP_NS"
+reason = "Both are a date and a time of day without a zone, compared as the instant; the conversion raises where DuckDB's value has digits below a microsecond."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP_MS"
+reason = "Both are a date and a time of day without a zone, compared as the instant; a millisecond value is a whole number of microseconds."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP_S"
+reason = "Both are a date and a time of day without a zone, compared as the instant; a second value is a whole number of microseconds."
+
+[[comparator.type_equality]]
+snowflake = "TIME"
+duckdb = "TIME_NS"
+reason = "Both are times of day, compared as the time; the conversion raises where DuckDB's value has digits below a microsecond."
+
+[[comparator.type_equality]]
 snowflake = "TIMESTAMP"
 duckdb = "TIMESTAMPTZ"
 reason = "Both are instants to the microsecond; BigQuery's result is microseconds since the epoch in UTC, compared as the instant."
@@ -150,8 +170,8 @@ constructs = ["node:cast"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "BigQuery's CAST reads less text as a number or a boolean than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, and 't', 'yes' and '1' as booleans. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
-native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*"]
+reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a time than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, 't', 'yes' and '1' as booleans, and a date or time with a missing seconds field, a space around it, an offset DuckDB ignores or more than six digits after the point. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
+native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
 constructs = ["node:add", "node:sub", "node:mul", "node:cast"]
@@ -208,6 +228,30 @@ replay = "warn"
 default = "refuse"
 failure = "value"
 reason = "Allowed, JSON reads convert to BigQuery's JSON_VALUE and JSON_QUERY, which keep each number's text as stored, such as 2.50 where DuckDB gives 2.5 and 1E2 where it gives 100.0. The numbers' values are the same; their text differs. --strict ignores the allowance and writes numbers as DuckDB prints them."
+
+[divergences.temporal_range_raise]
+constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's DATE, DATETIME and TIMESTAMP hold years 1 to 9999 only, with no infinity, its TIME stops before 24:00:00, and its INTERVAL holds at most 10,000 years of months, 3,660,000 days and 87,840,000 hours, where DuckDB holds infinity, minus infinity, years past 9999 or before 1, 24:00:00 and intervals up to 32-bit months and days; DuckDB's TIMESTAMP_NS and TIME_NS also hold digits below a microsecond, which BigQuery's types do not. A value within BigQuery's range and precision converts to the same value; a value outside it, or arithmetic leaving it, raises. The failure is loud, never a wrong value."
+native_errors = ["BigQuery holds no date, time or interval outside its range*", "BigQuery holds no time finer than a microsecond*", "Overflow in DATE *", "Adding * causes overflow", "Interval field * is out of range*"]
+
+[divergences.non_finite_interval_raise]
+constructs = ["fn:to_seconds", "fn:to_milliseconds"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's to_seconds and to_milliseconds raise an out-of-range error on NaN, infinity and minus infinity. The converted SQL raises on them too, but BigQuery's error is an invalid conversion of a non-finite number to BIGNUMERIC, so only the error's kind differs. Every finite amount gives the same interval or the same error. The failure is loud, never a wrong value."
+native_errors = ["Illegal conversion of non-finite floating point number to BIGNUMERIC*"]
+
+[divergences.duckdb_session_zone_utc]
+constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp"]
+assumption = true
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "Converted SQL is proven only where DuckDB's TimeZone is UTC, as BigQuery's default time zone is. A statement whose result depends on DuckDB's session time zone relies on that: a TIMESTAMPTZ cast to or from a DATE or TIMESTAMP, timestamp text without an offset read as a TIMESTAMPTZ, any part of a TIMESTAMPTZ but its epoch, a TIMESTAMPTZ moved by days or months or subtracted from another, and current_date, localtime and localtimestamp. In any other DuckDB session such a statement gives a wrong value silently. Strict mode refuses it unless the caller confirms DuckDB runs in UTC with --session TIMEZONE=UTC."
 
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."

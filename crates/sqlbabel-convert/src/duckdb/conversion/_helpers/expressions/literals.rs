@@ -4,6 +4,8 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
+use crate::duckdb::conversion::_helpers::expressions::temporal::temporal_text;
+use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
     MAX_DECIMAL_PRECISION, NUMERIC_INTEGER_DIGITS, NUMERIC_SCALE,
@@ -11,7 +13,7 @@ use crate::duckdb::conversion::constants::{
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// A literal node.
-pub(crate) fn literal(payload: &Value) -> Result<Emitted, Refusal> {
+pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let literal = understood(payload, "literal", &["literal_type", "value"])?;
     let value = field(literal, "value").as_str().unwrap_or_default();
     match field(literal, "literal_type").as_str().unwrap_or_default() {
@@ -31,6 +33,9 @@ pub(crate) fn literal(payload: &Value) -> Result<Emitted, Refusal> {
             )),
         },
         "hex_string" => hex_blob(value),
+        "date" => temporal_text(value, DuckdbType::Date, site),
+        "timestamp" => temporal_text(value, DuckdbType::Timestamp, site),
+        "time" => temporal_text(value, DuckdbType::Time, site),
         "bit_string" => Err(outside(
             "literal",
             "a bit string is a BIT, which BigQuery has no type for".to_owned(),

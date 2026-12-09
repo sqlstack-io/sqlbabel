@@ -1,5 +1,7 @@
 #[path = "tests/helpers.rs"]
 pub(crate) mod helpers;
+#[path = "tests/test_cited_groups.rs"]
+mod test_cited_groups;
 #[path = "tests/test_diff_results.rs"]
 mod test_diff_results;
 #[path = "tests/test_distinct.rs"]

@@ -4,7 +4,9 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
+use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, extract_node};
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
+use crate::duckdb::conversion::_helpers::expressions::intervals::interval_node;
 use crate::duckdb::conversion::_helpers::expressions::json::{Read, json_read};
 use crate::duckdb::conversion::_helpers::expressions::literals::{literal, null};
 use crate::duckdb::conversion::_helpers::expressions::operators::{
@@ -36,7 +38,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "column" => column(payload, site),
         "literal" => {
             let _rule = site.log.rule(LITERAL_RULE);
-            literal(payload)
+            literal(payload, site)
         }
         "boolean" => {
             let _rule = site.log.rule(LITERAL_RULE);
@@ -72,6 +74,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
+        "extract" => extract_node(payload, site),
+        "interval" => interval_node(payload, site),
         "like" | "i_like" => like_node(kind, payload, site),
         "subscript" => {
             let node = understood(payload, "subscript", &["this", "index"])?;
@@ -208,5 +212,5 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
     site.scope
         .read(&name)
-        .map_err(|reason| unresolved_node("column", reason))
+        .or_else(|reason| clock(&name, site).ok_or_else(|| unresolved_node("column", reason)))
 }

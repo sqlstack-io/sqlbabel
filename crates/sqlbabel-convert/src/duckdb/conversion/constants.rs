@@ -111,6 +111,12 @@ pub const UPPER_DIFFERS: &[(u32, u32)] = &[
 ];
 /// The node kind of a function call.
 pub const FUNCTION_KIND: &str = "function";
+/// The node kind of a literal.
+pub const LITERAL_KIND: &str = "literal";
+/// The key an `EXTRACT` part outside the standard ones is written under.
+pub const CUSTOM_FIELD: &str = "Custom";
+/// The word ending DuckDB interval text that negates the whole interval.
+pub const AGO_WORD: &str = "ago";
 /// The name of the fixture's ordering column.
 pub const ORDINAL_NAME: &str = "ordinal";
 /// How a guard's message starts when DuckDB raises an integer overflow, which BigQuery's kinds read as an overflow.
@@ -121,6 +127,60 @@ pub const DOUBLE_TEXT_ERROR: &str = "Bad double value";
 pub const FLOAT_RAISE_DIVERGENCE: &str = "float_raise";
 /// The divergence of BigQuery's CAST rejecting text DuckDB reads, such as `'1.5'` as an integer.
 pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
+/// The divergence of a DuckDB date, time, timestamp or interval BigQuery holds no value for: infinity, a year outside 1 to 9999, 24:00:00, or an interval past BigQuery's limits.
+pub const TEMPORAL_RANGE_DIVERGENCE: &str = "temporal_range_raise";
+/// The divergence of a NaN or infinite amount given to `to_seconds` or `to_milliseconds`, where both engines raise but BigQuery's error is an invalid conversion and DuckDB's an out-of-range interval.
+pub const NON_FINITE_INTERVAL_DIVERGENCE: &str = "non_finite_interval_raise";
+/// The one part of a TIMESTAMPTZ DuckDB reads alike in every session time zone.
+pub const EPOCH_PART: &str = "epoch";
+/// The assumption that DuckDB's session time zone is UTC, as BigQuery's default: a conversion reading a TIMESTAMPTZ's local date, wall time or parts, or the local clock, relies on it.
+pub const SESSION_ZONE_DIVERGENCE: &str = "duckdb_session_zone_utc";
+/// The range guard's message where DuckDB's value lies outside BigQuery's range.
+pub const TEMPORAL_RANGE_ERROR: &str = "BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years";
+/// The rule writing dates, times, timestamps and intervals: their parts, arithmetic, clocks and the functions building intervals.
+pub const TEMPORAL_RULE: &str = "duckdb.temporal";
+/// The most months a BigQuery interval holds either way: 10,000 years.
+pub const INTERVAL_MONTHS_LIMIT: i64 = 120_000;
+/// The most days a BigQuery interval holds either way.
+pub const INTERVAL_DAYS_LIMIT: i64 = 3_660_000;
+/// The most microseconds a BigQuery interval holds either way: 87,840,000 hours.
+pub const INTERVAL_MICROS_LIMIT: i64 = 316_224_000_000_000_000;
+/// Microseconds in an hour.
+pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
+/// Microseconds in a minute.
+pub const MICROS_PER_MINUTE: i64 = 60_000_000;
+/// Microseconds in a second.
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+/// The guard's message where a DuckDB nanosecond value has digits below a microsecond, which BigQuery cannot hold.
+pub const NANOSECOND_ERROR: &str = "BigQuery holds no time finer than a microsecond, and this DuckDB nanosecond value has digits below one";
+/// DuckDB's word for an infinite date or timestamp, in any case and after an optional minus.
+pub const INFINITY_TEXT: &str = "infinity";
+/// The last year BigQuery's dates and timestamps hold.
+pub const MAX_YEAR: i32 = 9999;
+/// The digits after the point BigQuery's times and timestamps hold, microseconds.
+pub const MAX_FRACTION_DIGITS: usize = 6;
+/// The digits of a year in date text.
+pub const YEAR_DIGITS: usize = 4;
+/// The digits of an hour, minute or second field in clock text.
+pub const CLOCK_FIELD_DIGITS: usize = 2;
+/// Hours in a day.
+pub const HOURS_PER_DAY: i64 = 24;
+/// Minutes in an hour.
+pub const MINUTES_PER_HOUR: i64 = 60;
+/// Seconds in a minute.
+pub const SECONDS_PER_MINUTE: i64 = 60;
+/// The first hour an offset from UTC cannot reach.
+pub const OFFSET_HOURS_LIMIT: i64 = 16;
+/// February, the month after which a year's leap day falls.
+pub const FEBRUARY: u32 = 2;
+/// Microseconds in a millisecond.
+pub const MICROS_PER_MILLISECOND: i64 = 1_000;
+/// The digits after the point DuckDB's nanosecond types hold.
+pub const NANOSECOND_DIGITS: usize = 9;
+/// Microseconds in a day.
+pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// The days DuckDB counts in a month where it carries days into months.
+pub const DAYS_PER_MONTH: i64 = 30;
 /// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
