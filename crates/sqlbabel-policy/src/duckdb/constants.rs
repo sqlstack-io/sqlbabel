@@ -151,7 +151,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                   intervals and nanoseconds.",
         details: Some(
             "The converted SQL raises where DuckDB's value lies outside BigQuery's range, or where \
-             date arithmetic or an interval leaves it. A date, time or interval written as a \
+             date arithmetic, an interval or a move to a time zone leaves it. A date, time or interval written as a \
              literal is read when it converts and relies on nothing when it lies within range.",
         ),
         fine_when: "Every date and time lies between years 1 and 9999 and before 24:00:00 with \
@@ -169,6 +169,26 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         fine_when: "Every amount is finite, or code needs only to know that the statement raised.",
         wrong_when: "Code reads the error's kind: the converted SQL raises another kind of error \
                      where DuckDB raises, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "zone_name_raise",
+        title: "A time zone name known only when the query runs must be UTC or Area/Place",
+        differs: "DuckDB reads more time zone names than BigQuery reads alike: POSIX names such as \
+                  EST5EDT, names in another case such as america/new_york, and abbreviations \
+                  such as EST. The converted SQL raises on a zone name of any shape but UTC or \
+                  Area/Place.",
+        details: Some(
+            "The converted SQL raises \"Invalid time zone: BigQuery reads only UTC and Area/Place \
+             names as DuckDB does\" for timezone, AT TIME ZONE and make_timestamptz. A zone \
+             written as a literal is read when the query converts: UTC and Area/Place names \
+             convert with no check, and any other name is refused.",
+        ),
+        fine_when: "Every zone name is UTC or a region's name as the time zone database spells \
+                    it, such as America/New_York.",
+        wrong_when: "A zone name is a POSIX name, an abbreviation or another case of a region's \
+                     name: the converted SQL raises an error where DuckDB returns a value, never \
+                     a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

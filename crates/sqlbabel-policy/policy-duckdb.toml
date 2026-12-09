@@ -166,7 +166,7 @@ reason = "BigQuery raises on a FLOAT64 overflow and on an argument outside a fun
 native_errors = ["double overflow*", "Floating point error in function*", "Argument to SQRT cannot be negative*"]
 
 [divergences.text_raise]
-constructs = ["node:cast"]
+constructs = ["node:cast", "fn:strptime", "fn:try_strptime"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -230,23 +230,31 @@ failure = "value"
 reason = "Allowed, JSON reads convert to BigQuery's JSON_VALUE and JSON_QUERY, which keep each number's text as stored, such as 2.50 where DuckDB gives 2.5 and 1E2 where it gives 100.0. The numbers' values are the same; their text differs. --strict ignores the allowance and writes numbers as DuckDB prints them."
 
 [divergences.temporal_range_raise]
-constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval"]
+constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval", "fn:date_add", "fn:ago", "fn:make_date", "fn:make_timestamp", "fn:make_timestamptz", "fn:make_timestamp_ms", "fn:make_timestamp_ns", "fn:to_timestamp", "fn:time_bucket", "fn:timezone", "node:at_time_zone"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "BigQuery's DATE, DATETIME and TIMESTAMP hold years 1 to 9999 only, with no infinity, its TIME stops before 24:00:00, and its INTERVAL holds at most 10,000 years of months, 3,660,000 days and 87,840,000 hours, where DuckDB holds infinity, minus infinity, years past 9999 or before 1, 24:00:00 and intervals up to 32-bit months and days; DuckDB's TIMESTAMP_NS and TIME_NS also hold digits below a microsecond, which BigQuery's types do not. A value within BigQuery's range and precision converts to the same value; a value outside it, or arithmetic leaving it, raises. The failure is loud, never a wrong value."
-native_errors = ["BigQuery holds no date, time or interval outside its range*", "BigQuery holds no time finer than a microsecond*", "Overflow in DATE *", "Adding * causes overflow", "Interval field * is out of range*"]
+reason = "BigQuery's DATE, DATETIME and TIMESTAMP hold years 1 to 9999 only, with no infinity, its TIME stops before 24:00:00, and its INTERVAL holds at most 10,000 years of months, 3,660,000 days and 87,840,000 hours, where DuckDB holds infinity, minus infinity, years past 9999 or before 1, 24:00:00 and intervals up to 32-bit months and days; DuckDB's TIMESTAMP_NS and TIME_NS also hold digits below a microsecond, which BigQuery's types do not. A value within BigQuery's range and precision converts to the same value; a value outside it, or arithmetic or a move to a time zone leaving it, raises. The failure is loud, never a wrong value."
+native_errors = ["BigQuery holds no date, time or interval outside its range*", "BigQuery holds no time finer than a microsecond*", "Overflow in DATE *", "Adding * causes overflow", "Interval field * is out of range*", "TIMESTAMP value is out of allowed range: from 0001-01-01 00:00:00*", "Bucket for * is outside of date range*", "Bucket for * is outside of timestamp range*", "Invalid Datetime [INVALID]extracted from timestamp *"]
 
 [divergences.non_finite_interval_raise]
-constructs = ["fn:to_seconds", "fn:to_milliseconds"]
+constructs = ["fn:to_seconds", "fn:to_milliseconds", "fn:to_timestamp"]
 replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "DuckDB's to_seconds and to_milliseconds raise an out-of-range error on NaN, infinity and minus infinity. The converted SQL raises on them too, but BigQuery's error is an invalid conversion of a non-finite number to BIGNUMERIC, so only the error's kind differs. Every finite amount gives the same interval or the same error. The failure is loud, never a wrong value."
 native_errors = ["Illegal conversion of non-finite floating point number to BIGNUMERIC*"]
 
+[divergences.zone_name_raise]
+constructs = ["fn:timezone", "node:at_time_zone", "fn:make_timestamptz"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery reads a time zone name as DuckDB does when it is UTC or a region's name from the time zone database, written Area/Place as the database spells it. DuckDB also reads POSIX names such as EST5EDT, names in another case such as america/new_york, and abbreviations such as EST. A zone name known only when the query runs is checked against the Area/Place shape, and the converted SQL raises on any other name. A name both read converts to the same value. The failure is loud, never a wrong value."
+native_errors = ["Invalid time zone: BigQuery reads only UTC and Area/Place names*"]
+
 [divergences.duckdb_session_zone_utc]
-constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp"]
+constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp", "fn:date_diff", "fn:datediff", "fn:date_sub", "fn:datesub", "fn:date_trunc", "fn:datetrunc", "fn:dayname", "fn:monthname", "fn:last_day", "fn:days_in_month", "fn:strftime", "fn:make_timestamptz", "fn:time_bucket", "fn:today", "fn:current_localtime", "fn:current_localtimestamp"]
 assumption = true
 replay = "warn"
 default = "allow"
