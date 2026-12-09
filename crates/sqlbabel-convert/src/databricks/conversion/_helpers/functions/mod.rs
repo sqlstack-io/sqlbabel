@@ -4,6 +4,7 @@ pub(crate) mod dates;
 pub(crate) mod digests;
 pub(crate) mod encodings;
 pub(crate) mod formats;
+pub(crate) mod geometries;
 pub(crate) mod indexes;
 pub(crate) mod intervals;
 pub(crate) mod ips;

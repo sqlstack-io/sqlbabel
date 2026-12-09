@@ -79,6 +79,26 @@ duckdb = "BLOB"
 reason = "Both are byte strings."
 
 [[comparator.type_equality]]
+snowflake = "GEOMETRY(0)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOMETRY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
+snowflake = "GEOMETRY(4326)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOMETRY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
+snowflake = "GEOMETRY(ANY)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOMETRY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
+snowflake = "GEOGRAPHY(4326)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOGRAPHY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
 snowflake = "TIMESTAMP"
 duckdb = "TIMESTAMPTZ"
 reason = "A Databricks TIMESTAMP is an instant shown in the session zone, as DuckDB's TIMESTAMPTZ."

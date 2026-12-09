@@ -45,8 +45,8 @@ use crate::databricks::conversion::constants::{
     MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
     ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
     PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    SAMPLE_MOMENTS, STRING_AGG_FUNCTION, STRUCT_NAME, STRUCT_RULE, TIME_DIFF_NAME, UNIT_ARGUMENTS,
-    UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    SAMPLE_MOMENTS, SHAPE_EQUALITY, STRING_AGG_FUNCTION, STRUCT_NAME, STRUCT_RULE, TIME_DIFF_NAME,
+    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -501,6 +501,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     use DatabricksType as T;
     let result = match (name, value.data_type) {
         ("COUNT", T::CalendarInterval) if distinct => None,
+        ("COUNT", shape) if distinct && shape.is_shape() => None,
         ("COUNT", T::Array(element)) if distinct && element.is_float() => {
             return Err(outside_function(name, FLOAT_ELEMENTS.to_owned()));
         }
@@ -510,6 +511,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             "MIN" | "MAX",
             T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant | T::CalendarInterval,
         ) => None,
+        ("MIN" | "MAX", shape) if shape.is_shape() => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
         (_, data_type) if data_type.is_ansi_interval() => match (distinct, over) {
             (false, None) => interval_aggregate(name, &value.sql, data_type),
@@ -1168,6 +1170,9 @@ fn same_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
         }
         (Signature::SameType, types) if types.len() >= MIN_LIST_ARGUMENTS => {
             match common_type(&values) {
+                Some(shape) if shape.is_shape() && ORDERING_FUNCTIONS.contains(&name) => {
+                    return Err(refused_function(name, SHAPE_EQUALITY.to_owned()));
+                }
                 Some(DatabricksType::CalendarInterval) if ORDERING_FUNCTIONS.contains(&name) => {
                     return Err(refused_function(
                         name,

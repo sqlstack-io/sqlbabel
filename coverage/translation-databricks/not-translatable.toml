@@ -150,7 +150,7 @@ forms = [
 
 [[group]]
 id = "spatial-and-h3"
-reason = "GEOGRAPHY values, the ST_ functions that compute with geometries or convert them to and from EWKB, EWKT and geohash, and the H3 cell functions. SQLBabel's DuckDB doesn't bundle the spatial or H3 extensions, which would bring the distributed wheels near PyPI's size limit; its core has only the GEOMETRY type with its WKB, WKT and GeoJSON conversions, which are counted."
+reason = "The GEOGRAPHY type and the ST_ functions that compute with GEOGRAPHY or GEOMETRY values (distance, area, predicates and any other planar or spherical computation), the ST_ functions that convert shapes to and from EWKB, EWKT and geohash, and the H3 cell functions. SQLBabel's DuckDB doesn't bundle the spatial or H3 extensions, which would bring the distributed wheels near PyPI's size limit; its core has only the GEOMETRY type with its WKB, WKT and GeoJSON conversions, so reading and writing GEOMETRY and GEOGRAPHY values in those representations, which computes nothing, is counted."
 forms = [
   "db.expressions.geography-type",
   "db.functions.h3-boundaryasgeojson",
@@ -224,9 +224,7 @@ forms = [
   "db.functions.st-force2d",
   "db.functions.st-geogfromewkt",
   "db.functions.st-geogfromgeojson",
-  "db.functions.st-geogfromtext",
   "db.functions.st-geogfromwkb",
-  "db.functions.st-geogfromwkt",
   "db.functions.st-geohash",
   "db.functions.st-geometryn",
   "db.functions.st-geometrytype",

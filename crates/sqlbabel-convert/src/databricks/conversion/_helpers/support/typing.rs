@@ -10,9 +10,9 @@ use sqlbabel_syntax::DataType;
 use crate::databricks::conversion::_helpers::functions::structs::struct_type;
 use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
-    DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
-    RECORDED_REJECTIONS, TIME_PRECISION, TIMESTAMP_LTZ_NAME, TIMESTAMP_NTZ_NAME, VARIANT_TYPE_NAME,
-    VOID_NAME,
+    DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, GEOGRAPHY_SRID,
+    GEOMETRY_ANY_REFUSAL, MAX_DECIMAL_PRECISION, RECORDED_REJECTIONS, TIME_PRECISION,
+    TIMESTAMP_LTZ_NAME, TIMESTAMP_NTZ_NAME, VARIANT_TYPE_NAME, VOID_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 
@@ -128,6 +128,24 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         {
             return understood(node, "data_type", &["data_type", "name"])
                 .map(|_| DatabricksType::Null);
+        }
+        "geometry" | "geography" => {
+            let payload = understood(node, "data_type", &["data_type", "subtype", "srid", "crs"])?;
+            let srid = field(payload, "srid").as_u64();
+            return match (name.as_str(), srid) {
+                _ if !field(payload, "subtype").is_null() || !field(payload, "crs").is_null() => {
+                    Err(refusal(
+                        "no rule maps a shape subtype or a named CRS to DuckDB",
+                    ))
+                }
+                ("geometry", Some(srid)) => u32::try_from(srid)
+                    .map(|srid| DatabricksType::Geometry(Some(srid)))
+                    .map_err(|_| refusal("the SRID is outside INT")),
+                ("geography", Some(srid)) if srid == u64::from(GEOGRAPHY_SRID) => {
+                    Ok(DatabricksType::Geography)
+                }
+                _ => Err(refusal(GEOMETRY_ANY_REFUSAL)),
+            };
         }
         _ => return Err(refusal("no rule maps this type to DuckDB")),
     };
