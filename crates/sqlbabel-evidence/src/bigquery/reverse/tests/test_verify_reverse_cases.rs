@@ -27,6 +27,11 @@ const CASE_GUARD: FixedConversion = FixedConversion {
     divergences: &["case_raise"],
 };
 const CASE_GUARD_MESSAGE: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
+const SIZE_RAISE: FixedConversion = FixedConversion {
+    sql: CONVERTED,
+    divergences: &["size_raise"],
+};
+const REPEAT_TOO_LONG: &str = "Output of REPEAT exceeds max allowed output size of 1048576 bytes";
 const GUARDED: FixedConversion = FixedConversion {
     sql: "SELECT IF(1 > 0, ERROR('Integer Overflow in INT32 addition'), 1) AS r",
     divergences: &["int64_raise"],
@@ -45,6 +50,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(rows("43")),
             expected_verdict: "passed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -56,6 +62,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(rows("44")),
             expected_verdict: "failed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -67,6 +74,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: None,
             expected_verdict: "pending",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -78,6 +86,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised("Integer Overflow in INT32 addition")),
             expected_verdict: "failed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -89,6 +98,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised(CASE_GUARD_MESSAGE)),
             expected_verdict: "diverged",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -100,6 +110,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised(CASE_GUARD_MESSAGE)),
             expected_verdict: "failed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -111,6 +122,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised(CASE_GUARD_MESSAGE)),
             expected_verdict: "failed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -122,6 +134,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised("Integer Overflow in INT32's addition")),
             expected_verdict: "failed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -133,6 +146,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised("Integer Overflow")),
             expected_verdict: "diverged",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -144,6 +158,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised("Integer Overflow")),
             expected_verdict: "failed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -155,6 +170,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised("Bad bool value: yes")),
             expected_verdict: "failed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -166,6 +182,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised("Integer Overflow")),
             expected_verdict: "passed",
             expected_errors_agree: true,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -177,6 +194,43 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(raised("Bad bool value: yes")),
             expected_verdict: "passed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
+            description: "both engines raised, and BigQuery's error is the relied divergence's own",
+            query: OVERFLOW,
+            expected_divergence: None,
+            recorded: SIZE_RAISE,
+            verified: SIZE_RAISE,
+            answer: Some(raised(REPEAT_TOO_LONG)),
+            expected_verdict: "passed",
+            expected_errors_agree: false,
+            expected_divergence_raise: true,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
+            description: "both engines raised a declared divergence's error the conversion does not rely on",
+            query: OVERFLOW,
+            expected_divergence: None,
+            recorded: PLAIN,
+            verified: PLAIN,
+            answer: Some(raised(REPEAT_TOO_LONG)),
+            expected_verdict: "passed",
+            expected_errors_agree: false,
+            expected_divergence_raise: false,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
+            description: "both engines raised where the conversion relies on a divergence, but not its error",
+            query: OVERFLOW,
+            expected_divergence: None,
+            recorded: SIZE_RAISE,
+            verified: SIZE_RAISE,
+            answer: Some(raised("Bad bool value: yes")),
+            expected_verdict: "passed",
+            expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -188,6 +242,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(rows("43")),
             expected_verdict: "failed",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 0,
         },
         ReverseTestCase {
@@ -202,6 +257,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             answer: Some(rows("43")),
             expected_verdict: "pending",
             expected_errors_agree: false,
+            expected_divergence_raise: false,
             expected_unreferenced: 1,
         },
     ];
@@ -221,6 +277,16 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         assert_eq!(
             matches!(verdict.error_check, Some(ErrorCheck::Agrees { .. })),
             test_case.expected_errors_agree,
+            "{}: {:?}",
+            test_case.description,
+            verdict.error_check
+        );
+        assert_eq!(
+            matches!(
+                verdict.error_check,
+                Some(ErrorCheck::DivergenceRaise { .. })
+            ),
+            test_case.expected_divergence_raise,
             "{}: {:?}",
             test_case.description,
             verdict.error_check

@@ -182,10 +182,26 @@ fn recorded_verdict(
         }
         (None, Ok(_)) => (diverged(case, &bigquery_message, policy, conversion), None),
         (None, Err(error)) => {
-            let check = error_kinds(stored, &error);
+            let check = divergence_raise(&bigquery_message, policy, conversion.1)
+                .unwrap_or_else(|| error_kinds(stored, &error));
             (Verdict::Passed, Some(check))
         }
     }
+}
+
+/// Where both engines raised: a divergence the conversion relied on whose declared error BigQuery raised, as the Snowflake arm counts its guards' raises.
+fn divergence_raise(
+    bigquery_message: &str,
+    policy: &Policy,
+    provenance: &Provenance,
+) -> Option<ErrorCheck> {
+    provenance
+        .divergences
+        .keys()
+        .find(|id| divergence_error(bigquery_message, id, policy).is_some())
+        .map(|id| ErrorCheck::DivergenceRaise {
+            divergence: id.clone(),
+        })
 }
 
 /// Where BigQuery raised and DuckDB returned rows: a divergence the conversion relied on whose error BigQuery raised, or a failure. The conversion's own `ERROR(...)` guard raising fails unless the case expects the divergence that guard declares.
