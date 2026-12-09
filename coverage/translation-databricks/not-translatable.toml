@@ -89,6 +89,9 @@ forms = [
 id = "sketch-binaries"
 reason = "HLL, KLL, theta and tuple sketches and Count-Min sketches build, merge and read sketch binaries in the Apache DataSketches and Spark formats, and their estimates come from those sketches. SQLBabel's DuckDB has no DataSketches library or Spark sketch codec, so neither the sketch bytes nor the estimates can match."
 forms = [
+  "db.functions.approx-top-k-accumulate",
+  "db.functions.approx-top-k-combine",
+  "db.functions.approx-top-k-estimate",
   "db.functions.count-min-sketch",
   "db.functions.hll-sketch-agg",
   "db.functions.hll-sketch-estimate",
@@ -284,7 +287,7 @@ forms = [
 
 [[group]]
 id = "protobuf-and-avro"
-reason = "The Protobuf and Avro readers and writers encode and decode binary records. SQLBabel's DuckDB doesn't bundle an Avro or Protobuf codec, so there is nothing to translate them to. XML, XPath and the Avro schema function are counted."
+reason = "The Protobuf and Avro readers and writers encode and decode binary records. SQLBabel's DuckDB doesn't bundle an Avro or Protobuf codec, so there is nothing to translate them to. The Avro schema function is counted."
 forms = [
   "db.functions.from-avro",
   "db.functions.from-protobuf",
@@ -512,4 +515,33 @@ forms = [
   "db.query.select-match-recognize-define",
   "db.query.select-match-recognize-measures",
   "db.query.select-match-recognize-pattern",
+]
+
+[[group]]
+id = "xml-and-xpath"
+reason = "FROM_XML, SCHEMA_OF_XML and the XPATH functions parse XML documents and evaluate XPath expressions over them. SQLBabel's DuckDB bundles only the core, json, icu and parquet extensions and has no XML parser or XPath evaluator, so there is nothing to translate them to."
+forms = [
+  "db.functions.from-xml",
+  "db.functions.schema-of-xml",
+  "db.functions.xpath",
+  "db.functions.xpath-boolean",
+  "db.functions.xpath-double",
+  "db.functions.xpath-float",
+  "db.functions.xpath-int",
+  "db.functions.xpath-long",
+  "db.functions.xpath-number",
+  "db.functions.xpath-short",
+  "db.functions.xpath-string",
+]
+
+[[group]]
+id = "aes-and-zstandard"
+reason = "AES_ENCRYPT, AES_DECRYPT and TRY_AES_DECRYPT encrypt and decrypt with AES, and ZSTD_COMPRESS, ZSTD_DECOMPRESS and TRY_ZSTD_DECOMPRESS compress and decompress Zstandard frames. Neither DuckDB core nor the extensions SQLBabel's DuckDB bundles has an AES or Zstandard SQL function, so there is nothing to translate them to."
+forms = [
+  "db.functions.aes-decrypt",
+  "db.functions.aes-encrypt",
+  "db.functions.try-aes-decrypt",
+  "db.functions.try-zstd-decompress",
+  "db.functions.zstd-compress",
+  "db.functions.zstd-decompress",
 ]
