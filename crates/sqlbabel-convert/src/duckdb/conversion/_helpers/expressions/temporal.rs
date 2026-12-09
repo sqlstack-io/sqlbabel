@@ -96,7 +96,7 @@ pub(crate) fn temporal_text(
 }
 
 /// The range guard's raise of `message` as a value of `target`; BigQuery casts an ERROR to a DATE or a TIMESTAMP, and reaches a DATETIME or a TIME only through a TIMESTAMP.
-fn range_error(target: DuckdbType, message: &str) -> String {
+pub(crate) fn range_error(target: DuckdbType, message: &str) -> String {
     let raised = format!("ERROR({})", string_literal(message));
     match target {
         DuckdbType::Date => format!("CAST({raised} AS DATE)"),
@@ -350,7 +350,7 @@ pub(crate) fn digit_value<T: TryFrom<i128>>(text: &str) -> Option<T> {
 }
 
 /// The days in `month` of `year` in the proleptic Gregorian calendar.
-fn days_in_month(year: i32, month: u32) -> u32 {
+pub(crate) fn days_in_month(year: i32, month: u32) -> u32 {
     match month {
         2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
         2 => 28,

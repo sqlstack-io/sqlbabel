@@ -381,3 +381,33 @@ pub const DECIMAL_UNITS: (i128, &[&str]) = (1000, &["kB", "MB", "GB", "TB", "PB"
 pub const MAX_FORMAT_WIDTH: usize = 10_000;
 /// Why printf and format refuse to write a DOUBLE: BigQuery's FORMAT rounds some differently.
 pub const DOUBLE_FORMAT_REASON: &str = "BigQuery's FORMAT rounds some doubles differently from DuckDB, such as 0.35 to one digit as 0.4 where DuckDB writes 0.3";
+/// The divergence of a time zone name known only when the query runs that BigQuery reads only as UTC or `Area/Place`, where DuckDB also reads POSIX names, other spellings of a name's case and abbreviations.
+pub const ZONE_NAME_DIVERGENCE: &str = "zone_name_raise";
+/// The time zone names both engines read alike: UTC and a region's names from the time zone database, `Area/Place`.
+pub const ZONE_NAME_TEXT: &str = "UTC|[A-Z][a-z]+(/[A-Z][A-Za-z_]+)+";
+/// The guard's message for a time zone name outside `ZONE_NAME_TEXT`, read by BigQuery's kinds as a rejected time zone.
+pub const ZONE_NAME_ERROR: &str = "Invalid time zone: BigQuery reads only UTC and Area/Place names as DuckDB does, and DuckDB may read this one otherwise";
+/// The Area/Place name DuckDB reads as UTC for an unknown zone, which the time zone database forbids and BigQuery does not read.
+pub const UNKNOWN_ZONE: &str = "Etc/Unknown";
+/// UTC, the zone both engines read alike and the session's zone.
+pub const UTC_ZONE: &str = "UTC";
+/// Hours past a wall time at which its zone's offset is read to find the later instant of a repeated time: the time zone database's longest repeat is 24 hours.
+pub const REPEAT_LOOKAHEAD_HOURS: i64 = 25;
+/// The latest instant the lookahead starts from, so adding it stays within BigQuery's range.
+pub const LAST_LOOKAHEAD: &str = "9999-12-30 00:00:00+00";
+/// The guard's message for seconds DuckDB's builders reject, read by BigQuery's kinds as an overflow, as DuckDB's is.
+pub const SECONDS_RANGE_ERROR: &str =
+    "Out of Range Error: DuckDB holds no time with seconds outside 0 to 60";
+/// The guard's message for date or time text that fits a format's fields but no calendar day, read as an overflow, as DuckDB's is.
+pub const PARSE_RANGE_ERROR: &str = "Out of Range Error: DuckDB reads no date or time in this text, whose fields fit the format but no calendar day";
+/// The guard's message for text that does not fit the format, as BigQuery words its own rejection.
+pub const PARSE_REJECTED_ERROR: &str =
+    "Failed to parse input string: the text does not fit the format";
+/// The guard's message for text a format's fields read only loosely, such as a one-digit month, which BigQuery may read otherwise.
+pub const PARSE_LOOSE_ERROR: &str = "Invalid datetime string: DuckDB reads this text loosely against the format, which no rule reads alike";
+/// DuckDB's strptime that returns NULL, not an error, for text that fits no format.
+pub const TRY_STRPTIME_FUNCTION: &str = "try_strptime";
+/// The months of a year.
+pub const MONTHS_PER_YEAR: i64 = 12;
+/// The months from March to December, which a year counted from March puts before January.
+pub const MARCH_TO_DECEMBER: i64 = 10;

@@ -7,9 +7,6 @@ from pathlib import Path
 DEFAULT_CATALOGUE: Path = Path("coverage/syntax-duckdb/catalogue")
 DEFAULT_OUT: Path = Path("coverage/translation-duckdb/obligations")
 DEFAULT_RETIRED: Path = Path("coverage/translation-duckdb/retired-obligations.toml")
-DEFAULT_DECLARED: Path = Path("coverage/translation-duckdb/declared-refusals.toml")
-DEFAULT_REVIEW: Path = Path("coverage/translation-duckdb/reviews/results.toml")
-DECLARED_SUBJECT: str = "declared-refusal:"
 TRANSLATION_DIR: str = "translation"
 CASES_PREFIX: str = "cases"
 LIVE_STATUS: str = "catalogued"
@@ -40,6 +37,6 @@ HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' type\n"
     "# combinations, NULL arguments and error parity, and the effect cases, each met by its\n"
     "# one case. Written by scripts/build_translation_obligations_duckdb.py from the\n"
-    "# published cases' tags; boundary cases and the statements a signed declared-refusal group\n"
-    "# sets aside are uncited. See README.md.\n"
+    "# published cases' tags; boundary cases are uncited, and an obligation citing only a\n"
+    "# statement of a signed declared-refusal group is a declared refusal. See README.md.\n"
 )

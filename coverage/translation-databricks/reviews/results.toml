@@ -33,9 +33,9 @@ reviewed_utc = "2026-11-28T16:38:31Z"
 
 [[signoff]]
 subject = "not-translatable:sketch-binaries"
-sha256 = "2acb81216787ac9525f9ee8c0cc40aea57e1204fa293db4126ca5839320de084"
+sha256 = "1620be6f8758a3ea2b68bd445c84a453cb21f9975495afab0bba406534e3b679"
 scope = "full"
-reviewed_utc = "2026-11-28T16:38:31Z"
+reviewed_utc = "2026-12-09T15:10:46Z"
 
 [[signoff]]
 subject = "not-translatable:spatial-and-h3"
@@ -45,9 +45,9 @@ reviewed_utc = "2026-12-09T12:32:44Z"
 
 [[signoff]]
 subject = "not-translatable:protobuf-and-avro"
-sha256 = "496e3579d7e57b9092036b5f703c584094738848c75b3755b1be8d314890efe5"
+sha256 = "7c005c353ccc1f73325b600ff5f2b8586f51882fd9da5fd7ad474a421024c995"
 scope = "full"
-reviewed_utc = "2026-11-28T16:38:31Z"
+reviewed_utc = "2026-12-09T15:10:46Z"
 
 [[signoff]]
 subject = "not-translatable:unity-catalog-objects"
@@ -171,9 +171,9 @@ reviewed_utc = "2026-12-04T11:29:15Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "68d3533e18bf398a855c693fc894a43a596a70e64b09121225f908a0f44a5f48"
+sha256 = "55a917941729ae2fa1e5e4a6744e53fe576793062a3d94a07ed96ea01beb53ef"
 scope = "full"
-reviewed_utc = "2026-12-07T08:40:43Z"
+reviewed_utc = "2026-12-09T15:10:46Z"
 
 [[signoff]]
 subject = "function-links"
@@ -186,12 +186,6 @@ subject = "raising-form:db.functions.raise-error"
 sha256 = "265afafcb18320d14d3454c78120289e40313ad75ae14674bf2e22ac29a85907"
 scope = "full"
 reviewed_utc = "2026-12-07T11:00:00Z"
-
-[[signoff]]
-subject = "rule-change:type-obligations-observe-rows"
-sha256 = "5f2b596d976feabf06fbe4db3e48a7fd2afa8bacf406d20ecc26ce3bf395952c"
-scope = "full"
-reviewed_utc = "2026-12-07T12:30:00Z"
 
 [[signoff]]
 subject = "retired-statement:translation/functions/bracketsign.toml#t001_types_1"
@@ -234,3 +228,21 @@ subject = "retired-statement:translation/functions/bracketsign.toml#t007_wrong_k
 sha256 = "26545e52861f545a81a1cc4c1a4d1e2829f886da6f1230edac2a3d139caf84da"
 scope = "full"
 reviewed_utc = "2026-12-07T13:00:00Z"
+
+[[signoff]]
+subject = "not-translatable:xml-and-xpath"
+sha256 = "3efbf3454b5d21911eeb9dd7b672e3fd96998a4c623cc6260271d76cfd2dc325"
+scope = "full"
+reviewed_utc = "2026-12-09T15:10:46Z"
+
+[[signoff]]
+subject = "not-translatable:aes-and-zstandard"
+sha256 = "9d04d71263c0230aefb83e154def2b3b8939d1198a62269e9151ac65eaedf8be"
+scope = "full"
+reviewed_utc = "2026-12-09T15:10:46Z"
+
+[[signoff]]
+subject = "declared-refusal:timestamp-seconds-epoch-range"
+sha256 = "95db7e85e0b0d9dcc3106be8476661ff5c92633168574d9b31cb30fa6c566c2b"
+scope = "full"
+reviewed_utc = "2026-12-09T15:10:46Z"

@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
+use crate::duckdb::conversion::_helpers::expressions::date_functions::shifted;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, extract_node};
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_node;
@@ -81,6 +82,12 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
         "extract" => extract_node(payload, site),
+        "at_time_zone" => {
+            let at = understood(payload, "at_time_zone", &["this", "zone"])?;
+            let x = expression(field(at, "this"), site)?;
+            let zone = expression(field(at, "zone"), site)?;
+            shifted("at_time_zone", (&zone, &x), site)
+        }
         "interval" => interval_node(payload, site),
         "like" | "i_like" => like_node(kind, payload, site),
         "subscript" => {
