@@ -243,6 +243,13 @@ pub(crate) struct WithinTypesLoadTestCase {
     pub(crate) expected_problem: Option<&'static str>,
 }
 
+/// The types of a GREATEST statement's columns, one per column, and the problem measuring it gives, if any.
+pub(crate) struct MixedTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) column_types: &'static [&'static str],
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
 /// The keys of one statement calling SUM, REGR_SYY, EXTRACT or CURRENT_DATE, and the forms it credits.
 pub(crate) struct CallShapeTestCase {
     pub(crate) description: &'static str,

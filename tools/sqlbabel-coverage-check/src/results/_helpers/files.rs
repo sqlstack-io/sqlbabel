@@ -121,6 +121,7 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
         .flat_map(|link| link.forms.iter().map(String::as_str))
         .collect();
     let citations = cited_forms(links);
+    let mut typed: BTreeSet<&str> = BTreeSet::new();
     for within in &links.within {
         let name = within
             .constructs
@@ -147,6 +148,11 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
         for form in &within.forms {
             if !catalogued.contains(form.as_str()) {
                 problems.push(format!("within {name}: {form} is not a catalogued form"));
+            }
+            if !within.column_types.is_empty() && !typed.insert(form.as_str()) {
+                problems.push(format!(
+                    "within {name}: {form} is in another entry with column types"
+                ));
             }
             if keyed.contains(form.as_str()) || citations.contains(form.as_str()) {
                 problems.push(format!(

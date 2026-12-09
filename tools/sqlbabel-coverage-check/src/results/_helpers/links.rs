@@ -364,7 +364,7 @@ pub(crate) fn arity_findings(
     (ambiguous, unfitted)
 }
 
-/// The forms of `shaped` a statement over columns of types `columns` links by name: when one column's type meets a `[[within]]` entry's types for one of them, those whose entries' types it meets and those no entry gives types; otherwise all of them, so a statement without column types links as before.
+/// The forms of `shaped` a statement over columns of types `columns` links by name: when one column's type meets a `[[within]]` entry's types for one of them, those whose entry's types it meets and those no entry gives types; otherwise all of them, so a statement without column types links as before.
 fn typed_forms<'a>(
     shaped: Vec<&'a String>,
     columns: &[Vec<String>],
@@ -372,13 +372,11 @@ fn typed_forms<'a>(
 ) -> Vec<&'a String> {
     let held: BTreeSet<&str> = columns.iter().flatten().map(String::as_str).collect();
     let met = |form: &str| -> Option<bool> {
-        let mut typed = links
+        links
             .within
             .iter()
-            .filter(|within| types_form(within, form))
-            .peekable();
-        typed.peek()?;
-        Some(typed.all(|within| holds_type(within, &held)))
+            .find(|within| types_form(within, form))
+            .map(|within| holds_type(within, &held))
     };
     if !shaped.iter().any(|form| met(form) == Some(true)) {
         return shaped;
@@ -387,6 +385,47 @@ fn typed_forms<'a>(
         .into_iter()
         .filter(|form| met(form) != Some(false))
         .collect()
+}
+
+/// A problem for each statement calling a function whose referenced columns hold two or more of the types the `[[within]]` entries giving the function's forms column types name: no one type then says which form its calls reach.
+pub(crate) fn mixed_type_problems(
+    statements: &[RecordedStatement],
+    functions: &FunctionIndex,
+    links: &LinksFile,
+) -> Vec<String> {
+    let mut problems: Vec<String> = Vec::new();
+    for statement in statements {
+        let held: BTreeSet<&str> = statement
+            .column_types
+            .iter()
+            .flatten()
+            .map(String::as_str)
+            .collect();
+        for name in statement
+            .constructs
+            .iter()
+            .filter_map(|construct| construct.strip_prefix(FUNCTION_PREFIX))
+        {
+            let Some(forms) = functions.forms.get(name) else {
+                continue;
+            };
+            let keys: BTreeSet<&str> = links
+                .within
+                .iter()
+                .filter(|within| forms.iter().any(|(form, _)| types_form(within, form)))
+                .flat_map(|within| within.column_types.iter().map(String::as_str))
+                .filter(|key| held.contains(key))
+                .collect();
+            if keys.len() > 1 {
+                problems.push(format!(
+                    "{}: {name} reads columns of the types {}, which [[within]] entries give forms of it; give the case columns of one of them",
+                    statement.reference,
+                    keys.into_iter().collect::<Vec<&str>>().join(", ")
+                ));
+            }
+        }
+    }
+    problems
 }
 
 /// Whether `within` gives `form` column types.
