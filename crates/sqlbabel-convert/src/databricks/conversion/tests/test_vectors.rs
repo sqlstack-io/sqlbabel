@@ -1,7 +1,7 @@
 //! Databricks vector functions of `ARRAY<FLOAT>`, converted to DuckDB, and the ones refused.
 
 use crate::databricks::analysis::main::analyze::analyze;
-use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::conversion::models::{DatabricksType, Element};
 use crate::databricks::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -38,6 +38,31 @@ fn given_vector_functions_when_converted_then_duckdb_computes_them_in_double_as_
                 DatabricksType::Float,
             ],
         },
+        ConvertTestCase {
+            description: "VECTOR_NORMALIZE divides each element by the DOUBLE norm and narrows it to FLOAT, written as Java writes FLOAT",
+            query: "SELECT vector_normalize(array(CAST(x1 AS FLOAT))) AS v FROM input",
+            expected_sql: &[
+                "WHEN len([CAST(\"x1\" AS FLOAT)]) = 0 THEN [CAST(\"x1\" AS FLOAT)]",
+                "lambda total: CASE WHEN total = 0 THEN NULL ELSE list_transform(CAST([CAST(\"x1\" AS FLOAT)] AS DOUBLE[]), lambda element: CAST(element / total AS FLOAT)) END",
+                "WHEN CAST(printf('%.0e', abs(element)) AS FLOAT) = abs(element) THEN printf('%.0e', abs(element))",
+                "abs(element) >= 16777216",
+                "OR (element <> 0 AND (abs(element) < 1.1754943508222875e-38 \
+         OR (abs(element) < 1e-3 AND CAST(abs(element) AS DOUBLE) = power(2.0, round(log2(abs(element)))))))",
+            ],
+            expected_types: &[DatabricksType::Array(Element::Float)],
+        },
+        ConvertTestCase {
+            description: "VECTOR_SUM adds the valid vectors in FLOAT where every order of addition gives one value, raising otherwise and for unequal dimensions",
+            query: "SELECT vector_sum(array(CAST(x1 AS FLOAT))) AS v FROM input",
+            expected_sql: &[
+                "lambda element: element IS NOT NULL AND list_count(element) = len(element))], lambda total:",
+                "THEN error('argument rejected: the vectors have different dimensions')",
+                "WHEN len(total) <= 2 OR (list_bool_and(list_transform(flatten(total), lambda element: element * 1 = trunc(element * 1)))",
+                "lambda vector_sum_a, vector_sum_b: vector_sum_a + vector_sum_b",
+                "float_sum_order#?: a FLOAT vector sum whose value depends on the order of addition",
+            ],
+            expected_types: &[DatabricksType::Array(Element::Float)],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -68,9 +93,14 @@ fn given_a_vector_function_no_recording_shows_when_converted_then_it_is_refused(
             expected_reason: "outside its rewrite",
         },
         RefuseTestCase {
-            description: "VECTOR_NORMALIZE, whose FLOAT array result no recording shows DuckDB writing alike",
-            query: "SELECT vector_normalize(array(CAST(x1 AS FLOAT))) AS v FROM input",
-            expected_reason: "VECTOR_NORMALIZE",
+            description: "VECTOR_AVG, whose FLOAT mean depends on the order rows arrive in a way no rule reproduces",
+            query: "SELECT vector_avg(array(CAST(x1 AS FLOAT))) AS v FROM input",
+            expected_reason: "VECTOR_AVG",
+        },
+        RefuseTestCase {
+            description: "VECTOR_SUM as a window function",
+            query: "SELECT vector_sum(array(CAST(x1 AS FLOAT))) OVER (ORDER BY ordinal) AS v FROM input",
+            expected_reason: "VECTOR_SUM",
         },
     ];
     for test_case in test_cases {

@@ -109,6 +109,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list with each element written as a string."
 
 [[comparator.type_equality]]
+snowflake = "ARRAY<FLOAT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list with each element written as Java's Float.toString writes it."
+
+[[comparator.type_equality]]
 snowflake = "ARRAY<STRING>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list of the strings, with quotes and backslashes escaped."
@@ -429,11 +434,11 @@ many-rows = 124099191718
 # dominant-value paths give its total, NaN propagates and a zero total is positive.
 
 [divergences.float_sum_order]
-constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG", "fn:REGR_AVGX", "fn:REGR_AVGY"]
+constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG", "fn:REGR_AVGX", "fn:REGR_AVGY", "fn:VECTOR_SUM"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order; AVG of integers sums them as DOUBLE too. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, or integers whose absolute values total less than 2^53, and raises otherwise. The failure is loud, never a wrong value."
+reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order; AVG of integers sums them as DOUBLE too. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, or integers whose absolute values total less than 2^53, and raises otherwise. VECTOR_SUM adds FLOAT vectors element by element in FLOAT: VECTOR_SUM of [0.1, 1e8], [0.2, 1] and [0.3, -1e8] was recorded as [0.6, 0.0], the 1 lost beside 1e8. The converted SQL sums at most two vectors, or values that are whole multiples of one power of two totalling at most 2^24 of them, and raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: the total is too large for an exact DOUBLE sum*"]
 
 # COLLECT_LIST and ARRAY_AGG follow Snowflake's array_agg_order: Spark documents collect_list as
@@ -509,13 +514,14 @@ native_errors = ["Invalid Input Error: Failed to decode string * using URL decod
 
 # An epoch count beyond DuckDB's timestamps was recorded as TIMESTAMP_SECONDS(1e13) giving
 # +294247-01-10T04:00:54.775Z, the last microsecond Databricks holds, where DuckDB has no timestamp.
+# DATE_FROM_UNIX_DATE(2147483647) was recorded as +5881580-07-11, a day DuckDB keeps for its infinite date.
 
 [divergences.epoch_count_range]
-constructs = ["fn:TIMESTAMP_SECONDS", "fn:TIMESTAMP_MILLIS", "fn:PARSE_TIMESTAMP", "fn:TRY_PARSE_TIMESTAMP"]
+constructs = ["fn:TIMESTAMP_SECONDS", "fn:TIMESTAMP_MILLIS", "fn:TIMESTAMP_MICROS", "fn:PARSE_TIMESTAMP", "fn:TRY_PARSE_TIMESTAMP", "fn:DATE_FROM_UNIX_DATE"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. The failure is loud, never a wrong value."
+reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. DATE_FROM_UNIX_DATE reads an INT day count to its ends, and DuckDB keeps days 2^31-1 and -(2^31-1) for its infinite dates, so the converted SQL raises for those two counts. The failure is loud, never a wrong value."
 
 # LPAD near the JVM's array limit was recorded failing with no message for some texts and pads and returning the
 # string for others: lpad('Spark SQL', n) returned 2^31-8 bytes, lpad('x', n, 'é') returned 2^31-17 bytes and
@@ -527,6 +533,17 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "Databricks fails unpredictably between 2^31-17 bytes and the JVM limit when LPAD pads a string: recorded failures carry no message, and some texts and pads still return the string. The converted SQL raises for any LPAD result longer than 2^31-17 bytes. The failure is loud, never a wrong value."
+
+# CONV and FORMAT_NUMBER read a DOUBLE through Java's Double.toString digits. CONV(1e23, 10, 36) was recorded as '9'
+# and FORMAT_NUMBER(1e23, 0) as 99,999,999,999,999,990,000,000, from Java's 9.999999999999999E22, while the shortest
+# digits of that DOUBLE are 1e23.
+
+[divergences.java_double_digits]
+constructs = ["fn:CONV", "fn:FORMAT_NUMBER"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Databricks reads a DOUBLE for CONV and FORMAT_NUMBER through Java's Double.toString digits, which for some values are neither the shortest digits nor the exact value: CONV(1e23, 10, 36) was recorded as '9' and FORMAT_NUMBER(1e23, 0) as 99,999,999,999,999,990,000,000, from 9.999999999999999E22. The converted SQL raises where those digits decide the result: for CONV, a DOUBLE outside 10^-3 to 10^7 just below the one-digit value it rounds to; for FORMAT_NUMBER, a DOUBLE shown to more than 15 significant digits whose value is no short decimal. The failure is loud, never a wrong value."
 
 # A pattern that is no constant is only known per row. Java's and RE2's syntax differ in places
 # (a dot and line terminators, a dollar before a final newline, character class escapes, inline
@@ -572,3 +589,11 @@ replay = "warn"
 default = "allow"
 failure = "value"
 reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table's or view's column is defined with, and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, and the converted SQL does not pass a column's defined comment on, so it keeps them only for the same script's DESCRIBE statements. A query that later reads DuckDB's catalog finds no comment and no key, silently. Strict mode refuses them."
+
+# Recorded cases whose rows reach a loud known difference: the converted SQL raises where Databricks returned a value.
+# The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
+[expected_divergences]
+"translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
+"translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
+"translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"
+"translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
