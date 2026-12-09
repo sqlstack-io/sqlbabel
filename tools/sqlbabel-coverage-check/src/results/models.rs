@@ -190,12 +190,16 @@ pub struct NoOverload {
     pub reason: String,
 }
 
-/// Function forms a call links to by name only in a statement using every one of `constructs`, such as a function only one clause can call.
+/// Function forms a call links to by name only in a statement using every one of `constructs`, such as a function only one clause can call, and, with `column_types`, only over columns of those types.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WithinLink {
+    #[serde(default)]
     pub constructs: Vec<String>,
     pub forms: Vec<String>,
+    /// Type keys, such as `cast:DATE`: a statement one of whose referenced columns has one of them links the function's name only to the forms entries like this one name for its columns' types, and to forms no such entry names. A statement whose columns meet no such entry of the name's forms, or that records no column types, links the name as without them.
+    #[serde(default)]
+    pub column_types: Vec<String>,
 }
 
 /// Recorded cases that count neither for nor against any form, for a reason the checker knows.

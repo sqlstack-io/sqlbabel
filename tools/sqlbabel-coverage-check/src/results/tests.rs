@@ -22,3 +22,5 @@ mod test_raising_forms;
 mod test_types;
 #[path = "tests/test_uncredited.rs"]
 mod test_uncredited;
+#[path = "tests/test_within_types.rs"]
+mod test_within_types;
