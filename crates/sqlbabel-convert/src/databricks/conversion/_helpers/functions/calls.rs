@@ -122,11 +122,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         return Err(rejection);
     }
     if name == ARRAY_SORT_NAME && matches!(args, [_, _]) {
-        return Err(refused_function(
-            &name,
-            "no rule converts ARRAY_SORT with a comparator, which DuckDB's list_sort takes none of"
-                .to_owned(),
-        ));
+        return higher_order(&name, args, site);
     }
     match name.as_str() {
         _ if distinct => Err(refused_function(

@@ -1871,8 +1871,10 @@ fn given_collect_list_when_its_order_could_show_then_it_relies_on_collect_list_o
             expected_divergences: &["collect_list_order"],
         },
         DivergenceTestCase {
-            description: "ARRAY_SORT with a comparator keeps tied elements in their order",
-            query: "SELECT array_sort(collect_list(x1), (l, r) -> 0) AS r FROM input",
+            description: "ARRAY_SORT by a length keeps elements whose lengths tie in their order",
+            query: "SELECT array_sort(collect_list(s), (l, r) -> CASE WHEN l IS NULL AND r IS NULL THEN 0 \
+                    WHEN l IS NULL THEN -1 WHEN r IS NULL THEN 1 WHEN length(l) < length(r) THEN -1 \
+                    WHEN length(l) > length(r) THEN 1 ELSE 0 END) AS r FROM input",
             expected_divergences: &["collect_list_order"],
         },
     ];
@@ -1990,5 +1992,122 @@ fn given_float_array_elements_when_no_function_compares_them_then_the_array_conv
             .map(|(_, data_type)| *data_type)
             .collect();
         assert_eq!(types, test_case.expected_types, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_an_array_sort_comparator_ordering_by_a_key_when_converted_then_it_sorts_by_nulls_key_and_position()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "ascending by the element, NULLs first: a NULL's flag sorts below, ties by position",
+            query: "SELECT array_sort(array(x1, 3), (l, r) -> CASE WHEN l IS NULL AND r IS NULL THEN 0 \
+                    WHEN l IS NULL THEN -1 WHEN r IS NULL THEN 1 WHEN l < r THEN -1 WHEN l > r THEN 1 \
+                    ELSE 0 END) AS r FROM input",
+            expected_sql: &[
+                "{'n': (lambda_0_l IS NOT NULL), 'k': lambda_0_l, 'i': lambda_0_l__position, 'v': lambda_0_l}), 'ASC', 'NULLS LAST')",
+            ],
+            expected_types: &[DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "descending, NULLs last, written from r with the comparisons the other way round",
+            query: "SELECT array_sort(array(x1, 3), (l, r) -> CASE WHEN (r IS NULL AND l IS NULL) THEN 0 \
+                    WHEN r IS NULL THEN -1 WHEN l IS NULL THEN 1 WHEN r < l THEN -1 WHEN r > l THEN 1 \
+                    ELSE 0 END) AS r FROM input",
+            expected_sql: &[
+                "{'n': (lambda_0_l IS NOT NULL), 'k': lambda_0_l, 'i': -lambda_0_l__position, 'v': lambda_0_l}), 'DESC', 'NULLS LAST')",
+            ],
+            expected_types: &[DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "ascending by the length, NULLs last: a NULL's flag sorts above",
+            query: "SELECT array_sort(array(s, 'bb'), (l, r) -> CASE WHEN l IS NULL AND r IS NULL THEN 0 \
+                    WHEN l IS NULL THEN 1 WHEN r IS NULL THEN -1 WHEN length(l) > length(r) THEN 1 \
+                    WHEN length(l) < length(r) THEN -1 ELSE 0 END) AS r FROM input",
+            expected_sql: &["{'n': (lambda_0_l IS NULL), 'k': ", "'ASC', 'NULLS LAST')"],
+            expected_types: &[DatabricksType::Array(Element::String)],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        for expected in test_case.expected_sql {
+            assert!(
+                converted.sql.contains(expected),
+                "{}: {}",
+                test_case.description,
+                converted.sql
+            );
+        }
+        let types: Vec<DatabricksType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_an_array_sort_comparator_other_than_an_ordering_by_a_key_when_converted_then_it_is_refused()
+ {
+    let unrecognised = "no rule converts an ARRAY_SORT comparator other than";
+    let test_cases = [
+        RefuseTestCase {
+            description: "a subtraction, which can overflow and returns NULL for a NULL element",
+            query: "SELECT array_sort(array(x1, 3), (l, r) -> l - r) AS r FROM input",
+            expected_reason: unrecognised,
+        },
+        RefuseTestCase {
+            description: "a comparison without NULL arms, which leaves a NULL element equal to every other",
+            query: "SELECT array_sort(array(x1, 3), (l, r) -> CASE WHEN l < r THEN -1 WHEN l > r THEN 1 \
+                    ELSE 0 END) AS r FROM input",
+            expected_reason: unrecognised,
+        },
+        RefuseTestCase {
+            description: "NULL arms of one sign, which place a NULL both before and after",
+            query: "SELECT array_sort(array(x1, 3), (l, r) -> CASE WHEN l IS NULL AND r IS NULL THEN 0 \
+                    WHEN l IS NULL THEN -1 WHEN r IS NULL THEN -1 WHEN l < r THEN -1 WHEN l > r THEN 1 \
+                    ELSE 0 END) AS r FROM input",
+            expected_reason: unrecognised,
+        },
+        RefuseTestCase {
+            description: "comparison arms that both put the smaller first and the larger first",
+            query: "SELECT array_sort(array(x1, 3), (l, r) -> CASE WHEN l IS NULL AND r IS NULL THEN 0 \
+                    WHEN l IS NULL THEN -1 WHEN r IS NULL THEN 1 WHEN l < r THEN -1 WHEN l > r THEN -1 \
+                    ELSE 0 END) AS r FROM input",
+            expected_reason: unrecognised,
+        },
+        RefuseTestCase {
+            description: "a key read on one side only",
+            query: "SELECT array_sort(array(s, 'bb'), (l, r) -> CASE WHEN l IS NULL AND r IS NULL THEN 0 \
+                    WHEN l IS NULL THEN -1 WHEN r IS NULL THEN 1 WHEN length(l) < r THEN -1 \
+                    WHEN length(l) > length(r) THEN 1 ELSE 0 END) AS r FROM input",
+            expected_reason: unrecognised,
+        },
+        RefuseTestCase {
+            description: "a key function outside the lengths",
+            query: "SELECT array_sort(array(x1, 3), (l, r) -> CASE WHEN l IS NULL AND r IS NULL THEN 0 \
+                    WHEN l IS NULL THEN -1 WHEN r IS NULL THEN 1 WHEN abs(l) < abs(r) THEN -1 \
+                    WHEN abs(l) > abs(r) THEN 1 ELSE 0 END) AS r FROM input",
+            expected_reason: unrecognised,
+        },
+        RefuseTestCase {
+            description: "a DOUBLE key, whose NaN and zeros no recording shows DuckDB ordering alike",
+            query: "SELECT array_sort(array(CAST(x1 AS DOUBLE)), (l, r) -> CASE WHEN l IS NULL AND r IS NULL \
+                    THEN 0 WHEN l IS NULL THEN -1 WHEN r IS NULL THEN 1 WHEN l < r THEN -1 WHEN l > r \
+                    THEN 1 ELSE 0 END) AS r FROM input",
+            expected_reason: "no rule sorts by a DOUBLE key",
+        },
+    ];
+    for test_case in test_cases {
+        let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .expect_err(test_case.description)
+            .reason;
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
     }
 }

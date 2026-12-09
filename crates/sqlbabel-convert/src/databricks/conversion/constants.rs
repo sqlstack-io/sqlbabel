@@ -411,6 +411,26 @@ pub const ORDER_FREE_READERS: &[&str] = &[
 ];
 /// ARRAY_SORT without a comparator, which reads its array without regard to order.
 pub const ARRAY_SORT_NAME: &str = "ARRAY_SORT";
+/// Why an ARRAY_SORT comparator other than the recognised ordering by a key is refused.
+pub const ARRAY_SORT_COMPARATOR_REASON: &str = "no rule converts an ARRAY_SORT comparator other than \
+     CASE WHEN l IS NULL AND r IS NULL THEN 0 WHEN l IS NULL THEN ±1 WHEN r IS NULL THEN ∓1 \
+     WHEN k(l) < k(r) THEN ±1 WHEN k(l) > k(r) THEN ∓1 ELSE 0 END, with k the element or its LENGTH: \
+     any other comparator, such as a subtraction, can raise, leave NULLs unplaced or order \
+     inconsistently where Databricks's sort and DuckDB's differ";
+/// The suffix of the DuckDB lambda parameter holding an element's 1-based position while ARRAY_SORT sorts by a comparator's key.
+pub const ARRAY_SORT_POSITION_SUFFIX: &str = "__position";
+/// The key types an ARRAY_SORT comparator may compare, which DuckDB's sort orders as Databricks's `<` does.
+pub const ARRAY_SORT_KEY_TYPES: &[DatabricksType] = &[
+    DatabricksType::Boolean,
+    DatabricksType::TinyInt,
+    DatabricksType::SmallInt,
+    DatabricksType::Int,
+    DatabricksType::BigInt,
+    DatabricksType::String,
+    DatabricksType::Date,
+];
+/// The functions of the element an ARRAY_SORT comparator's key may be besides the element itself, none of which raises.
+pub const ARRAY_SORT_KEY_FUNCTIONS: &[&str] = &["LENGTH", "LEN", "CHAR_LENGTH", "CHARACTER_LENGTH"];
 /// The frame bound at the current row, which is no offset.
 pub const CURRENT_ROW: &str = "CURRENT ROW";
 /// The frame kind counting rows.

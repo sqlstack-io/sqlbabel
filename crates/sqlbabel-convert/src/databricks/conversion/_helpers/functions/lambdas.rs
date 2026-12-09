@@ -9,10 +9,12 @@ use crate::databricks::conversion::_helpers::functions::arrays::{captured, eleme
 use crate::databricks::conversion::_helpers::functions::maps::{checked_keys, entry_types};
 use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, outside_function, understood,
+    field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    LAMBDA_ELEMENT, LAMBDA_KIND, LAMBDA_PARAMETER_PREFIX, LAMBDA_RULE, MAP_ENTRY,
+    ARRAY_SORT_COMPARATOR_REASON, ARRAY_SORT_KEY_FUNCTIONS, ARRAY_SORT_KEY_TYPES,
+    ARRAY_SORT_POSITION_SUFFIX, FUNCTION_KIND, LAMBDA_ELEMENT, LAMBDA_KIND,
+    LAMBDA_PARAMETER_PREFIX, LAMBDA_RULE, MAP_ENTRY,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
@@ -25,7 +27,7 @@ struct Lambda<'a> {
     body: &'a Value,
 }
 
-/// TRANSFORM, FILTER, FORALL, EXISTS, AGGREGATE or REDUCE, and ZIP_WITH, NULL for a NULL array as in Databricks.
+/// TRANSFORM, FILTER, FORALL, EXISTS, AGGREGATE or REDUCE, ZIP_WITH and ARRAY_SORT with a comparator, NULL for a NULL array as in Databricks.
 pub(crate) fn higher_order(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(LAMBDA_RULE);
     match (name, args) {
@@ -38,6 +40,7 @@ pub(crate) fn higher_order(name: &str, args: &[Value], site: Site<'_>) -> Result
             map_lambda(name, map, lambda, site)
         }
         ("MAP_ZIP_WITH", [_, _, _]) => map_zip_with(name, args, site),
+        ("ARRAY_SORT", [array, lambda]) => array_sort_by(name, array, lambda, site),
         _ => Err(outside(name, "these arguments")),
     }
 }
@@ -334,6 +337,214 @@ fn map_zip_with(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, R
         ),
         DatabricksType::Map(key, value),
     ))
+}
+
+/// How a recognised ARRAY_SORT comparator orders the elements.
+struct Ordering<'a> {
+    /// The key node over the comparator's first parameter: that parameter, or a length of it.
+    key: &'a Value,
+    /// Whether a smaller key comes first.
+    ascending: bool,
+    /// Whether NULL elements come before the others.
+    nulls_first: bool,
+}
+
+/// `ARRAY_SORT(a, (l, r) -> CASE ... END)` whose comparator orders by a key: 0 for two NULLs, opposite signs for a NULL `l` and a NULL `r`, then opposite signs where the key of `l` is below or above the key of `r`, else 0. Sorted by the NULL placement, then the key, then the element's position, so elements whose keys tie keep their order, as a stable sort leaves them.
+fn array_sort_by(
+    name: &str,
+    array: &Value,
+    lambda: &Value,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let (array, element_type) = array_argument(name, array, site)?;
+    let lambda = parse(name, lambda)?;
+    let [left, right] = lambda.parameters.as_slice() else {
+        return Err(outside(name, "a comparator of other than two parameters"));
+    };
+    let ordering = comparator_ordering(lambda.body, (left, right))
+        .ok_or_else(|| refused_function(name, ARRAY_SORT_COMPARATOR_REASON.to_owned()))?;
+    let bound = bind(name, &[left], site)?;
+    let e = &bound[0];
+    let index = format!("{e}{ARRAY_SORT_POSITION_SUFFIX}");
+    if site.scope.names_column(&index) {
+        return Err(outside(name, "a column named like the position it binds"));
+    }
+    let key = converted_body(
+        &Lambda {
+            parameters: vec![left.clone()],
+            body: ordering.key,
+        },
+        &[(left, typed(e.clone(), element_type.scalar()))],
+        site,
+    )?;
+    if !ARRAY_SORT_KEY_TYPES.contains(&key.data_type) {
+        return Err(refused_function(
+            name,
+            format!(
+                "no rule sorts by a {} key, whose order no recording shows DuckDB repeating",
+                key.data_type.name()
+            ),
+        ));
+    }
+    let null_test = match ordering.ascending == ordering.nulls_first {
+        true => "IS NOT NULL",
+        false => "IS NULL",
+    };
+    let (position, direction) = match ordering.ascending {
+        true => (index.clone(), "ASC"),
+        false => (format!("-{index}"), "DESC"),
+    };
+    Ok(typed(
+        format!(
+            "list_transform(list_sort(list_transform({}, lambda {e}, {index}: \
+             {{'n': ({e} {null_test}), 'k': {}, 'i': {position}, 'v': {e}}}), '{direction}', 'NULLS LAST'), \
+             lambda {e}: struct_extract({e}, 'v'))",
+            array.sql, key.sql
+        ),
+        array.data_type,
+    ))
+}
+
+/// The ordering a comparator body states, `None` unless it is exactly the recognised CASE over `left` and `right`.
+fn comparator_ordering<'a>(body: &'a Value, (left, right): (&str, &str)) -> Option<Ordering<'a>> {
+    let case = unparenthesised(body).get("case")?;
+    if !case.get("operand").is_none_or(Value::is_null) || sign(case.get("else_")?)? != 0 {
+        return None;
+    }
+    let [both, first, second, below, above] = case.get("whens")?.as_array()?.as_slice() else {
+        return None;
+    };
+    let arm = |when: &'a Value| -> Option<(&'a Value, i8)> {
+        let [condition, result] = when.as_array()?.as_slice() else {
+            return None;
+        };
+        Some((unparenthesised(condition), sign(result)?))
+    };
+    let named = |parameter: &str| match parameter {
+        _ if parameter.eq_ignore_ascii_case(left) => Some(true),
+        _ if parameter.eq_ignore_ascii_case(right) => Some(false),
+        _ => None,
+    };
+    let (condition, 0) = arm(both)? else {
+        return None;
+    };
+    let and = condition.get("and")?;
+    let pair = [
+        named(null_tested(and.get("left")?)?)?,
+        named(null_tested(and.get("right")?)?)?,
+    ];
+    if pair[0] == pair[1] {
+        return None;
+    }
+    let ((first, first_sign), (second, second_sign)) = (arm(first)?, arm(second)?);
+    let (first_is_left, second_is_left) =
+        (named(null_tested(first)?)?, named(null_tested(second)?)?);
+    if first_sign == 0 || second_sign != -first_sign || first_is_left == second_is_left {
+        return None;
+    }
+    let nulls_first = first_is_left == (first_sign < 0);
+    let (mut ascending, mut key, mut seen) = (None, None, [false, false]);
+    for when in [below, above] {
+        let (condition, result) = arm(when)?;
+        let (lower, upper) = match node_kind(condition)? {
+            ("lt", comparison) => (comparison.get("left")?, comparison.get("right")?),
+            ("gt", comparison) => (comparison.get("right")?, comparison.get("left")?),
+            _ => return None,
+        };
+        let (lower_function, lower_parameter) = keyed(lower)?;
+        let (upper_function, upper_parameter) = keyed(upper)?;
+        let left_below = named(lower_parameter)?;
+        if lower_function != upper_function || left_below == named(upper_parameter)? || result == 0
+        {
+            return None;
+        }
+        seen[usize::from(left_below)] = true;
+        let up = (result < 0) == left_below;
+        if ascending.replace(up).is_some_and(|other| other != up) {
+            return None;
+        }
+        key = Some(if left_below { lower } else { upper });
+    }
+    if seen != [true, true] {
+        return None;
+    }
+    Some(Ordering {
+        key: key?,
+        ascending: ascending?,
+        nulls_first,
+    })
+}
+
+/// A node without the parentheses around it.
+fn unparenthesised(node: &Value) -> &Value {
+    match node.get("paren").and_then(|paren| paren.get("this")) {
+        Some(inner) => unparenthesised(inner),
+        None => node,
+    }
+}
+
+/// The value of an integer literal -1, 0 or 1, `None` for anything else.
+fn sign(node: &Value) -> Option<i8> {
+    let node = unparenthesised(node);
+    if let Some(negated) = node.get("neg") {
+        return match sign(negated.get("this")?)? {
+            1 => Some(-1),
+            _ => None,
+        };
+    }
+    let literal = node.get("literal")?;
+    if literal.get("literal_type")?.as_str()? != "number" {
+        return None;
+    }
+    match literal.get("value")?.as_str()? {
+        "0" => Some(0),
+        "1" => Some(1),
+        "-1" => Some(-1),
+        _ => None,
+    }
+}
+
+/// The name a bare, unqualified column node reads.
+fn parameter_read(node: &Value) -> Option<&str> {
+    let column = unparenthesised(node).get("column")?;
+    if !column.get("table").is_none_or(Value::is_null) {
+        return None;
+    }
+    column.get("name")?.get("name")?.as_str()
+}
+
+/// The name `x IS NULL` tests, `None` for `IS NOT NULL` or any other test.
+fn null_tested(node: &Value) -> Option<&str> {
+    let test = unparenthesised(node).get("is_null")?;
+    match test.get("not").and_then(Value::as_bool).unwrap_or(false) {
+        true => None,
+        false => parameter_read(test.get("this")?),
+    }
+}
+
+/// A comparator key: the upper-cased key function, `None` for the bare parameter, and the parameter it reads.
+fn keyed(node: &Value) -> Option<(Option<String>, &str)> {
+    let node = unparenthesised(node);
+    if let Some(parameter) = parameter_read(node) {
+        return Some((None, parameter));
+    }
+    let call = node.get(FUNCTION_KIND)?;
+    let function = call.get("name")?.as_str()?.to_ascii_uppercase();
+    let [argument] = call.get("args")?.as_array()?.as_slice() else {
+        return None;
+    };
+    let plain = |flag: &str| !call.get(flag).and_then(Value::as_bool).unwrap_or(false);
+    if !ARRAY_SORT_KEY_FUNCTIONS.contains(&function.as_str())
+        || !matches!(
+            call.get("set_quantifier").and_then(Value::as_str),
+            None | Some("none")
+        )
+        || !plain("use_bracket_syntax")
+        || !plain("no_parens")
+    {
+        return None;
+    }
+    Some((Some(function), parameter_read(argument)?))
 }
 
 /// The DuckDB name of the parameter a map lambda's entries bind, refused when a column has it.
