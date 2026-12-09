@@ -15,22 +15,6 @@ reason = "The SELECT ... FROM input ORDER BY ordinal shell, column references, a
 
 # Arithmetic, bitwise and logical operators, each its own node.
 [[link]]
-constructs = ["node:add"]
-forms = ["dd.expressions.numeric.op-plus"]
-
-[[link]]
-constructs = ["node:pos"]
-forms = ["dd.expressions.numeric.op-plus"]
-
-[[link]]
-constructs = ["node:sub"]
-forms = ["dd.expressions.numeric.op-minus"]
-
-[[link]]
-constructs = ["node:neg"]
-forms = ["dd.expressions.numeric.op-minus"]
-
-[[link]]
 constructs = ["node:mul"]
 forms = ["dd.expressions.numeric.op-star"]
 
@@ -448,6 +432,10 @@ reason = "x[i] reads as one subscript node over text, lists and maps alike; the 
 constructs = ["node:subscript", "spelling:subscript_index"]
 
 [[no_form]]
+constructs = ["node:add", "node:sub", "node:pos", "node:neg"]
+reason = "+ and -, binary or unary, are read only by the forms their cases cite, whatever the types."
+
+[[no_form]]
 constructs = ["node:similar_to", "node:subscript", "spelling:subscript_index"]
 reason = "SIMILAR TO and a subscript are read only by their forms' cited cases."
 
@@ -501,6 +489,7 @@ constructs = ["node:interval"]
 forms = [
   "dd.expressions.date.op-plus",
   "dd.expressions.interval.op-plus",
+  "dd.expressions.numeric.op-plus",
   "dd.expressions.time.op-plus",
   "dd.expressions.timestamp.op-plus",
   "dd.expressions.timestamptz.op-plus",
@@ -509,15 +498,26 @@ reason = "x + y reads as one node whatever the types of x and y; each form's cas
 constructs = ["node:add"]
 
 [[cited_forms]]
+forms = ["dd.expressions.numeric.op-plus"]
+reason = "Unary +x reads as its own node. DuckDB's page documents only binary <x> + <y>, so the form's unary obligations come from the obligation generator, not the page; the cases citing them write +x over numbers."
+constructs = ["node:pos"]
+
+[[cited_forms]]
 forms = [
   "dd.expressions.date.op-minus",
   "dd.expressions.interval.op-minus",
+  "dd.expressions.numeric.op-minus",
   "dd.expressions.time.op-minus",
   "dd.expressions.timestamp.op-minus",
   "dd.expressions.timestamptz.op-minus",
 ]
 reason = "x - y reads as one node whatever the types of x and y; each form's cases must subtract its own types."
 constructs = ["node:sub"]
+
+[[cited_forms]]
+forms = ["dd.expressions.numeric.op-minus"]
+reason = "Unary -x reads as its own node. DuckDB's page documents only binary <x> - <y>, so the form's unary obligations come from the obligation generator, not the page; the cases citing them write -x over numbers."
+constructs = ["node:neg"]
 
 [[cited_forms]]
 forms = [

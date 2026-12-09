@@ -245,6 +245,14 @@ failure = "loud"
 reason = "DuckDB's to_seconds and to_milliseconds raise an out-of-range error on NaN, infinity and minus infinity. The converted SQL raises on them too, but BigQuery's error is an invalid conversion of a non-finite number to BIGNUMERIC, so only the error's kind differs. Every finite amount gives the same interval or the same error. The failure is loud, never a wrong value."
 native_errors = ["Illegal conversion of non-finite floating point number to BIGNUMERIC*"]
 
+[divergences.duckdb_session_zone_utc]
+constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp"]
+assumption = true
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "Converted SQL is proven only where DuckDB's TimeZone is UTC, as BigQuery's default time zone is. A statement whose result depends on DuckDB's session time zone relies on that: a TIMESTAMPTZ cast to or from a DATE or TIMESTAMP, timestamp text without an offset read as a TIMESTAMPTZ, any part of a TIMESTAMPTZ but its epoch, a TIMESTAMPTZ moved by days or months or subtracted from another, and current_date, localtime and localtimestamp. In any other DuckDB session such a statement gives a wrong value silently. Strict mode refuses it unless the caller confirms DuckDB runs in UTC with --session TIMEZONE=UTC."
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"

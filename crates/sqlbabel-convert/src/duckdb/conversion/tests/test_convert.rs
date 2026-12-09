@@ -1,6 +1,8 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::conversion::models::DuckdbOptions;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, RefuseTestCase, SessionZoneTestCase,
+};
 
 /// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(5 AS INTEGER) AS i, CAST(2.5 AS DOUBLE) AS d, CAST(NULL AS BIGINT) AS b) ";
@@ -386,6 +388,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "a TIMESTAMPTZ cast to a TIME refuses, as DuckDB casts none",
+            query: "SELECT CAST(TIMESTAMPTZ '2016-07-30 12:34:56+02' AS TIME) AS r FROM input",
+            expected_reason: "no rule converts a",
+        },
+        RefuseTestCase {
             description: "the input's own name no longer qualifies a column once it is aliased",
             query: "SELECT input.i AS r FROM input AS x",
             expected_reason: "`input` names no relation the query reads",
@@ -547,6 +554,98 @@ fn given_case_mapping_allowed_when_lower_or_upper_converts_then_it_is_bigquerys_
                 .divergences
                 .contains_key("case_mapping"),
             "{}: records the case_mapping known difference",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_reading_of_duckdbs_session_zone_when_converted_then_it_records_the_utc_assumption() {
+    let test_cases = [
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ's date",
+            query: "SELECT CAST(TIMESTAMPTZ '2016-07-30 01:00:00+00' AS DATE) AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a date as a TIMESTAMPTZ",
+            query: "SELECT CAST(DATE '2016-07-30' AS TIMESTAMPTZ) AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a date as a TIMESTAMP",
+            query: "SELECT CAST(DATE '2016-07-30' AS TIMESTAMP) AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "timestamp text without an offset",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56' AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "timestamp text with an offset",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56-02' AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ's hour",
+            query: "SELECT hour(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ's microsecond, which a zone's seconds offset moves",
+            query: "SELECT microsecond(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ's epoch",
+            query: "SELECT epoch(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMP's hour",
+            query: "SELECT hour(TIMESTAMP '2016-07-30 12:34:56') AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ plus a day",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+02' + INTERVAL '1 day' AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ plus 24 hours",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+02' + INTERVAL '24 hours' AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ less another",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+02' - TIMESTAMPTZ '2016-07-01 00:00:00+00' AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "current_date",
+            query: "SELECT current_date AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "current_timestamp",
+            query: "SELECT current_timestamp AS r FROM input",
+            expected_assumed: false,
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted
+                .provenance
+                .divergences
+                .contains_key("duckdb_session_zone_utc"),
+            test_case.expected_assumed,
+            "{}",
             test_case.description
         );
     }

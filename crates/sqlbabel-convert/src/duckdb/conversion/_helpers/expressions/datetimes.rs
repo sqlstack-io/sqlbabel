@@ -15,7 +15,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, outside, outside_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    CUSTOM_FIELD, MICROS_PER_DAY, TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RULE,
+    CUSTOM_FIELD, EPOCH_PART, MICROS_PER_DAY, SESSION_ZONE_DIVERGENCE, TEMPORAL_RANGE_DIVERGENCE,
+    TEMPORAL_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, Span};
 
@@ -139,6 +140,10 @@ pub(crate) fn clock(word: &str, site: Site<'_>) -> Option<Emitted> {
         _ => return None,
     };
     let _rule = site.log.rule(TEMPORAL_RULE);
+    if data_type != DuckdbType::TimestampTz {
+        site.log
+            .divergence(SESSION_ZONE_DIVERGENCE, &word.to_ascii_lowercase());
+    }
     Some(computed(sql.to_owned(), data_type, true))
 }
 
@@ -155,6 +160,9 @@ fn part_of(word: &str, source: &Emitted, site: Site<'_>) -> Result<Emitted, Stri
         && source.data_type.is_temporal()
     {
         return Ok(constant(Constant::Null, data_type));
+    }
+    if source.data_type == DuckdbType::TimestampTz && part != EPOCH_PART {
+        site.log.divergence(SESSION_ZONE_DIVERGENCE, word);
     }
     let written = match source.data_type {
         DuckdbType::Date | DuckdbType::Timestamp | DuckdbType::TimestampTz => {
@@ -287,14 +295,18 @@ fn interval_part(part: &str, x: &str) -> Option<(String, bool)> {
     })
 }
 
-/// `value` cast to another date, time or timestamp type, reading and writing timestamps with a zone in UTC.
-pub(crate) fn temporal_cast(value: Emitted, target: DuckdbType) -> Result<Emitted, Refusal> {
+/// `value` cast to another date, time or timestamp type, reading and writing timestamps with a zone in UTC; DuckDB casts no TIMESTAMPTZ to a TIME.
+pub(crate) fn temporal_cast(
+    value: Emitted,
+    target: DuckdbType,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     use DuckdbType::{Date, Time, Timestamp, TimestampTz};
     let bigquery = match (value.data_type, target) {
         (Date | TimestampTz, Timestamp) => "DATETIME",
         (Date | Timestamp, TimestampTz) => "TIMESTAMP",
         (Timestamp | TimestampTz, Date) => "DATE",
-        (Timestamp | TimestampTz, Time) => "TIME",
+        (Timestamp, Time) => "TIME",
         (source, target) => {
             return Err(outside(
                 "cast",
@@ -302,6 +314,9 @@ pub(crate) fn temporal_cast(value: Emitted, target: DuckdbType) -> Result<Emitte
             ));
         }
     };
+    if value.data_type == TimestampTz || target == TimestampTz {
+        site.log.divergence(SESSION_ZONE_DIVERGENCE, "cast");
+    }
     Ok(computed(
         format!("CAST({} AS {bigquery})", value.sql),
         target,
@@ -359,11 +374,14 @@ pub(crate) fn temporal_arithmetic(
             true,
         )),
         (Timestamp, Timestamp, false) => Ok(infix(left, symbol, right, Interval)),
-        (TimestampTz, TimestampTz, false) => Ok(computed(
-            format!("DATETIME({}) - DATETIME({})", left.sql, right.sql),
-            Interval,
-            false,
-        )),
+        (TimestampTz, TimestampTz, false) => {
+            site.log.divergence(SESSION_ZONE_DIVERGENCE, kind);
+            Ok(computed(
+                format!("DATETIME({}) - DATETIME({})", left.sql, right.sql),
+                Interval,
+                false,
+            ))
+        }
         (Time, Interval, _) => Ok(clock_shift(kind, (left, right), add, site)),
         (Interval, Time, true) => Ok(clock_shift(kind, (right, left), true, site)),
         (Interval, Interval, _) => Ok(interval_sum(kind, (left, right), add, site)),
@@ -388,6 +406,10 @@ fn date_days(kind: &str, (date, days): (&Emitted, &Emitted), add: bool, site: Si
 /// A timestamp with a zone moved by an interval in UTC: directly when the interval is known to hold no months, else through a DATETIME, since BigQuery adds no months to a TIMESTAMP.
 fn zoned_shift(kind: &str, (at, by): (&Emitted, &Emitted), add: bool, site: Site<'_>) -> Emitted {
     site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, kind);
+    if !matches!(&by.constant, Some(Constant::Interval(span)) if span.months == 0 && span.days == 0)
+    {
+        site.log.divergence(SESSION_ZONE_DIVERGENCE, kind);
+    }
     let symbol = if add { "+" } else { "-" };
     match &by.constant {
         Some(Constant::Interval(span)) if span.months == 0 => {

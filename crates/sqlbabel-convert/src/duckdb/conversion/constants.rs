@@ -131,6 +131,10 @@ pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
 pub const TEMPORAL_RANGE_DIVERGENCE: &str = "temporal_range_raise";
 /// The divergence of a NaN or infinite amount given to `to_seconds` or `to_milliseconds`, where both engines raise but BigQuery's error is an invalid conversion and DuckDB's an out-of-range interval.
 pub const NON_FINITE_INTERVAL_DIVERGENCE: &str = "non_finite_interval_raise";
+/// The one part of a TIMESTAMPTZ DuckDB reads alike in every session time zone.
+pub const EPOCH_PART: &str = "epoch";
+/// The assumption that DuckDB's session time zone is UTC, as BigQuery's default: a conversion reading a TIMESTAMPTZ's local date, wall time or parts, or the local clock, relies on it.
+pub const SESSION_ZONE_DIVERGENCE: &str = "duckdb_session_zone_utc";
 /// The range guard's message where DuckDB's value lies outside BigQuery's range.
 pub const TEMPORAL_RANGE_ERROR: &str = "BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years";
 /// The rule writing dates, times, timestamps and intervals: their parts, arithmetic, clocks and the functions building intervals.

@@ -63,12 +63,6 @@ scope = "full"
 reviewed_utc = "2026-12-08T22:48:00Z"
 
 [[signoff]]
-subject = "declared-refusal:text-raise"
-sha256 = "cbdacde0c7740cab91c3bee640e69e0641cbd650bf906722c70f0845fb2a84c0"
-scope = "full"
-reviewed_utc = "2026-12-08T22:48:00Z"
-
-[[signoff]]
 subject = "declared-refusal:json-number-raise"
 sha256 = "0a6a6e5b365e71f58ed890d2c2d2916088decc3dbf0463d78796070ae5a9c14c"
 scope = "full"
@@ -79,3 +73,15 @@ subject = "declared-refusal:json-surrogate-raise"
 sha256 = "d82d7918ff5f62623dc705f4e20585b275d9cecf7e5a742a141311a128029796"
 scope = "full"
 reviewed_utc = "2026-12-09T10:58:36Z"
+
+[[signoff]]
+subject = "declared-refusal:non-finite-interval-error-kind"
+sha256 = "d72ffa4ae891439224fe04440fee79247b3b2fe712d462b3f4daf8936a7d3b68"
+scope = "full"
+reviewed_utc = "2026-12-09T14:11:56Z"
+
+[[signoff]]
+subject = "declared-refusal:text-raise"
+sha256 = "8f3d7c77a58390ea497088464e5bdd2059fae99cd18b2f51271a22c7edee435a"
+scope = "full"
+reviewed_utc = "2026-12-09T14:11:56Z"

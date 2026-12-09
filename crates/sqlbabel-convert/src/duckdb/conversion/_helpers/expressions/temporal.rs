@@ -12,7 +12,8 @@ use crate::duckdb::conversion::constants::{
     CLOCK_FIELD_DIGITS, FEBRUARY, HOURS_PER_DAY, INFINITY_TEXT, MAX_FRACTION_DIGITS, MAX_YEAR,
     MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR,
     NANOSECOND_DIGITS, NANOSECOND_ERROR, OFFSET_HOURS_LIMIT, SECONDS_PER_MINUTE,
-    TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR, TEXT_RAISE_DIVERGENCE, YEAR_DIGITS,
+    SESSION_ZONE_DIVERGENCE, TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR,
+    TEXT_RAISE_DIVERGENCE, YEAR_DIGITS,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -68,7 +69,15 @@ pub(crate) fn temporal_text(
         _ => Reading::Unread,
     };
     match reading {
-        Reading::Literal(sql) => Ok(constant(Constant::Temporal(sql), target)),
+        Reading::Literal(sql) => {
+            let offset = text
+                .split_once([' ', 'T'])
+                .is_some_and(|(_, clock)| clock.contains(['+', '-']));
+            if target == DuckdbType::TimestampTz && !offset {
+                site.log.divergence(SESSION_ZONE_DIVERGENCE, "cast");
+            }
+            Ok(constant(Constant::Temporal(sql), target))
+        }
         Reading::Outside => {
             site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, "cast");
             Ok(constant(

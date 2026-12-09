@@ -65,7 +65,7 @@ statements = [
 [[declared]]
 id = "temporal-range-raise"
 divergence = "temporal_range_raise"
-reason = "BigQuery's dates, datetimes and timestamps hold years 1 to 9999 with no infinity, its times stop before 24:00:00, its intervals hold at most 10,000 years and none of its types holds a digit below a microsecond; the converted SQL raises where DuckDB returns such a value, or where date arithmetic or an interval leaves that range, rather than return another value."
+reason = "BigQuery's dates, datetimes and timestamps hold years 1 to 9999 with no infinity, its times stop before 24:00:00, its intervals hold at most 10,000 years and none of its types holds a digit below a microsecond; the converted SQL raises where DuckDB returns such a value, or where date arithmetic or an interval leaves that range, rather than return another value. In 12 of these rows DuckDB raises an out-of-range error too."
 statements = [
   "translation/expressions/date.date-literal.toml#t003_literal",
   "translation/expressions/date.op-minus.toml#t005_boundary",

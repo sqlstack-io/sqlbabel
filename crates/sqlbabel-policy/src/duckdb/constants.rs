@@ -171,4 +171,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      where DuckDB raises, never a different value.",
         failure: DivergenceFailure::Loud,
     },
+    KnownDifference {
+        name: "duckdb_session_zone_utc",
+        title: "Local dates, times and parts of a TIMESTAMPTZ read in UTC",
+        differs: "DuckDB reads a TIMESTAMPTZ's date, wall time and parts, offset-less timestamp \
+                  text and its local clock in its session time zone, and the converted SQL reads \
+                  them in UTC, BigQuery's default.",
+        details: Some(
+            "A TIMESTAMPTZ's epoch, and a TIMESTAMPTZ moved by hours, minutes or seconds, are \
+             the same in every zone and rely on nothing. current_timestamp and now() return the \
+             same instant in every zone.",
+        ),
+        fine_when: "DuckDB's TimeZone setting is UTC.",
+        wrong_when: "DuckDB runs in another time zone, such as America/New_York: the converted \
+                     SQL returns the UTC reading, with no error.",
+        failure: DivergenceFailure::Value,
+    },
 ];

@@ -357,6 +357,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [Plain LOWER and UPPER map a few rare characters differently](#case_mapping) | `case_mapping` | refused | a different value |
 | [BigQuery holds no infinite or out-of-range date, time or interval](#temporal_range_raise) | `temporal_range_raise` | allowed | an error |
 | [to_seconds and to_milliseconds raise another kind of error on NaN and infinity](#non_finite_interval_raise) | `non_finite_interval_raise` | allowed | an error |
+| [Local dates, times and parts of a TIMESTAMPTZ read in UTC](#duckdb_session_zone_utc) | `duckdb_session_zone_utc` | allowed | a different value |
 
 ### `float_raise`
 
@@ -451,5 +452,14 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **What differs:** DuckDB and the converted SQL both raise on a NaN or infinite amount, DuckDB with an out-of-range interval and BigQuery with an invalid conversion to BIGNUMERIC.
 - **Fine when:** Every amount is finite, or code needs only to know that the statement raised.
 - **Wrong when:** Code reads the error's kind: the converted SQL raises another kind of error where DuckDB raises, never a different value.
+
+### `duckdb_session_zone_utc`
+
+**Local dates, times and parts of a TIMESTAMPTZ read in UTC.** Allowed by default.
+
+- **What differs:** DuckDB reads a TIMESTAMPTZ's date, wall time and parts, offset-less timestamp text and its local clock in its session time zone, and the converted SQL reads them in UTC, BigQuery's default.
+- **Fine when:** DuckDB's TimeZone setting is UTC.
+- **Wrong when:** DuckDB runs in another time zone, such as America/New_York: the converted SQL returns the UTC reading, with no error.
+- **Details:** A TIMESTAMPTZ's epoch, and a TIMESTAMPTZ moved by hours, minutes or seconds, are the same in every zone and rely on nothing. current_timestamp and now() return the same instant in every zone.
 
 {/* End of the generated DuckDB to BigQuery known differences. */}
