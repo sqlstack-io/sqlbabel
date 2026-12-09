@@ -154,7 +154,7 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         ConvertTestCase {
             description: "a cast of text to JSON raises DuckDB's error where neither engine reads it, and the guard's where only DuckDB may",
             query: "SELECT CAST(CAST(i AS VARCHAR) AS JSON) AS r FROM input",
-            expected_sql: r"SELECT IF(CAST(i AS STRING) IS NULL OR SAFE.PARSE_JSON(CAST(i AS STRING), wide_number_mode => 'round') IS NOT NULL, CAST(i AS STRING), ERROR(IF(REGEXP_CONTAINS(CAST(i AS STRING), r'(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*(?:30[89]|3[1-9]\d|[4-9]\d\d|[1-9]\d{3,})|\d{309}'), 'BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity or a number past the double range', 'Conversion Error: Malformed JSON'))) AS r FROM input",
+            expected_sql: r"SELECT IF(CAST(i AS STRING) IS NULL OR SAFE.PARSE_JSON(CAST(i AS STRING), wide_number_mode => 'round') IS NOT NULL, CAST(i AS STRING), ERROR(IF(REGEXP_CONTAINS(CAST(i AS STRING), r'(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*[1-9]\d{2,}|\d{210}|(?:[\[{][^\[{]*){501}'), 'BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels', 'Conversion Error: Malformed JSON'))) AS r FROM input",
         },
         ConvertTestCase {
             description: "json_valid of literal text folds, true for a spelling only DuckDB reads",
@@ -164,7 +164,7 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         ConvertTestCase {
             description: "json_exists of a literal only DuckDB reads folds to the guard's error",
             query: "SELECT json_exists(CAST('{\"a\": 1e400}' AS JSON), '$.a') AS r FROM input",
-            expected_sql: "SELECT ERROR('BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity or a number past the double range') AS r FROM input",
+            expected_sql: "SELECT ERROR('BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels') AS r FROM input",
         },
         ConvertTestCase {
             description: "json_array_length is 0 for a value other than an array, NULL where the path names none",
@@ -274,6 +274,16 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "regexp_extract of a pattern with two groups refuses, as BigQuery's takes at most one",
             query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)', 2) AS r FROM input",
             expected_reason: "no rule converts regexp_extract other than",
+        },
+        RefuseTestCase {
+            description: "regexp_extract of group 1 refuses where the only parentheses stand in a class beside a named class",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '[[:alpha:]()]', 1) AS r FROM input",
+            expected_reason: "no rule converts regexp_extract other than",
+        },
+        RefuseTestCase {
+            description: "json_valid of literal text nested past 128 levels refuses, which DuckDB reads",
+            query: "SELECT json_valid('[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]') AS r FROM input",
+            expected_reason: "no rule here reads JSON nested past 128 levels",
         },
         RefuseTestCase {
             description: "a GLOB pattern known only when it runs refuses",

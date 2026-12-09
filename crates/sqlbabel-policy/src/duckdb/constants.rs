@@ -59,17 +59,18 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "json_syntax_raise",
-        title: "BigQuery rejects three JSON spellings DuckDB reads",
-        differs: "DuckDB reads a trailing comma, NaN or Infinity, and a number past the double \
-                  range in JSON, which BigQuery's JSON parser rejects.",
+        title: "BigQuery rejects four kinds of JSON DuckDB reads",
+        differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \
+                  range, and nesting past 500 levels in JSON, which BigQuery's JSON parser \
+                  rejects.",
         details: Some(
             "The converted SQL raises \"BigQuery cannot parse this JSON, which DuckDB reads\" \
              where json_type, json_exists, json_array_length or json_valid reads such JSON, \
              and where a cast to JSON cannot tell it from text DuckDB rejects. JSON written \
              as a literal is read when it converts and relies on nothing when it is standard.",
         ),
-        fine_when: "Every JSON text the query reads is standard JSON.",
-        wrong_when: "A JSON text holds one of the three spellings: the converted SQL raises an \
+        fine_when: "Every JSON text the query reads is standard JSON nested at most 500 levels.",
+        wrong_when: "A JSON text holds one of the four: the converted SQL raises an \
                      error where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },

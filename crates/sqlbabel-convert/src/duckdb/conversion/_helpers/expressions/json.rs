@@ -11,12 +11,15 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
     JSON_MALFORMED_ERROR, JSON_ROOT_PATH, JSON_RULE, JSON_SYNTAX_ERROR, JSON_SYNTAX_PATTERN,
-    JSON_SYNTAX_RAISE_DIVERGENCE, UBIGINT_MAX,
+    JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// Why reading a value out of JSON refuses: DuckDB re-prints the numbers it reads.
 pub(crate) const REPRINTED_NUMBERS: &str = "DuckDB re-prints the numbers it reads out of JSON, such as 2.50 as 2.5 and 1E2 as 100.0, where BigQuery keeps them as written";
+
+/// Why literal JSON text nested past serde_json's 128 levels refuses.
+const TOO_DEEP: &str = "no rule here reads JSON nested past 128 levels, which DuckDB reads";
 
 /// The words DuckDB's parser reads as NaN or an infinity, in any case.
 const SPECIAL_NUMBERS: &[&str] = &["nan", "inf", "infinity"];
@@ -28,12 +31,13 @@ enum Document {
     At(Emitted, String),
 }
 
-/// How JSON text reads: as standard JSON, as JSON only DuckDB's parser reads, or as no JSON.
+/// How JSON text reads: as standard JSON, as JSON only DuckDB's parser reads, as no JSON, or nested too deep to tell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Spelling {
     Standard,
     DuckdbOnly,
     Invalid,
+    TooDeep,
 }
 
 /// The JSON function `name` of converted arguments; `None` when `name` is no JSON function.
@@ -77,6 +81,7 @@ pub(crate) fn parsed_json(value: Emitted, site: Site<'_>) -> Result<Emitted, Ref
                 "cast",
                 "DuckDB raises on this text, which no JSON parser reads".to_owned(),
             )),
+            Spelling::TooDeep => Err(outside_function("cast", TOO_DEEP.to_owned())),
         };
     }
     site.log.divergence(JSON_SYNTAX_RAISE_DIVERGENCE, "cast");
@@ -176,8 +181,13 @@ fn valid(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
     }
     let x = text(name, x, site)?;
     if let Some(Constant::Text(value)) = &x.constant {
-        let readable = spelling(value) != Spelling::Invalid;
-        return Ok(constant(Constant::Bool(readable), DuckdbType::Boolean));
+        return match spelling(value) {
+            Spelling::TooDeep => Err(outside_function(name, TOO_DEEP.to_owned())),
+            read => Ok(constant(
+                Constant::Bool(read != Spelling::Invalid),
+                DuckdbType::Boolean,
+            )),
+        };
     }
     site.log.divergence(JSON_SYNTAX_RAISE_DIVERGENCE, name);
     Ok(computed(
@@ -316,15 +326,24 @@ fn queried(value: &str, path: &str) -> String {
     }
 }
 
-/// How `text` reads: standard JSON, JSON once DuckDB's extra spellings are standardized, or neither.
+/// How `text` reads: standard JSON, JSON once DuckDB's extra spellings are standardized, neither, or nested too deep to tell.
 fn spelling(text: &str) -> Spelling {
-    match (serde_json::from_str::<Value>(text), standardized(text)) {
-        (Ok(_), _) => Spelling::Standard,
-        (Err(_), Some(standard)) => match serde_json::from_str::<Value>(&standard) {
-            Ok(_) => Spelling::DuckdbOnly,
-            Err(_) => Spelling::Invalid,
+    match parse(text) {
+        Spelling::Invalid => match standardized(text).as_deref().map(parse) {
+            Some(Spelling::Standard) => Spelling::DuckdbOnly,
+            Some(Spelling::TooDeep) => Spelling::TooDeep,
+            _ => Spelling::Invalid,
         },
-        (Err(_), None) => Spelling::Invalid,
+        read => read,
+    }
+}
+
+/// How serde_json reads `text`: standard JSON, no JSON, or nested past its depth limit.
+fn parse(text: &str) -> Spelling {
+    match serde_json::from_str::<Value>(text) {
+        Ok(_) => Spelling::Standard,
+        Err(error) if error.to_string().starts_with(SERDE_DEPTH_ERROR) => Spelling::TooDeep,
+        Err(_) => Spelling::Invalid,
     }
 }
 

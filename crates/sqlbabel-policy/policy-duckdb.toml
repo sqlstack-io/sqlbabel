@@ -174,7 +174,7 @@ constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_leng
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB reads three spellings standard JSON forbids, which BigQuery's parser rejects: a trailing comma, NaN or Infinity, and a number past the double range. Every standard JSON text reads the same. The failure is loud, never a wrong value."
+reason = "DuckDB reads three spellings standard JSON forbids, which BigQuery's parser rejects: a trailing comma, NaN or Infinity, and a number past the double range. BigQuery's parser also stops at 500 levels of nesting, where DuckDB's reads on. Every other standard JSON text reads the same. The failure is loud, never a wrong value."
 native_errors = ["BigQuery cannot parse this JSON, which DuckDB reads*", "Invalid input: syntax error while parsing*", "Invalid input: number overflow parsing*"]
 
 [divergences.case_raise]

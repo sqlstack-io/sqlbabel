@@ -28,14 +28,17 @@ pub const TEXT_RULE: &str = "duckdb.text";
 pub const CASE_RAISE_DIVERGENCE: &str = "case_raise";
 /// The rule behind DuckDB's JSON, held as a BigQuery STRING and parsed where a function reads its structure.
 pub const JSON_RULE: &str = "duckdb.json";
-/// The divergence of BigQuery's JSON parser rejecting a trailing comma, NaN, Infinity or a number past the double range, which DuckDB's reads.
+/// The divergence of BigQuery's JSON parser rejecting a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels, which DuckDB's reads.
 pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
 /// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
-pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity or a number past the double range";
+pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
 /// A guard's message where DuckDB rejects text as JSON, worded as DuckDB's own error.
 pub const JSON_MALFORMED_ERROR: &str = "Conversion Error: Malformed JSON";
-/// What a BigQuery regular expression finds in JSON text only DuckDB reads: a comma before a closing bracket, NaN or Infinity in any case, or a number past the double range.
-pub const JSON_SYNTAX_PATTERN: &str = r"(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*(?:30[89]|3[1-9]\d|[4-9]\d\d|[1-9]\d{3,})|\d{309}";
+/// What a BigQuery regular expression finds in JSON text only DuckDB reads, read only once BigQuery's parser has failed: a comma before a closing bracket, NaN or Infinity in any case, a number with an exponent past 99 or 210 digits in a row, which every number past the double range has, or 501 opening brackets, which nesting past BigQuery's 500 levels needs.
+pub const JSON_SYNTAX_PATTERN: &str =
+    r"(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*[1-9]\d{2,}|\d{210}|(?:[\[{][^\[{]*){501}";
+/// How serde_json's error begins where JSON text nests past its 128 levels, too deep for it to tell whether DuckDB reads the text.
+pub const SERDE_DEPTH_ERROR: &str = "recursion limit exceeded";
 /// A JSON document's root as a BigQuery JSONPath literal, which reads the whole value.
 pub const JSON_ROOT_PATH: &str = "'$'";
 /// The largest integer DuckDB's json_type calls UBIGINT.

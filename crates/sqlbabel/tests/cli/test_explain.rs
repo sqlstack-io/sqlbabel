@@ -63,14 +63,14 @@ fn given_a_code_or_known_difference_when_explained_then_it_prints_or_the_command
             expected_stderr_mention: "",
         },
         ExplainTestCase {
-            description: "the DuckDB to BigQuery JSON difference names the three spellings and its raise",
+            description: "the DuckDB to BigQuery JSON difference names the four kinds of JSON and its raise",
             arguments: &["explain", "json_syntax_raise"],
             policy_file: None,
             input: "",
             expected_exit_code: Some(0),
             expected_stdout_mentions: &[
-                "json_syntax_raise: BigQuery rejects three JSON spellings DuckDB reads\n",
-                "a trailing comma, NaN or Infinity, and a number past the double range",
+                "json_syntax_raise: BigQuery rejects four kinds of JSON DuckDB reads\n",
+                "a trailing comma, NaN or Infinity, a number past the double range, and nesting past 500 levels",
                 "\nfails with: an error\n",
             ],
             expected_stderr_mention: "",

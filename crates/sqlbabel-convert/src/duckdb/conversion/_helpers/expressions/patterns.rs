@@ -1,5 +1,8 @@
 //! DuckDB's pattern matching written as BigQuery matches alike: LIKE, ILIKE, GLOB, SIMILAR TO and the regular-expression functions, all RE2 on both engines.
 
+use std::iter::Peekable;
+use std::str::Chars;
+
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -402,6 +405,9 @@ fn regex_groups(pattern: &str) -> Option<usize> {
                     characters.next();
                 }
             }
+            '[' if in_class && characters.peek() == Some(&':') && !named_class(&mut characters) => {
+                return None;
+            }
             ']' if in_class => in_class = false,
             '(' if !in_class => {
                 depth += 1;
@@ -419,6 +425,17 @@ fn regex_groups(pattern: &str) -> Option<usize> {
         }
     }
     (depth == 0 && !in_class).then_some(groups)
+}
+
+/// Skips a class named inside a bracket expression, such as `[:alpha:]` once its `[` is read, so its `]` does not close the bracket; false where no letters and `:]` follow.
+fn named_class(characters: &mut Peekable<Chars<'_>>) -> bool {
+    characters.next();
+    characters.next_if_eq(&'^');
+    let mut letters = 0;
+    while characters.next_if(char::is_ascii_alphabetic).is_some() {
+        letters += 1;
+    }
+    letters > 0 && characters.next_if_eq(&':').is_some() && characters.next_if_eq(&']').is_some()
 }
 
 /// A known replacement with each `\N` group moved up by `shift`; `None` when it names a group past `groups` or escapes another character.
