@@ -161,7 +161,7 @@ pub(crate) fn json_read(
     })
 }
 
-/// Whether the JSON text `text` escapes a surrogate, `\u` and a code unit from D800 to DFFF.
+/// Whether the JSON text `text` escapes a surrogate, `\u` and a surrogate code unit.
 fn escapes_surrogate(text: &str) -> bool {
     let mut characters = text.chars();
     while let Some(character) = characters.next() {

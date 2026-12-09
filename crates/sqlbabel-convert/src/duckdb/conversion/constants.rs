@@ -34,7 +34,7 @@ pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
 pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
 /// A guard's message where JSON text escapes a surrogate, which BigQuery's reads of JSON text decode as a replacement character.
 pub const JSON_SURROGATE_ERROR: &str = "BigQuery reads an escaped surrogate in this JSON as a replacement character, where DuckDB reads the character a pair escapes and rejects a lone one";
-/// What a BigQuery regular expression finds where JSON text escapes a surrogate: `\u` and a code unit from D800 to DFFF after an even run of backslashes.
+/// What a BigQuery regular expression finds where JSON text escapes a surrogate: `\u` and a surrogate code unit after an even run of backslashes.
 pub const JSON_SURROGATE_PATTERN: &str = r"(?:^|[^\\])(?:\\\\)*\\u[dD][89a-fA-F]";
 /// The parts of a JSON string token: a `\u` escape, another escape, or a run of other characters.
 pub const JSON_ESCAPE_PATTERN: &str = r"\\u[0-9a-fA-F]{4}|\\.|[^\\]+";
