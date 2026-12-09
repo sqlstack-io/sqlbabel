@@ -11,8 +11,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, AGGREGATES, ANY_VALUE_NAME, CALENDAR_EQUALITY, COLUMN_KIND,
     FLOAT_ELEMENTS, FUNCTION_KIND, GROUPING_SET_FUNCTIONS, GROUPING_SETS, HIVE_GROUPING_SETS_KIND,
-    LOWER_CASE_READ, MAX_CUBE_COLUMNS, ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, UNGROUPED_SKIPS,
-    WITHIN_GROUP_KIND,
+    LOWER_CASE_READ, MAX_CUBE_COLUMNS, ORDERED_PICKS, OWN_AGGREGATES, SHAPE_EQUALITY, TUPLE_KIND,
+    UNGROUPED_SKIPS, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -318,6 +318,9 @@ fn key(key: Emitted) -> Result<String, Refusal> {
     }
     if key.data_type == DatabricksType::CalendarInterval {
         return Err(refused("group_by", CALENDAR_EQUALITY.to_owned()));
+    }
+    if key.data_type.is_shape() {
+        return Err(refused("group_by", SHAPE_EQUALITY.to_owned()));
     }
     if matches!(key.data_type, DatabricksType::Array(element) if element.is_float()) {
         return Err(refused("group_by", FLOAT_ELEMENTS.to_owned()));

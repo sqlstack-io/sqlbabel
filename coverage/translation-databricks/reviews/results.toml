@@ -39,9 +39,9 @@ reviewed_utc = "2026-11-28T16:38:31Z"
 
 [[signoff]]
 subject = "not-translatable:spatial-and-h3"
-sha256 = "f19c3cde787fe0e15d5be45bd2373c3c06dc44d202376e23e243b0cb12bafaca"
+sha256 = "4ad973c7e954e7105cc4c68392e27d8fb52ed645b90f1d87f13ab5169e719b17"
 scope = "full"
-reviewed_utc = "2026-11-28T16:38:31Z"
+reviewed_utc = "2026-12-09T12:32:44Z"
 
 [[signoff]]
 subject = "not-translatable:protobuf-and-avro"

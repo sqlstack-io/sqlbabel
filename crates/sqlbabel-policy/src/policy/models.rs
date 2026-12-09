@@ -328,6 +328,8 @@ pub enum PatternArgument {
     Literal(i64),
     /// A lower-case name bound by the first match.
     Variable(String),
+    /// An upper-case keyword, such as the `ANY` of `GEOMETRY(ANY)`, matching only itself.
+    Keyword(String),
 }
 
 /// A policy file's text, validated as `load_policy` validates a file; for callers without files.

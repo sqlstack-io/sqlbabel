@@ -1,0 +1,367 @@
+//! GEOMETRY and GEOGRAPHY read from and written as WKT, WKB and GeoJSON, with DuckDB's core GEOMETRY, for the shapes the recordings show.
+
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
+
+use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use crate::databricks::conversion::constants::{
+    COORDINATE_DIGITS, GEOGRAPHY_RANGE_ERROR, GEOGRAPHY_SRID, GEOJSON_NUMBER_ERROR,
+    GEOJSON_REJECTED, GEOMETRY_BOUND, UNRECORDED_COORDINATE, UNRECORDED_SHAPE_ERROR, WKB_REJECTED,
+    WKT_REJECTED,
+};
+use crate::databricks::conversion::models::{DatabricksType, Emitted};
+
+/// The lambda parameter a conversion binds the text or bytes it reads to.
+const SOURCE_BOUND: &str = "geo_source";
+/// The lambda parameter a coordinate check binds each coordinate's text to.
+const COORDINATE_BOUND: &str = "geo_coordinate";
+/// The lambda parameter a coordinate check binds each coordinate's position to.
+const POSITION_BOUND: &str = "geo_position";
+/// The words that begin a WKT or EWKT shape; text beginning with none of them is no shape to any reading.
+const WKT_WORDS: &str = "POINT|LINESTRING|POLYGON|MULTI|GEOMETRY|CIRCULARSTRING|COMPOUNDCURVE|CURVE|SURFACE|POLYHEDRALSURFACE|TIN|TRIANGLE|SRID";
+
+/// The rewrite of the geometry function `name`, `None` when none handles it.
+pub(crate) fn geometry_rewrite(name: &str) -> Option<Rewrite> {
+    let rewrite: Rewrite = match name {
+        "ST_GEOMFROMTEXT" | "ST_GEOMFROMWKT" => {
+            |values| from_wkt(values, DatabricksType::Geometry(Some(0)))
+        }
+        "ST_GEOGFROMTEXT" | "ST_GEOGFROMWKT" => {
+            |values| from_wkt(values, DatabricksType::Geography(Some(GEOGRAPHY_SRID)))
+        }
+        "ST_GEOMFROMWKB" => |values| from_wkb(values, DatabricksType::Geometry(Some(0))),
+        "ST_GEOGFROMWKB" => {
+            |values| from_wkb(values, DatabricksType::Geography(Some(GEOGRAPHY_SRID)))
+        }
+        "ST_GEOMFROMGEOJSON" => {
+            |values| from_geojson(values, DatabricksType::Geometry(Some(GEOGRAPHY_SRID)))
+        }
+        "ST_GEOGFROMGEOJSON" => {
+            |values| from_geojson(values, DatabricksType::Geography(Some(GEOGRAPHY_SRID)))
+        }
+        "TO_GEOMETRY" => |values| to_geometry(values, false, DatabricksType::Geometry(None)),
+        "TRY_TO_GEOMETRY" => |values| to_geometry(values, true, DatabricksType::Geometry(None)),
+        "TO_GEOGRAPHY" => |values| to_geometry(values, false, DatabricksType::Geography(None)),
+        "TRY_TO_GEOGRAPHY" => |values| to_geometry(values, true, DatabricksType::Geography(None)),
+        "ST_ASTEXT" | "ST_ASWKT" => as_text,
+        "ST_ASBINARY" | "ST_ASWKB" => as_wkb,
+        "ST_ASGEOJSON" => as_geojson,
+        "ST_SRID" => srid,
+        _ => return None,
+    };
+    Some(rewrite)
+}
+
+/// `ST_GEOMFROMTEXT(s)` or `ST_GEOGFROMTEXT(s)`: the shape the WKT `s` writes, typed `shape_type`.
+fn from_wkt(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
+    let [text] = values else { return None };
+    if text.data_type != DatabricksType::String {
+        return None;
+    }
+    let s = SOURCE_BOUND;
+    let shape = format!("TRY_CAST({s} AS GEOMETRY)");
+    Some(read(
+        &text.sql,
+        (&wkt_rejected(s), &rejected(WKT_REJECTED)),
+        &format!(
+            "(CASE WHEN {} THEN {} ELSE {} END)",
+            wkt_read(s, &shape),
+            in_range(&shape, &shape_type),
+            raise(UNRECORDED_SHAPE_ERROR)
+        ),
+        shape_type,
+    ))
+}
+
+/// `ST_GEOMFROMWKB(b)` or `ST_GEOGFROMWKB(b)`: the shape the WKB bytes `b` write, typed `shape_type`; a STRING is read as its UTF-8 bytes, as Databricks casts it.
+fn from_wkb(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
+    let [bytes] = values else { return None };
+    let bytes = match bytes.data_type {
+        DatabricksType::Binary => bytes.sql.clone(),
+        DatabricksType::String => format!("encode({})", bytes.sql),
+        _ => return None,
+    };
+    let s = SOURCE_BOUND;
+    let shape = format!("TRY(ST_GeomFromWKB({s}))");
+    Some(read(
+        &bytes,
+        (&wkb_rejected(s), &rejected(WKB_REJECTED)),
+        &format!(
+            "(CASE WHEN {} THEN {} ELSE {} END)",
+            wkb_read(s, &shape),
+            in_range(&shape, &shape_type),
+            raise(UNRECORDED_SHAPE_ERROR)
+        ),
+        shape_type,
+    ))
+}
+
+/// `ST_GEOMFROMGEOJSON(s)` or `ST_GEOGFROMGEOJSON(s)`: the shape the GeoJSON `s` writes, typed `shape_type`.
+fn from_geojson(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
+    let [text] = values else { return None };
+    if text.data_type != DatabricksType::String {
+        return None;
+    }
+    let s = SOURCE_BOUND;
+    let shape = format!("TRY(ST_GeomFromGeoJSON({s}))");
+    Some(read(
+        &text.sql,
+        (&geojson_rejected(s), &rejected(GEOJSON_REJECTED)),
+        &format!(
+            "(CASE WHEN {} THEN {} ELSE {} END)",
+            geojson_read(s, &shape),
+            in_range(&shape, &shape_type),
+            raise(UNRECORDED_SHAPE_ERROR)
+        ),
+        shape_type,
+    ))
+}
+
+/// `TO_GEOMETRY(x)`, `TO_GEOGRAPHY(x)` and their TRY_ forms: WKT or GeoJSON text, or WKB bytes, typed `shape_type`; a TRY_ form gives NULL for what no reading takes.
+fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -> Option<Emitted> {
+    let [value] = values else { return None };
+    let s = SOURCE_BOUND;
+    let (rejected_when, message, accepted) = match value.data_type {
+        DatabricksType::String => {
+            let wkt = format!("TRY_CAST({s} AS GEOMETRY)");
+            let geojson = format!("TRY(ST_GeomFromGeoJSON({s}))");
+            (
+                format!("({} AND {})", wkt_rejected(s), geojson_rejected(s)),
+                WKT_REJECTED,
+                format!(
+                    "(CASE WHEN {} THEN {} WHEN {} THEN {} ELSE {} END)",
+                    wkt_read(s, &wkt),
+                    in_range(&wkt, &shape_type),
+                    geojson_read(s, &geojson),
+                    in_range(&geojson, &shape_type),
+                    raise(UNRECORDED_SHAPE_ERROR)
+                ),
+            )
+        }
+        DatabricksType::Binary => {
+            let wkb = format!("TRY(ST_GeomFromWKB({s}))");
+            (
+                wkb_rejected(s),
+                WKB_REJECTED,
+                format!(
+                    "(CASE WHEN {} THEN {} ELSE {} END)",
+                    wkb_read(s, &wkb),
+                    in_range(&wkb, &shape_type),
+                    raise(UNRECORDED_SHAPE_ERROR)
+                ),
+            )
+        }
+        _ => return None,
+    };
+    let refusal = match try_read {
+        true => "CAST(NULL AS GEOMETRY)".to_owned(),
+        false => rejected(message),
+    };
+    Some(read(
+        &value.sql,
+        (&rejected_when, &refusal),
+        &accepted,
+        shape_type,
+    ))
+}
+
+/// `ST_ASTEXT(g)` or `ST_ASWKT(g)`: the shape's WKT as Databricks writes it, without a space before a parenthesis or after a comma, for whole-number coordinates only.
+fn as_text(values: &[Emitted]) -> Option<Emitted> {
+    let [shape] = values else { return None };
+    shape.data_type.is_shape().then(|| {
+        written(
+            shape,
+            &format!("replace(replace(ST_AsText({GEOMETRY_BOUND}), ', ', ','), ' (', '(')"),
+            &format!(
+                "({} AND {})",
+                recorded(GEOMETRY_BOUND),
+                whole_coordinates(GEOMETRY_BOUND)
+            ),
+            DatabricksType::String,
+        )
+    })
+}
+
+/// `ST_ASBINARY(g)` or `ST_ASWKB(g)`: the shape's little-endian WKB.
+fn as_wkb(values: &[Emitted]) -> Option<Emitted> {
+    let [shape] = values else { return None };
+    shape.data_type.is_shape().then(|| {
+        written(
+            shape,
+            &format!("ST_AsWKB({GEOMETRY_BOUND})"),
+            &recorded(GEOMETRY_BOUND),
+            DatabricksType::Binary,
+        )
+    })
+}
+
+/// `ST_ASGEOJSON(g)`: the shape's GeoJSON as Databricks writes it, for whole-number coordinates only.
+fn as_geojson(values: &[Emitted]) -> Option<Emitted> {
+    let [shape] = values else { return None };
+    shape.data_type.is_shape().then(|| {
+        let g = GEOMETRY_BOUND;
+        written(
+            shape,
+            &format!(
+                "CASE WHEN {} THEN {} ELSE CAST(error('{GEOJSON_NUMBER_ERROR}') AS VARCHAR) END",
+                whole_coordinates(g),
+                geojson_text(g)
+            ),
+            &recorded(g),
+            DatabricksType::String,
+        )
+    })
+}
+
+/// `ST_SRID(g)`: the SRID its GEOMETRY(srid) or GEOGRAPHY type fixes, NULL for NULL; a GEOMETRY(ANY) keeps an SRID on each value, which DuckDB's GEOMETRY does not.
+fn srid(values: &[Emitted]) -> Option<Emitted> {
+    let [shape] = values else { return None };
+    let srid = match shape.data_type {
+        DatabricksType::Geometry(Some(srid)) => srid,
+        DatabricksType::Geography(Some(srid)) => srid,
+        _ => return None,
+    };
+    Some(typed(
+        format!(
+            "(CASE WHEN {} IS NULL THEN NULL ELSE CAST({srid} AS INTEGER) END)",
+            shape.sql
+        ),
+        DatabricksType::Int,
+    ))
+}
+
+/// The shape `source` reads as: NULL for NULL, `refusal` when `rejected_when` holds, else `accepted`, with `source` bound to SOURCE_BOUND.
+fn read(
+    source: &str,
+    (rejected_when, refusal): (&str, &str),
+    accepted: &str,
+    shape_type: DatabricksType,
+) -> Emitted {
+    let s = SOURCE_BOUND;
+    typed(
+        format!(
+            "list_transform([{source}], lambda {s}: CASE WHEN {s} IS NULL THEN CAST(NULL AS GEOMETRY) \
+             WHEN {rejected_when} THEN {refusal} ELSE {accepted} END)[1]"
+        ),
+        shape_type,
+    )
+}
+
+/// `body` of the shape `shape`, bound to GEOMETRY_BOUND, when `guard` holds; NULL for NULL, a raise otherwise.
+fn written(shape: &Emitted, body: &str, guard: &str, data_type: DatabricksType) -> Emitted {
+    let g = GEOMETRY_BOUND;
+    let duckdb = data_type.duckdb_name();
+    typed(
+        format!(
+            "list_transform([{}], lambda {g}: CASE WHEN {g} IS NULL THEN CAST(NULL AS {duckdb}) \
+             WHEN {guard} THEN {body} ELSE CAST(error('{UNRECORDED_SHAPE_ERROR}') AS {duckdb}) END)[1]",
+            shape.sql
+        ),
+        data_type,
+    )
+}
+
+/// Whether text `s` is no shape to any reading: empty, or beginning with no WKT word and no space.
+fn wkt_rejected(s: &str) -> String {
+    format!(
+        "({s} = '' OR (NOT regexp_matches({s}, '^\\s') AND NOT regexp_matches(upper({s}), '^({WKT_WORDS})')))"
+    )
+}
+
+/// Whether text `s` is no GeoJSON to any reading: empty, or beginning with neither `{{` nor a space.
+fn geojson_rejected(s: &str) -> String {
+    format!("({s} = '' OR NOT regexp_matches({s}, '^[\\s{{]'))")
+}
+
+/// Whether bytes `b` are no WKB to any reading: fewer than a byte order and a shape type, or a byte order other than 0 or 1.
+fn wkb_rejected(b: &str) -> String {
+    format!("(octet_length({b}) < 5 OR left(hex({b}), 2) NOT IN ('00', '01'))")
+}
+
+/// Whether the WKT text `s` reads as `shape`, a recorded shape, both written alike: `s` is the shape's own text up to spaces around parentheses and commas.
+fn wkt_read(s: &str, shape: &str) -> String {
+    format!(
+        "coalesce({shape} IS NOT NULL AND {} AND regexp_replace({s}, ' *([(),]) *', '\\1', 'g') \
+         = replace(replace(ST_AsText({shape}), ', ', ','), ' (', '('), FALSE)",
+        recorded(shape)
+    )
+}
+
+/// Whether the WKB bytes `b` read as `shape`, a recorded shape whose own little-endian WKB they are.
+fn wkb_read(b: &str, shape: &str) -> String {
+    format!(
+        "coalesce({shape} IS NOT NULL AND {} AND ST_AsWKB({shape}) = {b}, FALSE)",
+        recorded(shape)
+    )
+}
+
+/// Whether the GeoJSON text `s` reads as `shape`, a recorded shape of whole-number coordinates whose Databricks GeoJSON `s` is.
+fn geojson_read(s: &str, shape: &str) -> String {
+    format!(
+        "coalesce({shape} IS NOT NULL AND {} AND {} AND {} = {s}, FALSE)",
+        recorded(shape),
+        whole_coordinates(shape),
+        geojson_text(shape)
+    )
+}
+
+/// The GeoJSON of `shape` as Databricks writes whole-number coordinates: without DuckDB's `.0`.
+fn geojson_text(shape: &str) -> String {
+    format!("regexp_replace(ST_AsGeoJSON({shape}), '([0-9])\\.0([],])', '\\1\\2', 'g')")
+}
+
+/// Whether `shape` is one whose reading and writing the recordings show: a two-dimensional POINT, a LINESTRING of two or more points, or a POLYGON of one closed ring of four or more points, its coordinates written as plain decimals of at most COORDINATE_DIGITS significant digits.
+fn recorded(shape: &str) -> String {
+    let text = format!("ST_AsText({shape})");
+    let point = "[^ (),]+ [^ (),]+";
+    let c = COORDINATE_BOUND;
+    format!(
+        "((regexp_full_match({text}, 'POINT \\({point}\\)') \
+         OR regexp_full_match({text}, 'LINESTRING \\({point}(, {point})+\\)') \
+         OR (regexp_full_match({text}, 'POLYGON \\(\\(({point}, ){{3,}}{point}\\)\\)') \
+         AND regexp_extract({text}, '\\(\\(([^,]+),', 1) = regexp_extract({text}, ', ([^,]+)\\)\\)$', 1))) \
+         AND NOT list_bool_or(list_transform(regexp_extract_all({text}, '[^ (),A-Z]+'), lambda {c}: \
+         regexp_matches({c}, '{UNRECORDED_COORDINATE}') \
+         OR length(ltrim(regexp_replace({c}, '[^0-9]', '', 'g'), '0')) > {COORDINATE_DIGITS})))"
+    )
+}
+
+/// Whether every coordinate of `shape` is a whole number.
+fn whole_coordinates(shape: &str) -> String {
+    let c = COORDINATE_BOUND;
+    format!(
+        "list_bool_and(list_transform(regexp_extract_all(ST_AsText({shape}), '[^ (),A-Z]+'), lambda {c}: \
+         regexp_full_match({c}, '-?[0-9]+')))"
+    )
+}
+
+/// `shape` as a `shape_type` holds it: a GEOGRAPHY raises when a coordinate lies past longitude 180 or latitude 90.
+fn in_range(shape: &str, shape_type: &DatabricksType) -> String {
+    match shape_type {
+        DatabricksType::Geography(_) => format!(
+            "(CASE WHEN {} THEN {} ELSE {shape} END)",
+            outside_geography(shape),
+            raise(GEOGRAPHY_RANGE_ERROR)
+        ),
+        _ => shape.to_owned(),
+    }
+}
+
+/// Whether a coordinate of `shape` lies past longitude 180 or latitude 90.
+fn outside_geography(shape: &str) -> String {
+    let (c, p) = (COORDINATE_BOUND, POSITION_BOUND);
+    format!(
+        "list_bool_or(list_transform(regexp_extract_all(ST_AsText({shape}), '[^ (),A-Z]+'), lambda {c}, {p}: \
+         abs(CAST({c} AS DOUBLE)) > CASE WHEN {p} % 2 = 1 THEN 180 ELSE 90 END))"
+    )
+}
+
+/// A raise of `message`, typed GEOMETRY.
+fn raise(message: &str) -> String {
+    format!("CAST(error('{message}') AS GEOMETRY)")
+}
+
+/// A raise for an argument no reading takes, typed GEOMETRY.
+fn rejected(message: &str) -> String {
+    raise(&format!("{ARGUMENT_REJECTED}: {message}"))
+}

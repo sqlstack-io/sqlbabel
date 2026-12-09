@@ -129,6 +129,10 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("ROUTINE_NOT_FOUND", ErrorKind::ObjectNotFound),
     ("MALFORMED_RECORD_IN_PARSING", ErrorKind::JsonParse),
     ("INVALID_IP_ADDRESS", ErrorKind::InvalidArgument),
+    ("WKT_PARSE_ERROR", ErrorKind::InvalidArgument),
+    ("EWKT_PARSE_ERROR", ErrorKind::InvalidArgument),
+    ("WKB_PARSE_ERROR", ErrorKind::InvalidArgument),
+    ("GEOJSON_PARSE_ERROR", ErrorKind::InvalidArgument),
     ("INVALID_CIDR_BLOCK", ErrorKind::InvalidArgument),
     (
         "INVALID_IP_ADDRESS_OR_CIDR_BLOCK",
