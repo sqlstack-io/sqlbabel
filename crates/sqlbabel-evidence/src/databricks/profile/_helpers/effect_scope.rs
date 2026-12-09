@@ -8,8 +8,8 @@ use crate::cases::models::CaseDefinition;
 use crate::databricks::profile::_helpers::case_names::executed_literal;
 use crate::databricks::profile::_helpers::case_names::is_case_name;
 use crate::databricks::profile::_helpers::scratch_scope::{
-    class_function_allowed, column_operand_allowed, mask_property_allowed, path_problem,
-    path_setting_allowed, scratch_problem,
+    class_function_allowed, column_operand_allowed, mask_property_allowed,
+    partition_location_allowed, path_problem, path_setting_allowed, scratch_problem,
 };
 use crate::databricks::profile::constants::{
     ALTER_OBJECT_NODE, ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, BLOCK_STATEMENT_POINTER,
@@ -367,7 +367,8 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
         "comment" => COMMENT_KINDS.contains(&keywords),
         "insert" => payload.get("directory").is_none_or(Value::is_null),
         "alter_table" => {
-            actions_allowed(payload, ALTER_TABLE_ACTIONS) && partition_actions_allowed(payload)
+            (actions_allowed(payload, ALTER_TABLE_ACTIONS) || partition_location_allowed(payload))
+                && partition_actions_allowed(payload)
         }
         "cache" | "uncache" => payload
             .pointer("/table/name")

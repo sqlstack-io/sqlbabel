@@ -181,8 +181,9 @@ pub const ALTER_TABLE_ACTIONS: &[&str] = &[
     "AddPartition",
     "DropPartition",
     "SetProperty",
-    "SetLocation",
 ];
+/// The `ALTER TABLE` action that sets a location, which an effect case may run only on a partition, naming a file of its own volumes.
+pub const LOCATION_ACTION: &str = "SetLocation";
 /// The partition operations an `ALTER TABLE ... SetProperty` action may run on a case table; a partition's location is outside the case.
 pub const PARTITION_PROPERTIES: &[&str] = &["RENAME TO PARTITION", "RECOVER PARTITIONS"];
 /// The `ALTER VIEW` actions an effect case may run: renaming it and replacing its query; an owner is outside the case.
@@ -463,6 +464,14 @@ pub const VOLUME_ROOT: &str = "/Volumes/<home_catalog>/<case_schema>/";
 pub const VOLUME_PREFIX: char = 'v';
 /// How a case names a file of the recorder's staging directory, the one local directory `PUT` and `GET` may read and write; after the setup, the recorder writes there, as `<table>.csv`, the rows of each table the setup creates and the statements name so.
 pub const STAGING_ROOT: &str = "<staging>/";
+/// The functions whose first argument is a file path, which an effect case gives as one string literal.
+pub const FILE_FUNCTIONS: &[&str] = &["read_files"];
+/// The statements kept by their keywords whose operands are file paths, each given as one string literal.
+pub const FILE_UTILITIES: &[&str] = &["LIST", "PUT", "GET", "REMOVE"];
+/// The keywords of `PUT` and `GET` that name the file they write, a path given as one string literal.
+pub const FILE_TARGETS: &[&str] = &["INTO", "TO"];
+/// The option of `INSERT OVERWRITE DIRECTORY` that names the directory when no path follows `DIRECTORY`.
+pub const PATH_OPTION: &str = "path";
 /// The setting that sets the function search path.
 pub const PATH_SETTING: &str = "PATH";
 /// The elements the function search path may hold: the system's functions and the current schema's.
