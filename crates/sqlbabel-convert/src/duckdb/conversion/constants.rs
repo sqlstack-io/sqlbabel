@@ -28,6 +28,10 @@ pub const TEXT_RULE: &str = "duckdb.text";
 pub const CASE_RAISE_DIVERGENCE: &str = "case_raise";
 /// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
 pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
+/// How many characters DuckDB 2.0.0 and BigQuery lowercase differently, final sigma included; `LOWER_DIFFERS` holds them all.
+pub const LOWER_DIFFERENT_CHARACTERS: usize = 57;
+/// How many characters DuckDB 2.0.0 and BigQuery uppercase differently; `UPPER_DIFFERS` holds them all.
+pub const UPPER_DIFFERENT_CHARACTERS: usize = 157;
 /// The guard's message where DuckDB's lower and BigQuery's LOWER differ.
 pub const LOWERCASE_ERROR: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery's result";
 /// The guard's message where DuckDB's upper and BigQuery's UPPER differ.

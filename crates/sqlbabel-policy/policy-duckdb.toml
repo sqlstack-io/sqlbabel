@@ -166,8 +166,16 @@ constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB's lower and upper map a few rare characters differently from BigQuery's LOWER and UPPER, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota. The conversion raises on text holding a character of a short class that contains every such character, so the extra characters it holds only raise and never change a value. Every other text gives the same value."
+reason = "DuckDB's lower and upper map a few rare characters differently from BigQuery's LOWER and UPPER, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota. The conversion raises on text holding a character of a short class that contains every such character, so the extra characters it holds only raise and never change a value. Every other text gives the same value. --strict keeps this guard: it is the strict form of lower and upper, and set case_mapping = true under [allow] writes plain LOWER and UPPER instead."
+kept_under_strict = true
 native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
+
+[divergences.case_mapping]
+constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case differently, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota; text holding one gets BigQuery's case, with no error. `sqlbabel explain case_mapping` lists them. --strict ignores the allowance and keeps the guard."
 
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
