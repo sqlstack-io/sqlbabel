@@ -563,6 +563,7 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
 pub const EPOCH_FUNCTIONS: &[&str] = &[
     "TIMESTAMP_SECONDS",
     "TIMESTAMP_MILLIS",
+    "TIMESTAMP_MICROS",
     "PARSE_TIMESTAMP",
     "TRY_PARSE_TIMESTAMP",
 ];
@@ -572,6 +573,18 @@ pub const EPOCH_RANGE: &str = "epoch_count_range";
 pub const LPAD_FUNCTION: &str = "LPAD";
 /// The divergence LPAD relies on when its length can reach the bytes below the JVM's limit where Databricks fails unpredictably.
 pub const LPAD_WINDOW: &str = "lpad_jvm_window";
+/// The functions that read a DOUBLE argument through Java's text of it, relying on JAVA_DOUBLE_DIGITS.
+pub const JAVA_DOUBLE_FUNCTIONS: &[&str] = &["CONV", "FORMAT_NUMBER"];
+/// The divergence a function reading Java's text of a DOUBLE relies on where those digits are ambiguous.
+pub const JAVA_DOUBLE_DIGITS: &str = "java_double_digits";
+/// What CONV of a DOUBLE raises where Java's first digit is ambiguous, relying on JAVA_DOUBLE_DIGITS. It holds no quote, as it is written inside a SQL string.
+pub const CONV_DOUBLE_ERROR: &str = "java_double_digits: a DOUBLE just below the one-digit value it rounds to, such as 1e23, which Java prints starting with either digit";
+/// What FORMAT_NUMBER of a DOUBLE raises where Java's digits are ambiguous, relying on JAVA_DOUBLE_DIGITS. It holds no quote, as it is written inside a SQL string.
+pub const FORMAT_NUMBER_DOUBLE_ERROR: &str = "java_double_digits: a DOUBLE shown to more than 15 significant digits whose value is no short decimal, such as 1e23, which Java writes from its own digits of it";
+/// The magnitudes Java's Double.toString writes without an exponent, from 10^-3 up to below 10^7, as DuckDB DOUBLE literals.
+pub const JAVA_PLAIN_DOUBLE: (&str, &str) = ("1e-3", "1e7");
+/// The significant digits of a DOUBLE that every reading of it agrees on, so FORMAT_NUMBER rounds its exact value to them.
+pub const DOUBLE_SURE_DIGITS: i64 = 15;
 /// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
@@ -618,6 +631,15 @@ pub const INDEX_BOUNDS_ERROR: &str = "the index is outside the array";
 pub const VECTOR_DIMENSION_ERROR: &str = "the vectors have different dimensions";
 /// How many products Databricks adds left to right into one block before adding the block to a vector sum.
 pub const VECTOR_BLOCK: usize = 8;
+/// The scales, as powers of two, at which VECTOR_SUM checks its FLOAT values are whole multiples, so every order of addition is exact.
+pub const VECTOR_SUM_SCALES: [u32; 3] = [0, 8, 16];
+/// The most whole units FLOAT adds exactly, 2^24, its significand.
+pub const FLOAT_SUM_UNITS: u64 = 1 << 24;
+/// The two terms VECTOR_SUM's lambda adds.
+pub const VECTOR_SUM_TERMS: (&str, &str) = ("vector_sum_a", "vector_sum_b");
+/// What VECTOR_SUM raises where the order of addition can change its value, relying on the divergence float_sum_order. It holds no quote, as it is written inside a SQL string.
+pub const VECTOR_SUM_ORDER_ERROR: &str =
+    "float_sum_order: a FLOAT vector sum whose value depends on the order of addition";
 
 /// COUNT, the one aggregate with a `*` argument and a DISTINCT form that changes its result.
 pub const COUNT_NAME: &str = "COUNT";
@@ -963,6 +985,12 @@ pub const FLOAT_RANGE_ERROR: &str =
 pub const EPOCH_SECONDS_BOUND: i64 = 9_223_372_022_400;
 /// The error an epoch count beyond the bound raises, tagged with its divergence; Databricks reaches further, and saturates DOUBLE seconds. It holds no quote, as it is written inside a SQL string.
 pub const EPOCH_RANGE_ERROR: &str = "epoch_count_range: an epoch count beyond the timestamps DuckDB holds, about 292,000 years from 1970, which Databricks reads further";
+/// The function whose conversion of an INT day count raises at DuckDB's date sentinels, relying on the divergence EPOCH_RANGE.
+pub const UNIX_DATE_FUNCTION: &str = "DATE_FROM_UNIX_DATE";
+/// The day counts DuckDB keeps for its infinite dates, which Databricks reads as dates: 2^31-1 and its negation.
+pub const DATE_SENTINEL_DAYS: i64 = 2_147_483_647;
+/// The error a day count at DuckDB's date sentinels raises, tagged with its divergence. It holds no quote, as it is written inside a SQL string.
+pub const DAY_RANGE_ERROR: &str = "epoch_count_range: a day count of 2147483647 or -2147483647, which DuckDB keeps for its infinite dates and Databricks reads as dates";
 /// The most fraction digits a DECIMAL count of seconds may have: microseconds, which Databricks keeps exactly.
 pub const EPOCH_DECIMAL_SCALE: u8 = 6;
 /// Text DuckDB reads as the DOUBLE Databricks casts it to: a signed decimal of at most 30 digits and a two-digit exponent, between spaces.
@@ -1212,6 +1240,14 @@ pub const RENDERED_ELEMENTS: &[Element] = &[
     Element::Int,
     Element::BigInt,
 ];
+/// The magnitude from which Java's Float.toString keeps more digits than the shortest, 2^24, where every FLOAT is whole.
+pub const JAVA_FLOAT_TEXT_LIMIT: &str = "16777216";
+/// The least normal FLOAT, 2^-126; below it, and at a power of two below 10^-3, Java's Float.toString can keep more digits than the shortest.
+pub const FLOAT_LEAST_NORMAL: &str = "1.1754943508222875e-38";
+/// The most significant digits a FLOAT's shortest text needs, nine.
+pub const FLOAT_TEXT_DIGITS: usize = 9;
+/// What a FLOAT array element whose text no rule writes as Databricks does raises.
+pub const FLOAT_TEXT_ERROR: &str = "no rule writes a FLOAT array element of 2^24 or more, a subnormal, a power of two below 10^-3, NaN, an infinity or -0.0 as Databricks returns it";
 /// The control characters whose JSON escapes in an array no recording shows Databricks writing.
 pub const CONTROL_CHARACTERS: &str = r"[\x00\x08\x0c\x0d]";
 /// The error a string array holding a control character raises in DuckDB.
@@ -1577,6 +1613,7 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BITMAP_OR_AGG", "bit_or"),
     ("BITMAP_AND_AGG", "bit_and"),
     ("BITMAP_CONSTRUCT_AGG", "bitstring_agg"),
+    ("VECTOR_SUM", "list"),
     ("VAR_POP", "var_pop"),
     ("VAR_SAMP", "var_samp"),
     ("VARIANCE", "var_samp"),

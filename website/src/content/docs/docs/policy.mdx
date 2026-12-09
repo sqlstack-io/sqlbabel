@@ -98,6 +98,27 @@ any_value_choice = false
 
 {/* End of the generated [allow] example. */}
 
+### One `[allow]` for every dialect
+
+One `[allow]` serves every source dialect. A name is valid when any dialect has that known
+difference, and each dialect applies the names it has and ignores the rest, so a project that
+converts Snowflake, Databricks and PostgreSQL SQL keeps its choices in one file:
+
+```toml
+[allow]
+# Snowflake only.
+hash = true
+# Databricks only.
+sin_last_place = false
+# Snowflake, Databricks and PostgreSQL each apply it.
+float_sum_order = true
+```
+
+Every dialect reads `sqlbabel.toml` from the current folder, or the file `--config` names, and
+`--no-config` skips it. Only Snowflake SQL takes `--project`. Other dialects read the session
+settings under `[project.session]` that they declare, such as Databricks's `TIMEZONE`, and ignore
+the rest; the other `[project]` keys and `[replace]` are Snowflake's.
+
 A conversion that relies on an allowed known difference names it in its last line on standard
 error, and `--verbose` adds a warning at each use:
 

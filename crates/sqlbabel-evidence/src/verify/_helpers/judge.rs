@@ -7,7 +7,6 @@ use std::path::Path;
 use sqlbabel_compare::comparison::main::compare_recordings::compare_recordings;
 use sqlbabel_compare::comparison::main::compare_with_members::compare_with_members;
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
-use sqlbabel_diagnostics::failures::constants::RAISE_ID_MARKER;
 use sqlbabel_diagnostics::failures::main::raise_id::raise_id;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{ComparatorPolicy, DivergenceFailure, Policy};
@@ -42,7 +41,9 @@ use crate::verify::_helpers::microsecond_evidence::{
 };
 use crate::verify::_helpers::replay_cache::judgement_key;
 use crate::verify::_helpers::row_checks::{RowCheck, row_check};
-use crate::verify::_helpers::session::{SessionCheck, session_check};
+use crate::verify::main::divergence_error::divergence_error;
+use crate::verify::main::session_check::session_check;
+use crate::verify::models::SessionCheck;
 use crate::verify::models::{
     CaseVerdict, ClaimSupport, Conversion, ConvertedCase, EffectConversion, ErrorCheck, Judgement,
     ReplayCache, Verdict,
@@ -539,41 +540,6 @@ fn divergence_verdict(
             other => other,
         },
     }
-}
-
-/// How `error` is `divergence`'s failure: its guard's tag, or a declared native error pattern.
-pub(crate) fn divergence_error(error: &str, divergence: &str, policy: &Policy) -> Option<String> {
-    if error.contains(&format!("'{divergence}: "))
-        || error.contains(&format!("'{divergence}{RAISE_ID_MARKER}"))
-    {
-        return Some(format!("the {divergence} guard's raise"));
-    }
-    let first_line = error.lines().next().unwrap_or_default();
-    policy
-        .divergences
-        .get(divergence)?
-        .native_errors
-        .iter()
-        .find(|pattern| matches_pattern(first_line, pattern))
-        .map(|pattern| format!("DuckDB error matching `{pattern}`"))
-}
-
-/// Whether `text` matches `pattern` from its start, `*` standing for any run of characters.
-fn matches_pattern(text: &str, pattern: &str) -> bool {
-    let mut parts = pattern.split('*');
-    let Some(first) = parts.next() else {
-        return true;
-    };
-    let Some(mut rest) = text.strip_prefix(first) else {
-        return false;
-    };
-    for part in parts {
-        match rest.find(part) {
-            Some(position) => rest = &rest[position + part.len()..],
-            None => return false,
-        }
-    }
-    pattern.ends_with('*') || rest.is_empty()
 }
 
 fn judge_pair(

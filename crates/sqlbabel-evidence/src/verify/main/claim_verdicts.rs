@@ -1,4 +1,4 @@
-//! Counting the passed cases behind each claim.
+//! `claim_verdicts`: counting the passed cases behind each claim.
 
 use std::collections::BTreeMap;
 

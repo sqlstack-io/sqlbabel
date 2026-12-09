@@ -1,4 +1,4 @@
-//! The conversion pipeline: parse, classify, convert or refuse. Every conversion targets DuckDB.
+//! The conversion pipeline: parse, classify, convert or refuse. Every conversion targets DuckDB but DuckDB's own, which targets BigQuery.
 
 #![forbid(unsafe_code)]
 
@@ -7,6 +7,8 @@ pub mod analysis;
 pub mod bigquery;
 #[cfg(feature = "databricks")]
 pub mod databricks;
+#[cfg(feature = "duckdb")]
+pub mod duckdb;
 #[cfg(feature = "postgres")]
 pub mod postgres;
 #[cfg(feature = "snowflake")]

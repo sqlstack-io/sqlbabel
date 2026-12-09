@@ -31,9 +31,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
-    CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
-    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS,
-    SELECT_RULE, SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, WINDOW_KIND,
+    CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_LEAST_NORMAL, FLOAT_TEXT_DIGITS,
+    FLOAT_TEXT_ERROR, FUNCTION_KIND, IDENTIFIER_NAME, JAVA_FLOAT_TEXT_LIMIT, LAMBDA_ELEMENT,
+    LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
+    SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -480,7 +481,7 @@ fn set_operation(
     Ok((sql, columns))
 }
 
-/// A result column as Databricks returns it: an array as a JSON list of each element's text, an interval as its text, VOID as text NULLs.
+/// A result column as Databricks returns it: an array as a JSON list of each element's text, a FLOAT's as Java writes it, an interval as its text, VOID as text NULLs.
 fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
     if let Some(text) = interval_text(emitted) {
         return text;
@@ -492,6 +493,11 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
              ELSE CAST(to_json({x}) AS VARCHAR) END",
             x = emitted.sql
         ),
+        DatabricksType::Array(Element::Float) => format!(
+            "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}: {})) AS VARCHAR)",
+            emitted.sql,
+            float_text(LAMBDA_ELEMENT)
+        ),
         DatabricksType::Array(_) => format!(
             "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}: CAST({LAMBDA_ELEMENT} AS VARCHAR))) AS VARCHAR)",
             emitted.sql
@@ -502,6 +508,38 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
         DatabricksType::Null => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
+}
+
+/// The FLOAT `f` as Java's Float.toString writes it, its shortest digits plain from 10^-3 to 10^7 else as `d.dE<n>`; raising where Java can keep more digits (from 2^24, for subnormals and for powers of two below 10^-3) and for NaN, infinities and -0.0, which no recording shows in an array.
+fn float_text(f: &str) -> String {
+    let tries: String = (0..FLOAT_TEXT_DIGITS)
+        .map(|k| {
+            format!(
+                "WHEN CAST(printf('%.{k}e', abs({f})) AS FLOAT) = abs({f}) THEN printf('%.{k}e', abs({f})) "
+            )
+        })
+        .collect();
+    let shortest = format!("(CASE {tries}END)");
+    let exponent = format!("CAST(split_part({shortest}, 'e', 2) AS INTEGER)");
+    let digits = format!("rtrim(replace(split_part({shortest}, 'e', 1), '.', ''), '0')");
+    let plain = format!(
+        "CASE WHEN {exponent} >= 0 THEN rpad(substr({digits}, 1, {exponent} + 1), {exponent} + 1, '0') || '.' \
+         || coalesce(nullif(substr({digits}, {exponent} + 2), ''), '0') \
+         ELSE '0.' || repeat('0', -{exponent} - 1) || {digits} END"
+    );
+    let scientific = format!(
+        "substr({digits}, 1, 1) || '.' || coalesce(nullif(substr({digits}, 2), ''), '0') || 'E' || {exponent}"
+    );
+    format!(
+        "(CASE WHEN {f} IS NULL THEN NULL \
+         WHEN NOT isfinite({f}) OR abs({f}) >= {JAVA_FLOAT_TEXT_LIMIT} OR ({f} = 0 AND signbit({f})) \
+         OR ({f} <> 0 AND (abs({f}) < {FLOAT_LEAST_NORMAL} \
+         OR (abs({f}) < 1e-3 AND CAST(abs({f}) AS DOUBLE) = power(2.0, round(log2(abs({f}))))))) \
+         THEN CAST(error('{FLOAT_TEXT_ERROR}') AS VARCHAR) \
+         WHEN {f} = 0 THEN '0.0' \
+         ELSE (CASE WHEN {f} < 0 THEN '-' ELSE '' END) \
+         || (CASE WHEN {exponent} BETWEEN -3 AND 6 THEN {plain} ELSE {scientific} END) END)"
+    )
 }
 
 /// A map as Databricks returns it: a JSON object of each key's and value's text in insertion order, a NULL value as `null`.
@@ -1210,7 +1248,9 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         },
     };
     let untyped = named.iter().find(|(_, emitted)| match emitted.data_type {
-        DatabricksType::Array(element) => !RENDERED_ELEMENTS.contains(&element),
+        DatabricksType::Array(element) => {
+            element != Element::Float && !RENDERED_ELEMENTS.contains(&element)
+        }
         DatabricksType::Map(Element::Null, Element::Null) => false,
         DatabricksType::Map(key, value) => {
             !RENDERED_ELEMENTS.contains(&key) || !RENDERED_ELEMENTS.contains(&value)

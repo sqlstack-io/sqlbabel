@@ -1,0 +1,3 @@
+# Allows plain LOWER and UPPER for DuckDB SQL converted to BigQuery, which the defaults refuse.
+[allow]
+case_mapping = true

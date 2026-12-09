@@ -25,6 +25,8 @@ pub const SQLITE_CASE_EXTRAS: &str = "no SQLite rule reads a case's project func
 /// Why a BigQuery case with project functions or overrides is refused.
 pub const BIGQUERY_CASE_EXTRAS: &str =
     "no BigQuery rule reads a case's project functions or overrides";
+/// Why a DuckDB case with project functions or overrides refuses: no DuckDB rule reads them.
+pub const DUCKDB_CASE_EXTRAS: &str = "no DuckDB rule reads a case's project functions or overrides";
 /// Why a case calling Python functions refuses when no interpreter is given.
 pub const PYTHON_RUNTIME_MISSING: &str =
     "a Python function, which needs a Python runtime to register it: verify with --python";

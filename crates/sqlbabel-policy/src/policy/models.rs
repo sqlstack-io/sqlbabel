@@ -52,6 +52,8 @@ pub enum EvidenceDialect {
     Sqlite,
     /// BigQuery: input rows as a `UNION ALL` of `SELECT`s of `CAST` literals, BigQuery having no `VALUES`.
     Bigquery,
+    /// DuckDB → BigQuery: DuckDB source SQL, whose BigQuery conversion is recorded on BigQuery.
+    Duckdb,
 }
 
 impl EvidenceDialect {
@@ -63,6 +65,7 @@ impl EvidenceDialect {
             Self::Postgres => "postgres",
             Self::Sqlite => "sqlite",
             Self::Bigquery => "bigquery",
+            Self::Duckdb => "duckdb",
         }
     }
 
@@ -74,6 +77,7 @@ impl EvidenceDialect {
             Self::Postgres => "PostgreSQL",
             Self::Sqlite => "SQLite",
             Self::Bigquery => "BigQuery",
+            Self::Duckdb => "DuckDB",
         }
     }
 
@@ -186,6 +190,9 @@ pub struct TypeEquality {
     /// Parameters, named on both sides, that the DuckDB type may hold larger than the recorded type binds, such as a decimal scale wider than the widest recorded value's; none by default, where every parameter is equal.
     #[serde(default)]
     pub wider: Vec<String>,
+    /// DuckDB-side parameters the recorded type does not bind, each key a parameter such as `s` or a difference such as `p - s`, with the inclusive range it must fall in; none by default, where the DuckDB side binds no parameter of its own.
+    #[serde(default)]
+    pub free: BTreeMap<String, [i64; 2]>,
 }
 
 /// Session settings for recording and replay.
@@ -262,6 +269,9 @@ pub struct Divergence {
     /// A named assumption: relying on it gives a wrong value, not an error, where it does not hold.
     #[serde(default)]
     pub assumption: bool,
+    /// Whether `--strict` still lets a conversion rely on it: only a guard that raises where the engines differ, never a different value.
+    #[serde(default)]
+    pub kept_under_strict: bool,
     /// How many units in the last place a 64-bit float may differ by in a case relying on it.
     #[serde(default)]
     pub float64_ulps: u32,

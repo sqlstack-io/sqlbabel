@@ -17,6 +17,8 @@ toml.workspace = true
 default = []
 # The policy of cases recorded on BigQuery, compiled in.
 bigquery = []
+# The policy of DuckDB cases whose BigQuery conversion is recorded on BigQuery, compiled in.
+duckdb = []
 # The policy of cases recorded on Databricks SQL, compiled in, and its known differences.
 databricks = []
 # The policy of cases recorded on PostgreSQL, compiled in.
@@ -26,7 +28,7 @@ sqlite = []
 
 [dev-dependencies]
 # The tests check every warehouse's known differences.
-sqlbabel-policy = { workspace = true, features = ["databricks"] }
+sqlbabel-policy = { workspace = true, features = ["databricks", "duckdb"] }
 
 [lints]
 workspace = true

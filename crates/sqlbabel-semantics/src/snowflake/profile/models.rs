@@ -105,6 +105,14 @@ impl DialectRules for SnowflakeRules {
         true
     }
 
+    fn binds_longest_relation_prefix(&self) -> bool {
+        true
+    }
+
+    fn dotted_name_reads_fields(&self) -> bool {
+        false
+    }
+
     fn group_keys_read_outputs(&self) -> bool {
         false
     }
