@@ -15,7 +15,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     FUNCTION_KIND, GENERATOR_RULE, LAMBDA_ELEMENT, RANGE_NAME, SELECT_GENERATOR_NAME,
-    SELECT_GENERATOR_POSITION, SELECT_GENERATORS, WINDOW_INTERVAL_WORD, WINDOW_NAME, WINDOW_UNITS,
+    SELECT_GENERATOR_POSITION, SELECT_GENERATORS, SESSION_WINDOW_NAME, WINDOW_INTERVAL_WORD,
+    WINDOW_NAME, WINDOW_UNITS,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -34,7 +35,7 @@ pub(crate) struct Generated {
 /// A generator's column names as Databricks gives them, each column's DuckDB SQL and type, and the expression numbering its rows when they need one.
 type Parts = (Vec<String>, Vec<(String, DatabricksType)>, Option<String>);
 
-/// The rows the generator call `node` returns for one row of `site`, its columns renamed by `aliases` when given; WINDOW only as a `select_list` item.
+/// The rows the generator call `node` returns for one row of `site`, its columns renamed by `aliases` when given; WINDOW and SESSION_WINDOW only as a `select_list` item.
 pub(crate) fn generated(
     node: &Value,
     aliases: &[Value],
@@ -67,6 +68,7 @@ pub(crate) fn generated(
         }
         ("INLINE", [value]) => inlined(&expression(value, site)?)?,
         (WINDOW_NAME, [time, duration]) if select_list => windowed(time, duration, site)?,
+        (SESSION_WINDOW_NAME, [time, gap]) if select_list => sessioned(time, gap, site)?,
         ("JSON_TUPLE", [json, keys @ ..]) if !outer && !keys.is_empty() => {
             json_tuple(json, keys, site)?
         }
@@ -201,55 +203,100 @@ fn inlined(value: &Emitted) -> Result<Parts, Refusal> {
 
 /// WINDOW(t, d) of a TIMESTAMP_NTZ `t` and a constant duration `d` of whole milliseconds: a `window` struct of the `start` and `end` of the window of length `d`, counted from the epoch, that holds `t`, and no row for a NULL `t`.
 fn windowed(time: &Value, duration: &Value, site: Site<'_>) -> Result<Parts, Refusal> {
+    let (time, span) = timed(WINDOW_NAME, time, duration, site)?;
+    if span == 0 {
+        return Err(refused_function(
+            WINDOW_NAME,
+            "no rule converts a WINDOW duration of zero".to_owned(),
+        ));
+    }
+    let e = LAMBDA_ELEMENT;
+    let start = format!("{e} - (({e} % {span}) + {span}) % {span}");
+    Ok(time_struct(
+        "window",
+        &time,
+        &format!("{e} IS NOT NULL"),
+        (&start, &format!("{start} + {span}")),
+    ))
+}
+
+/// SESSION_WINDOW(t, g) outside an aggregation, of a TIMESTAMP_NTZ `t` and a constant gap `g` of whole milliseconds: a `session_window` struct of `t` and `t + g`, as Spark's SessionWindowing projects it before any aggregation merges sessions, and no row for a NULL `t` or a zero gap, whose session ends where it starts.
+fn sessioned(time: &Value, gap: &Value, site: Site<'_>) -> Result<Parts, Refusal> {
+    let (time, span) = timed(SESSION_WINDOW_NAME, time, gap, site)?;
+    let e = LAMBDA_ELEMENT;
+    let kept = match span {
+        0 => "FALSE".to_owned(),
+        _ => format!("{e} IS NOT NULL"),
+    };
+    Ok(time_struct(
+        "session_window",
+        &time,
+        &kept,
+        (e, &format!("{e} + {span}")),
+    ))
+}
+
+/// The time of a WINDOW or SESSION_WINDOW call `name`, a TIMESTAMP_NTZ, and the microseconds of its constant duration string, a count of whole milliseconds.
+fn timed(
+    name: &str,
+    time: &Value,
+    duration: &Value,
+    site: Site<'_>,
+) -> Result<(Emitted, i64), Refusal> {
     let (time, duration) = (expression(time, site)?, expression(duration, site)?);
     let text = match (&duration.literal, duration.data_type) {
         (Some(Literal::Text(text)), DatabricksType::String) => text,
-        (None, DatabricksType::String | DatabricksType::Null) => {
+        (None, DatabricksType::String | DatabricksType::Null) if name == WINDOW_NAME => {
             return Err(outside_function(
-                WINDOW_NAME,
-                "no rule converts WINDOW whose duration is no constant string, which Databricks rejects"
-                    .to_owned(),
+                name,
+                format!(
+                    "no rule converts {name} whose duration is no constant string, which Databricks rejects"
+                ),
             ));
         }
         _ => {
             return Err(refused_function(
-                WINDOW_NAME,
-                "only WINDOW of a constant duration string converts".to_owned(),
+                name,
+                format!("only {name} of a constant duration string converts"),
             ));
         }
     };
-    let Some(span) = window_span(text).filter(|span| *span > 0 && span % 1_000 == 0) else {
+    let Some(span) = window_span(text).filter(|span| span % 1_000 == 0) else {
         return Err(refused_function(
-            WINDOW_NAME,
+            name,
             format!(
-                "no rule converts the WINDOW duration '{text}', no count of whole milliseconds in weeks, days, hours, minutes, seconds or milliseconds"
+                "no rule converts the {name} duration '{text}', no count of whole milliseconds in weeks, days, hours, minutes, seconds or milliseconds"
             ),
         ));
     };
     if time.data_type != DatabricksType::TimestampNtz {
         return Err(refused_function(
-            WINDOW_NAME,
-            format!("no rule converts WINDOW of a {}", time.data_type.name()),
+            name,
+            format!("no rule converts {name} of a {}", time.data_type.name()),
         ));
     }
+    Ok((time, span))
+}
+
+/// One column `column` per row of `time` that `kept` keeps, a struct of TIMESTAMP_NTZ `start` and `end` given as microseconds from the epoch of the lambda element, `time`'s own.
+fn time_struct(column: &str, time: &Emitted, kept: &str, (start, end): (&str, &str)) -> Parts {
     let data_type = struct_type(&[
         ("start".to_owned(), DatabricksType::TimestampNtz),
         ("end".to_owned(), DatabricksType::TimestampNtz),
     ]);
     let (e, name) = (LAMBDA_ELEMENT, data_type.duckdb_name());
-    let start = format!("{e} - (({e} % {span}) + {span}) % {span}");
-    Ok((
-        vec!["window".to_owned()],
+    (
+        vec![column.to_owned()],
         vec![(
             format!(
-                "unnest(list_transform(list_filter([epoch_us({})], lambda {e}: {e} IS NOT NULL), \
-                 lambda {e}: CAST({{'start': make_timestamp({start}), 'end': make_timestamp({start} + {span})}} AS {name})))",
+                "unnest(list_transform(list_filter([epoch_us({})], lambda {e}: {kept}), \
+                 lambda {e}: CAST({{'start': make_timestamp({start}), 'end': make_timestamp({end})}} AS {name})))",
                 time.sql
             ),
             data_type,
         )],
         None,
-    ))
+    )
 }
 
 /// The microseconds a WINDOW duration such as `10 minutes` spans, `None` unless it is counts of the units in [`WINDOW_UNITS`], in any case, after an optional `interval`.

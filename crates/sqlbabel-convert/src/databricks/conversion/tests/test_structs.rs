@@ -106,6 +106,41 @@ fn given_a_function_returning_an_array_of_structs_when_converted_then_it_is_writ
             ],
         },
         ConvertTestCase {
+            description: "SESSION_WINDOW outside an aggregation is the time and the time plus the gap, no row for a NULL time",
+            query: "SELECT ordinal, session_window(CAST(s AS TIMESTAMP_NTZ), '1 day 2 hours') AS w FROM input",
+            expected_sql: &[
+                "lambda element: element IS NOT NULL), lambda element: CAST({'start': make_timestamp(element), 'end': make_timestamp(element + 93600000000)}",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::Struct(&[
+                    StructField {
+                        name: "start",
+                        data_type: DatabricksType::TimestampNtz,
+                    },
+                    StructField {
+                        name: "end",
+                        data_type: DatabricksType::TimestampNtz,
+                    },
+                ]),
+            ],
+        },
+        ConvertTestCase {
+            description: "SESSION_WINDOW of a zero gap keeps no row, as its session ends where it starts",
+            query: "SELECT session_window(CAST(s AS TIMESTAMP_NTZ), '0 seconds') AS w FROM input",
+            expected_sql: &["list_filter([epoch_us(", "lambda element: FALSE)"],
+            expected_types: &[DatabricksType::Struct(&[
+                StructField {
+                    name: "start",
+                    data_type: DatabricksType::TimestampNtz,
+                },
+                StructField {
+                    name: "end",
+                    data_type: DatabricksType::TimestampNtz,
+                },
+            ])],
+        },
+        ConvertTestCase {
             description: "INLINE returns a column per field, named after it, in parallel unnests",
             query: "SELECT ordinal, inline(array(named_struct('a', x1, 'b', s))) FROM input",
             expected_sql: &[
@@ -196,6 +231,31 @@ fn given_struct_array_elements_when_a_rule_would_compare_or_name_them_then_it_is
             description: "WINDOW in a LATERAL VIEW, where Databricks reads no generator",
             query: "SELECT w FROM input LATERAL VIEW window(CAST(s AS TIMESTAMP_NTZ), '10 minutes') v AS w",
             expected_reason: "no rule converts the generator WINDOW",
+        },
+        RefuseTestCase {
+            description: "SESSION_WINDOW as a grouping key, where Databricks merges overlapping sessions",
+            query: "SELECT count(*) AS n FROM input GROUP BY session_window(CAST(s AS TIMESTAMP_NTZ), '10 minutes')",
+            expected_reason: "SESSION_WINDOW",
+        },
+        RefuseTestCase {
+            description: "SESSION_WINDOW in a SELECT list beside GROUP BY, where sessions merge",
+            query: "SELECT session_window(CAST(s AS TIMESTAMP_NTZ), '10 minutes') AS w FROM input GROUP BY s",
+            expected_reason: "no rule converts a SELECT list generator in a block with GROUP BY, HAVING or QUALIFY",
+        },
+        RefuseTestCase {
+            description: "SESSION_WINDOW whose gap is a column, a dynamic gap",
+            query: "SELECT session_window(CAST(s AS TIMESTAMP_NTZ), s) AS w FROM input",
+            expected_reason: "only SESSION_WINDOW of a constant duration string converts",
+        },
+        RefuseTestCase {
+            description: "SESSION_WINDOW of a month, which counts no fixed microseconds",
+            query: "SELECT session_window(CAST(s AS TIMESTAMP_NTZ), '1 month') AS w FROM input",
+            expected_reason: "no rule converts the SESSION_WINDOW duration '1 month'",
+        },
+        RefuseTestCase {
+            description: "SESSION_WINDOW of a TIMESTAMP, whose struct text no recording shows",
+            query: "SELECT session_window(CAST(s AS TIMESTAMP), '10 minutes') AS w FROM input",
+            expected_reason: "no rule converts SESSION_WINDOW of a TIMESTAMP",
         },
         RefuseTestCase {
             description: "an array of structs whose field names differ has no one element type",

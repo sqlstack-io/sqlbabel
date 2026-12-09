@@ -606,9 +606,12 @@ pub const SELECT_GENERATORS: &[&str] = &[
     "JSON_TUPLE",
     "STACK",
     WINDOW_NAME,
+    SESSION_WINDOW_NAME,
 ];
 /// WINDOW, the time window holding a timestamp, which converts only as a SELECT list item and returns no row for a NULL timestamp.
 pub const WINDOW_NAME: &str = "WINDOW";
+/// SESSION_WINDOW, a timestamp's session before any merging, which converts only as a SELECT list item outside an aggregation and returns no row for a NULL timestamp.
+pub const SESSION_WINDOW_NAME: &str = "SESSION_WINDOW";
 /// The units a WINDOW duration may count, singular, and the microseconds in one.
 pub const WINDOW_UNITS: &[(&str, i64)] = &[
     ("WEEK", 604_800_000_000),
