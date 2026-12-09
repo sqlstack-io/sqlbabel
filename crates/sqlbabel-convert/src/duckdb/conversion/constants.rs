@@ -43,6 +43,20 @@ pub const SERDE_DEPTH_ERROR: &str = "recursion limit exceeded";
 pub const JSON_ROOT_PATH: &str = "'$'";
 /// The largest integer DuckDB's json_type calls UBIGINT.
 pub const UBIGINT_MAX: &str = "BIGNUMERIC '18446744073709551615'";
+/// The divergence of a JSON number whose text DuckDB prints and BigQuery cannot write alike: a real whose shortest form has 16 significant digits, or one below the normal double range.
+pub const JSON_NUMBER_RAISE_DIVERGENCE: &str = "json_number_raise";
+/// The known difference of reading JSON numbers with the text they are stored as, where DuckDB re-prints them.
+pub const JSON_NUMBER_TEXT_DIVERGENCE: &str = "json_number_text";
+/// The guard's message where BigQuery cannot print a JSON number as DuckDB does.
+pub const JSON_NUMBER_ERROR: &str = "DuckDB prints this JSON number in a form BigQuery cannot write: its shortest form has 16 significant digits or it is below 2.2e-308; set json_number_text = true under [allow] in sqlbabel.toml to keep the number as stored";
+/// The guard's message where a numeric cast reads a JSON value that is no number.
+pub const JSON_NUMBER_KIND_ERROR: &str = "no rule reads a JSON string, boolean, array or object as a number";
+/// A BigQuery regular expression that finds every token of minified JSON text: a string, a number, or the structure between them.
+pub const JSON_TOKEN_PATTERN: &str = r#""(?:[^"\\]|\\.)*"|-?[0-9][0-9.eE+-]*|[^"0-9-]+"#;
+/// The smallest normal double, below which BigQuery prints fewer digits than DuckDB's shortest form.
+pub const SMALLEST_NORMAL_DOUBLE: &str = "2.2250738585072014e-308";
+/// The scale past which a JSON number's DECIMAL could round twice in BigQuery's BIGNUMERIC: 38 places less the 17 digits of a shortest double.
+pub const JSON_DECIMAL_MAX_SCALE: u8 = 21;
 /// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
 pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
 /// How many characters DuckDB 2.0.0 and BigQuery lowercase differently, final sigma included; `LOWER_DIFFERS` holds them all.

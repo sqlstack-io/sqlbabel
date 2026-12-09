@@ -10,13 +10,12 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
-    JSON_MALFORMED_ERROR, JSON_ROOT_PATH, JSON_RULE, JSON_SYNTAX_ERROR, JSON_SYNTAX_PATTERN,
+    JSON_MALFORMED_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, JSON_NUMBER_TEXT_DIVERGENCE,
+    JSON_ROOT_PATH, JSON_RULE, JSON_SYNTAX_ERROR, JSON_SYNTAX_PATTERN,
     JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
 };
+use crate::duckdb::conversion::_helpers::expressions::json_numbers::json_text;
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
-
-/// Why reading a value out of JSON refuses: DuckDB re-prints the numbers it reads.
-pub(crate) const REPRINTED_NUMBERS: &str = "DuckDB re-prints the numbers it reads out of JSON, such as 2.50 as 2.5 and 1E2 as 100.0, where BigQuery keeps them as written";
 
 /// Why literal JSON text nested past serde_json's 128 levels refuses.
 const TOO_DEEP: &str = "no rule here reads JSON nested past 128 levels, which DuckDB reads";
@@ -55,13 +54,94 @@ pub(crate) fn json_function(
             name,
             "DuckDB lists an object's keys in document order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
         )),
-        "json" | "json_extract" | "json_extract_path" | "json_extract_string"
-        | "json_extract_path_text" | "json_value" => {
-            Err(outside_function(name, REPRINTED_NUMBERS.to_owned()))
+        "json" => match args {
+            [x] => json_read(name, (x, None), Read::Json, site),
+            _ => Err(arity(name, args.len())),
+        },
+        "json_extract" | "json_extract_path" => path_read(name, args, Read::Json, site),
+        "json_extract_string" | "json_extract_path_text" => {
+            path_read(name, args, Read::Text, site)
         }
+        "json_value" => path_read(name, args, Read::Scalar, site),
         _ => return None,
     };
     Some(converted)
+}
+
+/// What a JSON read returns: the value's JSON text, as `->`; its text, a string's content, as `->>`; or a scalar's JSON text and NULL for an array or object, as `json_value`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Read {
+    Json,
+    Text,
+    Scalar,
+}
+
+/// A JSON read of `args`, a document and a path.
+fn path_read(name: &str, args: &[Emitted], read: Read, site: Site<'_>) -> Result<Emitted, Refusal> {
+    match args {
+        [x, path] => json_read(name, (x, Some(path)), read, site),
+        _ => Err(arity(name, args.len())),
+    }
+}
+
+/// The value the JSON `x` holds at `path`, the root without one, read as `read` says, with each number written as DuckDB prints it; `[allow] json_number_text` keeps numbers as stored.
+pub(crate) fn json_read(
+    name: &str,
+    (x, path): (&Emitted, Option<&Emitted>),
+    read: Read,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let data_type = match read {
+        Read::Json => DuckdbType::Json,
+        Read::Text | Read::Scalar => DuckdbType::Varchar,
+    };
+    let path = path.map(|path| index_path(name, path)).transpose()?;
+    let (x, path) = match document_at(name, x, path.as_ref(), site)? {
+        Document::At(x, path) => (x, path),
+        Document::Null => return Ok(constant(Constant::Null, data_type)),
+        Document::DuckdbOnly => return Ok(unparsed(data_type)),
+    };
+    let document = match x.constant {
+        Some(_) => x.sql.clone(),
+        None => format!(
+            "IF({x} IS NULL OR {parsed} IS NOT NULL, {x}, NULL)",
+            x = x.sql,
+            parsed = parsed(&x.sql)
+        ),
+    };
+    let query = format!("JSON_QUERY({document}, {path})");
+    let (text, divergence) = match site.options.json_number_text {
+        true => ("q".to_owned(), JSON_NUMBER_TEXT_DIVERGENCE),
+        false => (json_text("q"), JSON_NUMBER_RAISE_DIVERGENCE),
+    };
+    site.log.divergence(divergence, name);
+    let value = match read {
+        Read::Json => text,
+        Read::Text => format!(
+            "IF(REGEXP_CONTAINS(q, r'^[-0-9\\[{{]'), {text}, JSON_VALUE({document}, {path}))"
+        ),
+        Read::Scalar => format!("IF(REGEXP_CONTAINS(q, r'^[\\[{{]') OR q = 'null', NULL, {text})"),
+    };
+    let sql = format!("WITH(q AS {query}, {value})");
+    Ok(Emitted {
+        json_read: Some((sql.clone(), query)),
+        ..computed(sql, data_type, true)
+    })
+}
+
+/// A JSON path given as an array index, `->0`, as the path text `$[0]`; DuckDB's index counted back from the end has no BigQuery path.
+fn index_path(name: &str, path: &Emitted) -> Result<Emitted, Refusal> {
+    match path.constant {
+        Some(Constant::Int(index)) if index >= 0 => Ok(constant(
+            Constant::Text(format!("$[{index}]")),
+            DuckdbType::Varchar,
+        )),
+        Some(Constant::Int(_)) => Err(outside_function(
+            name,
+            "BigQuery reads no JSON index counted back from the end".to_owned(),
+        )),
+        _ => Ok(path.clone()),
+    }
 }
 
 /// Text cast to JSON: a literal is read when it converts; other text keeps DuckDB's error where neither engine reads it, and raises where only DuckDB does.
