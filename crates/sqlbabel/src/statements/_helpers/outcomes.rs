@@ -14,6 +14,7 @@ use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
 use sqlbabel_evidence::verify::models::{CaseVerdict, Conversion, ErrorCheck, Verdict};
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::HASH_DIVERGENCE;
+use sqlbabel_policy::policy::models::EvidenceDialect;
 
 use crate::statements::_helpers::constructs::{
     column_types, constructs, fixture_constructs, own_functions, project_key, setup_constructs,
@@ -46,7 +47,16 @@ pub(crate) fn case_statement(
         constructs,
         microsecond_receipt: verdict.microsecond_receipt.clone(),
         effect: effect_citation(case),
-        calls: calls(verdict, converter.typed_calls(case)),
+        // DuckDB's typed calls are recorded as rule shapes, not parsed calls, until DuckDB has an
+        // argument-types file and the measure types a call by a later argument: read as parsed,
+        // 605 calls of names several DuckDB forms share would fit two forms and credit neither.
+        calls: calls(
+            verdict,
+            (
+                converter.typed_calls(case),
+                case.source_dialect != EvidenceDialect::Duckdb,
+            ),
+        ),
         rejection_siblings: Vec::new(),
         setup_constructs: setup_constructs(case, &own),
         column_types: column_types(case),
@@ -55,8 +65,8 @@ pub(crate) fn case_statement(
     })
 }
 
-/// The function calls of a case, each once: the shapes of `fn:` constructs a converted case's provenance records, with the calls the converter `typed` apart from converting, which a parser walk recorded as written.
-fn calls(verdict: &CaseVerdict, typed: Vec<(String, Vec<String>)>) -> Vec<Call> {
+/// The function calls of a case, each once: the shapes of `fn:` constructs a converted case's provenance records, with the calls the converter `typed` apart from converting, which a parser walk recorded as written and which count as `parsed` calls where the dialect says so.
+fn calls(verdict: &CaseVerdict, (typed, parsed): (Vec<(String, Vec<String>)>, bool)) -> Vec<Call> {
     let prefix = format!("{}:", ConstructFamily::Function.prefix());
     let calls: BTreeSet<Call> = verdict
         .provenance
@@ -66,7 +76,7 @@ fn calls(verdict: &CaseVerdict, typed: Vec<(String, Vec<String>)>) -> Vec<Call> 
         .chain(typed.into_iter().map(|(name, arguments)| Call {
             name,
             arguments,
-            parsed: true,
+            parsed,
         }))
         .collect();
     calls.into_iter().collect()
