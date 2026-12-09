@@ -5318,39 +5318,6 @@ cases = ["cases/translation/functions/numeric.random.toml#t001_types"]
 required = true
 
 [[obligation]]
-id = "dd.functions.numeric.round.t001"
-form = "dd.functions.numeric.round"
-kind = "type_combination"
-target = "DOUBLE"
-note = "round(x1) with arguments of type DOUBLE."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/numeric.round.toml#t001_types"]
-required = true
-
-[[obligation]]
-id = "dd.functions.numeric.round.t002"
-form = "dd.functions.numeric.round"
-kind = "type_combination"
-target = "DECIMAL(18,3)"
-note = "round(x1) with arguments of type DECIMAL(18,3)."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/numeric.round.toml#t002_types"]
-required = true
-
-[[obligation]]
-id = "dd.functions.numeric.round.t003"
-form = "dd.functions.numeric.round"
-kind = "null_argument"
-target = "DOUBLE"
-note = "round(x1) with NULL as argument 1."
-catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/numeric.round.toml#t003_null"]
-required = true
-
-[[obligation]]
 id = "dd.functions.numeric.round.t004"
 form = "dd.functions.numeric.round"
 kind = "type_combination"

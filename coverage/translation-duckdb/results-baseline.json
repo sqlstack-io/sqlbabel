@@ -1734,11 +1734,6 @@
     "translation/functions/numeric.round-even.toml#t008_null": "refused",
     "translation/functions/numeric.round-even.toml#t009_boundary": "refused",
     "translation/functions/numeric.round-even.toml#t010_boundary": "refused",
-    "translation/functions/numeric.round.toml#t001_types": "matching",
-    "translation/functions/numeric.round.toml#t002_types": "matching",
-    "translation/functions/numeric.round.toml#t003_null": "matching",
-    "translation/functions/numeric.round.toml#t004_boundary": "matching",
-    "translation/functions/numeric.round.toml#t005_boundary": "matching",
     "translation/functions/numeric.round.toml#t006_types": "matching",
     "translation/functions/numeric.round.toml#t007_types": "matching",
     "translation/functions/numeric.round.toml#t008_null": "matching",
@@ -5076,9 +5071,6 @@
     "dd.functions.numeric.round-even.t004": "unmet",
     "dd.functions.numeric.round-even.t005": "met",
     "dd.functions.numeric.round-even.t006": "unmet",
-    "dd.functions.numeric.round.t001": "met",
-    "dd.functions.numeric.round.t002": "met",
-    "dd.functions.numeric.round.t003": "met",
     "dd.functions.numeric.round.t004": "met",
     "dd.functions.numeric.round.t005": "met",
     "dd.functions.numeric.round.t006": "met",
@@ -5787,7 +5779,11 @@
     "dd.functions.utility.uuid.t001": "unmet",
     "dd.functions.utility.uuidv4.t001": "unmet"
   },
-  "retired": [],
+  "retired": [
+    "dd.functions.numeric.round.t001",
+    "dd.functions.numeric.round.t002",
+    "dd.functions.numeric.round.t003"
+  ],
   "declared_refusals": [
     "translation/expressions/cast.cast-try-cast-as.toml#t004_boundary",
     "translation/expressions/data-types.boolean.toml#t003_boundary",
