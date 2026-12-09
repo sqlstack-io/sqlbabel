@@ -5,12 +5,3 @@
 # from matching and `declared_forms` from matching with declared refusals to unmet obligations,
 # with nothing moving otherwise. Against any other baselines it excuses nothing and the diff
 # reports it inert; delete it in the next change touching this file.
-
-[[change]]
-id = "type-obligations-observe-rows"
-base_sha256 = "af87c12d621e4c53122b72b481d011a152fdfd17fe957af01f126ef06c5fd913"
-head_sha256 = "d051d484c247625720768b52f30c2750703771dcbfab1df1ae004d95dd7ed820"
-obligations = 230
-forms = 94
-declared_forms = 2
-reason = "A type obligation is met only when a cited case that counts for it returns rows, or its form is a signed raising form. Obligations whose cited cases only raise on their values observed no result type: each moves from met to unmet, and its form from matching to unmet obligations. No statement outcome changes."

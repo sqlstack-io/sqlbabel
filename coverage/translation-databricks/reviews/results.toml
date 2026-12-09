@@ -188,12 +188,6 @@ scope = "full"
 reviewed_utc = "2026-12-07T11:00:00Z"
 
 [[signoff]]
-subject = "rule-change:type-obligations-observe-rows"
-sha256 = "5f2b596d976feabf06fbe4db3e48a7fd2afa8bacf406d20ecc26ce3bf395952c"
-scope = "full"
-reviewed_utc = "2026-12-07T12:30:00Z"
-
-[[signoff]]
 subject = "retired-statement:translation/functions/bracketsign.toml#t001_types_1"
 sha256 = "a4b7e8838a234f80fb6a16ad7acd0c0e572862deb5b3ee064adba5ba8e3ea5cf"
 scope = "full"
