@@ -67,6 +67,27 @@ from tests.unit.recorder.src.sqlbabel_record.pending.helpers import (
             expected_references=None,
         ),
         LoadPendingTestCase(
+            description="a case may run setup statements before its query",
+            file_name=f"{CASE_HASH}.json",
+            replace='"format": 1,',
+            with_text='"format": 1, "setup": ["CREATE TABLE t (c NUMBER)"],',
+            expected_references=("numeric/addition.toml#mixed_scales",),
+        ),
+        LoadPendingTestCase(
+            description="setup must be a list of statements",
+            file_name=f"{CASE_HASH}.json",
+            replace='"format": 1,',
+            with_text='"format": 1, "setup": "CREATE TABLE t (c NUMBER)",',
+            expected_references=None,
+        ),
+        LoadPendingTestCase(
+            description="a file with both setup and functions is rejected",
+            file_name=f"{CASE_HASH}.json",
+            replace='"format": 1,',
+            with_text='"format": 1, "setup": ["CREATE TABLE t (c NUMBER)"], "setup_sql": [],',
+            expected_references=None,
+        ),
+        LoadPendingTestCase(
             description="an unknown key is rejected",
             file_name=f"{CASE_HASH}.json",
             replace='"format": 1,',
