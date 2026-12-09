@@ -782,6 +782,42 @@ fn given_a_snowflake_case_when_reading_constructs_then_its_own_casts_key_the_typ
 }
 
 #[test]
+fn given_a_snowflake_case_with_setup_when_reading_constructs_then_a_placeholder_reads_as_the_name_it_stands_for()
+ {
+    let test_cases = [ProbedConstructsTestCase {
+        description: "a three-part column name through the run schema parses and keys its dot",
+        query: "SELECT {{run_schema}}.t.c AS v FROM {{run_schema}}.t",
+        probed: &["node:dot"],
+        expected_keys: &["node:dot"],
+    }];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join(EVIDENCE_FILE)).expect("the repository policy loads");
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"relational\"\nconstruct = \"node:column\"\nsession_profile = \"utc-v1\"\n\n\
+             [[case]]\nid = \"named\"\ndescription = \"d\"\n\
+             columns = [{{ name = \"k\", type = \"NUMBER(10,0)\" }}]\nrows = [[\"1\"]]\n\
+             setup = [\"CREATE TABLE t (c NUMBER(10,0))\"]\n\
+             query = \"{}\"\norder = \"bag\"\ntags = [\"null\", \"duplicates\", \"empty-input\"]\n",
+            test_case.query
+        );
+        std::fs::write(directory.path().join("named.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+
+        let keys = constructs(&cases[0], &Default::default());
+
+        let found: Vec<&str> = test_case
+            .probed
+            .iter()
+            .copied()
+            .filter(|key| keys.iter().flatten().any(|held| held == key))
+            .collect();
+        assert_eq!(found, test_case.expected_keys, "{}", test_case.description);
+    }
+}
+
+#[test]
 fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_adds_its_type() {
     let test_cases = [
         ColumnTypesTestCase {

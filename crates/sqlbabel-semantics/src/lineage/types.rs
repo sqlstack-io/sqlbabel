@@ -218,9 +218,14 @@ pub(crate) trait DialectRules: Sync {
         false
     }
 
-    /// The catalog and schema a stored relation's omitted leading name parts default to, as DuckDB's `memory` and `main`.
-    fn default_catalog_and_schema(&self) -> Option<[&'static str; 2]> {
+    /// The schema a stored relation's omitted schema defaults to, as DuckDB's `main`. The default catalog is the database's name, which lineage cannot see.
+    fn default_schema(&self) -> Option<&'static str> {
         None
+    }
+
+    /// Whether a dotted name may read struct fields after its column (`alias.column.field`), as in DuckDB; where it may not, the prefix before the last part must name a relation in reach.
+    fn dotted_name_reads_fields(&self) -> bool {
+        true
     }
 
     /// Whether merging a value of type `from` into a column of type `to` converts the value.

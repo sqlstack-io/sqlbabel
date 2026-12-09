@@ -451,6 +451,59 @@ fn given_a_column_its_relation_lacks_when_tracing_lineage_then_one_stored_relati
 }
 
 #[test]
+fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_reads_a_column_of_the_table_its_prefix_names()
+ {
+    let test_cases = [
+        ResolvedReadTestCase {
+            description: "the schema-qualified table wins over an alias of the same name, as Snowflake reads no struct field by a dot",
+            sql: "SELECT shop.products.sku FROM shop.products, orders AS shop",
+            expected_sources: &["SHOP.PRODUCTS.SKU"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when no table in scope has the prefix, rather than a field of the alias's column",
+            sql: "SELECT o.status.x FROM orders AS o",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+    ];
+    let schema = shop_schema();
+    for test_case in test_cases {
+        let context = LineageContext {
+            profile: &SNOWFLAKE,
+            schema: &schema,
+            sql: None,
+        };
+        let lineage = query_lineage(
+            test_case.sql,
+            Dialect::Snowflake,
+            &ParseOptions::default(),
+            context,
+        )
+        .unwrap_or_else(|error| panic!("{}: {error:?}", test_case.description));
+        let output = &lineage.outputs[0];
+        let sources: Vec<String> = output
+            .sources
+            .iter()
+            .map(|source| format!("{}.{}", source.relation, source.column))
+            .collect();
+        assert_eq!(
+            (sources, output.resolved),
+            (
+                test_case
+                    .expected_sources
+                    .iter()
+                    .map(|source| (*source).to_owned())
+                    .collect::<Vec<String>>(),
+                test_case.expected_resolved
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_select_aliases_read_in_later_clauses_and_nested_levels_when_analysing_together_then_lineage_and_findings_match_separate_runs()
  {
     let test_cases = [
