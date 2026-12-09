@@ -1178,13 +1178,13 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             description: "an insert into a directory writes files outside the case",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT OVERWRITE DIRECTORY '/tmp/x' USING parquet SELECT 1\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("writes files to a directory"),
+            expected_problem: Some("names the path `/tmp/x`"),
         },
         LoadTestCase {
             description: "a table's location reaches outside the case",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SET LOCATION '/mnt/x'\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("runs an action other than"),
+            expected_problem: Some("names the path `/mnt/x`"),
         },
         LoadTestCase {
             description: "a table's owner is outside the case",
