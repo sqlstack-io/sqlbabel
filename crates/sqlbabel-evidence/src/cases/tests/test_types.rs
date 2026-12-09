@@ -67,3 +67,11 @@ pub(crate) struct ListedDivergenceTestCase {
     pub(crate) expected_divergence: Option<&'static str>,
     pub(crate) expected_problem: Option<&'static str>,
 }
+
+/// A generated translation file beside its hand-written sibling, if any, and the load problem they give, if any.
+pub(crate) struct HandSiblingTestCase {
+    pub(crate) description: &'static str,
+    /// Each file's name under `cases/translation/` and its text.
+    pub(crate) files: Vec<(&'static str, String)>,
+    pub(crate) expected_problem: Option<&'static str>,
+}
