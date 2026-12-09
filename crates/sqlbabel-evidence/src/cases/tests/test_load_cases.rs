@@ -511,7 +511,7 @@ fn given_a_generated_file_and_its_hand_sibling_when_loading_then_the_sibling_cov
                     "concat.toml",
                     translation_file("translation", "t001_types_1", "\"error-parity\""),
                 ),
-                ("concat.hand.toml", translation_file("retained", "h001", "")),
+                ("concat.hand.toml", translation_file("retained", "h001", "\"type-combination\"")),
             ],
             expected_problem: Some(
                 "translation/concat.toml: category `translation` requires inputs no case covers: type-combination",
