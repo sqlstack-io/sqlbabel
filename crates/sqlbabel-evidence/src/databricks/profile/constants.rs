@@ -186,6 +186,8 @@ pub const ALTER_TABLE_ACTIONS: &[&str] = &[
     "DropPartition",
     "SetProperty",
 ];
+/// The `ALTER TABLE` action that sets a location, which an effect case may run only on a partition, naming a file of its own volumes.
+pub const LOCATION_ACTION: &str = "SetLocation";
 /// The partition operations an `ALTER TABLE ... SetProperty` action may run on a case table; a partition's location is outside the case.
 pub const PARTITION_PROPERTIES: &[&str] = &["RENAME TO PARTITION", "RECOVER PARTITIONS"];
 /// The `ALTER VIEW` actions an effect case may run: renaming it and replacing its query; an owner is outside the case.
@@ -246,7 +248,8 @@ pub const MATERIALIZED_VIEW_OPTIONS: &[&str] = &[
 pub const MATERIALIZED_VIEW_VALUED_OPTIONS: &[&str] =
     &["AS", "ADD SCHEDULE EVERY", "ALTER SCHEDULE EVERY"];
 /// The statements kept by their keywords whose `IN` or `FROM` operand names the schema they run on, which must be one the case creates; without one they run on the case's current schema.
-pub const CURRENT_SCHEMA_UTILITIES: &[&str] = &["ANALYZE TABLES"];
+pub const CURRENT_SCHEMA_UTILITIES: &[&str] =
+    &["ANALYZE TABLES", "SHOW VOLUMES", "SHOW VOLUMES DROPPED"];
 /// The path within an operand of a statement kept by its keywords to the schema an `IN` or `FROM` operand names.
 pub const SCHEMA_OPERAND_PATH: [&str; 2] = ["property", "value"];
 /// The words of a statement's operand that name a schema other than the current one.
@@ -337,6 +340,8 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
     "timestamp",
     "hour",
     "to_date",
+    "read_files",
+    "stream",
 ];
 /// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
 pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";
@@ -423,3 +428,69 @@ pub const FACT_DESCRIBE_KINDS: &[&str] =
     &["SCHEMA", "DATABASE", "NAMESPACE", "CATALOG", "FUNCTION"];
 /// The kind of `DESCRIBE` whose target is a function.
 pub const FUNCTION_DESCRIBE_KIND: &str = "FUNCTION";
+/// The statements kept by their keywords that an effect case may run on scratch objects of its own schema: volumes and the files in them, the policies of its tables, a temporary view over its files, and streaming tables over its tables, each judged by the options it gives and the paths it names.
+pub const SCRATCH_UTILITIES: &[&str] = &[
+    "SHOW POLICIES ON",
+    "CREATE VOLUME",
+    "ALTER VOLUME",
+    "DROP VOLUME",
+    "UNDROP VOLUME WITH ID",
+    "SHOW VOLUMES",
+    "SHOW VOLUMES DROPPED",
+    "LIST",
+    "PUT",
+    "GET",
+    "REMOVE",
+    "REFRESH",
+    "CREATE TEMPORARY VIEW",
+    "CREATE STREAMING TABLE",
+    "CREATE OR REFRESH STREAMING TABLE",
+    "ALTER STREAMING TABLE",
+];
+/// The statement kept by its keywords that lists the policies of a table or a schema.
+pub const POLICY_LISTING: &str = "SHOW POLICIES ON";
+/// The options of a scratch statement that reach outside the case, matched within an option's words: an owner, a location, a credential, a catalog, a row filter's principals or the metastore.
+pub const SCRATCH_REFUSED_OPTIONS: &[&str] = &[
+    "OWNER",
+    "LOCATION",
+    "CREDENTIAL",
+    "CATALOG",
+    "METASTORE",
+    "GRANT",
+];
+/// The kind of `DESCRIBE` and `UNDROP` whose target is a volume, which a case not recording returned rows may run: a volume's description names its owner.
+pub const SCRATCH_DESCRIBE_KIND: &str = "VOLUME";
+/// What `SHOW` an effect case not recording returned rows may run on its own tables: their extended description names their storage.
+pub const SCRATCH_SHOW_LIST: &str = "TABLE EXTENDED";
+/// How a case names its own volumes' files: the root of the case schema's volumes, written with the catalog and schema a receipt writes, followed by `v<n>` and the file's path; the recorder writes the run's catalog and schema in their place.
+pub const VOLUME_ROOT: &str = "/Volumes/<home_catalog>/<case_schema>/";
+/// What starts the name of a volume a case creates and names in a path.
+pub const VOLUME_PREFIX: char = 'v';
+/// How a case names a file of the recorder's staging directory, the one local directory `PUT` and `GET` may read and write; after the setup, the recorder writes there, as `<table>.csv`, the rows of each table the setup creates and the statements name so.
+pub const STAGING_ROOT: &str = "<staging>/";
+/// The functions whose first argument is a file path, which an effect case gives as one string literal.
+pub const FILE_FUNCTIONS: &[&str] = &["read_files"];
+/// The statements kept by their keywords whose operands are file paths, each given as one string literal.
+pub const FILE_UTILITIES: &[&str] = &["LIST", "PUT", "GET", "REMOVE"];
+/// The keywords of `PUT` and `GET` that name the file they write, a path given as one string literal.
+pub const FILE_TARGETS: &[&str] = &["INTO", "TO"];
+/// The `COPY INTO` options that select files inside the source, each read relative to it.
+pub const COPY_FILE_PARAMS: &[&str] = &["FILES", "PATTERN"];
+/// The path part that climbs to the parent directory, which no `FILES` or `PATTERN` value may hold.
+pub const PARENT_PART: &str = "..";
+/// The option of `INSERT OVERWRITE DIRECTORY` that names the directory when no path follows `DIRECTORY`.
+pub const PATH_OPTION: &str = "path";
+/// The setting that sets the function search path.
+pub const PATH_SETTING: &str = "PATH";
+/// The elements the function search path may hold: the system's functions and the current schema's.
+pub const PATH_ELEMENTS: &[&str] = &[
+    "SYSTEM_PATH",
+    "DEFAULT_PATH",
+    "CURRENT_SCHEMA",
+    "CURRENT_PATH",
+    "PATH",
+];
+/// What starts the class of a Hive built-in function, the one class `CREATE FUNCTION ... AS` may name.
+pub const HIVE_UDF_PREFIX: &str = "org.apache.hadoop.hive.ql.udf.";
+/// The column mask operations an `ALTER TABLE ... SetProperty` action may run on a case table, its mask a function the case creates.
+pub const MASK_PROPERTIES: &[&str] = &["COLUMN SET MASK", "COLUMN DROP MASK"];

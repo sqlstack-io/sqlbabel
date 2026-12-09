@@ -40,13 +40,18 @@ pub const RECORDABLE_UNCLASSED_MESSAGES: &[(&str, ErrorKind)] = &[
         "Can not create a Path from an empty string",
         ErrorKind::InvalidArgument,
     ),
+    (
+        "ALTER TABLE SET LOCATION does not support partition for v2 tables.",
+        ErrorKind::Unsupported,
+    ),
 ];
-/// How Databricks error messages open that name no error class or SQLSTATE but that the case's own SQL raises, each followed by the SQL's own text or position.
+/// How Databricks error messages open that name no error class or SQLSTATE but that the case's own SQL raises, each followed by the SQL's own text or position, or, for a connector `GET` of a file the case's volume does not hold, the Files API's answer.
 pub const RECORDABLE_UNCLASSED_OPENINGS: &[&str] = &[
     "Invalid XPath '",
     "The duration and time inputs to window must be an integer, long or string literal.; line ",
     "Unrecognized token '",
     "Invalid UTF-8 start byte ",
+    "Staging operation over HTTP was unsuccessful: 404-",
 ];
 /// Databricks error messages that answer the recording's environment rather than the case's SQL, each by its error class, or by how its message opens when it names none, with why. An empty opening matches only an empty message.
 pub const ENVIRONMENT_ERRORS: &[(&str, &str)] = &[
