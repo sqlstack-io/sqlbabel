@@ -9,8 +9,8 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
-    BIGQUERY_OUTPUT_LIMIT, SIZE_RAISE_DIVERGENCE, SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR,
-    SUBSTRING_LOW, SUBSTRING_OFFSET_ERROR, TEXT_RULE,
+    BASE64_ERROR, BIGQUERY_OUTPUT_LIMIT, DUCKDB_STRING_LIMIT, SIZE_RAISE_DIVERGENCE,
+    SUBSTRING_HIGH, SUBSTRING_LENGTH_ERROR, SUBSTRING_LOW, SUBSTRING_OFFSET_ERROR, TEXT_RULE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -62,6 +62,41 @@ pub(crate) fn string_function(
             (format!("CAST({} AS BYTES)", a[0].sql), true)
         }),
         "chr" => character(name, args, site),
+        "hex" | "to_hex" => hexadecimal(name, args, site),
+        "from_base64" => strict(name, args, 1, DuckdbType::Blob, site, |a| {
+            let x = &a[0];
+            let valid = known_text(x).map(|text| {
+                text.len() % 4 == 0
+                    && text.bytes().enumerate().all(|(index, byte)| {
+                        byte.is_ascii_alphanumeric()
+                            || matches!(byte, b'+' | b'/')
+                            || (byte == b'='
+                                && index + 2 >= text.len()
+                                && text[index..].bytes().all(|rest| rest == b'='))
+                    })
+            });
+            let raise = format!("ERROR({})", string_literal(BASE64_ERROR));
+            match valid {
+                Some(true) => (format!("FROM_BASE64({})", x.sql), true),
+                Some(false) => (raise, true),
+                None => (
+                    format!(
+                        r"IF(NOT REGEXP_CONTAINS({0}, r'\A(?:[A-Za-z0-9+/]{{4}})*(?:[A-Za-z0-9+/]{{2}}==|[A-Za-z0-9+/]{{3}}=)?\z'), {raise}, FROM_BASE64({0}))",
+                        x.sql
+                    ),
+                    true,
+                ),
+            }
+        }),
+        "regexp_escape" => strict(name, args, 1, DuckdbType::Varchar, site, |a| {
+            (
+                format!(
+                    r"REPLACE(REGEXP_REPLACE({}, r'([^0-9A-Za-z_\x{{80}}-\x{{10FFFF}}\x00])', r'\\\1'), '\x00', r'\x00')",
+                    a[0].sql
+                ),
+                true,
+            )
+        }),
         "array_extract" => match args {
             [x, index] => subscripted(name, x.clone(), index.clone(), site),
             _ => Err(arity(name, args.len())),
@@ -466,8 +501,18 @@ fn repeated(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     let count = match known_integer(&n) {
         Some(count) if count <= 0 => "0".to_owned(),
         Some(count) => {
-            let fits = known_bytes(&x).is_some_and(|bytes| bytes * count <= BIGQUERY_OUTPUT_LIMIT);
-            if !fits {
+            let size = known_bytes(&x).map(|bytes| bytes * count);
+            if let Some(size) = size.filter(|size| *size > DUCKDB_STRING_LIMIT) {
+                let message = format!(
+                    "Out of Range Error: Cannot create a string of size: '{size}', the maximum supported string size is: '{DUCKDB_STRING_LIMIT}'"
+                );
+                return Ok(computed(
+                    format!("ERROR({})", string_literal(&message)),
+                    x.data_type,
+                    true,
+                ));
+            }
+            if size.is_none_or(|size| size > BIGQUERY_OUTPUT_LIMIT) {
                 site.log.divergence(SIZE_RAISE_DIVERGENCE, name);
             }
             count.to_string()
@@ -535,6 +580,41 @@ fn padded(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
             x.sql,
             pad.sql
         ),
+        DuckdbType::Varchar,
+        true,
+    ))
+}
+
+/// `hex` of text or a BLOB, its bytes in uppercase; of an integer, its 64-bit two's complement for a negative one.
+fn hexadecimal(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let _rule = site.log.rule(TEXT_RULE);
+    if is_null(x) {
+        return Ok(constant(Constant::Null, DuckdbType::Varchar));
+    }
+    if x.data_type.is_integer() {
+        let x = integer(name, x, 64)?;
+        if let Some(value) = known_integer(&x) {
+            let digits = format!("{:X}", value as i64);
+            return Ok(constant(Constant::Text(digits), DuckdbType::Varchar));
+        }
+        return Ok(computed(
+            format!(
+                "IF({0} < 0, FORMAT('%08X%08X', {0} >> 32, {0} & 0xFFFFFFFF), FORMAT('%X', {0}))",
+                x.sql
+            ),
+            DuckdbType::Varchar,
+            true,
+        ));
+    }
+    let bytes = match x.data_type {
+        DuckdbType::Blob => x.sql.clone(),
+        _ => format!("CAST({} AS BYTES)", text(name, x, site)?.sql),
+    };
+    Ok(computed(
+        format!("UPPER(TO_HEX({bytes}))"),
         DuckdbType::Varchar,
         true,
     ))

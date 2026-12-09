@@ -107,6 +107,46 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT TRANSLATE(CAST(i AS STRING), 'ab', 'xz') AS r FROM input",
         },
         ConvertTestCase {
+            description: "repeat known to pass DuckDB's 4 GB limit folds to DuckDB's own Out of Range error",
+            query: "SELECT repeat('abc', 2000000000) AS r FROM input",
+            expected_sql: "SELECT ERROR('Out of Range Error: Cannot create a string of size: \\'6000000000\\', the maximum supported string size is: \\'4294967295\\'') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "hex of a negative integer literal folds to its 64-bit two's complement",
+            query: "SELECT hex(-7) AS r FROM input",
+            expected_sql: "SELECT 'FFFFFFFFFFFFFFF9' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "hex of an integer column writes a negative one's two halves, as BigQuery's FORMAT signs it",
+            query: "SELECT hex(i) AS r FROM input",
+            expected_sql: "SELECT IF(i < 0, FORMAT('%08X%08X', i >> 32, i & 0xFFFFFFFF), FORMAT('%X', i)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "to_hex of text is its bytes in uppercase",
+            query: "SELECT to_hex(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT UPPER(TO_HEX(CAST(CAST(i AS STRING) AS BYTES))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "from_base64 of valid literal text needs no guard",
+            query: "SELECT from_base64('YWJj') AS r FROM input",
+            expected_sql: "SELECT FROM_BASE64('YWJj') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "from_base64 of unpadded literal text folds to DuckDB's error, where BigQuery decodes it",
+            query: "SELECT from_base64('YWJ') AS r FROM input",
+            expected_sql: "SELECT ERROR('Conversion Error: Could not decode string as base64') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "from_base64 of a column raises where DuckDB rejects the text, and a NULL one stays NULL",
+            query: "SELECT from_base64(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: r"SELECT IF(NOT REGEXP_CONTAINS(CAST(i AS STRING), r'\A(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\z'), ERROR('Conversion Error: Could not decode string as base64'), FROM_BASE64(CAST(i AS STRING))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_escape escapes what RE2 quotes: every ASCII character but letters, digits and _, and NUL as \\x00",
+            query: "SELECT regexp_escape(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: r"SELECT REPLACE(REGEXP_REPLACE(CAST(i AS STRING), r'([^0-9A-Za-z_\x{80}-\x{10FFFF}\x00])', r'\\\1'), '\x00', r'\x00') AS r FROM input",
+        },
+        ConvertTestCase {
             description: "one-argument trim strips spaces only, where BigQuery's strips all whitespace",
             query: "SELECT trim(CAST(i AS VARCHAR)) AS r FROM input",
             expected_sql: "SELECT TRIM(CAST(i AS STRING), ' ') AS r FROM input",

@@ -79,8 +79,12 @@ pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// A guard's message where DuckDB's from_base64 rejects text BigQuery decodes, worded as DuckDB's own error.
+pub const BASE64_ERROR: &str = "Conversion Error: Could not decode string as base64";
 /// The most bytes BigQuery's REPEAT, LPAD and RPAD return.
 pub const BIGQUERY_OUTPUT_LIMIT: i128 = 1_048_576;
+/// The most bytes a DuckDB string holds; repeat past it raises DuckDB's Out of Range error.
+pub const DUCKDB_STRING_LIMIT: i128 = 4_294_967_295;
 /// The largest offset or length DuckDB's substring, left and right take; past it they raise.
 pub const SUBSTRING_HIGH: i128 = 4_294_967_295;
 /// The smallest offset or length DuckDB's substring takes; below it, it raises.
