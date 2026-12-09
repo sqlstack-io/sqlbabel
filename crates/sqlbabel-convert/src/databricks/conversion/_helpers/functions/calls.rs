@@ -28,6 +28,7 @@ use crate::databricks::conversion::_helpers::functions::strings::search;
 use crate::databricks::conversion::_helpers::functions::structs::struct_call;
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
 use crate::databricks::conversion::_helpers::functions::variants::variant_call;
+use crate::databricks::conversion::_helpers::functions::vectors::vector_sum;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, constant_text, field, flag, identifier_parts, list, node_kind, outside,
@@ -631,6 +632,13 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             if data_type.is_integral() && over.is_none() && !distinct =>
         {
             Some(bitmap_construct(&value.sql))
+        }
+        ("BITMAP_CONSTRUCT_AGG", T::String) if over.is_none() && !distinct => {
+            cast_value(&value, T::BigInt).map(|position| bitmap_construct(&position.sql))
+        }
+        ("VECTOR_SUM", T::Array(Element::Float)) if over.is_none() && !distinct => {
+            site.log.divergence(FLOAT_SUM_ORDER, "fn:VECTOR_SUM");
+            Some(vector_sum(&value.sql))
         }
         _ => None,
     };

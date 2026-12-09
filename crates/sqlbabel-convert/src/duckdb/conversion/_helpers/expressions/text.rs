@@ -4,6 +4,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
+use crate::duckdb::conversion::_helpers::expressions::formatting::formatting_function;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::patterns::pattern_function;
 use crate::duckdb::conversion::_helpers::expressions::strings::string_function;
@@ -50,7 +51,8 @@ pub(crate) fn text_function(
         }),
         _ => {
             return string_function(name, args, site)
-                .or_else(|| pattern_function(name, args, site));
+                .or_else(|| pattern_function(name, args, site))
+                .or_else(|| formatting_function(name, args, site));
         }
     };
     Some(converted)

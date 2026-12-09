@@ -782,7 +782,7 @@ pub(crate) fn sliced(
 }
 
 /// The argument as it is when it is NULL or an integer that fits the `bits`-bit parameter DuckDB casts it to; casts that may raise are left to a later rule.
-fn integer(name: &str, x: &Emitted, bits: u32) -> Result<Emitted, Refusal> {
+pub(crate) fn integer(name: &str, x: &Emitted, bits: u32) -> Result<Emitted, Refusal> {
     let (low, high) = (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1);
     let fits = match (&x.constant, x.data_type.integer_range()) {
         (Some(Constant::Null), _) => true,
@@ -819,18 +819,18 @@ fn raising_above(n: &str, x: &Emitted, high: i128, message: &str) -> String {
     )
 }
 
-fn is_null(x: &Emitted) -> bool {
+pub(crate) fn is_null(x: &Emitted) -> bool {
     matches!(x.constant, Some(Constant::Null))
 }
 
-fn known_integer(x: &Emitted) -> Option<i128> {
+pub(crate) fn known_integer(x: &Emitted) -> Option<i128> {
     match x.constant {
         Some(Constant::Int(value)) => Some(value),
         _ => None,
     }
 }
 
-fn known_text(x: &Emitted) -> Option<&str> {
+pub(crate) fn known_text(x: &Emitted) -> Option<&str> {
     match &x.constant {
         Some(Constant::Text(value)) => Some(value),
         _ => None,

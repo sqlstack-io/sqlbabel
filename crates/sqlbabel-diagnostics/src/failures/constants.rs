@@ -260,6 +260,8 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     (TEXT_NOT_A_NUMBER, ErrorKind::NumberText),
     (CONSTRAINT_REJECTED, ErrorKind::ConstraintViolation),
     ("Invalid input for hex digit", ErrorKind::InvalidArgument),
+    ("Invalid input for binary digit", ErrorKind::InvalidArgument),
+    ("'to_base' ", ErrorKind::InvalidArgument),
     ("Invalid UTF8 Codepoint", ErrorKind::InvalidArgument),
     ("Could not decode string", ErrorKind::InvalidArgument),
     ("date field value out of range", ErrorKind::DateText),

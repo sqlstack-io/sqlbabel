@@ -1,4 +1,4 @@
-//! The project folder: its configuration, schema, session and overrides, under the caller's flags; and, for a source dialect other than Snowflake, the known differences a caller allows, refuses and confirms.
+//! The project folder: its configuration, schema, session and overrides, under the caller's flags; and, for a source dialect other than Snowflake, the known differences a caller allows, refuses and confirms. Every dialect reads one `[allow]`, which may name any dialect's known differences.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -7,12 +7,17 @@ use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::main::refused_divergence::refused_divergence;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::bigquery::main::bigquery_policy::bigquery_policy;
 use sqlbabel_policy::config::constants::CONFIG_FILE_NAME;
 use sqlbabel_policy::config::main::check_allow::check_allow;
 use sqlbabel_policy::config::main::load_config::load_config;
 use sqlbabel_policy::config::models::UserConfig;
+use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
+use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::models::{BuiltinDefault, Policy};
+use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
+use sqlbabel_policy::sqlite::main::sqlite_policy::sqlite_policy;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 
 use crate::cli::_helpers::evidence::conversion_choices;
@@ -51,13 +56,13 @@ pub(crate) fn project_choices(
         (false, None) => Some(project_file).filter(|path| path.is_file()),
     };
     let config = match &config_file {
-        Some(path) => load_config(path, evidence_policy()).map_err(|error| error.to_string())?,
+        Some(path) => load_config(path, &every_policy()).map_err(|error| error.to_string())?,
         None => UserConfig::default(),
     };
     let place: &str = conversion.allow_location.as_deref().unwrap_or(ALLOW_OPTION);
     check_allow(
         &conversion.allow,
-        evidence_policy(),
+        &every_policy(),
         (place, PYTHON_RUNTIME_OPTION),
     )?;
     let mut conversion = conversion.clone();
@@ -102,57 +107,92 @@ pub(crate) fn project_choices(
     })
 }
 
-/// The known differences `conversion` and its `--config` refuse, and the assumptions `session` confirms, for `dialect` under `policy`, which declares the session parameters `declared`.
+/// The policy of every dialect, whose known differences one `[allow]` may name.
+pub(crate) fn every_policy() -> [&'static Policy; 6] {
+    [
+        evidence_policy(),
+        databricks_policy(),
+        postgres_policy(),
+        sqlite_policy(),
+        bigquery_policy(),
+        duckdb_policy(),
+    ]
+}
+
+/// The known differences `conversion` and its configuration refuse, and the assumptions `session` confirms, for `dialect` under `policy`, which declares the session parameters `declared`. The configuration is `--config`'s file or `./sqlbabel.toml`; `dialect` applies the allowances `policy` knows and the file's session settings it declares, and ignores the rest.
 pub(crate) fn dialect_choices(
     conversion: &PolicyArguments,
     session: &[String],
     (dialect, policy, declared): (&str, &Policy, &[DeclaredSetting]),
 ) -> Result<DialectChoices, String> {
-    let config = match (conversion.no_config, &conversion.config) {
+    let config_file = match (conversion.no_config, conversion.config.clone()) {
+        (true, _) => None,
         (false, Some(path)) if !path.is_file() => {
             return Err(format!(
                 "no configuration file at {}; pass --config with an existing file, or leave it \
-                 out to use the defaults",
+                 out to use ./{CONFIG_FILE_NAME} or, without one, the defaults",
                 path.display()
             ));
         }
-        (false, Some(path)) => load_config(path, policy).map_err(|error| error.to_string())?,
-        _ => UserConfig::default(),
+        (false, Some(path)) => Some(path),
+        (false, None) => Some(PathBuf::from(CONFIG_FILE_NAME)).filter(|path| path.is_file()),
+    };
+    let config = match &config_file {
+        Some(path) => load_config(path, &every_policy()).map_err(|error| error.to_string())?,
+        None => UserConfig::default(),
     };
     let place: &str = conversion.allow_location.as_deref().unwrap_or(ALLOW_OPTION);
-    check_allow(&conversion.allow, policy, (place, PYTHON_RUNTIME_OPTION))?;
-    let shown = conversion
-        .config
-        .as_ref()
-        .map(|path| path.display().to_string());
-    let mut allowed: BTreeMap<String, String> = BTreeMap::new();
-    for (name, allowance) in &config.allow {
-        if *allowance && let Some(shown) = &shown {
-            allowed.insert(name.clone(), shown.clone());
-        }
-    }
-    for (name, allowance) in &conversion.allow {
-        if *allowance {
-            allowed.insert(name.clone(), place.to_owned());
-        }
-    }
-    let mut allow = config.allow;
+    check_allow(
+        &conversion.allow,
+        &every_policy(),
+        (place, PYTHON_RUNTIME_OPTION),
+    )?;
+    let shown = config_file.as_ref().map(|_| match &conversion.config {
+        Some(path) => path.display().to_string(),
+        None => format!("the project's {CONFIG_FILE_NAME}"),
+    });
+    let mut allow: BTreeMap<String, bool> = config.allow;
     allow.extend(conversion.allow.clone());
+    let mut allowed: BTreeMap<String, String> = BTreeMap::new();
+    for (name, allowance) in &allow {
+        let place = match conversion.allow.contains_key(name) {
+            true => Some(place.to_owned()),
+            false => shown.clone(),
+        };
+        if *allowance && let Some(place) = place {
+            allowed.insert(name.clone(), place);
+        }
+    }
     let named: BTreeSet<String> = session
         .iter()
         .filter_map(|setting| setting.split_once('='))
         .map(|(name, _)| name.trim().to_ascii_uppercase())
         .collect();
-    let given: Vec<String> = config
-        .project
-        .session
-        .iter()
-        .filter(|(name, _)| !named.contains(&name.to_ascii_uppercase()))
-        .map(|(name, value)| format!("{name}={}", value.text()))
-        .chain(session.iter().cloned())
-        .collect();
+    let place: &str = shown.as_deref().unwrap_or(CONFIG_FILE_NAME);
     let mut confirmed: BTreeSet<String> = BTreeSet::new();
-    for setting in &given {
+    for (name, value) in &config.project.session {
+        let name = name.to_ascii_uppercase();
+        let Some(known) = declared.iter().find(|known| known.name == name) else {
+            continue;
+        };
+        if named.contains(&name) {
+            continue;
+        }
+        let value = value.text();
+        if !(known.valid)(&value) {
+            return Err(format!(
+                "{place} sets [project.session] {name} = {value}: {}, or pass --no-config, or \
+                 --config with another file",
+                known.rejected
+            ));
+        }
+        allowed.insert(
+            known.confirms.to_owned(),
+            format!("[project.session] {name} in {place}"),
+        );
+        confirmed.insert(known.confirms.to_owned());
+    }
+    for setting in session {
         let (name, assumption) = confirmed_by(setting, dialect, declared)?;
         allowed.insert(assumption.to_owned(), format!("--session {name}"));
         confirmed.insert(assumption.to_owned());

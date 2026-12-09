@@ -50,7 +50,7 @@ fn given_config_text_when_parsing_then_only_the_user_schema_and_known_names_pass
         },
     ];
     for test_case in test_cases {
-        let error = parse_config(test_case.text, evidence_policy()).err();
+        let error = parse_config(test_case.text, &[evidence_policy()]).err();
         assert_eq!(
             error.as_deref().map(|error| test_case
                 .expected_error
