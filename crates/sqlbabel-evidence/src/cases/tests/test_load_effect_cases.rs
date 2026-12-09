@@ -977,6 +977,36 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: None,
         },
         LoadTestCase {
+            description: "a directory's unquoted PATH option outside the case is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT OVERWRITE DIRECTORY USING CSV OPTIONS (PATH 'tmp/x') SELECT a FROM t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("gives a file path as something other than one string literal"),
+        },
+        LoadTestCase {
+            description: "COPY FILES climbing out of the source is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY INTO t FROM '/Volumes/<home_catalog>/<case_schema>/v1/d' FILEFORMAT = CSV FILES = ('../../x.csv', 'a.csv')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("selects the source files with `../../x.csv`"),
+        },
+        LoadTestCase {
+            description: "COPY PATTERN climbing out of the source is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY INTO t FROM '/Volumes/<home_catalog>/<case_schema>/v1/d' FILEFORMAT = CSV PATTERN = '../*'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("selects the source files with `../*`"),
+        },
+        LoadTestCase {
+            description: "COPY FILES naming an absolute path is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY INTO t FROM '/Volumes/<home_catalog>/<case_schema>/v1/d' FILEFORMAT = CSV FILES = ('/x.csv')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("selects the source files with `/x.csv`"),
+        },
+        LoadTestCase {
+            description: "COPY FILES and PATTERN inside the source load",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY INTO t FROM '/Volumes/<home_catalog>/<case_schema>/v1/d' FILEFORMAT = CSV PATTERN = 'p*/*.csv'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
             description: "a directory's path option outside the case is refused",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT OVERWRITE DIRECTORY USING CSV OPTIONS ('path' 'tmp/x') SELECT a FROM t\"]\nstate = [{ table = \"t\" }]",

@@ -5,10 +5,10 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use crate::databricks::profile::constants::{
-    CASE_FUNCTION_PREFIX, FILE_FUNCTIONS, FILE_TARGETS, FILE_UTILITIES, HIVE_UDF_PREFIX,
-    LOCATION_ACTION, MASK_PROPERTIES, PATH_ELEMENTS, PATH_OPTION, PATH_SETTING, POLICY_LISTING,
-    SCHEMA_OPERANDS, SCRATCH_DESCRIBE_KIND, SCRATCH_REFUSED_OPTIONS, SCRATCH_SHOW_LIST,
-    SCRATCH_UTILITIES, STAGING_ROOT, UTILITY_NODE, VOLUME_PREFIX, VOLUME_ROOT,
+    CASE_FUNCTION_PREFIX, COPY_FILE_PARAMS, FILE_FUNCTIONS, FILE_TARGETS, FILE_UTILITIES,
+    HIVE_UDF_PREFIX, LOCATION_ACTION, MASK_PROPERTIES, PATH_ELEMENTS, PATH_OPTION, PATH_SETTING,
+    POLICY_LISTING, SCHEMA_OPERANDS, SCRATCH_DESCRIBE_KIND, SCRATCH_REFUSED_OPTIONS,
+    SCRATCH_SHOW_LIST, SCRATCH_UTILITIES, STAGING_ROOT, UTILITY_NODE, VOLUME_PREFIX, VOLUME_ROOT,
 };
 
 /// Why a scratch statement is outside the scope, `Some(None)` when it is inside, and `None` for a statement this part does not judge.
@@ -172,6 +172,14 @@ pub(crate) fn path_problem(tree: &Value) -> Option<String> {
                     "gives a file path as something other than one string literal naming a file of its own volumes, `{VOLUME_ROOT}v<n>/...`, or of the recorder's staging directory, `{STAGING_ROOT}<file>`"
                 ));
             }
+            if let Some(name) = copy_file_names(fields)
+                .into_iter()
+                .find(|name| !relative_name_allowed(name))
+            {
+                return Some(format!(
+                    "selects the source files with `{name}`, where FILES and PATTERN name files inside the source as one string literal, never with a `..` part, a leading `/` or a path of their own"
+                ));
+            }
             fields.values().find_map(path_problem)
         }
         Value::Array(items) => items.iter().find_map(path_problem),
@@ -231,14 +239,66 @@ fn file_positions(fields: &serde_json::Map<String, Value>) -> Vec<&Value> {
         .and_then(Value::as_array)
     {
         positions.extend(options.iter().filter_map(|option| {
-            option
-                .pointer("/0/literal/value")
+            ["/0/literal/value", "/0/identifier/name"]
+                .iter()
+                .find_map(|pointer| option.pointer(pointer))
                 .and_then(Value::as_str)
                 .filter(|key| key.eq_ignore_ascii_case(PATH_OPTION))
                 .map(|_| option.get(1).unwrap_or(&Value::Null))
         }));
     }
     positions
+}
+
+/// Each name or glob `COPY INTO` gives in `FILES` or `PATTERN`, read relative to its source; a value that is not a string literal is given as empty, which no rule allows.
+fn copy_file_names(fields: &serde_json::Map<String, Value>) -> Vec<&str> {
+    let params: &[Value] = fields
+        .get("copy")
+        .and_then(|copy| copy.get("params"))
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    params
+        .iter()
+        .filter(|param| {
+            param
+                .get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| {
+                    COPY_FILE_PARAMS
+                        .iter()
+                        .any(|p| name.eq_ignore_ascii_case(p))
+                })
+        })
+        .flat_map(|param| {
+            let values: &[Value] = param
+                .get("values")
+                .and_then(Value::as_array)
+                .map_or(&[], Vec::as_slice);
+            param
+                .get("value")
+                .filter(|value| !value.is_null())
+                .into_iter()
+                .chain(values)
+        })
+        .map(|value| {
+            value
+                .get("literal")
+                .filter(|literal| {
+                    literal.get("literal_type").and_then(Value::as_str) == Some("string")
+                })
+                .and_then(|literal| literal.get("value"))
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+        })
+        .collect()
+}
+
+/// Whether a `FILES` or `PATTERN` value stays inside its source: not empty, not a path of its own, and with no `..` part.
+fn relative_name_allowed(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('/')
+        && !pathlike(name)
+        && name.split(['/', '\\']).all(|part| part != "..")
 }
 
 /// Whether `value` is one string literal that reads as a path; the walk below then judges which path it names.

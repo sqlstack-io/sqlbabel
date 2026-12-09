@@ -470,6 +470,8 @@ pub const FILE_FUNCTIONS: &[&str] = &["read_files"];
 pub const FILE_UTILITIES: &[&str] = &["LIST", "PUT", "GET", "REMOVE"];
 /// The keywords of `PUT` and `GET` that name the file they write, a path given as one string literal.
 pub const FILE_TARGETS: &[&str] = &["INTO", "TO"];
+/// The `COPY INTO` options that select files inside the source, each read relative to it.
+pub const COPY_FILE_PARAMS: &[&str] = &["FILES", "PATTERN"];
 /// The option of `INSERT OVERWRITE DIRECTORY` that names the directory when no path follows `DIRECTORY`.
 pub const PATH_OPTION: &str = "path";
 /// The setting that sets the function search path.
