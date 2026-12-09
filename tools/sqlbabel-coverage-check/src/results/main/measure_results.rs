@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
-use crate::results::_helpers::links::{charged_forms, function_index, mixed_type_problems};
+use crate::results::_helpers::links::{charged_forms, function_index, typed_link_problems};
 use crate::results::_helpers::obligations::{cited_cases, obligation_states};
 use crate::results::_helpers::report::{
     accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
@@ -13,7 +13,7 @@ use crate::results::_helpers::uncredited::record_problems;
 use crate::results::constants::STATEMENTS_FORMAT;
 use crate::results::models::{ResultsFiles, ResultsReport, StatementsFile};
 
-/// The report, or every problem: a wrong format, an uncredited case not diverging as listed, a statement over columns of two types `[[within]]` entries give a function's forms, unmapped constructs, or a listed form matching.
+/// The report, or every problem: a wrong format, an uncredited case not diverging as listed, a statement over columns of two types `[[within]]` entries give a function's forms or narrowed by one with no call of that type, unmapped constructs, or a listed form matching.
 pub fn measure_results(
     coverage: &SyntaxCoverage,
     files: &ResultsFiles,
@@ -34,9 +34,9 @@ pub fn measure_results(
     let (statements, credited) = credit_rejections(statements, &refused);
     let statements = statements.as_slice();
     let functions = function_index(coverage, &files.argument_types);
-    let mixed = mixed_type_problems(statements, &functions, &files.links);
-    if !mixed.is_empty() {
-        return Err(mixed);
+    let typed = typed_link_problems(statements, &functions, &files.links);
+    if !typed.is_empty() {
+        return Err(typed);
     }
     let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
     let links = link_all(statements, (&functions, &charged), files)?;
