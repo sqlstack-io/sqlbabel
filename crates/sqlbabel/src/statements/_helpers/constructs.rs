@@ -93,6 +93,32 @@ pub(crate) fn setup_constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Vec
     keys.into_iter().collect()
 }
 
+/// The own keys of `sql`, one statement of an effect case: its statement-form spellings and its root node key.
+pub(crate) fn own_keys(case: &LoadedCase, sql: &str) -> Vec<String> {
+    let sql: String = named(sql);
+    let mut keys: BTreeSet<String> = match case.source_dialect {
+        EvidenceDialect::Postgres => postgres_effect_spellings(&sql),
+        EvidenceDialect::Sqlite => sqlite_effect_spellings(&sql),
+        _ => BTreeSet::new(),
+    };
+    for statement in parsed(&sql, case.source_dialect).unwrap_or_default() {
+        keys.insert(Construct::new(ConstructFamily::Node, statement.variant_name()).key());
+        if case.source_dialect == EvidenceDialect::Databricks {
+            keys.extend(databricks_effect_spellings(&statement));
+        }
+    }
+    keys.into_iter().collect()
+}
+
+/// `sql` with each setup placeholder read as the name it stands for.
+fn named(sql: &str) -> String {
+    SETUP_PLACEHOLDERS
+        .iter()
+        .fold(sql.to_owned(), |text, placeholder| {
+            text.replace(placeholder, placeholder.trim_matches(['{', '}']))
+        })
+}
+
 /// For each input column the case's statement or setup references by name, the keys its type adds when the source dialect's reader reads it as a cast target.
 pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
     let read: Vec<Expression> = std::iter::once(case.query_sql.as_str())
@@ -137,11 +163,7 @@ fn sql_constructs(
     sql: &str,
     own: &BTreeSet<String>,
 ) -> Result<Vec<String>, String> {
-    let named: String = SETUP_PLACEHOLDERS
-        .iter()
-        .fold(sql.to_owned(), |text, placeholder| {
-            text.replace(placeholder, placeholder.trim_matches(['{', '}']))
-        });
+    let named: String = named(sql);
     let sql: &str = &named;
     let lines = SourceLines::new(sql);
     let statements = match parsed(sql, case.source_dialect) {

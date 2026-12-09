@@ -236,6 +236,11 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             query: "SELECT named_struct('a', x1).b AS r FROM input",
             expected_key: "node:dot",
         },
+        RefusedConstructTestCase {
+            description: "CURRENT_DATE written without parentheses is fn:CURRENT_DATE, not the call node every function shares",
+            query: "SELECT current_date AS r FROM input",
+            expected_key: "fn:CURRENT_DATE",
+        },
     ];
     for test_case in test_cases {
         let refusal =

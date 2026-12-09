@@ -1183,6 +1183,28 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             expected_absent_keys: &["spelling:stmt_show_schemas", "spelling:stmt_show_tables"],
         },
         EffectSpellingsTestCase {
+            description: "a column mask, a partition's location, SHOW TABLE EXTENDED, SET PATH, a volume, a streaming table's AUTO CDC flow and LIST each key their own form",
+            sql: "ALTER TABLE t ALTER COLUMN b SET MASK f1;\nALTER TABLE t ALTER COLUMN b DROP MASK;\n\
+                  ALTER TABLE t PARTITION (p = 1) SET LOCATION '/x';\nSHOW TABLE EXTENDED LIKE 't';\n\
+                  SET PATH = SYSTEM_PATH;\nCREATE VOLUME v1;\n\
+                  CREATE STREAMING TABLE st FLOW AUTO CDC FROM STREAM(src) KEYS (a) SEQUENCE BY s;\n\
+                  LIST '/x'",
+            expected_keys: &[
+                "spelling:stmt_alter_column_mask",
+                "spelling:stmt_alter_table_partition_set_location",
+                "spelling:stmt_create_streaming_table_auto_cdc",
+                "spelling:stmt_create_volume",
+                "spelling:stmt_list",
+                "spelling:stmt_set_path",
+                "spelling:stmt_show_table",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_alter_column",
+                "spelling:stmt_create_streaming_table",
+                "spelling:stmt_show_tables",
+            ],
+        },
+        EffectSpellingsTestCase {
             description: "SHOW FUNCTIONS without a kind lists functions",
             sql: "SHOW FUNCTIONS",
             expected_keys: &["spelling:stmt_show_functions"],
