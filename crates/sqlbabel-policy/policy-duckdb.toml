@@ -190,12 +190,12 @@ reason = "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, 
 native_errors = ["Output of REPEAT exceeds max allowed output size*", "Output of LPAD/RPAD exceeds max allowed output size*"]
 
 [divergences.json_syntax_raise]
-constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid"]
+constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB reads three spellings standard JSON forbids, which BigQuery's parser rejects: a trailing comma, NaN or Infinity, and a number past the double range. BigQuery's parser also stops at 500 levels of nesting, where DuckDB's reads on. Every other standard JSON text reads the same. The failure is loud, never a wrong value."
-native_errors = ["BigQuery cannot parse this JSON, which DuckDB reads*", "Invalid input: syntax error while parsing*", "Invalid input: number overflow parsing*"]
+reason = "DuckDB reads three spellings standard JSON forbids, which BigQuery's parser rejects: a trailing comma, NaN or Infinity, and a number past the double range. BigQuery's parser also stops at 500 levels of nesting, where DuckDB's reads on. BigQuery's reads of JSON text turn an escaped surrogate pair into replacement characters, so a JSON read raises where its document escapes a surrogate. Every other standard JSON text reads the same, its string escapes written again as DuckDB writes them. The failure is loud, never a wrong value."
+native_errors = ["BigQuery cannot parse this JSON, which DuckDB reads*", "BigQuery reads an escaped surrogate in this JSON*", "Invalid input: syntax error while parsing*", "Invalid input: number overflow parsing*"]
 
 [divergences.case_raise]
 constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
@@ -212,6 +212,22 @@ replay = "warn"
 default = "refuse"
 failure = "value"
 reason = "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case differently, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota; text holding one gets BigQuery's case, with no error. `sqlbabel explain case_mapping` lists them. --strict ignores the allowance and keeps the guard."
+
+[divergences.json_number_raise]
+constructs = ["node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value", "node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB re-prints the numbers it reads out of JSON: an integer keeps its digits, -0 aside, and a real becomes its shortest round-trip digits, fixed while 1e-6 <= |x| < 1e21 with .0 on a whole value, such as 2.50 as 2.5 and 1E2 as 100.0. BigQuery keeps a number's text as stored, so the converted SQL writes each number again as DuckDB does. BigQuery prints 17 digits where the shortest form has 16 and fewer than the shortest below 2.2e-308, so the SQL raises on those numbers, and a cast of a JSON read to DOUBLE or DECIMAL raises on a string, boolean, array or object. A cast to DECIMAL also raises on a real of 1e21 or more past the type's range, which DuckDB casts without checking the precision. The failure is loud, never a wrong value. --strict keeps this guard: it is the strict form of a JSON number read, and set json_number_text = true under [allow] writes plain JSON_VALUE and JSON_QUERY instead."
+kept_under_strict = true
+native_errors = ["DuckDB prints this JSON number in a form BigQuery cannot write*", "no rule reads a JSON string, boolean, array or object as a number*", "DuckDB casts this JSON number past the DECIMAL's range*"]
+
+[divergences.json_number_text]
+constructs = ["node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value"]
+replay = "warn"
+default = "refuse"
+failure = "value"
+reason = "Allowed, JSON reads convert to BigQuery's JSON_VALUE and JSON_QUERY, which keep each number's text as stored, such as 2.50 where DuckDB gives 2.5 and 1E2 where it gives 100.0. The numbers' values are the same; their text differs. --strict ignores the allowance and writes numbers as DuckDB prints them."
 
 [divergences.temporal_range_raise]
 constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval"]

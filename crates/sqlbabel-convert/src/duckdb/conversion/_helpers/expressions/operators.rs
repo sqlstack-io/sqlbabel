@@ -693,6 +693,7 @@ pub(crate) fn computed(sql: String, data_type: DuckdbType, atomic: bool) -> Emit
         constant: None,
         atomic,
         integer_literal: false,
+        json_read: None,
     }
 }
 

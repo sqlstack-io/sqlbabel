@@ -32,6 +32,12 @@ pub const JSON_RULE: &str = "duckdb.json";
 pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
 /// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
 pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
+/// A guard's message where JSON text escapes a surrogate, which BigQuery's reads of JSON text decode as a replacement character.
+pub const JSON_SURROGATE_ERROR: &str = "BigQuery reads an escaped surrogate in this JSON as a replacement character, where DuckDB reads the character a pair escapes and rejects a lone one";
+/// What a BigQuery regular expression finds where JSON text escapes a surrogate: `\u` and a surrogate code unit after an even run of backslashes.
+pub const JSON_SURROGATE_PATTERN: &str = r"(?:^|[^\\])(?:\\\\)*\\u[dD][89a-fA-F]";
+/// The parts of a JSON string token: a `\u` escape, another escape, or a run of other characters.
+pub const JSON_ESCAPE_PATTERN: &str = r"\\u[0-9a-fA-F]{4}|\\.|[^\\]+";
 /// A guard's message where DuckDB rejects text as JSON, worded as DuckDB's own error.
 pub const JSON_MALFORMED_ERROR: &str = "Conversion Error: Malformed JSON";
 /// What a BigQuery regular expression finds in JSON text only DuckDB reads, read only once BigQuery's parser has failed: a comma before a closing bracket, NaN or Infinity in any case, a number with an exponent past 99 or 210 digits in a row, which every number past the double range has, or 501 opening brackets, which nesting past BigQuery's 500 levels needs.
@@ -43,6 +49,29 @@ pub const SERDE_DEPTH_ERROR: &str = "recursion limit exceeded";
 pub const JSON_ROOT_PATH: &str = "'$'";
 /// The largest integer DuckDB's json_type calls UBIGINT.
 pub const UBIGINT_MAX: &str = "BIGNUMERIC '18446744073709551615'";
+/// The divergence of a JSON number whose text DuckDB prints and BigQuery cannot write alike: a real whose shortest form has 16 significant digits, or one below the normal double range.
+pub const JSON_NUMBER_RAISE_DIVERGENCE: &str = "json_number_raise";
+/// The known difference of reading JSON numbers with the text they are stored as, where DuckDB re-prints them.
+pub const JSON_NUMBER_TEXT_DIVERGENCE: &str = "json_number_text";
+/// The guard's message where BigQuery cannot print a JSON number as DuckDB does.
+pub const JSON_NUMBER_ERROR: &str = "DuckDB prints this JSON number in a form BigQuery cannot write: its shortest form has 16 significant digits or it is below 2.2e-308; set json_number_text = true under [allow] in sqlbabel.toml to keep the number as stored";
+/// The guard's message where a numeric cast reads a JSON value that is no number.
+pub const JSON_NUMBER_KIND_ERROR: &str =
+    "no rule reads a JSON string, boolean, array or object as a number";
+/// A BigQuery regular expression that finds every token of minified JSON text: a string, a number, or the structure between them.
+pub const JSON_TOKEN_PATTERN: &str = r#""(?:[^"\\]|\\.)*"|-?[0-9][0-9.eE+-]*|[^"0-9-]+"#;
+/// A JSON number token DuckDB prints as `0`.
+pub const JSON_NEGATIVE_ZERO: &str = "-0";
+/// The JSON null token.
+pub const JSON_NULL: &str = "null";
+/// The smallest normal double, below which BigQuery prints fewer digits than DuckDB's shortest form.
+pub const SMALLEST_NORMAL_DOUBLE: &str = "2.2250738585072014e-308";
+/// The scale past which a JSON number's DECIMAL could round twice in BigQuery's BIGNUMERIC: 38 places less the 17 digits of a shortest double.
+pub const JSON_DECIMAL_MAX_SCALE: u8 = 21;
+/// The digits of the smallest whole JSON real DuckDB prints in exponent form, 1e21.
+pub const JSON_EXPONENT_DIGITS: u8 = 21;
+/// The guard's message where DuckDB casts a JSON real in exponent form to a DECIMAL it does not fit, as no BigQuery type can.
+pub const JSON_DECIMAL_RANGE_ERROR: &str = "DuckDB casts this JSON number past the DECIMAL's range, which BigQuery cannot hold: DuckDB reads a number of 1e21 or more in exponent form without checking the precision";
 /// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
 pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
 /// How many characters DuckDB 2.0.0 and BigQuery lowercase differently, final sigma included; `LOWER_DIFFERS` holds them all.

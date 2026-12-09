@@ -71,8 +71,8 @@ use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_da
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::conversion::constants::{
-    CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS,
-    UPPER_DIFFERENT_CHARACTERS,
+    CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
+    JSON_NUMBER_TEXT_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS, UPPER_DIFFERENT_CHARACTERS,
 };
 use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
@@ -997,6 +997,7 @@ pub(crate) fn duckdb_report(
     )?;
     let options = DuckdbOptions {
         case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
+        json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
     };
     let report = dialect_report(arguments, sql, &DUCKDB_REPORTING, || {
         let query = |sql: &str| {
@@ -1008,7 +1009,22 @@ pub(crate) fn duckdb_report(
             (&query, &DUCKDB_SCRIPTS.effects),
         ))
     })?;
-    Ok(with_case_note(report))
+    Ok(with_json_number_note(with_case_note(report), options))
+}
+
+/// `report` with one note, once per run, when it writes JSON numbers as DuckDB prints them, naming the setting that keeps them as stored.
+fn with_json_number_note(mut report: ConvertReport, options: DuckdbOptions) -> ConvertReport {
+    if options.json_number_text
+        || !report
+            .divergences
+            .contains_key(JSON_NUMBER_RAISE_DIVERGENCE)
+    {
+        return report;
+    }
+    let note = "JSON numbers are written as DuckDB prints them, such as 2.50 as 2.5, raising on a number whose shortest form has 16 significant digits\nhelp: set json_number_text = true under [allow] in sqlbabel.toml to keep each number as stored; `sqlbabel explain json_number_text` says what changes".to_owned();
+    report.notes.push(note.clone());
+    report.session_notes.push(note);
+    report
 }
 
 /// `report` with one note, once per run, when its lower or upper raises on the rare characters DuckDB and BigQuery map differently.

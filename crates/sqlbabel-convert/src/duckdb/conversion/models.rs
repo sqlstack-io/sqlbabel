@@ -158,6 +158,8 @@ impl DuckdbType {
 pub struct DuckdbOptions {
     /// Write `lower` and `upper` as BigQuery's LOWER and UPPER with no guard, accepting BigQuery's case for the rare characters the engines map differently.
     pub case_mapping: bool,
+    /// Read JSON numbers with the text they are stored as, where DuckDB re-prints them.
+    pub json_number_text: bool,
 }
 
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.
@@ -184,6 +186,8 @@ pub(crate) struct Emitted {
     pub(crate) atomic: bool,
     /// Whether the value is an integer literal as written, which DuckDB fits to the other operand's integer type.
     pub(crate) integer_literal: bool,
+    /// For a JSON value read, the SQL the read wrote and BigQuery's JSON text of the value, so a cast of the read itself reads a number without the text DuckDB prints.
+    pub(crate) json_read: Option<(String, String)>,
 }
 
 impl Emitted {
