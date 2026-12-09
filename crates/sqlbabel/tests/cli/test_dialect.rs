@@ -1629,7 +1629,7 @@ fn given_a_duckdb_json_read_when_converting_to_bigquery_then_numbers_print_as_du
             arguments: &["convert", "--dialect", "duckdb", "--target", "bigquery"],
             policy_file: None,
             sql: column,
-            expected_select: "REGEXP_EXTRACT_ALL(q",
+            expected_select: "CASE WHEN REGEXP_CONTAINS(p, r'^-?[0-9]')",
             expected_notes: 1,
         },
         JsonNumberTestCase {
@@ -1637,7 +1637,7 @@ fn given_a_duckdb_json_read_when_converting_to_bigquery_then_numbers_print_as_du
             arguments: allowed,
             policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_json_number_text.toml"),
             sql: column,
-            expected_select: "q, JSON_VALUE(",
+            expected_select: "ARRAY(SELECT CASE WHEN STARTS_WITH(p, '\"')",
             expected_notes: 0,
         },
         JsonNumberTestCase {
