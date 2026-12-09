@@ -30,6 +30,14 @@ pub(crate) struct ConvertRefusalTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+/// The cases COUNT_IF's one required obligation cites, beside its matching case and a raise of the declared divergence; the review file, empty when the group is unsigned; and the obligation's and the form's states.
+pub(crate) struct DeclaredObligationTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) cited: Vec<&'static str>,
+    pub(crate) review: String,
+    pub(crate) expected_states: (ObligationState, ResultState),
+}
+
 /// COUNT_IF's statements, as reference, outcome, code and refused construct; the cases its one required obligation cites; the review file, empty when the convert-refusal group of its refused statement is unsigned; and the obligation's and the form's states.
 pub(crate) struct RefusalObligationTestCase {
     pub(crate) description: &'static str,

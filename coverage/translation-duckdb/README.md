@@ -38,7 +38,8 @@ only what differs.
 - `declared-refusals.toml`: statements whose converted SQL raises on BigQuery where DuckDB
   returned rows, grouped by divergence (`[[declared]]`): a FLOAT64 overflow or domain error, text
   BigQuery's CAST does not read, and an integer past INT64. BigQuery's error must match the
-  divergence's `native_errors` in the policy. A signed-off group sets its statements aside.
+  divergence's `native_errors` in the policy. A signed-off group sets its statements aside, and an
+  obligation citing only its statements is a declared refusal, so its form never reads as strict.
 - `obligations/<family>.toml`: one obligation per generated type combination and NULL-argument case
   of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_duckdb.py`; `make translation-files` fails when a

@@ -103,6 +103,16 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::InvalidArgument),
         },
         DuckdbMessageTestCase {
+            description: "strptime of text that fits no format, even text naming an overflow",
+            message: "Invalid Input Error: Could not parse string \"Overflow\" according to format specifier \"%Y-%m-%d\"".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "a timestamp past the range of a finer unit",
+            message: "Conversion Error: Could not convert Timestamp(MS) to Timestamp(US)".to_owned(),
+            expected_failure: untagged(ErrorKind::NumericOverflow),
+        },
+        DuckdbMessageTestCase {
             description: "a decimal overflow",
             message: "Out of Range Error: Overflow in multiplication of DECIMAL(38)".to_owned(),
             expected_failure: untagged(ErrorKind::NumericOverflow),
