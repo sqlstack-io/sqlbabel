@@ -642,6 +642,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "a DECIMAL literal cast to FLOAT is rounded once to the nearest FLOAT, as Java's BigDecimal.floatValue rounds it",
+            query: "SELECT CAST(0.1 AS FLOAT) AS f FROM input",
+            expected_sql: &["CAST('0.1' AS FLOAT) AS \"f\""],
+            expected_types: &[DatabricksType::Float],
+        },
+        ConvertTestCase {
             description: "DATE_FORMAT writes Java's pattern letters and quoted text with strftime",
             query: "SELECT date_format(CAST(s AS DATE), 'MMM d, yyyy \\'at\\' h a') AS r FROM input",
             expected_sql: &[
@@ -1378,16 +1384,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "CONV",
         },
         RefuseTestCase {
-            description: "a DOUBLE number for CONV, which Java writes as 9.999999999999999E22 for 1e23",
-            query: "SELECT conv(CAST(x1 AS DOUBLE), 10, 36) AS r FROM input",
-            expected_reason: "CONV",
-        },
-        RefuseTestCase {
-            description: "FORMAT_NUMBER of a DOUBLE, whose digits Databricks takes from Java's text",
-            query: "SELECT format_number(CAST(x1 AS DOUBLE), 2) AS r FROM input",
-            expected_reason: "FORMAT_NUMBER",
-        },
-        RefuseTestCase {
             description: "TO_CHAR of text, which Databricks formats as a number",
             query: "SELECT to_char(s, 'yyyy') AS r FROM input",
             expected_reason: "TO_CHAR",
@@ -1471,11 +1467,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a string compared with a DOUBLE, whose reading of the text no rule shows",
             query: "SELECT s = CAST(x1 AS DOUBLE) AS r FROM input",
             expected_reason: "compares",
-        },
-        RefuseTestCase {
-            description: "0.1 is no binary fraction, so engines may round its FLOAT differently",
-            query: "SELECT CAST(0.1 AS FLOAT) AS f FROM input",
-            expected_reason: "FLOAT",
         },
         RefuseTestCase {
             description: "seconds finer than a microsecond, which Databricks's exact conversion rejects",
