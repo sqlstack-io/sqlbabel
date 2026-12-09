@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.67.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.66.0...v0.67.0) (2026-12-09)
+
+
+### Features
+
+* **cli:** read sqlbabel.toml and one shared [allow] for every source dialect ([#604](https://github.com/sqlstack-io/sqlbabel/issues/604)) ([a6f6eb0](https://github.com/sqlstack-io/sqlbabel/commit/a6f6eb05d9eeac93dd7b9b35f1c4183594f753f0))
+* **databricks:** convert scalar residue forms and FLOAT array results ([#608](https://github.com/sqlstack-io/sqlbabel/issues/608)) ([bb4520a](https://github.com/sqlstack-io/sqlbabel/commit/bb4520a928942aea898595a6eef1f89430bcb975))
+* **duckdb:** translate printf, format, base conversions and byte sizes to BigQuery ([#607](https://github.com/sqlstack-io/sqlbabel/issues/607)) ([c8f8915](https://github.com/sqlstack-io/sqlbabel/commit/c8f8915017dd1e1e8610ccfe5da6070f5fa25387))
+* **duckdb:** translate text, patterns and JSON to BigQuery ([#602](https://github.com/sqlstack-io/sqlbabel/issues/602)) ([02f0cef](https://github.com/sqlstack-io/sqlbabel/commit/02f0cefd5eb152bda1bda1e9a25446ec14ca85de))
+
+
+### Bug Fixes
+
+* **semantics:** read DuckDB alias struct fields and catalog-qualified names as DuckDB binds them ([#603](https://github.com/sqlstack-io/sqlbabel/issues/603)) ([4215312](https://github.com/sqlstack-io/sqlbabel/commit/421531244877494a12a569f7feab85d10baa6fda))
+
 ## [0.66.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.65.1...v0.66.0) (2026-12-09)
 
 
