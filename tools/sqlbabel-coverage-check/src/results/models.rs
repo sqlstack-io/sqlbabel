@@ -235,13 +235,13 @@ pub struct FormLink {
     pub shell: bool,
 }
 
-/// Forms whose grammar no construct key tells apart, each linked only to the cases its own required obligations cite.
+/// Forms whose grammar no construct key tells apart, each linked only to the cases its own required obligations cite. A form whose grammar reads as one of several keys, such as binary and unary `+`, is listed in one group per key.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CitedForms {
     pub forms: Vec<String>,
     pub reason: String,
-    /// The shared keys every form of the group uses, at least one: a cited case reaches one of its forms only when a statement of the case, its setup or a referenced column's type holds them all.
+    /// The shared keys every form of the group uses, at least one: a cited case reaches one of its forms through this group only when one statement of the case, with its setup and referenced columns' types, holds them all.
     pub constructs: Vec<String>,
 }
 

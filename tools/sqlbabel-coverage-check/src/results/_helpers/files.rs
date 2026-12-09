@@ -140,8 +140,8 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
             }
         }
     }
-    let mut cited: BTreeSet<&str> = BTreeSet::new();
     for group in &links.cited_forms {
+        let mut cited: BTreeSet<&str> = BTreeSet::new();
         if group.reason.trim().is_empty() || group.forms.is_empty() {
             problems.push("cited_forms: needs forms and a reason".to_owned());
         }
@@ -162,7 +162,7 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
                 problems.push(format!("cited_forms: {form} also links by construct"));
             }
             if !cited.insert(form) {
-                problems.push(format!("cited_forms: {form} listed twice"));
+                problems.push(format!("cited_forms: {form} listed twice in one group"));
             }
         }
     }
