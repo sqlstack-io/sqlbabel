@@ -54,6 +54,13 @@ fn parse_argument(argument: &str, text: &str) -> Result<PatternArgument, String>
     {
         return Ok(PatternArgument::Variable(argument.to_owned()));
     }
+    if !argument.is_empty()
+        && argument
+            .chars()
+            .all(|character| character.is_ascii_uppercase())
+    {
+        return Ok(PatternArgument::Keyword(argument.to_owned()));
+    }
     Err(format!(
         "type pattern `{text}` has an invalid parameter `{argument}`"
     ))

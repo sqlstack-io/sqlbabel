@@ -53,6 +53,9 @@ fn bind(
             (PatternArgument::Literal(expected), PatternArgument::Literal(found)) => {
                 expected == found
             }
+            (PatternArgument::Keyword(expected), PatternArgument::Keyword(found)) => {
+                expected == found
+            }
             (PatternArgument::Variable(name), PatternArgument::Literal(found)) => {
                 let binding = *bound.entry(name.clone()).or_insert(*found);
                 match wider.contains(name) {

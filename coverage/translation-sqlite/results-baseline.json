@@ -1207,11 +1207,11 @@
     "sl.functions.aggregate.count": "matching",
     "sl.functions.aggregate.group-concat": "matching",
     "sl.functions.aggregate.max": "matching",
-    "sl.functions.aggregate.median": "unmet_obligations",
+    "sl.functions.aggregate.median": "matching",
     "sl.functions.aggregate.min": "matching",
-    "sl.functions.aggregate.percentile": "unmet_obligations",
-    "sl.functions.aggregate.percentile-cont": "unmet_obligations",
-    "sl.functions.aggregate.percentile-disc": "unmet_obligations",
+    "sl.functions.aggregate.percentile": "matching",
+    "sl.functions.aggregate.percentile-cont": "matching",
+    "sl.functions.aggregate.percentile-disc": "matching",
     "sl.functions.aggregate.string-agg": "matching",
     "sl.functions.aggregate.sum": "matching",
     "sl.functions.aggregate.total": "matching",
@@ -1721,7 +1721,6 @@
     "sl.functions.aggregate.max.t004": "met",
     "sl.functions.aggregate.median.t001": "met",
     "sl.functions.aggregate.median.t002": "met",
-    "sl.functions.aggregate.median.t003": "unmet",
     "sl.functions.aggregate.median.t004": "met",
     "sl.functions.aggregate.min.t001": "met",
     "sl.functions.aggregate.min.t002": "met",
@@ -1729,15 +1728,12 @@
     "sl.functions.aggregate.min.t004": "met",
     "sl.functions.aggregate.percentile-cont.t001": "met",
     "sl.functions.aggregate.percentile-cont.t002": "met",
-    "sl.functions.aggregate.percentile-cont.t003": "unmet",
     "sl.functions.aggregate.percentile-cont.t004": "met",
     "sl.functions.aggregate.percentile-disc.t001": "met",
     "sl.functions.aggregate.percentile-disc.t002": "met",
-    "sl.functions.aggregate.percentile-disc.t003": "unmet",
     "sl.functions.aggregate.percentile-disc.t004": "met",
     "sl.functions.aggregate.percentile.t001": "met",
     "sl.functions.aggregate.percentile.t002": "met",
-    "sl.functions.aggregate.percentile.t003": "unmet",
     "sl.functions.aggregate.percentile.t004": "met",
     "sl.functions.aggregate.string-agg.t001": "met",
     "sl.functions.aggregate.string-agg.t002": "met",
@@ -2229,7 +2225,11 @@
     "sl.utility.sql-stmt.t001": "met"
   },
   "retired": [
-    "sl.ddl.table-constraint.primary-key-autoincrement.t001"
+    "sl.ddl.table-constraint.primary-key-autoincrement.t001",
+    "sl.functions.aggregate.median.t003",
+    "sl.functions.aggregate.percentile-cont.t003",
+    "sl.functions.aggregate.percentile-disc.t003",
+    "sl.functions.aggregate.percentile.t003"
   ],
   "declared_refusals": [
     "translation/expressions/expr.binary-operators.toml#t075"

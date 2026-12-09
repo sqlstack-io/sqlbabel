@@ -1,9 +1,10 @@
 use crate::cases::tests::helpers::{
     load_listed, observed_problem, row_source_count, row_source_ordinal, source_sql_of,
+    translation_file, translation_problem,
 };
 use crate::cases::tests::test_types::{
-    ListedDivergenceTestCase, LoadTestCase, RowOrdinalTestCase, RowSourceTestCase,
-    SourceSqlTestCase,
+    HandSiblingTestCase, ListedDivergenceTestCase, LoadTestCase, RowOrdinalTestCase,
+    RowSourceTestCase, SourceSqlTestCase,
 };
 
 #[test]
@@ -438,6 +439,93 @@ fn given_cases_the_policy_lists_when_loading_then_each_expects_its_divergence_an
         assert!(
             problem.contains(test_case.expected_problem.unwrap_or_default()),
             "{}: {problem}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_generated_file_and_its_hand_sibling_when_loading_then_the_sibling_covers_its_required_inputs()
+ {
+    let test_cases = [
+        HandSiblingTestCase {
+            description: "a generated file whose type cases all raise, beside a hand file with a type-combination case, loads",
+            files: vec![
+                (
+                    "concat.toml",
+                    translation_file("translation", "t001_types_1", "\"error-parity\""),
+                ),
+                (
+                    "concat.hand.toml",
+                    translation_file("translation", "h001", "\"type-combination\""),
+                ),
+            ],
+            expected_problem: None,
+        },
+        HandSiblingTestCase {
+            description: "a generated file without a type-combination case and no hand sibling still fails",
+            files: vec![(
+                "concat.toml",
+                translation_file("translation", "t001_types_1", "\"error-parity\""),
+            )],
+            expected_problem: Some(
+                "translation/concat.toml: category `translation` requires inputs no case covers: type-combination",
+            ),
+        },
+        HandSiblingTestCase {
+            description: "a hand sibling without a type-combination case covers nothing",
+            files: vec![
+                (
+                    "concat.toml",
+                    translation_file("translation", "t001_types_1", "\"error-parity\""),
+                ),
+                (
+                    "concat.hand.toml",
+                    translation_file("translation", "h001", "\"hand-written\""),
+                ),
+            ],
+            expected_problem: Some(
+                "translation/concat.toml: category `translation` requires inputs no case covers: type-combination",
+            ),
+        },
+        HandSiblingTestCase {
+            description: "a hand file without a type-combination case still fails itself, though its generated sibling has one",
+            files: vec![
+                (
+                    "concat.toml",
+                    translation_file("translation", "t001_types_1", "\"type-combination\""),
+                ),
+                (
+                    "concat.hand.toml",
+                    translation_file("translation", "h001", "\"hand-written\""),
+                ),
+            ],
+            expected_problem: Some(
+                "translation/concat.hand.toml: category `translation` requires inputs no case covers: type-combination",
+            ),
+        },
+        HandSiblingTestCase {
+            description: "a sibling of another category covers nothing",
+            files: vec![
+                (
+                    "concat.toml",
+                    translation_file("translation", "t001_types_1", "\"error-parity\""),
+                ),
+                (
+                    "concat.hand.toml",
+                    translation_file("retained", "h001", "\"type-combination\""),
+                ),
+            ],
+            expected_problem: Some(
+                "translation/concat.toml: category `translation` requires inputs no case covers: type-combination",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            translation_problem(&test_case.files, test_case.expected_problem),
+            test_case.expected_problem.map(str::to_owned),
+            "{}",
             test_case.description
         );
     }

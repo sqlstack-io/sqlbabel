@@ -12,6 +12,8 @@ mod test_convert;
 mod test_convert_effect;
 #[path = "tests/test_effect_utilities.rs"]
 mod test_effect_utilities;
+#[path = "tests/test_geometries.rs"]
+mod test_geometries;
 #[path = "tests/test_queries.rs"]
 mod test_queries;
 #[path = "tests/test_raises.rs"]

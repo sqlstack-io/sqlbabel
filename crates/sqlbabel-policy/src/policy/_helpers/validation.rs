@@ -68,7 +68,7 @@ fn variables(pattern: &TypePattern) -> BTreeSet<&str> {
         .iter()
         .filter_map(|argument| match argument {
             PatternArgument::Variable(name) => Some(name.as_str()),
-            PatternArgument::Literal(_) => None,
+            PatternArgument::Literal(_) | PatternArgument::Keyword(_) => None,
         })
         .collect()
 }
