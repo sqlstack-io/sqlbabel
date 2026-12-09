@@ -295,7 +295,7 @@ fn misnames_relation(
         })
 }
 
-/// Whether `prefix` names `source`, a stored relation's omitted schema filled in, as `main.t` names `FROM t`. A catalog written before a relation that omits it names no source, since the default catalog is the database's name: `memory` only in an in-memory database.
+/// Whether `prefix` names `source`, a stored relation's omitted schema filled in, as `main.t` names `FROM t`, or the catalog and table of a FROM item that writes its catalog, as `cat.t` names `FROM cat.s.t` whatever `s` is. A catalog written before a relation that omits it names no source, since the default catalog is the database's name: `memory` only in an in-memory database.
 fn names_source(source: &ScopeSource, prefix: &[String], context: LineageContext<'_>) -> bool {
     let (Some(name), Some(relation)) = (&source.key, &source.query.resolved_name) else {
         return false;
@@ -318,6 +318,9 @@ fn names_source(source: &ScopeSource, prefix: &[String], context: LineageContext
     };
     match relation.split('.').collect::<Vec<&str>>().as_slice() {
         [table] => relation_ends(&format!("{schema}.{table}"), prefix, context),
+        [catalog, _, table] => {
+            matches!(prefix, [first, last] if same(first, catalog) && same(last, table))
+        }
         _ => false,
     }
 }

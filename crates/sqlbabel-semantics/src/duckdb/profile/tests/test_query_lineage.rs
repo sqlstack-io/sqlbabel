@@ -506,6 +506,30 @@ fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duck
             expected_resolved: true,
         },
         ResolvedReadTestCase {
+            description: "the catalog and table name a FROM item that writes its catalog and default schema",
+            sql: "SELECT memory.orders.status AS v FROM memory.main.orders",
+            expected_sources: &["memory.main.orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "a correlated subquery reads the catalog and table of the outer FROM item",
+            sql: "SELECT (SELECT memory.orders.status) AS v FROM memory.main.orders",
+            expected_sources: &["memory.main.orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "a file-backed database's catalog and table name a FROM item that writes them",
+            sql: "SELECT shop_db.orders.status AS v FROM shop_db.main.orders",
+            expected_sources: &["shop_db.main.orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "the catalog and table name a FROM item in a schema other than the default",
+            sql: "SELECT memory.products.sku AS v FROM memory.shop.products",
+            expected_sources: &["memory.shop.products.sku"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
             description: "unresolved when a file-backed database's catalog names the default schema's table",
             sql: "SELECT shop_db.main.orders.status AS v FROM orders",
             expected_sources: &[],
