@@ -219,6 +219,30 @@ pub(crate) struct TypedCallTestCase {
     pub(crate) expected_forms: Result<&'static [&'static str], &'static str>,
 }
 
+/// The `[[within]]` entries beside the links, one statement calling GREATEST with its outcome, refused key and column types, and each GREATEST form it reaches with that form's state.
+pub(crate) struct TypedWithinTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) withins: &'static [&'static str],
+    pub(crate) outcome: StatementOutcome,
+    pub(crate) refused: &'static [&'static str],
+    pub(crate) column_types: &'static [&'static str],
+    pub(crate) expected_forms: &'static [(&'static str, ResultState)],
+}
+
+/// The `[[within]]` entries beside the links, and the number form's state and statement count beside a date refusal.
+pub(crate) struct TypedRefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) withins: &'static [&'static str],
+    pub(crate) expected_number_form: Option<(ResultState, usize)>,
+}
+
+/// One `[[within]]` entry's text, and the problem loading it, if any.
+pub(crate) struct WithinTypesLoadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) within: &'static str,
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
 /// The keys of one statement calling SUM, REGR_SYY, EXTRACT or CURRENT_DATE, and the forms it credits.
 pub(crate) struct CallShapeTestCase {
     pub(crate) description: &'static str,
