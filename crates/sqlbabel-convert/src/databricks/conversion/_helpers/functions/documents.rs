@@ -1,4 +1,6 @@
-//! CSV and XML text: FROM_CSV, TO_CSV and SCHEMA_OF_CSV of one plain line, and TO_XML of a struct or VARIANT, as Databricks reads and writes them. A value no recording shows Databricks reading or writing raises.
+//! CSV, XML and Avro text: FROM_CSV, TO_CSV and SCHEMA_OF_CSV of one plain line, TO_XML of a struct or VARIANT, and SCHEMA_OF_AVRO of a constant record schema, as Databricks reads and writes them. A value no recording shows Databricks reading or writing raises.
+
+use std::collections::BTreeSet;
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -16,8 +18,9 @@ use crate::databricks::conversion::_helpers::support::typing::{
     Folded, folded_text, schema_struct,
 };
 use crate::databricks::conversion::constants::{
-    CSV_PLAIN_FIELD, DOCUMENT_RECORDING_ERROR, FROM_CSV_NAME, JSON_WHOLE_NUMBER, LAMBDA_DOCUMENT,
-    LAMBDA_ELEMENT, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_CSV_NAME, SCHEMA_PLAIN_NAME,
+    AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_PLAIN_FIELD,
+    DOCUMENT_RECORDING_ERROR, FROM_CSV_NAME, JSON_WHOLE_NUMBER, LAMBDA_DOCUMENT, LAMBDA_ELEMENT,
+    LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_AVRO_NAME, SCHEMA_OF_CSV_NAME, SCHEMA_PLAIN_NAME,
     STRING_FUNCTION_RULE, TO_CSV_NAME, TO_XML_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
@@ -32,6 +35,7 @@ pub(crate) fn document_call(
         FROM_CSV_NAME => from_csv,
         TO_CSV_NAME => to_csv,
         SCHEMA_OF_CSV_NAME => schema_of_csv,
+        SCHEMA_OF_AVRO_NAME => schema_of_avro,
         TO_XML_NAME => to_xml,
         _ => return None,
     };
@@ -233,6 +237,150 @@ fn csv_type(field: &str) -> Option<&'static str> {
     let special = ["true", "false", "nan", "inf", "infinity", "null"];
     let letters = !field.is_empty() && field.bytes().all(|byte| byte.is_ascii_alphabetic());
     (letters && !special.contains(&field.to_ascii_lowercase().as_str())).then_some("STRING")
+}
+
+/// `SCHEMA_OF_AVRO(schema)` of a constant Avro record schema: the struct Databricks names for it, each record field `NOT NULL` unless its type is a union of `null` and one other type. Records, arrays, maps and the primitive types a recording shows are named; Databricks rejects a schema that is no constant, and any other schema is refused, as no recording shows how Databricks names it.
+fn schema_of_avro(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [text] = args else {
+        return Err(refused_function(
+            SCHEMA_OF_AVRO_NAME,
+            "no rule converts SCHEMA_OF_AVRO with options".to_owned(),
+        ));
+    };
+    let schema = match folded_text(text) {
+        Folded::Text(schema) => schema,
+        Folded::Rejected => {
+            expression(text, site)?;
+            return Err(outside_function(
+                SCHEMA_OF_AVRO_NAME,
+                "Databricks reads SCHEMA_OF_AVRO only from a constant string".to_owned(),
+            ));
+        }
+        Folded::Unjudged => {
+            return Err(refused_function(
+                SCHEMA_OF_AVRO_NAME,
+                "no rule reads SCHEMA_OF_AVRO of an expression other than a constant string"
+                    .to_owned(),
+            ));
+        }
+    };
+    let parsed: Value = match serde_json::from_str(&schema) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return Err(refused_function(
+                SCHEMA_OF_AVRO_NAME,
+                format!("no rule names an Avro schema that is not JSON: {error}"),
+            ));
+        }
+    };
+    let record = parsed.get("type").and_then(Value::as_str) == Some(AVRO_RECORD);
+    let named = if record && distinct_record_names(&parsed) {
+        avro_type(&parsed)
+    } else {
+        None
+    };
+    let Some(named) = named else {
+        return Err(refused_function(
+            SCHEMA_OF_AVRO_NAME,
+            "no rule names an Avro schema other than a record of named fields, arrays, maps, nullable unions and the int, long, double, boolean and string types"
+                .to_owned(),
+        ));
+    };
+    Ok(typed(quoted_text(&named), DatabricksType::String))
+}
+
+/// Whether no record name appears twice in `schema`, which Avro rejects.
+fn distinct_record_names(schema: &Value) -> bool {
+    let names = record_names(schema);
+    names.iter().collect::<BTreeSet<_>>().len() == names.len()
+}
+
+/// The name of every record `node` defines, at any depth.
+fn record_names(node: &Value) -> Vec<&str> {
+    let mut names: Vec<&str> = Vec::new();
+    match node {
+        Value::Object(fields) => {
+            if fields.get("type").and_then(Value::as_str) == Some(AVRO_RECORD)
+                && let Some(name) = fields.get("name").and_then(Value::as_str)
+            {
+                names.push(name);
+            }
+            for value in fields.values() {
+                names.extend(record_names(value));
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                names.extend(record_names(item));
+            }
+        }
+        _ => {}
+    }
+    names
+}
+
+/// The type Databricks names for the Avro type `schema`, `None` where no recording shows it.
+fn avro_type(schema: &Value) -> Option<String> {
+    if let Some(primitive) = schema.as_str() {
+        return AVRO_PRIMITIVES
+            .iter()
+            .find(|(avro, _)| *avro == primitive)
+            .map(|(_, name)| (*name).to_owned());
+    }
+    match schema.get("type").and_then(Value::as_str)? {
+        AVRO_RECORD => avro_record(schema),
+        AVRO_ARRAY => Some(format!("ARRAY<{}>", avro_type(schema.get("items")?)?)),
+        AVRO_MAP => Some(format!(
+            "MAP<STRING, {}>",
+            avro_type(schema.get("values")?)?
+        )),
+        _ => None,
+    }
+}
+
+/// `STRUCT<field: TYPE [NOT NULL], ...>` for a plainly named Avro record of plainly named, distinct fields.
+fn avro_record(record: &Value) -> Option<String> {
+    if !record
+        .get("name")
+        .and_then(Value::as_str)
+        .is_some_and(plain_name)
+    {
+        return None;
+    }
+    let fields = record.get("fields").and_then(Value::as_array)?;
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut named: Vec<String> = Vec::with_capacity(fields.len());
+    for field in fields {
+        let field_name = field.get("name").and_then(Value::as_str)?;
+        if !plain_name(field_name) || !seen.insert(field_name) {
+            return None;
+        }
+        let (field_type, required) = match field.get("type")? {
+            Value::Array(union) => (avro_nullable(union)?, ""),
+            other => (avro_type(other)?, " NOT NULL"),
+        };
+        named.push(format!("{field_name}: {field_type}{required}"));
+    }
+    (!named.is_empty()).then(|| format!("STRUCT<{}>", named.join(", ")))
+}
+
+/// The type of a union of `null` and one other type, given in that order, which makes a record field nullable.
+fn avro_nullable(union: &[Value]) -> Option<String> {
+    let [first, second] = union else {
+        return None;
+    };
+    if first.as_str() != Some(AVRO_NULL) {
+        return None;
+    }
+    avro_type(second)
+}
+
+/// Whether `name` is a plain identifier, which Databricks names without quoting.
+fn plain_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_alphabetic() || matches!(c, '_'))
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_'))
 }
 
 /// `TO_XML(value)` of a struct of integer and string fields or a VARIANT, in a `ROW` element as Databricks writes it: a struct's fields on indented lines; a VARIANT object's fields in key order, an array's elements each in a row of its own, a string or whole number as the row's text. A NULL field, a string XML escapes, and any other VARIANT value raise.

@@ -391,6 +391,24 @@ pub const FROM_CSV_NAME: &str = "FROM_CSV";
 pub const TO_CSV_NAME: &str = "TO_CSV";
 /// SCHEMA_OF_CSV, the schema Databricks infers from a literal CSV line.
 pub const SCHEMA_OF_CSV_NAME: &str = "SCHEMA_OF_CSV";
+/// SCHEMA_OF_AVRO, the type Databricks names for a literal Avro schema.
+pub const SCHEMA_OF_AVRO_NAME: &str = "SCHEMA_OF_AVRO";
+/// The Avro record type, which Databricks names as a struct.
+pub const AVRO_RECORD: &str = "record";
+/// The Avro array type, which Databricks names as an array.
+pub const AVRO_ARRAY: &str = "array";
+/// The Avro map type, which Databricks names as a map from STRING.
+pub const AVRO_MAP: &str = "map";
+/// The Avro type that, in a union with one other type, makes a record field nullable.
+pub const AVRO_NULL: &str = "null";
+/// The Avro primitive types a recording shows Databricks naming, and the names it gives them.
+pub const AVRO_PRIMITIVES: &[(&str, &str)] = &[
+    ("int", "INT"),
+    ("long", "BIGINT"),
+    ("double", "DOUBLE"),
+    ("boolean", "BOOLEAN"),
+    ("string", "STRING"),
+];
 /// TO_XML, which writes a struct or VARIANT as XML text.
 pub const TO_XML_NAME: &str = "TO_XML";
 /// The lambda parameter binding a document's text once.

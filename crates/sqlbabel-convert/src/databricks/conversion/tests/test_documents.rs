@@ -67,6 +67,22 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::String, DatabricksType::String],
         },
         ConvertTestCase {
+            description: "SCHEMA_OF_AVRO of a record of primitive fields names every field NOT NULL but the nullable union",
+            query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "a", "type": "int"}, {"name": "b", "type": ["null", "string"]}, {"name": "c", "type": "double"}, {"name": "d", "type": "boolean"}]}') AS r FROM input"#,
+            expected_sql: &[
+                "'STRUCT<a: INT NOT NULL, b: STRING, c: DOUBLE NOT NULL, d: BOOLEAN NOT NULL>'",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_AVRO of an array, a map and a nested record leaves array elements and map values unmarked",
+            query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "xs", "type": {"type": "array", "items": "long"}}, {"name": "m", "type": {"type": "map", "values": "string"}}, {"name": "n", "type": {"type": "record", "name": "n", "fields": [{"name": "k", "type": "string"}]}}]}') AS r FROM input"#,
+            expected_sql: &[
+                "'STRUCT<xs: ARRAY<BIGINT> NOT NULL, m: MAP<STRING, STRING> NOT NULL, n: STRUCT<k: STRING NOT NULL> NOT NULL>'",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "VARIANT_EXPLODE in FROM returns an INT position, a STRING key and a VARIANT value",
             query: "SELECT pos, key, value FROM variant_explode_outer(parse_json('{\"a\":1}'))",
             expected_sql: &["list_sort(json_keys(json_document))"],
@@ -159,6 +175,21 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
         CategoryTestCase {
             description: "SCHEMA_OF_CSV of a whole number INT cannot hold, which no recording shows Databricks inferring",
             query: "SELECT schema_of_csv('2147483648') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_AVRO of a column, which Databricks rejects as no constant",
+            query: "SELECT schema_of_avro(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_AVRO of a union of two non-null types, which no recording shows Databricks naming",
+            query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "a", "type": ["int", "string"]}]}') AS r FROM input"#,
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_AVRO of a record that defines its own name twice, which Avro rejects",
+            query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "n", "type": {"type": "record", "name": "r", "fields": [{"name": "k", "type": "int"}]}}]}') AS r FROM input"#,
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
