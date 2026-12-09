@@ -14,7 +14,7 @@ pub fn configured_choices(
     strict: bool,
     parameters: &BTreeMap<String, String>,
 ) -> Result<(ConversionChoices, BTreeMap<String, String>), String> {
-    let config = parse_config(text, evidence_policy())?;
+    let config = parse_config(text, &[evidence_policy()])?;
     let settings: Vec<String> = config
         .project
         .session
