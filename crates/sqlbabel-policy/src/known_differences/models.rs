@@ -28,6 +28,7 @@ impl KnownDifference {
             DivergenceFailure::Value => "a different value",
             DivergenceFailure::Loud => "an error",
             DivergenceFailure::Member => "another of the group's values",
+            DivergenceFailure::Elements => "the same elements in another order",
         }
     }
 

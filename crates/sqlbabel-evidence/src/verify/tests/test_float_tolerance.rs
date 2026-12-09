@@ -1,6 +1,6 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::verify::tests::helpers::relied_float_limits;
+use crate::verify::tests::helpers::{relied_float_limits, relied_unordered_columns};
 use crate::verify::tests::test_types::FloatToleranceTestCase;
 
 #[test]
@@ -111,6 +111,36 @@ fn given_the_databricks_policy_when_a_case_relies_on_a_per_family_divergence_the
             ),
             "{}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_relied_divergence_of_the_same_elements_when_comparing_then_only_its_own_columns_compare_unordered()
+ {
+    let cases: [(&str, &[(&str, &[usize])], &[usize]); 4] = [
+        ("no divergence keeps every array ordered", &[], &[]),
+        (
+            "an elements divergence frees its own column only",
+            &[("elements_test", &[1])],
+            &[1],
+        ),
+        (
+            "a loud divergence on the neighbouring column keeps it ordered",
+            &[("elements_test", &[0]), ("collect_list_order", &[1])],
+            &[0],
+        ),
+        (
+            "a value divergence frees no column",
+            &[("sin_last_place", &[0])],
+            &[],
+        ),
+    ];
+    for (description, relied, expected) in cases {
+        assert_eq!(
+            relied_unordered_columns(relied),
+            expected.iter().copied().collect::<BTreeSet<usize>>(),
+            "{description}"
         );
     }
 }

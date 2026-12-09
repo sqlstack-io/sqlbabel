@@ -43,3 +43,12 @@ pub(crate) struct RecordingsTestCase {
     pub(crate) fresh: Vec<TestColumn>,
     pub(crate) expected_mismatch: Option<MismatchKind>,
 }
+
+/// Array text recorded and replayed in two columns, the first compared as its elements in any order when `unordered`.
+pub(crate) struct UnorderedTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) recorded: [Option<&'static str>; 2],
+    pub(crate) replayed: [Option<&'static str>; 2],
+    pub(crate) unordered: &'static [usize],
+    pub(crate) expected_mismatch: Option<MismatchKind>,
+}

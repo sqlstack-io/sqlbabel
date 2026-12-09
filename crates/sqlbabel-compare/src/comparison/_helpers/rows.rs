@@ -1,6 +1,8 @@
 //! Row-by-row value comparison.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+use serde_json::Value;
 
 use crate::comparison::models::{Mismatch, MismatchKind, RowOrder};
 use crate::values::main::canonical_rows::canonical_rows;
@@ -12,6 +14,8 @@ pub(crate) struct RowRules {
     pub(crate) float64_ulps: u32,
     /// Wider 64-bit float limits for single columns, by position.
     pub(crate) float64_column_ulps: BTreeMap<usize, u64>,
+    /// Columns holding array text compared as their elements in any order, by position.
+    pub(crate) unordered_columns: BTreeSet<usize>,
     pub(crate) ignore_zone_labels: bool,
     /// Columns holding VARIANT text, compared without the whitespace outside JSON strings.
     pub(crate) json_columns: Vec<bool>,
@@ -79,11 +83,63 @@ fn normalised_row(row: Vec<CanonicalValue>, rules: &RowRules) -> Vec<CanonicalVa
 
 pub(crate) fn normalised(value: CanonicalValue, index: usize, rules: &RowRules) -> CanonicalValue {
     match value {
+        CanonicalValue::Text(text) if rules.unordered_columns.contains(&index) => {
+            CanonicalValue::Text(sorted_elements(&text).unwrap_or(text))
+        }
         CanonicalValue::Text(text) if rules.json_columns.get(index).copied().unwrap_or(false) => {
             CanonicalValue::Text(compact_json(&text))
         }
         timestamp if rules.ignore_zone_labels => without_zone_label(timestamp),
         other => other,
+    }
+}
+
+/// A JSON array's elements in one order, each in its scalar form, sorted with duplicates kept; `None` unless `text` is a JSON array.
+fn sorted_elements(text: &str) -> Option<String> {
+    let Ok(Value::Array(elements)) = serde_json::from_str::<Value>(text) else {
+        return None;
+    };
+    let mut forms: Vec<Option<String>> = elements.iter().map(element_form).collect();
+    forms.sort();
+    serde_json::to_string(&forms).ok()
+}
+
+/// An array element's scalar form: `None` for null, a number or a string as [`scalar_form`] writes it, else its compact JSON.
+fn element_form(element: &Value) -> Option<String> {
+    match element {
+        Value::Null => None,
+        Value::String(text) => Some(scalar_form(text)),
+        Value::Number(number) => Some(scalar_form(&number.to_string())),
+        other => Some(other.to_string()),
+    }
+}
+
+/// A decimal number's digits without a `+`, leading zeros, trailing fraction zeros or the sign of zero; any other text as it is.
+fn scalar_form(text: &str) -> String {
+    let (negative, digits) = match text.as_bytes().first() {
+        Some(b'-') => (true, &text[1..]),
+        Some(b'+') => (false, &text[1..]),
+        _ => (false, text),
+    };
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    let numeric = !whole.is_empty()
+        && !digits.ends_with('.')
+        && whole.bytes().all(|byte| byte.is_ascii_digit())
+        && fraction.bytes().all(|byte| byte.is_ascii_digit());
+    if !numeric {
+        return text.to_owned();
+    }
+    let whole = whole.trim_start_matches('0');
+    let fraction = fraction.trim_end_matches('0');
+    let magnitude = match (whole.is_empty(), fraction.is_empty()) {
+        (true, true) => return "0".to_owned(),
+        (true, false) => format!("0.{fraction}"),
+        (false, true) => whole.to_owned(),
+        (false, false) => format!("{whole}.{fraction}"),
+    };
+    match negative {
+        true => format!("-{magnitude}"),
+        false => magnitude,
     }
 }
 

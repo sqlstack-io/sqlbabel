@@ -16,7 +16,7 @@ use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
-use sqlbabel_policy::policy::models::{EvidenceDialect, Policy, SessionValue};
+use sqlbabel_policy::policy::models::{DivergenceFailure, EvidenceDialect, Policy, SessionValue};
 
 use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::main::load_cases::load_cases;
@@ -1188,6 +1188,32 @@ pub(crate) fn relied_float_limits(
         comparator.float_ulps.float64,
         comparator.float_ulps.float32,
     )
+}
+
+/// The result columns compared as their elements in any order when a conversion relies on `relied`, each with its columns, under the Databricks policy plus `elements_test`, a copy of collect_list_order whose failure is the same elements in another order.
+pub(crate) fn relied_unordered_columns(relied: &[(&str, &[usize])]) -> BTreeSet<usize> {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-databricks.toml");
+    let mut policy = load_policy(&path).expect("the Databricks policy loads");
+    let mut elements = policy.divergences["collect_list_order"].clone();
+    elements.failure = DivergenceFailure::Elements;
+    policy
+        .divergences
+        .insert("elements_test".to_owned(), elements);
+    let provenance = Provenance {
+        divergences: relied
+            .iter()
+            .map(|(id, _)| ((*id).to_owned(), BTreeSet::new()))
+            .collect(),
+        column_divergences: relied
+            .iter()
+            .map(|(id, columns)| ((*id).to_owned(), columns.iter().copied().collect()))
+            .collect(),
+        ..Provenance::default()
+    };
+    relied_comparator(&policy, &provenance, None)
+        .unordered_element_columns
+        .clone()
 }
 
 /// 2026-11-30 12:00:00 UTC in microseconds since 1970.

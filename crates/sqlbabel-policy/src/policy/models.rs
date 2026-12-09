@@ -1,6 +1,6 @@
 //! The policy schema. Every struct rejects unknown keys.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
@@ -112,6 +112,9 @@ pub struct ComparatorPolicy {
     /// Wider 64-bit float limits by result column position, set by verify, never by a policy file.
     #[serde(skip)]
     pub float64_column_ulps: BTreeMap<usize, u64>,
+    /// Result columns, by position, whose array cells compare as their elements in any order, set by verify, never by a policy file.
+    #[serde(skip)]
+    pub unordered_element_columns: BTreeSet<usize>,
 }
 
 /// How result column names are matched.
@@ -280,6 +283,8 @@ pub enum DivergenceFailure {
     Value,
     /// The converted SQL returns one of the group's values, which may be another than the source's.
     Member,
+    /// The converted SQL returns an array of the same elements, in an order neither engine defines.
+    Elements,
 }
 
 /// How the recorded cases are replayed with a known divergence.

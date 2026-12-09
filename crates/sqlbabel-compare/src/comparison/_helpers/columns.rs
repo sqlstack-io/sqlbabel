@@ -74,6 +74,7 @@ pub(crate) fn row_rules(
         float32_ulps: comparator.float_ulps.float32,
         float64_ulps: comparator.float_ulps.float64,
         float64_column_ulps: comparator.float64_column_ulps.clone(),
+        unordered_columns: comparator.unordered_element_columns.clone(),
         ignore_zone_labels: comparator.timestamp_tz == TimestampTzComparison::Instant,
         json_columns: recorded
             .columns

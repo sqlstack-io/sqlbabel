@@ -2,8 +2,11 @@ use crate::comparison::models::{MismatchKind, RowOrder};
 use crate::comparison::tests::helpers::{
     column, column_replay_mismatch, databricks_replay_mismatch, date, decimal, float64, int64,
     interval, postgres_replay_mismatch, replay_mismatch, text, timestamp_ns, timestamp_us,
+    unordered_replay_mismatch,
 };
-use crate::comparison::tests::test_types::{ColumnToleranceTestCase, ReplayTestCase};
+use crate::comparison::tests::test_types::{
+    ColumnToleranceTestCase, ReplayTestCase, UnorderedTestCase,
+};
 
 #[test]
 fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_matches() {
@@ -469,6 +472,94 @@ fn given_a_tolerance_for_one_column_when_comparing_then_every_other_float_column
         ];
         assert_eq!(
             column_replay_mismatch(&recorded(), &replayed, test_case.tolerated),
+            test_case.expected_mismatch,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_unordered_element_column_when_comparing_then_only_its_arrays_compare_as_sorted_elements_with_duplicates()
+ {
+    let test_cases = [
+        UnorderedTestCase {
+            description: "the same elements in another order match",
+            recorded: [Some(r#"["12","-7","0"]"#), Some(r#"["a"]"#)],
+            replayed: [Some(r#"["-7","0","12"]"#), Some(r#"["a"]"#)],
+            unordered: &[0],
+            expected_mismatch: None,
+        },
+        UnorderedTestCase {
+            description: "a number and its text, and two spellings of one number, are one element",
+            recorded: [Some(r#"["12","1.50",null]"#), Some("[]")],
+            replayed: [Some(r#"[null,1.5,12]"#), Some("[]")],
+            unordered: &[0],
+            expected_mismatch: None,
+        },
+        UnorderedTestCase {
+            description: "a repeated element is not deduplicated",
+            recorded: [Some(r#"["1"]"#), Some("[]")],
+            replayed: [Some(r#"["1","1"]"#), Some("[]")],
+            unordered: &[0],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        UnorderedTestCase {
+            description: "a missing element differs",
+            recorded: [Some(r#"["12","-7","0"]"#), Some("[]")],
+            replayed: [Some(r#"["-7","0"]"#), Some("[]")],
+            unordered: &[0],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        UnorderedTestCase {
+            description: "another element differs",
+            recorded: [Some(r#"["12","-7","0"]"#), Some("[]")],
+            replayed: [Some(r#"["-7","0","13"]"#), Some("[]")],
+            unordered: &[0],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        UnorderedTestCase {
+            description: "an empty array matches only an empty array, not NULL",
+            recorded: [Some("[]"), Some("[]")],
+            replayed: [None, Some("[]")],
+            unordered: &[0],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        UnorderedTestCase {
+            description: "an empty array matches an empty array",
+            recorded: [Some("[]"), Some("[]")],
+            replayed: [Some("[]"), Some("[]")],
+            unordered: &[0],
+            expected_mismatch: None,
+        },
+        UnorderedTestCase {
+            description: "the neighbouring column still compares its elements in order",
+            recorded: [Some(r#"["1","2"]"#), Some(r#"["a","b"]"#)],
+            replayed: [Some(r#"["2","1"]"#), Some(r#"["b","a"]"#)],
+            unordered: &[0],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        UnorderedTestCase {
+            description: "without the column named, another order differs",
+            recorded: [Some(r#"["1","2"]"#), Some("[]")],
+            replayed: [Some(r#"["2","1"]"#), Some("[]")],
+            unordered: &[],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+    ];
+    for test_case in test_cases {
+        let columns = |cells: [Option<&'static str>; 2]| {
+            vec![
+                column("r", "VARCHAR(16777216)", text(&[cells[0]])),
+                column("s", "VARCHAR(16777216)", text(&[cells[1]])),
+            ]
+        };
+        assert_eq!(
+            unordered_replay_mismatch(
+                &columns(test_case.recorded),
+                &columns(test_case.replayed),
+                test_case.unordered
+            ),
             test_case.expected_mismatch,
             "{}",
             test_case.description

@@ -1,6 +1,6 @@
 //! `compare_recordings`: a stored Snowflake result against a fresh recording of the same case.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::comparison::_helpers::rows::{RowRules, compare_rows};
 use crate::comparison::models::{Mismatch, MismatchKind, RecordedResult, RowOrder};
@@ -29,6 +29,7 @@ pub fn compare_recordings(
             float32_ulps: 0,
             float64_ulps: 0,
             float64_column_ulps: BTreeMap::new(),
+            unordered_columns: BTreeSet::new(),
             ignore_zone_labels: false,
             json_columns: Vec::new(),
         },

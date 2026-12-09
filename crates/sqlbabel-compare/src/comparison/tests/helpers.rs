@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use arrow::array::{
@@ -133,7 +133,26 @@ fn comparator(float64_ulps: u32) -> ComparatorPolicy {
             equality("INTERVAL", "INTERVAL"),
         ],
         float64_column_ulps: BTreeMap::new(),
+        unordered_element_columns: BTreeSet::new(),
     }
+}
+
+/// [`replay_mismatch`] in row order, exact floats, with the array cells of the columns at `unordered` compared as their elements in any order.
+pub(crate) fn unordered_replay_mismatch(
+    recorded_columns: &[TestColumn],
+    replayed_columns: &[TestColumn],
+    unordered: &[usize],
+) -> Option<MismatchKind> {
+    let mut comparator = comparator(0);
+    comparator.unordered_element_columns = unordered.iter().copied().collect();
+    compare_with_replay(
+        &recorded(recorded_columns),
+        &result_set(replayed_columns),
+        RowOrder::Ordered,
+        &comparator,
+    )
+    .err()
+    .map(|mismatch| mismatch.kind)
 }
 
 pub(crate) fn replay_mismatch(

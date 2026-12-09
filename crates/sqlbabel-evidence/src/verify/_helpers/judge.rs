@@ -479,19 +479,36 @@ pub(crate) fn relied_float64_ulps(
         .unwrap_or(0)
 }
 
-/// The policy's comparator, widening 64-bit floats only where a column's divergences allow it.
+/// The policy's comparator, widening 64-bit floats and comparing array elements in any order only where a column's divergences allow it.
 pub(crate) fn relied_comparator<'policy>(
     policy: &'policy Policy,
     provenance: &Provenance,
     family: Option<&str>,
 ) -> Cow<'policy, ComparatorPolicy> {
     let limits = relied_column_ulps(policy, provenance, family);
-    if limits.is_empty() {
+    let unordered = unordered_element_columns(policy, provenance);
+    if limits.is_empty() && unordered.is_empty() {
         return Cow::Borrowed(&policy.comparator);
     }
     let mut comparator = policy.comparator.clone();
     comparator.float64_column_ulps = limits;
+    comparator.unordered_element_columns = unordered;
     Cow::Owned(comparator)
+}
+
+/// The result columns whose arrays a relied divergence lets hold their elements in another order.
+fn unordered_element_columns(policy: &Policy, provenance: &Provenance) -> BTreeSet<usize> {
+    provenance
+        .column_divergences
+        .iter()
+        .filter(|(id, _)| {
+            policy
+                .divergences
+                .get(*id)
+                .is_some_and(|divergence| divergence.failure == DivergenceFailure::Elements)
+        })
+        .flat_map(|(_, columns)| columns.iter().copied())
+        .collect()
 }
 
 /// Passes only a declared divergence where Snowflake returned rows and DuckDB raised.

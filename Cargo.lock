@@ -1398,6 +1398,7 @@ name = "sqlbabel-compare"
 version = "0.64.1"
 dependencies = [
  "arrow",
+ "serde_json",
  "sqlbabel-policy",
 ]
 
