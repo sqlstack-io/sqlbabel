@@ -36,3 +36,14 @@ statements = [
   "translation/expressions/json-functions.op-arrow.toml#t012_boundary",
   "translation/expressions/json-functions.op-arrow.toml#t013_boundary",
 ]
+
+[[declared]]
+id = "json-surrogate-raise"
+divergence = "json_syntax_raise"
+reason = "BigQuery's reads of JSON text turn an escaped surrogate pair into replacement characters, where DuckDB reads the one character the pair escapes; the converted read raises where its document escapes a surrogate rather than return other text."
+statements = [
+  "translation/expressions/json-functions.op-arrow-text.toml#t025_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t015_boundary",
+  "translation/functions/json-functions.json-value.toml#t012_boundary",
+  "translation/functions/json-functions.json.toml#t008_boundary",
+]

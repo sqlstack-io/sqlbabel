@@ -67,3 +67,9 @@ subject = "declared-refusal:text-raise"
 sha256 = "cbdacde0c7740cab91c3bee640e69e0641cbd650bf906722c70f0845fb2a84c0"
 scope = "full"
 reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "declared-refusal:json-number-raise"
+sha256 = "0a6a6e5b365e71f58ed890d2c2d2916088decc3dbf0463d78796070ae5a9c14c"
+scope = "full"
+reviewed_utc = "2026-12-09T10:20:25Z"
