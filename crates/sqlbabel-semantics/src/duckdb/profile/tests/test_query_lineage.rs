@@ -518,9 +518,9 @@ fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duck
             expected_resolved: false,
         },
         ResolvedReadTestCase {
-            description: "unresolved, naming no column, when an alias named like a file catalog has no such column",
+            description: "an alias named like a file catalog reads its own missing column, as DuckDB raises on it",
             sql: "SELECT shop_db.main.orders.status AS v FROM orders, customers AS shop_db",
-            expected_sources: &[],
+            expected_sources: &["customers.main"],
             expected_resolved: false,
         },
         ResolvedReadTestCase {
