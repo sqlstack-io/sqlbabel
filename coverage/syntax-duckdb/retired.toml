@@ -624,7 +624,7 @@ ids = [
 ]
 
 [[retired]]
-retired_in = "08db1a65f25145e5b24ca56c0cd80a538f5cc881"
+retired_in = "374735e99684ce18a2c84ab42c1ac29355d473be"
 reason = "the SQL to/from JSON page says json_serialize_sql(varchar) takes optional parameters, so a reading makes each named parameter optional; the obligations derived from the grammar that required all four no longer hold and are issued under new ids"
 ids = [
   "dd.functions.sql-to-and-from-json.json-serialize-sql.o002",
