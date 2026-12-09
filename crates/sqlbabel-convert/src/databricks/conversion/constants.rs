@@ -328,6 +328,7 @@ pub const WHOLE_AGGREGATES: &[&str] = &[
     "MEDIAN",
     "COLLECT_LIST",
     "ARRAY_AGG",
+    COLLECT_SET_NAME,
     "VAR_POP",
     "VAR_SAMP",
     "VARIANCE",
@@ -336,6 +337,15 @@ pub const WHOLE_AGGREGATES: &[&str] = &[
     "STD",
     "STDDEV_POP",
 ];
+/// COLLECT_SET, the distinct non-NULL values of a group in an order neither engine defines.
+pub const COLLECT_SET_NAME: &str = "COLLECT_SET";
+/// The divergence of COLLECT_SET returned whole, whose elements match and whose order neither engine defines.
+pub const COLLECT_SET_ORDER: &str = "collect_set_order";
+/// Why COLLECT_SET is refused where its element order could show.
+pub const COLLECT_SET_ORDER_REASON: &str = "no rule converts COLLECT_SET where the order of its \
+     elements could show: only as a SELECT list item of its own in the query's result, or passed \
+     straight into SIZE, CARDINALITY, ARRAY_SIZE, ARRAY_MAX, ARRAY_MIN, SORT_ARRAY or ARRAY_SORT \
+     without a comparator, as no defined order exists to repeat";
 /// The divergence of COLLECT_LIST and ARRAY_AGG, whose element order neither engine defines.
 pub const COLLECT_ORDER: &str = "collect_list_order";
 /// What COLLECT_LIST or ARRAY_AGG raises for several distinct values where their order could show.
@@ -1539,6 +1549,7 @@ pub const INT_SPAN: u64 = 4_294_967_296;
 pub const AGGREGATES: &[(&str, &str)] = &[
     ("COLLECT_LIST", "list"),
     ("ARRAY_AGG", "list"),
+    (COLLECT_SET_NAME, "list"),
     ("COUNT", "count"),
     ("MIN", "min"),
     ("MAX", "max"),

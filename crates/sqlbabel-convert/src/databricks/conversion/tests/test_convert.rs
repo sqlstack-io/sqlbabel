@@ -2111,3 +2111,114 @@ fn given_an_array_sort_comparator_other_than_an_ordering_by_a_key_when_converted
         );
     }
 }
+
+#[test]
+fn given_collect_set_when_converted_then_it_relies_on_collect_set_order_only_as_a_result_column_of_its_own()
+ {
+    let test_cases = [
+        DivergenceTestCase {
+            description: "a bare COLLECT_SET in the result returns the same elements in any order",
+            query: "SELECT collect_set(x1) AS r FROM input",
+            expected_divergences: &["collect_set_order"],
+        },
+        DivergenceTestCase {
+            description: "SIZE, ARRAY_SORT and SORT_ARRAY of COLLECT_SET cannot show its order",
+            query: "SELECT size(collect_set(x1)) AS a, array_sort(collect_set(s)) AS b, \
+                    sort_array(collect_set(x1), false) AS c FROM input",
+            expected_divergences: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        let relied: Vec<&str> = converted
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            relied, test_case.expected_divergences,
+            "{}",
+            test_case.description
+        );
+    }
+    let converted = analyze(&format!(
+        "{FIXTURE}SELECT s, collect_set(x1) AS r FROM input GROUP BY s"
+    ))
+    .expect("a grouped COLLECT_SET converts");
+    assert!(
+        converted.sql.contains(
+            "coalesce(list(DISTINCT \"x1\") FILTER (WHERE \"x1\" IS NOT NULL), CAST([] AS INTEGER[]))"
+        ),
+        "{}",
+        converted.sql
+    );
+    assert_eq!(
+        converted
+            .provenance
+            .column_divergences
+            .get("collect_set_order"),
+        Some(&std::collections::BTreeSet::from([1])),
+        "only the COLLECT_SET column compares its elements in any order"
+    );
+}
+
+#[test]
+fn given_collect_set_where_its_order_could_show_then_it_is_refused() {
+    let refused = "no rule converts COLLECT_SET where the order of its elements could show";
+    let test_cases = [
+        RefuseTestCase {
+            description: "ELEMENT_AT reads one position",
+            query: "SELECT element_at(collect_set(x1), 1) AS r FROM input",
+            expected_reason: refused,
+        },
+        RefuseTestCase {
+            description: "ARRAY_JOIN writes the elements in order",
+            query: "SELECT array_join(collect_set(s), ',') AS r FROM input",
+            expected_reason: refused,
+        },
+        RefuseTestCase {
+            description: "a subscript reads one position",
+            query: "SELECT collect_set(x1)[0] AS r FROM input",
+            expected_reason: refused,
+        },
+        RefuseTestCase {
+            description: "ARRAY_SORT with a comparator, whose lambda takes no aggregate as its array",
+            query: "SELECT array_sort(collect_set(s), (l, r) -> CASE WHEN l IS NULL AND r IS NULL THEN 0 \
+                    WHEN l IS NULL THEN -1 WHEN r IS NULL THEN 1 WHEN length(l) < length(r) THEN -1 \
+                    WHEN length(l) > length(r) THEN 1 ELSE 0 END) AS r FROM input",
+            expected_reason: "where an aggregate cannot appear",
+        },
+        RefuseTestCase {
+            description: "a subquery's COLLECT_SET, which the outer query can read in order",
+            query: "SELECT r FROM (SELECT collect_set(x1) AS r FROM input)",
+            expected_reason: refused,
+        },
+        RefuseTestCase {
+            description: "SELECT DISTINCT, which compares the arrays in order",
+            query: "SELECT DISTINCT collect_set(x1) AS r FROM input GROUP BY s",
+            expected_reason: refused,
+        },
+        RefuseTestCase {
+            description: "a UNION that removes duplicates, which compares the arrays in order",
+            query: "SELECT collect_set(x1) AS r FROM input UNION SELECT collect_set(x1) AS r FROM input",
+            expected_reason: refused,
+        },
+        RefuseTestCase {
+            description: "a DOUBLE, whose NaN and zeros no recording shows deduplicated alike",
+            query: "SELECT collect_set(CAST(x1 AS DOUBLE)) AS r FROM input",
+            expected_reason: "",
+        },
+    ];
+    for test_case in test_cases {
+        let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .expect_err(test_case.description)
+            .reason;
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}

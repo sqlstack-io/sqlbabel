@@ -186,6 +186,18 @@ impl ProvenanceLog {
         converted
     }
 
+    /// How many uses of the divergence `id` are recorded in `uses`, a range of marks.
+    pub fn uses_between(&self, uses: std::ops::Range<usize>, id: &str) -> usize {
+        let recorded = self.uses.borrow();
+        let end = uses.end.min(recorded.len());
+        recorded
+            .get(uses.start.min(end)..end)
+            .unwrap_or_default()
+            .iter()
+            .filter(|used| used.id == id)
+            .count()
+    }
+
     /// How many divergence uses are recorded so far, to pass to `place_divergences` later.
     pub fn divergence_mark(&self) -> usize {
         self.uses.borrow().len()

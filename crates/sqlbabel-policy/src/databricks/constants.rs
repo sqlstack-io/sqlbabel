@@ -170,6 +170,23 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "collect_set_order",
+        title: "COLLECT_SET can return its elements in another order",
+        differs: "Databricks collects the distinct values in the order rows arrive, which it does \
+                  not define, and DuckDB may return the same values in another order.",
+        details: Some(
+            "Passed straight into SIZE, CARDINALITY, ARRAY_SIZE, ARRAY_MAX, ARRAY_MIN, SORT_ARRAY \
+             or ARRAY_SORT without a comparator, the array converts with no difference. As a \
+             result column of its own it holds the same elements. Anywhere else, where the order \
+             would show, COLLECT_SET is refused. NULLs are skipped and a group of none gives an \
+             empty array, as Databricks gives.",
+        ),
+        fine_when: "The array is read as a set of values, or sorted before its order matters.",
+        wrong_when: "A query relies on the order of the elements in a result column: DuckDB can \
+                     return the same elements in another order, never other elements.",
+        failure: DivergenceFailure::Elements,
+    },
+    KnownDifference {
         name: "any_value_choice",
         title: "ANY_VALUE can return another of the group's values",
         differs: "ANY_VALUE returns any value of the group, and Databricks and DuckDB may choose \

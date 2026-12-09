@@ -28,13 +28,14 @@ use crate::databricks::conversion::_helpers::queries::pivots::{pivoted, unpivote
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site, column_read};
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, constant_text, digits_value, field, flag, identifier, identifier_parts, list,
-    node_kind, outside, quoted, refused, understood, unresolved_node,
+    node_kind, outside, quoted, refused, refused_function, understood, unresolved_node,
 };
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
-    CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
-    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS,
-    SELECT_RULE, SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
+    COLLECT_SET_NAME, COLLECT_SET_ORDER, COLLECT_SET_ORDER_REASON, CONTROL_CHARACTERS,
+    CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME, LAMBDA_ELEMENT,
+    LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
+    SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -205,6 +206,7 @@ fn select(
         .all(|clause| clause.is_null());
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut aggregated: Vec<bool> = Vec::new();
+    let mut whole_sets = 0;
     for (position, item) in items.iter().enumerate() {
         let projection = Site {
             log,
@@ -223,6 +225,9 @@ fn select(
             _ => outputs.extend(projected(item, projection)?),
         }
         aggregated.resize(outputs.len(), aggregates(item));
+        if top && whole_set(item) {
+            whole_sets += log.uses_between(mark..usize::MAX, COLLECT_SET_ORDER);
+        }
         for column in first..outputs.len() {
             log.column_divergences(mark..usize::MAX, column);
         }
@@ -340,7 +345,26 @@ fn select(
     if let Some(offset) = select.get("offset").filter(|offset| !offset.is_null()) {
         sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset")?));
     }
+    let sets = log.uses_between(sources_start..usize::MAX, COLLECT_SET_ORDER);
+    if sets > whole_sets || (whole_sets > 0 && flag(select, "distinct")) {
+        return Err(refused_function(
+            COLLECT_SET_NAME,
+            COLLECT_SET_ORDER_REASON.to_owned(),
+        ));
+    }
     Ok((sql, columns))
+}
+
+/// Whether a SELECT list item is a COLLECT_SET call of its own, aliased or not, whose array the result returns whole.
+fn whole_set(item: &Value) -> bool {
+    let call = match node_kind(item) {
+        Some(("alias", alias)) => alias.get("this").unwrap_or(item),
+        _ => item,
+    };
+    call.pointer(&format!("/{FUNCTION_KIND}/name"))
+        .or_else(|| call.pointer("/aggregate_function/name"))
+        .and_then(Value::as_str)
+        .is_some_and(|name| name.eq_ignore_ascii_case(COLLECT_SET_NAME))
 }
 
 /// A block's FROM clause, its SELECT list generator's columns and its row-order key, as [`generator_source`] gives them.
@@ -416,6 +440,12 @@ fn set_operation(
         ));
     }
     let all = flag(operation, "all");
+    if (!all || kind != UNION_KIND) && log.uses_between(branches.clone(), COLLECT_SET_ORDER) > 0 {
+        return Err(refused_function(
+            COLLECT_SET_NAME,
+            COLLECT_SET_ORDER_REASON.to_owned(),
+        ));
+    }
     if (!all || kind != UNION_KIND)
         && columns
             .iter()
