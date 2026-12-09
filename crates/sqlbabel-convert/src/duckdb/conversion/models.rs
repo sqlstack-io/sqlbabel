@@ -34,6 +34,8 @@ pub enum DuckdbType {
     Varchar,
     /// `BLOB`.
     Blob,
+    /// `JSON`, text DuckDB has read as JSON, which BigQuery holds as a STRING.
+    Json,
     /// A bare `NULL`, which takes the type its context gives it.
     Null,
 }
@@ -61,6 +63,7 @@ impl DuckdbType {
             Self::Double => "DOUBLE".to_owned(),
             Self::Varchar => "VARCHAR".to_owned(),
             Self::Blob => "BLOB".to_owned(),
+            Self::Json => "JSON".to_owned(),
             Self::Null => "NULL".to_owned(),
         }
     }
@@ -72,7 +75,7 @@ impl DuckdbType {
             Self::Signed { .. } | Self::Unsigned { .. } | Self::Hugeint | Self::Null => "INT64",
             Self::Decimal { .. } => "NUMERIC",
             Self::Double => "FLOAT64",
-            Self::Varchar => "STRING",
+            Self::Varchar | Self::Json => "STRING",
             Self::Blob => "BYTES",
         }
     }
@@ -120,6 +123,13 @@ impl DuckdbType {
             _ => None,
         }
     }
+}
+
+/// What the caller lets a DuckDB conversion rely on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DuckdbOptions {
+    /// Write `lower` and `upper` as BigQuery's LOWER and UPPER with no guard, accepting BigQuery's case for the rare characters the engines map differently.
+    pub case_mapping: bool,
 }
 
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.

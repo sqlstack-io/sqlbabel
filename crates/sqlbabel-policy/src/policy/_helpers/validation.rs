@@ -257,6 +257,11 @@ fn divergence_problems(name: &str, divergence: &Divergence) -> Vec<String> {
             "divergence `{name}` is an assumption, whose failure is a wrong value, so it cannot be loud"
         ));
     }
+    if divergence.kept_under_strict && divergence.failure != DivergenceFailure::Loud {
+        found.push(format!(
+            "divergence `{name}` is kept under --strict, so its failure must be loud"
+        ));
+    }
     if divergence.float64_ulps > MAX_DIVERGENCE_FLOAT64_ULPS {
         found.push(format!(
             "divergence `{name}` lets floats differ by {} units in the last place; the most is \

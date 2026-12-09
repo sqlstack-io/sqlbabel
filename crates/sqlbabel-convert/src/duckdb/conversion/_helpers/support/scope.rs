@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::conversion::_helpers::support::text::quoted;
-use crate::duckdb::conversion::models::{DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted};
 
 /// A relation's columns: the name as defined, and the DuckDB type.
 pub(crate) type Columns = Vec<(String, DuckdbType)>;
@@ -65,4 +65,6 @@ pub(crate) struct Site<'a> {
     pub(crate) scope: &'a Scope,
     /// Whether a bare name may be one of the block's output names, as in `ORDER BY`.
     pub(crate) outputs: bool,
+    /// What the caller lets the conversion rely on.
+    pub(crate) options: DuckdbOptions,
 }

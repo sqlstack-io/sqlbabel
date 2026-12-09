@@ -9,10 +9,10 @@ use sqlbabel_syntax::tokens::errors::ParseFailure;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
 use crate::duckdb::conversion::main::_convert_statement::convert_statement;
-use crate::duckdb::conversion::models::Converted;
+use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
 
-/// The BigQuery conversion of `sql`, which must be one DuckDB statement the parser reads whole.
-pub fn analyze(sql: &str) -> Result<Converted, Refusal> {
+/// The BigQuery conversion of `sql`, which must be one DuckDB statement the parser reads whole, relying on what `options` allows.
+pub fn analyze(sql: &str, options: DuckdbOptions) -> Result<Converted, Refusal> {
     let parsed = parse(sql).map_err(|error| {
         refuse_unparsed(
             &ParseFailure {
@@ -29,7 +29,7 @@ pub fn analyze(sql: &str) -> Result<Converted, Refusal> {
         ));
     }
     match parsed.statements.as_slice() {
-        [statement] => convert_statement(statement),
+        [statement] => convert_statement(statement, options),
         statements => Err(missing(
             statement_construct(),
             format!("a conversion reads one statement, not {}", statements.len()),

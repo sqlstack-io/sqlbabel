@@ -1,4 +1,107 @@
-//! The DuckDB → BigQuery policy text.
+//! The DuckDB → BigQuery policy text and each of its known differences described in plain English.
+
+use crate::known_differences::models::KnownDifference;
+use crate::policy::models::DivergenceFailure;
 
 /// The DuckDB → BigQuery policy, compiled in.
 pub const POLICY_TEXT: &str = include_str!("../../policy-duckdb.toml");
+
+/// One entry per `[divergences.<name>]` of `policy-duckdb.toml`, in its order.
+pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+    KnownDifference {
+        name: "float_raise",
+        title: "BigQuery raises where DuckDB returns an infinity or NaN",
+        differs: "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's \
+                  domain, such as SQRT(-1) or LN(0), where DuckDB returns an infinity or NaN.",
+        details: None,
+        fine_when: "No DOUBLE in the query overflows or leaves a function's domain.",
+        wrong_when: "A value overflows or leaves a function's domain: the converted SQL raises an \
+                     error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "text_raise",
+        title: "BigQuery reads less text as a number or a boolean",
+        differs: "BigQuery's CAST rejects text DuckDB reads, such as '1.5' or '1e3' as an integer, \
+                  '1_000' as any number and 't' or 'yes' as a boolean.",
+        details: None,
+        fine_when: "The text cast holds plain digits, a plain decimal or true and false.",
+        wrong_when: "The text uses a spelling only DuckDB reads: the converted SQL raises an error \
+                     where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "int64_raise",
+        title: "BigQuery raises beyond its one integer type",
+        differs: "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's \
+                  UBIGINT or HUGEINT holds the value.",
+        details: None,
+        fine_when: "Every integer stays between -9223372036854775808 and 9223372036854775807.",
+        wrong_when: "An integer leaves that range: the converted SQL raises an error where DuckDB \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "size_raise",
+        title: "BigQuery's REPEAT, LPAD and RPAD raise past 1 MB",
+        differs: "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, where DuckDB \
+                  returns up to 4 GB.",
+        details: Some(
+            "BigQuery raises \"Output of REPEAT exceeds max allowed output size of 1MB\" or \
+             \"Output of LPAD/RPAD exceeds max allowed output size of 1MB\" for an output longer \
+             than 1,048,576 bytes. A call whose arguments are all literals is measured when it \
+             converts and relies on nothing when its output fits.",
+        ),
+        fine_when: "Every repeated or padded value stays within 1 MB.",
+        wrong_when: "A value passes 1 MB: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "json_syntax_raise",
+        title: "BigQuery rejects four kinds of JSON DuckDB reads",
+        differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \
+                  range, and nesting past 500 levels in JSON, which BigQuery's JSON parser \
+                  rejects.",
+        details: Some(
+            "The converted SQL raises \"BigQuery cannot parse this JSON, which DuckDB reads\" \
+             where json_type, json_exists, json_array_length or json_valid reads such JSON, \
+             and where a cast to JSON cannot tell it from text DuckDB rejects. JSON written \
+             as a literal is read when it converts and relies on nothing when it is standard.",
+        ),
+        fine_when: "Every JSON text the query reads is standard JSON nested at most 500 levels.",
+        wrong_when: "A JSON text holds one of the four: the converted SQL raises an \
+                     error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "case_raise",
+        title: "lower and upper raise on a few rare characters",
+        differs: "DuckDB and BigQuery map a few rare characters to another case differently, such as \
+                  the capital I with a dot, a word-final sigma and the sharp s. Converted lower and \
+                  upper raise on text holding one, and keep this guard in strict mode.",
+        details: Some(
+            "The guard tests a short class of code points that holds every character the engines \
+             map differently; the few extra characters it holds only raise and never change a value. \
+             Set case_mapping = true under [allow] in sqlbabel.toml to write BigQuery's LOWER and UPPER instead.",
+        ),
+        fine_when: "The text holds none of the rare characters, as most text does not.",
+        wrong_when: "The text holds one: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "case_mapping",
+        title: "Plain LOWER and UPPER map a few rare characters differently",
+        differs: "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. \
+                  DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case \
+                  differently, such as the sharp s, which BigQuery uppercases to SS.",
+        details: Some(
+            "Lower case differs for U+0130, U+03A3, U+1C89, U+A7CB, U+A7CC, U+A7CE, U+A7D2, U+A7D4, U+A7DA, U+A7DC, U+10D50, U+10D51, U+10D52, U+10D53, U+10D54, U+10D55, U+10D56, U+10D57, U+10D58, U+10D59, U+10D5A, U+10D5B, U+10D5C, U+10D5D, U+10D5E, U+10D5F, U+10D60, U+10D61, U+10D62, U+10D63, U+10D64, U+10D65, U+16EA0, U+16EA1, U+16EA2, U+16EA3, U+16EA4, U+16EA5, U+16EA6, U+16EA7, U+16EA8, U+16EA9, U+16EAA, U+16EAB, U+16EAC, U+16EAD, U+16EAE, U+16EAF, U+16EB0, U+16EB1, U+16EB2, U+16EB3, U+16EB4, U+16EB5, U+16EB6, U+16EB7, U+16EB8 (U+03A3 only at the end of a word). \
+             Upper case differs for U+00DF, U+0149, U+019B, U+01F0, U+0264, U+0390, U+03B0, U+0587, U+1C8A, U+1E96, U+1E97, U+1E98, U+1E99, U+1E9A, U+1F50, U+1F52, U+1F54, U+1F56, U+1F80, U+1F81, U+1F82, U+1F83, U+1F84, U+1F85, U+1F86, U+1F87, U+1F88, U+1F89, U+1F8A, U+1F8B, U+1F8C, U+1F8D, U+1F8E, U+1F8F, U+1F90, U+1F91, U+1F92, U+1F93, U+1F94, U+1F95, U+1F96, U+1F97, U+1F98, U+1F99, U+1F9A, U+1F9B, U+1F9C, U+1F9D, U+1F9E, U+1F9F, U+1FA0, U+1FA1, U+1FA2, U+1FA3, U+1FA4, U+1FA5, U+1FA6, U+1FA7, U+1FA8, U+1FA9, U+1FAA, U+1FAB, U+1FAC, U+1FAD, U+1FAE, U+1FAF, U+1FB2, U+1FB3, U+1FB4, U+1FB6, U+1FB7, U+1FBC, U+1FC2, U+1FC3, U+1FC4, U+1FC6, U+1FC7, U+1FCC, U+1FD2, U+1FD3, U+1FD6, U+1FD7, U+1FE2, U+1FE3, U+1FE4, U+1FE6, U+1FE7, U+1FF2, U+1FF3, U+1FF4, U+1FF6, U+1FF7, U+1FFC, U+A7CD, U+A7CF, U+A7D3, U+A7D5, U+A7DB, U+FB00, U+FB01, U+FB02, U+FB03, U+FB04, U+FB05, U+FB06, U+FB13, U+FB14, U+FB15, U+FB16, U+FB17, U+10D70, U+10D71, U+10D72, U+10D73, U+10D74, U+10D75, U+10D76, U+10D77, U+10D78, U+10D79, U+10D7A, U+10D7B, U+10D7C, U+10D7D, U+10D7E, U+10D7F, U+10D80, U+10D81, U+10D82, U+10D83, U+10D84, U+10D85, U+16EBB, U+16EBC, U+16EBD, U+16EBE, U+16EBF, U+16EC0, U+16EC1, U+16EC2, U+16EC3, U+16EC4, U+16EC5, U+16EC6, U+16EC7, U+16EC8, U+16EC9, U+16ECA, U+16ECB, U+16ECC, U+16ECD, U+16ECE, U+16ECF, U+16ED0, U+16ED1, U+16ED2, U+16ED3.",
+        ),
+        fine_when: "The text holds none of those characters, or BigQuery's case for them is wanted.",
+        wrong_when: "The text holds one: BigQuery returns its own case for it, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+];

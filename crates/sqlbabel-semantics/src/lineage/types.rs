@@ -218,8 +218,8 @@ pub(crate) trait DialectRules: Sync {
         false
     }
 
-    /// The catalog and schema a stored relation's omitted leading name parts default to, as DuckDB's `memory` and `main`.
-    fn default_catalog_and_schema(&self) -> Option<[&'static str; 2]> {
+    /// The schema a stored relation's omitted schema defaults to, as DuckDB's `main`. The default catalog is the database's name, which lineage cannot see.
+    fn default_schema(&self) -> Option<&'static str> {
         None
     }
 

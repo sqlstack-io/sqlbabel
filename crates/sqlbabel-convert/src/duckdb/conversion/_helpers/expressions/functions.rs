@@ -5,9 +5,11 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::json::json_function;
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
 };
+use crate::duckdb::conversion::_helpers::expressions::text::text_function;
 use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise, float_raise_unless_known, known_double, ranged,
 };
@@ -15,7 +17,9 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, identifier, list, outside_function, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{CONDITIONAL_RULE, FUNCTION_KIND, MATH_RULE};
+use crate::duckdb::conversion::constants::{
+    CONDITIONAL_RULE, FUNCTION_KIND, MATH_RULE, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// Functions over a DOUBLE that BigQuery computes with the same C library call and raises for outside their domain.
@@ -83,11 +87,28 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     for argument in list(node, "args") {
         args.push(expression(argument, site)?);
     }
+    if name == POSITION_FUNCTION {
+        if field(node, "written_as").as_str() != Some(POSITION_IN)
+            || args.len() != POSITION_ARGUMENTS
+        {
+            return Err(refused_function(
+                &name,
+                "no rule converts position other than position(needle IN text)".to_owned(),
+            ));
+        }
+        args.swap(0, 1);
+        return function("strpos", args, site);
+    }
     function(&name, args, site)
 }
 
 /// The function `name` applied to converted arguments.
 fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(converted) =
+        text_function(name, &args, site).or_else(|| json_function(name, &args, site))
+    {
+        return converted;
+    }
     if let Some((_, bigquery)) = DOUBLE_FUNCTIONS.iter().find(|(duckdb, _)| *duckdb == name) {
         let [x] = one(name, &args)?;
         let _rule = site.log.rule(MATH_RULE);
