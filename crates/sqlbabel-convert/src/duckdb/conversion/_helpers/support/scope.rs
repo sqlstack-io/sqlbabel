@@ -37,6 +37,7 @@ impl Scope {
                 constant: None,
                 atomic: true,
                 integer_literal: false,
+                json_read: None,
             }),
             (None, _) => Err(format!("`{name}` names no column the query reads")),
             (Some(_), Some(_)) => Err(format!("`{name}` names several columns the query reads")),

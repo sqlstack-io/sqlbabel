@@ -77,6 +77,7 @@ pub(crate) fn bounded(
                 constant: None,
                 atomic: false,
                 integer_literal: false,
+                json_read: None,
             };
         }
     };
@@ -94,6 +95,7 @@ pub(crate) fn bounded(
         constant: None,
         atomic: true,
         integer_literal: false,
+        json_read: None,
     }
 }
 
@@ -105,6 +107,7 @@ pub(crate) fn doubled(kind: &str, operand: &Emitted) -> Result<Emitted, Refusal>
         constant: None,
         atomic: true,
         integer_literal: false,
+        json_read: None,
     };
     match (operand.data_type, &operand.constant) {
         (DuckdbType::Double, _) => Ok(operand.clone()),

@@ -172,6 +172,31 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT IFNULL(ARRAY_LENGTH(JSON_QUERY_ARRAY(JSON_QUERY(PARSE_JSON('{\"b\": [1, 2]}', wide_number_mode => 'round'), '$.b'))), IF(JSON_QUERY(PARSE_JSON('{\"b\": [1, 2]}', wide_number_mode => 'round'), '$.b') IS NULL, NULL, 0)) AS r FROM input",
         },
         ConvertTestCase {
+            description: "a real in a JSON literal folds to DuckDB's shortest round-trip digits, 16 of them included",
+            query: r#"SELECT CAST('{"a": 0.30000000000000001}' AS JSON) ->> '$.a' AS r, CAST('[3.14159265358979323846, 12345678901234567.0]' AS JSON) ->> '$[1]' AS s, json_value(CAST('[3.14159265358979323846]' AS JSON), '$[0]') AS t FROM input"#,
+            expected_sql: r#"SELECT '0.3' AS r, '12345678901234568.0' AS s, '3.141592653589793' AS t FROM input"#,
+        },
+        ConvertTestCase {
+            description: "an integer in a JSON literal keeps its digits, -0 aside, and a whole real gets .0",
+            query: r#"SELECT CAST('[-0, 18446744073709551616, 1E2, -0.0]' AS JSON) ->> '$[0]' AS r, CAST('[18446744073709551616]' AS JSON) ->> '$[0]' AS s, CAST('[1E2]' AS JSON) ->> '$[0]' AS t, CAST('[-0.0]' AS JSON) ->> '$[0]' AS u FROM input"#,
+            expected_sql: r#"SELECT '0' AS r, '18446744073709551616' AS s, '100.0' AS t, '-0.0' AS u FROM input"#,
+        },
+        ConvertTestCase {
+            description: "a JSON subtree folds minified with its numbers re-printed, fixed from 1e-6 to below 1e21; a JSON null read as JSON is null",
+            query: r#"SELECT CAST('{"o": {"k": [10.50, 1e21, 1.5e-7, 0.000001, "x", true, null]}, "n": null}' AS JSON) -> '$.o' AS r, (CAST('{"n": null}' AS JSON) -> '$.n')::VARCHAR AS s, CAST('{"n": null}' AS JSON) ->> 'n' AS t, json_value(CAST('{"o": [1]}' AS JSON), '$.o') AS u, CAST('{"a": 1}' AS JSON) ->> '$.b' AS v FROM input"#,
+            expected_sql: r#"SELECT '{"k":[10.5,1e21,1.5e-7,0.000001,"x",true,null]}' AS r, 'null' AS s, CAST(NULL AS STRING) AS t, CAST(NULL AS STRING) AS u, CAST(NULL AS STRING) AS v FROM input"#,
+        },
+        ConvertTestCase {
+            description: "a JSON literal's number cast to DECIMAL rounds the text DuckDB prints",
+            query: r#"SELECT CAST(CAST('{"a": 2.675}' AS JSON) ->> '$.a' AS DECIMAL(10, 2)) AS r, CAST(CAST('{"a": 2.50}' AS JSON) -> '$.a' AS DOUBLE) AS s FROM input"#,
+            expected_sql: r#"SELECT NUMERIC '2.68' AS r, 2.5 AS s FROM input"#,
+        },
+        ConvertTestCase {
+            description: "a read of a JSON literal escaping a surrogate folds to the guard's error, where BigQuery reads a replacement character",
+            query: r#"SELECT CAST('{"s": "\ud83d\ude00"}' AS JSON) ->> '$.s' AS r FROM input"#,
+            expected_sql: "SELECT ERROR('BigQuery reads an escaped surrogate in this JSON as a replacement character, where DuckDB reads the character a pair escapes and rejects a lone one') AS r FROM input",
+        },
+        ConvertTestCase {
             description: "one-argument trim strips spaces only, where BigQuery's strips all whitespace",
             query: "SELECT trim(CAST(i AS VARCHAR)) AS r FROM input",
             expected_sql: "SELECT TRIM(CAST(i AS STRING), ' ') AS r FROM input",
@@ -361,16 +386,6 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule converts a GLOB pattern known only when it runs",
         },
         RefuseTestCase {
-            description: "-> refuses, as DuckDB re-prints the numbers it reads out of JSON",
-            query: "SELECT CAST('{}' AS JSON) -> '$.a' AS r FROM input",
-            expected_reason: "DuckDB re-prints the numbers it reads out of JSON",
-        },
-        RefuseTestCase {
-            description: "->> refuses for the same reason",
-            query: "SELECT CAST('{}' AS JSON) ->> '$.a' AS r FROM input",
-            expected_reason: "DuckDB re-prints the numbers it reads out of JSON",
-        },
-        RefuseTestCase {
             description: "json_keys refuses, as BigQuery sorts keys and keeps one of each",
             query: "SELECT json_keys(CAST('{}' AS JSON)) AS r FROM input",
             expected_reason: "BigQuery's JSON type sorts them and keeps one of each",
@@ -419,7 +434,10 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
 #[test]
 fn given_case_mapping_allowed_when_lower_or_upper_converts_then_it_is_bigquerys_own_with_no_guard()
 {
-    let options = DuckdbOptions { case_mapping: true };
+    let options = DuckdbOptions {
+        case_mapping: true,
+        ..DuckdbOptions::default()
+    };
     let test_cases = [
         ConvertTestCase {
             description: "lower of a column is BigQuery's LOWER",

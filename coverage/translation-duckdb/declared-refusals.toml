@@ -19,3 +19,31 @@ statements = [
   "translation/expressions/data-types.boolean.toml#t003_boundary",
   "translation/expressions/data-types.ubigint.toml#t003_boundary",
 ]
+
+[[declared]]
+id = "json-number-raise"
+divergence = "json_number_raise"
+reason = "BigQuery cannot print a JSON real as DuckDB re-prints it when the real's shortest form has 16 significant digits or it lies below 2.2e-308, and DuckDB casts a real of 1e21 or more to a DECIMAL too narrow for it without checking; the converted read raises on such a real rather than return another value."
+statements = [
+  "translation/expressions/json-functions.op-arrow-text.toml#t011_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t012_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t013_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t020_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t021_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t022_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t023_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t011_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t012_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t013_boundary",
+]
+
+[[declared]]
+id = "json-surrogate-raise"
+divergence = "json_syntax_raise"
+reason = "BigQuery's reads of JSON text turn an escaped surrogate pair into replacement characters, where DuckDB reads the one character the pair escapes; the converted read raises where its document escapes a surrogate rather than return other text."
+statements = [
+  "translation/expressions/json-functions.op-arrow-text.toml#t025_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t015_boundary",
+  "translation/functions/json-functions.json-value.toml#t012_boundary",
+  "translation/functions/json-functions.json.toml#t008_boundary",
+]
