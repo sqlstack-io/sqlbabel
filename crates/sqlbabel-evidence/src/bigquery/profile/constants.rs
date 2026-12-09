@@ -49,6 +49,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("numeric overflow", ErrorKind::NumericOverflow),
     ("Out of Range Error", ErrorKind::NumericOverflow),
     (
+        "Conversion Error: Could not decode string as base64",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "Floating point error in function",
         ErrorKind::InvalidArgument,
     ),
