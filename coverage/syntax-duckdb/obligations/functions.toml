@@ -17783,101 +17783,114 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o002"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o018"
+kind = "operand_type_class"
+required = true
+target = "<varchar>"
+note = "a valid operand"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o019"
+kind = "option_present"
+required = true
+target = "[ , SKIP_DEFAULT := <boolean> ]"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o020"
+kind = "option_absent"
+required = true
+target = "[ , SKIP_DEFAULT := <boolean> ]"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o021"
 kind = "required_operand_missing"
 required = true
-target = "varchar"
-note = "omit varchar"
+target = "<boolean> in [ , SKIP_DEFAULT := <boolean> ]"
+note = "omit <boolean>"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o003"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o022"
 kind = "operand_type_class"
 required = true
-target = "varchar"
+target = "<boolean> in [ , SKIP_DEFAULT := <boolean> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o004"
-kind = "operand_type_class"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o023"
+kind = "option_present"
 required = true
-target = "skip_default"
-note = "a valid expression"
+target = "[ , SKIP_EMPTY := <boolean> ]"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o005"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o024"
+kind = "option_absent"
+required = true
+target = "[ , SKIP_EMPTY := <boolean> ]"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o025"
 kind = "required_operand_missing"
 required = true
-target = "boolean"
-note = "omit boolean"
+target = "<boolean> in [ , SKIP_EMPTY := <boolean> ]"
+note = "omit <boolean>"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o006"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o026"
 kind = "operand_type_class"
 required = true
-target = "boolean"
+target = "<boolean> in [ , SKIP_EMPTY := <boolean> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o007"
-kind = "operand_type_class"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o027"
+kind = "option_present"
 required = true
-target = "skip_empty"
-note = "a valid operand"
+target = "[ , SKIP_NULL := <boolean> ]"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o008"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o028"
+kind = "option_absent"
+required = true
+target = "[ , SKIP_NULL := <boolean> ]"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o029"
 kind = "required_operand_missing"
 required = true
-target = "boolean #2"
-note = "omit boolean"
+target = "<boolean> in [ , SKIP_NULL := <boolean> ]"
+note = "omit <boolean>"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o009"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o030"
 kind = "operand_type_class"
 required = true
-target = "boolean #2"
+target = "<boolean> in [ , SKIP_NULL := <boolean> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o010"
-kind = "operand_type_class"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o031"
+kind = "option_present"
 required = true
-target = "skip_null"
-note = "a valid operand"
+target = "[ , FORMAT := <boolean> ]"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o011"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o032"
+kind = "option_absent"
+required = true
+target = "[ , FORMAT := <boolean> ]"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o033"
 kind = "required_operand_missing"
 required = true
-target = "boolean #3"
-note = "omit boolean"
+target = "<boolean> in [ , FORMAT := <boolean> ]"
+note = "omit <boolean>"
 
 [[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o012"
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o034"
 kind = "operand_type_class"
 required = true
-target = "boolean #3"
-note = "a valid operand"
-
-[[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o013"
-kind = "operand_type_class"
-required = true
-target = "format"
-note = "a valid operand"
-
-[[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o014"
-kind = "required_operand_missing"
-required = true
-target = "boolean #4"
-note = "omit boolean"
-
-[[obligation]]
-id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o015"
-kind = "operand_type_class"
-required = true
-target = "boolean #4"
+target = "<boolean> in [ , FORMAT := <boolean> ]"
 note = "a valid operand"
 
 [[obligation]]
@@ -17887,10 +17900,40 @@ required = true
 note = "the form without its required ("
 
 [[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o035"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SKIP_DEFAULT in [ , SKIP_DEFAULT := <boolean> ]"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o036"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SKIP_EMPTY in [ , SKIP_EMPTY := <boolean> ]"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o037"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SKIP_NULL in [ , SKIP_NULL := <boolean> ]"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o038"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required FORMAT in [ , FORMAT := <boolean> ]"
+
+[[obligation]]
 id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o017"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "dd.functions.sql-to-and-from-json.json-serialize-sql.o039"
+kind = "interaction_all_options"
+required = true
+note = "every independent option of one production together"
 
 [[obligation]]
 id = "dd.functions.struct.remap-struct.o001"
