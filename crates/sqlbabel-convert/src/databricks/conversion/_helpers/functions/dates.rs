@@ -588,7 +588,10 @@ fn made_time(values: &[Emitted]) -> Option<Emitted> {
 /// `DATE_FROM_UNIX_DATE(n)` of an integer, or of text cast to INT as Databricks casts it; DuckDB keeps days 2^31-1 and -(2^31-1) for its infinite dates, so those raise, relying on EPOCH_RANGE.
 fn date_from_unix_date(values: &[Emitted]) -> Option<Emitted> {
     let [days] = values else { return None };
-    if small_integer(days.data_type) {
+    if matches!(
+        days.data_type,
+        DatabricksType::TinyInt | DatabricksType::SmallInt
+    ) {
         return Some(typed(
             format!("DATE '{EPOCH_DATE}' + CAST({} AS INTEGER)", days.sql),
             DatabricksType::Date,

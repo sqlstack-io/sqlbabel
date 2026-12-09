@@ -1,5 +1,6 @@
 //! DATE_FORMAT and TO_CHAR of a date or timestamp with a constant pattern whose Java letters `strftime` writes alike, and TO_CHAR and TO_NUMBER with a constant number format.
 
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 use crate::databricks::conversion::_helpers::expressions::literals::{
@@ -7,11 +8,11 @@ use crate::databricks::conversion::_helpers::expressions::literals::{
 };
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
-    DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, FORMAT_NUMBER_PATTERN_LENGTH,
-    FORMAT_NUMBER_PLACES_UNREAD, JAVA_ASCII_WHITESPACE, JAVA_FRACTION_DIGITS, JVM_ARRAY_ERROR,
-    JVM_ARRAY_LIMIT, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION, NUMBER_FORMAT_MISMATCH_ERROR,
-    NUMBER_FORMAT_OVERFLOW_ERROR, TIME_EPOCH_DATE, TIME_PATTERN_LETTERS, UNFORMATTED_YEAR_ERROR,
-    UNREAD_NUMBER_TEXT_ERROR, ZERO_FORMAT_ERROR,
+    DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, DOUBLE_SURE_DIGITS, FORMAT_NUMBER_DOUBLE_ERROR,
+    FORMAT_NUMBER_PATTERN_LENGTH, FORMAT_NUMBER_PLACES_UNREAD, JAVA_ASCII_WHITESPACE,
+    JAVA_FRACTION_DIGITS, JVM_ARRAY_ERROR, JVM_ARRAY_LIMIT, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION,
+    NUMBER_FORMAT_MISMATCH_ERROR, NUMBER_FORMAT_OVERFLOW_ERROR, TIME_EPOCH_DATE,
+    TIME_PATTERN_LETTERS, UNFORMATTED_YEAR_ERROR, UNREAD_NUMBER_TEXT_ERROR, ZERO_FORMAT_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, DigitRun, Emitted, Literal, NumberFormat,
@@ -38,7 +39,7 @@ pub(crate) fn number_format_rewrite(name: &str) -> Option<Rewrite> {
     Some(rewrite)
 }
 
-/// `FORMAT_NUMBER(x, d)` of an integer or DECIMAL and an INT count of places: grouped by commas with `d` places rounded half to even, NULL for a negative `d`; an integer writes at most 340 places, as Java's DecimalFormat does for a `long`, and places whose pattern is longer than the JVM allocates raise. A DOUBLE is left out: Databricks writes the digits of Java's `Double.toString`, which for some values, such as 1e23 as 9.999999999999999E22, are not the shortest digits DuckDB writes.
+/// `FORMAT_NUMBER(x, d)` of an integer or DECIMAL and an INT count of places: grouped by commas with `d` places rounded half to even, NULL for a negative `d`; an integer writes at most 340 places, as Java's DecimalFormat does for a `long`, and places whose pattern is longer than the JVM allocates raise. A DOUBLE is written as `double_number_text` says.
 fn format_number(values: &[Emitted]) -> Option<Emitted> {
     let [value, places] = values else {
         return None;
@@ -74,6 +75,7 @@ fn format_number(values: &[Emitted]) -> Option<Emitted> {
                  ELSE (CASE WHEN {x} < 0 THEN '-' ELSE '' END) || format('{{:,}}', {rounded} // {unit}) || {fraction} || {padding} END"
             )
         }
+        DatabricksType::Double => double_number_text(x, d),
         _ => return None,
     };
     Some(typed(
@@ -85,6 +87,31 @@ fn format_number(values: &[Emitted]) -> Option<Emitted> {
         ),
         DatabricksType::String,
     ))
+}
+
+/// FORMAT_NUMBER's text of the DOUBLE `x` to `d` places, at most JAVA_FRACTION_DIGITS: Java rounds its own digits of
+/// `x` half to even, deciding a tie by the exact value. To DOUBLE_SURE_DIGITS significant digits, or when `x` is a short
+/// decimal exactly, every reading of `x` rounds alike, so this rounds the exact value; past them it raises, relying on
+/// JAVA_DOUBLE_DIGITS.
+fn double_number_text(x: &str, d: &str) -> String {
+    let places = format!("least({d}, {JAVA_FRACTION_DIGITS})");
+    let exact = format!("printf('%.40e', abs({x}))");
+    let exponent = format!("CAST(split_part({exact}, 'e', 2) AS INTEGER)");
+    let exact_digits = format!("rtrim(replace(split_part({exact}, 'e', 1), '.', ''), '0')");
+    let shortest_digits = format!(
+        "rtrim(ltrim(regexp_replace(split_part(CAST(abs({x}) AS VARCHAR), 'e', 1), '[^0-9]', '', 'g'), '0'), '0')"
+    );
+    let fixed = format!("printf('%.' || {places} || 'f', abs({x}))");
+    let grouped = format!(
+        "reverse(rtrim(regexp_replace(reverse(split_part({fixed}, '.', 1)), '([0-9]{{3}})', '\\1,', 'g'), ','))"
+    );
+    format!(
+        "CASE WHEN isnan({x}) THEN 'NaN' WHEN isinf({x}) THEN (CASE WHEN {x} > 0 THEN '\u{221e}' ELSE '-\u{221e}' END) \
+         WHEN {x} <> 0 AND {exponent} + 1 + {places} > {DOUBLE_SURE_DIGITS} AND {exact_digits} <> {shortest_digits} THEN {} \
+         ELSE (CASE WHEN {x} < 0 THEN '-' ELSE '' END) || {grouped} \
+         || (CASE WHEN {places} > 0 THEN '.' || split_part({fixed}, '.', 2) ELSE '' END) END",
+        raised(FORMAT_NUMBER_DOUBLE_ERROR)
+    )
 }
 
 /// `TO_CHAR(x, format)`: a date or timestamp by its pattern, an integer or decimal by its number format, NULL for a NULL format.

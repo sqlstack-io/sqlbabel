@@ -260,6 +260,24 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "java_double_digits",
+        title: "CONV and FORMAT_NUMBER raise an error where Java's digits of a DOUBLE are ambiguous",
+        differs: "Databricks reads a DOUBLE for CONV and FORMAT_NUMBER through Java's text of it, \
+                  whose digits for some values are neither the shortest nor the exact ones: \
+                  CONV(1e23, 10, 36) gives '9' and FORMAT_NUMBER(1e23, 0) gives \
+                  99,999,999,999,999,990,000,000, from 9.999999999999999E22.",
+        details: Some(
+            "CONV is affected for a DOUBLE outside 10^-3 to 10^7 just below the one-digit value \
+             it rounds to. FORMAT_NUMBER is affected for a DOUBLE shown to more than 15 \
+             significant digits whose value is no short decimal.",
+        ),
+        fine_when: "FORMAT_NUMBER shows at most 15 significant digits, and CONV reads a DOUBLE \
+                    that is not just below a one-digit value.",
+        wrong_when: "Those digits are ambiguous: DuckDB raises an error where Databricks returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "regex_column_pattern",
         title: "Regular-expression functions raise an error for a column pattern holding a metacharacter",
         differs: "Databricks reads regular expressions with Java's syntax and DuckDB with RE2's, \

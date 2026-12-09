@@ -45,10 +45,10 @@ use crate::databricks::conversion::_helpers::support::typing::{recorded_rejectio
 use crate::databricks::conversion::constants::{
     ARRAY_LENGTH_RULE, ASSERTION_MESSAGE, COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR,
     EPOCH_FUNCTIONS, EPOCH_RANGE, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES,
-    INDEX_RULE, INT_COUNT_ERROR, IP_RULE, LPAD_FUNCTION, LPAD_WINDOW, MAP_RULE,
-    NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE, REWRITE_RULE,
-    SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE, STRUCT_RULE,
-    UNIX_DATE_FUNCTION,
+    INDEX_RULE, INT_COUNT_ERROR, IP_RULE, JAVA_DOUBLE_DIGITS, JAVA_DOUBLE_FUNCTIONS, LPAD_FUNCTION,
+    LPAD_WINDOW, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE,
+    REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
+    STRUCT_RULE, UNIX_DATE_FUNCTION,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -155,12 +155,26 @@ pub(crate) fn applied(
         site.log.divergence(divergence, &format!("fn:{name}"));
     }
     if EPOCH_FUNCTIONS.contains(&name) && epoch_bounded(values)
-        || name == UNIX_DATE_FUNCTION && !values.iter().all(|value| small_integer(value.data_type))
+        || name == UNIX_DATE_FUNCTION
+            && !values.iter().all(|value| {
+                matches!(
+                    value.data_type,
+                    DatabricksType::TinyInt | DatabricksType::SmallInt
+                )
+            })
     {
         site.log.divergence(EPOCH_RANGE, &format!("fn:{name}"));
     }
     if name == LPAD_FUNCTION && lpad_reaches_window(values) {
         site.log.divergence(LPAD_WINDOW, "fn:LPAD");
+    }
+    if JAVA_DOUBLE_FUNCTIONS.contains(&name)
+        && values
+            .first()
+            .is_some_and(|number| number.data_type == DatabricksType::Double)
+    {
+        site.log
+            .divergence(JAVA_DOUBLE_DIGITS, &format!("fn:{name}"));
     }
     if rule == REGEX_RULE
         && values

@@ -1,5 +1,6 @@
 //! Number functions: remainders and quotients raising on zero, rounding, signs and NaN tests.
 
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 use crate::databricks::conversion::_helpers::expressions::bitwise::shifted;
@@ -13,8 +14,9 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, smal
 use crate::databricks::conversion::_helpers::support::typing::{same_cast, wider_integer};
 use crate::databricks::conversion::constants::{
     BASE_DIGITS, BIGINT_MAX, BIGINT_MIN, BIGINT_SPAN_DOUBLE, BIT_POSITION_ERROR, BITMAP_BITS,
-    DECIMAL_QUOTIENT_SCALE, EULER, FACTORIAL_MAX, LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS,
-    MAX_DECIMAL_PRECISION, SIGN_BIT, UNSIGNED_SPAN,
+    CONV_DOUBLE_ERROR, DECIMAL_QUOTIENT_SCALE, EULER, FACTORIAL_MAX, JAVA_PLAIN_DOUBLE,
+    LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS, MAX_DECIMAL_PRECISION, SIGN_BIT,
+    UNSIGNED_SPAN,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Shift};
 
@@ -334,7 +336,7 @@ fn binary_text(values: &[Emitted]) -> Option<Emitted> {
     })
 }
 
-/// `CONV(n, from, to)` of `n`, text, an integer or a decimal read as its text, without end spaces, as Spark's NumberConverter: unsigned 64-bit, NULL for a base outside 2 to 36, raising on overflow.
+/// `CONV(n, from, to)` of `n`, text, an integer or a decimal read as its text, or a DOUBLE read as Java's text, without end spaces, as Spark's NumberConverter: unsigned 64-bit, NULL for a base outside 2 to 36, raising on overflow.
 fn convert_base(values: &[Emitted]) -> Option<Emitted> {
     let [number, from, to] = values else {
         return None;
@@ -349,6 +351,7 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
             format!("CAST({} AS VARCHAR)", number.sql),
             DatabricksType::String,
         ),
+        DatabricksType::Double => java_double_text(&number.sql),
         _ => return None,
     };
     if captured(&from.sql) {
@@ -393,6 +396,26 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
         ),
         DatabricksType::String,
     ))
+}
+
+/// The start of Java's `Double.toString` text of the DOUBLE `x` up to its dot, which is all CONV reads: the sign and the
+/// integer part between 10^-3 and 10^7 and for zero, else the first digit, and `NaN`, `Infinity` or `-Infinity`.
+/// Java's first digit is the exact value's, except just below a one-digit value, such as 1e23, where Java prints
+/// either digit; there it raises, relying on JAVA_DOUBLE_DIGITS.
+fn java_double_text(x: &str) -> Emitted {
+    let (low, high) = JAVA_PLAIN_DOUBLE;
+    let exact = format!("substr(printf('%.25e', abs({x})), 1, 1)");
+    let shortest = format!("regexp_extract(CAST(abs({x}) AS VARCHAR), '[1-9]')");
+    typed(
+        format!(
+            "(CASE WHEN isnan({x}) THEN 'NaN' WHEN isinf({x}) THEN (CASE WHEN {x} > 0 THEN 'Infinity' ELSE '-Infinity' END) \
+             ELSE (CASE WHEN signbit({x}) THEN '-' ELSE '' END) || (CASE \
+             WHEN abs({x}) < {high} AND (abs({x}) >= {low} OR {x} = 0) THEN CAST(CAST(trunc(abs({x})) AS BIGINT) AS VARCHAR) \
+             WHEN {exact} <> {shortest} THEN {} ELSE {exact} END) END)",
+            raised(CONV_DOUBLE_ERROR)
+        ),
+        DatabricksType::String,
+    )
 }
 
 /// `a DIV b` of integers, or of a decimal and a decimal or an integer column: the quotient truncated toward zero as BIGINT, raising on zero and overflow.

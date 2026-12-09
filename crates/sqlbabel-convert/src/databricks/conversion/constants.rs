@@ -504,6 +504,18 @@ pub const EPOCH_RANGE: &str = "epoch_count_range";
 pub const LPAD_FUNCTION: &str = "LPAD";
 /// The divergence LPAD relies on when its length can reach the bytes below the JVM's limit where Databricks fails unpredictably.
 pub const LPAD_WINDOW: &str = "lpad_jvm_window";
+/// The functions that read a DOUBLE argument through Java's text of it, relying on JAVA_DOUBLE_DIGITS.
+pub const JAVA_DOUBLE_FUNCTIONS: &[&str] = &["CONV", "FORMAT_NUMBER"];
+/// The divergence a function reading Java's text of a DOUBLE relies on where those digits are ambiguous.
+pub const JAVA_DOUBLE_DIGITS: &str = "java_double_digits";
+/// What CONV of a DOUBLE raises where Java's first digit is ambiguous, relying on JAVA_DOUBLE_DIGITS. It holds no quote, as it is written inside a SQL string.
+pub const CONV_DOUBLE_ERROR: &str = "java_double_digits: a DOUBLE just below the one-digit value it rounds to, such as 1e23, which Java prints starting with either digit";
+/// What FORMAT_NUMBER of a DOUBLE raises where Java's digits are ambiguous, relying on JAVA_DOUBLE_DIGITS. It holds no quote, as it is written inside a SQL string.
+pub const FORMAT_NUMBER_DOUBLE_ERROR: &str = "java_double_digits: a DOUBLE shown to more than 15 significant digits whose value is no short decimal, such as 1e23, which Java writes from its own digits of it";
+/// The magnitudes Java's Double.toString writes without an exponent, from 10^-3 up to below 10^7, as DuckDB DOUBLE literals.
+pub const JAVA_PLAIN_DOUBLE: (&str, &str) = ("1e-3", "1e7");
+/// The significant digits of a DOUBLE that every reading of it agrees on, so FORMAT_NUMBER rounds its exact value to them.
+pub const DOUBLE_SURE_DIGITS: i64 = 15;
 /// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.

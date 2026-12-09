@@ -642,6 +642,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "FORMAT_NUMBER of a DOUBLE rounds its exact value to the places, raising past the digits every reading of it agrees on",
+            query: "SELECT format_number(CAST(x1 AS DOUBLE), 2) AS r FROM input",
+            expected_sql: &[
+                "printf('%.' || least(2, 340) || 'f', abs(CAST(\"x1\" AS DOUBLE)))",
+                "THEN (CASE WHEN CAST(\"x1\" AS DOUBLE) > 0 THEN '\u{221e}' ELSE '-\u{221e}' END)",
+                "error('java_double_digits: a DOUBLE shown to more than 15 significant digits",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "CONV of a DOUBLE reads Java's text up to its dot, raising where Java's first digit is ambiguous",
+            query: "SELECT conv(CAST(x1 AS DOUBLE), 10, 36) AS r FROM input",
+            expected_sql: &[
+                "WHEN isnan(CAST(\"x1\" AS DOUBLE)) THEN 'NaN'",
+                "THEN CAST(CAST(trunc(abs(CAST(\"x1\" AS DOUBLE))) AS BIGINT) AS VARCHAR)",
+                "error('java_double_digits: a DOUBLE just below the one-digit value it rounds to",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "DATE_FORMAT writes Java's pattern letters and quoted text with strftime",
             query: "SELECT date_format(CAST(s AS DATE), 'MMM d, yyyy \\'at\\' h a') AS r FROM input",
             expected_sql: &[
@@ -1376,16 +1396,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a FLOAT number for CONV, whose text Java writes differently",
             query: "SELECT conv(CAST(x1 AS FLOAT), 10, 2) AS r FROM input",
             expected_reason: "CONV",
-        },
-        RefuseTestCase {
-            description: "a DOUBLE number for CONV, which Java writes as 9.999999999999999E22 for 1e23",
-            query: "SELECT conv(CAST(x1 AS DOUBLE), 10, 36) AS r FROM input",
-            expected_reason: "CONV",
-        },
-        RefuseTestCase {
-            description: "FORMAT_NUMBER of a DOUBLE, whose digits Databricks takes from Java's text",
-            query: "SELECT format_number(CAST(x1 AS DOUBLE), 2) AS r FROM input",
-            expected_reason: "FORMAT_NUMBER",
         },
         RefuseTestCase {
             description: "TO_CHAR of text, which Databricks formats as a number",
