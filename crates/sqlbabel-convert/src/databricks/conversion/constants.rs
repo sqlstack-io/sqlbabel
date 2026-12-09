@@ -1173,10 +1173,12 @@ pub const RENDERED_ELEMENTS: &[Element] = &[
 ];
 /// The magnitude from which Java's Float.toString keeps more digits than the shortest, 2^24, where every FLOAT is whole.
 pub const JAVA_FLOAT_TEXT_LIMIT: &str = "16777216";
+/// The least normal FLOAT, 2^-126; below it, and at a power of two below 10^-3, Java's Float.toString can keep more digits than the shortest.
+pub const FLOAT_LEAST_NORMAL: &str = "1.1754943508222875e-38";
 /// The most significant digits a FLOAT's shortest text needs, nine.
 pub const FLOAT_TEXT_DIGITS: usize = 9;
 /// What a FLOAT array element whose text no rule writes as Databricks does raises.
-pub const FLOAT_TEXT_ERROR: &str = "no rule writes a FLOAT array element of 2^24 or more, NaN, an infinity or -0.0 as Databricks returns it";
+pub const FLOAT_TEXT_ERROR: &str = "no rule writes a FLOAT array element of 2^24 or more, a subnormal, a power of two below 10^-3, NaN, an infinity or -0.0 as Databricks returns it";
 /// The control characters whose JSON escapes in an array no recording shows Databricks writing.
 pub const CONTROL_CHARACTERS: &str = r"[\x00\x08\x0c\x0d]";
 /// The error a string array holding a control character raises in DuckDB.

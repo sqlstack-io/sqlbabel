@@ -46,6 +46,8 @@ fn given_vector_functions_when_converted_then_duckdb_computes_them_in_double_as_
                 "lambda total: CASE WHEN total = 0 THEN NULL ELSE list_transform(CAST([CAST(\"x1\" AS FLOAT)] AS DOUBLE[]), lambda element: CAST(element / total AS FLOAT)) END",
                 "WHEN CAST(printf('%.0e', abs(element)) AS FLOAT) = abs(element) THEN printf('%.0e', abs(element))",
                 "abs(element) >= 16777216",
+                "OR (element <> 0 AND (abs(element) < 1.1754943508222875e-38 \
+         OR (abs(element) < 1e-3 AND CAST(abs(element) AS DOUBLE) = power(2.0, round(log2(abs(element)))))))",
             ],
             expected_types: &[DatabricksType::Array(Element::Float)],
         },
