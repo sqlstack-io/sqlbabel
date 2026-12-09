@@ -506,6 +506,24 @@ fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duck
             expected_resolved: true,
         },
         ResolvedReadTestCase {
+            description: "unresolved when a file-backed database's catalog names the default schema's table",
+            sql: "SELECT shop_db.main.orders.status AS v FROM orders",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when a file-backed database's catalog names a table directly",
+            sql: "SELECT shop_db.orders.status AS v FROM orders",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved, naming no column, when an alias named like a file catalog has no such column",
+            sql: "SELECT shop_db.main.orders.status AS v FROM orders, customers AS shop_db",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
             description: "unresolved when the leading part is another catalog",
             sql: "SELECT other.shop.products.sku AS v FROM shop.products",
             expected_sources: &[],
