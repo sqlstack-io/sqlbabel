@@ -109,6 +109,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list with each element written as a string."
 
 [[comparator.type_equality]]
+snowflake = "ARRAY<FLOAT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list with each element written as Java's Float.toString writes it."
+
+[[comparator.type_equality]]
 snowflake = "ARRAY<STRING>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list of the strings, with quotes and backslashes escaped."
@@ -429,11 +434,11 @@ many-rows = 124099191718
 # dominant-value paths give its total, NaN propagates and a zero total is positive.
 
 [divergences.float_sum_order]
-constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG", "fn:REGR_AVGX", "fn:REGR_AVGY"]
+constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG", "fn:REGR_AVGX", "fn:REGR_AVGY", "fn:VECTOR_SUM"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order; AVG of integers sums them as DOUBLE too. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, or integers whose absolute values total less than 2^53, and raises otherwise. The failure is loud, never a wrong value."
+reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order; AVG of integers sums them as DOUBLE too. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, or integers whose absolute values total less than 2^53, and raises otherwise. VECTOR_SUM adds FLOAT vectors element by element in FLOAT: VECTOR_SUM of [0.1, 1e8], [0.2, 1] and [0.3, -1e8] was recorded as [0.6, 0.0], the 1 lost beside 1e8. The converted SQL sums at most two vectors, or values that are whole multiples of one power of two totalling at most 2^24 of them, and raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: the total is too large for an exact DOUBLE sum*"]
 
 # COLLECT_LIST and ARRAY_AGG follow Snowflake's array_agg_order: Spark documents collect_list as
@@ -590,4 +595,5 @@ reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table
 [expected_divergences]
 "translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
+"translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"

@@ -562,6 +562,15 @@ pub const INDEX_BOUNDS_ERROR: &str = "the index is outside the array";
 pub const VECTOR_DIMENSION_ERROR: &str = "the vectors have different dimensions";
 /// How many products Databricks adds left to right into one block before adding the block to a vector sum.
 pub const VECTOR_BLOCK: usize = 8;
+/// The scales, as powers of two, at which VECTOR_SUM checks its FLOAT values are whole multiples, so every order of addition is exact.
+pub const VECTOR_SUM_SCALES: [u32; 3] = [0, 8, 16];
+/// The most whole units FLOAT adds exactly, 2^24, its significand.
+pub const FLOAT_SUM_UNITS: u64 = 1 << 24;
+/// The two terms VECTOR_SUM's lambda adds.
+pub const VECTOR_SUM_TERMS: (&str, &str) = ("vector_sum_a", "vector_sum_b");
+/// What VECTOR_SUM raises where the order of addition can change its value, relying on the divergence float_sum_order. It holds no quote, as it is written inside a SQL string.
+pub const VECTOR_SUM_ORDER_ERROR: &str =
+    "float_sum_order: a FLOAT vector sum whose value depends on the order of addition";
 
 /// COUNT, the one aggregate with a `*` argument and a DISTINCT form that changes its result.
 pub const COUNT_NAME: &str = "COUNT";
@@ -1162,6 +1171,12 @@ pub const RENDERED_ELEMENTS: &[Element] = &[
     Element::Int,
     Element::BigInt,
 ];
+/// The magnitude from which Java's Float.toString keeps more digits than the shortest, 2^24, where every FLOAT is whole.
+pub const JAVA_FLOAT_TEXT_LIMIT: &str = "16777216";
+/// The most significant digits a FLOAT's shortest text needs, nine.
+pub const FLOAT_TEXT_DIGITS: usize = 9;
+/// What a FLOAT array element whose text no rule writes as Databricks does raises.
+pub const FLOAT_TEXT_ERROR: &str = "no rule writes a FLOAT array element of 2^24 or more, NaN, an infinity or -0.0 as Databricks returns it";
 /// The control characters whose JSON escapes in an array no recording shows Databricks writing.
 pub const CONTROL_CHARACTERS: &str = r"[\x00\x08\x0c\x0d]";
 /// The error a string array holding a control character raises in DuckDB.
@@ -1522,6 +1537,7 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BITMAP_OR_AGG", "bit_or"),
     ("BITMAP_AND_AGG", "bit_and"),
     ("BITMAP_CONSTRUCT_AGG", "bitstring_agg"),
+    ("VECTOR_SUM", "list"),
     ("VAR_POP", "var_pop"),
     ("VAR_SAMP", "var_samp"),
     ("VARIANCE", "var_samp"),

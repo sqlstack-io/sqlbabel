@@ -126,8 +126,11 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
              converted SQL sums only where every order gives the exact total: values that are \
              whole multiples of one power of two, with a small enough total. AVG of integers \
              adds them as DOUBLE, so it converts where their absolute values total less than \
-             2^53. SUM and TRY_SUM of DOUBLE, FLOAT and text read as DOUBLE, and AVG, MEAN, \
-             TRY_AVG, REGR_AVGX and REGR_AVGY of integers, are affected.",
+             2^53. VECTOR_SUM adds FLOAT vectors element by element in FLOAT, so it converts \
+             at most two vectors, or values that are whole multiples of one power of two \
+             totalling at most 2^24 of them. SUM and TRY_SUM of DOUBLE, FLOAT and text read as \
+             DOUBLE, AVG, MEAN, TRY_AVG, REGR_AVGX and REGR_AVGY of integers, and VECTOR_SUM \
+             are affected.",
         ),
         fine_when: "Every order of addition gives the exact total.",
         wrong_when: "Any other DOUBLE values: DuckDB raises an error where Databricks returns a \

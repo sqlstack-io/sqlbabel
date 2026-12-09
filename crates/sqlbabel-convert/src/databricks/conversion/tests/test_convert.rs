@@ -642,12 +642,18 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "a DECIMAL literal cast to FLOAT is rounded once to the nearest FLOAT, as Java's BigDecimal.floatValue rounds it",
+            query: "SELECT CAST(0.1 AS FLOAT) AS f FROM input",
+            expected_sql: &["CAST('0.1' AS FLOAT) AS \"f\""],
+            expected_types: &[DatabricksType::Float],
+        },
+        ConvertTestCase {
             description: "FORMAT_NUMBER of a DOUBLE rounds its exact value to the places, raising past the digits every reading of it agrees on",
             query: "SELECT format_number(CAST(x1 AS DOUBLE), 2) AS r FROM input",
             expected_sql: &[
-                "printf('%.' || least(2, 340) || 'f', abs(CAST(\"x1\" AS DOUBLE)))",
+                "printf('%.' || least(2, 340) || 'f', CASE WHEN",
                 "THEN (CASE WHEN CAST(\"x1\" AS DOUBLE) > 0 THEN '\u{221e}' ELSE '-\u{221e}' END)",
-                "error('java_double_digits: a DOUBLE shown to more than 15 significant digits",
+                "java_double_digits#?: a DOUBLE shown to more than 15 significant digits",
             ],
             expected_types: &[DatabricksType::String],
         },
@@ -657,7 +663,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &[
                 "WHEN isnan(CAST(\"x1\" AS DOUBLE)) THEN 'NaN'",
                 "THEN CAST(CAST(trunc(abs(CAST(\"x1\" AS DOUBLE))) AS BIGINT) AS VARCHAR)",
-                "error('java_double_digits: a DOUBLE just below the one-digit value it rounds to",
+                "java_double_digits#?: a DOUBLE just below the one-digit value it rounds to",
             ],
             expected_types: &[DatabricksType::String],
         },
@@ -1481,11 +1487,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a string compared with a DOUBLE, whose reading of the text no rule shows",
             query: "SELECT s = CAST(x1 AS DOUBLE) AS r FROM input",
             expected_reason: "compares",
-        },
-        RefuseTestCase {
-            description: "0.1 is no binary fraction, so engines may round its FLOAT differently",
-            query: "SELECT CAST(0.1 AS FLOAT) AS f FROM input",
-            expected_reason: "FLOAT",
         },
         RefuseTestCase {
             description: "seconds finer than a microsecond, which Databricks's exact conversion rejects",

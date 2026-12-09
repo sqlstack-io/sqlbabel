@@ -10,9 +10,10 @@ use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
     DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, DOUBLE_SURE_DIGITS, FORMAT_NUMBER_DOUBLE_ERROR,
     FORMAT_NUMBER_PATTERN_LENGTH, FORMAT_NUMBER_PLACES_UNREAD, JAVA_ASCII_WHITESPACE,
-    JAVA_FRACTION_DIGITS, JVM_ARRAY_ERROR, JVM_ARRAY_LIMIT, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION,
-    NUMBER_FORMAT_MISMATCH_ERROR, NUMBER_FORMAT_OVERFLOW_ERROR, TIME_EPOCH_DATE,
-    TIME_PATTERN_LETTERS, UNFORMATTED_YEAR_ERROR, UNREAD_NUMBER_TEXT_ERROR, ZERO_FORMAT_ERROR,
+    JAVA_FRACTION_DIGITS, JAVA_PLAIN_DOUBLE, JVM_ARRAY_ERROR, JVM_ARRAY_LIMIT, LAMBDA_ELEMENT,
+    MAX_DECIMAL_PRECISION, NUMBER_FORMAT_MISMATCH_ERROR, NUMBER_FORMAT_OVERFLOW_ERROR,
+    TIME_EPOCH_DATE, TIME_PATTERN_LETTERS, UNFORMATTED_YEAR_ERROR, UNREAD_NUMBER_TEXT_ERROR,
+    ZERO_FORMAT_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, DigitRun, Emitted, Literal, NumberFormat,
@@ -92,7 +93,9 @@ fn format_number(values: &[Emitted]) -> Option<Emitted> {
 /// FORMAT_NUMBER's text of the DOUBLE `x` to `d` places, at most JAVA_FRACTION_DIGITS: Java rounds its own digits of
 /// `x` half to even, deciding a tie by the exact value. To DOUBLE_SURE_DIGITS significant digits, or when `x` is a short
 /// decimal exactly, every reading of `x` rounds alike, so this rounds the exact value; past them it raises, relying on
-/// JAVA_DOUBLE_DIGITS.
+/// JAVA_DOUBLE_DIGITS. Java writes a lone digit below 10^-3 with a second digit 0, so a lone 5 at the rounding place
+/// reads as a tie and rounds down to even. A short decimal shown in full is written from its digits, as `printf`
+/// writes wrong digits past seventeen.
 fn double_number_text(x: &str, d: &str) -> String {
     let places = format!("least({d}, {JAVA_FRACTION_DIGITS})");
     let exact = format!("printf('%.40e', abs({x}))");
@@ -101,14 +104,28 @@ fn double_number_text(x: &str, d: &str) -> String {
     let shortest_digits = format!(
         "rtrim(ltrim(regexp_replace(split_part(CAST(abs({x}) AS VARCHAR), 'e', 1), '[^0-9]', '', 'g'), '0'), '0')"
     );
-    let fixed = format!("printf('%.' || {places} || 'f', abs({x}))");
+    let halved = format!(
+        "({shortest_digits} = '5' AND {exponent} = -{places} - 1 AND abs({x}) < {})",
+        JAVA_PLAIN_DOUBLE.0
+    );
+    let whole = format!(
+        "(CASE WHEN {exponent} >= 0 THEN rpad(substr({exact_digits}, 1, {exponent} + 1), {exponent} + 1, '0') ELSE '0' END)"
+    );
+    let fraction = format!(
+        "rpad(CASE WHEN {exponent} >= 0 THEN substr({exact_digits}, {exponent} + 2) \
+         ELSE repeat('0', -{exponent} - 1) || {exact_digits} END, {places}, '0')"
+    );
+    let fixed = format!(
+        "(CASE WHEN {x} <> 0 AND {exponent} + 1 + {places} >= length({exact_digits}) THEN {whole} || '.' || {fraction} \
+         ELSE printf('%.' || {places} || 'f', CASE WHEN {halved} THEN 0 ELSE abs({x}) END) END)"
+    );
     let grouped = format!(
         "reverse(rtrim(regexp_replace(reverse(split_part({fixed}, '.', 1)), '([0-9]{{3}})', '\\1,', 'g'), ','))"
     );
     format!(
         "CASE WHEN isnan({x}) THEN 'NaN' WHEN isinf({x}) THEN (CASE WHEN {x} > 0 THEN '\u{221e}' ELSE '-\u{221e}' END) \
          WHEN {x} <> 0 AND {exponent} + 1 + {places} > {DOUBLE_SURE_DIGITS} AND {exact_digits} <> {shortest_digits} THEN {} \
-         ELSE (CASE WHEN {x} < 0 THEN '-' ELSE '' END) || {grouped} \
+         ELSE (CASE WHEN signbit({x}) THEN '-' ELSE '' END) || {grouped} \
          || (CASE WHEN {places} > 0 THEN '.' || split_part({fixed}, '.', 2) ELSE '' END) END",
         raised(FORMAT_NUMBER_DOUBLE_ERROR)
     )

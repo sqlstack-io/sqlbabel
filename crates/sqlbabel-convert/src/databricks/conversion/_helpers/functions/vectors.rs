@@ -5,8 +5,11 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
 use crate::databricks::conversion::_helpers::functions::arrays::{captured, element};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use sqlbabel_blocks::raises::main::raised::raised;
+
 use crate::databricks::conversion::constants::{
-    LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL, VECTOR_BLOCK, VECTOR_DIMENSION_ERROR,
+    FLOAT_SUM_UNITS, LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL, VECTOR_BLOCK,
+    VECTOR_DIMENSION_ERROR, VECTOR_SUM_ORDER_ERROR, VECTOR_SUM_SCALES, VECTOR_SUM_TERMS,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
@@ -17,6 +20,7 @@ pub(crate) fn vector_rewrite(name: &str) -> Option<Rewrite> {
         "VECTOR_COSINE_SIMILARITY" => cosine_similarity,
         "VECTOR_NORM" => norm,
         "VECTOR_L2_DISTANCE" => l2_distance,
+        "VECTOR_NORMALIZE" => normalize,
         _ => return None,
     };
     Some(rewrite)
@@ -61,6 +65,63 @@ fn l2_distance(values: &[Emitted]) -> Option<Emitted> {
     let [a, b] = vectors(values)?;
     let distance = narrowed(format!("sqrt({})", squared_distance(a, b)?))?;
     Some(typed(checked(a, b, &distance.sql), DatabricksType::Float))
+}
+
+/// `VECTOR_NORMALIZE(a)`: each element over the L2 norm in DOUBLE, narrowed to FLOAT; NULL for a NULL vector or element or a zero norm, the empty vector for an empty one.
+fn normalize(values: &[Emitted]) -> Option<Emitted> {
+    let [a] = values else { return None };
+    float_vector(a)?;
+    let norm = format!("sqrt({})", dot(a, a)?);
+    let (n, e) = (LAMBDA_TOTAL, LAMBDA_ELEMENT);
+    Some(typed(
+        format!(
+            "CASE WHEN {} THEN NULL WHEN len({a}) = 0 THEN {a} \
+             ELSE list_transform([{norm}], lambda {n}: CASE WHEN {n} = 0 THEN NULL \
+             ELSE list_transform(CAST({a} AS DOUBLE[]), lambda {e}: CAST({e} / {n} AS FLOAT)) END)[1] END",
+            holds_null(a),
+            a = a.sql
+        ),
+        DatabricksType::Array(Element::Float),
+    ))
+}
+
+/// `VECTOR_SUM(x)` over a group of `ARRAY<FLOAT>` `x`: the element-wise FLOAT sum of the vectors holding no NULL, NULL
+/// when none does, raising for unequal dimensions. Databricks adds in an order DuckDB does not share, so it sums only
+/// where every order gives one value: at most two vectors, or values that are whole multiples of one power of two with
+/// a total FLOAT holds exactly; otherwise it raises, relying on float_sum_order.
+pub(crate) fn vector_sum(x: &str) -> Emitted {
+    let (vs, v, i) = (LAMBDA_TOTAL, LAMBDA_ELEMENT, LAMBDA_INDEX);
+    let (a, b) = VECTOR_SUM_TERMS;
+    let values = format!("flatten({vs})");
+    let exact: Vec<String> = VECTOR_SUM_SCALES
+        .iter()
+        .map(|scale| {
+            let unit = 1_u64 << scale;
+            format!(
+                "(list_bool_and(list_transform({values}, lambda {v}: {v} * {unit} = trunc({v} * {unit}))) \
+                 AND list_sum(list_transform({values}, lambda {v}: abs({v}))) <= {})",
+                FLOAT_SUM_UNITS / unit
+            )
+        })
+        .collect();
+    let summed = format!(
+        "list_transform(range(1, len({vs}[1]) + 1), lambda {i}: \
+         list_reduce(list_transform({vs}, lambda {v}: {v}[{i}]), lambda {a}, {b}: {a} + {b}))"
+    );
+    typed(
+        format!(
+            "list_transform([list_filter(coalesce(list({x}), CAST([] AS FLOAT[][])), \
+             lambda {v}: {v} IS NOT NULL AND list_count({v}) = len({v}))], lambda {vs}: \
+             CASE WHEN len({vs}) = 0 THEN NULL \
+             WHEN len(list_distinct(list_transform({vs}, lambda {v}: len({v})))) > 1 \
+             THEN error('{ARGUMENT_REJECTED}: {VECTOR_DIMENSION_ERROR}') \
+             WHEN len({vs}[1]) = 0 THEN {vs}[1] \
+             WHEN len({vs}) <= 2 OR {} THEN {summed} ELSE {} END)[1]",
+            exact.join(" OR "),
+            raised(VECTOR_SUM_ORDER_ERROR)
+        ),
+        DatabricksType::Array(Element::Float),
+    )
 }
 
 /// The DOUBLE `sql`, evaluated once, narrowed to FLOAT as Java's cast narrows it, infinite past FLOAT's range.
