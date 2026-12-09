@@ -18,7 +18,9 @@ use crate::lineage::_helpers::tracing::lineages::{combined, constant, traced_if,
 use crate::lineage::_helpers::tracing::queries::{
     empty_scope, expanded_star, resolved_query, takes_clauses,
 };
-use crate::lineage::_helpers::tracing::resolution::{column_lineage, key, positional_column};
+use crate::lineage::_helpers::tracing::resolution::{
+    column_lineage, dotted_name, key, name_path_lineage, positional_column,
+};
 use crate::lineage::_helpers::tracing::reuse::{alias_read, alias_reads, worked};
 use crate::lineage::_helpers::typing::rules::{
     computed_type, literal_type, mapped_timestamp, required_non_null,
@@ -93,6 +95,14 @@ fn expression_lineage_level(
                     ..read
                 },
                 false => read,
+            }
+        }
+        Expression::NamePath(_) | Expression::Dot(_)
+            if dialect_rules(context.profile).binds_longest_relation_prefix() =>
+        {
+            match dotted_name(expression) {
+                Some(parts) => name_path_lineage(&parts, scope, context),
+                None => children_lineage(expression, scope, context, TransformKind::Expression),
             }
         }
         Expression::Alias(alias) => expression_lineage(&alias.this, scope, context),

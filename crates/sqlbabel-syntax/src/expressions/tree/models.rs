@@ -231,6 +231,7 @@ use crate::expressions::names::models::DefaultKeyword;
 use crate::expressions::names::models::HexStringExpr;
 use crate::expressions::names::models::Identifier;
 use crate::expressions::names::models::Literal;
+use crate::expressions::names::models::NamePath;
 use crate::expressions::names::models::Null;
 use crate::expressions::names::models::Star;
 use crate::expressions::names::models::TableRef;
@@ -765,6 +766,8 @@ pub enum Expression {
 
     Identifier(Identifier),
     Column(Box<Column>),
+    /// DuckDB: a dotted name of three or more parts whose roles the binder decides.
+    NamePath(Box<NamePath>),
     Table(Box<TableRef>),
     Star(Box<Star>),
     /// Snowflake braced wildcard syntax: {*}, {tbl.*}, {* EXCLUDE (...)}, {* ILIKE '...'}
@@ -1790,6 +1793,7 @@ impl fmt::Display for Expression {
             Expression::Literal(lit) => write!(f, "{}", lit),
             Expression::Identifier(id) => write!(f, "{}", id),
             Expression::Column(col) => write!(f, "{}", col),
+            Expression::NamePath(path) => write!(f, "{}", path),
             Expression::Star(_) => write!(f, "*"),
             Expression::Null(_) => write!(f, "NULL"),
             Expression::Boolean(b) => write!(f, "{}", if b.value { "TRUE" } else { "FALSE" }),

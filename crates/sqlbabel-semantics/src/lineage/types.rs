@@ -213,6 +213,16 @@ pub(crate) trait DialectRules: Sync {
         None
     }
 
+    /// Whether a dotted name binds its longest relation prefix first, as DuckDB's binder reads `schema.table.column`.
+    fn binds_longest_relation_prefix(&self) -> bool {
+        false
+    }
+
+    /// The catalog and schema a stored relation's omitted leading name parts default to, as DuckDB's `memory` and `main`.
+    fn default_catalog_and_schema(&self) -> Option<[&'static str; 2]> {
+        None
+    }
+
     /// Whether merging a value of type `from` into a column of type `to` converts the value.
     fn merge_converts(&self, from: &str, to: &str, profile: &dyn DialectProfile) -> bool {
         !profile.same_type(from, to)

@@ -17,7 +17,8 @@ use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, identifier, is_col_label, is_function_name, is_identifier,
 };
 use crate::parse::_helpers::tree::nodes::{
-    boolean, call, case, cast, column_from, dot, literal, null, paren, string, tuple, var,
+    boolean, call, case, cast, column_from, dot, literal, name_path, null, paren, string, tuple,
+    var,
 };
 use crate::parse::constants::{DOUBLE_TYPE, INTERVAL_UNITS, TRUE_WORD, TRY_CAST};
 use crate::scan::models::{StringPrefix, Token, TokenKind};
@@ -389,7 +390,10 @@ impl Parser<'_> {
         if self.is_char('(') {
             return self.function_call(parts);
         }
-        Ok(column_from(parts))
+        Ok(match parts.len() {
+            1 | 2 => column_from(parts),
+            _ => name_path(parts),
+        })
     }
 
     /// `ParensExpression`, `SubqueryExpression` and `ParenthesisExpression`.

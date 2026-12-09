@@ -7,7 +7,7 @@ use sqlbabel_syntax::expressions::functions::models::{
     AggregateFunction, Function, WindowFunction,
 };
 use sqlbabel_syntax::expressions::names::models::{
-    BooleanLiteral, Column, Identifier, Literal, Null, Star, TableRef,
+    BooleanLiteral, Column, Identifier, Literal, NamePath, Null, Star, TableRef,
 };
 use sqlbabel_syntax::expressions::operators::models::{
     Alias, Between, BinaryOp, Case, Cast, DotAccess, Exists, In, IsNull, LambdaExpr, Lateral,
@@ -44,6 +44,11 @@ pub(crate) fn column_from(parts: Vec<Identifier>) -> Expression {
         return column(None, first);
     };
     parts.fold(column(Some(first), second), dot)
+}
+
+/// A dotted name of three or more parts, whose roles DuckDB's binder decides.
+pub(crate) fn name_path(parts: Vec<Identifier>) -> Expression {
+    Expression::NamePath(Box::new(NamePath { parts }))
 }
 
 pub(crate) fn dot(this: Expression, field: Identifier) -> Expression {
