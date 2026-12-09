@@ -90,12 +90,7 @@ fn format_number(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// FORMAT_NUMBER's text of the DOUBLE `x` to `d` places, at most JAVA_FRACTION_DIGITS: Java rounds its own digits of
-/// `x` half to even, deciding a tie by the exact value. To DOUBLE_SURE_DIGITS significant digits, or when `x` is a short
-/// decimal exactly, every reading of `x` rounds alike, so this rounds the exact value; past them it raises, relying on
-/// JAVA_DOUBLE_DIGITS. Java writes a lone digit below 10^-3 with a second digit 0, so a lone 5 at the rounding place
-/// reads as a tie and rounds down to even. A short decimal shown in full is written from its digits, as `printf`
-/// writes wrong digits past seventeen.
+/// FORMAT_NUMBER's text of the DOUBLE `x` to `d` places as Java rounds its digits half to even: the exact value to DOUBLE_SURE_DIGITS digits or a short decimal's own digits, a lone 5 below 10^-3 down as Java's `5.0E-n` reads, else raising under JAVA_DOUBLE_DIGITS.
 fn double_number_text(x: &str, d: &str) -> String {
     let places = format!("least({d}, {JAVA_FRACTION_DIGITS})");
     let exact = format!("printf('%.40e', abs({x}))");

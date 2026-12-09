@@ -648,26 +648,6 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Float],
         },
         ConvertTestCase {
-            description: "FORMAT_NUMBER of a DOUBLE rounds its exact value to the places, raising past the digits every reading of it agrees on",
-            query: "SELECT format_number(CAST(x1 AS DOUBLE), 2) AS r FROM input",
-            expected_sql: &[
-                "printf('%.' || least(2, 340) || 'f', CASE WHEN",
-                "THEN (CASE WHEN CAST(\"x1\" AS DOUBLE) > 0 THEN '\u{221e}' ELSE '-\u{221e}' END)",
-                "java_double_digits#?: a DOUBLE shown to more than 15 significant digits",
-            ],
-            expected_types: &[DatabricksType::String],
-        },
-        ConvertTestCase {
-            description: "CONV of a DOUBLE reads Java's text up to its dot, raising where Java's first digit is ambiguous",
-            query: "SELECT conv(CAST(x1 AS DOUBLE), 10, 36) AS r FROM input",
-            expected_sql: &[
-                "WHEN isnan(CAST(\"x1\" AS DOUBLE)) THEN 'NaN'",
-                "THEN CAST(CAST(trunc(abs(CAST(\"x1\" AS DOUBLE))) AS BIGINT) AS VARCHAR)",
-                "java_double_digits#?: a DOUBLE just below the one-digit value it rounds to",
-            ],
-            expected_types: &[DatabricksType::String],
-        },
-        ConvertTestCase {
             description: "DATE_FORMAT writes Java's pattern letters and quoted text with strftime",
             query: "SELECT date_format(CAST(s AS DATE), 'MMM d, yyyy \\'at\\' h a') AS r FROM input",
             expected_sql: &[

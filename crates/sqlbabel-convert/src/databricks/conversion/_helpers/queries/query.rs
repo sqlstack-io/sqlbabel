@@ -511,9 +511,7 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
     }
 }
 
-/// The FLOAT `f` as Java's Float.toString writes it: its shortest digits read back as the same FLOAT, plain from 10^-3
-/// to below 10^7 and as `d.dddE<n>` beyond, with at least one digit after the point. From 2^24 Java keeps more digits,
-/// and how Databricks writes NaN, an infinity or -0.0 in an array is unrecorded, so those raise.
+/// The FLOAT `f` as Java's Float.toString writes it, its shortest digits plain from 10^-3 to 10^7 else as `d.dE<n>`; raising from 2^24, where Java keeps more digits, and for NaN, infinities and -0.0, which no recording shows in an array.
 fn float_text(f: &str) -> String {
     let tries: String = (0..FLOAT_TEXT_DIGITS)
         .map(|k| {

@@ -277,9 +277,12 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
 /// A number literal cast to FLOAT as Databricks rounds it, spelled as the shortest text DuckDB reads as that FLOAT: a DECIMAL rounded once to the nearest FLOAT, as Java's `BigDecimal.floatValue` rounds it, a DOUBLE first read as a DOUBLE; `None` beyond FLOAT's range.
 fn nearest_float(number: &str, data_type: DatabricksType) -> Option<Emitted> {
     let value = match data_type {
-        DatabricksType::Decimal { .. } => number.parse::<f32>().ok()?,
-        DatabricksType::Double => number.parse::<f64>().ok()? as f32,
+        DatabricksType::Decimal { .. } => number.parse::<f32>(),
+        DatabricksType::Double => number.parse::<f64>().map(|double| double as f32),
         _ => return None,
+    };
+    let Ok(value) = value else {
+        return None;
     };
     value
         .is_finite()

@@ -85,10 +85,7 @@ fn normalize(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `VECTOR_SUM(x)` over a group of `ARRAY<FLOAT>` `x`: the element-wise FLOAT sum of the vectors holding no NULL, NULL
-/// when none does, raising for unequal dimensions. Databricks adds in an order DuckDB does not share, so it sums only
-/// where every order gives one value: at most two vectors, or values that are whole multiples of one power of two with
-/// a total FLOAT holds exactly; otherwise it raises, relying on float_sum_order.
+/// `VECTOR_SUM(x)`: the FLOAT sum of the vectors holding no NULL where every order of addition agrees (at most two, or exact multiples of one power of two), else raising under float_sum_order; NULL for none, raising for unequal dimensions.
 pub(crate) fn vector_sum(x: &str) -> Emitted {
     let (vs, v, i) = (LAMBDA_TOTAL, LAMBDA_ELEMENT, LAMBDA_INDEX);
     let (a, b) = VECTOR_SUM_TERMS;

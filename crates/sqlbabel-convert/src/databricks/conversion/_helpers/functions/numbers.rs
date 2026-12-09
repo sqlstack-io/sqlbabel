@@ -398,10 +398,7 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// The start of Java's `Double.toString` text of the DOUBLE `x` up to its dot, which is all CONV reads: the sign and the
-/// integer part between 10^-3 and 10^7 and for zero, else the first digit, and `NaN`, `Infinity` or `-Infinity`.
-/// Java's first digit is the exact value's, except just below a one-digit value, such as 1e23, where Java prints
-/// either digit; there it raises, relying on JAVA_DOUBLE_DIGITS.
+/// Java's `Double.toString` text of the DOUBLE `x` up to its dot, all CONV reads: the sign and integer part from 10^-3 to 10^7, else the first digit, raising under JAVA_DOUBLE_DIGITS just below a one-digit value such as 1e23.
 fn java_double_text(x: &str) -> Emitted {
     let (low, high) = JAVA_PLAIN_DOUBLE;
     let exact = format!("substr(printf('%.25e', abs({x})), 1, 1)");
