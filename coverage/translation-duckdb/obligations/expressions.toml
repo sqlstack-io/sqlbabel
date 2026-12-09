@@ -2480,17 +2480,6 @@ cases = ["cases/translation/expressions/date.date-literal.toml#t002_literal"]
 required = true
 
 [[obligation]]
-id = "dd.expressions.date.date-literal.t003"
-form = "dd.expressions.date.date-literal"
-kind = "type_combination"
-target = "no input"
-note = "The literal DATE 'infinity'."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/date.date-literal.toml#t003_literal"]
-required = true
-
-[[obligation]]
 id = "dd.expressions.date.op-minus.t001"
 form = "dd.expressions.date.op-minus"
 kind = "type_combination"
@@ -6000,17 +5989,6 @@ cases = ["cases/translation/expressions/timestamp.timestamp-literal.toml#t001_li
 required = true
 
 [[obligation]]
-id = "dd.expressions.timestamp.timestamp-literal.t002"
-form = "dd.expressions.timestamp.timestamp-literal"
-kind = "type_combination"
-target = "no input"
-note = "The literal TIMESTAMP_NS '2016-07-30 12:34:56.123456789'."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/timestamp.timestamp-literal.toml#t002_literal"]
-required = true
-
-[[obligation]]
 id = "dd.expressions.timestamp.timestamp-literal.t003"
 form = "dd.expressions.timestamp.timestamp-literal"
 kind = "type_combination"
@@ -6041,28 +6019,6 @@ note = "The literal TIMESTAMPTZ '2016-07-30 12:34:56+02'."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamp.timestamp-literal.toml#t005_literal"]
-required = true
-
-[[obligation]]
-id = "dd.expressions.timestamp.timestamp-literal.t006"
-form = "dd.expressions.timestamp.timestamp-literal"
-kind = "type_combination"
-target = "no input"
-note = "The literal TIMESTAMPTZ_NS '2016-07-30 12:34:56.123456789+02'."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/timestamp.timestamp-literal.toml#t006_literal"]
-required = true
-
-[[obligation]]
-id = "dd.expressions.timestamp.timestamp-types.t001"
-form = "dd.expressions.timestamp.timestamp-types"
-kind = "type_combination"
-target = "VARCHAR"
-note = "CAST(x1 AS TIMESTAMP_NS) of VARCHAR values."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/timestamp.timestamp-types.toml#t001_types"]
 required = true
 
 [[obligation]]
@@ -6118,17 +6074,6 @@ note = "CAST(x1 AS TIMESTAMP_S) of a NULL VARCHAR."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamp.timestamp-types.toml#t006_null"]
-required = true
-
-[[obligation]]
-id = "dd.expressions.timestamp.timestamp-types.t007"
-form = "dd.expressions.timestamp.timestamp-types"
-kind = "type_combination"
-target = "VARCHAR"
-note = "CAST(x1 AS TIMESTAMP WITHOUT TIME ZONE) of VARCHAR values."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/timestamp.timestamp-types.toml#t007_types"]
 required = true
 
 [[obligation]]

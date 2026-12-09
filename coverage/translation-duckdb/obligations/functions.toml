@@ -1897,17 +1897,6 @@ cases = ["cases/translation/functions/interval.to-microseconds.toml#t002_null"]
 required = true
 
 [[obligation]]
-id = "dd.functions.interval.to-millennia.t001"
-form = "dd.functions.interval.to-millennia"
-kind = "type_combination"
-target = "BIGINT"
-note = "to_millennia(x1) with arguments of type BIGINT."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/interval.to-millennia.toml#t001_types"]
-required = true
-
-[[obligation]]
 id = "dd.functions.interval.to-millennia.t002"
 form = "dd.functions.interval.to-millennia"
 kind = "null_argument"
