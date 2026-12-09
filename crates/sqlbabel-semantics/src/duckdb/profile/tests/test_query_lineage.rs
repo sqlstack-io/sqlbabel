@@ -470,6 +470,12 @@ fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duck
             expected_resolved: false,
         },
         ResolvedReadTestCase {
+            description: "an alias's struct column reads its field beside a relation named like the column",
+            sql: "SELECT o.status.x AS v FROM shop.status, orders AS o",
+            expected_sources: &["orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
             description: "the default catalog fills in for a FROM item that omits it",
             sql: "SELECT memory.shop.products.sku AS v FROM shop.products",
             expected_sources: &["shop.products.sku"],

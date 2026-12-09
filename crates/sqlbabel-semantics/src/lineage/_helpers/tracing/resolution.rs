@@ -206,21 +206,24 @@ fn open_column(relation: &str, written: &Identifier, context: LineageContext<'_>
     }
 }
 
-/// A dotted name bound by its longest relation prefix; unresolved when a shorter reading also names a known column. A dialect without dotted fields reads only the relation the parts before the last name.
+/// A dotted name bound by its longest relation prefix; unresolved when a shorter reading also names a known column, or when a prefix ends with a relation's name but names it nowhere and no alias reads the first part. A dialect without dotted fields reads only the relation the parts before the last name.
 pub(crate) fn name_path_lineage(
     parts: &[&Identifier],
     scope: &LineageScope<'_>,
     context: LineageContext<'_>,
 ) -> Lineage {
-    if (2..parts.len().min(4)).any(|length| misnames_relation(&parts[..length], scope, context)) {
-        return unresolved();
-    }
     let fields: bool = dialect_rules(context.profile).dotted_name_reads_fields();
     let readings: Vec<(usize, Lineage, bool)> = (0..parts.len().min(4))
         .rev()
         .filter(|length| fields || *length + 1 == parts.len())
         .filter_map(|length| path_reading(parts, length, scope, context))
         .collect();
+    let aliased: bool = readings.iter().any(|(length, _, _)| *length == 1);
+    if !aliased
+        && (2..parts.len().min(4)).any(|length| misnames_relation(&parts[..length], scope, context))
+    {
+        return unresolved();
+    }
     match readings.as_slice() {
         [] => match scope.outer {
             Some(outer) => name_path_lineage(parts, outer, context),
