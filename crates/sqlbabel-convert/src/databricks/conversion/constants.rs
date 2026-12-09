@@ -1274,6 +1274,7 @@ const OBJECT_EXISTS: FailureMode = FailureMode {
 /// How each rule's DuckDB SQL may fail as Databricks does; Databricks errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW]),
+    (GEOMETRY_RULE, &[ARGUMENT]),
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
     (AGGREGATE_RULE, &[OVERFLOW, ARGUMENT]),
@@ -1898,3 +1899,34 @@ pub const REFRESH_POLICY_OPTION: &str = "REFRESH POLICY";
 pub const CHANGE_KEYWORD: &str = "CHANGE";
 /// The keyword `DEFAULT` in a value's place, as the parser writes it.
 pub const DEFAULT_KEYWORD_NODE: &str = "default_keyword";
+/// The SRID of every Databricks GEOGRAPHY and of the shapes ST_GEOMFROMGEOJSON reads: WGS 84 longitude and latitude.
+pub const GEOGRAPHY_SRID: u32 = 4326;
+/// Why a GEOMETRY(ANY) or a GEOGRAPHY of another SRID is refused as a declared type.
+pub const GEOMETRY_ANY_REFUSAL: &str = "no rule maps a GEOMETRY(ANY), which keeps an SRID on each value, or a GEOGRAPHY of an SRID other than 4326 to DuckDB";
+/// The geometry functions, reading and writing WKT, WKB and GeoJSON as Databricks does.
+pub const GEOMETRY_RULE: &str = "rule.databricks.geometry";
+/// The lambda parameter a geometry conversion binds the shape it read to.
+pub const GEOMETRY_BOUND: &str = "geo_shape";
+/// A coordinate in DuckDB's WKT whose Databricks text no recording shows: an exponent, NaN, an infinity or -0; more than 15 significant digits are refused apart.
+pub const UNRECORDED_COORDINATE: &str = r"e|nan|inf|^-0$";
+/// The most significant digits a coordinate's text may have, past which digit choices could differ.
+pub const COORDINATE_DIGITS: usize = 15;
+/// A GEOGRAPHY coordinate past longitude 180 or latitude 90, which no recording shows Databricks reading.
+pub const GEOGRAPHY_RANGE_ERROR: &str =
+    "no recording shows how Databricks reads a GEOGRAPHY longitude past 180 or latitude past 90";
+/// What a shape no recording shows Databricks reading raises: EWKT or EWKB, Z or M coordinates, a shape other than a POINT, LINESTRING or POLYGON, an empty one, a line of fewer than two points, a ring that is open or has fewer than four points, or a coordinate whose text no recording shows.
+pub const UNRECORDED_SHAPE_ERROR: &str = "no recording shows how Databricks reads this shape";
+/// What a GeoJSON coordinate that is not a whole number raises, whose text no recording shows.
+pub const GEOJSON_NUMBER_ERROR: &str =
+    "no recording shows how Databricks writes a GeoJSON coordinate that is not a whole number";
+/// What text no WKT reading takes raises.
+pub const WKT_REJECTED: &str = "the text is no WKT shape";
+/// What bytes no WKB reading takes raise.
+pub const WKB_REJECTED: &str = "the bytes are no WKB shape";
+/// What text no GeoJSON reading takes raises.
+pub const GEOJSON_REJECTED: &str = "the text is no GeoJSON shape";
+/// Why a GEOMETRY or GEOGRAPHY value is refused where values are compared, ordered, grouped or deduplicated.
+pub const SHAPE_EQUALITY: &str = "no rule compares, orders, groups or deduplicates GEOMETRY or GEOGRAPHY values as Databricks does";
+/// What a non-NULL GEOMETRY or GEOGRAPHY result column raises, whose text no recording shows.
+pub const SHAPE_RESULT_ERROR: &str =
+    "no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value";
