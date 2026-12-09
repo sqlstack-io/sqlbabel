@@ -42,6 +42,22 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "size_raise",
+        title: "BigQuery's REPEAT, LPAD and RPAD raise past 1 MB",
+        differs: "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, where DuckDB \
+                  returns up to 4 GB.",
+        details: Some(
+            "BigQuery raises \"Output of REPEAT exceeds max allowed output size of 1MB\" or \
+             \"Output of LPAD/RPAD exceeds max allowed output size of 1MB\" for an output longer \
+             than 1,048,576 bytes. A call whose arguments are all literals is measured when it \
+             converts and relies on nothing when its output fits.",
+        ),
+        fine_when: "Every repeated or padded value stays within 1 MB.",
+        wrong_when: "A value passes 1 MB: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "case_raise",
         title: "lower and upper raise on a few rare characters",
         differs: "DuckDB and BigQuery map a few rare characters to another case differently, such as \
@@ -50,7 +66,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "The guard tests a short class of code points that holds every character the engines \
              map differently; the few extra characters it holds only raise and never change a value. \
-             Allow case_mapping in the file given to --config to write BigQuery's LOWER and UPPER instead.",
+             Set case_mapping = true under [allow] in sqlbabel.toml to write BigQuery's LOWER and UPPER instead.",
         ),
         fine_when: "The text holds none of the rare characters, as most text does not.",
         wrong_when: "The text holds one: the converted SQL raises an error where DuckDB returns a \

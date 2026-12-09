@@ -1039,7 +1039,7 @@ fn with_case_note(mut report: ConvertReport) -> ConvertReport {
     })
     .collect();
     let note = format!(
-        "lower and upper raise on text holding one of the {}\nhelp: pass --config with a file setting case_mapping = true under [allow] for plain LOWER and UPPER; `sqlbabel explain case_mapping` lists the characters",
+        "lower and upper raise on text holding one of the {}\nhelp: set case_mapping = true under [allow] in sqlbabel.toml for plain LOWER and UPPER; `sqlbabel explain case_mapping` lists the characters",
         counts.join(" or the ")
     );
     report.notes.push(note.clone());

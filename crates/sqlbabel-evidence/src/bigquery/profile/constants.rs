@@ -47,6 +47,7 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("int64 overflow", ErrorKind::NumericOverflow),
     ("double overflow", ErrorKind::NumericOverflow),
     ("numeric overflow", ErrorKind::NumericOverflow),
+    ("Out of Range Error", ErrorKind::NumericOverflow),
     (
         "Floating point error in function",
         ErrorKind::InvalidArgument,

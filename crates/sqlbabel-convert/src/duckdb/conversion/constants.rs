@@ -33,9 +33,9 @@ pub const LOWER_DIFFERENT_CHARACTERS: usize = 57;
 /// How many characters DuckDB 2.0.0 and BigQuery uppercase differently; `UPPER_DIFFERS` holds them all.
 pub const UPPER_DIFFERENT_CHARACTERS: usize = 157;
 /// The guard's message where DuckDB's lower and BigQuery's LOWER differ.
-pub const LOWERCASE_ERROR: &str = "DuckDB and BigQuery lowercase this character differently; allow case_mapping to accept BigQuery's result";
+pub const LOWERCASE_ERROR: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
 /// The guard's message where DuckDB's upper and BigQuery's UPPER differ.
-pub const UPPERCASE_ERROR: &str = "DuckDB and BigQuery uppercase this character differently; allow case_mapping to accept BigQuery's result";
+pub const UPPERCASE_ERROR: &str = "DuckDB and BigQuery uppercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
 /// Code point ranges holding every character whose lower case DuckDB 2.0.0 and BigQuery give differently, final sigma included.
 pub const LOWER_DIFFERS: &[(u32, u32)] = &[
     (0x130, 0x130),
@@ -77,6 +77,20 @@ pub const FLOAT_RAISE_DIVERGENCE: &str = "float_raise";
 pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
 /// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
+/// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
+pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The most bytes BigQuery's REPEAT, LPAD and RPAD return.
+pub const BIGQUERY_OUTPUT_LIMIT: i128 = 1_048_576;
+/// The largest offset or length DuckDB's substring, left and right take; past it they raise.
+pub const SUBSTRING_HIGH: i128 = 4_294_967_295;
+/// The smallest offset or length DuckDB's substring takes; below it, it raises.
+pub const SUBSTRING_LOW: i128 = -4_294_967_296;
+/// A guard's message where DuckDB's substring raises on its offset, worded as DuckDB's own error.
+pub const SUBSTRING_OFFSET_ERROR: &str =
+    "Out of Range Error: Substring offset outside of supported range";
+/// A guard's message where DuckDB's substring or left raises on its length, worded as DuckDB's own error.
+pub const SUBSTRING_LENGTH_ERROR: &str =
+    "Out of Range Error: Substring length outside of supported range";
 /// The node kind of `TRY_CAST`, which returns NULL where `CAST` raises.
 pub const TRY_CAST_KIND: &str = "try_cast";
 /// The most digits a DuckDB DECIMAL holds.

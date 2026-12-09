@@ -188,7 +188,7 @@ fn recorded_verdict(
     }
 }
 
-/// Where BigQuery raised and DuckDB returned rows: a divergence the conversion relied on whose error BigQuery raised, or a failure; the conversion's own `ERROR(...)` guard raising is always a failure.
+/// Where BigQuery raised and DuckDB returned rows: a divergence the conversion relied on whose error BigQuery raised, or a failure. The conversion's own `ERROR(...)` guard raising fails unless the case expects the divergence that guard declares.
 fn diverged(
     case: &LoadedCase,
     bigquery_message: &str,
@@ -197,6 +197,21 @@ fn diverged(
 ) -> Verdict {
     let first_line = bigquery_message.lines().next().unwrap_or_default();
     let quoted = first_line.replace('\\', "\\\\").replace('\'', "\\'");
+    let expected_guard = case.expected_divergence.as_ref().and_then(|expected| {
+        provenance
+            .divergences
+            .contains_key(expected)
+            .then_some(())?;
+        divergence_error(bigquery_message, expected, policy).map(|matched| (expected, matched))
+    });
+    if let Some((divergence, matched)) = expected_guard {
+        return Verdict::Diverged {
+            divergence: divergence.clone(),
+            error: bigquery_message.to_owned(),
+            matched: matched.replacen("DuckDB error", "BigQuery error", 1),
+            rows_proven: false,
+        };
+    }
     if sql.contains(&format!("ERROR('{quoted}')")) {
         return Verdict::Failed {
             reason: format!(

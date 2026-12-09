@@ -161,6 +161,14 @@ failure = "loud"
 reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
 native_errors = ["Integer Overflow*", "int64 overflow*", "int64 out of range*"]
 
+[divergences.size_raise]
+constructs = ["fn:repeat", "fn:lpad", "fn:rpad"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, where DuckDB returns up to 4 GB. Every output of 1 MB or less is the same. The failure is loud, never a wrong value."
+native_errors = ["Output of REPEAT exceeds max allowed output size*", "Output of LPAD/RPAD exceeds max allowed output size*"]
+
 [divergences.case_raise]
 constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
 replay = "warn"

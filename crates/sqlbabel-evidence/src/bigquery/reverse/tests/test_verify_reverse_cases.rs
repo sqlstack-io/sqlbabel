@@ -22,6 +22,11 @@ const GUARDED_QUOTE: FixedConversion = FixedConversion {
     sql: "SELECT IF(1 > 0, ERROR('Integer Overflow in INT32\\'s addition'), 1) AS r",
     divergences: &["int64_raise"],
 };
+const CASE_GUARD: FixedConversion = FixedConversion {
+    sql: "SELECT IF(1 > 0, ERROR('DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\\'s result'), 1) AS r",
+    divergences: &["case_raise"],
+};
+const CASE_GUARD_MESSAGE: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
 const GUARDED: FixedConversion = FixedConversion {
     sql: "SELECT IF(1 > 0, ERROR('Integer Overflow in INT32 addition'), 1) AS r",
     divergences: &["int64_raise"],
@@ -34,6 +39,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "BigQuery's rows equal DuckDB's",
             query: ADD,
+            expected_divergence: None,
             recorded: PLAIN,
             verified: PLAIN,
             answer: Some(rows("43")),
@@ -44,6 +50,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "one BigQuery value differs",
             query: ADD,
+            expected_divergence: None,
             recorded: PLAIN,
             verified: PLAIN,
             answer: Some(rows("44")),
@@ -54,6 +61,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "nothing is recorded",
             query: ADD,
+            expected_divergence: None,
             recorded: PLAIN,
             verified: PLAIN,
             answer: None,
@@ -64,6 +72,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "the conversion's own guard raised where DuckDB returned rows, though its text starts like the relied divergence's error",
             query: ADD,
+            expected_divergence: None,
             recorded: GUARDED,
             verified: GUARDED,
             answer: Some(raised("Integer Overflow in INT32 addition")),
@@ -72,8 +81,42 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             expected_unreferenced: 0,
         },
         ReverseTestCase {
+            description: "the conversion's own guard raised the error of the divergence the case expects",
+            query: ADD,
+            expected_divergence: Some("case_raise"),
+            recorded: CASE_GUARD,
+            verified: CASE_GUARD,
+            answer: Some(raised(CASE_GUARD_MESSAGE)),
+            expected_verdict: "diverged",
+            expected_errors_agree: false,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
+            description: "the conversion's own guard raised a divergence's error that the case does not expect",
+            query: ADD,
+            expected_divergence: None,
+            recorded: CASE_GUARD,
+            verified: CASE_GUARD,
+            answer: Some(raised(CASE_GUARD_MESSAGE)),
+            expected_verdict: "failed",
+            expected_errors_agree: false,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
+            description: "the case expects a divergence the conversion does not rely on, so its guard's raise fails",
+            query: ADD,
+            expected_divergence: Some("int64_raise"),
+            recorded: CASE_GUARD,
+            verified: CASE_GUARD,
+            answer: Some(raised(CASE_GUARD_MESSAGE)),
+            expected_verdict: "failed",
+            expected_errors_agree: false,
+            expected_unreferenced: 0,
+        },
+        ReverseTestCase {
             description: "the conversion's own guard raised a text holding a quote, which the converted SQL escapes",
             query: ADD,
+            expected_divergence: None,
             recorded: GUARDED_QUOTE,
             verified: GUARDED_QUOTE,
             answer: Some(raised("Integer Overflow in INT32's addition")),
@@ -84,6 +127,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "BigQuery raised the error of a divergence the conversion relies on",
             query: ADD,
+            expected_divergence: None,
             recorded: INT64_RAISE,
             verified: INT64_RAISE,
             answer: Some(raised("Integer Overflow")),
@@ -94,6 +138,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "BigQuery raised where the conversion relies on no divergence",
             query: ADD,
+            expected_divergence: None,
             recorded: PLAIN,
             verified: PLAIN,
             answer: Some(raised("Integer Overflow")),
@@ -104,6 +149,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "BigQuery raised another divergence's error than the one relied on",
             query: ADD,
+            expected_divergence: None,
             recorded: INT64_RAISE,
             verified: INT64_RAISE,
             answer: Some(raised("Bad bool value: yes")),
@@ -114,6 +160,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "both engines raised an overflow",
             query: OVERFLOW,
+            expected_divergence: None,
             recorded: PLAIN,
             verified: PLAIN,
             answer: Some(raised("Integer Overflow")),
@@ -124,6 +171,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "both engines raised, but different kinds of error",
             query: OVERFLOW,
+            expected_divergence: None,
             recorded: PLAIN,
             verified: PLAIN,
             answer: Some(raised("Bad bool value: yes")),
@@ -134,6 +182,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "DuckDB raised and BigQuery returned rows",
             query: OVERFLOW,
+            expected_divergence: None,
             recorded: PLAIN,
             verified: PLAIN,
             answer: Some(rows("43")),
@@ -144,6 +193,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
         ReverseTestCase {
             description: "the conversion changed after BigQuery recorded it",
             query: ADD,
+            expected_divergence: None,
             recorded: PLAIN,
             verified: FixedConversion {
                 sql: "SELECT 2 AS r",
@@ -157,7 +207,7 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
     ];
     for test_case in test_cases {
         let (verdict, unreferenced, pending) = reverse_verdict(
-            test_case.query,
+            (test_case.query, test_case.expected_divergence),
             (&test_case.recorded, test_case.answer.clone()),
             &test_case.verified,
         );

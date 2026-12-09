@@ -19,7 +19,7 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         ConvertTestCase {
             description: "lower of a column raises on the characters the engines lowercase differently",
             query: "SELECT lower(CAST(i AS VARCHAR)) AS r FROM input",
-            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{130}\x{3a3}\x{1c89}\x{a7cb}-\x{a7dc}\x{10d50}-\x{10d65}\x{16ea0}-\x{16eb8}]'), ERROR('DuckDB and BigQuery lowercase this character differently; allow case_mapping to accept BigQuery\'s result'), LOWER(CAST(i AS STRING))) AS r FROM input",
+            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{130}\x{3a3}\x{1c89}\x{a7cb}-\x{a7dc}\x{10d50}-\x{10d65}\x{16ea0}-\x{16eb8}]'), ERROR('DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\'s result'), LOWER(CAST(i AS STRING))) AS r FROM input",
         },
         ConvertTestCase {
             description: "upper of plain text folds to BigQuery's UPPER, with no guard",
@@ -29,7 +29,7 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         ConvertTestCase {
             description: "upper of text holding a sharp s folds to the error",
             query: "SELECT upper('straße') AS r FROM input",
-            expected_sql: "SELECT ERROR('DuckDB and BigQuery uppercase this character differently; allow case_mapping to accept BigQuery\\'s result') AS r FROM input",
+            expected_sql: "SELECT ERROR('DuckDB and BigQuery uppercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\\'s result') AS r FROM input",
         },
         ConvertTestCase {
             description: "unicode of empty text is -1, as DuckDB gives it",
@@ -72,6 +72,46 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT b IS NULL AS r FROM input",
         },
         ConvertTestCase {
+            description: "concat skips a NULL argument, as BigQuery's CONCAT does not",
+            query: "SELECT concat(CAST(i AS VARCHAR), NULL, 'x') AS r FROM input",
+            expected_sql: "SELECT ARRAY_TO_STRING([CAST(i AS STRING), 'x'], '') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "position(needle IN text) searches the text for the needle",
+            query: "SELECT position('5' IN CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT STRPOS(CAST(i AS STRING), '5') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a negative left count keeps all but that many characters, where BigQuery raises",
+            query: "SELECT left(CAST(i AS VARCHAR), -2) AS r FROM input",
+            expected_sql: "SELECT LEFT(CAST(i AS STRING), GREATEST(LENGTH(CAST(i AS STRING)) - 2, 0)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "substr from 0 takes one character fewer, as DuckDB's window starts before the string",
+            query: "SELECT substr(CAST(i AS VARCHAR), 0, 3) AS r FROM input",
+            expected_sql: "SELECT SUBSTR(CAST(i AS STRING), 1, 2) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a negative substring length takes the characters before the start",
+            query: "SELECT substring(CAST(i AS VARCHAR), 4, -2) AS r FROM input",
+            expected_sql: "SELECT SUBSTR(CAST(i AS STRING), 2, 2) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "split_part past the last part is empty text, where BigQuery's SAFE_ORDINAL gives NULL",
+            query: "SELECT split_part(CAST(i AS VARCHAR), ',', -5) AS r FROM input",
+            expected_sql: "SELECT IFNULL(ARRAY_REVERSE(SPLIT(CAST(i AS STRING), ','))[SAFE_ORDINAL(5)], LEFT(CAST(i AS STRING), 0)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "translate keeps only the first mapping of a character listed twice, which BigQuery rejects",
+            query: "SELECT translate(CAST(i AS VARCHAR), 'aab', 'xyz') AS r FROM input",
+            expected_sql: "SELECT TRANSLATE(CAST(i AS STRING), 'ab', 'xz') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "one-argument trim strips spaces only, where BigQuery's strips all whitespace",
+            query: "SELECT trim(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT TRIM(CAST(i AS STRING), ' ') AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a tagged dollar string is its body as text",
             query: "SELECT $tag$a$b$tag$ AS r FROM input",
             expected_sql: "SELECT 'a$b' AS r FROM input",
@@ -98,6 +138,11 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "the input's own name no longer qualifies a column once it is aliased",
             query: "SELECT input.i AS r FROM input AS x",
             expected_reason: "`input` names no relation the query reads",
+        },
+        RefuseTestCase {
+            description: "translate of characters known only when it runs refuses, as BigQuery raises on a repeated one",
+            query: "SELECT translate('ab', CAST(i AS VARCHAR), 'x') AS r FROM input",
+            expected_reason: "no rule converts translate of characters known only when it runs",
         },
         RefuseTestCase {
             description: "unary plus of text refuses",

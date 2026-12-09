@@ -84,6 +84,16 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     for argument in list(node, "args") {
         args.push(expression(argument, site)?);
     }
+    if name == "position" {
+        if field(node, "written_as").as_str() != Some("IN") || args.len() != 2 {
+            return Err(refused_function(
+                &name,
+                "no rule converts position other than position(needle IN text)".to_owned(),
+            ));
+        }
+        args.swap(0, 1);
+        return function("strpos", args, site);
+    }
     function(&name, args, site)
 }
 

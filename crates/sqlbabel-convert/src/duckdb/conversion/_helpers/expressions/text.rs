@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::strings::string_function;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
@@ -46,7 +47,7 @@ pub(crate) fn text_function(
                 true,
             )
         }),
-        _ => return None,
+        _ => return string_function(name, args, site),
     };
     Some(converted)
 }
@@ -164,7 +165,7 @@ fn holds_any(value: &str, ranges: &[(u32, u32)]) -> bool {
 }
 
 /// The argument as a VARCHAR: a VARCHAR or NULL as it is, any other type cast as DuckDB casts it.
-fn text(name: &str, x: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
+pub(crate) fn text(name: &str, x: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     match x.data_type {
         DuckdbType::Varchar => Ok(x.clone()),
         DuckdbType::Null => Ok(constant(Constant::Null, DuckdbType::Varchar)),
@@ -176,7 +177,7 @@ fn text(name: &str, x: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
 }
 
-fn arity(name: &str, count: usize) -> Refusal {
+pub(crate) fn arity(name: &str, count: usize) -> Refusal {
     outside_function(
         name,
         format!("no rule converts {name} with {count} arguments"),

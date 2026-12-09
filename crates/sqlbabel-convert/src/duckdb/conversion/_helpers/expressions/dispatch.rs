@@ -10,6 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not,
     null_test, plus,
 };
+use crate::duckdb::conversion::_helpers::expressions::strings::{concatenated, string_function};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, refused, understood, unresolved_node,
@@ -65,6 +66,12 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
+        "concat" => {
+            let concat = understood(payload, "concat", &["left", "right"])?;
+            let left = expression(field(concat, "left"), site)?;
+            let right = expression(field(concat, "right"), site)?;
+            concatenated(left, right, site)
+        }
         FUNCTION_KIND => call(payload, site),
         kind => Err(refused(
             kind,
@@ -101,6 +108,14 @@ fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     match name.as_str() {
         "//" => arithmetic("operator", &pair, Arithmetic::IntegerDivide, site),
         "**" | "^" => arithmetic("operator", &pair, Arithmetic::Power, site),
+        "^@" => {
+            let args = [
+                expression(field(operator, "this"), site)?,
+                expression(field(operator, "expression"), site)?,
+            ];
+            string_function("starts_with", &args, site)
+                .unwrap_or_else(|| Err(refused("operator", "no rule converts `^@`".to_owned())))
+        }
         _ => Err(refused(
             "operator",
             format!("no rule converts the operator `{name}`"),
