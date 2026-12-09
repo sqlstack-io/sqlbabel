@@ -129,7 +129,7 @@ fn written(
     ))
 }
 
-/// A printf format string as BigQuery's FORMAT reads it: `%%`, and `%s` or `%d` (or `%i`) with flags and a width; `None` for any other field.
+/// A printf format string as BigQuery's FORMAT reads it: `%%`, and `%s` or `%d` (or `%i`) with flags and a width; `None` for any other field, and for `-` with `0` or `+` with a space, which DuckDB writes as `00042` and ` 42` where C lets `-` and `+` win.
 fn printf_fields(pattern: &str) -> Option<Fields> {
     let mut spec = String::with_capacity(pattern.len());
     let mut written: Vec<(usize, Kind)> = Vec::new();
@@ -146,6 +146,10 @@ fn printf_fields(pattern: &str) -> Option<Fields> {
         let mut flags = String::new();
         while let Some(flag) = characters.next_if(|c| matches!(c, '-' | '+' | ' ' | '0')) {
             flags.push(flag);
+        }
+        let has = |flag| flags.contains(flag);
+        if (has('-') && has('0')) || (has('+') && has(' ')) {
+            return None;
         }
         let width = width(&mut characters)?;
         let (kind, conversion) = match characters.next()? {
@@ -248,7 +252,7 @@ fn width(characters: &mut Peekable<Chars<'_>>) -> Option<String> {
     }
 }
 
-/// `to_base(number, radix[, min_length])`: the number's digits in the radix, upper case, left-padded with zeros; DuckDB raises on a negative number, a radix outside 2 to 36 and a length outside 0 to 64.
+/// `to_base(number, radix[, min_length])`: the number's digits in the radix, upper case, left-padded with zeros; DuckDB returns NULL for a NULL argument before it raises on a negative number, a radix outside 2 to 36 or a length outside 0 to 64.
 fn based(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refusal> {
     let (x, radix, length) = match args {
         [x, radix] => (x, radix, None),
@@ -261,14 +265,14 @@ fn based(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refus
     if is_null(&x) || is_null(&radix) || length.as_ref().is_some_and(is_null) {
         return Ok(constant(Constant::Null, DuckdbType::Varchar));
     }
-    let raise = |error: &str| {
-        computed(
-            format!("ERROR({})", string_literal(error)),
-            DuckdbType::Varchar,
-            true,
-        )
-    };
+    let unknown: Vec<String> = [Some(&x), Some(&radix), length.as_ref()]
+        .into_iter()
+        .flatten()
+        .filter(|value| value.constant.is_none())
+        .map(Emitted::operand)
+        .collect();
     let mut checks: Vec<String> = Vec::new();
+    let mut checked: Vec<String> = Vec::new();
     let ranged = [
         (Some(&x), (0, i128::from(i64::MAX)), TO_BASE_NUMBER_ERROR),
         (Some(&radix), TO_BASE_RADIXES, TO_BASE_RADIX_ERROR),
@@ -277,24 +281,36 @@ fn based(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refus
     for (value, (low, high), error) in ranged {
         let Some(value) = value else { continue };
         match known_integer(value) {
-            Some(known) if !(low..=high).contains(&known) && checks.is_empty() => {
-                return Ok(raise(error));
+            Some(known)
+                if !(low..=high).contains(&known) && checks.is_empty() && unknown.is_empty() =>
+            {
+                return Ok(computed(
+                    format!("ERROR({})", string_literal(error)),
+                    DuckdbType::Varchar,
+                    true,
+                ));
             }
             Some(known) if !(low..=high).contains(&known) => {
                 checks.push(format!("ELSE ERROR({})", string_literal(error)));
                 break;
             }
             Some(_) => {}
-            None if error == TO_BASE_NUMBER_ERROR => checks.push(format!(
-                "WHEN {} < 0 THEN ERROR({})",
-                value.operand(),
-                string_literal(error)
-            )),
-            None => checks.push(format!(
-                "WHEN {} NOT BETWEEN {low} AND {high} THEN ERROR({})",
-                value.operand(),
-                string_literal(error)
-            )),
+            None if error == TO_BASE_NUMBER_ERROR => {
+                checked.push(value.operand());
+                checks.push(format!(
+                    "WHEN {} < 0 THEN ERROR({})",
+                    value.operand(),
+                    string_literal(error)
+                ));
+            }
+            None => {
+                checked.push(value.operand());
+                checks.push(format!(
+                    "WHEN {} NOT BETWEEN {low} AND {high} THEN ERROR({})",
+                    value.operand(),
+                    string_literal(error)
+                ));
+            }
         }
     }
     let minimum = length.as_ref().map_or(Some(0), known_integer);
@@ -328,12 +344,27 @@ fn based(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refus
                 None => digits,
                 Some(_) if minimum == Some(0) => digits,
                 Some(length) => format!(
-                    "(SELECT LPAD(digits, GREATEST({}, LENGTH(digits)), '0') FROM UNNEST([{digits}]) AS digits)",
+                    "(SELECT LPAD(a.d, GREATEST(a.n, LENGTH(a.d)), '0') FROM UNNEST([STRUCT({digits} AS d, {} AS n)]) AS a)",
                     length.sql
                 ),
             }
         }
     };
+    let raises_always = checks.last().is_some_and(|last| last.starts_with("ELSE"));
+    let raises_elsewhere =
+        |operand: &String| raises_always || checked.iter().any(|other| other != operand);
+    let nulls: Vec<String> = unknown
+        .iter()
+        .filter(|operand| raises_elsewhere(operand))
+        .map(|operand| format!("{operand} IS NULL"))
+        .collect();
+    if !nulls.is_empty() {
+        let null = match raises_always {
+            true => "CAST(NULL AS STRING)",
+            false => "NULL",
+        };
+        checks.insert(0, format!("WHEN {} THEN {null}", nulls.join(" OR ")));
+    }
     let sql = match checks.last() {
         None => digits,
         Some(last) if last.starts_with("ELSE") => format!("CASE {} END", checks.join(" ")),
@@ -345,15 +376,16 @@ fn based(name: &str, args: &[Emitted], _site: Site<'_>) -> Result<Emitted, Refus
 /// The digits of a non-negative integer `x` in the radix `radix`, as BigQuery computes them from exact powers of the radix.
 fn radix_digits(x: &str, radix: &str) -> String {
     format!(
-        "(SELECT STRING_AGG(SUBSTR('{BASE_DIGITS}', CAST(MOD(DIV({x}, p), {radix}) AS INT64) + 1, 1), '' ORDER BY i DESC) \
-         FROM UNNEST(GENERATE_ARRAY(0, 63)) AS i, UNNEST([SAFE.POW(CAST({radix} AS BIGNUMERIC), i)]) AS p WHERE i = 0 OR p <= {x})"
+        "(SELECT STRING_AGG(SUBSTR('{BASE_DIGITS}', CAST(MOD(DIV(a.x, p), a.r) AS INT64) + 1, 1), '' ORDER BY e DESC) \
+         FROM UNNEST([STRUCT({x} AS x, {radix} AS r)]) AS a, UNNEST(GENERATE_ARRAY(0, 63)) AS e, \
+         UNNEST([SAFE.POW(CAST(a.r AS BIGNUMERIC), e)]) AS p WHERE e = 0 OR p <= a.x)"
     )
 }
 
 /// The bits of the 64-bit integer `x` without leading zeros, a negative one in two's complement, as BigQuery's logical shift reads them.
 fn bits(x: &str) -> String {
     format!(
-        "(SELECT STRING_AGG(CAST(({x} >> i) & 1 AS STRING), '' ORDER BY i DESC) FROM UNNEST(GENERATE_ARRAY(0, 63)) AS i WHERE i = 0 OR {x} >> i != 0)"
+        "(SELECT STRING_AGG(CAST((a >> e) & 1 AS STRING), '' ORDER BY e DESC) FROM UNNEST([{x}]) AS a, UNNEST(GENERATE_ARRAY(0, 63)) AS e WHERE e = 0 OR a >> e != 0)"
     )
 }
 

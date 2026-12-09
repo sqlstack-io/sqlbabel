@@ -248,8 +248,8 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         },
         ConvertTestCase {
             description: "printf of text and integers is FORMAT with the same specifiers",
-            query: "SELECT printf('%s=%5d%%', CAST(i AS VARCHAR), i) AS r FROM input",
-            expected_sql: "SELECT FORMAT('%s=%5d%%', CAST(i AS STRING), i) AS r FROM input",
+            query: "SELECT printf('%s=%5d%%|%-5d|%+05d', CAST(i AS VARCHAR), i, i, i) AS r FROM input",
+            expected_sql: "SELECT FORMAT('%s=%5d%%|%-5d|%+05d', CAST(i AS STRING), i, i, i) AS r FROM input",
         },
         ConvertTestCase {
             description: "format's numbered fields repeat their values, text aligns left and integers right",
@@ -264,7 +264,17 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         ConvertTestCase {
             description: "a known bad radix raises only once the number DuckDB checks first passes",
             query: "SELECT to_base(i, 37) AS r FROM input",
-            expected_sql: r"SELECT CASE WHEN i < 0 THEN ERROR('Invalid Input Error: \'to_base\' number must be greater than or equal to 0') ELSE ERROR('Invalid Input Error: \'to_base\' radix must be between 2 and 36') END AS r FROM input",
+            expected_sql: r"SELECT CASE WHEN i IS NULL THEN CAST(NULL AS STRING) WHEN i < 0 THEN ERROR('Invalid Input Error: \'to_base\' number must be greater than or equal to 0') ELSE ERROR('Invalid Input Error: \'to_base\' radix must be between 2 and 36') END AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a known bad radix returns NULL where the length DuckDB reads is NULL",
+            query: "SELECT to_base(5, 1, i) AS r FROM input",
+            expected_sql: r"SELECT CASE WHEN i IS NULL THEN CAST(NULL AS STRING) ELSE ERROR('Invalid Input Error: \'to_base\' radix must be between 2 and 36') END AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a NULL number skips the radix check, and a NULL radix the number's",
+            query: "SELECT to_base(i, ordinal) AS r FROM input",
+            expected_sql: r"SELECT CASE WHEN i IS NULL OR ordinal IS NULL THEN NULL WHEN i < 0 THEN ERROR('Invalid Input Error: \'to_base\' number must be greater than or equal to 0') WHEN ordinal NOT BETWEEN 2 AND 36 THEN ERROR('Invalid Input Error: \'to_base\' radix must be between 2 and 36') ELSE (SELECT STRING_AGG(SUBSTR('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', CAST(MOD(DIV(a.x, p), a.r) AS INT64) + 1, 1), '' ORDER BY e DESC) FROM UNNEST([STRUCT(i AS x, ordinal AS r)]) AS a, UNNEST(GENERATE_ARRAY(0, 63)) AS e, UNNEST([SAFE.POW(CAST(a.r AS BIGNUMERIC), e)]) AS p WHERE e = 0 OR p <= a.x) END AS r FROM input",
         },
     ];
     for test_case in test_cases {
@@ -318,6 +328,16 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
         RefuseTestCase {
             description: "printf with fewer values than fields refuses, where DuckDB raises",
             query: "SELECT printf('%s %s', CAST(i AS VARCHAR)) AS r FROM input",
+            expected_reason: "no rule converts this format string",
+        },
+        RefuseTestCase {
+            description: "printf's %-05d refuses, which DuckDB pads with zeros where C pads with spaces",
+            query: "SELECT printf('%-05d|%0-5d', i, i) AS r FROM input",
+            expected_reason: "no rule converts this format string",
+        },
+        RefuseTestCase {
+            description: "printf's %+ d refuses, which DuckDB writes with a space where C writes the sign",
+            query: "SELECT printf('%+ d', i) AS r FROM input",
             expected_reason: "no rule converts this format string",
         },
         RefuseTestCase {
