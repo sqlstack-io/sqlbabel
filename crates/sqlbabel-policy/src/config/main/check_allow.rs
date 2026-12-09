@@ -1,31 +1,35 @@
-//! `check_allow`: known differences a caller allows or refuses, checked against the evidence policy.
+//! `check_allow`: known differences a caller allows or refuses, checked against the dialects' policies.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::policy::constants::{PROJECT_UDF, REMOVED_DIFFERENCES};
 use crate::policy::main::nearest_name::nearest_name;
 use crate::policy::models::Policy;
 
-/// Refuse names in `allow`, written in `table`, that `evidence` doesn't know, saying to delete a removed one, and `project_udf`, which `runtime_fix` allows.
+/// Refuse names in `allow`, written in `table`, that none of `policies` knows, saying to delete a removed one, and `project_udf`, which `runtime_fix` allows.
 pub fn check_allow(
     allow: &BTreeMap<String, bool>,
-    evidence: &Policy,
+    policies: &[&Policy],
     (table, runtime_fix): (&str, &str),
 ) -> Result<(), String> {
+    let known: BTreeSet<&str> = policies
+        .iter()
+        .flat_map(|policy| policy.divergences.keys())
+        .map(String::as_str)
+        .collect();
     let runtime = allow
         .contains_key(PROJECT_UDF)
         .then(|| format!("{table} cannot allow `{PROJECT_UDF}`: {runtime_fix}"));
     let problems: Vec<String> = allow
         .keys()
-        .filter(|name| !evidence.divergences.contains_key(*name))
+        .filter(|name| !known.contains(name.as_str()))
         .map(|name| {
-            let known = evidence.divergences.keys().map(String::as_str);
             if REMOVED_DIFFERENCES.contains(&name.as_str()) {
                 return format!(
                     "{table} names `{name}`, a known difference that was removed: delete the key"
                 );
             }
-            match nearest_name(name, known) {
+            match nearest_name(name, known.iter().copied()) {
                 Some(near) => {
                     format!("{table} names no known difference `{name}`; did you mean `{near}`?")
                 }
