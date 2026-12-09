@@ -33,9 +33,9 @@ pub const LOWER_DIFFERENT_CHARACTERS: usize = 57;
 /// How many characters DuckDB 2.0.0 and BigQuery uppercase differently; `UPPER_DIFFERS` holds them all.
 pub const UPPER_DIFFERENT_CHARACTERS: usize = 157;
 /// The guard's message where DuckDB's lower and BigQuery's LOWER differ.
-pub const LOWERCASE_ERROR: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery's result";
+pub const LOWERCASE_ERROR: &str = "DuckDB and BigQuery lowercase this character differently; allow case_mapping to accept BigQuery's result";
 /// The guard's message where DuckDB's upper and BigQuery's UPPER differ.
-pub const UPPERCASE_ERROR: &str = "DuckDB and BigQuery uppercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery's result";
+pub const UPPERCASE_ERROR: &str = "DuckDB and BigQuery uppercase this character differently; allow case_mapping to accept BigQuery's result";
 /// Code point ranges holding every character whose lower case DuckDB 2.0.0 and BigQuery give differently, final sigma included.
 pub const LOWER_DIFFERS: &[(u32, u32)] = &[
     (0x130, 0x130),

@@ -25,6 +25,7 @@ use sqlbabel_policy::config::constants::CONFIG_FILE_NAME;
 use sqlbabel_policy::config::main::load_config::load_config;
 use sqlbabel_policy::config::models::UserConfig;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
+use sqlbabel_policy::duckdb::main::known_difference::known_difference as duckdb_difference;
 use sqlbabel_policy::known_differences::constants::KNOWN_DIFFERENCES;
 use sqlbabel_policy::known_differences::main::known_difference::known_difference as snowflake_difference;
 use sqlbabel_policy::known_differences::models::KnownDifference;
@@ -486,6 +487,7 @@ fn difference_warning(used: &KnownDifferenceUse, sql: &str) -> Diagnostic {
     let label = [
         snowflake_difference(&used.name),
         databricks_difference(&used.name),
+        duckdb_difference(&used.name),
     ]
     .into_iter()
     .flatten()
@@ -578,7 +580,11 @@ fn explain_key(key: &str) -> Option<String> {
 
 /// A known difference's title, what differs, its details, when it is fine or wrong, and how it fails: each warehouse's entry where both policies name it.
 fn explain_difference(name: &str) -> Option<String> {
-    let texts: Vec<String> = [snowflake_difference(name), databricks_difference(name)]
+    let texts: Vec<String> = [
+        snowflake_difference(name),
+        databricks_difference(name),
+        duckdb_difference(name),
+    ]
         .into_iter()
         .flatten()
         .map(|entry| {
@@ -1033,7 +1039,7 @@ fn with_case_note(mut report: ConvertReport) -> ConvertReport {
     })
     .collect();
     let note = format!(
-        "lower and upper raise on text holding one of the {}\nhelp: set case_mapping = true under [allow] in sqlbabel.toml for plain LOWER(); `sqlbabel explain case_mapping` lists the characters",
+        "lower and upper raise on text holding one of the {}\nhelp: pass --config with a file setting case_mapping = true under [allow] for plain LOWER and UPPER; `sqlbabel explain case_mapping` lists the characters",
         counts.join(" or the ")
     );
     report.notes.push(note.clone());

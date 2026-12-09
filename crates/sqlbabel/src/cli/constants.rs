@@ -9,6 +9,7 @@ use sqlbabel_policy::bigquery::main::bigquery_policy::bigquery_policy;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
 use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
+use sqlbabel_policy::duckdb::main::known_difference::known_difference as duckdb_difference;
 use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
 use sqlbabel_policy::sqlite::main::sqlite_policy::sqlite_policy;
 
@@ -112,7 +113,7 @@ pub(crate) const DUCKDB_REPORTING: DialectReporting = DialectReporting {
     options_error: DUCKDB_OPTIONS_ERROR,
     policy: duckdb_policy,
     declared: &[],
-    entry: |_| None,
+    entry: duckdb_difference,
 };
 /// How `convert` reads SQLite, which declares no session parameter.
 pub(crate) const SQLITE_REPORTING: DialectReporting = DialectReporting {

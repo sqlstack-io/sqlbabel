@@ -19,7 +19,7 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         ConvertTestCase {
             description: "lower of a column raises on the characters the engines lowercase differently",
             query: "SELECT lower(CAST(i AS VARCHAR)) AS r FROM input",
-            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{130}\x{3a3}\x{1c89}\x{a7cb}-\x{a7dc}\x{10d50}-\x{10d65}\x{16ea0}-\x{16eb8}]'), ERROR('DuckDB and BigQuery lowercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery\'s result'), LOWER(CAST(i AS STRING))) AS r FROM input",
+            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{130}\x{3a3}\x{1c89}\x{a7cb}-\x{a7dc}\x{10d50}-\x{10d65}\x{16ea0}-\x{16eb8}]'), ERROR('DuckDB and BigQuery lowercase this character differently; allow case_mapping to accept BigQuery\'s result'), LOWER(CAST(i AS STRING))) AS r FROM input",
         },
         ConvertTestCase {
             description: "upper of plain text folds to BigQuery's UPPER, with no guard",
@@ -29,7 +29,7 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
         ConvertTestCase {
             description: "upper of text holding a sharp s folds to the error",
             query: "SELECT upper('straße') AS r FROM input",
-            expected_sql: "SELECT ERROR('DuckDB and BigQuery uppercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery\\'s result') AS r FROM input",
+            expected_sql: "SELECT ERROR('DuckDB and BigQuery uppercase this character differently; allow case_mapping to accept BigQuery\\'s result') AS r FROM input",
         },
         ConvertTestCase {
             description: "unicode of empty text is -1, as DuckDB gives it",

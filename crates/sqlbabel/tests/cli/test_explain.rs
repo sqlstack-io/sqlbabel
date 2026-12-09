@@ -51,6 +51,18 @@ fn given_a_code_or_known_difference_when_explained_then_it_prints_or_the_command
             expected_stderr_mention: "",
         },
         ExplainTestCase {
+            description: "a DuckDB to BigQuery known difference lists the characters it covers",
+            arguments: &["explain", "case_mapping"],
+            policy_file: None,
+            input: "",
+            expected_exit_code: Some(0),
+            expected_stdout_mentions: &[
+                "case_mapping: Plain LOWER and UPPER map a few rare characters differently\n",
+                "Upper case differs for U+00DF, U+0149,",
+            ],
+            expected_stderr_mention: "",
+        },
+        ExplainTestCase {
             description: "an unregistered code exits 2 and says so",
             arguments: &["explain", "SBL9999"],
             policy_file: None,
