@@ -99,11 +99,20 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
                 )),
             })
             .collect::<Result<Vec<String>, Refusal>>()?;
-        return parsed(&name, &expression(text, site)?, &formats, site);
+        let text = expression(text, site)?;
+        site.log
+            .call(&name, vec![text.data_type.family(), "VARCHAR[]".to_owned()]);
+        return parsed(&name, &text, &formats, site);
     }
     for argument in list(node, "args") {
         args.push(expression(argument, site)?);
     }
+    site.log.call(
+        &name,
+        args.iter()
+            .map(|argument| argument.data_type.family())
+            .collect(),
+    );
     if name == POSITION_FUNCTION {
         if field(node, "written_as").as_str() != Some(POSITION_IN)
             || args.len() != POSITION_ARGUMENTS
