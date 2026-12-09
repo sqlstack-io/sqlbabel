@@ -476,6 +476,8 @@ pub const FILE_UTILITIES: &[&str] = &["LIST", "PUT", "GET", "REMOVE"];
 pub const FILE_TARGETS: &[&str] = &["INTO", "TO"];
 /// The `COPY INTO` options that select files inside the source, each read relative to it.
 pub const COPY_FILE_PARAMS: &[&str] = &["FILES", "PATTERN"];
+/// The path part that climbs to the parent directory, which no `FILES` or `PATTERN` value may hold.
+pub const PARENT_PART: &str = "..";
 /// The option of `INSERT OVERWRITE DIRECTORY` that names the directory when no path follows `DIRECTORY`.
 pub const PATH_OPTION: &str = "path";
 /// The setting that sets the function search path.

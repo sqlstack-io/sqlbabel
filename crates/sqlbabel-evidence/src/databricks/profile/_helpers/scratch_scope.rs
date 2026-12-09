@@ -6,8 +6,8 @@ use serde_json::Value;
 
 use crate::databricks::profile::constants::{
     CASE_FUNCTION_PREFIX, COPY_FILE_PARAMS, FILE_FUNCTIONS, FILE_TARGETS, FILE_UTILITIES,
-    HIVE_UDF_PREFIX, LOCATION_ACTION, MASK_PROPERTIES, PATH_ELEMENTS, PATH_OPTION, PATH_SETTING,
-    POLICY_LISTING, SCHEMA_OPERANDS, SCRATCH_DESCRIBE_KIND, SCRATCH_REFUSED_OPTIONS,
+    HIVE_UDF_PREFIX, LOCATION_ACTION, MASK_PROPERTIES, PARENT_PART, PATH_ELEMENTS, PATH_OPTION,
+    PATH_SETTING, POLICY_LISTING, SCHEMA_OPERANDS, SCRATCH_DESCRIBE_KIND, SCRATCH_REFUSED_OPTIONS,
     SCRATCH_SHOW_LIST, SCRATCH_UTILITIES, STAGING_ROOT, UTILITY_NODE, VOLUME_PREFIX, VOLUME_ROOT,
 };
 
@@ -51,11 +51,11 @@ fn utility_problem(payload: &Value, created: &BTreeSet<String>) -> Option<String
             .and_then(Value::as_str)
             .map(str::to_owned)
     };
-    if let Some(refused) = operands.iter().filter_map(option).find(|option| {
-        SCRATCH_REFUSED_OPTIONS
-            .iter()
-            .any(|refused| option.contains(refused))
-    }) {
+    if let Some(refused) = operands
+        .iter()
+        .filter_map(option)
+        .find(|option| refused_option(option))
+    {
         return Some(format!(
             "gives `{refused}`, which names an owner, a location, a credential or a catalog outside the case"
         ));
@@ -65,14 +65,7 @@ fn utility_problem(payload: &Value, created: &BTreeSet<String>) -> Option<String
         .filter(|operand| {
             option(operand).is_some_and(|word| SCHEMA_OPERANDS.contains(&word.as_str()))
         })
-        .find(|operand| {
-            operand
-                .pointer("/property/value/table")
-                .filter(|table| table.get("schema").is_none_or(Value::is_null))
-                .and_then(|table| table.pointer("/name/name"))
-                .and_then(Value::as_str)
-                .is_none_or(|name| !created.contains(name))
-        })
+        .find(|operand| foreign_schema(operand, created))
     {
         return Some(format!(
             "names a schema other than one the case creates in `{}`",
@@ -93,20 +86,46 @@ fn utility_problem(payload: &Value, created: &BTreeSet<String>) -> Option<String
     }
     operands
         .iter()
-        .find_map(|operand| match option(operand).as_deref() {
-            Some("TABLE") => None,
-            Some("SCHEMA") => operand
-                .pointer("/property/value/table/name/name")
-                .and_then(Value::as_str)
-                .filter(|name| created.contains(*name))
-                .map_or_else(
-                    || Some("lists the policies of a schema the case does not create".to_owned()),
-                    |_| None,
-                ),
-            _ => Some(
-                "lists policies of something other than a table or a schema of the case".to_owned(),
+        .find_map(|operand| listing_problem(option(operand).as_deref(), operand, created))
+}
+
+/// Whether an option word names an owner, a location, a credential or a catalog outside the case.
+fn refused_option(option: &str) -> bool {
+    SCRATCH_REFUSED_OPTIONS
+        .iter()
+        .any(|refused| option.contains(refused))
+}
+
+/// Whether a schema operand names something other than a schema the case creates.
+fn foreign_schema(operand: &Value, created: &BTreeSet<String>) -> bool {
+    operand
+        .pointer("/property/value/table")
+        .filter(|table| table.get("schema").is_none_or(Value::is_null))
+        .and_then(|table| table.pointer("/name/name"))
+        .and_then(Value::as_str)
+        .is_none_or(|name| !created.contains(name))
+}
+
+/// Why one operand of a policy listing, given after `word`, reaches outside the case, if it does: it lists only a table, or a schema the case creates.
+fn listing_problem(
+    word: Option<&str>,
+    operand: &Value,
+    created: &BTreeSet<String>,
+) -> Option<String> {
+    match word {
+        Some("TABLE") => None,
+        Some("SCHEMA") => operand
+            .pointer("/property/value/table/name/name")
+            .and_then(Value::as_str)
+            .filter(|name| created.contains(*name))
+            .map_or_else(
+                || Some("lists the policies of a schema the case does not create".to_owned()),
+                |_| None,
             ),
-        })
+        _ => Some(
+            "lists policies of something other than a table or a schema of the case".to_owned(),
+        ),
+    }
 }
 
 /// Why a `COPY INTO` reaches outside the case, if it does: source credentials, or a target credential other than one the case names as its own, `c<n>`, which no credential of the workspace is.
@@ -193,7 +212,7 @@ fn file_positions(fields: &serde_json::Map<String, Value>) -> Vec<&Value> {
     if let Some(call) = fields.get("function").filter(|call| {
         call.get("name")
             .and_then(Value::as_str)
-            .is_some_and(|name| FILE_FUNCTIONS.iter().any(|f| name.eq_ignore_ascii_case(f)))
+            .is_some_and(|name| named_in(name, FILE_FUNCTIONS))
     }) {
         positions.push(call.pointer("/args/0").unwrap_or(&Value::Null));
     }
@@ -202,12 +221,7 @@ fn file_positions(fields: &serde_json::Map<String, Value>) -> Vec<&Value> {
         .and_then(|copy| copy.get("files"))
         .and_then(Value::as_array)
     {
-        positions.extend(files.iter().map(|file| {
-            file.pointer("/subquery/this/select/from/expressions")
-                .and_then(Value::as_array)
-                .filter(|sources| sources.len() == 1)
-                .map_or(file, |sources| &sources[0])
-        }));
+        positions.extend(files.iter().map(copy_source));
     }
     if let Some(utility) = fields.get(UTILITY_NODE).filter(|utility| {
         utility
@@ -238,16 +252,32 @@ fn file_positions(fields: &serde_json::Map<String, Value>) -> Vec<&Value> {
         .and_then(|directory| directory.get("options"))
         .and_then(Value::as_array)
     {
-        positions.extend(options.iter().filter_map(|option| {
-            ["/0/literal/value", "/0/identifier/name"]
-                .iter()
-                .find_map(|pointer| option.pointer(pointer))
-                .and_then(Value::as_str)
-                .filter(|key| key.eq_ignore_ascii_case(PATH_OPTION))
-                .map(|_| option.get(1).unwrap_or(&Value::Null))
-        }));
+        positions.extend(options.iter().filter_map(path_option_value));
     }
     positions
+}
+
+/// Whether `name` is one of `names`, ignoring case.
+fn named_in(name: &str, names: &[&str]) -> bool {
+    names.iter().any(|known| name.eq_ignore_ascii_case(known))
+}
+
+/// The source one `COPY INTO` file entry reads: the entry itself, or the one source its query reads.
+fn copy_source(file: &Value) -> &Value {
+    file.pointer("/subquery/this/select/from/expressions")
+        .and_then(Value::as_array)
+        .filter(|sources| sources.len() == 1)
+        .map_or(file, |sources| &sources[0])
+}
+
+/// The value of a directory option when the option is its `path`.
+fn path_option_value(option: &Value) -> Option<&Value> {
+    ["/0/literal/value", "/0/identifier/name"]
+        .iter()
+        .find_map(|pointer| option.pointer(pointer))
+        .and_then(Value::as_str)
+        .filter(|key| key.eq_ignore_ascii_case(PATH_OPTION))
+        .map(|_| option.get(1).unwrap_or(&Value::Null))
 }
 
 /// Each name or glob `COPY INTO` gives in `FILES` or `PATTERN`, read relative to its source; a value that is not a string literal is given as empty, which no rule allows.
@@ -263,34 +293,33 @@ fn copy_file_names(fields: &serde_json::Map<String, Value>) -> Vec<&str> {
             param
                 .get("name")
                 .and_then(Value::as_str)
-                .is_some_and(|name| {
-                    COPY_FILE_PARAMS
-                        .iter()
-                        .any(|p| name.eq_ignore_ascii_case(p))
-                })
+                .is_some_and(|name| named_in(name, COPY_FILE_PARAMS))
         })
-        .flat_map(|param| {
-            let values: &[Value] = param
-                .get("values")
-                .and_then(Value::as_array)
-                .map_or(&[], Vec::as_slice);
-            param
-                .get("value")
-                .filter(|value| !value.is_null())
-                .into_iter()
-                .chain(values)
-        })
-        .map(|value| {
-            value
-                .get("literal")
-                .filter(|literal| {
-                    literal.get("literal_type").and_then(Value::as_str) == Some("string")
-                })
-                .and_then(|literal| literal.get("value"))
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-        })
+        .flat_map(param_values)
+        .map(|value| string_literal(value).unwrap_or_default())
         .collect()
+}
+
+/// The values one `COPY INTO` parameter gives: its single value, if it has one, then its list.
+fn param_values(param: &Value) -> impl Iterator<Item = &Value> {
+    let values: &[Value] = param
+        .get("values")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    param
+        .get("value")
+        .filter(|value| !value.is_null())
+        .into_iter()
+        .chain(values)
+}
+
+/// The text of `value` when it is one string literal.
+fn string_literal(value: &Value) -> Option<&str> {
+    value
+        .get("literal")
+        .filter(|literal| literal.get("literal_type").and_then(Value::as_str) == Some("string"))
+        .and_then(|literal| literal.get("value"))
+        .and_then(Value::as_str)
 }
 
 /// Whether a `FILES` or `PATTERN` value stays inside its source: not empty, not a path of its own, with no `..` part, and with no glob braces, whose alternatives could hold one.
@@ -299,17 +328,12 @@ fn relative_name_allowed(name: &str) -> bool {
         && !name.contains(['{', '}'])
         && !name.starts_with('/')
         && !pathlike(name)
-        && name.split(['/', '\\']).all(|part| part != "..")
+        && name.split(['/', '\\']).all(|part| part != PARENT_PART)
 }
 
 /// Whether `value` is one string literal that reads as a path; the walk below then judges which path it names.
 fn file_literal(value: &Value) -> bool {
-    value
-        .get("literal")
-        .filter(|literal| literal.get("literal_type").and_then(Value::as_str) == Some("string"))
-        .and_then(|literal| literal.get("value"))
-        .and_then(Value::as_str)
-        .is_some_and(pathlike)
+    string_literal(value).is_some_and(pathlike)
 }
 
 /// Whether `text` reads as a path or a URL: absolute, home-relative, a recorder mark, or starting with a scheme such as `dbfs:` or `s3:`.
