@@ -11,11 +11,11 @@ use crate::cases::models::{CaseRole, LoadedCase};
 use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
 use crate::results::models::SessionDefaults;
-use crate::verify::_helpers::claims::claim_verdicts;
 use crate::verify::_helpers::judge::shown_type_claims;
 use crate::verify::_helpers::judge::{judge, relied_float64_ulps};
 use crate::verify::_helpers::messages::recorded_message;
 use crate::verify::_helpers::replay_cache::replay_context;
+use crate::verify::main::claim_verdicts::claim_verdicts;
 use crate::verify::models::{
     CaseVerdict, ClaimSupport, ReplayCache, Verdict, VerifyInputs, VerifyReport,
 };

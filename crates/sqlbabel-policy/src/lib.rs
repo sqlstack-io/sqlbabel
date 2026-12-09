@@ -7,6 +7,8 @@ pub mod bigquery;
 pub mod config;
 #[cfg(feature = "databricks")]
 pub mod databricks;
+#[cfg(feature = "duckdb")]
+pub mod duckdb;
 pub mod known_differences;
 pub mod policy;
 #[cfg(feature = "postgres")]

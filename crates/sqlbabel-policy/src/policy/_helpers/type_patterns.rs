@@ -1,5 +1,7 @@
 //! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>`, `MAP<STRING, INT>` and `STRUCT<a: INT>`, whose field names may be lower-case.
 
+use std::collections::BTreeMap;
+
 use crate::policy::models::{PatternArgument, TypePattern};
 
 pub(crate) fn parse_type_pattern(text: &str) -> Result<TypePattern, String> {
@@ -55,4 +57,18 @@ fn parse_argument(argument: &str, text: &str) -> Result<PatternArgument, String>
     Err(format!(
         "type pattern `{text}` has an invalid parameter `{argument}`"
     ))
+}
+
+/// The parameters a `free` key names: one, such as `s`, or the two of a difference, such as `p - s`.
+pub(crate) fn free_names(key: &str) -> Vec<&str> {
+    key.split(" - ").map(str::trim).collect()
+}
+
+/// The value of a `free` key under `bindings`, `None` when it names an unbound parameter or more than a difference.
+pub(crate) fn free_value(key: &str, bindings: &BTreeMap<String, i64>) -> Option<i64> {
+    match free_names(key).as_slice() {
+        [name] => bindings.get(*name).copied(),
+        [left, right] => bindings.get(*left)?.checked_sub(*bindings.get(*right)?),
+        _ => None,
+    }
 }

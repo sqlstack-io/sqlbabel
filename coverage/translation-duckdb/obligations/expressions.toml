@@ -1,0 +1,4174 @@
+# Translation obligations of family expressions: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_duckdb.py from the
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
+
+[[obligation]]
+id = "dd.expressions.boolean.boolean-literal.t001"
+form = "dd.expressions.boolean.boolean-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal TRUE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/boolean.boolean-literal.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.boolean.boolean-literal.t002"
+form = "dd.expressions.boolean.boolean-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal FALSE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/boolean.boolean-literal.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t001"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INTEGER) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t002"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INTEGER) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t003"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "VARCHAR"
+note = "TRY_CAST(x1 AS INTEGER) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t004"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "null_argument"
+target = "VARCHAR"
+note = "TRY_CAST(x1 AS INTEGER) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t005"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "BIGINT"
+note = "CAST(x1 AS DOUBLE) of BIGINT values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t006"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "null_argument"
+target = "BIGINT"
+note = "CAST(x1 AS DOUBLE) of a NULL BIGINT."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t007"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "BIGINT"
+note = "CAST(x1 AS VARCHAR) of BIGINT values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t008"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "null_argument"
+target = "BIGINT"
+note = "CAST(x1 AS VARCHAR) of a NULL BIGINT."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t009"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "type_combination"
+target = "DECIMAL(18,3)"
+note = "CAST(x1 AS BIGINT) of DECIMAL(18,3) values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t012_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.cast-try-cast-as.t010"
+form = "dd.expressions.cast.cast-try-cast-as"
+kind = "null_argument"
+target = "DECIMAL(18,3)"
+note = "CAST(x1 AS BIGINT) of a NULL DECIMAL(18,3)."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.cast-try-cast-as.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.double-colon.t001"
+form = "dd.expressions.cast.double-colon"
+kind = "type_combination"
+target = "VARCHAR"
+note = "x1::BIGINT of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.double-colon.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.double-colon.t002"
+form = "dd.expressions.cast.double-colon"
+kind = "null_argument"
+target = "VARCHAR"
+note = "x1::BIGINT of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.double-colon.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.double-colon.t003"
+form = "dd.expressions.cast.double-colon"
+kind = "type_combination"
+target = "INTEGER"
+note = "x1::DOUBLE of INTEGER values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.double-colon.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.double-colon.t004"
+form = "dd.expressions.cast.double-colon"
+kind = "null_argument"
+target = "INTEGER"
+note = "x1::DOUBLE of a NULL INTEGER."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.double-colon.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.double-colon.t005"
+form = "dd.expressions.cast.double-colon"
+kind = "type_combination"
+target = "DOUBLE"
+note = "x1::VARCHAR of DOUBLE values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.double-colon.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.cast.double-colon.t006"
+form = "dd.expressions.cast.double-colon"
+kind = "null_argument"
+target = "DOUBLE"
+note = "x1::VARCHAR of a NULL DOUBLE."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/cast.double-colon.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t001"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "type_combination"
+target = "BIGINT, BIGINT, BIGINT"
+note = "x1 BETWEEN x2 AND x3 with arguments of type BIGINT, BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t002"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE, DOUBLE"
+note = "x1 BETWEEN x2 AND x3 with arguments of type DOUBLE, DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t003"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 BETWEEN x2 AND x3 with arguments of type DECIMAL(18,3), DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t004"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR, VARCHAR"
+note = "x1 BETWEEN x2 AND x3 with arguments of type VARCHAR, VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t005"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "x1 BETWEEN x2 AND x3 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t006"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "x1 BETWEEN x2 AND x3 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t007"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "x1 BETWEEN x2 AND x3 with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t008"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "type_combination"
+target = "BIGINT, BIGINT, BIGINT"
+note = "x1 NOT BETWEEN x2 AND x3 with arguments of type BIGINT, BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t009"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "x1 NOT BETWEEN x2 AND x3 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t010"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "x1 NOT BETWEEN x2 AND x3 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.between-and.t011"
+form = "dd.expressions.comparison-operators.between-and"
+kind = "null_argument"
+target = "BIGINT, BIGINT, BIGINT"
+note = "x1 NOT BETWEEN x2 AND x3 with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.between-and.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t001"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 < x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t002"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 < x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t003"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 < x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t004"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 < x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t005"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 < x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t006"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 < x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t007"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "type_combination"
+target = "BIGINT, DOUBLE"
+note = "x1 >= x2 with arguments of type BIGINT, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t008"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "type_combination"
+target = "INTEGER, DECIMAL(18,3)"
+note = "x1 >= x2 with arguments of type INTEGER, DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t009"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "null_argument"
+target = "BIGINT, DOUBLE"
+note = "x1 >= x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.comparison-operators.t010"
+form = "dd.expressions.comparison-operators.comparison-operators"
+kind = "null_argument"
+target = "BIGINT, DOUBLE"
+note = "x1 >= x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.comparison-operators.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.is-null.t001"
+form = "dd.expressions.comparison-operators.is-null"
+kind = "type_combination"
+target = "BIGINT"
+note = "x1 IS NULL with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.is-null.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.is-null.t002"
+form = "dd.expressions.comparison-operators.is-null"
+kind = "type_combination"
+target = "VARCHAR"
+note = "x1 IS NULL with arguments of type VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.is-null.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.is-null.t003"
+form = "dd.expressions.comparison-operators.is-null"
+kind = "type_combination"
+target = "DOUBLE"
+note = "x1 IS NULL with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.is-null.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.is-null.t004"
+form = "dd.expressions.comparison-operators.is-null"
+kind = "null_argument"
+target = "BIGINT"
+note = "x1 IS NULL with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.is-null.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.is-null.t005"
+form = "dd.expressions.comparison-operators.is-null"
+kind = "type_combination"
+target = "BIGINT"
+note = "x1 IS NOT NULL with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.is-null.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.is-null.t006"
+form = "dd.expressions.comparison-operators.is-null"
+kind = "type_combination"
+target = "VARCHAR"
+note = "x1 IS NOT NULL with arguments of type VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.is-null.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.is-null.t007"
+form = "dd.expressions.comparison-operators.is-null"
+kind = "null_argument"
+target = "BIGINT"
+note = "x1 IS NOT NULL with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.is-null.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.isnull-notnull.t001"
+form = "dd.expressions.comparison-operators.isnull-notnull"
+kind = "type_combination"
+target = "BIGINT"
+note = "x1 ISNULL with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.isnull-notnull.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.isnull-notnull.t002"
+form = "dd.expressions.comparison-operators.isnull-notnull"
+kind = "type_combination"
+target = "VARCHAR"
+note = "x1 ISNULL with arguments of type VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.isnull-notnull.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.isnull-notnull.t003"
+form = "dd.expressions.comparison-operators.isnull-notnull"
+kind = "null_argument"
+target = "BIGINT"
+note = "x1 ISNULL with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.isnull-notnull.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.isnull-notnull.t004"
+form = "dd.expressions.comparison-operators.isnull-notnull"
+kind = "type_combination"
+target = "BIGINT"
+note = "x1 NOTNULL with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.isnull-notnull.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.isnull-notnull.t005"
+form = "dd.expressions.comparison-operators.isnull-notnull"
+kind = "type_combination"
+target = "DOUBLE"
+note = "x1 NOTNULL with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.isnull-notnull.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.isnull-notnull.t006"
+form = "dd.expressions.comparison-operators.isnull-notnull"
+kind = "null_argument"
+target = "BIGINT"
+note = "x1 NOTNULL with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.isnull-notnull.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-bang-eq.t001"
+form = "dd.expressions.comparison-operators.op-bang-eq"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 != x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-bang-eq.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-bang-eq.t002"
+form = "dd.expressions.comparison-operators.op-bang-eq"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 != x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-bang-eq.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-bang-eq.t003"
+form = "dd.expressions.comparison-operators.op-bang-eq"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 != x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-bang-eq.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-bang-eq.t004"
+form = "dd.expressions.comparison-operators.op-bang-eq"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 != x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-bang-eq.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-bang-eq.t005"
+form = "dd.expressions.comparison-operators.op-bang-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 != x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-bang-eq.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-bang-eq.t006"
+form = "dd.expressions.comparison-operators.op-bang-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 != x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-bang-eq.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq.t001"
+form = "dd.expressions.comparison-operators.op-eq"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 = x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq.t002"
+form = "dd.expressions.comparison-operators.op-eq"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 = x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq.t003"
+form = "dd.expressions.comparison-operators.op-eq"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 = x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq.t004"
+form = "dd.expressions.comparison-operators.op-eq"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 = x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq.t005"
+form = "dd.expressions.comparison-operators.op-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 = x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq.t006"
+form = "dd.expressions.comparison-operators.op-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 = x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq-eq.t001"
+form = "dd.expressions.comparison-operators.op-eq-eq"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 == x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq-eq.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq-eq.t002"
+form = "dd.expressions.comparison-operators.op-eq-eq"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 == x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq-eq.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq-eq.t003"
+form = "dd.expressions.comparison-operators.op-eq-eq"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 == x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq-eq.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq-eq.t004"
+form = "dd.expressions.comparison-operators.op-eq-eq"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 == x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq-eq.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq-eq.t005"
+form = "dd.expressions.comparison-operators.op-eq-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 == x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq-eq.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-eq-eq.t006"
+form = "dd.expressions.comparison-operators.op-eq-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 == x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-eq-eq.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt.t001"
+form = "dd.expressions.comparison-operators.op-gt"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 > x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt.t002"
+form = "dd.expressions.comparison-operators.op-gt"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 > x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt.t003"
+form = "dd.expressions.comparison-operators.op-gt"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 > x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt.t004"
+form = "dd.expressions.comparison-operators.op-gt"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 > x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt.t005"
+form = "dd.expressions.comparison-operators.op-gt"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 > x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt.t006"
+form = "dd.expressions.comparison-operators.op-gt"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 > x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt-eq.t001"
+form = "dd.expressions.comparison-operators.op-gt-eq"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 >= x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt-eq.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt-eq.t002"
+form = "dd.expressions.comparison-operators.op-gt-eq"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 >= x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt-eq.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt-eq.t003"
+form = "dd.expressions.comparison-operators.op-gt-eq"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 >= x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt-eq.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt-eq.t004"
+form = "dd.expressions.comparison-operators.op-gt-eq"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 >= x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt-eq.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt-eq.t005"
+form = "dd.expressions.comparison-operators.op-gt-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 >= x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt-eq.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-gt-eq.t006"
+form = "dd.expressions.comparison-operators.op-gt-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 >= x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-gt-eq.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-distinct-from.t001"
+form = "dd.expressions.comparison-operators.op-is-distinct-from"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 IS DISTINCT FROM x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-distinct-from.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-distinct-from.t002"
+form = "dd.expressions.comparison-operators.op-is-distinct-from"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 IS DISTINCT FROM x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-distinct-from.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-distinct-from.t003"
+form = "dd.expressions.comparison-operators.op-is-distinct-from"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 IS DISTINCT FROM x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-distinct-from.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-distinct-from.t004"
+form = "dd.expressions.comparison-operators.op-is-distinct-from"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 IS DISTINCT FROM x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-distinct-from.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-distinct-from.t005"
+form = "dd.expressions.comparison-operators.op-is-distinct-from"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 IS DISTINCT FROM x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-distinct-from.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-distinct-from.t006"
+form = "dd.expressions.comparison-operators.op-is-distinct-from"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 IS DISTINCT FROM x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-distinct-from.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-not-distinct-from.t001"
+form = "dd.expressions.comparison-operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-not-distinct-from.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-not-distinct-from.t002"
+form = "dd.expressions.comparison-operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-not-distinct-from.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-not-distinct-from.t003"
+form = "dd.expressions.comparison-operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-not-distinct-from.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-not-distinct-from.t004"
+form = "dd.expressions.comparison-operators.op-is-not-distinct-from"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 IS NOT DISTINCT FROM x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-not-distinct-from.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-not-distinct-from.t005"
+form = "dd.expressions.comparison-operators.op-is-not-distinct-from"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 IS NOT DISTINCT FROM x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-not-distinct-from.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-is-not-distinct-from.t006"
+form = "dd.expressions.comparison-operators.op-is-not-distinct-from"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 IS NOT DISTINCT FROM x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-is-not-distinct-from.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt.t001"
+form = "dd.expressions.comparison-operators.op-lt"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 < x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt.t002"
+form = "dd.expressions.comparison-operators.op-lt"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 < x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt.t003"
+form = "dd.expressions.comparison-operators.op-lt"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 < x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt.t004"
+form = "dd.expressions.comparison-operators.op-lt"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 < x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt.t005"
+form = "dd.expressions.comparison-operators.op-lt"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 < x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt.t006"
+form = "dd.expressions.comparison-operators.op-lt"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 < x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-eq.t001"
+form = "dd.expressions.comparison-operators.op-lt-eq"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 <= x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-eq.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-eq.t002"
+form = "dd.expressions.comparison-operators.op-lt-eq"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 <= x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-eq.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-eq.t003"
+form = "dd.expressions.comparison-operators.op-lt-eq"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 <= x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-eq.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-eq.t004"
+form = "dd.expressions.comparison-operators.op-lt-eq"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 <= x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-eq.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-eq.t005"
+form = "dd.expressions.comparison-operators.op-lt-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 <= x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-eq.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-eq.t006"
+form = "dd.expressions.comparison-operators.op-lt-eq"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 <= x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-eq.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-gt.t001"
+form = "dd.expressions.comparison-operators.op-lt-gt"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 <> x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-gt.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-gt.t002"
+form = "dd.expressions.comparison-operators.op-lt-gt"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 <> x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-gt.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-gt.t003"
+form = "dd.expressions.comparison-operators.op-lt-gt"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 <> x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-gt.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-gt.t004"
+form = "dd.expressions.comparison-operators.op-lt-gt"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "x1 <> x2 with arguments of type VARCHAR, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-gt.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-gt.t005"
+form = "dd.expressions.comparison-operators.op-lt-gt"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 <> x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-gt.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.comparison-operators.op-lt-gt.t006"
+form = "dd.expressions.comparison-operators.op-lt-gt"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 <> x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparison-operators.op-lt-gt.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.array.t001"
+form = "dd.expressions.data-types.array"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INTEGER[3]) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.array.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.array.t002"
+form = "dd.expressions.data-types.array"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INTEGER[3]) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.array.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.bigint.t001"
+form = "dd.expressions.data-types.bigint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS BIGINT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bigint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.bigint.t002"
+form = "dd.expressions.data-types.bigint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS BIGINT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bigint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.bigint.t003"
+form = "dd.expressions.data-types.bigint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT8) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bigint.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.bigint.t004"
+form = "dd.expressions.data-types.bigint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT8) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bigint.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.bigint.t005"
+form = "dd.expressions.data-types.bigint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS LONG) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bigint.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.bigint.t006"
+form = "dd.expressions.data-types.bigint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS LONG) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bigint.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.bignum.t001"
+form = "dd.expressions.data-types.bignum"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS BIGNUM) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bignum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.bignum.t002"
+form = "dd.expressions.data-types.bignum"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS BIGNUM) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.bignum.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.blob.t001"
+form = "dd.expressions.data-types.blob"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS BLOB) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.blob.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.blob.t002"
+form = "dd.expressions.data-types.blob"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS BLOB) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.blob.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.blob.t003"
+form = "dd.expressions.data-types.blob"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS BYTEA) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.blob.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.blob.t004"
+form = "dd.expressions.data-types.blob"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS BYTEA) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.blob.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.blob.t005"
+form = "dd.expressions.data-types.blob"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS BINARY) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.blob.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.blob.t006"
+form = "dd.expressions.data-types.blob"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS BINARY) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.blob.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.blob.t007"
+form = "dd.expressions.data-types.blob"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS VARBINARY) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.blob.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.blob.t008"
+form = "dd.expressions.data-types.blob"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS VARBINARY) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.blob.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.boolean.t001"
+form = "dd.expressions.data-types.boolean"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS BOOLEAN) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.boolean.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.boolean.t002"
+form = "dd.expressions.data-types.boolean"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS BOOLEAN) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.boolean.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.boolean.t003"
+form = "dd.expressions.data-types.boolean"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS BOOL) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.boolean.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.boolean.t004"
+form = "dd.expressions.data-types.boolean"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS BOOL) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.boolean.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.boolean.t005"
+form = "dd.expressions.data-types.boolean"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS LOGICAL) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.boolean.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.boolean.t006"
+form = "dd.expressions.data-types.boolean"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS LOGICAL) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.boolean.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.date.t001"
+form = "dd.expressions.data-types.date"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS DATE) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.date.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.date.t002"
+form = "dd.expressions.data-types.date"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS DATE) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.date.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.decimal-prec-scale.t001"
+form = "dd.expressions.data-types.decimal-prec-scale"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS DECIMAL(10, 2)) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.decimal-prec-scale.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.decimal-prec-scale.t002"
+form = "dd.expressions.data-types.decimal-prec-scale"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS DECIMAL(10, 2)) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.decimal-prec-scale.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.decimal-prec-scale.t003"
+form = "dd.expressions.data-types.decimal-prec-scale"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS NUMERIC(10, 2)) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.decimal-prec-scale.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.decimal-prec-scale.t004"
+form = "dd.expressions.data-types.decimal-prec-scale"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS NUMERIC(10, 2)) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.decimal-prec-scale.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t001"
+form = "dd.expressions.data-types.double"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS DOUBLE) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t002"
+form = "dd.expressions.data-types.double"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS DOUBLE) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t003"
+form = "dd.expressions.data-types.double"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS FLOAT8) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.double.t004"
+form = "dd.expressions.data-types.double"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS FLOAT8) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.double.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.float.t001"
+form = "dd.expressions.data-types.float"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS FLOAT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.float.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.float.t002"
+form = "dd.expressions.data-types.float"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS FLOAT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.float.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.float.t003"
+form = "dd.expressions.data-types.float"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS FLOAT4) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.float.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.float.t004"
+form = "dd.expressions.data-types.float"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS FLOAT4) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.float.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.float.t005"
+form = "dd.expressions.data-types.float"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS REAL) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.float.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.float.t006"
+form = "dd.expressions.data-types.float"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS REAL) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.float.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.hugeint.t001"
+form = "dd.expressions.data-types.hugeint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS HUGEINT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.hugeint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.hugeint.t002"
+form = "dd.expressions.data-types.hugeint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS HUGEINT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.hugeint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.integer.t001"
+form = "dd.expressions.data-types.integer"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INTEGER) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.integer.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.integer.t002"
+form = "dd.expressions.data-types.integer"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INTEGER) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.integer.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.integer.t003"
+form = "dd.expressions.data-types.integer"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT4) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.integer.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.integer.t004"
+form = "dd.expressions.data-types.integer"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT4) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.integer.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.integer.t005"
+form = "dd.expressions.data-types.integer"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.integer.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.integer.t006"
+form = "dd.expressions.data-types.integer"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.integer.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.integer.t007"
+form = "dd.expressions.data-types.integer"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS SIGNED) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.integer.toml#t008_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.integer.t008"
+form = "dd.expressions.data-types.integer"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS SIGNED) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.integer.toml#t009_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.interval.t001"
+form = "dd.expressions.data-types.interval"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INTERVAL) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.interval.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.interval.t002"
+form = "dd.expressions.data-types.interval"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INTERVAL) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.interval.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.json.t001"
+form = "dd.expressions.data-types.json"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS JSON) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.json.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.json.t002"
+form = "dd.expressions.data-types.json"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS JSON) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.json.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.list.t001"
+form = "dd.expressions.data-types.list"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INTEGER[]) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.list.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.list.t002"
+form = "dd.expressions.data-types.list"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INTEGER[]) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.list.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.smallint.t001"
+form = "dd.expressions.data-types.smallint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS SMALLINT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.smallint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.smallint.t002"
+form = "dd.expressions.data-types.smallint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS SMALLINT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.smallint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.smallint.t003"
+form = "dd.expressions.data-types.smallint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT2) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.smallint.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.smallint.t004"
+form = "dd.expressions.data-types.smallint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT2) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.smallint.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.smallint.t005"
+form = "dd.expressions.data-types.smallint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS SHORT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.smallint.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.smallint.t006"
+form = "dd.expressions.data-types.smallint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS SHORT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.smallint.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.struct.t001"
+form = "dd.expressions.data-types.struct"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS STRUCT(a INTEGER)) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.struct.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.struct.t002"
+form = "dd.expressions.data-types.struct"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS STRUCT(a INTEGER)) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.struct.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.time.t001"
+form = "dd.expressions.data-types.time"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS TIME) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.time.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.time.t002"
+form = "dd.expressions.data-types.time"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS TIME) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.time.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.timestamp.t001"
+form = "dd.expressions.data-types.timestamp"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS TIMESTAMP) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.timestamp.t002"
+form = "dd.expressions.data-types.timestamp"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS TIMESTAMP) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.timestamp.t003"
+form = "dd.expressions.data-types.timestamp"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS DATETIME) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.timestamp.t004"
+form = "dd.expressions.data-types.timestamp"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS DATETIME) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.timestamp-with-time-zone.t001"
+form = "dd.expressions.data-types.timestamp-with-time-zone"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS TIMESTAMP WITH TIME ZONE) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp-with-time-zone.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.timestamp-with-time-zone.t002"
+form = "dd.expressions.data-types.timestamp-with-time-zone"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS TIMESTAMP WITH TIME ZONE) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp-with-time-zone.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.timestamp-with-time-zone.t003"
+form = "dd.expressions.data-types.timestamp-with-time-zone"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS TIMESTAMPTZ) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp-with-time-zone.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.timestamp-with-time-zone.t004"
+form = "dd.expressions.data-types.timestamp-with-time-zone"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS TIMESTAMPTZ) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.timestamp-with-time-zone.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.tinyint.t001"
+form = "dd.expressions.data-types.tinyint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS TINYINT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.tinyint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.tinyint.t002"
+form = "dd.expressions.data-types.tinyint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS TINYINT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.tinyint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.tinyint.t003"
+form = "dd.expressions.data-types.tinyint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT1) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.tinyint.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.tinyint.t004"
+form = "dd.expressions.data-types.tinyint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT1) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.tinyint.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.tuple.t001"
+form = "dd.expressions.data-types.tuple"
+kind = "type_combination"
+target = "INTEGER"
+note = "CAST(ROW(x1, x1) AS TUPLE(INTEGER, INTEGER)) of INTEGER values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.tuple.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.tuple.t002"
+form = "dd.expressions.data-types.tuple"
+kind = "null_argument"
+target = "INTEGER"
+note = "CAST(ROW(x1, x1) AS TUPLE(INTEGER, INTEGER)) of a NULL INTEGER."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.tuple.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.ubigint.t001"
+form = "dd.expressions.data-types.ubigint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UBIGINT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.ubigint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.ubigint.t002"
+form = "dd.expressions.data-types.ubigint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UBIGINT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.ubigint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.uhugeint.t001"
+form = "dd.expressions.data-types.uhugeint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UHUGEINT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.uhugeint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.uhugeint.t002"
+form = "dd.expressions.data-types.uhugeint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UHUGEINT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.uhugeint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.uinteger.t001"
+form = "dd.expressions.data-types.uinteger"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UINTEGER) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.uinteger.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.uinteger.t002"
+form = "dd.expressions.data-types.uinteger"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UINTEGER) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.uinteger.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.usmallint.t001"
+form = "dd.expressions.data-types.usmallint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS USMALLINT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.usmallint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.usmallint.t002"
+form = "dd.expressions.data-types.usmallint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS USMALLINT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.usmallint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.utinyint.t001"
+form = "dd.expressions.data-types.utinyint"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UTINYINT) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.utinyint.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.utinyint.t002"
+form = "dd.expressions.data-types.utinyint"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UTINYINT) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.utinyint.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.uuid.t001"
+form = "dd.expressions.data-types.uuid"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UUID) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.uuid.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.uuid.t002"
+form = "dd.expressions.data-types.uuid"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UUID) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.uuid.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t001"
+form = "dd.expressions.data-types.varchar"
+kind = "type_combination"
+target = "BIGINT"
+note = "CAST(x1 AS VARCHAR) of BIGINT values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t002"
+form = "dd.expressions.data-types.varchar"
+kind = "null_argument"
+target = "BIGINT"
+note = "CAST(x1 AS VARCHAR) of a NULL BIGINT."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t003"
+form = "dd.expressions.data-types.varchar"
+kind = "type_combination"
+target = "BIGINT"
+note = "CAST(x1 AS CHAR) of BIGINT values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t004"
+form = "dd.expressions.data-types.varchar"
+kind = "null_argument"
+target = "BIGINT"
+note = "CAST(x1 AS CHAR) of a NULL BIGINT."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t005"
+form = "dd.expressions.data-types.varchar"
+kind = "type_combination"
+target = "BIGINT"
+note = "CAST(x1 AS BPCHAR) of BIGINT values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t006"
+form = "dd.expressions.data-types.varchar"
+kind = "null_argument"
+target = "BIGINT"
+note = "CAST(x1 AS BPCHAR) of a NULL BIGINT."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t007"
+form = "dd.expressions.data-types.varchar"
+kind = "type_combination"
+target = "BIGINT"
+note = "CAST(x1 AS TEXT) of BIGINT values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t008"
+form = "dd.expressions.data-types.varchar"
+kind = "null_argument"
+target = "BIGINT"
+note = "CAST(x1 AS TEXT) of a NULL BIGINT."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t009"
+form = "dd.expressions.data-types.varchar"
+kind = "type_combination"
+target = "BIGINT"
+note = "CAST(x1 AS STRING) of BIGINT values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.data-types.varchar.t010"
+form = "dd.expressions.data-types.varchar"
+kind = "null_argument"
+target = "BIGINT"
+note = "CAST(x1 AS STRING) of a NULL BIGINT."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.varchar.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.friendly-sql.trailing-comma.t001"
+form = "dd.expressions.friendly-sql.trailing-comma"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT x1 + 1 AS r, x1 AS s, FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/friendly-sql.trailing-comma.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.t001"
+form = "dd.expressions.functions-overview"
+kind = "type_combination"
+target = "BIGINT"
+note = "abs(x1) with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.t002"
+form = "dd.expressions.functions-overview"
+kind = "type_combination"
+target = "DOUBLE"
+note = "abs(x1) with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.t003"
+form = "dd.expressions.functions-overview"
+kind = "null_argument"
+target = "BIGINT"
+note = "abs(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.t004"
+form = "dd.expressions.functions-overview"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "greatest(x1, x2) with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.t005"
+form = "dd.expressions.functions-overview"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "greatest(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.t006"
+form = "dd.expressions.functions-overview"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "greatest(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.dot-call.t001"
+form = "dd.expressions.functions-overview.dot-call"
+kind = "type_combination"
+target = "BIGINT"
+note = "x1.abs() with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.dot-call.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.dot-call.t002"
+form = "dd.expressions.functions-overview.dot-call"
+kind = "type_combination"
+target = "DOUBLE"
+note = "x1.abs() with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.dot-call.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.dot-call.t003"
+form = "dd.expressions.functions-overview.dot-call"
+kind = "null_argument"
+target = "BIGINT"
+note = "x1.abs() with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.dot-call.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.dot-call.t004"
+form = "dd.expressions.functions-overview.dot-call"
+kind = "type_combination"
+target = "DECIMAL(18,3)"
+note = "x1.round(1) with arguments of type DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.dot-call.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.dot-call.t005"
+form = "dd.expressions.functions-overview.dot-call"
+kind = "type_combination"
+target = "DOUBLE"
+note = "x1.round(1) with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.dot-call.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.functions-overview.dot-call.t006"
+form = "dd.expressions.functions-overview.dot-call"
+kind = "null_argument"
+target = "DECIMAL(18,3)"
+note = "x1.round(1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-overview.dot-call.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.keywords-and-identifiers.backtick-identifier.t001"
+form = "dd.expressions.keywords-and-identifiers.backtick-identifier"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT `x1` + 1 AS `r` FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/keywords-and-identifiers.backtick-identifier.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.keywords-and-identifiers.identifier.t001"
+form = "dd.expressions.keywords-and-identifiers.identifier"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT x1 + 1 AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/keywords-and-identifiers.identifier.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.keywords-and-identifiers.identifier.t002"
+form = "dd.expressions.keywords-and-identifiers.identifier"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT X1 * 2 AS Result FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/keywords-and-identifiers.identifier.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.keywords-and-identifiers.qualified-name.t001"
+form = "dd.expressions.keywords-and-identifiers.qualified-name"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT input.x1 + 1 AS r FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/keywords-and-identifiers.qualified-name.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.keywords-and-identifiers.qualified-name.t002"
+form = "dd.expressions.keywords-and-identifiers.qualified-name"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT i.x1 AS r FROM input AS i ORDER BY i.ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/keywords-and-identifiers.qualified-name.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.keywords-and-identifiers.quoted-identifier.t001"
+form = "dd.expressions.keywords-and-identifiers.quoted-identifier"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT \"x1\" + 1 AS \"r\" FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/keywords-and-identifiers.quoted-identifier.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.keywords-and-identifiers.quoted-identifier.t002"
+form = "dd.expressions.keywords-and-identifiers.quoted-identifier"
+kind = "type_combination"
+target = "BIGINT"
+note = "SELECT \"x1\" AS \"a b\" FROM input ORDER BY ordinal over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/keywords-and-identifiers.quoted-identifier.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.bit-string.t001"
+form = "dd.expressions.literal-types.bit-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal B'101'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.bit-string.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.bit-string.t002"
+form = "dd.expressions.literal-types.bit-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal B'0'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.bit-string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.decimal-literal.t001"
+form = "dd.expressions.literal-types.decimal-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1.5."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.decimal-literal.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.decimal-literal.t002"
+form = "dd.expressions.literal-types.decimal-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal .5."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.decimal-literal.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.decimal-literal.t003"
+form = "dd.expressions.literal-types.decimal-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal 123.."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.decimal-literal.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.decimal-literal.t004"
+form = "dd.expressions.literal-types.decimal-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal -2.50."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.decimal-literal.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.decimal-literal.t005"
+form = "dd.expressions.literal-types.decimal-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal 0.000000001."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.decimal-literal.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.digit-separators.t001"
+form = "dd.expressions.literal-types.digit-separators"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1_000."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.digit-separators.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.digit-separators.t002"
+form = "dd.expressions.literal-types.digit-separators"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1_000.5."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.digit-separators.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.digit-separators.t003"
+form = "dd.expressions.literal-types.digit-separators"
+kind = "type_combination"
+target = "no input"
+note = "The literal 0.000_1."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.digit-separators.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.dollar-quoted-string.t001"
+form = "dd.expressions.literal-types.dollar-quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal $$it's$$."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.dollar-quoted-string.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.dollar-quoted-string.t002"
+form = "dd.expressions.literal-types.dollar-quoted-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal $tag$a$b$tag$."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.dollar-quoted-string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.e-notation.t001"
+form = "dd.expressions.literal-types.e-notation"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1e3."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.e-notation.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.e-notation.t002"
+form = "dd.expressions.literal-types.e-notation"
+kind = "type_combination"
+target = "no input"
+note = "The literal 1.5E-2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.e-notation.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.e-notation.t003"
+form = "dd.expressions.literal-types.e-notation"
+kind = "type_combination"
+target = "no input"
+note = "The literal 2e+2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.e-notation.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.e-notation.t004"
+form = "dd.expressions.literal-types.e-notation"
+kind = "type_combination"
+target = "no input"
+note = "The literal .5e1."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.e-notation.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.escape-string.t001"
+form = "dd.expressions.literal-types.escape-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal E'a\\tb'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.escape-string.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.escape-string.t002"
+form = "dd.expressions.literal-types.escape-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal e'it\\'s'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.escape-string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.escape-string.t003"
+form = "dd.expressions.literal-types.escape-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal E'\\x41'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.escape-string.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.hex-string.t001"
+form = "dd.expressions.literal-types.hex-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal X'0F'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.hex-string.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.hex-string.t002"
+form = "dd.expressions.literal-types.hex-string"
+kind = "type_combination"
+target = "no input"
+note = "The literal x'ff00'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.hex-string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.integer-literal.t001"
+form = "dd.expressions.literal-types.integer-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal 42."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.integer-literal.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.integer-literal.t002"
+form = "dd.expressions.literal-types.integer-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal -7."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.integer-literal.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.integer-literal.t003"
+form = "dd.expressions.literal-types.integer-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal 2147483648."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.integer-literal.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.integer-literal.t004"
+form = "dd.expressions.literal-types.integer-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal 9223372036854775807."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.integer-literal.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.integer-literal.t005"
+form = "dd.expressions.literal-types.integer-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal 0."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.integer-literal.toml#t005_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.null-literal.t001"
+form = "dd.expressions.literal-types.null-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.null-literal.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.string.t001"
+form = "dd.expressions.literal-types.string"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'abc'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.string.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.string.t002"
+form = "dd.expressions.literal-types.string"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'it''s'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.string.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.string.t003"
+form = "dd.expressions.literal-types.string"
+kind = "type_combination"
+target = "no input"
+note = "The literal ''."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.string.toml#t003_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.string.t004"
+form = "dd.expressions.literal-types.string"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'é😀'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.string.toml#t004_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.string-continuation.t001"
+form = "dd.expressions.literal-types.string-continuation"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'a'\n'b'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.string-continuation.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.literal-types.string-continuation.t002"
+form = "dd.expressions.literal-types.string-continuation"
+kind = "type_combination"
+target = "no input"
+note = "The literal 'one'\n  'two'."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/literal-types.string-continuation.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.logical-operators.and-or.t001"
+form = "dd.expressions.logical-operators.and-or"
+kind = "type_combination"
+target = "BOOLEAN, BOOLEAN"
+note = "x1 AND x2 with arguments of type BOOLEAN, BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/logical-operators.and-or.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.logical-operators.and-or.t002"
+form = "dd.expressions.logical-operators.and-or"
+kind = "null_argument"
+target = "BOOLEAN, BOOLEAN"
+note = "x1 AND x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/logical-operators.and-or.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.logical-operators.and-or.t003"
+form = "dd.expressions.logical-operators.and-or"
+kind = "null_argument"
+target = "BOOLEAN, BOOLEAN"
+note = "x1 AND x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/logical-operators.and-or.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.logical-operators.and-or.t004"
+form = "dd.expressions.logical-operators.and-or"
+kind = "type_combination"
+target = "BOOLEAN, BOOLEAN"
+note = "x1 OR x2 with arguments of type BOOLEAN, BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/logical-operators.and-or.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.logical-operators.and-or.t005"
+form = "dd.expressions.logical-operators.and-or"
+kind = "null_argument"
+target = "BOOLEAN, BOOLEAN"
+note = "x1 OR x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/logical-operators.and-or.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.logical-operators.and-or.t006"
+form = "dd.expressions.logical-operators.and-or"
+kind = "null_argument"
+target = "BOOLEAN, BOOLEAN"
+note = "x1 OR x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/logical-operators.and-or.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.logical-operators.not.t001"
+form = "dd.expressions.logical-operators.not"
+kind = "type_combination"
+target = "BOOLEAN"
+note = "NOT x1 with arguments of type BOOLEAN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/logical-operators.not.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.logical-operators.not.t002"
+form = "dd.expressions.logical-operators.not"
+kind = "null_argument"
+target = "BOOLEAN"
+note = "NOT x1 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/logical-operators.not.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.t001"
+form = "dd.expressions.numeric.decimal-type"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS DECIMAL) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.decimal-type.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.t002"
+form = "dd.expressions.numeric.decimal-type"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS DECIMAL) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.decimal-type.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.t003"
+form = "dd.expressions.numeric.decimal-type"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS DECIMAL(10)) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.decimal-type.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.t004"
+form = "dd.expressions.numeric.decimal-type"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS DECIMAL(10)) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.decimal-type.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.t005"
+form = "dd.expressions.numeric.decimal-type"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS NUMERIC(10, 2)) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.decimal-type.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.t006"
+form = "dd.expressions.numeric.decimal-type"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS NUMERIC(10, 2)) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.decimal-type.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.t007"
+form = "dd.expressions.numeric.decimal-type"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS DECIMAL()) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.decimal-type.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.t008"
+form = "dd.expressions.numeric.decimal-type"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS DECIMAL()) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.decimal-type.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t001"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT16) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t002"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT16) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t003"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT32) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t004"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT32) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t005"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT64) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t006"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT64) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t007"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS INT128) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t008"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS INT128) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t009"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT8) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t010"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT8) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t011"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT16) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t012"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT16) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t013"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT32) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t013_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t014"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT32) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t014_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t015"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT64) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t015_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t016"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT64) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t016_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t017"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "type_combination"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT128) of VARCHAR values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t017_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.integer-aliases.t018"
+form = "dd.expressions.numeric.integer-aliases"
+kind = "null_argument"
+target = "VARCHAR"
+note = "CAST(x1 AS UINT128) of a NULL VARCHAR."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.integer-aliases.toml#t018_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-amp.t001"
+form = "dd.expressions.numeric.op-amp"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 & x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-amp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-amp.t002"
+form = "dd.expressions.numeric.op-amp"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 & x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-amp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-amp.t003"
+form = "dd.expressions.numeric.op-amp"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 & x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-amp.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-amp.t004"
+form = "dd.expressions.numeric.op-amp"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 & x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-amp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-bang.t001"
+form = "dd.expressions.numeric.op-bang"
+kind = "type_combination"
+target = "INTEGER"
+note = "x1! with arguments of type INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-bang.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-bang.t002"
+form = "dd.expressions.numeric.op-bang"
+kind = "null_argument"
+target = "INTEGER"
+note = "x1! with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-bang.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-caret.t001"
+form = "dd.expressions.numeric.op-caret"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 ^ x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-caret.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-caret.t002"
+form = "dd.expressions.numeric.op-caret"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 ^ x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-caret.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-caret.t003"
+form = "dd.expressions.numeric.op-caret"
+kind = "null_argument"
+target = "DOUBLE, DOUBLE"
+note = "x1 ^ x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-caret.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-caret.t004"
+form = "dd.expressions.numeric.op-caret"
+kind = "null_argument"
+target = "DOUBLE, DOUBLE"
+note = "x1 ^ x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-caret.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t001"
+form = "dd.expressions.numeric.op-minus"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 - x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t002"
+form = "dd.expressions.numeric.op-minus"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 - x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t003"
+form = "dd.expressions.numeric.op-minus"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 - x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t004"
+form = "dd.expressions.numeric.op-minus"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 - x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t005"
+form = "dd.expressions.numeric.op-minus"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 - x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t006"
+form = "dd.expressions.numeric.op-minus"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 - x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t007"
+form = "dd.expressions.numeric.op-minus"
+kind = "type_combination"
+target = "BIGINT"
+note = "-x1 with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t008"
+form = "dd.expressions.numeric.op-minus"
+kind = "type_combination"
+target = "DOUBLE"
+note = "-x1 with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t009"
+form = "dd.expressions.numeric.op-minus"
+kind = "type_combination"
+target = "DECIMAL(18,3)"
+note = "-x1 with arguments of type DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t010"
+form = "dd.expressions.numeric.op-minus"
+kind = "type_combination"
+target = "INTEGER"
+note = "-x1 with arguments of type INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t012_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-minus.t011"
+form = "dd.expressions.numeric.op-minus"
+kind = "null_argument"
+target = "BIGINT"
+note = "-x1 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-minus.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-percent.t001"
+form = "dd.expressions.numeric.op-percent"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 % x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-percent.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-percent.t002"
+form = "dd.expressions.numeric.op-percent"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 % x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-percent.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-percent.t003"
+form = "dd.expressions.numeric.op-percent"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 % x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-percent.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-percent.t004"
+form = "dd.expressions.numeric.op-percent"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 % x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-percent.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-percent.t005"
+form = "dd.expressions.numeric.op-percent"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 % x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-percent.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-percent.t006"
+form = "dd.expressions.numeric.op-percent"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 % x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-percent.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-pipe.t001"
+form = "dd.expressions.numeric.op-pipe"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 | x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-pipe.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-pipe.t002"
+form = "dd.expressions.numeric.op-pipe"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 | x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-pipe.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-pipe.t003"
+form = "dd.expressions.numeric.op-pipe"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 | x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-pipe.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-pipe.t004"
+form = "dd.expressions.numeric.op-pipe"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 | x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-pipe.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t001"
+form = "dd.expressions.numeric.op-plus"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 + x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t002"
+form = "dd.expressions.numeric.op-plus"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 + x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t003"
+form = "dd.expressions.numeric.op-plus"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 + x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t004"
+form = "dd.expressions.numeric.op-plus"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 + x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t005"
+form = "dd.expressions.numeric.op-plus"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 + x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t006"
+form = "dd.expressions.numeric.op-plus"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 + x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t007"
+form = "dd.expressions.numeric.op-plus"
+kind = "type_combination"
+target = "BIGINT"
+note = "+x1 with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t008"
+form = "dd.expressions.numeric.op-plus"
+kind = "type_combination"
+target = "DOUBLE"
+note = "+x1 with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t009"
+form = "dd.expressions.numeric.op-plus"
+kind = "type_combination"
+target = "DECIMAL(18,3)"
+note = "+x1 with arguments of type DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t010"
+form = "dd.expressions.numeric.op-plus"
+kind = "type_combination"
+target = "INTEGER"
+note = "+x1 with arguments of type INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t012_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-plus.t011"
+form = "dd.expressions.numeric.op-plus"
+kind = "null_argument"
+target = "BIGINT"
+note = "+x1 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-plus.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-shift-left.t001"
+form = "dd.expressions.numeric.op-shift-left"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 << x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-shift-left.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-shift-left.t002"
+form = "dd.expressions.numeric.op-shift-left"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 << x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-shift-left.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-shift-left.t003"
+form = "dd.expressions.numeric.op-shift-left"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 << x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-shift-left.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-shift-left.t004"
+form = "dd.expressions.numeric.op-shift-left"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 << x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-shift-left.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-shift-right.t001"
+form = "dd.expressions.numeric.op-shift-right"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 >> x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-shift-right.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-shift-right.t002"
+form = "dd.expressions.numeric.op-shift-right"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 >> x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-shift-right.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-shift-right.t003"
+form = "dd.expressions.numeric.op-shift-right"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 >> x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-shift-right.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-shift-right.t004"
+form = "dd.expressions.numeric.op-shift-right"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 >> x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-shift-right.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash.t001"
+form = "dd.expressions.numeric.op-slash"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 / x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash.t002"
+form = "dd.expressions.numeric.op-slash"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 / x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash.t003"
+form = "dd.expressions.numeric.op-slash"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 / x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash.t004"
+form = "dd.expressions.numeric.op-slash"
+kind = "type_combination"
+target = "INTEGER, DOUBLE"
+note = "x1 / x2 with arguments of type INTEGER, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash.t005"
+form = "dd.expressions.numeric.op-slash"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 / x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash.t006"
+form = "dd.expressions.numeric.op-slash"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 / x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash-slash.t001"
+form = "dd.expressions.numeric.op-slash-slash"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 // x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash-slash.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash-slash.t002"
+form = "dd.expressions.numeric.op-slash-slash"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 // x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash-slash.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash-slash.t003"
+form = "dd.expressions.numeric.op-slash-slash"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 // x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash-slash.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash-slash.t004"
+form = "dd.expressions.numeric.op-slash-slash"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 // x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash-slash.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-slash-slash.t005"
+form = "dd.expressions.numeric.op-slash-slash"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 // x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-slash-slash.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star.t001"
+form = "dd.expressions.numeric.op-star"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 * x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star.t002"
+form = "dd.expressions.numeric.op-star"
+kind = "type_combination"
+target = "INTEGER, INTEGER"
+note = "x1 * x2 with arguments of type INTEGER, INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star.t003"
+form = "dd.expressions.numeric.op-star"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 * x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star.t004"
+form = "dd.expressions.numeric.op-star"
+kind = "type_combination"
+target = "DECIMAL(18,3), DECIMAL(18,3)"
+note = "x1 * x2 with arguments of type DECIMAL(18,3), DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star.t005"
+form = "dd.expressions.numeric.op-star"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 * x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star.t006"
+form = "dd.expressions.numeric.op-star"
+kind = "null_argument"
+target = "BIGINT, BIGINT"
+note = "x1 * x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star-star.t001"
+form = "dd.expressions.numeric.op-star-star"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "x1 ** x2 with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star-star.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star-star.t002"
+form = "dd.expressions.numeric.op-star-star"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "x1 ** x2 with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star-star.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star-star.t003"
+form = "dd.expressions.numeric.op-star-star"
+kind = "null_argument"
+target = "DOUBLE, DOUBLE"
+note = "x1 ** x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star-star.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-star-star.t004"
+form = "dd.expressions.numeric.op-star-star"
+kind = "null_argument"
+target = "DOUBLE, DOUBLE"
+note = "x1 ** x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-star-star.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-tilde.t001"
+form = "dd.expressions.numeric.op-tilde"
+kind = "type_combination"
+target = "BIGINT"
+note = "~x1 with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-tilde.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-tilde.t002"
+form = "dd.expressions.numeric.op-tilde"
+kind = "type_combination"
+target = "INTEGER"
+note = "~x1 with arguments of type INTEGER."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-tilde.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-tilde.t003"
+form = "dd.expressions.numeric.op-tilde"
+kind = "null_argument"
+target = "BIGINT"
+note = "~x1 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-tilde.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-x.t001"
+form = "dd.expressions.numeric.op-x"
+kind = "type_combination"
+target = "BIGINT"
+note = "@(x1) with arguments of type BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-x.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-x.t002"
+form = "dd.expressions.numeric.op-x"
+kind = "type_combination"
+target = "DOUBLE"
+note = "@(x1) with arguments of type DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-x.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-x.t003"
+form = "dd.expressions.numeric.op-x"
+kind = "type_combination"
+target = "DECIMAL(18,3)"
+note = "@(x1) with arguments of type DECIMAL(18,3)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-x.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.numeric.op-x.t004"
+form = "dd.expressions.numeric.op-x"
+kind = "null_argument"
+target = "BIGINT"
+note = "@(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/numeric.op-x.toml#t004_null"]
+required = true

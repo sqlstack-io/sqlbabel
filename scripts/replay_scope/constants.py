@@ -27,6 +27,7 @@ REPLAY_INPUT_PATHS: tuple[str, ...] = (
     "coverage/translation/",
     "coverage/translation-bigquery/",
     "coverage/translation-databricks/",
+    "coverage/translation-duckdb/",
     "coverage/translation-postgres/",
     "coverage/translation-sqlite/",
     "scripts/check_sql_sizes.py",

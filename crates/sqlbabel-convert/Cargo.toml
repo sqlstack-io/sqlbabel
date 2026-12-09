@@ -16,9 +16,11 @@ rust-version.workspace = true
 # `databricks`: the Databricks-to-DuckDB rules and pipeline.
 # `postgres`: the PostgreSQL-to-DuckDB rules and pipeline.
 # `bigquery`: the BigQuery-to-DuckDB rules and pipeline.
+# `duckdb`: the DuckDB-to-BigQuery rules and pipeline, the one conversion with another target.
 [features]
 default = []
 bigquery = ["sqlbabel-parse/bigquery"]
+duckdb = ["sqlbabel-parse/bigquery", "sqlbabel-parse/duckdb"]
 # Databricks refusals name casts with the classifier's type names, which sqlbabel-diagnostics keeps
 # under its `snowflake` feature; that feature adds no dependency.
 databricks = ["sqlbabel-diagnostics/snowflake", "sqlbabel-parse/databricks"]

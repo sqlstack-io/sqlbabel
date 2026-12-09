@@ -1,0 +1,69 @@
+# Sign-offs of the result-matching measure's link map, function links, not-translatable groups and
+# declared refusal groups. Each binds the content it was reviewed at; a change to that content leaves
+# it unsigned until a reviewer reads it again.
+
+[[signoff]]
+subject = "function-links"
+sha256 = "cf239fe0163897cdc3b66601ee9a0e554adcc14c9db9a522bcdaaf6751966923"
+scope = "full"
+reviewed_utc = "2026-12-08T22:33:00Z"
+
+[[signoff]]
+subject = "declared-refusal:float-raise"
+sha256 = "52841a0808d43da5ae48eda6dc093172882feb1cb86fd7bc0f3ff2f8648c86f9"
+scope = "full"
+reviewed_utc = "2026-12-08T22:33:00Z"
+
+[[signoff]]
+subject = "not-translatable:triggers-macros-sequences-indexes"
+sha256 = "80d16f1ec341cb5c153e3b9acf6fdecb42dd34594218789e94e560d27a16fb0e"
+scope = "full"
+reviewed_utc = "2026-12-08T22:33:00Z"
+
+[[signoff]]
+subject = "not-translatable:engine-catalog-and-meta"
+sha256 = "6fbaf92a3e2d725a071e8bb785c7c6f67049f3c4bbb0d33d8d8fea144837b3ca"
+scope = "full"
+reviewed_utc = "2026-12-08T22:33:00Z"
+
+[[signoff]]
+subject = "not-translatable:nondeterministic"
+sha256 = "0349868bceb16636fbc934d9710219c1e4eb3fced396e8c781eb8e19eac552d6"
+scope = "full"
+reviewed_utc = "2026-12-08T22:33:00Z"
+
+[[signoff]]
+subject = "not-translatable:engine-functions"
+sha256 = "bd97a9642a29c15fd05fc6486109b723a2e53aaafa3702fe6e9d77e34763dac9"
+scope = "full"
+reviewed_utc = "2026-12-08T22:33:00Z"
+
+[[signoff]]
+subject = "form-links"
+sha256 = "21b2641cc32aa47fc283d618a0b050385f721c5fb506e0134ae80829bce5d2b6"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "not-translatable:duckdb-only-types"
+sha256 = "2b5ec74afd3e3aa8c0b78198da84d8bef98f0a8632aad07e3a9465703115b8c3"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "not-translatable:files-and-extensions"
+sha256 = "3d49daffd906e1d1c7a7d70e81fb3e5ab0eb1cebba5a7f6cd88feb42755fc54e"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "not-translatable:prepared-and-session"
+sha256 = "20e6768e244ec208d5d16cfa5cebc7f1e65099ec00d1062879c540140075cf5f"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"
+
+[[signoff]]
+subject = "declared-refusal:text-raise"
+sha256 = "cbdacde0c7740cab91c3bee640e69e0641cbd650bf906722c70f0845fb2a84c0"
+scope = "full"
+reviewed_utc = "2026-12-08T22:48:00Z"

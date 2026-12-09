@@ -414,7 +414,7 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 # The other source dialects' recorded translations, each replayed under its own policy and measured
 # against coverage/translation-<dialect>/results-baseline.json and the baseline at RESULTS_BASE.
 # Rules and equivalences are Snowflake's, so --require-verified applies to its replay only.
-VERIFY_DIALECTS ?= databricks postgres sqlite bigquery
+VERIFY_DIALECTS ?= databricks postgres sqlite bigquery duckdb
 DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
 DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 # A dialect's verify also writes the bytes of DuckDB SQL each converted case emits. A dialect opts into
@@ -609,6 +609,10 @@ SQLITE_RESULTS_ROOTS = --root $(call suite_dir,syntax,sqlite) \
 # The same for BigQuery, whose translation files are coverage/translation-bigquery.
 BIGQUERY_RESULTS_ROOTS = --root $(call suite_dir,syntax,bigquery) \
   --evidence $(call syntax_evidence_dir,bigquery) --cases $(call convert_dir,bigquery,cases)
+# The same for DuckDB, whose cases are converted to BigQuery; its translation files are
+# coverage/translation-duckdb.
+DUCKDB_RESULTS_ROOTS = --root $(call suite_dir,syntax,duckdb) \
+  --evidence $(call syntax_evidence_dir,duckdb) --cases $(call convert_dir,duckdb,cases)
 
 # Every case's hash, which `sqlbabel pending --hashes` lists so the Databricks and PostgreSQL
 # obligation builds can read each generated error-parity case's source receipt.
@@ -636,6 +640,8 @@ translation-files: gate-build python-module
 	uv run python -m scripts.build_translation_obligations_sqlite --check --cases $(call convert_dir,sqlite,cases)
 	$(GATE_DIR)/syntax-coverage results --files-only $(BIGQUERY_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_bigquery --check --cases $(call convert_dir,bigquery,cases)
+	$(GATE_DIR)/syntax-coverage results --files-only $(DUCKDB_RESULTS_ROOTS)
+	uv run python -m scripts.build_translation_obligations_duckdb --check --cases $(call convert_dir,duckdb,cases)
 
 # The result-matching measure over the statements verify wrote, under the policy verify judged them
 # by; see verify-recorded.

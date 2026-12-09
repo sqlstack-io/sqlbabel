@@ -1,0 +1,112 @@
+use crate::duckdb::analysis::main::analyze::analyze;
+use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+/// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
+const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(5 AS INTEGER) AS i, CAST(2.5 AS DOUBLE) AS d, CAST(NULL AS BIGINT) AS b) ";
+/// The fixture as BigQuery SQL.
+const BIGQUERY_FIXTURE: &str =
+    "WITH input AS (SELECT 1 AS ordinal, 5 AS i, 2.5 AS d, CAST(NULL AS INT64) AS b) ";
+
+#[test]
+fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "INTEGER addition raises where DuckDB's INT32 overflows, though BigQuery computes in INT64",
+            query: "SELECT i + 1 AS r FROM input",
+            expected_sql: "SELECT WITH(v AS i + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an overflow of two literals folds to the error",
+            query: "SELECT 2147483647::INTEGER + 1 AS r FROM input",
+            expected_sql: "SELECT ERROR('Integer Overflow in INT32 addition') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "/ divides as doubles, so a zero divisor gives an infinity as in DuckDB",
+            query: "SELECT i / b AS r FROM input",
+            expected_sql: "SELECT IEEE_DIVIDE(CAST(i AS FLOAT64), CAST(b AS FLOAT64)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "NaN equals itself, as in DuckDB",
+            query: "SELECT d = d AS r FROM input",
+            expected_sql: "SELECT d = d OR IS_NAN(d) AND IS_NAN(d) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a nullable column orders its NULLs last, as DuckDB does",
+            query: "SELECT b AS r FROM input ORDER BY b",
+            expected_sql: "SELECT b AS r FROM input ORDER BY b NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "an alias of the input qualifies its columns, and unary plus is the number",
+            query: "SELECT +i AS r, x.i AS s FROM input AS x ORDER BY x.ordinal",
+            expected_sql: "SELECT i AS r, i AS s FROM input ORDER BY ordinal",
+        },
+        ConvertTestCase {
+            description: "a DOUBLE rounded to tenths scales, rounds and scales back",
+            query: "SELECT round(d, 1) AS r FROM input",
+            expected_sql: "SELECT ROUND(d * 10.0) / 10.0 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "the postfix ISNULL is IS NULL",
+            query: "SELECT b ISNULL AS r FROM input",
+            expected_sql: "SELECT b IS NULL AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a tagged dollar string is its body as text",
+            query: "SELECT $tag$a$b$tag$ AS r FROM input",
+            expected_sql: "SELECT 'a$b' AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).unwrap_or_else(|refusal| {
+                panic!("{}: refused: {}", test_case.description, refusal.reason)
+            });
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "the input's own name no longer qualifies a column once it is aliased",
+            query: "SELECT input.i AS r FROM input AS x",
+            expected_reason: "`input` names no relation the query reads",
+        },
+        RefuseTestCase {
+            description: "unary plus of text refuses",
+            query: "SELECT +'a' AS r FROM input",
+            expected_reason: "no rule reads `+` of a VARCHAR",
+        },
+        RefuseTestCase {
+            description: "DOUBLEs do not order, as NaN sorts at the other end",
+            query: "SELECT d AS r FROM input ORDER BY d",
+            expected_reason: "DuckDB sorts NaN above every DOUBLE and BigQuery below",
+        },
+        RefuseTestCase {
+            description: "cube roots refuse, as C libraries round them differently",
+            query: "SELECT cbrt(d) AS r FROM input",
+            expected_reason: "CBRT may differ from DuckDB's cbrt in the last place",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE rounded to tens refuses, as the engines sign a rounded zero differently",
+            query: "SELECT round(d, -1) AS r FROM input",
+            expected_reason: "BigQuery to 0.0 for some, such as ROUND(-0.4, -1)",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
