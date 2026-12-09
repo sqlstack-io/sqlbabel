@@ -60,8 +60,7 @@ fn from_wkt(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
     };
     Some(read(
         &text.sql,
-        &wkt_rejected(s),
-        &rejected(WKT_REJECTED),
+        (&wkt_rejected(s), &rejected(WKT_REJECTED)),
         &format!(
             "(CASE WHEN {} THEN {value} ELSE {} END)",
             wkt_read(s, &shape),
@@ -83,8 +82,7 @@ fn from_wkb(values: &[Emitted]) -> Option<Emitted> {
     let shape = format!("TRY(ST_GeomFromWKB({s}))");
     Some(read(
         &bytes,
-        &wkb_rejected(s),
-        &rejected(WKB_REJECTED),
+        (&wkb_rejected(s), &rejected(WKB_REJECTED)),
         &format!(
             "(CASE WHEN {} THEN {shape} ELSE {} END)",
             wkb_read(s, &shape),
@@ -104,8 +102,7 @@ fn from_geojson(values: &[Emitted]) -> Option<Emitted> {
     let shape = format!("TRY(ST_GeomFromGeoJSON({s}))");
     Some(read(
         &text.sql,
-        &geojson_rejected(s),
-        &rejected(GEOJSON_REJECTED),
+        (&geojson_rejected(s), &rejected(GEOJSON_REJECTED)),
         &format!(
             "(CASE WHEN {} THEN {shape} ELSE {} END)",
             geojson_read(s, &shape),
@@ -154,8 +151,7 @@ fn to_geometry(values: &[Emitted], try_read: bool) -> Option<Emitted> {
     };
     Some(read(
         &value.sql,
-        &rejected_when,
-        &refusal,
+        (&rejected_when, &refusal),
         &accepted,
         DatabricksType::Geometry(None),
     ))
@@ -225,8 +221,7 @@ fn srid(values: &[Emitted]) -> Option<Emitted> {
 /// The shape `source` reads as: NULL for NULL, `refusal` when `rejected_when` holds, else `accepted`, with `source` bound to SOURCE_BOUND.
 fn read(
     source: &str,
-    rejected_when: &str,
-    refusal: &str,
+    (rejected_when, refusal): (&str, &str),
     accepted: &str,
     shape_type: DatabricksType,
 ) -> Emitted {
