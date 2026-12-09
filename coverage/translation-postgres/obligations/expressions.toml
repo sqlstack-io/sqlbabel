@@ -2592,10 +2592,10 @@ required = true
 [[obligation]]
 id = "pg.expressions.datatype-datetime.interval-literal-fields.t002"
 form = "pg.expressions.datatype-datetime.interval-literal-fields"
-kind = "type_combination"
+kind = "error_parity"
 target = "integer"
 note = "interval-literal-fields with arguments of type integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t001_types_1"]
 required = true
@@ -2603,10 +2603,10 @@ required = true
 [[obligation]]
 id = "pg.expressions.datatype-datetime.interval-literal-fields.t003"
 form = "pg.expressions.datatype-datetime.interval-literal-fields"
-kind = "type_combination"
+kind = "error_parity"
 target = "text"
 note = "interval-literal-fields with arguments of type text."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t002_types_2"]
 required = true
@@ -2631,6 +2631,17 @@ note = "interval-literal-fields with a text value where the page documents integ
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t006"
+form = "pg.expressions.datatype-datetime.interval-literal-fields"
+kind = "type_combination"
+target = "integer"
+note = "interval-literal-fields with arguments of type integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t007_rows"]
 required = true
 
 [[obligation]]
@@ -9984,10 +9995,10 @@ required = true
 [[obligation]]
 id = "pg.expressions.math.op-percent.t003"
 form = "pg.expressions.math.op-percent"
-kind = "type_combination"
+kind = "error_parity"
 target = "bigint, bigint"
 note = "op-percent with arguments of type bigint, bigint."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-percent.toml#t003_types_3"]
 required = true
@@ -10023,6 +10034,17 @@ note = "op-percent with a text value where the page documents integer."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-percent.toml#t010_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-percent.t007"
+form = "pg.expressions.math.op-percent"
+kind = "type_combination"
+target = "bigint, bigint"
+note = "op-percent with arguments of type bigint, bigint, on values PostgreSQL returns rows for, in place of t003_types_3, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-percent.toml#t011_rows"]
 required = true
 
 [[obligation]]
@@ -10127,10 +10149,10 @@ required = true
 [[obligation]]
 id = "pg.expressions.math.op-slash.t003"
 form = "pg.expressions.math.op-slash"
-kind = "type_combination"
+kind = "error_parity"
 target = "double precision, double precision"
 note = "op-slash with arguments of type double precision, double precision."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-slash.toml#t003_types_3"]
 required = true
@@ -10138,10 +10160,10 @@ required = true
 [[obligation]]
 id = "pg.expressions.math.op-slash.t004"
 form = "pg.expressions.math.op-slash"
-kind = "type_combination"
+kind = "error_parity"
 target = "bigint, bigint"
 note = "op-slash with arguments of type bigint, bigint."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-slash.toml#t004_types_4"]
 required = true
@@ -10180,6 +10202,28 @@ cases = ["cases/translation/expressions/math.op-slash.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.math.op-slash.t008"
+form = "pg.expressions.math.op-slash"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "op-slash with arguments of type double precision, double precision, on values PostgreSQL returns rows for, in place of t003_types_3, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-slash.toml#t012_rows"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-slash.t009"
+form = "pg.expressions.math.op-slash"
+kind = "type_combination"
+target = "bigint, bigint"
+note = "op-slash with arguments of type bigint, bigint, on values PostgreSQL returns rows for, in place of t004_types_4, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-slash.toml#t013_rows"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.math.op-star.t001"
 form = "pg.expressions.math.op-star"
 kind = "type_combination"
@@ -10204,10 +10248,10 @@ required = true
 [[obligation]]
 id = "pg.expressions.math.op-star.t003"
 form = "pg.expressions.math.op-star"
-kind = "type_combination"
+kind = "error_parity"
 target = "double precision, double precision"
 note = "op-star with arguments of type double precision, double precision."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-star.toml#t003_types_3"]
 required = true
@@ -10254,6 +10298,17 @@ note = "op-star with a text value where the page documents integer."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/math.op-star.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.math.op-star.t008"
+form = "pg.expressions.math.op-star"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "op-star with arguments of type double precision, double precision, on values PostgreSQL returns rows for, in place of t003_types_3, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/math.op-star.toml#t012_rows"]
 required = true
 
 [[obligation]]
@@ -10699,10 +10754,10 @@ required = true
 [[obligation]]
 id = "pg.expressions.net.op-minus.t001"
 form = "pg.expressions.net.op-minus"
-kind = "type_combination"
+kind = "error_parity"
 target = "inet, bigint"
 note = "op-minus with arguments of type inet, bigint."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/net.op-minus.toml#t001_types_1"]
 required = true
@@ -10738,6 +10793,17 @@ note = "op-minus with a text value where the page documents inet."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/net.op-minus.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.net.op-minus.t012"
+form = "pg.expressions.net.op-minus"
+kind = "type_combination"
+target = "inet, bigint"
+note = "op-minus with arguments of type inet, bigint, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/net.op-minus.toml#t007_rows"]
 required = true
 
 [[obligation]]
