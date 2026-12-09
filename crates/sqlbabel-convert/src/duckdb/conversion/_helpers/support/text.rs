@@ -71,6 +71,7 @@ pub(crate) fn constant_sql(constant: &Constant, data_type: DuckdbType) -> String
         (Constant::Double(value), _) => double_sql(*value),
         (Constant::Text(value), _) => string_literal(value),
         (Constant::Bytes(value), _) => bytes_literal(value),
+        (Constant::Temporal(sql), _) => sql.clone(),
     }
 }
 

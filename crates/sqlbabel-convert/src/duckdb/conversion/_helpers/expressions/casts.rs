@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::expressions::json::parsed_json;
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, numeric_fits,
 };
+use crate::duckdb::conversion::_helpers::expressions::temporal::temporal_text;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
@@ -79,6 +80,19 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
         "var_char" | "char" | "text" | "string" | "text_with_length" => Ok(DuckdbType::Varchar),
         "blob" | "binary" | "var_binary" => Ok(DuckdbType::Blob),
         "json" => Ok(DuckdbType::Json),
+        "date" => Ok(DuckdbType::Date),
+        "timestamp" | "time" if length("precision").is_some() => Err(outside(
+            "cast",
+            format!("no rule converts a {name} with a precision"),
+        )),
+        "timestamp" if zoned(to) => Ok(DuckdbType::TimestampTz),
+        "timestamp" => Ok(DuckdbType::Timestamp),
+        "time" if zoned(to) => Err(outside(
+            "cast",
+            "TIMETZ is a time of day with an offset, which BigQuery has no type for".to_owned(),
+        )),
+        "time" => Ok(DuckdbType::Time),
+        "interval" => Ok(DuckdbType::Interval),
         "float" => Err(outside(
             "cast",
             "FLOAT is a 32-bit float, which BigQuery has no type for".to_owned(),
@@ -88,6 +102,11 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
             format!("no rule converts to the {name} type yet"),
         )),
     }
+}
+
+/// Whether a serialised `timestamp` or `time` type carries a zone.
+fn zoned(to: &Value) -> bool {
+    to.get("timezone").and_then(Value::as_bool).unwrap_or(false)
 }
 
 /// `value` converted to `target` as DuckDB's `CAST` converts it, or as `TRY_CAST` does when `try_cast`.
@@ -117,6 +136,10 @@ pub(crate) fn converted(
         (DuckdbType::Varchar, DuckdbType::Json) => parsed_json(value, site),
         (_, DuckdbType::Boolean) => to_boolean(value, try_cast, site),
         (DuckdbType::Varchar | DuckdbType::Blob, DuckdbType::Blob) => to_blob(value),
+        (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
+            Some(Constant::Text(text)) => temporal_text(text, target, site),
+            _ => Err(unconverted(source, target)),
+        },
         (source, target) => Err(unconverted(source, target)),
     }
 }

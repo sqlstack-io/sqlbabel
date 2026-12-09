@@ -36,6 +36,16 @@ pub enum DuckdbType {
     Blob,
     /// `JSON`, text DuckDB has read as JSON, which BigQuery holds as a STRING.
     Json,
+    /// `DATE`, a day of the proleptic Gregorian calendar.
+    Date,
+    /// `TIMESTAMP`, a date and time of day to the microsecond, without a zone.
+    Timestamp,
+    /// `TIMESTAMPTZ`, an instant to the microsecond.
+    TimestampTz,
+    /// `TIME`, a time of day to the microsecond.
+    Time,
+    /// `INTERVAL`: months, days and microseconds, each apart.
+    Interval,
     /// A bare `NULL`, which takes the type its context gives it.
     Null,
 }
@@ -64,6 +74,11 @@ impl DuckdbType {
             Self::Varchar => "VARCHAR".to_owned(),
             Self::Blob => "BLOB".to_owned(),
             Self::Json => "JSON".to_owned(),
+            Self::Date => "DATE".to_owned(),
+            Self::Timestamp => "TIMESTAMP".to_owned(),
+            Self::TimestampTz => "TIMESTAMPTZ".to_owned(),
+            Self::Time => "TIME".to_owned(),
+            Self::Interval => "INTERVAL".to_owned(),
             Self::Null => "NULL".to_owned(),
         }
     }
@@ -77,6 +92,11 @@ impl DuckdbType {
             Self::Double => "FLOAT64",
             Self::Varchar | Self::Json => "STRING",
             Self::Blob => "BYTES",
+            Self::Date => "DATE",
+            Self::Timestamp => "DATETIME",
+            Self::TimestampTz => "TIMESTAMP",
+            Self::Time => "TIME",
+            Self::Interval => "INTERVAL",
         }
     }
 
@@ -103,6 +123,14 @@ impl DuckdbType {
     /// Whether the type is an integer.
     pub fn is_integer(self) -> bool {
         self.integer_range().is_some()
+    }
+
+    /// Whether the type is a date, a time, a timestamp or an interval.
+    pub fn is_temporal(self) -> bool {
+        matches!(
+            self,
+            Self::Date | Self::Timestamp | Self::TimestampTz | Self::Time | Self::Interval
+        )
     }
 
     /// Whether the type is a number: an integer, a DECIMAL or a DOUBLE.
@@ -185,4 +213,6 @@ pub(crate) enum Constant {
     Text(String),
     /// A BLOB.
     Bytes(Vec<u8>),
+    /// A date, time, timestamp or interval, as the BigQuery SQL that writes it: a literal, or the range guard's raise.
+    Temporal(String),
 }

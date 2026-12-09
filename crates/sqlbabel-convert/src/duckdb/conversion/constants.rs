@@ -92,6 +92,18 @@ pub const DOUBLE_TEXT_ERROR: &str = "Bad double value";
 pub const FLOAT_RAISE_DIVERGENCE: &str = "float_raise";
 /// The divergence of BigQuery's CAST rejecting text DuckDB reads, such as `'1.5'` as an integer.
 pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
+/// The divergence of a DuckDB date, time or timestamp BigQuery holds no value for: infinity, a year outside 1 to 9999, or 24:00:00.
+pub const TEMPORAL_RANGE_DIVERGENCE: &str = "temporal_range_raise";
+/// The range guard's message where DuckDB's date, time or timestamp lies outside BigQuery's range.
+pub const TEMPORAL_RANGE_ERROR: &str = "BigQuery holds no date or time outside years 1 to 9999, no infinity and no 24:00:00, which DuckDB returns here";
+/// DuckDB's word for an infinite date or timestamp, in any case and after an optional minus.
+pub const INFINITY_TEXT: &str = "infinity";
+/// The last year BigQuery's dates and timestamps hold.
+pub const MAX_YEAR: i32 = 9999;
+/// The digits after the point BigQuery's times and timestamps hold, microseconds.
+pub const MAX_FRACTION_DIGITS: usize = 6;
+/// Microseconds in a day.
+pub const MICROS_PER_DAY: i64 = 86_400_000_000;
 /// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
