@@ -38465,10 +38465,10 @@ id = "db.functions.timestamp-seconds.t001"
 form = "db.functions.timestamp-seconds"
 kind = "type_combination"
 target = "DOUBLE"
-note = "timestamp_seconds of a large DOUBLE and of NaN. Hand-written for the phase-2 recording."
+note = "timestamp_seconds of a large DOUBLE and of NaN. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/timestamp-seconds.pb.hand.toml#p001"]
+cases = ["cases/translation/functions/timestamp-seconds.pb.hand.toml#p002", "cases/translation/functions/timestamp-seconds.toml#t003_types_3"]
 required = true
 
 [[obligation]]

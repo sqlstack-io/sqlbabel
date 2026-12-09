@@ -19,9 +19,10 @@ forms = ["db.query.select-values.values"]
 constructs = ["spelling:select_without_from"]
 forms = ["db.query.select-values.select"]
 
+# Every SELECT has a column list: the clause SELECT [ ALL | DISTINCT ] followed by expressions or a star.
 [[link]]
 constructs = ["node:select"]
-forms = ["db.query.select"]
+forms = ["db.query.select", "db.query.select-column-list"]
 
 [[link]]
 constructs = ["node:star"]
