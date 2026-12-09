@@ -48,6 +48,71 @@ pub enum DuckdbType {
     Interval,
     /// A bare `NULL`, which takes the type its context gives it.
     Null,
+    /// A list of one scalar element type, which BigQuery holds as an ARRAY; BigQuery holds no array of arrays.
+    List(Element),
+}
+
+/// A list's element type: a scalar DuckDB type, packed so that `DuckdbType` stays `Copy`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Element(u32);
+
+impl Element {
+    /// The element of a list of bare NULLs, `[]` or `[NULL]`.
+    const NULL: Self = Self(u32::from_be_bytes([0, 14, 0, 0]));
+
+    /// The element of a list of `data_type`; `None` for a list, which no list may hold here.
+    pub fn of(data_type: DuckdbType) -> Option<Self> {
+        let (tag, a, b) = match data_type {
+            DuckdbType::Boolean => (0, 0, 0),
+            DuckdbType::Signed { bits } => (1, bits, 0),
+            DuckdbType::Unsigned { bits } => (2, bits, 0),
+            DuckdbType::Hugeint => (3, 0, 0),
+            DuckdbType::Decimal { precision, scale } => (4, precision, scale),
+            DuckdbType::Double => (5, 0, 0),
+            DuckdbType::Varchar => (6, 0, 0),
+            DuckdbType::Blob => (7, 0, 0),
+            DuckdbType::Json => (8, 0, 0),
+            DuckdbType::Date => (9, 0, 0),
+            DuckdbType::Timestamp => (10, 0, 0),
+            DuckdbType::TimestampTz => (11, 0, 0),
+            DuckdbType::Time => (12, 0, 0),
+            DuckdbType::Interval => (13, 0, 0),
+            DuckdbType::Null => (14, 0, 0),
+            DuckdbType::List(_) => return None,
+        };
+        Some(Self(u32::from_be_bytes([0, tag, a, b])))
+    }
+
+    /// The element's type.
+    pub fn get(self) -> DuckdbType {
+        let [_, tag, a, b] = self.0.to_be_bytes();
+        match tag {
+            0 => DuckdbType::Boolean,
+            1 => DuckdbType::Signed { bits: a },
+            2 => DuckdbType::Unsigned { bits: a },
+            3 => DuckdbType::Hugeint,
+            4 => DuckdbType::Decimal {
+                precision: a,
+                scale: b,
+            },
+            5 => DuckdbType::Double,
+            6 => DuckdbType::Varchar,
+            7 => DuckdbType::Blob,
+            8 => DuckdbType::Json,
+            9 => DuckdbType::Date,
+            10 => DuckdbType::Timestamp,
+            11 => DuckdbType::TimestampTz,
+            12 => DuckdbType::Time,
+            13 => DuckdbType::Interval,
+            _ => DuckdbType::Null,
+        }
+    }
+}
+
+impl Serialize for Element {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.get().serialize(serializer)
+    }
 }
 
 impl DuckdbType {
@@ -55,6 +120,11 @@ impl DuckdbType {
     pub const INTEGER: Self = Self::Signed { bits: 32 };
     /// `BIGINT`.
     pub const BIGINT: Self = Self::Signed { bits: 64 };
+
+    /// A list of `element`, which must not be a list.
+    pub fn list_of(element: Self) -> Self {
+        Self::List(Element::of(element).unwrap_or(Element::NULL))
+    }
 
     /// The DuckDB name of the type, as a result's schema spells it.
     pub fn name(self) -> String {
@@ -80,6 +150,7 @@ impl DuckdbType {
             Self::Time => "TIME".to_owned(),
             Self::Interval => "INTERVAL".to_owned(),
             Self::Null => "NULL".to_owned(),
+            Self::List(element) => format!("{}[]", element.get().name()),
         }
     }
 
@@ -97,6 +168,19 @@ impl DuckdbType {
             Self::TimestampTz => "TIMESTAMP",
             Self::Time => "TIME",
             Self::Interval => "INTERVAL",
+            Self::List(element) => match element.get() {
+                Self::Boolean => "ARRAY<BOOL>",
+                Self::Decimal { .. } => "ARRAY<NUMERIC>",
+                Self::Double => "ARRAY<FLOAT64>",
+                Self::Varchar | Self::Json => "ARRAY<STRING>",
+                Self::Blob => "ARRAY<BYTES>",
+                Self::Date => "ARRAY<DATE>",
+                Self::Timestamp => "ARRAY<DATETIME>",
+                Self::TimestampTz => "ARRAY<TIMESTAMP>",
+                Self::Time => "ARRAY<TIME>",
+                Self::Interval => "ARRAY<INTERVAL>",
+                _ => "ARRAY<INT64>",
+            },
         }
     }
 
@@ -188,6 +272,20 @@ pub(crate) struct Emitted {
     pub(crate) integer_literal: bool,
     /// For a JSON value read, the SQL the read wrote and BigQuery's JSON text of the value, so a cast of the read itself reads a number without the text DuckDB prints.
     pub(crate) json_read: Option<(String, String)>,
+    /// For a list, when it is NULL, so that a result column can raise in place of the NULL.
+    pub(crate) list_null: ListNull,
+}
+
+/// When a list is NULL, as far as conversion knows.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) enum ListNull {
+    /// Any value may be NULL.
+    #[default]
+    Unknown,
+    /// Never: an array literal, or BigQuery's ARRAY of a subquery.
+    Never,
+    /// Exactly when the condition holds, the SQL being `IF(condition, NULL, otherwise)`: the condition and the SQL otherwise.
+    When(String, String),
 }
 
 impl Emitted {
@@ -221,6 +319,8 @@ pub(crate) enum Constant {
     Temporal(String),
     /// An interval within BigQuery's range.
     Interval(Span),
+    /// A list of known elements.
+    List(Vec<Constant>),
 }
 
 /// An interval's three parts, kept apart as DuckDB and BigQuery both keep them.

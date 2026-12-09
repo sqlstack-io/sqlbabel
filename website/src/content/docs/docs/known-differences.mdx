@@ -350,6 +350,9 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [BigQuery reads less text as a number or a boolean](#text_raise) | `text_raise` | allowed | an error |
 | [BigQuery raises beyond its one integer type](#int64_raise) | `int64_raise` | allowed | an error |
 | [BigQuery's REPEAT, LPAD and RPAD raise past 1 MB](#size_raise) | `size_raise` | allowed | an error |
+| [A NULL list in a result raises](#null_list_raise) | `null_list_raise` | allowed | an error |
+| [A list holding NULL in a result raises](#null_element_raise) | `null_element_raise` | allowed | an error |
+| [list_resize and repeat of a list raise past 1,048,576 elements](#list_size_raise) | `list_size_raise` | allowed | an error |
 | [BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates](#json_syntax_raise) | `json_syntax_raise` | allowed | an error |
 | [JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does](#json_number_raise) | `json_number_raise` | allowed | an error |
 | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
@@ -391,6 +394,32 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** Every repeated or padded value stays within 1 MB.
 - **Wrong when:** A value passes 1 MB: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** BigQuery raises "Output of REPEAT exceeds max allowed output size of 1MB" or "Output of LPAD/RPAD exceeds max allowed output size of 1MB" for an output longer than 1,048,576 bytes. A call whose arguments are all literals is measured when it converts and relies on nothing when its output fits.
+
+### `null_list_raise`
+
+**A NULL list in a result raises.** Allowed by default.
+
+- **What differs:** BigQuery returns a NULL array in a result column as an empty array, where DuckDB returns NULL.
+- **Fine when:** No list returned in a result column is NULL.
+- **Wrong when:** A list returned in a result column is NULL: the converted SQL raises an error where DuckDB returns NULL, never a different value.
+- **Details:** A result column holding a list that may be NULL raises where it is NULL. A list known never to be NULL, such as a literal or a list the query builds, returns as it is, and inside the query a NULL list stays NULL.
+
+### `null_element_raise`
+
+**A list holding NULL in a result raises.** Allowed by default.
+
+- **What differs:** BigQuery cannot return an array holding a NULL element, where DuckDB returns the list with its NULLs.
+- **Fine when:** No list returned in a result column holds a NULL element.
+- **Wrong when:** A returned list holds a NULL element: BigQuery raises an error where DuckDB returns the list, never a different value.
+- **Details:** BigQuery raises "Array cannot have a null element" as it writes the result. Inside the query a NULL element works alike in both.
+
+### `list_size_raise`
+
+**list_resize and repeat of a list raise past 1,048,576 elements.** Allowed by default.
+
+- **What differs:** The converted list_resize, and repeat of a list by a count known only when it runs, raise past 1,048,576 elements, where DuckDB builds longer lists.
+- **Fine when:** Every resized or repeated list holds at most 1,048,576 elements.
+- **Wrong when:** A list grows past that: the converted SQL raises an error where DuckDB returns a value, never a different value.
 
 ### `json_syntax_raise`
 

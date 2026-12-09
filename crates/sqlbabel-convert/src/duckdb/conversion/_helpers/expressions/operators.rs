@@ -19,7 +19,7 @@ use crate::duckdb::conversion::constants::{
     ARITHMETIC_RULE, BITWISE_RULE, COMPARISON_RULE, DOUBLE_ZERO, INTEGER_OVERFLOW_ERROR,
     LOGIC_RULE, NUMERIC_INTEGER_DIGITS,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
 /// The smallest divisor by which no integer or NUMERIC overflows a FLOAT64, so BigQuery's `/` raises nothing DuckDB does not.
 const MIN_SAFE_DIVISOR: f64 = 1e-250;
@@ -694,6 +694,7 @@ pub(crate) fn computed(sql: String, data_type: DuckdbType, atomic: bool) -> Emit
         atomic,
         integer_literal: false,
         json_read: None,
+        list_null: ListNull::Unknown,
     }
 }
 

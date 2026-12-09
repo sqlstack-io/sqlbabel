@@ -189,6 +189,32 @@ failure = "loud"
 reason = "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, where DuckDB returns up to 4 GB. Every output of 1 MB or less is the same. The failure is loud, never a wrong value."
 native_errors = ["Output of REPEAT exceeds max allowed output size*", "Output of LPAD/RPAD exceeds max allowed output size*"]
 
+[divergences.null_list_raise]
+constructs = ["node:array", "node:cast", "node:subscript", "node:array_slice", "node:concat", "node:comprehension", "fn:list_value", "fn:list_transform", "fn:list_filter", "fn:list_slice", "fn:list_reverse", "fn:list_sort", "fn:list_resize", "fn:repeat", "fn:string_split", "fn:regexp_extract_all", "fn:parse_path"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery returns a NULL array in a result column as an empty array. A result column holding a list that may be NULL raises where it is NULL, and a list known never to be NULL, such as a literal, returns as it is. Inside the query a NULL list stays NULL. The failure is loud, never a wrong value. --strict keeps this guard: it is the strict form of a list in a result column."
+kept_under_strict = true
+native_errors = ["BigQuery returns a NULL array as an empty one*"]
+
+[divergences.null_element_raise]
+constructs = ["node:array", "node:cast", "node:subscript", "node:array_slice", "node:concat", "node:comprehension", "fn:list_value", "fn:list_transform", "fn:list_filter", "fn:list_slice", "fn:list_reverse", "fn:list_sort", "fn:list_resize", "fn:repeat", "fn:string_split", "fn:regexp_extract_all", "fn:parse_path"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery cannot return an array holding a NULL element and raises its own error, where DuckDB returns the list with its NULLs. Inside the query a NULL element works alike. A list with no NULL element returns the same. The failure is loud, never a wrong value. --strict keeps it: no SQL returns such a list from BigQuery."
+kept_under_strict = true
+native_errors = ["Array cannot have a null element*"]
+
+[divergences.list_size_raise]
+constructs = ["fn:list_resize", "fn:array_resize", "fn:repeat"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "The converted list_resize, and repeat of a list by a count known only when it runs, build their positions with BigQuery's GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds longer lists. Every shorter list is the same. The failure is loud, never a wrong value."
+native_errors = ["GENERATE_ARRAY(*) produced too many elements*"]
+
 [divergences.json_syntax_raise]
 constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value"]
 replay = "warn"
