@@ -18,8 +18,9 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
     CAST_RULE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
-    JSON_DECIMAL_MAX_SCALE, JSON_NUMBER_KIND_ERROR, JSON_NUMBER_RAISE_DIVERGENCE,
-    MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
+    JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
+    JSON_NUMBER_RAISE_DIVERGENCE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
+    TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -131,7 +132,7 @@ pub(crate) fn converted(
     }
 }
 
-/// A JSON value read, cast to a DOUBLE or DECIMAL from the JSON text `query` gives of it, as DuckDB reads the number it prints: NULL for a JSON null, and a raise for a string, boolean, array or object.
+/// A JSON value read, cast to a DOUBLE or DECIMAL from the JSON text `query` gives of it, as DuckDB reads the number it prints: NULL for a JSON null, a raise for a string, boolean, array or object, and a raise for a real DuckDB prints in exponent form past the DECIMAL's range, which DuckDB casts unbounded by the precision.
 fn json_number(
     query: &str,
     target: DuckdbType,
@@ -165,20 +166,28 @@ fn json_number(
         true => "SAFE_CAST",
         false => "CAST",
     };
+    let past = precision.saturating_sub(scale).max(JSON_EXPONENT_DIGITS);
     let value = number(&format!(
-        "ROUND({cast}({} AS BIGNUMERIC), {scale})",
-        number_value_text("q")
+        "IF(REGEXP_CONTAINS(q, r'[.eE]') AND ABS(CAST(q AS FLOAT64)) >= 1e{past}, ERROR({range}), \
+         ROUND({cast}({} AS BIGNUMERIC), {scale}))",
+        number_value_text("q"),
+        range = string_literal(JSON_DECIMAL_RANGE_ERROR),
     ));
     let message = format!("numeric overflow casting to {}", target.name());
     let outcome = match try_cast {
         true => Outside::Null,
         false => Outside::Raise(&message),
     };
-    Ok(limited(
+    let guarded = limited(
         value,
         target,
         10i128.pow(u32::from(precision - scale)),
         outcome,
+    );
+    Ok(computed(
+        format!("CAST({} AS NUMERIC)", guarded.sql),
+        target,
+        true,
     ))
 }
 

@@ -85,7 +85,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "Integers keep their digits, -0 aside. Reals take DuckDB's shortest round-trip digits, \
              fixed while 1e-6 <= |x| < 1e21 with .0 on a whole value and exponent form outside. A \
              cast of a JSON read to DOUBLE or DECIMAL also raises on a string, boolean, array or \
-             object, which DuckDB reads. A JSON literal folds when it converts; otherwise each read \
+             object, which DuckDB reads, and a cast to DECIMAL raises on a real of 1e21 or more \
+             past the type's range, which DuckDB casts without checking the precision. A JSON literal folds when it converts; otherwise each read \
              adds a few hundred characters of SQL. Set json_number_text = true under [allow] in \
              sqlbabel.toml to write plain JSON_VALUE and JSON_QUERY instead. Under --strict the \
              exact rewrite is used, json_number_text is ignored and the guard can still raise.",

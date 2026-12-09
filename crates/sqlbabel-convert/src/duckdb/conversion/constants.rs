@@ -62,6 +62,10 @@ pub const JSON_NULL: &str = "null";
 pub const SMALLEST_NORMAL_DOUBLE: &str = "2.2250738585072014e-308";
 /// The scale past which a JSON number's DECIMAL could round twice in BigQuery's BIGNUMERIC: 38 places less the 17 digits of a shortest double.
 pub const JSON_DECIMAL_MAX_SCALE: u8 = 21;
+/// The digits of the smallest whole JSON real DuckDB prints in exponent form, 1e21.
+pub const JSON_EXPONENT_DIGITS: u8 = 21;
+/// The guard's message where DuckDB casts a JSON real in exponent form to a DECIMAL it does not fit, as no BigQuery type can.
+pub const JSON_DECIMAL_RANGE_ERROR: &str = "DuckDB casts this JSON number past the DECIMAL's range, which BigQuery cannot hold: DuckDB reads a number of 1e21 or more in exponent form without checking the precision";
 /// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
 pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
 /// How many characters DuckDB 2.0.0 and BigQuery lowercase differently, final sigma included; `LOWER_DIFFERS` holds them all.
