@@ -21,6 +21,10 @@ pub const NULL_LIST_ERROR: &str =
 pub const NULL_ELEMENT_DIVERGENCE: &str = "null_element_raise";
 /// The divergence of list_resize and repeat building their positions with GENERATE_ARRAY, which raises past 1,048,576 elements.
 pub const LIST_SIZE_DIVERGENCE: &str = "list_size_raise";
+/// The divergence of a regex split raising on text that holds a NUL, the character the conversion splits at.
+pub const NUL_TEXT_DIVERGENCE: &str = "nul_text_raise";
+/// The guard's message where text split by a regular expression holds a NUL.
+pub const NUL_TEXT_ERROR: &str = "BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one";
 /// The most elements BigQuery's GENERATE_ARRAY returns.
 pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.

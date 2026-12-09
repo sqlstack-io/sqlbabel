@@ -353,6 +353,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [A NULL list in a result raises](#null_list_raise) | `null_list_raise` | allowed | an error |
 | [A list holding NULL in a result raises](#null_element_raise) | `null_element_raise` | allowed | an error |
 | [list_resize and repeat of a list raise past 1,048,576 elements](#list_size_raise) | `list_size_raise` | allowed | an error |
+| [A split by a regular expression raises on text holding NUL](#nul_text_raise) | `nul_text_raise` | allowed | an error |
 | [BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates](#json_syntax_raise) | `json_syntax_raise` | allowed | an error |
 | [JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does](#json_number_raise) | `json_number_raise` | allowed | an error |
 | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
@@ -420,6 +421,15 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **What differs:** The converted list_resize and repeat of a list raise past 1,048,576 elements, where DuckDB builds longer lists. A size known within that limit converts with no raise.
 - **Fine when:** Every resized or repeated list holds at most 1,048,576 elements.
 - **Wrong when:** A list grows past that: the converted SQL raises an error where DuckDB returns a value, never a different value.
+
+### `nul_text_raise`
+
+**A split by a regular expression raises on text holding NUL.** Allowed by default.
+
+- **What differs:** string_split_regex and regexp_split_to_array raise on text holding a NUL character, where DuckDB splits it.
+- **Fine when:** No text split by a regular expression holds a NUL character.
+- **Wrong when:** The text holds a NUL: the converted SQL raises an error where DuckDB returns a list, never a different value.
+- **Details:** BigQuery has no split by a regular expression, so the converted SQL replaces each match with a NUL character and splits at it. Literal text with no NUL needs no guard.
 
 ### `json_syntax_raise`
 

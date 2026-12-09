@@ -80,6 +80,21 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: "SELECT ARRAY(SELECT e1 FROM UNNEST(ARRAY(SELECT DISTINCT e1 FROM UNNEST(l) AS e1 WHERE e1 IS NOT NULL)) AS e1 ORDER BY e1 NULLS LAST) AS r FROM input",
         },
         ConvertTestCase {
+            description: "a regex split of a column raises where the text holds the NUL it splits at",
+            query: "SELECT string_split_regex(t, '[,-]') AS r FROM input",
+            expected_sql: "SELECT IF(STRPOS(t, '\\u0000') > 0, ERROR('BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one'), SPLIT(REGEXP_REPLACE(t, '[,-]', '\\u0000'), '\\u0000')) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a regex split of a literal holding no NUL folds its guard away and keeps empty pieces at both ends",
+            query: "SELECT regexp_split_to_array(',a,', ',') AS r FROM input",
+            expected_sql: "SELECT SPLIT(REGEXP_REPLACE(',a,', ',', '\\u0000'), '\\u0000') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a regex split of a literal holding a NUL folds to the raise",
+            query: "SELECT string_split_regex(chr(0) || 'a', ',') AS r FROM input",
+            expected_sql: "SELECT ERROR('BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one') AS r FROM input",
+        },
+        ConvertTestCase {
             description: "list_resize to a size known within GENERATE_ARRAY's limit builds the list with no raise",
             query: "SELECT list_resize(l, 3) AS r FROM input",
             expected_sql: "SELECT ARRAY(SELECT l[SAFE_OFFSET(o)] FROM UNNEST(GENERATE_ARRAY(0, 2)) AS o ORDER BY o) AS r FROM input",
@@ -132,6 +147,11 @@ fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
             description: "regexp_extract_all of an optional group refuses, as DuckDB gives NULL where BigQuery gives ''",
             query: "SELECT regexp_extract_all('ab', '(x)?b', 1) AS r FROM input",
             expected_reason: "take no part in a match",
+        },
+        RefuseTestCase {
+            description: "a regex split by a pattern that may match empty text refuses",
+            query: "SELECT string_split_regex('a,b', ',*') AS r FROM input",
+            expected_reason: "may match empty text",
         },
         RefuseTestCase {
             description: "list_reduce refuses, as BigQuery has no fold",

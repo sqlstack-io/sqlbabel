@@ -100,6 +100,21 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "nul_text_raise",
+        title: "A split by a regular expression raises on text holding NUL",
+        differs: "string_split_regex and regexp_split_to_array raise on text holding a NUL \
+                  character, where DuckDB splits it.",
+        details: Some(
+            "BigQuery has no split by a regular expression, so the converted SQL replaces each \
+             match with a NUL character and splits at it. Literal text with no NUL needs no \
+             guard.",
+        ),
+        fine_when: "No text split by a regular expression holds a NUL character.",
+        wrong_when: "The text holds a NUL: the converted SQL raises an error where DuckDB returns \
+                     a list, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "json_syntax_raise",
         title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
         differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \

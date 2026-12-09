@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
 use crate::duckdb::conversion::_helpers::expressions::list_functions::as_texts;
 use crate::duckdb::conversion::_helpers::expressions::lists::{
-    Rows, list_element, never, never_null, unless_null,
+    Rows, following, list_element, never, never_null, unless_null,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::patterns::{
@@ -18,8 +18,11 @@ use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
-use crate::duckdb::conversion::constants::LIST_RULE;
+use crate::duckdb::conversion::constants::{LIST_RULE, NUL_TEXT_DIVERGENCE, NUL_TEXT_ERROR};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+
+/// The character a regex split writes in place of each match, which text to split must not hold.
+const NUL: &str = "\0";
 
 /// The separators of `parse_path`'s separator names, as an RE2 class body.
 const PATH_SEPARATORS: &[(&str, &str)] = &[
@@ -49,6 +52,10 @@ pub(crate) fn list_text_function(
         ("string_split" | "str_split" | "string_to_array" | "split", [x, separator]) => {
             split(name, x, separator, site)
         }
+        (
+            "string_split_regex" | "str_split_regex" | "regexp_split_to_array",
+            [x, pattern, rest @ ..],
+        ) => split_regex(name, (x, pattern), rest, site),
         ("regexp_extract_all", [x, pattern, rest @ ..]) => {
             extracted_all(name, (x, pattern), rest, site)
         }
@@ -147,6 +154,65 @@ fn split(name: &str, x: &Emitted, separator: &Emitted, site: Site<'_>) -> Result
         true => never(split),
         false => split,
     })
+}
+
+/// `string_split_regex(text, pattern[, options])`: the text split at each match of a known pattern that never matches empty text, written as SPLIT of the text with each match replaced by a NUL; text holding a NUL raises.
+fn split_regex(
+    name: &str,
+    (x, pattern): (&Emitted, &Emitted),
+    rest: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let options = match rest {
+        [] => None,
+        [options] => Some(options),
+        _ => return Err(arity(name, rest.len() + 2)),
+    };
+    let x = text(name, x, site)?;
+    let insensitive = options_of(name, options, site, false)?;
+    let Some(known) = known_text(pattern) else {
+        return Err(outside_function(
+            name,
+            format!("no rule converts {name} of a pattern known only when it runs"),
+        ));
+    };
+    if regex_groups(known).is_none() {
+        return Err(outside_function(
+            name,
+            format!("no rule reads the pattern '{known}' as DuckDB and BigQuery both read it"),
+        ));
+    }
+    if matches_empty(known) {
+        return Err(outside_function(
+            name,
+            "the pattern may match empty text, which BigQuery's REGEXP_REPLACE and DuckDB's split treat differently"
+                .to_owned(),
+        ));
+    }
+    let _rule = site.log.rule(LIST_RULE);
+    let data_type = DuckdbType::list_of(DuckdbType::Varchar);
+    if is_null(&x) {
+        return Ok(constant(Constant::Null, data_type));
+    }
+    let nul = string_literal(NUL);
+    let raise = format!("ERROR({})", string_literal(NUL_TEXT_ERROR));
+    let split = format!(
+        "SPLIT(REGEXP_REPLACE({}, {}, {nul}), {nul})",
+        x.sql,
+        regex_literal(&flagged(known, insensitive))
+    );
+    let sql = match known_text(&x) {
+        Some(text) if !text.contains(NUL) => split,
+        Some(_) => {
+            site.log.divergence(NUL_TEXT_DIVERGENCE, name);
+            raise
+        }
+        None => {
+            site.log.divergence(NUL_TEXT_DIVERGENCE, name);
+            format!("IF(STRPOS({}, {nul}) > 0, {raise}, {split})", x.sql)
+        }
+    };
+    Ok(following(computed(sql, data_type, true), &[&x], site))
 }
 
 /// `regexp_extract_all(text, pattern[, group[, options]])`: every match of a known pattern that never matches empty text, or the one group asked for where the pattern takes it every time.
