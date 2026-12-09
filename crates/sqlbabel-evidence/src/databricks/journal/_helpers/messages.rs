@@ -37,7 +37,7 @@ pub(crate) fn masked(text: &str) -> Result<String, String> {
         }))
 }
 
-/// `message` with each name in `names` written as what it maps to: a schema the recorder named, `sqb_e2_…`, wherever it stands as a whole word, and the home catalog only as a quoted identifier or a dot-separated part, also unquoted at a word's start before a dot, so the same word in the message's prose stays.
+/// `message` with each name in `names` written as what it maps to: a schema the recorder named, `sqb_e2_…`, wherever it stands as a whole word, and the home catalog only as a quoted identifier, a dot-separated part or a part of a volume path, also unquoted at a word's start before a dot, so the same word in the message's prose stays.
 fn with_run_names(message: &str, names: &[(&str, &str)]) -> Result<String, String> {
     let recorder_named = |name: &&(&str, &str)| name.0.starts_with(RUN_SCHEMA_PREFIX);
     let run: Vec<&(&str, &str)> = names.iter().filter(recorder_named).collect();
@@ -45,7 +45,7 @@ fn with_run_names(message: &str, names: &[(&str, &str)]) -> Result<String, Strin
     let words = alternatives(&run).map(|names| format!(r"\b(?:{names})\b"));
     let parts = alternatives(&home).map(|names| {
         [
-            format!(r#"(^|[`'".])({names})([`'".]|$)"#),
+            format!(r#"(^|[`'"./])({names})([`'"./]|$)"#),
             format!(r#"([\s(])({names})(\.[\w`'"<])"#),
         ]
     });
