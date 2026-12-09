@@ -299,6 +299,82 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "zone_names",
+        title: "Time zone functions raise an error for a zone name other than one at offset zero",
+        differs: "Databricks reads a zone name through Java's zone rules, which accept region \
+                  names, abbreviations and offsets that DuckDB reads otherwise or not at all.",
+        details: Some(
+            "FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE are affected. Text no \
+             zone name can be raises the error Databricks raises.",
+        ),
+        fine_when: "Every zone the query names is UTC or another name always at offset zero.",
+        wrong_when: "A zone name is any other region, abbreviation or offset: DuckDB raises an \
+                     error where Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "timestamp_text",
+        title: "Reading text as a timestamp raises an error for shapes other than the plain one",
+        differs: "Databricks reads text as a timestamp with its own lenient parser, which takes \
+                  shapes that DuckDB's cast reads otherwise or rejects.",
+        details: Some(
+            "Casts to TIMESTAMP and TIMESTAMP_NTZ and the functions that read text as a \
+             timestamp, such as TO_TIMESTAMP, TIMESTAMP and MINUTE, are affected. Text without \
+             digits raises the error Databricks raises.",
+        ),
+        fine_when: "The text is a date, optionally followed by a time of day with up to six \
+                    fraction digits.",
+        wrong_when: "The text has any other shape, such as a T separator or a zone: DuckDB raises \
+                     an error where Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "charset_coding",
+        title: "ENCODE and DECODE raise an error for a charset other than UTF-8",
+        differs: "Databricks codes text in each charset it names through Java's charsets, and \
+                  DuckDB codes text only as UTF-8.",
+        details: Some(
+            "A charset name Databricks does not know raises the error Databricks raises.",
+        ),
+        fine_when: "The charset is UTF-8.",
+        wrong_when: "The charset is another one Databricks codes, such as US-ASCII or UTF-16: \
+                     DuckDB raises an error where Databricks returns a value, never a different \
+                     value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "ip_text",
+        title: "IP functions raise an error for address spellings other than the plain ones",
+        differs: "Databricks reads IP addresses and CIDR blocks in more spellings than SQLBabel \
+                  reads, such as octets with leading zeros, embedded IPv4 addresses and zones.",
+        details: Some(
+            "IP_AS_BINARY, IP_AS_STRING, IP_CIDR, IP_CIDR_CONTAINS, IP_NETWORK, \
+             IP_NETWORK_FIRST, IP_NETWORK_LAST and IP_PREFIX_LENGTH are affected.",
+        ),
+        fine_when: "Each address is written as four plain decimal octets or as plain IPv6 groups, \
+                    with a plain decimal prefix.",
+        wrong_when: "An address or block has any other spelling: DuckDB raises an error where \
+                     Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "shape_text",
+        title: "Spatial functions raise an error for shapes no recording shows Databricks reading",
+        differs: "Databricks reads and writes GEOMETRY and GEOGRAPHY values with its own spatial \
+                  library, and the recorded results show its readings and its text for some \
+                  shapes only.",
+        details: Some(
+            "Functions reading WKT, WKB or GeoJSON, such as ST_GEOMFROMTEXT and TO_GEOGRAPHY, \
+             and ST_ASTEXT are affected, as is a GEOMETRY or GEOGRAPHY value returned as a \
+             result column.",
+        ),
+        fine_when: "Each shape is one the recorded results show, and spatial values are turned \
+                    into text or numbers before they are returned.",
+        wrong_when: "A shape is another one, or a spatial value is returned as it is: DuckDB \
+                     raises an error where Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "databricks_session_zone",
         title: "CURRENT_TIMEZONE returns the zone DuckDB runs in",
         differs: "Databricks returns its session's time zone, and the converted SQL returns the \

@@ -518,6 +518,16 @@ pub const JAVA_PLAIN_DOUBLE: (&str, &str) = ("1e-3", "1e7");
 pub const DOUBLE_SURE_DIGITS: i64 = 15;
 /// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
+/// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence.
+pub const GUARD_DIVERGENCES: &[(&str, &str)] = &[
+    (UNREAD_ZONE_ERROR, "zone_names"),
+    (TIMESTAMP_READING_ERROR, "timestamp_text"),
+    (UNCODED_CHARSET_ERROR, "charset_coding"),
+    (IP_SHAPE_ERROR, "ip_text"),
+    (IP_INVALID_ERROR, "ip_text"),
+    (UNRECORDED_SHAPE_ERROR, "shape_text"),
+    (SHAPE_RESULT_ERROR, "shape_text"),
+];
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
 /// A struct built from constant field names, written as Databricks returns it.

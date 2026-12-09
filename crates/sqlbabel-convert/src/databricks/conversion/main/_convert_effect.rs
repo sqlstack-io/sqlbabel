@@ -9,6 +9,7 @@ use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::namespaces::scripted_names;
 use crate::databricks::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::databricks::conversion::_helpers::effects::statements::{effect_statement, own_key};
+use crate::databricks::conversion::_helpers::support::guards::log_guard_divergences;
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::{
     DDL_RESULT, RETURNED_STATEMENTS, RETURNED_UTILITIES, SESSION_PROBE, SESSION_START,
@@ -79,6 +80,9 @@ pub(crate) fn convert_effect(
         .iter()
         .map(|probe| duckdb_probe(probe, home))
         .collect::<Result<_, _>>()?;
+    for sql in setup.iter().chain(&statements).chain(&probes) {
+        log_guard_divergences(sql, &log);
+    }
     Ok(ConvertedEffect {
         setup,
         statements,
