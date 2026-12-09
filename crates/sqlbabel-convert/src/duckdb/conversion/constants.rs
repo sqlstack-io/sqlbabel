@@ -357,6 +357,8 @@ pub const ZONE_NAME_DIVERGENCE: &str = "zone_name_raise";
 pub const ZONE_NAME_TEXT: &str = "UTC|[A-Z][a-z]+(/[A-Z][A-Za-z_]+)+";
 /// The guard's message for a time zone name outside `ZONE_NAME_TEXT`, read by BigQuery's kinds as a rejected time zone.
 pub const ZONE_NAME_ERROR: &str = "Invalid time zone: BigQuery reads only UTC and Area/Place names as DuckDB does, and DuckDB may read this one otherwise";
+/// The Area/Place name DuckDB reads as UTC for an unknown zone, which the time zone database forbids and BigQuery does not read.
+pub const UNKNOWN_ZONE: &str = "Etc/Unknown";
 /// UTC, the zone both engines read alike and the session's zone.
 pub const UTC_ZONE: &str = "UTC";
 /// Hours past a wall time at which its zone's offset is read to find the later instant of a repeated time: the time zone database's longest repeat is 24 hours.

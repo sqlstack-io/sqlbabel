@@ -19,7 +19,8 @@ use crate::duckdb::conversion::constants::{
     NON_FINITE_INTERVAL_DIVERGENCE, PARSE_LOOSE_ERROR, PARSE_RANGE_ERROR, PARSE_REJECTED_ERROR,
     REPEAT_LOOKAHEAD_HOURS, SECONDS_PER_MINUTE, SECONDS_RANGE_ERROR, SESSION_ZONE_DIVERGENCE,
     TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR, TEMPORAL_RULE, TEXT_RAISE_DIVERGENCE,
-    TRY_STRPTIME_FUNCTION, UTC_ZONE, ZONE_NAME_DIVERGENCE, ZONE_NAME_ERROR, ZONE_NAME_TEXT,
+    TRY_STRPTIME_FUNCTION, UNKNOWN_ZONE, UTC_ZONE, ZONE_NAME_DIVERGENCE, ZONE_NAME_ERROR,
+    ZONE_NAME_TEXT,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -505,7 +506,9 @@ enum Zone {
 fn zone(name: &str, z: &Emitted, site: Site<'_>) -> Result<Zone, Refusal> {
     match &z.constant {
         Some(Constant::Text(text)) if text == UTC_ZONE => Ok(Zone::Utc),
-        Some(Constant::Text(text)) if zone_name(text) => Ok(Zone::Named(string_literal(text))),
+        Some(Constant::Text(text)) if zone_name(text) && text != UNKNOWN_ZONE => {
+            Ok(Zone::Named(string_literal(text)))
+        }
         Some(Constant::Text(text)) => Err(outside_function(
             name,
             format!("no rule shows BigQuery reads the time zone `{text}` as DuckDB does"),

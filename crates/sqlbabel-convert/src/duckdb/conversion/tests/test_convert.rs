@@ -548,6 +548,11 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule shows BigQuery reads the time zone `EST5EDT`",
         },
         RefuseTestCase {
+            description: "the literal zone Etc/Unknown refuses, though it has the Area/Place shape, as BigQuery does not read it",
+            query: "SELECT timezone('Etc/Unknown', TIMESTAMPTZ '2016-07-30 12:34:56+00') AS r FROM input",
+            expected_reason: "no rule shows BigQuery reads the time zone `Etc/Unknown`",
+        },
+        RefuseTestCase {
             description: "get_current_time refuses, as BigQuery has no TIME WITH TIME ZONE",
             query: "SELECT get_current_time() AS r FROM input",
             expected_reason: "TIME WITH TIME ZONE",
