@@ -419,6 +419,11 @@ pub(crate) fn quoted_text(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
 }
 
+/// `body` over `value` evaluated once, bound as the lambda parameter `name`.
+pub(crate) fn bound(value: &str, name: &str, body: &str) -> String {
+    format!("list_transform([{value}], lambda {name}: {body})[1]")
+}
+
 /// An expression of a known type that is no literal.
 pub(crate) fn typed(sql: String, data_type: DatabricksType) -> Emitted {
     Emitted {

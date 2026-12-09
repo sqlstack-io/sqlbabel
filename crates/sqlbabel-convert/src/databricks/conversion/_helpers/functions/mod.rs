@@ -2,6 +2,7 @@ pub(crate) mod arrays;
 pub(crate) mod calls;
 pub(crate) mod dates;
 pub(crate) mod digests;
+pub(crate) mod documents;
 pub(crate) mod encodings;
 pub(crate) mod formats;
 pub(crate) mod indexes;

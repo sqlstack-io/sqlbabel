@@ -1,8 +1,6 @@
 //! A query to DuckDB: the input fixture, one query block over it, and its clauses.
 
 use serde_json::Value;
-use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -16,6 +14,7 @@ use crate::databricks::conversion::_helpers::expressions::windows::{
 };
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::functions::structs::{rendered_fields, struct_text};
+use crate::databricks::conversion::_helpers::functions::variants::variant_text;
 use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
 };
@@ -34,7 +33,7 @@ use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
     CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
     LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS,
-    SELECT_RULE, SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
+    SELECT_RULE, SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -503,15 +502,6 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
         DatabricksType::Null => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
-}
-
-/// A VARIANT as Databricks returns it: JSON with keys in byte order at every depth, raising for a string escape other than a quote, backslash, line feed or tab, which no recording shows Databricks writing.
-fn variant_text(variant: &str, log: &ProvenanceLog) -> String {
-    let text = format!("CAST({} AS VARCHAR)", json_output(variant, log));
-    format!(
-        "(CASE WHEN regexp_matches({text}, '\\\\[bfru]|\\x7f') THEN {raise} ELSE {text} END)",
-        raise = raised(VARIANT_ESCAPE_ERROR)
-    )
 }
 
 /// A map as Databricks returns it: a JSON object of each key's and value's text in insertion order, a NULL value as `null`.

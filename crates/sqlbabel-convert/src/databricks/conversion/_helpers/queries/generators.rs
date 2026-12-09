@@ -1,9 +1,12 @@
 //! Generators that return rows: EXPLODE and POSEXPLODE of an array or map, JSON_TUPLE and STACK in a SELECT list, `LATERAL VIEW` or `FROM`, and `RANGE` in `FROM`.
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::literals::bound;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::jsons::{object_unread, textual};
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Site, column_read};
@@ -12,8 +15,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    FUNCTION_KIND, GENERATOR_RULE, RANGE_NAME, SELECT_GENERATOR_NAME, SELECT_GENERATOR_POSITION,
-    SELECT_GENERATORS,
+    FUNCTION_KIND, GENERATOR_RULE, JSON_KEY_QUOTED, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_INDEX,
+    RANGE_NAME, SELECT_GENERATOR_NAME, SELECT_GENERATOR_POSITION, SELECT_GENERATORS,
+    VARIANT_EXPLODE_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -68,6 +72,7 @@ pub(crate) fn generated(
         ("STACK", [count, values @ ..]) if !outer && !values.is_empty() => {
             stacked(count, values, site)?
         }
+        (VARIANT_EXPLODE_NAME, [value]) => variant_exploded(value, outer, site)?,
         _ => {
             return Err(refused_function(
                 &name,
@@ -75,6 +80,7 @@ pub(crate) fn generated(
             ));
         }
     };
+    let outer = outer && base != VARIANT_EXPLODE_NAME;
     let names: Vec<String> = match aliases {
         [] => named,
         aliases if aliases.len() == named.len() => {
@@ -159,6 +165,61 @@ fn exploded(positions: bool, value: &Emitted) -> Result<Parts, Refusal> {
     Ok((
         names,
         parts,
+        Some(format!("generate_subscripts({list}, 1)")),
+    ))
+}
+
+/// VARIANT_EXPLODE or, with `outer`, VARIANT_EXPLODE_OUTER of a VARIANT: `pos`, `key` and `value` of each element of an array, or of each field of an object in key order; no row for any other value, or with `outer` one row of NULLs, which it returns itself. A key holding a quote or backslash raises, as DuckDB's path cannot name it.
+fn variant_exploded(value: &Value, outer: bool, site: Site<'_>) -> Result<Parts, Refusal> {
+    let value = expression(value, site)?;
+    match value.data_type {
+        DatabricksType::Variant => {}
+        DatabricksType::Null => {
+            return Err(refused_function(
+                VARIANT_EXPLODE_NAME,
+                "no rule types VARIANT_EXPLODE of a bare NULL".to_owned(),
+            ));
+        }
+        other => {
+            return Err(outside_function(
+                VARIANT_EXPLODE_NAME,
+                format!(
+                    "Databricks rejects VARIANT_EXPLODE of {}: it reads only VARIANT",
+                    other.name()
+                ),
+            ));
+        }
+    }
+    let (d, e, i) = (LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_INDEX);
+    let row = "STRUCT(pos INTEGER, key VARCHAR, value JSON)";
+    let rows = format!(
+        "CAST(CASE WHEN json_type({d}) = 'ARRAY' THEN list_transform(json_extract({d}, '$[*]'), \
+         lambda {e}, {i}: {{'pos': CAST({i} - 1 AS INTEGER), 'key': CAST(NULL AS VARCHAR), 'value': CAST({e} AS JSON)}}) \
+         WHEN json_type({d}) = 'OBJECT' THEN list_transform(list_sort(json_keys({d})), \
+         lambda {e}, {i}: {{'pos': CAST({i} - 1 AS INTEGER), 'key': {e}, 'value': CASE WHEN regexp_matches({e}, '{JSON_KEY_QUOTED}') \
+         THEN {} ELSE json_extract({d}, '$.\"' || {e} || '\"') END}}) \
+         ELSE [] END AS {row}[])",
+        raised(&format!(
+            "{JSON_FIDELITY}: VARIANT_EXPLODE of an object holding a key with a quote or backslash"
+        )),
+    );
+    let mut list = bound(&value.sql, d, &rows);
+    if outer {
+        let r = "variant_rows";
+        list = bound(
+            &list,
+            r,
+            &format!("CASE WHEN len({r}) = 0 THEN CAST([NULL] AS {row}[]) ELSE {r} END"),
+        );
+    }
+    let column = |name: &str| format!("struct_extract(unnest({list}), '{name}')");
+    Ok((
+        vec!["pos".to_owned(), "key".to_owned(), "value".to_owned()],
+        vec![
+            (column("pos"), DatabricksType::Int),
+            (column("key"), DatabricksType::String),
+            (column("value"), DatabricksType::Variant),
+        ],
         Some(format!("generate_subscripts({list}, 1)")),
     ))
 }
