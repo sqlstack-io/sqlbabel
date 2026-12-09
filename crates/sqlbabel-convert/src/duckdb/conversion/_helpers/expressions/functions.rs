@@ -8,6 +8,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
 };
+use crate::duckdb::conversion::_helpers::expressions::text::text_function;
 use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise, float_raise_unless_known, known_double, ranged,
 };
@@ -88,6 +89,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// The function `name` applied to converted arguments.
 fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(converted) = text_function(name, &args, site) {
+        return converted;
+    }
     if let Some((_, bigquery)) = DOUBLE_FUNCTIONS.iter().find(|(duckdb, _)| *duckdb == name) {
         let [x] = one(name, &args)?;
         let _rule = site.log.rule(MATH_RULE);

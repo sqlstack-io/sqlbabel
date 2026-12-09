@@ -122,6 +122,13 @@ impl DuckdbType {
     }
 }
 
+/// What the caller lets a DuckDB conversion rely on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct DuckdbOptions {
+    /// Write `lower` and `upper` as BigQuery's LOWER and UPPER with no guard, accepting BigQuery's case for the rare characters the engines map differently.
+    pub case_mapping: bool,
+}
+
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Converted {

@@ -22,6 +22,43 @@ pub const LOGIC_RULE: &str = "duckdb.logic";
 pub const CONDITIONAL_RULE: &str = "duckdb.conditional";
 /// The rule writing a mathematical function call.
 pub const MATH_RULE: &str = "duckdb.math";
+/// The rule writing a text or BLOB function call.
+pub const TEXT_RULE: &str = "duckdb.text";
+/// The divergence of a lower or upper guard raising on a character DuckDB and BigQuery map differently.
+pub const CASE_RAISE_DIVERGENCE: &str = "case_raise";
+/// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
+pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
+/// The guard's message where DuckDB's lower and BigQuery's LOWER differ.
+pub const LOWERCASE_ERROR: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery's result";
+/// The guard's message where DuckDB's upper and BigQuery's UPPER differ.
+pub const UPPERCASE_ERROR: &str = "DuckDB and BigQuery uppercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery's result";
+/// Code point ranges holding every character whose lower case DuckDB 2.0.0 and BigQuery give differently, final sigma included.
+pub const LOWER_DIFFERS: &[(u32, u32)] = &[
+    (0x130, 0x130),
+    (0x3a3, 0x3a3),
+    (0x1c89, 0x1c89),
+    (0xa7cb, 0xa7dc),
+    (0x10d50, 0x10d65),
+    (0x16ea0, 0x16eb8),
+];
+/// Code point ranges holding every character whose upper case DuckDB 2.0.0 and BigQuery give differently.
+pub const UPPER_DIFFERS: &[(u32, u32)] = &[
+    (0xdf, 0xdf),
+    (0x149, 0x149),
+    (0x19b, 0x19b),
+    (0x1f0, 0x1f0),
+    (0x264, 0x264),
+    (0x390, 0x390),
+    (0x3b0, 0x3b0),
+    (0x587, 0x587),
+    (0x1c8a, 0x1c8a),
+    (0x1e96, 0x1e9a),
+    (0x1f50, 0x1ffc),
+    (0xa7cd, 0xa7db),
+    (0xfb00, 0xfb17),
+    (0x10d70, 0x10d85),
+    (0x16ebb, 0x16ed3),
+];
 /// The node kind of a function call.
 pub const FUNCTION_KIND: &str = "function";
 /// The name of the fixture's ordering column.

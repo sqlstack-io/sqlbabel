@@ -1,4 +1,5 @@
-use crate::duckdb::analysis::main::analyze::analyze;
+use crate::duckdb::analysis::main::analyze::{analyze, analyze_with};
+use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
 
 /// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
@@ -14,6 +15,26 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             description: "INTEGER addition raises where DuckDB's INT32 overflows, though BigQuery computes in INT64",
             query: "SELECT i + 1 AS r FROM input",
             expected_sql: "SELECT WITH(v AS i + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "lower of a column raises on the characters the engines lowercase differently",
+            query: "SELECT lower(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{130}\x{3a3}\x{1c89}\x{a7cb}-\x{a7dc}\x{10d50}-\x{10d65}\x{16ea0}-\x{16eb8}]'), ERROR('DuckDB and BigQuery lowercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery\'s result'), LOWER(CAST(i AS STRING))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "upper of plain text folds to BigQuery's UPPER, with no guard",
+            query: "SELECT upper('DuckDB') AS r FROM input",
+            expected_sql: "SELECT UPPER('DuckDB') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "upper of text holding a sharp s folds to the error",
+            query: "SELECT upper('straße') AS r FROM input",
+            expected_sql: "SELECT ERROR('DuckDB and BigQuery uppercase this character differently; set case_mapping = true in sqlbabel.toml to accept BigQuery\\'s result') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "unicode of empty text is -1, as DuckDB gives it",
+            query: "SELECT unicode(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT IF(CAST(i AS STRING) = '', -1, UNICODE(CAST(i AS STRING))) AS r FROM input",
         },
         ConvertTestCase {
             description: "an overflow of two literals folds to the error",
@@ -107,6 +128,44 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             "{}: {}",
             test_case.description,
             refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_case_mapping_allowed_when_lower_or_upper_converts_then_it_is_bigquerys_own_with_no_guard()
+{
+    let options = DuckdbOptions { case_mapping: true };
+    let test_cases = [
+        ConvertTestCase {
+            description: "lower of a column is BigQuery's LOWER",
+            query: "SELECT lower(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT LOWER(CAST(i AS STRING)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "upper of text holding a sharp s is BigQuery's UPPER, not the error",
+            query: "SELECT upper('straße') AS r FROM input",
+            expected_sql: "SELECT UPPER('straße') AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze_with(&format!("{FIXTURE}{}", test_case.query), options)
+            .unwrap_or_else(|refusal| {
+                panic!("{}: refused: {}", test_case.description, refusal.reason)
+            });
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            converted
+                .provenance
+                .divergences
+                .contains_key("case_mapping"),
+            "{}: records the case_mapping known difference",
+            test_case.description
         );
     }
 }

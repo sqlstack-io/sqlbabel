@@ -161,6 +161,14 @@ failure = "loud"
 reason = "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's UBIGINT or HUGEINT holds the value. Every value within INT64 is the same. The failure is loud, never a wrong value."
 native_errors = ["Integer Overflow*", "int64 overflow*", "int64 out of range*"]
 
+[divergences.case_raise]
+constructs = ["fn:lower", "fn:lcase", "fn:upper", "fn:ucase"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's lower and upper map a few rare characters differently from BigQuery's LOWER and UPPER, such as the capital I with a dot, a word-final sigma, the sharp s and Greek letters with iota. The conversion raises on text holding a character of a short class that contains every such character, so the extra characters it holds only raise and never change a value. Every other text gives the same value."
+native_errors = ["DuckDB and BigQuery lowercase this character differently*", "DuckDB and BigQuery uppercase this character differently*"]
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"
