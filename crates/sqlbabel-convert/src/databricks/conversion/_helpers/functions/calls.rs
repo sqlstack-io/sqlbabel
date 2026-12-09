@@ -630,6 +630,9 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         {
             Some(bitmap_construct(&value.sql))
         }
+        ("BITMAP_CONSTRUCT_AGG", T::String) if over.is_none() && !distinct => {
+            cast_value(&value, T::BigInt).map(|position| bitmap_construct(&position.sql))
+        }
         _ => None,
     };
     result.ok_or_else(|| {

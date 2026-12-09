@@ -256,6 +256,11 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             target,
         ));
     }
+    if let (Some(Literal::Number(number)), DatabricksType::Float) = (&source.literal, target)
+        && !number_fits(number, target)
+    {
+        return nearest_float(number, source.data_type);
+    }
     let exact = match (&source.literal, source.data_type) {
         (Some(Literal::Number(number)), _) => number_fits(number, target),
         (Some(Literal::Text(value)), _) => text_fits(value, target),
@@ -267,6 +272,18 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             target,
         )
     })
+}
+
+/// A number literal cast to FLOAT as Databricks rounds it, spelled as the shortest text DuckDB reads as that FLOAT: a DECIMAL rounded once to the nearest FLOAT, as Java's `BigDecimal.floatValue` rounds it, a DOUBLE first read as a DOUBLE; `None` beyond FLOAT's range.
+fn nearest_float(number: &str, data_type: DatabricksType) -> Option<Emitted> {
+    let value = match data_type {
+        DatabricksType::Decimal { .. } => number.parse::<f32>().ok()?,
+        DatabricksType::Double => number.parse::<f64>().ok()? as f32,
+        _ => return None,
+    };
+    value
+        .is_finite()
+        .then(|| typed(format!("CAST('{value}' AS FLOAT)"), DatabricksType::Float))
 }
 
 /// A struct cast to another of as many fields, field by field in order as Databricks casts it, `None` unless DuckDB casts every field the same way.

@@ -48,6 +48,7 @@ use crate::databricks::conversion::constants::{
     INDEX_RULE, INT_COUNT_ERROR, IP_RULE, LPAD_FUNCTION, LPAD_WINDOW, MAP_RULE,
     NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE, REWRITE_RULE,
     SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE, STRUCT_RULE,
+    UNIX_DATE_FUNCTION,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -153,7 +154,9 @@ pub(crate) fn applied(
     {
         site.log.divergence(divergence, &format!("fn:{name}"));
     }
-    if EPOCH_FUNCTIONS.contains(&name) && epoch_bounded(values) {
+    if EPOCH_FUNCTIONS.contains(&name) && epoch_bounded(values)
+        || name == UNIX_DATE_FUNCTION && !values.iter().all(|value| small_integer(value.data_type))
+    {
         site.log.divergence(EPOCH_RANGE, &format!("fn:{name}"));
     }
     if name == LPAD_FUNCTION && lpad_reaches_window(values) {

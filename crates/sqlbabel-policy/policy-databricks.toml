@@ -509,13 +509,14 @@ native_errors = ["Invalid Input Error: Failed to decode string * using URL decod
 
 # An epoch count beyond DuckDB's timestamps was recorded as TIMESTAMP_SECONDS(1e13) giving
 # +294247-01-10T04:00:54.775Z, the last microsecond Databricks holds, where DuckDB has no timestamp.
+# DATE_FROM_UNIX_DATE(2147483647) was recorded as +5881580-07-11, a day DuckDB keeps for its infinite date.
 
 [divergences.epoch_count_range]
-constructs = ["fn:TIMESTAMP_SECONDS", "fn:TIMESTAMP_MILLIS", "fn:PARSE_TIMESTAMP", "fn:TRY_PARSE_TIMESTAMP"]
+constructs = ["fn:TIMESTAMP_SECONDS", "fn:TIMESTAMP_MILLIS", "fn:TIMESTAMP_MICROS", "fn:PARSE_TIMESTAMP", "fn:TRY_PARSE_TIMESTAMP", "fn:DATE_FROM_UNIX_DATE"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. The failure is loud, never a wrong value."
+reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. DATE_FROM_UNIX_DATE reads an INT day count to its ends, and DuckDB keeps days 2^31-1 and -(2^31-1) for its infinite dates, so the converted SQL raises for those two counts. The failure is loud, never a wrong value."
 
 # LPAD near the JVM's array limit was recorded failing with no message for some texts and pads and returning the
 # string for others: lpad('Spark SQL', n) returned 2^31-8 bytes, lpad('x', n, 'é') returned 2^31-17 bytes and

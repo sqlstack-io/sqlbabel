@@ -239,7 +239,9 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                   timestamps end sooner: TIMESTAMP_SECONDS(1e13) gives +294247-01-10T04:00:54.775807Z.",
         details: Some(
             "Only a count wider than INT can reach the bound. TIMESTAMP_SECONDS, \
-             TIMESTAMP_MILLIS, PARSE_TIMESTAMP and TRY_PARSE_TIMESTAMP are affected.",
+             TIMESTAMP_MILLIS, TIMESTAMP_MICROS, PARSE_TIMESTAMP and TRY_PARSE_TIMESTAMP are \
+             affected. DATE_FROM_UNIX_DATE raises for a day count of 2^31-1 or -(2^31-1), \
+             which DuckDB keeps for its infinite dates.",
         ),
         fine_when: "The count stays within about 292,000 years of 1970.",
         wrong_when: "A count beyond about 292,000 years from 1970: DuckDB raises an error where \

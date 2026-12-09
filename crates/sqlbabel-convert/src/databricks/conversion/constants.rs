@@ -494,6 +494,7 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
 pub const EPOCH_FUNCTIONS: &[&str] = &[
     "TIMESTAMP_SECONDS",
     "TIMESTAMP_MILLIS",
+    "TIMESTAMP_MICROS",
     "PARSE_TIMESTAMP",
     "TRY_PARSE_TIMESTAMP",
 ];
@@ -894,6 +895,12 @@ pub const FLOAT_RANGE_ERROR: &str =
 pub const EPOCH_SECONDS_BOUND: i64 = 9_223_372_022_400;
 /// The error an epoch count beyond the bound raises, tagged with its divergence; Databricks reaches further, and saturates DOUBLE seconds. It holds no quote, as it is written inside a SQL string.
 pub const EPOCH_RANGE_ERROR: &str = "epoch_count_range: an epoch count beyond the timestamps DuckDB holds, about 292,000 years from 1970, which Databricks reads further";
+/// The function whose conversion of an INT day count raises at DuckDB's date sentinels, relying on the divergence EPOCH_RANGE.
+pub const UNIX_DATE_FUNCTION: &str = "DATE_FROM_UNIX_DATE";
+/// The day counts DuckDB keeps for its infinite dates, which Databricks reads as dates: 2^31-1 and its negation.
+pub const DATE_SENTINEL_DAYS: i64 = 2_147_483_647;
+/// The error a day count at DuckDB's date sentinels raises, tagged with its divergence. It holds no quote, as it is written inside a SQL string.
+pub const DAY_RANGE_ERROR: &str = "epoch_count_range: a day count of 2147483647 or -2147483647, which DuckDB keeps for its infinite dates and Databricks reads as dates";
 /// The most fraction digits a DECIMAL count of seconds may have: microseconds, which Databricks keeps exactly.
 pub const EPOCH_DECIMAL_SCALE: u8 = 6;
 /// Text DuckDB reads as the DOUBLE Databricks casts it to: a signed decimal of at most 30 digits and a two-digit exponent, between spaces.
