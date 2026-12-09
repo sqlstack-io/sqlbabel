@@ -476,10 +476,10 @@ fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duck
             expected_resolved: true,
         },
         ResolvedReadTestCase {
-            description: "the default catalog fills in for a FROM item that omits it",
+            description: "unresolved when `memory` names the catalog a FROM item omits, as only an in-memory database's catalog is `memory`",
             sql: "SELECT memory.shop.products.sku AS v FROM shop.products",
-            expected_sources: &["shop.products.sku"],
-            expected_resolved: true,
+            expected_sources: &[],
+            expected_resolved: false,
         },
         ResolvedReadTestCase {
             description: "the default schema fills in for a FROM item that omits it",
@@ -488,16 +488,16 @@ fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duck
             expected_resolved: true,
         },
         ResolvedReadTestCase {
-            description: "the default catalog and schema both fill in",
+            description: "unresolved when `memory` and `main` name what a FROM item omits, as a file-backed database raises a Binder Error on it",
             sql: "SELECT memory.main.orders.status AS v FROM orders",
-            expected_sources: &["orders.status"],
-            expected_resolved: true,
+            expected_sources: &[],
+            expected_resolved: false,
         },
         ResolvedReadTestCase {
-            description: "the catalog names a table in the default schema",
+            description: "unresolved when `memory` names the catalog of a table in the default schema",
             sql: "SELECT memory.orders.status AS v FROM orders",
-            expected_sources: &["orders.status"],
-            expected_resolved: true,
+            expected_sources: &[],
+            expected_resolved: false,
         },
         ResolvedReadTestCase {
             description: "the catalog-qualified table resolves when the FROM item names the catalog too",
