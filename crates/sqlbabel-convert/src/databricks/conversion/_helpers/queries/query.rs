@@ -35,7 +35,8 @@ use crate::databricks::conversion::constants::{
     CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_LEAST_NORMAL, FLOAT_TEXT_DIGITS,
     FLOAT_TEXT_ERROR, FUNCTION_KIND, IDENTIFIER_NAME, JAVA_FLOAT_TEXT_LIMIT, LAMBDA_ELEMENT,
     LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
-    SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
+    SET_OPERATION_RULE, SHAPE_EQUALITY, SHAPE_RESULT_ERROR, UNION_KIND, VALUES_KIND,
+    VARIANT_ESCAPE_ERROR, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -240,6 +241,7 @@ fn select(
             .find_map(|(_, emitted)| match emitted.data_type {
                 DatabricksType::CalendarInterval => Some(CALENDAR_EQUALITY),
                 DatabricksType::LowerCaseString => Some(LOWER_CASE_READ),
+                shape if shape.is_shape() => Some(SHAPE_EQUALITY),
                 _ => None,
             })
     {
@@ -434,7 +436,8 @@ fn set_operation(
                     | DatabricksType::Map(..)
                     | DatabricksType::Struct(_)
                     | DatabricksType::Variant
-            ) || matches!(data_type, DatabricksType::Array(element) if element.is_float())
+            ) || data_type.is_shape()
+                || matches!(data_type, DatabricksType::Array(element) if element.is_float())
         })
     {
         return Err(refused(
@@ -506,6 +509,10 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
         DatabricksType::Struct(fields) => struct_text(&emitted.sql, fields),
         DatabricksType::Variant => variant_text(&emitted.sql, log),
+        shape if shape.is_shape() => format!(
+            "(CASE WHEN {} IS NULL THEN NULL ELSE CAST(error('{SHAPE_RESULT_ERROR}') AS VARCHAR) END)",
+            emitted.sql
+        ),
         DatabricksType::Null => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
@@ -1404,6 +1411,9 @@ fn item(key: Emitted, ordered: &Payload) -> Result<String, Refusal> {
             "order_by",
             "Databricks rejects ordering by a map".to_owned(),
         ));
+    }
+    if key.data_type.is_shape() {
+        return Err(refused("order_by", SHAPE_EQUALITY.to_owned()));
     }
     if key.data_type == DatabricksType::CalendarInterval {
         return Err(refused(

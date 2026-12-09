@@ -617,7 +617,8 @@ fn keys(over: &serde_json::Map<String, Value>, site: Site<'_>) -> Result<String,
                 | DatabricksType::Float
                 | DatabricksType::Double
                 | DatabricksType::CalendarInterval
-        ) {
+        ) || key.data_type.is_shape()
+        {
             return Err(refused(
                 "window_function",
                 format!(
