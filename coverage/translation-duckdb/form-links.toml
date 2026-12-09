@@ -88,13 +88,17 @@ forms = [
   "dd.expressions.numeric.op-caret",
   "dd.expressions.numeric.op-star-star",
   "dd.expressions.numeric.op-slash-slash",
+  "dd.expressions.json-functions.op-arrow-text",
+  "dd.expressions.pattern-matching.op-tilde-star",
+  "dd.expressions.pattern-matching.op-bang-tilde-star",
+  "dd.expressions.text.op-starts-with",
 ]
-reason = "^, ** and // read as one operator node naming the operator, so no key tells the three forms apart; each form's cases must write it."
+reason = "^, **, //, ->>, ~*, !~* and ^@ read as one operator node naming the operator, the negated one under NOT, so no key tells the forms apart; each form's cases must write it."
 constructs = ["node:operator"]
 
 [[no_form]]
 constructs = ["node:operator", "node:var"]
-reason = "The operator node and the name it holds are read only by the ^, ** and // forms' cited cases."
+reason = "The operator node and the name it holds are read only by the operator forms' cited cases."
 
 # Comparisons, each also the page's general `<expr> <binary-operator> <expr>` form. `=` and `==` read
 # as one node, and so do `x IS NULL` and `x ISNULL`; `!=` and `<>` keep their spelling.
@@ -249,3 +253,226 @@ constructs = ["node:select"]
 [[no_form]]
 constructs = ["fn:X1.ABS", "fn:X1.ROUND", "fn:ROW"]
 reason = "A dot call is read only by the dot-call form's cited cases, and ROW(...) belongs to the TUPLE form's cases, which are credited by their own forms."
+
+# Text, blob, pattern and JSON calls: a function links by name only to the forms whose grammar calls
+# that name first, so each other name a form's grammar calls links here, to every form calling it; a
+# call credits only the forms its first argument's type fits.
+[[link]]
+constructs = ["fn:ARRAY_TO_JSON"]
+forms = ["dd.functions.creating-json.to-json"]
+
+[[link]]
+constructs = ["fn:JSON_QUOTE"]
+forms = ["dd.functions.creating-json.to-json"]
+
+[[link]]
+constructs = ["fn:ROW_TO_JSON"]
+forms = ["dd.functions.creating-json.to-json"]
+
+[[link]]
+constructs = ["fn:BASE64"]
+forms = ["dd.functions.blob.to-base64", "dd.functions.text.to-base64"]
+
+[[link]]
+constructs = ["fn:CHAR_LENGTH"]
+forms = ["dd.functions.list.length", "dd.functions.text.length"]
+
+[[link]]
+constructs = ["fn:CHARACTER_LENGTH"]
+forms = ["dd.functions.list.length", "dd.functions.text.length"]
+
+[[link]]
+constructs = ["fn:LEN"]
+forms = ["dd.functions.list.length", "dd.functions.text.length"]
+
+[[link]]
+constructs = ["fn:EDITDIST3"]
+forms = ["dd.functions.text.levenshtein"]
+
+[[link]]
+constructs = ["fn:ENDS_WITH"]
+forms = ["dd.functions.text.suffix"]
+
+[[link]]
+constructs = ["fn:FORMATREADABLESIZE"]
+forms = ["dd.functions.text.format-bytes"]
+
+[[link]]
+constructs = ["fn:PG_SIZE_PRETTY"]
+forms = ["dd.functions.text.format-bytes"]
+
+[[link]]
+constructs = ["fn:FROM_BINARY"]
+forms = ["dd.functions.blob.unbin", "dd.functions.text.unbin"]
+
+[[link]]
+constructs = ["fn:FROM_HEX"]
+forms = ["dd.functions.blob.unhex", "dd.functions.text.unhex"]
+
+[[link]]
+constructs = ["fn:TO_HEX"]
+forms = ["dd.functions.blob.hex", "dd.functions.text.hex"]
+
+[[link]]
+constructs = ["fn:TO_BINARY"]
+forms = ["dd.functions.text.bin"]
+
+[[link]]
+constructs = ["fn:FROM_JSON"]
+forms = ["dd.functions.json-functions.json-transform"]
+
+[[link]]
+constructs = ["fn:FROM_JSON_STRICT"]
+forms = ["dd.functions.json-functions.json-transform-strict"]
+
+[[link]]
+constructs = ["fn:JSON_EXTRACT_PATH_TEXT"]
+forms = ["dd.functions.json-functions.json-extract-path"]
+
+[[link]]
+constructs = ["fn:JSON_TREE"]
+forms = ["dd.functions.json-functions.json-each"]
+
+[[link]]
+constructs = ["fn:LCASE"]
+forms = ["dd.functions.text.lower"]
+
+[[link]]
+constructs = ["fn:UCASE"]
+forms = ["dd.functions.text.upper"]
+
+[[link]]
+constructs = ["fn:MISMATCHES"]
+forms = ["dd.functions.text.hamming"]
+
+[[link]]
+constructs = ["fn:ORD"]
+forms = ["dd.functions.text.unicode"]
+
+[[link]]
+constructs = ["fn:SPLIT"]
+forms = ["dd.functions.text.string-split"]
+
+[[link]]
+constructs = ["fn:STR_SPLIT"]
+forms = ["dd.functions.text.string-split"]
+
+[[link]]
+constructs = ["fn:STRING_TO_ARRAY"]
+forms = ["dd.functions.text.string-split"]
+
+[[link]]
+constructs = ["fn:STR_SPLIT_REGEX"]
+forms = ["dd.functions.text.string-split-regex"]
+
+[[link]]
+constructs = ["fn:STRPOS"]
+forms = ["dd.functions.text.instr"]
+
+[[link]]
+constructs = ["fn:LIST_SLICE"]
+forms = ["dd.functions.text.array-slice"]
+
+[[link]]
+constructs = ["fn:REGEXP_SPLIT_TO_ARRAY"]
+forms = ["dd.functions.text.string-split-regex"]
+
+[[link]]
+constructs = ["fn:SUBSTR"]
+forms = ["dd.functions.text.substring"]
+
+[[link]]
+constructs = ["fn:OVERLAY"]
+forms = ["dd.expressions.text.overlay-placing"]
+
+# `position(x IN y)` and instr's `position(x, y)` read as one call, so only the IN form's cases credit it.
+[[cited_forms]]
+forms = ["dd.expressions.text.position"]
+reason = "position(x IN y) reads as the call position(x, y), which instr's grammar also writes; the form's cases must write IN."
+constructs = ["fn:POSITION"]
+
+[[no_form]]
+constructs = ["fn:POSITION"]
+reason = "POSITION is read only by the position form's cited cases; instr's spelling links by INSTR and STRPOS."
+
+[[link]]
+constructs = ["node:j_s_o_n_extract"]
+forms = ["dd.expressions.json-functions.op-arrow"]
+
+[[link]]
+constructs = ["node:collation"]
+forms = ["dd.expressions.collations"]
+
+# Operators two forms spell differently that read as one node.
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.like", "dd.expressions.pattern-matching.op-tilde-tilde", "dd.expressions.pattern-matching.op-bang-tilde-tilde", "dd.expressions.text.op-string-like-target"]
+reason = "LIKE, NOT LIKE, ~~ and !~~ read as one LIKE node, the negated ones under NOT; each form's cases must write its spelling."
+constructs = ["node:like"]
+
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.op-tilde-tilde-star", "dd.expressions.pattern-matching.op-bang-tilde-tilde-star"]
+reason = "~~* and !~~* read as one ILIKE node, the negated one under NOT; each form's cases must write its spelling."
+constructs = ["node:i_like"]
+
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.glob", "dd.expressions.pattern-matching.op-tilde-tilde-tilde"]
+reason = "GLOB and ~~~ read as one GLOB node; each form's cases must write its spelling."
+constructs = ["node:glob"]
+
+[[cited_forms]]
+forms = ["dd.expressions.blob.op-concat", "dd.expressions.text.op-concat"]
+reason = "|| reads as one concatenation node over text and blobs alike; each form's cases must write its operand type."
+constructs = ["node:concat"]
+
+[[cited_forms]]
+forms = ["dd.expressions.text.op-colon-subscript", "dd.expressions.text.open-slice"]
+reason = "x[a:b] and x[:b] read as one slice node; each form's cases must write its bounds."
+constructs = ["node:array_slice"]
+
+[[no_form]]
+constructs = ["node:like", "node:i_like", "node:glob", "node:concat", "node:array_slice"]
+reason = "These operator nodes are read only by their forms' cited cases; the uuid forms' cases also use LIKE to check the shape of a random value."
+
+[[no_form]]
+constructs = ["node:array", "clause:group_by"]
+reason = "A list literal is an argument in array_to_json's and regexp_extract's grammar, and GROUP BY is part of the aggregate JSON forms' query; the list and GROUP BY forms are credited by their own cases."
+
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.similar-to", "dd.expressions.text.op-string-similar-to"]
+reason = "SIMILAR TO reads as one node on both pages; each form's cases must write it."
+constructs = ["node:similar_to"]
+
+[[cited_forms]]
+forms = ["dd.expressions.text.op-subscript"]
+reason = "x[i] reads as one subscript node over text, lists and maps alike; the form's cases must write it over text."
+constructs = ["node:subscript", "spelling:subscript_index"]
+
+[[no_form]]
+constructs = ["node:similar_to", "node:subscript", "spelling:subscript_index"]
+reason = "SIMILAR TO and a subscript are read only by their forms' cited cases."
+
+[[no_form]]
+constructs = ["node:struct", "node:star"]
+reason = "A struct literal is an argument in row_to_json's grammar, and SELECT * is how a table function's cases read its rows; the struct and star forms are credited by their own cases."
+
+# A call with a named argument keys as a named call, which a form written with positional arguments
+# does not take by name.
+[[link]]
+constructs = ["fn:JSON_SERIALIZE_PLAN", "node:named_argument"]
+forms = ["dd.functions.sql-to-and-from-json.json-serialize-plan"]
+
+[[link]]
+constructs = ["fn:JSON_SERIALIZE_SQL", "node:named_argument"]
+forms = ["dd.functions.sql-to-and-from-json.json-serialize-sql"]
+
+# `x ~ y` and `x !~ y` read as calls of regexp_matches, which also credit that form by name.
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.op-tilde", "dd.expressions.pattern-matching.op-bang-tilde"]
+reason = "~ and !~ read as a call of regexp_matches, the negated one under NOT; each form's cases must write its operator."
+constructs = ["fn:REGEXP_MATCHES"]
+
+# bit_length, length and octet_length name a bit-string form beside their text and blob forms, and
+# DuckDB statements record no argument types; a call reaches the bit-string form only beside a BIT cast.
+[[within]]
+constructs = ["cast:BIT"]
+forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "dd.functions.bitstring.octet-length"]

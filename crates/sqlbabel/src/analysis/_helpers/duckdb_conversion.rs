@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze;
+use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::Conversion;
 
@@ -25,7 +26,7 @@ pub(crate) fn duckdb_conversion(case: &LoadedCase) -> Conversion {
             constructs: vec![STATEMENT_REFUSAL.to_owned()],
         };
     }
-    match analyze(&case.source_sql) {
+    match analyze(&case.source_sql, DuckdbOptions::default()) {
         Ok(converted) => Conversion::Converted {
             sql: converted.sql,
             setup: Vec::new(),

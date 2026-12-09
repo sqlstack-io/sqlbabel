@@ -47,6 +47,12 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("int64 overflow", ErrorKind::NumericOverflow),
     ("double overflow", ErrorKind::NumericOverflow),
     ("numeric overflow", ErrorKind::NumericOverflow),
+    ("Out of Range Error", ErrorKind::NumericOverflow),
+    (
+        "Conversion Error: Could not decode string as base64",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Conversion Error: Malformed JSON", ErrorKind::JsonParse),
     (
         "Floating point error in function",
         ErrorKind::InvalidArgument,

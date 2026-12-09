@@ -11,12 +11,16 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{FIXTURE_RULE, QUERY_RULE};
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
-pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+pub(crate) fn statement(
+    node: &Value,
+    log: &ProvenanceLog,
+    options: DuckdbOptions,
+) -> Result<(String, Columns), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, log),
+        Some(("select", payload)) => select(payload, log, options),
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -29,7 +33,11 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
 }
 
 /// One query block: `[WITH input AS (...)] SELECT ... [FROM input] [WHERE ...] [ORDER BY ...]`.
-fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
+fn select(
+    payload: &Value,
+    log: &ProvenanceLog,
+    options: DuckdbOptions,
+) -> Result<(String, Columns), Refusal> {
     let select = understood(
         payload,
         "select",
@@ -39,7 +47,7 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
     let (prefix, fixture) = match field(select, "with") {
         Value::Null => (String::new(), None),
         with => {
-            let (sql, fixture) = input_fixture(with, log)?;
+            let (sql, fixture) = input_fixture(with, log, options)?;
             (sql, Some(fixture))
         }
     };
@@ -77,6 +85,7 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             log,
             scope: &scope,
             outputs: false,
+            options,
         };
         outputs.push(projected(item, site)?);
     }
@@ -106,6 +115,7 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         log,
         scope: &scope,
         outputs: false,
+        options,
     };
     if let Some(filter) = clause(select, "where_clause")? {
         let condition = expression(filter, row)?;
@@ -134,6 +144,7 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             log,
             scope: &scope,
             outputs: true,
+            options,
         };
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
     }
@@ -244,7 +255,11 @@ fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
 }
 
 /// The input fixture `WITH input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, as BigQuery reads it.
-fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), Refusal> {
+fn input_fixture(
+    with: &Value,
+    log: &ProvenanceLog,
+    options: DuckdbOptions,
+) -> Result<(String, Scope), Refusal> {
     let with = understood(with, "with", &["ctes", "alias_first"])?;
     let [cte] = list(with, "ctes") else {
         return Err(refused(
@@ -261,6 +276,7 @@ fn input_fixture(with: &Value, log: &ProvenanceLog) -> Result<(String, Scope), R
         log,
         scope: &cells,
         outputs: false,
+        options,
     };
     let mut names: Vec<String> = Vec::new();
     let mut rows: Vec<Vec<Emitted>> = Vec::new();

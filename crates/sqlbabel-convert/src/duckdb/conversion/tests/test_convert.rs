@@ -1,4 +1,5 @@
 use crate::duckdb::analysis::main::analyze::analyze;
+use crate::duckdb::conversion::models::DuckdbOptions;
 use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
 
 /// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
@@ -14,6 +15,26 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             description: "INTEGER addition raises where DuckDB's INT32 overflows, though BigQuery computes in INT64",
             query: "SELECT i + 1 AS r FROM input",
             expected_sql: "SELECT WITH(v AS i + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "lower of a column raises on the characters the engines lowercase differently",
+            query: "SELECT lower(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: r"SELECT IF(REGEXP_CONTAINS(CAST(i AS STRING), r'[\x{130}\x{3a3}\x{1c89}\x{a7cb}-\x{a7dc}\x{10d50}-\x{10d65}\x{16ea0}-\x{16eb8}]'), ERROR('DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\'s result'), LOWER(CAST(i AS STRING))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "upper of plain text folds to BigQuery's UPPER, with no guard",
+            query: "SELECT upper('DuckDB') AS r FROM input",
+            expected_sql: "SELECT UPPER('DuckDB') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "upper of text holding a sharp s folds to the error",
+            query: "SELECT upper('straße') AS r FROM input",
+            expected_sql: "SELECT ERROR('DuckDB and BigQuery uppercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery\\'s result') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "unicode of empty text is -1, as DuckDB gives it",
+            query: "SELECT unicode(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT IF(CAST(i AS STRING) = '', -1, UNICODE(CAST(i AS STRING))) AS r FROM input",
         },
         ConvertTestCase {
             description: "an overflow of two literals folds to the error",
@@ -51,16 +72,182 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT b IS NULL AS r FROM input",
         },
         ConvertTestCase {
+            description: "concat skips a NULL argument, as BigQuery's CONCAT does not",
+            query: "SELECT concat(CAST(i AS VARCHAR), NULL, 'x') AS r FROM input",
+            expected_sql: "SELECT ARRAY_TO_STRING([CAST(i AS STRING), 'x'], '') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "position(needle IN text) searches the text for the needle",
+            query: "SELECT position('5' IN CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT STRPOS(CAST(i AS STRING), '5') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a negative left count keeps all but that many characters, where BigQuery raises",
+            query: "SELECT left(CAST(i AS VARCHAR), -2) AS r FROM input",
+            expected_sql: "SELECT LEFT(CAST(i AS STRING), GREATEST(LENGTH(CAST(i AS STRING)) - 2, 0)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "substr from 0 takes one character fewer, as DuckDB's window starts before the string",
+            query: "SELECT substr(CAST(i AS VARCHAR), 0, 3) AS r FROM input",
+            expected_sql: "SELECT SUBSTR(CAST(i AS STRING), 1, 2) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a negative substring length takes the characters before the start",
+            query: "SELECT substring(CAST(i AS VARCHAR), 4, -2) AS r FROM input",
+            expected_sql: "SELECT SUBSTR(CAST(i AS STRING), 2, 2) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "split_part past the last part is empty text, where BigQuery's SAFE_ORDINAL gives NULL",
+            query: "SELECT split_part(CAST(i AS VARCHAR), ',', -5) AS r FROM input",
+            expected_sql: "SELECT IFNULL(ARRAY_REVERSE(SPLIT(CAST(i AS STRING), ','))[SAFE_ORDINAL(5)], LEFT(CAST(i AS STRING), 0)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "translate keeps only the first mapping of a character listed twice, which BigQuery rejects",
+            query: "SELECT translate(CAST(i AS VARCHAR), 'aab', 'xyz') AS r FROM input",
+            expected_sql: "SELECT TRANSLATE(CAST(i AS STRING), 'ab', 'xz') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "repeat known to pass DuckDB's 4 GB limit folds to DuckDB's own Out of Range error",
+            query: "SELECT repeat('abc', 2000000000) AS r FROM input",
+            expected_sql: "SELECT ERROR('Out of Range Error: Cannot create a string of size: \\'6000000000\\', the maximum supported string size is: \\'4294967295\\'') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "hex of a negative integer literal folds to its 64-bit two's complement",
+            query: "SELECT hex(-7) AS r FROM input",
+            expected_sql: "SELECT 'FFFFFFFFFFFFFFF9' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "hex of an integer column writes a negative one's two halves, as BigQuery's FORMAT signs it",
+            query: "SELECT hex(i) AS r FROM input",
+            expected_sql: "SELECT IF(i < 0, FORMAT('%08X%08X', i >> 32, i & 0xFFFFFFFF), FORMAT('%X', i)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "to_hex of text is its bytes in uppercase",
+            query: "SELECT to_hex(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT UPPER(TO_HEX(CAST(CAST(i AS STRING) AS BYTES))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "from_base64 of valid literal text needs no guard",
+            query: "SELECT from_base64('YWJj') AS r FROM input",
+            expected_sql: "SELECT FROM_BASE64('YWJj') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "from_base64 of unpadded literal text folds to DuckDB's error, where BigQuery decodes it",
+            query: "SELECT from_base64('YWJ') AS r FROM input",
+            expected_sql: "SELECT ERROR('Conversion Error: Could not decode string as base64') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "from_base64 of a column raises where DuckDB rejects the text, and a NULL one stays NULL",
+            query: "SELECT from_base64(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: r"SELECT IF(NOT REGEXP_CONTAINS(CAST(i AS STRING), r'\A(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?\z'), ERROR('Conversion Error: Could not decode string as base64'), FROM_BASE64(CAST(i AS STRING))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_escape escapes what RE2 quotes: every ASCII character but letters, digits and _, and NUL as \\x00",
+            query: "SELECT regexp_escape(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: r"SELECT REPLACE(REGEXP_REPLACE(CAST(i AS STRING), r'([^0-9A-Za-z_\x{80}-\x{10FFFF}\x00])', r'\\\1'), '\x00', r'\x00') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a cast of a JSON literal keeps its text, even a spelling only DuckDB reads",
+            query: "SELECT CAST(' [1, 2,] ' AS JSON) AS r FROM input",
+            expected_sql: "SELECT ' [1, 2,] ' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a cast of text to JSON raises DuckDB's error where neither engine reads it, and the guard's where only DuckDB may",
+            query: "SELECT CAST(CAST(i AS VARCHAR) AS JSON) AS r FROM input",
+            expected_sql: r"SELECT IF(CAST(i AS STRING) IS NULL OR SAFE.PARSE_JSON(CAST(i AS STRING), wide_number_mode => 'round') IS NOT NULL, CAST(i AS STRING), ERROR(IF(REGEXP_CONTAINS(CAST(i AS STRING), r'(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*[1-9]\d{2,}|\d{210}|(?:[\[{][^\[{]*){501}'), 'BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels', 'Conversion Error: Malformed JSON'))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "json_valid of literal text folds, true for a spelling only DuckDB reads",
+            query: "SELECT json_valid('{\"a\": NaN}') AS r, json_valid('[1 2]') AS s FROM input",
+            expected_sql: "SELECT TRUE AS r, FALSE AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "json_exists of a literal only DuckDB reads folds to the guard's error",
+            query: "SELECT json_exists(CAST('{\"a\": 1e400}' AS JSON), '$.a') AS r FROM input",
+            expected_sql: "SELECT ERROR('BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "json_array_length is 0 for a value other than an array, NULL where the path names none",
+            query: "SELECT json_array_length(CAST('{\"b\": [1, 2]}' AS JSON), 'b') AS r FROM input",
+            expected_sql: "SELECT IFNULL(ARRAY_LENGTH(JSON_QUERY_ARRAY(JSON_QUERY(PARSE_JSON('{\"b\": [1, 2]}', wide_number_mode => 'round'), '$.b'))), IF(JSON_QUERY(PARSE_JSON('{\"b\": [1, 2]}', wide_number_mode => 'round'), '$.b') IS NULL, NULL, 0)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "one-argument trim strips spaces only, where BigQuery's strips all whitespace",
+            query: "SELECT trim(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT TRIM(CAST(i AS STRING), ' ') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a LIKE pattern's backslash is literal, as DuckDB has no default escape",
+            query: r"SELECT CAST(i AS VARCHAR) LIKE 'a\b%' AS r FROM input",
+            expected_sql: r"SELECT CAST(i AS STRING) LIKE 'a\\\\b%' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an ESCAPE character becomes BigQuery's backslash",
+            query: "SELECT CAST(i AS VARCHAR) LIKE 'a$%' ESCAPE '$' AS r FROM input",
+            expected_sql: r"SELECT CAST(i AS STRING) LIKE 'a\\%' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a pattern known only when it runs doubles its backslashes",
+            query: "SELECT 'abc' NOT LIKE CAST(i AS VARCHAR) AS r FROM input",
+            expected_sql: r"SELECT 'abc' NOT LIKE REPLACE(CAST(i AS STRING), '\\', '\\\\') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "GLOB matches bytes, as DuckDB's ? and * do, and [!b] negates",
+            query: "SELECT CAST(i AS VARCHAR) GLOB 'a?[!b]*' AS r FROM input",
+            expected_sql: r"SELECT REGEXP_CONTAINS(CAST(CAST(i AS STRING) AS BYTES), rb'\Aa(?s:.)[^b](?s:.*)\z') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_replace without g replaces the first match, its groups moved past the prefix",
+            query: r"SELECT regexp_replace(CAST(i AS VARCHAR), '(b)c', '\1') AS r FROM input",
+            expected_sql: r"SELECT REGEXP_REPLACE(CAST(i AS STRING), r'\A(?s:(.*?))((b)c)', r'\1\3') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_replace with g replaces every match, as BigQuery's REGEXP_REPLACE does",
+            query: "SELECT regexp_replace(CAST(i AS VARCHAR), 'b', 'X', 'g') AS r FROM input",
+            expected_sql: "SELECT REGEXP_REPLACE(CAST(i AS STRING), 'b', 'X') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a full match anchors the pattern at both ends",
+            query: "SELECT regexp_full_match(CAST(i AS VARCHAR), 'a|b') AS r FROM input",
+            expected_sql: r"SELECT REGEXP_CONTAINS(CAST(i AS STRING), r'\A(?:a|b)\z') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "~* ignores case",
+            query: "SELECT CAST(i AS VARCHAR) ~* 'b' AS r FROM input",
+            expected_sql: "SELECT REGEXP_CONTAINS(CAST(i AS STRING), '(?i)b') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "regexp_extract gives empty text where nothing matches, where BigQuery gives NULL",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), 'b') AS r FROM input",
+            expected_sql: "SELECT IFNULL(REGEXP_EXTRACT(CAST(i AS STRING), 'b'), LEFT(CAST(i AS STRING), 0)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a text slice is 1-based and inclusive",
+            query: "SELECT CAST(i AS VARCHAR)[2:4] AS r FROM input",
+            expected_sql: "SELECT SUBSTR(CAST(i AS STRING), 2, 3) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a slice of the last characters counts from the end",
+            query: "SELECT CAST(i AS VARCHAR)[-3:-1] AS r FROM input",
+            expected_sql: "SELECT RIGHT(CAST(i AS STRING), 3) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a negative subscript past the start is empty text, where BigQuery's SUBSTR would clamp it",
+            query: "SELECT CAST(i AS VARCHAR)[-2] AS r FROM input",
+            expected_sql: "SELECT IF(LENGTH(CAST(i AS STRING)) < 2, '', SUBSTR(CAST(i AS STRING), -2, 1)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a tagged dollar string is its body as text",
             query: "SELECT $tag$a$b$tag$ AS r FROM input",
             expected_sql: "SELECT 'a$b' AS r FROM input",
         },
     ];
     for test_case in test_cases {
-        let converted =
-            analyze(&format!("{FIXTURE}{}", test_case.query)).unwrap_or_else(|refusal| {
-                panic!("{}: refused: {}", test_case.description, refusal.reason)
-            });
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
         assert_eq!(
             converted.sql,
             format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
@@ -77,6 +264,51 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "the input's own name no longer qualifies a column once it is aliased",
             query: "SELECT input.i AS r FROM input AS x",
             expected_reason: "`input` names no relation the query reads",
+        },
+        RefuseTestCase {
+            description: "translate of characters known only when it runs refuses, as BigQuery raises on a repeated one",
+            query: "SELECT translate('ab', CAST(i AS VARCHAR), 'x') AS r FROM input",
+            expected_reason: "no rule converts translate of characters known only when it runs",
+        },
+        RefuseTestCase {
+            description: "regexp_extract of a pattern with two groups refuses, as BigQuery's takes at most one",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)', 2) AS r FROM input",
+            expected_reason: "no rule converts regexp_extract other than",
+        },
+        RefuseTestCase {
+            description: "regexp_extract of group 1 refuses where the only parentheses stand in a class beside a named class",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '[[:alpha:]()]', 1) AS r FROM input",
+            expected_reason: "no rule converts regexp_extract other than",
+        },
+        RefuseTestCase {
+            description: "json_valid of literal text nested past 128 levels refuses, which DuckDB reads",
+            query: "SELECT json_valid('[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]') AS r FROM input",
+            expected_reason: "no rule here reads JSON nested past 128 levels",
+        },
+        RefuseTestCase {
+            description: "a GLOB pattern known only when it runs refuses",
+            query: "SELECT 'a' GLOB CAST(i AS VARCHAR) AS r FROM input",
+            expected_reason: "no rule converts a GLOB pattern known only when it runs",
+        },
+        RefuseTestCase {
+            description: "-> refuses, as DuckDB re-prints the numbers it reads out of JSON",
+            query: "SELECT CAST('{}' AS JSON) -> '$.a' AS r FROM input",
+            expected_reason: "DuckDB re-prints the numbers it reads out of JSON",
+        },
+        RefuseTestCase {
+            description: "->> refuses for the same reason",
+            query: "SELECT CAST('{}' AS JSON) ->> '$.a' AS r FROM input",
+            expected_reason: "DuckDB re-prints the numbers it reads out of JSON",
+        },
+        RefuseTestCase {
+            description: "json_keys refuses, as BigQuery sorts keys and keeps one of each",
+            query: "SELECT json_keys(CAST('{}' AS JSON)) AS r FROM input",
+            expected_reason: "BigQuery's JSON type sorts them and keeps one of each",
+        },
+        RefuseTestCase {
+            description: "a negative JSON index refuses, as BigQuery's paths count none back",
+            query: "SELECT json_type(CAST('[1]' AS JSON), '$[-1]') AS r FROM input",
+            expected_reason: "BigQuery reads no negative, counted-back or wildcard index",
         },
         RefuseTestCase {
             description: "unary plus of text refuses",
@@ -100,13 +332,54 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
         },
     ];
     for test_case in test_cases {
-        let refusal =
-            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .expect_err(test_case.description);
         assert!(
             refusal.reason.contains(test_case.expected_reason),
             "{}: {}",
             test_case.description,
             refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_case_mapping_allowed_when_lower_or_upper_converts_then_it_is_bigquerys_own_with_no_guard()
+{
+    let options = DuckdbOptions { case_mapping: true };
+    let test_cases = [
+        ConvertTestCase {
+            description: "lower of a column is BigQuery's LOWER",
+            query: "SELECT lower(CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT LOWER(CAST(i AS STRING)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "upper of text holding a sharp s is BigQuery's UPPER, not the error",
+            query: "SELECT upper('straße') AS r FROM input",
+            expected_sql: "SELECT UPPER('straße') AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query), options).unwrap_or_else(|refusal| {
+                panic!("{}: refused: {}", test_case.description, refusal.reason)
+            });
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            converted
+                .provenance
+                .divergences
+                .contains_key("case_mapping"),
+            "{}: records the case_mapping known difference",
+            test_case.description
         );
     }
 }

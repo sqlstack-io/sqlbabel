@@ -8,10 +8,13 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 use crate::duckdb::conversion::_helpers::queries::query::statement;
 use crate::duckdb::conversion::_helpers::support::tree::refused;
 use crate::duckdb::conversion::constants::MAX_TREE_DEPTH;
-use crate::duckdb::conversion::models::Converted;
+use crate::duckdb::conversion::models::{Converted, DuckdbOptions};
 
 /// Converts a statement that defines every relation it reads; BigQuery's parser must read the result whole as one statement.
-pub(crate) fn convert_statement(tree: &Expression) -> Result<Converted, Refusal> {
+pub(crate) fn convert_statement(
+    tree: &Expression,
+    options: DuckdbOptions,
+) -> Result<Converted, Refusal> {
     let depth = tree.tree_depth();
     if depth > MAX_TREE_DEPTH {
         return Err(Refusal {
@@ -26,7 +29,7 @@ pub(crate) fn convert_statement(tree: &Expression) -> Result<Converted, Refusal>
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
     let log = ProvenanceLog::default();
-    let (sql, columns) = statement(&node, &log)?;
+    let (sql, columns) = statement(&node, &log, options)?;
     let parsed = parse_strict(&sql).map_err(|failure| {
         refused(
             "statement",

@@ -1,9 +1,11 @@
 use crate::helpers::{
-    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_convert,
+    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_beside_policy,
+    run_convert,
 };
 use crate::test_types::{
-    ChainValueTestCase, ConvertTestCase, DialectReportTestCase, EpochCountTestCase,
-    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase, StrictModeTestCase, ZoneScriptTestCase,
+    CaseMappingTestCase, ChainValueTestCase, ConvertTestCase, DialectReportTestCase,
+    EpochCountTestCase, JvmLimitTestCase, RunErrorTestCase, ScriptTestCase, StrictModeTestCase,
+    ZoneScriptTestCase,
 };
 
 #[test]
@@ -1409,6 +1411,74 @@ fn given_a_databricks_zone_spelling_no_recording_covers_when_converting_strictly
             run_convert(test_case.sql, test_case.flags, test_case.mention),
             test_case.expected_outcome,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_lower_and_upper_when_converting_to_bigquery_then_the_guard_stays_unless_case_mapping_is_allowed_outside_strict_mode()
+ {
+    let guarded = "SELECT IF(REGEXP_CONTAINS(x1, r'[";
+    let test_cases = [
+        CaseMappingTestCase {
+            description: "the defaults guard each call and note the characters once",
+            arguments: &["convert", "--dialect", "duckdb", "--target", "bigquery"],
+            policy_file: None,
+            expected_select: guarded,
+            expected_notes: 1,
+        },
+        CaseMappingTestCase {
+            description: "allowed case mapping writes plain LOWER and UPPER with no note",
+            arguments: &[
+                "convert",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+                "--config",
+                "sqlbabel.toml",
+            ],
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_case_mapping.toml"),
+            expected_select: "SELECT LOWER(x1) AS a, UPPER(x1) AS b, LOWER(UPPER(x1)) AS c ",
+            expected_notes: 0,
+        },
+        CaseMappingTestCase {
+            description: "--strict keeps the guard over the allowance",
+            arguments: &[
+                "convert",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+                "--strict",
+                "--config",
+                "sqlbabel.toml",
+            ],
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_case_mapping.toml"),
+            expected_select: guarded,
+            expected_notes: 1,
+        },
+    ];
+    for test_case in test_cases {
+        let (exit_code, stdout, stderr) = run_beside_policy(
+            test_case.arguments,
+            (
+                test_case.policy_file,
+                "WITH input AS (SELECT 1 AS ordinal, 'Ab' AS x1) SELECT lower(x1) AS a, upper(x1) AS b, lower(upper(x1)) AS c FROM input ORDER BY ordinal",
+            ),
+        );
+
+        assert_eq!(exit_code, Some(0), "{}: {stderr}", test_case.description);
+        assert!(
+            stdout.contains(test_case.expected_select),
+            "{}: {stdout}",
+            test_case.description
+        );
+        assert_eq!(
+            stderr.matches("note: lower and upper raise").count(),
+            test_case.expected_notes,
+            "{}: {stderr}",
             test_case.description
         );
     }
