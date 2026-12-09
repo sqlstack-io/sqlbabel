@@ -6788,6 +6788,8 @@
     "relational/subqueries.toml#scalar_subquery_empty": "matching",
     "relational/subqueries.toml#select_distinct": "matching",
     "relational/subqueries.toml#where_filters": "matching",
+    "relational/three_part_column_names.toml#schema_table_column_beside_an_alias_named_like_the_schema": "refused",
+    "relational/three_part_column_names.toml#schema_table_column_of_an_empty_table_beside_an_alias": "refused",
     "relational/typed_timestamp_literals.toml#typed_literal_date": "matching",
     "relational/typed_timestamp_literals.toml#typed_literal_datetime": "matching_rejection",
     "relational/typed_timestamp_literals.toml#typed_literal_timestamp": "matching",

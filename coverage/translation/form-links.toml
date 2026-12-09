@@ -710,6 +710,10 @@ constructs = ["node:column", "node:alias", "node:null", "node:boolean", "node:pa
 reason = "Column references, aliases, NULL, TRUE and FALSE, parentheses and comments are part of every form's grammar rather than forms of their own."
 
 [[no_form]]
+constructs = ["node:dot"]
+reason = "Snowflake reads no field by a dot, so a dot joins the parts of a qualified column name such as schema.table.column, part of every form's grammar like any column reference."
+
+[[no_form]]
 constructs = ["node:var"]
 reason = "A date or time part keyword such as YEAR is an argument of the function that takes it."
 
