@@ -521,6 +521,7 @@ constructs = ["node:sub"]
 
 [[cited_forms]]
 forms = [
+  "dd.expressions.time.time-literal",
   "dd.expressions.time.time-types",
   "dd.expressions.timestamp.timestamp-literal",
   "dd.expressions.timestamp.timestamp-types",
@@ -528,17 +529,18 @@ forms = [
   "dd.expressions.timestamptz.localtime",
   "dd.expressions.timestamptz.localtimestamp",
 ]
-reason = "TIMESTAMP_NS, TIMESTAMP_MS, TIMESTAMP_S and TIMESTAMPTZ literals and the time and timestamp type spellings read as casts to the type they name, and current_timestamp, localtime and localtimestamp read as column names; each form's cases must write its own spelling."
+reason = "TIMETZ, TIMESTAMP_NS, TIMESTAMP_MS, TIMESTAMP_S and TIMESTAMPTZ literals and the time and timestamp type spellings read as casts to the type they name, and current_timestamp, localtime and localtimestamp read as column names; each form's cases must write its own spelling."
 constructs = ["node:select"]
 
 [[link]]
 constructs = ["spelling:date_literal"]
 forms = ["dd.expressions.date.date-literal"]
 
-[[link]]
-constructs = ["spelling:time_literal"]
-forms = ["dd.expressions.time.time-literal"]
-
 [[no_form]]
-constructs = ["node:extract", "node:interval", "spelling:timestamp_literal"]
-reason = "EXTRACT is read only by the EXTRACT forms' cited cases, an INTERVAL value only by the interval literal forms' cited cases, and a TIMESTAMP literal only by the timestamp literal form's cited cases; date_part and the functions taking an interval link by name."
+constructs = ["node:extract", "node:interval", "spelling:time_literal", "spelling:timestamp_literal"]
+reason = "EXTRACT is read only by the EXTRACT forms' cited cases, an INTERVAL value only by the interval literal forms' cited cases, and a TIME or TIMESTAMP literal only by its literal form's cited cases; date_part and the functions taking an interval link by name."
+
+# datepart is the date and time date_part forms' second spelling; the interval datepart form links by name.
+[[link]]
+constructs = ["fn:DATEPART"]
+forms = ["dd.functions.date.date-part", "dd.functions.time.date-part"]
