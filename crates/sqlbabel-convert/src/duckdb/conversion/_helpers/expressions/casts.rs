@@ -12,6 +12,7 @@ use crate::duckdb::conversion::_helpers::expressions::json::parsed_json;
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::{
     number_condition, number_value_text,
 };
+use crate::duckdb::conversion::_helpers::expressions::lists::to_list;
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, numeric_fits,
 };
@@ -109,6 +110,13 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
         )),
         "time" => Ok(DuckdbType::Time),
         "interval" => Ok(DuckdbType::Interval),
+        "list" => match target_type(to.get("element_type").unwrap_or(&Value::Null))? {
+            DuckdbType::List(_) => Err(outside(
+                "cast",
+                "BigQuery holds no array of arrays, which a list of lists needs".to_owned(),
+            )),
+            element => Ok(DuckdbType::list_of(element)),
+        },
         "float" => Err(outside(
             "cast",
             "FLOAT is a 32-bit float, which BigQuery has no type for".to_owned(),
@@ -147,6 +155,7 @@ pub(crate) fn converted(
         return json_number(query, target, try_cast, site);
     }
     match (source, target) {
+        (DuckdbType::List(_), DuckdbType::List(_)) => to_list(value, target, try_cast, site),
         (_, target) if target.is_integer() => to_integer(value, target, try_cast, site),
         (_, DuckdbType::Double) => to_double(value, try_cast, site),
         (_, DuckdbType::Decimal { .. }) => to_decimal(value, target, try_cast, site),

@@ -59,6 +59,35 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "null_list_raise",
+        title: "A NULL list in a result raises",
+        differs: "BigQuery returns a NULL array in a result column as an empty array, where DuckDB \
+                  returns NULL.",
+        details: Some(
+            "A result column holding a list that may be NULL raises where it is NULL. A list \
+             known never to be NULL, such as a literal or a list the query builds, returns as \
+             it is, and inside the query a NULL list stays NULL.",
+        ),
+        fine_when: "No list returned in a result column is NULL.",
+        wrong_when: "A list returned in a result column is NULL: the converted SQL raises an error \
+                     where DuckDB returns NULL, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "null_element_raise",
+        title: "A list holding NULL in a result raises",
+        differs: "BigQuery cannot return an array holding a NULL element, where DuckDB returns the \
+                  list with its NULLs.",
+        details: Some(
+            "BigQuery raises \"Array cannot have a null element\" as it writes the result. \
+             Inside the query a NULL element works alike in both.",
+        ),
+        fine_when: "No list returned in a result column holds a NULL element.",
+        wrong_when: "A returned list holds a NULL element: BigQuery raises an error where DuckDB \
+                     returns the list, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "json_syntax_raise",
         title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
         differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \

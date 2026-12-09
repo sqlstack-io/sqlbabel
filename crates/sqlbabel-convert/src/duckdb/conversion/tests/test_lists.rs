@@ -1,0 +1,163 @@
+use crate::duckdb::analysis::main::analyze::analyze;
+use crate::duckdb::conversion::models::DuckdbOptions;
+use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+/// A list never NULL, a NULL list, a list of DOUBLEs, a BIGINT column named `e`, the name an element's alias would take, and text.
+const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST([1, 2] AS INTEGER[]) AS l, CAST(NULL AS INTEGER[]) AS n, CAST([1.5] AS DOUBLE[]) AS d, CAST(2 AS BIGINT) AS e, CAST('a,b' AS VARCHAR) AS t) ";
+/// The fixture as BigQuery SQL.
+const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, [1, 2] AS l, CAST(NULL AS ARRAY<INT64>) AS n, [1.5] AS d, 2 AS e, 'a,b' AS t) ";
+/// The guard's raise where a returned list is NULL.
+const NULL_LIST: &str =
+    "ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')";
+
+#[test]
+fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements_order_and_nulls() {
+    let null_transform = format!(
+        "SELECT IF(n IS NULL, {NULL_LIST}, ARRAY(SELECT WITH(v AS e1 + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) FROM UNNEST(n) AS e1 WITH OFFSET AS o ORDER BY o)) AS r FROM input"
+    );
+    let null_column = format!("SELECT IFNULL(n, {NULL_LIST}) AS r FROM input");
+    let test_cases = [
+        ConvertTestCase {
+            description: "a list the fixture never leaves NULL returns with no guard",
+            query: "SELECT l AS r FROM input",
+            expected_sql: "SELECT l AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a list that may be NULL raises where it is, as BigQuery returns a NULL array as []",
+            query: "SELECT n AS r FROM input",
+            expected_sql: null_column.leak(),
+        },
+        ConvertTestCase {
+            description: "a transform of a list that may be NULL raises in the IF that keeps it NULL",
+            query: "SELECT list_transform(n, lambda x: x + 1) AS r FROM input",
+            expected_sql: null_transform.leak(),
+        },
+        ConvertTestCase {
+            description: "a lambda parameter hides the column of its name, and the element's alias hides no column",
+            query: "SELECT list_transform(l, lambda e: e > 1) AS r FROM input",
+            expected_sql: "SELECT ARRAY(SELECT e1 > 1 FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a comprehension's index counts from 1 and its filter keeps the list's order",
+            query: "SELECT [x + i FOR x, i IN l IF x > 1] AS r FROM input",
+            expected_sql: "SELECT ARRAY(SELECT e1 + (o + 1) FROM UNNEST(l) AS e1 WITH OFFSET AS o WHERE e1 > 1 ORDER BY o) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a negative subscript counts from the end, NULL past the start",
+            query: "SELECT l[-1] AS r FROM input",
+            expected_sql: "SELECT l[SAFE_OFFSET(ARRAY_LENGTH(l) - 1)] AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a slice's 1-based inclusive bounds become 0-based offsets",
+            query: "SELECT l[2:3] AS r FROM input",
+            expected_sql: "SELECT ARRAY_SLICE(l, 1, 2) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_append reads a NULL list as empty, as DuckDB does",
+            query: "SELECT list_append(n, 3) AS r FROM input",
+            expected_sql: "SELECT ARRAY_CONCAT(IFNULL(n, ARRAY<INT64>[]), [3]) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_position of NULL finds a NULL element",
+            query: "SELECT list_position(l, NULL) AS r FROM input",
+            expected_sql: "SELECT (SELECT MIN(o) + 1 FROM UNNEST(l) AS e1 WITH OFFSET AS o WHERE e1 IS NULL) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_has_all of DOUBLEs reads NaN as equal to NaN with equalities BigQuery can join on",
+            query: "SELECT list_has_all(d, d) AS r FROM input",
+            expected_sql: "SELECT NOT EXISTS(SELECT 1 FROM UNNEST(d) AS f WHERE f IS NOT NULL AND NOT EXISTS(SELECT 1 FROM UNNEST(d) AS e1 WHERE IS_NAN(e1) = IS_NAN(f) AND IF(IS_NAN(e1), 0, e1) = IF(IS_NAN(f), 0, f))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_sort of DOUBLEs sorts NaN above every number and NULL last",
+            query: "SELECT list_sort(d) AS r FROM input",
+            expected_sql: "SELECT ARRAY(SELECT e1 FROM UNNEST(d) AS e1 ORDER BY IS_NAN(e1) NULLS LAST, e1 NULLS LAST) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_distinct converts where a sort hides the order DuckDB's hash leaves",
+            query: "SELECT list_sort(list_distinct(l)) AS r FROM input",
+            expected_sql: "SELECT ARRAY(SELECT e1 FROM UNNEST(ARRAY(SELECT DISTINCT e1 FROM UNNEST(l) AS e1 WHERE e1 IS NOT NULL)) AS e1 ORDER BY e1 NULLS LAST) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_resize to a size known within GENERATE_ARRAY's limit builds the list with no raise",
+            query: "SELECT list_resize(l, 3) AS r FROM input",
+            expected_sql: "SELECT ARRAY(SELECT l[SAFE_OFFSET(o)] FROM UNNEST(GENERATE_ARRAY(0, 2)) AS o ORDER BY o) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a literal of a DECIMAL and an integer widens both to one DECIMAL",
+            query: "SELECT [1.5, 2] AS r FROM input",
+            expected_sql: "SELECT [NUMERIC '1.5', NUMERIC '2.0'] AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_lists_no_rule_proves_when_converted_then_they_are_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a bare list_distinct refuses, as DuckDB's order follows its hash table",
+            query: "SELECT list_distinct(l) AS r FROM input",
+            expected_reason: "Does not preserve the original order",
+        },
+        RefuseTestCase {
+            description: "a list of lists refuses, as BigQuery holds no array of arrays",
+            query: "SELECT [[1], [2]] AS r FROM input",
+            expected_reason: "no array of arrays",
+        },
+        RefuseTestCase {
+            description: "a slice ending below -1 refuses, where BigQuery keeps the first element of a short list",
+            query: "SELECT l[1:-2] AS r FROM input",
+            expected_reason: "an end below -1",
+        },
+        RefuseTestCase {
+            description: "regexp_extract_all of a pattern that may match empty text refuses",
+            query: "SELECT regexp_extract_all('abc', 'x*') AS r FROM input",
+            expected_reason: "may match empty text",
+        },
+        RefuseTestCase {
+            description: "regexp_extract_all of an optional group refuses, as DuckDB gives NULL where BigQuery gives ''",
+            query: "SELECT regexp_extract_all('ab', '(x)?b', 1) AS r FROM input",
+            expected_reason: "take no part in a match",
+        },
+        RefuseTestCase {
+            description: "list_resize to a size known only when it runs refuses, as GENERATE_ARRAY has a limit",
+            query: "SELECT list_resize(l, e) AS r FROM input",
+            expected_reason: "past 1,048,576 elements",
+        },
+        RefuseTestCase {
+            description: "repeat past GENERATE_ARRAY's limit refuses",
+            query: "SELECT repeat([1], 2000000) AS r FROM input",
+            expected_reason: "past 1,048,576 elements",
+        },
+        RefuseTestCase {
+            description: "list_reduce refuses, as BigQuery has no fold",
+            query: "SELECT list_reduce(l, lambda a, b: a + b) AS r FROM input",
+            expected_reason: "no fold",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
