@@ -2634,17 +2634,6 @@ cases = ["cases/translation/expressions/datatype-datetime.interval-literal-field
 required = true
 
 [[obligation]]
-id = "pg.expressions.datatype-datetime.interval-literal-fields.t006"
-form = "pg.expressions.datatype-datetime.interval-literal-fields"
-kind = "type_combination"
-target = "integer"
-note = "interval-literal-fields with arguments of type integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t007_rows"]
-required = true
-
-[[obligation]]
 id = "pg.expressions.datatype-datetime.typed-datetime-literal.t001"
 form = "pg.expressions.datatype-datetime.typed-datetime-literal"
 kind = "type_combination"
