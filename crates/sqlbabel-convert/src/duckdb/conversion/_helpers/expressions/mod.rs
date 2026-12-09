@@ -1,5 +1,6 @@
 pub(crate) mod casts;
 pub(crate) mod dispatch;
+pub(crate) mod formatting;
 pub(crate) mod functions;
 pub(crate) mod json;
 pub(crate) mod literals;

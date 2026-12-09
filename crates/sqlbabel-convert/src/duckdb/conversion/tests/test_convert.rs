@@ -241,6 +241,31 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             query: "SELECT $tag$a$b$tag$ AS r FROM input",
             expected_sql: "SELECT 'a$b' AS r FROM input",
         },
+        ConvertTestCase {
+            description: "known bits, bases and byte sizes fold: unbin pads the first byte, sizes truncate their decimal",
+            query: "SELECT unbin('101010101') AS a, bin(-7) AS b, to_base(255, 16, 4) AS c, format_bytes(1048575) AS d, formatReadableDecimalSize(1995) AS e FROM input",
+            expected_sql: r"SELECT b'\x01U' AS a, '1111111111111111111111111111111111111111111111111111111111111001' AS b, '00FF' AS c, '1023.9 KiB' AS d, '1.9 kB' AS e FROM input",
+        },
+        ConvertTestCase {
+            description: "printf of text and integers is FORMAT with the same specifiers",
+            query: "SELECT printf('%s=%5d%%', CAST(i AS VARCHAR), i) AS r FROM input",
+            expected_sql: "SELECT FORMAT('%s=%5d%%', CAST(i AS STRING), i) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "format's numbered fields repeat their values, text aligns left and integers right",
+            query: "SELECT format('{1}{0:>4}|{1:4}|{0:+05}', i, CAST(i AS VARCHAR)) AS r FROM input",
+            expected_sql: "SELECT FORMAT('%s%4d|%-4s|%+05d', CAST(i AS STRING), i, CAST(i AS STRING), i) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "to_base in octal is FORMAT's, raising DuckDB's error on a negative number",
+            query: "SELECT to_base(i, 8) AS r FROM input",
+            expected_sql: r"SELECT CASE WHEN i < 0 THEN ERROR('Invalid Input Error: \'to_base\' number must be greater than or equal to 0') ELSE FORMAT('%o', i) END AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a known bad radix raises only once the number DuckDB checks first passes",
+            query: "SELECT to_base(i, 37) AS r FROM input",
+            expected_sql: r"SELECT CASE WHEN i < 0 THEN ERROR('Invalid Input Error: \'to_base\' number must be greater than or equal to 0') ELSE ERROR('Invalid Input Error: \'to_base\' radix must be between 2 and 36') END AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -284,6 +309,31 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "json_valid of literal text nested past 128 levels refuses, which DuckDB reads",
             query: "SELECT json_valid('[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]') AS r FROM input",
             expected_reason: "no rule here reads JSON nested past 128 levels",
+        },
+        RefuseTestCase {
+            description: "printf of a double refuses, as BigQuery's FORMAT rounds some differently",
+            query: "SELECT printf('%.1f', CAST(i AS DOUBLE)) AS r FROM input",
+            expected_reason: "BigQuery's FORMAT rounds some doubles differently",
+        },
+        RefuseTestCase {
+            description: "printf with fewer values than fields refuses, where DuckDB raises",
+            query: "SELECT printf('%s %s', CAST(i AS VARCHAR)) AS r FROM input",
+            expected_reason: "no rule converts this format string",
+        },
+        RefuseTestCase {
+            description: "format leaving a value unwritten refuses",
+            query: "SELECT format('{0}', CAST(i AS VARCHAR), i) AS r FROM input",
+            expected_reason: "no rule converts this format string",
+        },
+        RefuseTestCase {
+            description: "printf's %d of text refuses, where DuckDB raises",
+            query: "SELECT printf('%d', CAST(i AS VARCHAR)) AS r FROM input",
+            expected_reason: "where this format string's field takes another type",
+        },
+        RefuseTestCase {
+            description: "bin of a HUGEINT refuses, whose bits DuckDB writes in 128-bit two's complement",
+            query: "SELECT bin(CAST(i AS HUGEINT)) AS r FROM input",
+            expected_reason: "128-bit two's complement",
         },
         RefuseTestCase {
             description: "a GLOB pattern known only when it runs refuses",
