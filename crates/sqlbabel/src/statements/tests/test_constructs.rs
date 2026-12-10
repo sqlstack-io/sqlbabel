@@ -1,3 +1,4 @@
+use sha2::Digest;
 use sqlbabel_convert::snowflake::session::main::conversion_options::conversion_options;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
 use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
@@ -5,9 +6,10 @@ use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::analysis::models::PipelineConverter;
 use crate::statements::_helpers::constructs::{column_types, constructs};
-use crate::statements::_helpers::outcomes::refused_statement;
+use crate::statements::_helpers::outcomes::{effect_citation, refused_statement};
 use crate::statements::tests::test_types::{
     ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase, RefusedStatementTestCase,
+    ReverseCitationTestCase,
 };
 
 /// Keys of the Snowflake numeric and text types whose forms differ only in the type name a cast writes.
@@ -938,6 +940,58 @@ fn given_a_refused_effect_case_when_finding_where_it_stopped_then_the_refused_st
                     .is_some_and(|(_, own)| key == own))
             )),
             test_case.expected_stopped.map(|(setup, _)| (setup, true)),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_duckdb_effect_case_when_cited_then_it_names_bigquerys_receipt_of_its_conversion_or_none_when_refused()
+ {
+    let test_cases = [
+        ReverseCitationTestCase {
+            description: "a converted DELETE cites the BigQuery statement the receipt names",
+            statement: "DELETE FROM t",
+            expected_cited: Some("DELETE FROM main.t WHERE TRUE"),
+        },
+        ReverseCitationTestCase {
+            description: "a refused conversion has no receipt to cite",
+            statement: "CREATE TABLE k (a INTEGER PRIMARY KEY)",
+            expected_cited: None,
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-duckdb.toml"))
+        .expect("the DuckDB policy loads");
+    let converter = PipelineConverter {
+        options: conversion_options(&policy, false),
+        python: None,
+    };
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"effect\"\nconstruct = \"dd.dml.delete.delete-from\"\n\
+             session_profile = \"bigquery-default-v1\"\n\n[[case]]\nid = \"e001\"\ndescription = \"d\"\n\
+             columns = []\nrows = []\nsetup = [\"CREATE TABLE t (a INTEGER)\", \"INSERT INTO t VALUES (1)\"]\n\
+             tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"{}\"]\nstate = [{{ table = \"t\" }}]\n",
+            test_case.statement
+        );
+        std::fs::write(directory.path().join("effect.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+        let sha256 = |statement: &str| -> String {
+            let json = serde_json::to_vec(&[statement]).expect("the statements serialise");
+            sha2::Sha256::digest(json)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect()
+        };
+
+        let cited = effect_citation(&cases[0], &converter);
+
+        assert_eq!(
+            cited.map(|citation| citation.statements_sha256),
+            test_case.expected_cited.map(sha256),
             "{}",
             test_case.description
         );
