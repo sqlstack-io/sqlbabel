@@ -325,3 +325,7 @@ TIMEZONE = "UTC"
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented DuckDB form's cases, measured against BigQuery's recorded results for their conversion."
 required = ["type-combination"]
+
+[edge_cases.effect]
+description = "Per-form effect obligations: each DDL and DML form's cases, their statements' outcomes and the state their probes read before and after, measured against BigQuery's recorded receipts for their conversion."
+required = ["effect"]
