@@ -1228,6 +1228,9 @@ pub const FLOAT_LEAST_NORMAL: &str = "1.1754943508222875e-38";
 pub const FLOAT_TEXT_DIGITS: usize = 9;
 /// The most significant digits a DOUBLE struct field's text is written with; Java's Double.toString can keep more than the shortest past them.
 pub const DOUBLE_TEXT_DIGITS: usize = 15;
+/// What a TIMESTAMP struct field raises in a session zone off UTC, whose text no recording shows.
+pub const TIMESTAMP_TEXT_ERROR: &str =
+    "no rule writes a TIMESTAMP struct field in a session zone off UTC as Databricks returns it";
 /// What a DOUBLE struct field or CSV value whose text no rule writes as Databricks does raises.
 pub const DOUBLE_TEXT_ERROR: &str = "no rule writes a DOUBLE below 10^-307, from 10^21, of more than 15 digits, of more than 4 digits from 10^16, or -Infinity as Databricks returns it";
 /// The DOUBLE magnitudes, from 10^-307 up to below 10^21, whose Double.toString text JDK 17 writes with the shortest digits that read back, as checked for every value of up to four digits and three million random values of up to fifteen.
