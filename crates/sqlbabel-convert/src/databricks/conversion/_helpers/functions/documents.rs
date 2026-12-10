@@ -24,8 +24,9 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
-    AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_PLAIN_FIELD,
-    JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
+    AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_FIELD, CSV_LINE,
+    CSV_PLAIN_FIELD, CSV_PLAIN_NUMBER, CSV_QUOTED_TEXT, CSV_UNREAD_INTEGER, JSON_WHOLE_NUMBER,
+    SCHEMA_PLAIN_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
 };
 
 /// The CSV or XML function `name` of `args`; `None` for any other name.
@@ -51,7 +52,12 @@ fn plain_type(data_type: DatabricksType) -> bool {
     data_type.is_integral() || data_type == DatabricksType::String
 }
 
-/// `FROM_CSV(text, schema)` with a literal schema of integer and string fields: one line of exactly as many plain fields as the schema, an empty string field read as NULL. A quoted, blank-edged or malformed field, an empty integer, or another number of fields raises.
+/// The types FROM_CSV reads a field into: integers, DOUBLE and STRING.
+fn csv_readable(data_type: DatabricksType) -> bool {
+    plain_type(data_type) || data_type == DatabricksType::Double
+}
+
+/// `FROM_CSV(text, schema)` with a literal schema of integer, DOUBLE and string fields, read as the recordings show: fields split at commas outside double quotes, a quoted field read without its quotes, a missing field NULL and an extra one ignored; an empty field NULL; an integer field holding no digit, or a whole number with blanks at an edge, NULL for that field alone. Other quoting, a quoted empty or blank-edged string, and any other value a field's type cannot hold raise.
 fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [text, schema] = args else {
         return Err(refused_function(
@@ -59,7 +65,7 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "no rule converts FROM_CSV with options or without a schema".to_owned(),
         ));
     };
-    let fields = schema_struct(FROM_CSV_NAME, schema, plain_type)?;
+    let fields = schema_struct(FROM_CSV_NAME, schema, csv_readable)?;
     let text = expression(text, site)?;
     if !textual(&text) {
         return Err(outside_function(
@@ -77,30 +83,37 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         .zip(fields)
         .map(|(at, field)| {
             let part = format!("{parts}[{at}]");
+            let quoted = format!("starts_with({part}, '\"')");
+            let inner = format!("{part}[2:-2]");
             match field.data_type {
                 DatabricksType::String => format!(
-                    "CASE WHEN {part} = '' THEN NULL WHEN regexp_full_match({part}, '{CSV_PLAIN_FIELD}') \
-                     THEN {part} ELSE {unread} END"
+                    "CASE WHEN {part} IS NULL OR {part} = '' THEN NULL \
+                     WHEN {quoted} AND regexp_full_match({inner}, '{CSV_QUOTED_TEXT}') THEN {inner} \
+                     WHEN NOT {quoted} AND regexp_full_match({part}, '{CSV_PLAIN_FIELD}') THEN {part} \
+                     ELSE {unread} END"
+                ),
+                DatabricksType::Double => format!(
+                    "CASE WHEN {part} IS NULL OR {part} = '' THEN NULL \
+                     WHEN regexp_full_match({part}, '{CSV_PLAIN_NUMBER}') THEN CAST({part} AS DOUBLE) \
+                     ELSE {unread} END"
                 ),
                 data_type => {
                     let read = format!("TRY_CAST({part} AS {})", data_type.duckdb_name());
                     format!(
-                        "CASE WHEN regexp_full_match({part}, '{JSON_WHOLE_NUMBER}') AND {read} IS NOT NULL \
-                         THEN {read} ELSE {unread} END"
+                        "CASE WHEN {part} IS NULL OR {part} IN ('', '\"\"') THEN NULL \
+                         WHEN regexp_full_match({part}, '{JSON_WHOLE_NUMBER}') AND {read} IS NOT NULL THEN {read} \
+                         WHEN regexp_full_match({part}, '{CSV_UNREAD_INTEGER}') THEN NULL \
+                         ELSE {unread} END"
                     )
                 }
             }
         })
         .collect();
-    let line = format!(
-        "CASE WHEN len({parts}) <> {} THEN {unread} ELSE {} END",
-        fields.len(),
-        struct_value(fields, &values)
-    );
     let t = LAMBDA_TEXT;
+    let split = format!("regexp_extract_all({t} || ',', '({CSV_FIELD}),', 1)");
     let body = format!(
-        "CASE WHEN {t} IS NULL THEN NULL ELSE {} END",
-        bound(&format!("string_split({t}, ',')"), parts, &line)
+        "CASE WHEN {t} IS NULL THEN NULL WHEN NOT regexp_full_match({t}, '{CSV_LINE}') THEN {unread} ELSE {} END",
+        bound(&split, parts, &struct_value(fields, &values))
     );
     Ok(typed(
         format!(
