@@ -9,6 +9,26 @@ pub enum PathStep {
     Index(u64),
 }
 
+/// Whose JSON reader `json_guarded` checks DuckDB's reading against.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JsonCheck<'a> {
+    /// Snowflake's; only the given paths, when there are any, are checked for repeated keys.
+    Snowflake(Option<&'a [Vec<PathStep>]>),
+    /// Databricks's Jackson, which reads exponents and zero fractions as DuckDB does; only the given paths, when there are any, are checked for repeated keys.
+    Jackson(Option<&'a [Vec<PathStep>]>),
+}
+
+/// A read of JSON text through a read check macro.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct CheckedRead<'a> {
+    /// The read check macro's name.
+    pub(crate) checked: &'a str,
+    /// The SQL of the text.
+    pub(crate) sql: &'a str,
+    /// Whether text that is no JSON reads as NULL, as TRY_PARSE_JSON reads it, instead of raising.
+    pub(crate) trying: bool,
+}
+
 /// The keys OBJECT_PICK keeps.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PickedKeys {

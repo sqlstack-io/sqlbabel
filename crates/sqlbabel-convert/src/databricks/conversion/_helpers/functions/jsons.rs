@@ -3,9 +3,8 @@
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
-use sqlbabel_blocks::semi_structured::main::databricks_json_guarded::databricks_json_guarded;
 use sqlbabel_blocks::semi_structured::main::json_guarded::json_guarded;
-use sqlbabel_blocks::semi_structured::models::PathStep;
+use sqlbabel_blocks::semi_structured::models::{JsonCheck, PathStep};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -153,7 +152,12 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "{JSON_FIDELITY}: FROM_JSON of blank text, which no recording shows Databricks reading"
         )),
         object = bound(
-            &databricks_json_guarded(t, false, Some(reads.as_slice()), site.log),
+            &json_guarded(
+                t,
+                false,
+                JsonCheck::Jackson(Some(reads.as_slice())),
+                site.log
+            ),
             d,
             &object
         ),
@@ -432,7 +436,11 @@ fn schema_of_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
          WHEN json_valid({t}) THEN {object} \
          WHEN regexp_matches({t}, '{JSON_LENIENT_START}') THEN {prefix} \
          WHEN {unstarted} THEN CAST(json({t}) AS VARCHAR) ELSE {prefix} END",
-        object = bound(&json_guarded(t, false, None, site.log), d, &object),
+        object = bound(
+            &json_guarded(t, false, JsonCheck::Snowflake(None), site.log),
+            d,
+            &object
+        ),
         unstarted = unstarted(t),
         prefix = raised(&format!(
             "{JSON_FIDELITY}: text DuckDB does not read as JSON, of which Databricks may read a leading value"
@@ -587,7 +595,7 @@ pub(crate) fn json_path(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         "(CASE WHEN {t} IS NULL THEN CAST(NULL AS JSON) WHEN json_valid({t}) THEN {guarded} \
          WHEN {unstarted} THEN CAST(NULL AS JSON) ELSE {raise} END)",
         t = text.sql,
-        guarded = json_guarded(&text.sql, false, None, site.log),
+        guarded = json_guarded(&text.sql, false, JsonCheck::Snowflake(None), site.log),
         unstarted = unstarted(&text.sql),
         raise = raised(&format!(
             "{JSON_FIDELITY}: text DuckDB does not read as JSON, of which Databricks may read a leading value"

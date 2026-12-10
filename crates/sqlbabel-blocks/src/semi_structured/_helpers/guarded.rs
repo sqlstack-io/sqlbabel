@@ -7,16 +7,19 @@ use crate::raises::constants::UNIDENTIFIED_SITE;
 use crate::semi_structured::_helpers::paths::{path_list, plain_step, scoped_paths};
 use crate::semi_structured::_helpers::plain_json::plain_json;
 use crate::semi_structured::constants::JSON_GUARDED;
-use crate::semi_structured::models::PathStep;
+use crate::semi_structured::models::{CheckedRead, PathStep};
 
-/// Text as DuckDB `JSON` through the read check macro `checked`, a literal the fast check clears read by `json`; only `reads`' paths are checked for repeats.
+/// Text as DuckDB `JSON` through `read`'s read check macro, a literal the fast check clears read by `json`; only `reads`' paths are checked for repeats.
 pub(crate) fn guarded_read(
-    checked: &str,
-    sql: &str,
-    trying: bool,
+    read: CheckedRead<'_>,
     reads: Option<&[Vec<PathStep>]>,
     log: &ProvenanceLog,
 ) -> String {
+    let CheckedRead {
+        checked,
+        sql,
+        trying,
+    } = read;
     log.building_block(JSON_GUARDED);
     if literal_text(sql).is_some_and(|text| plain_json(&text)) {
         return format!("json({sql})");
