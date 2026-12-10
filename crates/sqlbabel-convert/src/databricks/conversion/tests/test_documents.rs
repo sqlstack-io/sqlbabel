@@ -32,6 +32,12 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[ROW, ROW],
         },
         ConvertTestCase {
+            description: "FROM_CSV reads an integer field of ASCII text with no digit as NULL, leaving other text to raise, as Java reads other scripts' digits",
+            query: "SELECT from_csv(s, 'a INT, b STRING') AS c FROM input",
+            expected_sql: &["regexp_full_match(element[1], '[\\t !#-&(-/:-~]+|"],
+            expected_types: &[ROW],
+        },
+        ConvertTestCase {
             description: "FROM_JSON reads a schema naming a STRUCT type as that struct",
             query: "SELECT from_json(s, 'STRUCT<a: INT, b: STRING>') AS r FROM input",
             expected_sql: &["json_type(json_document, '$.\"a\"')"],

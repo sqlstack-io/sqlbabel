@@ -14,6 +14,7 @@ use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
+use crate::databricks::conversion::_helpers::functions::numbers::java_digits_text;
 use crate::databricks::conversion::_helpers::functions::structs::{rendered_fields, struct_text};
 use crate::databricks::conversion::_helpers::functions::variants::variant_text;
 use crate::databricks::conversion::_helpers::queries::generators::{
@@ -523,24 +524,7 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
 
 /// The FLOAT `f` as Java's Float.toString writes it, its shortest digits plain from 10^-3 to 10^7 else as `d.dE<n>`; raising where Java can keep more digits (from 2^24, for subnormals and for powers of two below 10^-3) and for NaN, infinities and -0.0, which no recording shows in an array.
 fn float_text(f: &str) -> String {
-    let tries: String = (0..FLOAT_TEXT_DIGITS)
-        .map(|k| {
-            format!(
-                "WHEN CAST(printf('%.{k}e', abs({f})) AS FLOAT) = abs({f}) THEN printf('%.{k}e', abs({f})) "
-            )
-        })
-        .collect();
-    let shortest = format!("(CASE {tries}END)");
-    let exponent = format!("CAST(split_part({shortest}, 'e', 2) AS INTEGER)");
-    let digits = format!("rtrim(replace(split_part({shortest}, 'e', 1), '.', ''), '0')");
-    let plain = format!(
-        "CASE WHEN {exponent} >= 0 THEN rpad(substr({digits}, 1, {exponent} + 1), {exponent} + 1, '0') || '.' \
-         || coalesce(nullif(substr({digits}, {exponent} + 2), ''), '0') \
-         ELSE '0.' || repeat('0', -{exponent} - 1) || {digits} END"
-    );
-    let scientific = format!(
-        "substr({digits}, 1, 1) || '.' || coalesce(nullif(substr({digits}, 2), ''), '0') || 'E' || {exponent}"
-    );
+    let text = java_digits_text(f, "FLOAT", FLOAT_TEXT_DIGITS);
     format!(
         "(CASE WHEN {f} IS NULL THEN NULL \
          WHEN NOT isfinite({f}) OR abs({f}) >= {JAVA_FLOAT_TEXT_LIMIT} OR ({f} = 0 AND signbit({f})) \
@@ -548,8 +532,7 @@ fn float_text(f: &str) -> String {
          OR (abs({f}) < 1e-3 AND CAST(abs({f}) AS DOUBLE) = power(2.0, round(log2(abs({f}))))))) \
          THEN CAST(error('{FLOAT_TEXT_ERROR}') AS VARCHAR) \
          WHEN {f} = 0 THEN '0.0' \
-         ELSE (CASE WHEN {f} < 0 THEN '-' ELSE '' END) \
-         || (CASE WHEN {exponent} BETWEEN -3 AND 6 THEN {plain} ELSE {scientific} END) END)"
+         ELSE (CASE WHEN {f} < 0 THEN '-' ELSE '' END) || ({text}) END)"
     )
 }
 

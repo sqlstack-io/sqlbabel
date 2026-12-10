@@ -4,7 +4,7 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 use crate::databricks::conversion::_helpers::expressions::bitwise::shifted;
-use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
+use crate::databricks::conversion::_helpers::expressions::literals::{bound, cast_value, typed};
 use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, comparable, whole_text,
 };
@@ -15,8 +15,8 @@ use crate::databricks::conversion::_helpers::support::typing::{same_cast, wider_
 use crate::databricks::conversion::constants::{
     BASE_DIGITS, BIGINT_MAX, BIGINT_MIN, BIGINT_SPAN_DOUBLE, BIT_POSITION_ERROR, BITMAP_BITS,
     CONV_DOUBLE_ERROR, DECIMAL_QUOTIENT_SCALE, EULER, FACTORIAL_MAX, JAVA_PLAIN_DOUBLE,
-    LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS, MAX_DECIMAL_PRECISION, SIGN_BIT,
-    UNSIGNED_SPAN,
+    LAMBDA_DIGITS, LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS, MAX_DECIMAL_PRECISION,
+    SIGN_BIT, UNSIGNED_SPAN,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Shift};
 
@@ -396,6 +396,33 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
         ),
         DatabricksType::String,
     ))
+}
+
+/// Java's toString text of the nonzero finite `abs(x)` of `sql_type` from its shortest digits, at most `digits` of them: plain from 10^-3 to 10^7, else `d.dE<n>`; NULL when it needs more.
+pub(crate) fn java_digits_text(x: &str, sql_type: &str, digits: usize) -> String {
+    let tries: String = (0..digits)
+        .map(|k| {
+            format!(
+                "WHEN CAST(printf('%.{k}e', abs({x})) AS {sql_type}) = abs({x}) THEN printf('%.{k}e', abs({x})) "
+            )
+        })
+        .collect();
+    let s = LAMBDA_DIGITS;
+    let exponent = format!("CAST(split_part({s}, 'e', 2) AS INTEGER)");
+    let digits = format!("rtrim(replace(split_part({s}, 'e', 1), '.', ''), '0')");
+    let plain = format!(
+        "CASE WHEN {exponent} >= 0 THEN rpad(substr({digits}, 1, {exponent} + 1), {exponent} + 1, '0') || '.' \
+         || coalesce(nullif(substr({digits}, {exponent} + 2), ''), '0') \
+         ELSE '0.' || repeat('0', -{exponent} - 1) || {digits} END"
+    );
+    let scientific = format!(
+        "substr({digits}, 1, 1) || '.' || coalesce(nullif(substr({digits}, 2), ''), '0') || 'E' || {exponent}"
+    );
+    bound(
+        &format!("(CASE {tries}END)"),
+        s,
+        &format!("CASE WHEN {exponent} BETWEEN -3 AND 6 THEN {plain} ELSE {scientific} END"),
+    )
 }
 
 /// Java's `Double.toString` text of the DOUBLE `x` up to its dot, all CONV reads: the sign and integer part from 10^-3 to 10^7, else the first digit, raising under JAVA_DOUBLE_DIGITS just below a one-digit value such as 1e23.
