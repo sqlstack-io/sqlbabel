@@ -11,34 +11,34 @@
 form = "db.expressions.array-type"
 base = "matching"
 head = "refused"
-reason = "The base credited ARRAY types from arrays of scalars only. A recorded FLATTEN of an array of arrays shows the form also covers nested element types, which no rule maps to DuckDB, so that statement is refused at convert."
+reason = "The base credited ARRAY types from arrays of scalars only. functions/flatten.nested.np.hand.toml#p001 records FLATTEN of an array of arrays, whose nested element type no rule maps to DuckDB, so it is refused at convert on cast:ARRAY."
 
 [[corrected]]
 form = "db.functions.colonsign"
 base = "matching"
 head = "refused"
-reason = "The base credited colon paths read from STRING only. A recorded colon path on a VARIANT, with a bracketed key, a nested index and a cast, is refused at convert, as no rule reads a JSON path of VARIANT."
+reason = "The base credited colon paths read from STRING only. functions/colonsign.more.np.hand.toml#p001 records colon paths on a VARIANT, with a bracketed key, a nested index and a cast, which are refused at convert, as no rule reads a JSON path of VARIANT."
 
 [[corrected]]
 form = "db.functions.st-srid"
 base = "matching"
 head = "refused"
-reason = "The base credited ST_SRID of a GEOMETRY with a known SRID only. Recorded ST_SRID of TO_GEOMETRY and TRY_TO_GEOMETRY, whose result is GEOMETRY(ANY), is refused at convert, as the rewrite covers no mixed SRID."
+reason = "The base credited ST_SRID of a GEOMETRY with a known SRID only. functions/to-geometry.np.hand.toml#p001 and #p002 and functions/try-to-geometry.np.hand.toml#p001 record ST_SRID of TO_GEOMETRY and TRY_TO_GEOMETRY, whose result is GEOMETRY(ANY), which ST_SRID's rewrite does not cover, so they are refused at convert."
 
 [[corrected]]
 form = "db.functions.st-asgeojson"
 base = "matching"
 head = "refused"
-reason = "The base credited ST_ASGEOJSON of shapes whose text every recording agrees on. Recorded ST_ASGEOJSON of a GEOMETRY read from WKT reads a shape no recording shows how Databricks reads, so the converter's guard raises for it instead of returning rows."
+reason = "The base credited ST_ASGEOJSON of shapes every recording agrees on. functions/st-astext.np.hand.toml#p001, functions/st-geomfromtext.np.hand.toml#p001 and functions/st-geomfromwkt.np.hand.toml#p001 record it of geometries read from WKT, for which the guard raising `no recording shows how Databricks reads this shape` (shape_text) instead of returning rows."
 
 [[corrected]]
 form = "db.functions.st-astext"
 base = "matching"
 head = "refused"
-reason = "The base credited ST_ASTEXT of shapes whose text every recording agrees on. Recorded ST_ASTEXT of GEOMETRY read from WKT and GeoJSON reads shapes no recording shows how Databricks reads, so the converter's guard raises for them instead of returning rows."
+reason = "The base credited ST_ASTEXT of shapes every recording agrees on. functions/st-astext.np.hand.toml#p001, functions/st-geomfromgeojson.np.hand.toml#p001, functions/st-geomfromtext.np.hand.toml#p001 and functions/st-geomfromwkt.np.hand.toml#p001 record it of geometries read from WKT and GeoJSON, for which the guard raising `no recording shows how Databricks reads this shape` (shape_text) instead of returning rows."
 
 [[corrected]]
 form = "db.functions.st-aswkt"
 base = "matching"
 head = "refused"
-reason = "The base credited ST_ASWKT of shapes whose text every recording agrees on. Recorded ST_ASWKT of a GEOMETRY read from WKT reads a shape no recording shows how Databricks reads, so the converter's guard raises for it instead of returning rows."
+reason = "The base credited ST_ASWKT of shapes every recording agrees on. functions/st-astext.np.hand.toml#p001 records it of a geometry read from WKT, for which the guard raising `no recording shows how Databricks reads this shape` (shape_text) instead of returning rows."
