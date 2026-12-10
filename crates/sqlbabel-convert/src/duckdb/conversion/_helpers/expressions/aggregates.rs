@@ -14,7 +14,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{AGGREGATE_RULE, INT64_RAISE_DIVERGENCE};
-use crate::duckdb::conversion::models::{DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// The aggregates this module converts, by DuckDB's names.
 pub(crate) const AGGREGATES: &[&str] = &[
@@ -35,6 +35,8 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "sum",
     "grouping",
     "grouping_id",
+    "quantile_disc",
+    "quantile",
 ];
 
 /// The separator DuckDB's `string_agg` joins with when given none.
@@ -139,6 +141,7 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
+        "quantile_disc" | "quantile" => quantiled(&name, &args, &modifiers),
         "regr_count" => match args.as_slice() {
             [y, x] => {
                 let both = format!(
@@ -267,6 +270,83 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
         string_literal(&separator)
     );
     Ok(computed(sql, DuckdbType::Varchar, true))
+}
+
+/// `quantile_disc(x, q)`: the `max(ceil(n * q), 1)`th smallest of the `n` non-NULL values, which DuckDB computes exactly for a known decimal `q`, as the converted SQL does in integers.
+fn quantiled(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+    let [x, q] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let Some((numerator, denominator)) = fraction(q) else {
+        return Err(outside_function(
+            name,
+            "no rule converts a quantile other than one known number from 0 to 1, written as a decimal".to_owned(),
+        ));
+    };
+    let ordered = matches!(
+        x.data_type,
+        DuckdbType::Boolean
+            | DuckdbType::Signed { .. }
+            | DuckdbType::Unsigned { .. }
+            | DuckdbType::Hugeint
+            | DuckdbType::Decimal { .. }
+            | DuckdbType::Varchar
+            | DuckdbType::Date
+            | DuckdbType::Timestamp
+            | DuckdbType::TimestampTz
+            | DuckdbType::Time
+    );
+    if modifiers.distinct || !ordered {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule orders {} values as DuckDB orders them, or converts DISTINCT here",
+                x.data_type.name()
+            ),
+        ));
+    }
+    let value = filtered(x, modifiers);
+    let count = format!("COUNT({value})");
+    let rank = match (numerator, denominator) {
+        (0, _) => "1".to_owned(),
+        (1, 1) => count,
+        (numerator, denominator) => {
+            let scaled = match numerator {
+                1 => count,
+                numerator => format!("{count} * {numerator}"),
+            };
+            format!(
+                "GREATEST(DIV({scaled} + {}, {denominator}), 1)",
+                denominator - 1
+            )
+        }
+    };
+    let sql = format!("ARRAY_AGG({value} IGNORE NULLS ORDER BY {value})[ORDINAL({rank})]");
+    Ok(computed(sql, x.data_type, true))
+}
+
+/// A known quantile from 0 to 1 as a fraction in lowest terms, from its decimal or integer literal.
+fn fraction(q: &Emitted) -> Option<(i128, i128)> {
+    let (numerator, denominator) = match (&q.constant, q.data_type) {
+        (Some(Constant::Int(value)), _) => (*value, 1),
+        (Some(Constant::Decimal(unscaled)), DuckdbType::Decimal { scale, .. }) => {
+            (*unscaled, 10_i128.checked_pow(u32::from(scale))?)
+        }
+        _ => return None,
+    };
+    if !(0..=denominator).contains(&numerator) {
+        return None;
+    }
+    let divisor = gcd(numerator, denominator);
+    Some((numerator / divisor, denominator / divisor))
+}
+
+/// The greatest common divisor of `a` and `b`, `b` positive.
+fn gcd(a: i128, b: i128) -> i128 {
+    match a {
+        0 => b,
+        _ => gcd(b % a, a),
+    }
 }
 
 /// The aggregates BigQuery computes alike under one name, over the argument types where they agree.

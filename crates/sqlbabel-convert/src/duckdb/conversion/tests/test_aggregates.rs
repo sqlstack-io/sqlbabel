@@ -36,6 +36,11 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
             expected_sql: "SELECT (GROUPING(g) << 1) | GROUPING(x) AS r FROM input GROUP BY CUBE (g, x)",
         },
         ConvertTestCase {
+            description: "quantile_disc picks the ceil(n * q)th smallest value in integers, as DuckDB does for a decimal q",
+            query: "SELECT quantile_disc(x, 0.28) AS a, quantile(x, 0.5) AS b, quantile_disc(x, 0) AS c FROM input",
+            expected_sql: "SELECT ARRAY_AGG(x IGNORE NULLS ORDER BY x)[ORDINAL(GREATEST(DIV(COUNT(x) * 7 + 24, 25), 1))] AS a, ARRAY_AGG(x IGNORE NULLS ORDER BY x)[ORDINAL(GREATEST(DIV(COUNT(x) + 1, 2), 1))] AS b, ARRAY_AGG(x IGNORE NULLS ORDER BY x)[ORDINAL(1)] AS c FROM input",
+        },
+        ConvertTestCase {
             description: "string_agg ordered by a column of distinct values joins in that order",
             query: "SELECT string_agg(g, '-' ORDER BY ordinal DESC) AS r FROM input",
             expected_sql: "SELECT STRING_AGG(g, '-' ORDER BY ordinal DESC) AS r FROM input",
@@ -78,6 +83,16 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             description: "a DOUBLE key groups -0.0 and 0.0 under whichever DuckDB meets first",
             query: "SELECT d, count(*) AS r FROM input GROUP BY d",
             expected_reason: "no rule groups by a DOUBLE",
+        },
+        RefuseTestCase {
+            description: "quantile_disc of a DOUBLE quantile, which DuckDB rounds in floating point",
+            query: "SELECT quantile_disc(x, CAST(0.28 AS DOUBLE)) AS r FROM input",
+            expected_reason: "written as a decimal",
+        },
+        RefuseTestCase {
+            description: "quantile_disc of DOUBLE values, whose NaN DuckDB sorts last",
+            query: "SELECT quantile_disc(d, 0.5) AS r FROM input",
+            expected_reason: "no rule orders DOUBLE values",
         },
         RefuseTestCase {
             description: "min of DOUBLEs: DuckDB orders NaN above every number, BigQuery's MIN returns it",
