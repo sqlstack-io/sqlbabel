@@ -121,9 +121,7 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let object = format!(
         "CASE WHEN json_type({d}) <> 'OBJECT' THEN {other} \
          WHEN len(list_filter(json_keys({d}), lambda k: list_contains([{lowered}], lower(k)) AND NOT list_contains([{names}], k))) > 0 THEN {cased} \
-         WHEN {unsure} THEN {unsure_raise} \
-         WHEN ({bad}) AND ({good}) THEN {partial} \
-         WHEN {bad} THEN {nulls} ELSE {read} END",
+         WHEN {unsure} THEN {unsure_raise} ELSE {read} END",
         other = raised(&format!(
             "{JSON_FIDELITY}: FROM_JSON of JSON other than an object, which no recording shows Databricks reading"
         )),
@@ -139,15 +137,6 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         unsure = any(|reading| &reading.2),
         unsure_raise = raised(&format!(
             "{JSON_FIDELITY}: FROM_JSON of a field holding JSON no recording shows Databricks reading as its type"
-        )),
-        bad = any(|reading| &reading.1),
-        good = readings
-            .iter()
-            .map(|(value, _, _)| format!("({value}) IS NOT NULL"))
-            .collect::<Vec<_>>()
-            .join(" OR "),
-        partial = raised(&format!(
-            "{JSON_FIDELITY}: FROM_JSON of an object with a field Databricks cannot read beside one it can, which it may keep"
         )),
         read = struct_value(fields, &values),
     );
@@ -185,7 +174,7 @@ fn json_readable(data_type: DatabricksType) -> bool {
     data_type.is_integral() || matches!(data_type, DatabricksType::Boolean | DatabricksType::String)
 }
 
-/// A JSON field of `data_type`, given SQL for its JSON type and its JSON value: its value, NULL where absent, null or unread; whether Databricks reads the object as a bad record, as it does a string without digits in an integer field; and whether no recording shows how Databricks reads the field, as for any other value its type cannot hold. A STRING field holding other JSON reads as Jackson writes it back, compact: a whole number, a boolean, a plain decimal, or an object or array holding no fraction, exponent or escape.
+/// A JSON field of `data_type`, given SQL for its JSON type and its JSON value: its value, NULL where absent, null or unread; whether Databricks fails the field, keeping the object's other fields, as it does for a string without digits in an integer field; and whether no recording shows how Databricks reads the field, as for any other value its type cannot hold. A STRING field holding other JSON reads as Jackson writes it back, compact: a whole number, a boolean, a plain decimal, or an object or array holding no fraction, exponent or escape.
 fn json_field(kind: &str, value: &str, data_type: DatabricksType) -> (String, String, String) {
     let name = data_type.duckdb_name();
     let text = format!("json_extract_string({value}, '$')");
