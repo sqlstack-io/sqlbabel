@@ -522,6 +522,28 @@ cases = ["cases/translation/functions/aggregates.avg.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.aggregates.avg.t006"
+form = "dd.functions.aggregates.avg"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(10,2)"
+note = "avg(x1) over three DECIMAL(10,2) values whose DOUBLE average DuckDB rounds twice: the scaled sum over 100, then over the count."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t006_rounding"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.avg.t007"
+form = "dd.functions.aggregates.avg"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(10,2)"
+note = "avg(x1) per group of DECIMAL(10,2) values, each group's average rounded differently by dividing once by the scaled count."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t007_rounding"]
+required = true
+
+[[obligation]]
 id = "dd.functions.aggregates.bit-and.t001"
 form = "dd.functions.aggregates.bit-and"
 kind = "type_combination"
