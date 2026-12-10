@@ -10,6 +10,11 @@ use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, extract
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
 use crate::duckdb::conversion::_helpers::expressions::intervals::interval_node;
 use crate::duckdb::conversion::_helpers::expressions::json::{Read, json_read};
+use crate::duckdb::conversion::_helpers::expressions::lambdas::comprehension;
+use crate::duckdb::conversion::_helpers::expressions::list_functions::list_function;
+use crate::duckdb::conversion::_helpers::expressions::lists::{
+    Bounds, element_at, list_literal, sliced_list,
+};
 use crate::duckdb::conversion::_helpers::expressions::literals::{literal, null};
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not,
@@ -23,10 +28,10 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, node_kind, refused, understood, unresolved_node,
+    field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{FUNCTION_KIND, LITERAL_RULE};
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
 /// The BigQuery SQL and DuckDB type of an expression node, or the refusal of its first unhandled part.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -54,6 +59,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             }
             Ok(null())
         }
+        "array" => list_literal(payload, site),
         "paren" => expression(
             field(understood(payload, "paren", &["this"])?, "this"),
             site,
@@ -87,12 +93,26 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "like" | "i_like" => like_node(kind, payload, site),
         "subscript" => {
             let node = understood(payload, "subscript", &["this", "index"])?;
-            subscripted(
-                "subscript",
-                expression(field(node, "this"), site)?,
-                expression(field(node, "index"), site)?,
-                site,
-            )
+            let this = expression(field(node, "this"), site)?;
+            if let Some(("slice", slice)) = node_kind(field(node, "index")) {
+                let slice =
+                    understood(slice, "slice", &["this", "expression", "step", "end_dash"])?;
+                let bound = |name: &str| match field(slice, name) {
+                    Value::Null => Ok(None),
+                    bound => expression(bound, site).map(Some),
+                };
+                let bounds = Bounds {
+                    start: bound("this")?,
+                    end: bound("expression")?,
+                    step: bound("step")?,
+                };
+                return sliced_list("slice", this, bounds, site);
+            }
+            let index = expression(field(node, "index"), site)?;
+            match this.data_type {
+                DuckdbType::List(_) => element_at("subscript", &this, &index, site),
+                _ => subscripted("subscript", this, index, site),
+            }
         }
         "array_slice" => {
             let node = understood(payload, "array_slice", &["this", "start", "end"])?;
@@ -100,20 +120,35 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                 Value::Null => Ok(None),
                 bound => expression(bound, site).map(Some),
             };
-            sliced(
-                "slice",
-                expression(field(node, "this"), site)?,
-                (bound("start")?, bound("end")?),
-                site,
-            )
+            let this = expression(field(node, "this"), site)?;
+            let (start, end) = (bound("start")?, bound("end")?);
+            match this.data_type {
+                DuckdbType::List(_) => {
+                    let step = None;
+                    sliced_list("slice", this, Bounds { start, end, step }, site)
+                }
+                _ => sliced("slice", this, (start, end), site),
+            }
         }
+        "lambda" => Err(outside(
+            "lambda",
+            "no rule converts a lambda outside the list function that applies it".to_owned(),
+        )),
+        "comprehension" => comprehension(payload, site),
         "glob" => glob_node(payload, site),
         "similar_to" => similar_node(payload, site),
         "concat" => {
             let concat = understood(payload, "concat", &["left", "right"])?;
             let left = expression(field(concat, "left"), site)?;
             let right = expression(field(concat, "right"), site)?;
-            concatenated(left, right, site)
+            match (left.data_type, right.data_type) {
+                (DuckdbType::List(_), _) | (_, DuckdbType::List(_)) => {
+                    list_function("||", &[left, right], site).unwrap_or_else(|| {
+                        Err(refused("concat", "no rule joins these lists".to_owned()))
+                    })
+                }
+                _ => concatenated(left, right, site),
+            }
         }
         "j_s_o_n_extract" => {
             let node = understood(payload, kind, &["this", "expression"])?;
@@ -139,6 +174,7 @@ pub(crate) fn constant(value: Constant, data_type: DuckdbType) -> Emitted {
         atomic: true,
         integer_literal: false,
         json_read: None,
+        list_null: ListNull::Unknown,
     }
 }
 
@@ -171,6 +207,14 @@ fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             ];
             string_function("starts_with", &args, site)
                 .unwrap_or_else(|| Err(refused("operator", "no rule converts `^@`".to_owned())))
+        }
+        "&&" | "@>" | "<@" => {
+            let args = [
+                expression(field(operator, "this"), site)?,
+                expression(field(operator, "expression"), site)?,
+            ];
+            list_function(&name, &args, site)
+                .unwrap_or_else(|| Err(refused("operator", format!("no rule converts `{name}`"))))
         }
         "->" | "->>" => {
             let x = expression(field(operator, "this"), site)?;

@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::conversion::_helpers::support::text::quoted;
-use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted, ListNull};
 
 /// A relation's columns: the name as defined, and the DuckDB type.
 pub(crate) type Columns = Vec<(String, DuckdbType)>;
@@ -23,11 +23,23 @@ pub(crate) struct Scope {
     pub(crate) never_null: Vec<String>,
     /// The columns whose known values are all distinct and none NULL, which order rows with no ties.
     pub(crate) distinct: Vec<String>,
+    /// The lambda parameters in scope, innermost last, each hiding a column or an outer parameter of its name.
+    pub(crate) bound: Vec<(String, Emitted)>,
+    /// The aliases of the converted subqueries the expression sits in, which an inner alias must not repeat.
+    pub(crate) aliases: Vec<String>,
 }
 
 impl Scope {
     /// The column `name`, compared without case as DuckDB compares names.
     pub(crate) fn read(&self, name: &str) -> Result<Emitted, String> {
+        if let Some((_, value)) = self
+            .bound
+            .iter()
+            .rev()
+            .find(|(bound, _)| bound.eq_ignore_ascii_case(name))
+        {
+            return Ok(value.clone());
+        }
         let mut found = self
             .columns
             .iter()
@@ -40,10 +52,30 @@ impl Scope {
                 atomic: true,
                 integer_literal: false,
                 json_read: None,
+                list_null: ListNull::Unknown,
             }),
             (None, _) => Err(format!("`{name}` names no column the query reads")),
             (Some(_), Some(_)) => Err(format!("`{name}` names several columns the query reads")),
         }
+    }
+
+    /// `base`, or `base` with the first number that makes it so, naming no column, parameter or alias in scope: an alias that hides nothing the expression reads.
+    pub(crate) fn fresh(&self, base: &str) -> String {
+        let taken = |name: &str| {
+            self.columns
+                .iter()
+                .map(|(column, _)| column.as_str())
+                .chain(self.bound.iter().map(|(bound, _)| bound.as_str()))
+                .chain(self.aliases.iter().map(String::as_str))
+                .any(|other| other.eq_ignore_ascii_case(name))
+        };
+        (0..)
+            .map(|number| match number {
+                0 => base.to_owned(),
+                number => format!("{base}{number}"),
+            })
+            .find(|name| !taken(name))
+            .unwrap_or_default()
     }
 
     /// The block's one output called `name`, compared without case.

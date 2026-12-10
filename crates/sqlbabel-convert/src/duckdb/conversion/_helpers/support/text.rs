@@ -75,6 +75,24 @@ pub(crate) fn constant_sql(constant: &Constant, data_type: DuckdbType) -> String
         (Constant::Bytes(value), _) => bytes_literal(value),
         (Constant::Temporal(sql), _) => sql.clone(),
         (Constant::Interval(span), _) => interval_sql(*span),
+        (Constant::List(items), data_type) => {
+            let element = match data_type {
+                DuckdbType::List(element) => element.get(),
+                _ => DuckdbType::Null,
+            };
+            let typed = items.iter().any(|item| *item != Constant::Null);
+            let items: Vec<String> = items
+                .iter()
+                .map(|item| match (item, typed) {
+                    (Constant::Null, true) => "NULL".to_owned(),
+                    (item, _) => constant_sql(item, element),
+                })
+                .collect();
+            match typed {
+                true => format!("[{}]", items.join(", ")),
+                false => format!("{}[{}]", data_type.bigquery_name(), items.join(", ")),
+            }
+        }
     }
 }
 

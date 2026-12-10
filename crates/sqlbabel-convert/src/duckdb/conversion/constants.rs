@@ -14,6 +14,36 @@ pub const GROUPING_RULE: &str = "duckdb.grouping";
 pub const LITERAL_RULE: &str = "duckdb.literal";
 /// The rule writing `CAST`, `TRY_CAST` and `::`.
 pub const CAST_RULE: &str = "duckdb.cast";
+/// The rule writing DuckDB's lists as BigQuery's arrays.
+pub const LIST_RULE: &str = "duckdb.list";
+/// The divergence of a NULL list in a result column, which BigQuery returns as an empty array: the converted SQL raises there instead.
+pub const NULL_LIST_DIVERGENCE: &str = "null_list_raise";
+/// The guard's message where a result column's list is NULL, which BigQuery cannot return.
+pub const NULL_LIST_ERROR: &str =
+    "BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned";
+/// The divergence of a NULL element in a result column's list, on which BigQuery raises its own error.
+pub const NULL_ELEMENT_DIVERGENCE: &str = "null_element_raise";
+/// The divergence of list_resize and repeat building their positions with GENERATE_ARRAY, which raises past 1,048,576 elements.
+pub const LIST_SIZE_DIVERGENCE: &str = "list_size_raise";
+/// The divergence of a regex split raising on text that holds a NUL, the character the conversion splits at.
+pub const NUL_TEXT_DIVERGENCE: &str = "nul_text_raise";
+/// The guard's message where text split by a regular expression holds a NUL.
+pub const NUL_TEXT_ERROR: &str = "BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one";
+/// The most elements BigQuery's GENERATE_ARRAY returns.
+pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
+/// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
+pub const LAMBDA_RULE: &str = "duckdb.lambda";
+/// Why `list_reduce` refuses.
+pub const LIST_REDUCE_REASON: &str = "BigQuery has no fold over an array, so no rule applies a lambda to each element and the result so far";
+/// Why `list_distinct` and `list_intersect` refuse: DuckDB's docs leave their order to its hash.
+pub const LIST_HASH_ORDER_REASON: &str = "DuckDB's documentation leaves the order of the elements open (\"Does not preserve the original order\"), so no rule writes the order DuckDB returns; within list_sort, length, list_unique or a containment test it converts";
+/// DuckDB's error where `list_select` or `list_where` reads a NULL in its second list, which the converted SQL raises too.
+pub const NULL_MASK_ERROR: &str =
+    "Invalid Input Error: NULLs are not allowed as list elements in the second input parameter.";
+/// DuckDB's error where `list_resize` is asked for a negative size.
+pub const RESIZE_NEGATIVE_ERROR: &str = "Conversion Error: list_resize cannot take a negative size";
+/// The most copies of a list `repeat` with a known count writes as ARRAY_CONCAT of the list.
+pub const REPEAT_FOLD_LIMIT: i128 = 8;
 /// The rule writing `+`, `-`, `*`, `/`, `//`, `%` and unary minus, raising where DuckDB raises.
 pub const ARITHMETIC_RULE: &str = "duckdb.arithmetic";
 /// The rule writing the bitwise operators.

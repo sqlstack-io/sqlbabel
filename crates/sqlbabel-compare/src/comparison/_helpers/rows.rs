@@ -107,6 +107,12 @@ fn compact_json(text: &str) -> String {
 
 fn without_zone_label(value: CanonicalValue) -> CanonicalValue {
     match value {
+        CanonicalValue::List(elements) => {
+            CanonicalValue::List(elements.into_iter().map(without_zone_label).collect())
+        }
+        CanonicalValue::Struct(fields) => {
+            CanonicalValue::Struct(fields.into_iter().map(without_zone_label).collect())
+        }
         CanonicalValue::Timestamp {
             nanos,
             zone: Some(_),

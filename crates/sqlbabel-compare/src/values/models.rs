@@ -45,6 +45,10 @@ pub enum CanonicalValue {
         /// Microseconds.
         micros: i64,
     },
+    /// A list's elements in order; a fixed-size array is a list too.
+    List(Vec<CanonicalValue>),
+    /// A struct's field values in field order; the column's type names the fields.
+    Struct(Vec<CanonicalValue>),
 }
 
 /// A query result: its Arrow schema and batches.

@@ -26,8 +26,12 @@ pub const MICROS_PER_SECOND: i64 = 1_000_000;
 pub const NANOS_PER_MICRO: i64 = 1_000;
 /// The zone a `TIMESTAMP` cell is read in: the recorder asks for microseconds since the Unix epoch in UTC.
 pub const UTC_ZONE: &str = "UTC";
-/// How the recorded type of an array or struct column starts; such a column is not recorded.
-pub const NESTED_TYPE_STARTS: &[&str] = &["ARRAY<", "STRUCT<"];
+/// How the recorded type of an array column starts: `ARRAY<element>`.
+pub const ARRAY_START: &str = "ARRAY<";
+/// How the recorded type of a struct column starts: `STRUCT<name type, ...>`.
+pub const STRUCT_START: &str = "STRUCT<";
+/// The name of an array's element field in Arrow, as DuckDB names it.
+pub const LIST_ITEM: &str = "l";
 /// NUMERIC's 38 digits, 9 after the point.
 pub const NUMERIC_PRECISION: u8 = 38;
 pub const NUMERIC_SCALE: i8 = 9;
