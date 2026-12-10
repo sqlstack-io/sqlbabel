@@ -18,9 +18,9 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
-    BUCKET_MONTHS_ERROR, BUCKET_PERIOD_ERROR, FEBRUARY, HOURS_PER_DAY, LAST_LOOKAHEAD,
-    MARCH_TO_DECEMBER, MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE,
-    MICROS_PER_SECOND, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOSECOND_ERROR,
+    BUCKET_DAYS_ERROR, BUCKET_MONTHS_ERROR, BUCKET_PERIOD_ERROR, FEBRUARY, HOURS_PER_DAY,
+    LAST_LOOKAHEAD, MARCH_TO_DECEMBER, MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOSECOND_ERROR,
     NON_FINITE_INTERVAL_DIVERGENCE, PARSE_LOOSE_ERROR, PARSE_RANGE_ERROR, PARSE_REJECTED_ERROR,
     REPEAT_LOOKAHEAD_HOURS, SECONDS_PER_MINUTE, SECONDS_RANGE_ERROR, SESSION_ZONE_DIVERGENCE,
     TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR, TEMPORAL_RULE, TEXT_RAISE_DIVERGENCE,
@@ -1249,14 +1249,14 @@ fn bucketed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     Ok(computed(sql, x.data_type, true))
 }
 
-/// `time_bucket(width, x)` of a width known only when the query runs: by its microseconds from 2000-01-03 where it has no months, by its months from 2000-01-01 where it has only months, raising as DuckDB does on any other width.
+/// `time_bucket(width, x)` of a width known only when the query runs: by its microseconds from 2000-01-03 where it has no months, by its months from 2000-01-01 where it has only months, raising as DuckDB does on any other width; a TIMESTAMPTZ's width may not mix days with time, as DuckDB's ICU buckets read days on the calendar.
 fn runtime_bucket(
     name: &str,
     width: &Emitted,
     x: &Emitted,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let [w, m, d, u] = ["w", "m", "d", "u"].map(|base| site.scope.fresh(base));
+    let [w, m, d, p, u] = ["w", "m", "d", "p", "u"].map(|base| site.scope.fresh(base));
     let (by_micros, by_months) = match x.data_type {
         DuckdbType::Date => (
             format!(
@@ -1314,13 +1314,23 @@ fn runtime_bucket(
         true => String::new(),
         false => format!("WHEN {} THEN NULL ", nulls.join(" OR ")),
     };
+    let period = raise(BUCKET_PERIOD_ERROR);
+    let arms = match x.data_type {
+        DuckdbType::TimestampTz => format!(
+            "WHEN {m} = 0 AND ({d} = 0 OR {p} = 0) AND {u} > 0 THEN {by_micros} WHEN {m} > 0 AND {d} = 0 AND {p} = 0 THEN {by_months} \
+             WHEN {m} = 0 AND ({d} = 0 OR {p} = 0) OR {d} = 0 AND {p} = 0 THEN {period} WHEN {m} = 0 THEN {days}",
+            days = raise(BUCKET_DAYS_ERROR),
+        ),
+        _ => format!(
+            "WHEN {m} = 0 AND {u} > 0 THEN {by_micros} WHEN {m} > 0 AND {d} = 0 AND {p} = 0 THEN {by_months} \
+             WHEN {m} = 0 OR {d} = 0 AND {p} = 0 THEN {period}"
+        ),
+    };
     let sql = format!(
         "WITH({w} AS {width}, {m} AS 12 * EXTRACT(YEAR FROM {w}) + EXTRACT(MONTH FROM {w}), {d} AS EXTRACT(DAY FROM {w}), \
-         {u} AS {d} * {MICROS_PER_DAY} + EXTRACT(HOUR FROM {w}) * {MICROS_PER_HOUR} + EXTRACT(MINUTE FROM {w}) * {MICROS_PER_MINUTE} + EXTRACT(SECOND FROM {w}) * {MICROS_PER_SECOND} + EXTRACT(MICROSECOND FROM {w}), \
-         CASE {null_arm}WHEN {m} = 0 AND {u} > 0 THEN {by_micros} WHEN {m} > 0 AND {d} = 0 AND {u} = 0 THEN {by_months} \
-         WHEN {m} = 0 OR {d} = 0 AND {u} = 0 THEN {period} ELSE {mixed} END)",
+         {p} AS EXTRACT(HOUR FROM {w}) * {MICROS_PER_HOUR} + EXTRACT(MINUTE FROM {w}) * {MICROS_PER_MINUTE} + EXTRACT(SECOND FROM {w}) * {MICROS_PER_SECOND} + EXTRACT(MICROSECOND FROM {w}), \
+         {u} AS {d} * {MICROS_PER_DAY} + {p}, CASE {null_arm}{arms} ELSE {mixed} END)",
         width = width.sql,
-        period = raise(BUCKET_PERIOD_ERROR),
         mixed = raise(BUCKET_MONTHS_ERROR),
     );
     Ok(computed(sql, x.data_type, true))

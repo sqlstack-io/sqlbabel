@@ -430,6 +430,9 @@ pub const SECONDS_RANGE_ERROR: &str =
     "Out of Range Error: DuckDB holds no time with seconds outside 0 to 60";
 /// DuckDB's error for a bucket width of no months that is not positive, or of negative months.
 pub const BUCKET_PERIOD_ERROR: &str = "Not implemented Error: Period must be greater than 0";
+/// DuckDB's error for a TIMESTAMPTZ bucket width mixing days with time.
+pub const BUCKET_DAYS_ERROR: &str =
+    "Not implemented Error: Day intervals cannot have time component";
 /// DuckDB's error for a bucket width mixing months with days or time.
 pub const BUCKET_MONTHS_ERROR: &str =
     "Not implemented Error: Month intervals cannot have day or time component";
