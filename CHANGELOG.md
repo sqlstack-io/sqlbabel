@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.71.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.70.0...v0.71.0) (2026-12-10)
+
+
+### Features
+
+* **coverage:** link function names by column type through [[within]] ([#621](https://github.com/sqlstack-io/sqlbabel/issues/621)) ([40e9996](https://github.com/sqlstack-io/sqlbabel/commit/40e9996595ffdef3aac82b888b4df43683c7d327))
+* **databricks:** adopt the Databricks SQL 2026.48 receipts for materialized views and streaming tables ([#635](https://github.com/sqlstack-io/sqlbabel/issues/635)) ([548d174](https://github.com/sqlstack-io/sqlbabel/commit/548d174f99ca0760bfec9114064d826041b0d5d9))
+* **databricks:** convert JSON, CSV, XML and VARIANT functions from the recorded receipts ([#631](https://github.com/sqlstack-io/sqlbabel/issues/631)) ([378243b](https://github.com/sqlstack-io/sqlbabel/commit/378243b183a1ed92c02d70a5faf1aaba607d344b))
+* **databricks:** read FROM_CSV's quoted and DOUBLE fields, and write DOUBLE struct fields ([#634](https://github.com/sqlstack-io/sqlbabel/issues/634)) ([1e1c728](https://github.com/sqlstack-io/sqlbabel/commit/1e1c728a7dcdeb139966da60bed03559ad88406b))
+* **duckdb:** convert aggregates, windows and grouping to BigQuery ([#633](https://github.com/sqlstack-io/sqlbabel/issues/633)) ([2dd776c](https://github.com/sqlstack-io/sqlbabel/commit/2dd776c709e721d430d5a11c437b47b10aa01baa))
+* **duckdb:** convert lists to BigQuery arrays ([#626](https://github.com/sqlstack-io/sqlbabel/issues/626)) ([0a7a337](https://github.com/sqlstack-io/sqlbabel/commit/0a7a3377eda84e91812c9fbbb89383eed05e23da))
+* **duckdb:** convert structs, arrays and vectors to BigQuery ([#630](https://github.com/sqlstack-io/sqlbabel/issues/630)) ([6dbbe14](https://github.com/sqlstack-io/sqlbabel/commit/6dbbe148f132a941d27a628114f7dbc5b9d88f71))
+* **evidence:** audit every dialect's repeats in CI ([#627](https://github.com/sqlstack-io/sqlbabel/issues/627)) ([37e54bf](https://github.com/sqlstack-io/sqlbabel/commit/37e54bf9cbb7f8e81c11ce7a640b88bc89ed3906))
+
+
+### Bug Fixes
+
+* **coverage:** charge a refusal to the statement it stopped at ([#625](https://github.com/sqlstack-io/sqlbabel/issues/625)) ([7ffe5f5](https://github.com/sqlstack-io/sqlbabel/commit/7ffe5f5800614ff77e15369ee0019ebe240970b1))
+* **coverage:** fail closed on typed within links that the call's arguments don't support ([#624](https://github.com/sqlstack-io/sqlbabel/issues/624)) ([3e92d15](https://github.com/sqlstack-io/sqlbabel/commit/3e92d150d6a05377a293f11693a1a8d78c599b28))
+* **databricks:** re-tag on evidence 877ba329 and cite the rows cases ([#628](https://github.com/sqlstack-io/sqlbabel/issues/628)) ([6a18f24](https://github.com/sqlstack-io/sqlbabel/commit/6a18f2456e92c49d22d55fe6a779d48a8172a0d6))
+* **databricks:** read an expectation written after a pipeline column ([#632](https://github.com/sqlstack-io/sqlbabel/issues/632)) ([b9e9ef6](https://github.com/sqlstack-io/sqlbabel/commit/b9e9ef6e95a130c5977b8a8e8be900608236b716))
+* **databricks:** read ST_SRID of TO_GEOMETRY and TRY_TO_GEOMETRY ([#629](https://github.com/sqlstack-io/sqlbabel/issues/629)) ([207e851](https://github.com/sqlstack-io/sqlbabel/commit/207e8513aac25a61be25f3233f82d712708d9904))
+
 ## [0.70.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.69.0...v0.70.0) (2026-12-09)
 
 

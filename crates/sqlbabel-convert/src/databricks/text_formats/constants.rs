@@ -24,6 +24,12 @@ pub(crate) const CSV_PLAIN_FIELD: &str = r#"[^,"\\\r\n \t]([^,"\\\r\n]*[^,"\\\r\
 pub(crate) const CSV_FIELD: &str = r#""[^"\\\r\n]*"|[^,"\\\r\n]*"#;
 /// A CSV line of fields as `CSV_FIELD` reads them, separated by commas.
 pub(crate) const CSV_LINE: &str = r#"("[^"\\\r\n]*"|[^,"\\\r\n]*)(,("[^"\\\r\n]*"|[^,"\\\r\n]*))*"#;
+/// A CSV field Databricks writes as it is: no delimiter, quote, backslash or line break, and no character up to U+0020 at either end, all of which univocity trims as whitespace.
+pub(crate) const CSV_WRITTEN_FIELD: &str = r#"[^,"\\\x00-\x20]([^,"\\\r\n]*[^,"\\\x00-\x20])?"#;
+/// A CSV field Databricks writes double-quoted, a backslash before each quote: no backslash or carriage return, and no character up to U+0020 at either end.
+pub(crate) const CSV_QUOTED_FIELD: &str = r#"[^\\\x00-\x20]([^\\\r]*[^\\\x00-\x20])?"#;
+/// The start of a CSV line's first field that univocity quotes as its comment character `#`, after any characters it trims.
+pub(crate) const CSV_COMMENT_START: &str = r"^[\x00-\x20]*#";
 /// The text inside a quoted CSV field that Databricks reads as it is: not empty, and no blank at either end.
 pub(crate) const CSV_QUOTED_TEXT: &str = r#"[^"\\\r\n \t]([^"\\\r\n]*[^"\\\r\n \t])?"#;
 /// A CSV number Databricks reads into DOUBLE as the recordings show: a whole number or a plain decimal.
@@ -71,3 +77,10 @@ pub(crate) const JSON_PATH_READ: &str = r"^[$ \t\n\x0B\f\r]";
 pub(crate) const JSON_OBJECT_UNREAD: &str = r"(?s)[ \t\r\n]*([^{/#\x00-\x1f\x{FEFF} ].*)?";
 /// JSON text whose first token cannot open an array, as [`JSON_OBJECT_UNREAD`] for `[`.
 pub(crate) const JSON_ARRAY_UNREAD: &str = r"(?s)[ \t\r\n]*([^\[/#\x00-\x1f\x{FEFF} ].*)?";
+/// What a CSV or XML conversion raises for a value no recording shows Databricks reading or writing.
+pub(crate) const DOCUMENT_RECORDING_ERROR: &str =
+    "no recording shows how Databricks reads or writes this CSV or XML value";
+/// The DuckDB format of a timestamp as Spark's CSV and JSON writers write it, `yyyy-MM-dd'T'HH:mm:ss.SSS`, before its zone.
+pub(crate) const JAVA_ISO_MILLIS: &str = "%Y-%m-%dT%H:%M:%S.%g";
+/// The largest DECIMAL scale, six, whose Java BigDecimal text is never scientific, so DuckDB's text of it is Java's.
+pub(crate) const JAVA_PLAIN_DECIMAL_SCALE: u8 = 6;

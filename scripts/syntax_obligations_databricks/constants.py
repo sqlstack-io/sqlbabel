@@ -388,8 +388,13 @@ FORM_FILLS: dict[str, dict[str, str]] = {
         "view_clauses": "COMMENT 'x'",
         "refresh_clause": "AUTO",
         "step": "1",
+        "cluster_by_clause": "( c1 )",
     },
-    "db.ddl.create-streaming-table*": {"flow_clause": "FLOW INSERT BY NAME SELECT 1", "step": "1"},
+    "db.ddl.create-streaming-table*": {
+        "flow_clause": "FLOW INSERT BY NAME SELECT 1",
+        "step": "1",
+        "cluster_by_clause": "( c1 )",
+    },
     "db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot": {
         "key": "c1"
     },

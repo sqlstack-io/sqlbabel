@@ -7,12 +7,12 @@ import re
 from scripts.databricks_receipts.models import SnapshotKind
 
 ENGINE: str = "databricks"
-ENGINE_VERSION: str = "2026.47"
+ENGINE_VERSION: str = "2026.48"
 RECEIPT_FORMAT: str = "sqlquack-syntax-receipt/2"
 RUN_AUDIT_FORMAT: str = "sqlbabel-databricks-run-audit/1"
 CAPTURE: str = "execute_autocommit_in_throwaway_database"
 PARSER_CHECK: str = "whole_text"
-RUN_PREFIX: str = "databricks-2026.47-"
+RUN_PREFIX: str = "databricks-2026.48-"
 CATALOG: str = "workspace"
 SCHEMA_PREFIX: str = "sqlquack_referee_"
 

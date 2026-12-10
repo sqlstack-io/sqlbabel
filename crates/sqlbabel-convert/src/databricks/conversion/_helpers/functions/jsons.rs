@@ -10,7 +10,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
-use crate::databricks::conversion::_helpers::functions::structs::struct_type;
+use crate::databricks::conversion::_helpers::functions::structs::{
+    double_text, struct_type, zulu_timestamp_text,
+};
 use crate::databricks::conversion::_helpers::functions::variants::{unstarted, variant_text};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -25,9 +27,9 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
-    JSON_ARRAY_UNREAD, JSON_BLANK, JSON_LENIENT_START, JSON_OBJECT_UNREAD, JSON_PATH_READ,
-    JSON_RESPELLED_TEXT, JSON_UNWRITTEN, JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME,
-    VARIANT_PLAIN_DECIMAL,
+    JAVA_PLAIN_DECIMAL_SCALE, JSON_ARRAY_UNREAD, JSON_BLANK, JSON_LENIENT_START,
+    JSON_OBJECT_UNREAD, JSON_PATH_READ, JSON_RESPELLED_TEXT, JSON_UNWRITTEN, JSON_WHOLE_NUMBER,
+    SCHEMA_PLAIN_NAME, VARIANT_PLAIN_DECIMAL,
 };
 use crate::databricks::text_formats::main::_json_text_schema::json_text_schema;
 
@@ -275,7 +277,7 @@ fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(typed(written, DatabricksType::String))
 }
 
-/// `value` of `data_type` written as Databricks's JSON writer writes it, `None` for a type whose numbers, times or keys it may write otherwise; `depth` names nested lambda parameters apart.
+/// `value` of `data_type` written as Databricks's JSON writer writes it: a DOUBLE as `double_text` writes it, NaN and Infinity quoted, a DECIMAL whose Java text is never scientific, a DATE, and a TIMESTAMP as `zulu_timestamp_text` writes it, quoted; `None` for a type whose numbers, times or keys it may write otherwise; `depth` names nested lambda parameters apart.
 fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<String> {
     let e = format!("{LAMBDA_ELEMENT}{depth}");
     let scalar = |element: Element, operand: &str| match element {
@@ -290,6 +292,20 @@ fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<
         DatabricksType::String => Some(json_string(value)),
         DatabricksType::Boolean => Some(format!("CAST({value} AS VARCHAR)")),
         data_type if data_type.is_integral() => Some(format!("CAST({value} AS VARCHAR)")),
+        DatabricksType::Decimal { scale, .. } if scale <= JAVA_PLAIN_DECIMAL_SCALE => {
+            Some(format!("CAST({value} AS VARCHAR)"))
+        }
+        DatabricksType::Double => {
+            let text = double_text(value);
+            Some(format!(
+                "CASE WHEN isnan({value}) OR isinf({value}) THEN '\"' || {text} || '\"' ELSE {text} END"
+            ))
+        }
+        DatabricksType::Date => Some(format!("'\"' || CAST({value} AS VARCHAR) || '\"'")),
+        DatabricksType::Timestamp => Some(format!(
+            "'\"' || ({}) || '\"'",
+            zulu_timestamp_text(value, &raised(JSON_RECORDING_ERROR))
+        )),
         DatabricksType::Array(element) => Some(format!(
             "CASE WHEN {value} IS NULL THEN NULL ELSE '[' || array_to_string(list_transform({value}, \
              lambda {e}: coalesce({}, 'null')), ',') || ']' END",

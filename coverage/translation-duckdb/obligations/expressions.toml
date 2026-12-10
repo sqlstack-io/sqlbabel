@@ -335,6 +335,39 @@ cases = ["cases/translation/expressions/boolean.boolean-literal.toml#t002_litera
 required = true
 
 [[obligation]]
+id = "dd.expressions.case.t001"
+form = "dd.expressions.case"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT CASE WHEN x1 > 0 THEN 'pos' WHEN x1 < 0 THEN 'neg' ELSE 'zero' END AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/case.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.case.t002"
+form = "dd.expressions.case"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT CASE x1 WHEN 3 THEN 'three' WHEN 12 THEN 'twelve' END AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/case.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.case.t003"
+form = "dd.expressions.case"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "SELECT CASE WHEN x1 IS NULL THEN x2 ELSE x1 END AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/case.toml#t003_types"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.cast.cast-try-cast-as.t001"
 form = "dd.expressions.cast.cast-try-cast-as"
 kind = "type_combination"
@@ -3060,6 +3093,39 @@ note = "x1.round(1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/functions-overview.dot-call.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.in.t001"
+form = "dd.expressions.in"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 IN (3, 12, NULL) AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/in.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.in.t002"
+form = "dd.expressions.in"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "SELECT x1 NOT IN ('a', 'b') AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/in.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.in.t003"
+form = "dd.expressions.in"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "SELECT x1 IN (SELECT x2 FROM input) AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/in.toml#t003_types"]
 required = true
 
 [[obligation]]
@@ -6855,6 +6921,72 @@ note = "CAST(ROW(x1, x2) AS TUPLE(BIGINT, VARCHAR)) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/struct.tuple-type.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.subqueries.exists.t001"
+form = "dd.expressions.subqueries.exists"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT EXISTS (SELECT 1 FROM input i WHERE i.x1 > o.x1) AS r FROM input o ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.exists.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.subqueries.exists.t002"
+form = "dd.expressions.subqueries.exists"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g FROM input o WHERE NOT EXISTS (SELECT 1 FROM input i WHERE i.g = o.g AND i.x1 < 0) ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.exists.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.subqueries.quantified-comparison.t001"
+form = "dd.expressions.subqueries.quantified-comparison"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "SELECT x1 > ALL (SELECT x2 FROM input) AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.quantified-comparison.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.subqueries.quantified-comparison.t002"
+form = "dd.expressions.subqueries.quantified-comparison"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "SELECT x1 = ANY (SELECT x2 FROM input) AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.quantified-comparison.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.subqueries.scalar-subquery.t001"
+form = "dd.expressions.subqueries.scalar-subquery"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT (SELECT max(x1) FROM input) AS r FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.scalar-subquery.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.subqueries.scalar-subquery.t002"
+form = "dd.expressions.subqueries.scalar-subquery"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT (SELECT count(*) FROM input i WHERE i.g = o.g) AS r FROM input o ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.scalar-subquery.toml#t002_types"]
 required = true
 
 [[obligation]]
