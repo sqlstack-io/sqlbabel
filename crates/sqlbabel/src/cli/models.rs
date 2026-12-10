@@ -417,6 +417,9 @@ pub struct AuditArguments {
     /// Where the re-recorded results are.
     #[arg(long, default_value = AUDIT_RESULTS_DIR)]
     pub audit_results: PathBuf,
+    /// A TOML list of `[[case]]` references, each with a reason and the columns whose values change between recordings; a listed case whose result is otherwise identical is exempt and never counts as matched, any other difference fails, and so does a listed case with no re-recording or a listed column its result lacks.
+    #[arg(long, requires = "compare")]
+    pub nondeterministic: Option<PathBuf>,
     /// How to print the report on standard output.
     #[command(flatten)]
     pub output: OutputArguments,

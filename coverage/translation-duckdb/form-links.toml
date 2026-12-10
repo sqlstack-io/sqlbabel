@@ -15,22 +15,6 @@ reason = "The SELECT ... FROM input ORDER BY ordinal shell, column references, a
 
 # Arithmetic, bitwise and logical operators, each its own node.
 [[link]]
-constructs = ["node:add"]
-forms = ["dd.expressions.numeric.op-plus"]
-
-[[link]]
-constructs = ["node:pos"]
-forms = ["dd.expressions.numeric.op-plus"]
-
-[[link]]
-constructs = ["node:sub"]
-forms = ["dd.expressions.numeric.op-minus"]
-
-[[link]]
-constructs = ["node:neg"]
-forms = ["dd.expressions.numeric.op-minus"]
-
-[[link]]
 constructs = ["node:mul"]
 forms = ["dd.expressions.numeric.op-star"]
 
@@ -201,7 +185,7 @@ constructs = ["syntax:double_colon_cast"]
 forms = ["dd.expressions.cast.double-colon"]
 
 [[no_form]]
-constructs = ["node:cast", "node:try_cast", "cast:ARRAY", "cast:BIGINT", "cast:BIGNUM", "cast:BINARY", "cast:BLOB", "cast:BOOLEAN", "cast:CHAR", "cast:DATE", "cast:DECIMAL", "cast:DOUBLE", "cast:FLOAT", "cast:INT", "cast:INT128", "cast:INT16", "cast:INT32", "cast:INT64", "cast:INTERVAL", "cast:OBJECT", "cast:SMALLINT", "cast:STRING", "cast:TIME", "cast:TIMESTAMP", "cast:TIMESTAMPTZ", "cast:TINYINT", "cast:TUPLE", "cast:UBIGINT", "cast:UINT128", "cast:UINT16", "cast:UINT32", "cast:UINT64", "cast:UINT8", "cast:UINTEGER", "cast:USMALLINT", "cast:UTINYINT", "cast:UUID", "cast:VARCHAR", "cast:VARIANT"]
+constructs = ["node:cast", "node:try_cast", "cast:ARRAY", "cast:BIGINT", "cast:BIGNUM", "cast:BINARY", "cast:BLOB", "cast:BOOLEAN", "cast:CHAR", "cast:DATE", "cast:DECIMAL", "cast:DOUBLE", "cast:FLOAT", "cast:INT", "cast:INT128", "cast:INT16", "cast:INT32", "cast:INT64", "cast:INTERVAL", "cast:OBJECT", "cast:SMALLINT", "cast:STRING", "cast:TIME", "cast:TIME_NS", "cast:TIMESTAMP", "cast:TIMESTAMP_MS", "cast:TIMESTAMP_NS", "cast:TIMESTAMP_S", "cast:TIMESTAMPTZ", "cast:TIMESTAMPTZ_NS", "cast:TINYINT", "cast:TUPLE", "cast:UBIGINT", "cast:UINT128", "cast:UINT16", "cast:UINT32", "cast:UINT64", "cast:UINT8", "cast:UINTEGER", "cast:USMALLINT", "cast:UTINYINT", "cast:UUID", "cast:VARCHAR", "cast:VARIANT"]
 reason = "A cast and the type it names are read only by the type and cast forms' cited cases."
 
 # Literals, identifiers and the trailing comma: the tree keeps no trace of a literal's lexical kind, an
@@ -448,6 +432,10 @@ reason = "x[i] reads as one subscript node over text, lists and maps alike; the 
 constructs = ["node:subscript", "spelling:subscript_index"]
 
 [[no_form]]
+constructs = ["node:add", "node:sub", "node:pos", "node:neg"]
+reason = "+ and -, binary or unary, are read only by the forms their cases cite, whatever the types."
+
+[[no_form]]
 constructs = ["node:similar_to", "node:subscript", "spelling:subscript_index"]
 reason = "SIMILAR TO and a subscript are read only by their forms' cited cases."
 
@@ -476,3 +464,132 @@ constructs = ["fn:REGEXP_MATCHES"]
 [[within]]
 constructs = ["cast:BIT"]
 forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "dd.functions.bitstring.octet-length"]
+
+# greatest, least, isinf and isfinite each name a form per argument type, and a call reaches them by
+# name; a statement reading columns of one of these types reaches only that type's forms.
+[[within]]
+column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INT"]
+forms = ["dd.functions.numeric.isfinite", "dd.functions.numeric.isinf"]
+
+# The number page's greatest and least also list a VARCHAR signature, so text reaches them too.
+[[within]]
+column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INT", "cast:VARCHAR"]
+forms = ["dd.functions.numeric.greatest", "dd.functions.numeric.least"]
+
+[[within]]
+column_types = ["cast:VARCHAR"]
+forms = ["dd.functions.text.greatest", "dd.functions.text.least"]
+
+[[within]]
+column_types = ["cast:DATE"]
+forms = ["dd.functions.date.greatest", "dd.functions.date.isfinite", "dd.functions.date.isinf", "dd.functions.date.least"]
+
+[[within]]
+column_types = ["cast:TIMESTAMP"]
+forms = ["dd.functions.timestamp.greatest", "dd.functions.timestamp.isfinite", "dd.functions.timestamp.isinf", "dd.functions.timestamp.least"]
+
+[[within]]
+column_types = ["cast:TIMESTAMPTZ"]
+forms = ["dd.functions.timestamptz.greatest", "dd.functions.timestamptz.isfinite", "dd.functions.timestamptz.isinf", "dd.functions.timestamptz.least"]
+
+# Dates, times, timestamps and intervals: EXTRACT and INTERVAL each read as one node whatever the type,
+# and arithmetic over them reads as the arithmetic node of numbers, so each form is credited by its
+# own cases. A DATE or TIME literal keeps its spelling; the other literals and type spellings read as
+# casts, and current_timestamp, localtime and localtimestamp read as column names.
+[[cited_forms]]
+forms = [
+  "dd.expressions.interval.extract",
+  "dd.expressions.time.extract",
+  "dd.expressions.timestamp.extract",
+  "dd.expressions.timestamptz.extract",
+  "dd.functions.date.extract",
+]
+reason = "EXTRACT(part FROM x) reads as one node whatever the type of x; each form's cases must extract from its own type."
+constructs = ["node:extract"]
+
+[[cited_forms]]
+forms = ["dd.expressions.interval.interval-string", "dd.expressions.interval.interval-unit"]
+reason = "INTERVAL 'text' and INTERVAL n unit read as one node; each form's cases must write its own spelling."
+constructs = ["node:interval"]
+
+[[cited_forms]]
+forms = [
+  "dd.expressions.date.op-plus",
+  "dd.expressions.interval.op-plus",
+  "dd.expressions.numeric.op-plus",
+  "dd.expressions.time.op-plus",
+  "dd.expressions.timestamp.op-plus",
+  "dd.expressions.timestamptz.op-plus",
+]
+reason = "x + y reads as one node whatever the types of x and y; each form's cases must add its own types."
+constructs = ["node:add"]
+
+[[cited_forms]]
+forms = ["dd.expressions.numeric.op-plus"]
+reason = "Unary +x reads as its own node. DuckDB's page documents only binary <x> + <y>, so the form's unary obligations come from the obligation generator, not the page; the cases citing them write +x over numbers."
+constructs = ["node:pos"]
+
+[[cited_forms]]
+forms = [
+  "dd.expressions.date.op-minus",
+  "dd.expressions.interval.op-minus",
+  "dd.expressions.numeric.op-minus",
+  "dd.expressions.time.op-minus",
+  "dd.expressions.timestamp.op-minus",
+  "dd.expressions.timestamptz.op-minus",
+]
+reason = "x - y reads as one node whatever the types of x and y; each form's cases must subtract its own types."
+constructs = ["node:sub"]
+
+[[cited_forms]]
+forms = ["dd.expressions.numeric.op-minus"]
+reason = "Unary -x reads as its own node. DuckDB's page documents only binary <x> - <y>, so the form's unary obligations come from the obligation generator, not the page; the cases citing them write -x over numbers."
+constructs = ["node:neg"]
+
+[[cited_forms]]
+forms = [
+  "dd.expressions.time.time-literal",
+  "dd.expressions.time.time-types",
+  "dd.expressions.timestamp.timestamp-literal",
+  "dd.expressions.timestamp.timestamp-types",
+  "dd.expressions.timestamptz.current-timestamp",
+  "dd.expressions.timestamptz.localtime",
+  "dd.expressions.timestamptz.localtimestamp",
+]
+reason = "TIMETZ, TIMESTAMP_NS, TIMESTAMP_MS, TIMESTAMP_S and TIMESTAMPTZ literals and the time and timestamp type spellings read as casts to the type they name, and current_timestamp, localtime and localtimestamp read as column names; each form's cases must write its own spelling."
+constructs = ["node:select"]
+
+[[link]]
+constructs = ["spelling:date_literal"]
+forms = ["dd.expressions.date.date-literal"]
+
+[[no_form]]
+constructs = ["node:extract", "node:interval", "spelling:time_literal", "spelling:timestamp_literal"]
+reason = "EXTRACT is read only by the EXTRACT forms' cited cases, an INTERVAL value only by the interval literal forms' cited cases, and a TIME or TIMESTAMP literal only by its literal form's cited cases; date_part and the functions taking an interval link by name."
+
+# datepart is the date and time date_part forms' second spelling; the interval datepart form links by name.
+[[link]]
+constructs = ["fn:DATEPART"]
+forms = ["dd.functions.date.date-part", "dd.functions.time.date-part"]
+
+# datediff, datesub and datetrunc are the date and time date_diff, date_sub and date_trunc forms' second
+# spellings, and current_date() is today's; the timestamp forms have no second spelling.
+[[link]]
+constructs = ["fn:DATEDIFF"]
+forms = ["dd.functions.date.date-diff", "dd.functions.time.date-diff"]
+
+[[link]]
+constructs = ["fn:DATESUB"]
+forms = ["dd.functions.date.date-sub", "dd.functions.time.date-sub"]
+
+[[link]]
+constructs = ["fn:DATETRUNC"]
+forms = ["dd.functions.date.date-trunc"]
+
+[[link]]
+constructs = ["fn:CURRENT_DATE"]
+forms = ["dd.functions.date.today"]
+
+[[link]]
+constructs = ["node:at_time_zone"]
+forms = ["dd.expressions.timestamptz.at-time-zone"]

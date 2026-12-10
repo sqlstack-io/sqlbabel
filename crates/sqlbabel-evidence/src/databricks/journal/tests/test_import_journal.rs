@@ -286,6 +286,33 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
             },
         },
         OutcomeTestCase {
+            description: "a partition location a Delta table refuses, a whole message without a class, is the case's outcome",
+            fields: failed("ALTER TABLE SET LOCATION does not support partition for v2 tables."),
+            expected_outcome: Outcome {
+                sqlstate: None,
+                pending_reason: None,
+                already_recorded: 1,
+                environment: false,
+            },
+        },
+        OutcomeTestCase {
+            description: "a connector GET of a file the volume does not hold is the case's outcome",
+            fields: failed(
+                "Staging operation over HTTP was unsuccessful: 404-{\"error_code\" : \"NOT_FOUND\"}",
+            ),
+            expected_outcome: Outcome {
+                sqlstate: None,
+                pending_reason: None,
+                already_recorded: 1,
+                environment: false,
+            },
+        },
+        OutcomeTestCase {
+            description: "a staging failure other than a missing file depends on the environment",
+            fields: failed("Staging operation over HTTP was unsuccessful: 503-unavailable"),
+            expected_outcome: pending("SQLSTATE unknown"),
+        },
+        OutcomeTestCase {
             description: "a recordable message without a SQLSTATE must be the whole message",
             fields: failed("integer overflow in the account's quota"),
             expected_outcome: pending("SQLSTATE unknown"),

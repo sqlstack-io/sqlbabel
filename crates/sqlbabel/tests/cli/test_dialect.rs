@@ -4,8 +4,8 @@ use crate::helpers::{
 };
 use crate::test_types::{
     CaseMappingTestCase, ChainValueTestCase, ConvertTestCase, DialectReportTestCase,
-    DiscoveredConfigTestCase, EpochCountTestCase, JvmLimitTestCase, RunErrorTestCase,
-    ScriptTestCase, StrictModeTestCase, ZoneScriptTestCase,
+    DiscoveredConfigTestCase, EpochCountTestCase, JsonNumberTestCase, JvmLimitTestCase,
+    RunErrorTestCase, ScriptTestCase, StrictModeTestCase, ZoneScriptTestCase,
 };
 
 /// One `[allow]` naming known differences of Snowflake, Databricks and PostgreSQL.
@@ -1602,6 +1602,74 @@ fn given_duckdb_lower_and_upper_when_converting_to_bigquery_then_the_guard_stays
         );
         assert_eq!(
             stderr.matches("note: lower and upper raise").count(),
+            test_case.expected_notes,
+            "{}: {stderr}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_duckdb_json_read_when_converting_to_bigquery_then_numbers_print_as_duckdbs_unless_json_number_text_is_allowed_outside_strict_mode()
+ {
+    let column = "WITH input AS (SELECT 1 AS ordinal, CAST('{\"a\": 2.50}' AS JSON) AS x1) SELECT x1 ->> '$.a' AS r FROM input ORDER BY ordinal";
+    let literal = "WITH input AS (SELECT 1 AS ordinal) SELECT CAST('{\"a\": 2.50}' AS JSON) ->> '$.a' AS r FROM input ORDER BY ordinal";
+    let allowed = &[
+        "convert",
+        "--dialect",
+        "duckdb",
+        "--target",
+        "bigquery",
+        "--config",
+        "sqlbabel.toml",
+    ];
+    let test_cases = [
+        JsonNumberTestCase {
+            description: "the defaults rewrite each number of a column's JSON and note it once",
+            arguments: &["convert", "--dialect", "duckdb", "--target", "bigquery"],
+            policy_file: None,
+            sql: column,
+            expected_select: "CASE WHEN REGEXP_CONTAINS(p, r'^-?[0-9]')",
+            expected_notes: 1,
+        },
+        JsonNumberTestCase {
+            description: "allowed json_number_text reads the stored text with no rewrite and no note",
+            arguments: allowed,
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_json_number_text.toml"),
+            sql: column,
+            expected_select: "ARRAY(SELECT CASE WHEN STARTS_WITH(p, '\"')",
+            expected_notes: 0,
+        },
+        JsonNumberTestCase {
+            description: "--strict ignores the allowance: a literal document folds to the text DuckDB prints",
+            arguments: &[
+                "convert",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+                "--strict",
+                "--config",
+                "sqlbabel.toml",
+            ],
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_json_number_text.toml"),
+            sql: literal,
+            expected_select: "SELECT '2.5' AS r ",
+            expected_notes: 0,
+        },
+    ];
+    for test_case in test_cases {
+        let (exit_code, stdout, stderr) =
+            run_beside_policy(test_case.arguments, (test_case.policy_file, test_case.sql));
+
+        assert_eq!(exit_code, Some(0), "{}: {stderr}", test_case.description);
+        assert!(
+            stdout.contains(test_case.expected_select),
+            "{}: {stdout}",
+            test_case.description
+        );
+        assert_eq!(
+            stderr.matches("note: JSON numbers are written").count(),
             test_case.expected_notes,
             "{}: {stderr}",
             test_case.description

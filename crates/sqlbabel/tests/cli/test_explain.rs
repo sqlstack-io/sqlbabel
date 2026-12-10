@@ -69,7 +69,7 @@ fn given_a_code_or_known_difference_when_explained_then_it_prints_or_the_command
             input: "",
             expected_exit_code: Some(0),
             expected_stdout_mentions: &[
-                "json_syntax_raise: BigQuery rejects four kinds of JSON DuckDB reads\n",
+                "json_syntax_raise: BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates\n",
                 "a trailing comma, NaN or Infinity, a number past the double range, and nesting past 500 levels",
                 "\nfails with: an error\n",
             ],

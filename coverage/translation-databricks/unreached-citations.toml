@@ -4,7 +4,3 @@
 [[citation]]
 obligation = "db.expressions.object-type.t001"
 case = "cases/translation/expressions/object-type.pa.hand.toml#p001"
-
-[[citation]]
-obligation = "db.query.select-column-list.t001"
-case = "cases/translation/query/names.pa.hand.toml#p001"

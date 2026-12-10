@@ -4,8 +4,11 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
+use crate::duckdb::conversion::_helpers::expressions::date_functions::shifted;
+use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, extract_node};
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
-use crate::duckdb::conversion::_helpers::expressions::json::REPRINTED_NUMBERS;
+use crate::duckdb::conversion::_helpers::expressions::intervals::interval_node;
+use crate::duckdb::conversion::_helpers::expressions::json::{Read, json_read};
 use crate::duckdb::conversion::_helpers::expressions::literals::{literal, null};
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not,
@@ -19,7 +22,7 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
+    field, flag, identifier, node_kind, refused, understood, unresolved_node,
 };
 use crate::duckdb::conversion::constants::{FUNCTION_KIND, LITERAL_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
@@ -36,7 +39,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "column" => column(payload, site),
         "literal" => {
             let _rule = site.log.rule(LITERAL_RULE);
-            literal(payload)
+            literal(payload, site)
         }
         "boolean" => {
             let _rule = site.log.rule(LITERAL_RULE);
@@ -72,6 +75,14 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
+        "extract" => extract_node(payload, site),
+        "at_time_zone" => {
+            let at = understood(payload, "at_time_zone", &["this", "zone"])?;
+            let x = expression(field(at, "this"), site)?;
+            let zone = expression(field(at, "zone"), site)?;
+            shifted("at_time_zone", (&zone, &x), site)
+        }
+        "interval" => interval_node(payload, site),
         "like" | "i_like" => like_node(kind, payload, site),
         "subscript" => {
             let node = understood(payload, "subscript", &["this", "index"])?;
@@ -103,8 +114,11 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let right = expression(field(concat, "right"), site)?;
             concatenated(left, right, site)
         }
-        "j_s_o_n_extract" | "j_s_o_n_extract_scalar" | "j_s_o_n_extract_path" => {
-            Err(outside(kind, REPRINTED_NUMBERS.to_owned()))
+        "j_s_o_n_extract" => {
+            let node = understood(payload, kind, &["this", "expression"])?;
+            let x = expression(field(node, "this"), site)?;
+            let path = expression(field(node, "expression"), site)?;
+            json_read("->", (&x, Some(&path)), Read::Json, site)
         }
         FUNCTION_KIND => call(payload, site),
         kind => Err(refused(
@@ -122,6 +136,7 @@ pub(crate) fn constant(value: Constant, data_type: DuckdbType) -> Emitted {
         constant: Some(value),
         atomic: true,
         integer_literal: false,
+        json_read: None,
     }
 }
 
@@ -155,7 +170,15 @@ fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             string_function("starts_with", &args, site)
                 .unwrap_or_else(|| Err(refused("operator", "no rule converts `^@`".to_owned())))
         }
-        "->" | "->>" => Err(outside("operator", REPRINTED_NUMBERS.to_owned())),
+        "->" | "->>" => {
+            let x = expression(field(operator, "this"), site)?;
+            let path = expression(field(operator, "expression"), site)?;
+            let read = match name.as_str() {
+                "->" => Read::Json,
+                _ => Read::Text,
+            };
+            json_read(&name, (&x, Some(&path)), read, site)
+        }
         _ => Err(refused(
             "operator",
             format!("no rule converts the operator `{name}`"),
@@ -196,5 +219,5 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
     site.scope
         .read(&name)
-        .map_err(|reason| unresolved_node("column", reason))
+        .or_else(|reason| clock(&name, site).ok_or_else(|| unresolved_node("column", reason)))
 }

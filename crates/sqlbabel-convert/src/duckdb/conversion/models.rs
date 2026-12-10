@@ -36,6 +36,16 @@ pub enum DuckdbType {
     Blob,
     /// `JSON`, text DuckDB has read as JSON, which BigQuery holds as a STRING.
     Json,
+    /// `DATE`, a day of the proleptic Gregorian calendar.
+    Date,
+    /// `TIMESTAMP`, a date and time of day to the microsecond, without a zone.
+    Timestamp,
+    /// `TIMESTAMPTZ`, an instant to the microsecond.
+    TimestampTz,
+    /// `TIME`, a time of day to the microsecond.
+    Time,
+    /// `INTERVAL`: months, days and microseconds, each apart.
+    Interval,
     /// A bare `NULL`, which takes the type its context gives it.
     Null,
 }
@@ -64,7 +74,22 @@ impl DuckdbType {
             Self::Varchar => "VARCHAR".to_owned(),
             Self::Blob => "BLOB".to_owned(),
             Self::Json => "JSON".to_owned(),
+            Self::Date => "DATE".to_owned(),
+            Self::Timestamp => "TIMESTAMP".to_owned(),
+            Self::TimestampTz => "TIMESTAMPTZ".to_owned(),
+            Self::Time => "TIME".to_owned(),
+            Self::Interval => "INTERVAL".to_owned(),
             Self::Null => "NULL".to_owned(),
+        }
+    }
+
+    /// The type as a recorded call names an argument's family: the name a column of the type adds as a cast key, `cast:<family>`, such as `INT` for INTEGER and `VARIANT` for JSON.
+    pub fn family(self) -> String {
+        match self {
+            Self::Signed { bits: 32 } => "INT".to_owned(),
+            Self::Decimal { .. } => "DECIMAL".to_owned(),
+            Self::Json => "VARIANT".to_owned(),
+            _ => self.name(),
         }
     }
 
@@ -77,6 +102,11 @@ impl DuckdbType {
             Self::Double => "FLOAT64",
             Self::Varchar | Self::Json => "STRING",
             Self::Blob => "BYTES",
+            Self::Date => "DATE",
+            Self::Timestamp => "DATETIME",
+            Self::TimestampTz => "TIMESTAMP",
+            Self::Time => "TIME",
+            Self::Interval => "INTERVAL",
         }
     }
 
@@ -105,6 +135,14 @@ impl DuckdbType {
         self.integer_range().is_some()
     }
 
+    /// Whether the type is a date, a time, a timestamp or an interval.
+    pub fn is_temporal(self) -> bool {
+        matches!(
+            self,
+            Self::Date | Self::Timestamp | Self::TimestampTz | Self::Time | Self::Interval
+        )
+    }
+
     /// Whether the type is a number: an integer, a DECIMAL or a DOUBLE.
     pub fn is_numeric(self) -> bool {
         self.is_integer() || matches!(self, Self::Decimal { .. } | Self::Double)
@@ -130,6 +168,8 @@ impl DuckdbType {
 pub struct DuckdbOptions {
     /// Write `lower` and `upper` as BigQuery's LOWER and UPPER with no guard, accepting BigQuery's case for the rare characters the engines map differently.
     pub case_mapping: bool,
+    /// Read JSON numbers with the text they are stored as, where DuckDB re-prints them.
+    pub json_number_text: bool,
 }
 
 /// BigQuery SQL for one DuckDB statement, and what the conversion relied on.
@@ -156,6 +196,8 @@ pub(crate) struct Emitted {
     pub(crate) atomic: bool,
     /// Whether the value is an integer literal as written, which DuckDB fits to the other operand's integer type.
     pub(crate) integer_literal: bool,
+    /// For a JSON value read, the SQL the read wrote and BigQuery's JSON text of the value, so a cast of the read itself reads a number without the text DuckDB prints.
+    pub(crate) json_read: Option<(String, String)>,
 }
 
 impl Emitted {
@@ -185,4 +227,19 @@ pub(crate) enum Constant {
     Text(String),
     /// A BLOB.
     Bytes(Vec<u8>),
+    /// A date, time or timestamp, as the BigQuery SQL that writes it: a literal, or the range guard's raise.
+    Temporal(String),
+    /// An interval within BigQuery's range.
+    Interval(Span),
+}
+
+/// An interval's three parts, kept apart as DuckDB and BigQuery both keep them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Span {
+    /// Months, years counting twelve.
+    pub(crate) months: i64,
+    /// Days.
+    pub(crate) days: i64,
+    /// Microseconds.
+    pub(crate) micros: i64,
 }

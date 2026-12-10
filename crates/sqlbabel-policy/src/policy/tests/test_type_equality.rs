@@ -105,6 +105,30 @@ fn given_databricks_text_types_when_matching_then_only_the_rendered_types_admit_
             duckdb: "INTEGER[]",
             expected_reason: None,
         },
+        TypeEqualityTestCase {
+            description: "a GEOMETRY(ANY), whose keyword argument matches only itself, compares by its text",
+            snowflake: "GEOMETRY(ANY)",
+            duckdb: "VARCHAR",
+            expected_reason: Some("returns a GEOMETRY value"),
+        },
+        TypeEqualityTestCase {
+            description: "a GEOMETRY of another keyword is another type",
+            snowflake: "GEOMETRY(SOME)",
+            duckdb: "VARCHAR",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a GEOMETRY of an SRID no equality declares is another type",
+            snowflake: "GEOMETRY(3857)",
+            duckdb: "VARCHAR",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a GEOGRAPHY(4326) compares by its text",
+            snowflake: "GEOGRAPHY(4326)",
+            duckdb: "VARCHAR",
+            expected_reason: Some("returns a GEOGRAPHY value"),
+        },
     ];
 
     for test_case in test_cases {

@@ -3890,10 +3890,10 @@ required = true
 [[obligation]]
 id = "pg.functions.array.trim-array.t001"
 form = "pg.functions.array.trim-array"
-kind = "type_combination"
+kind = "error_parity"
 target = "integer[], integer"
 note = "trim_array with arguments of type integer[], @n."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/array.trim-array.toml#t001_types_1"]
 required = true
@@ -3929,6 +3929,17 @@ note = "trim_array with a text value where the page documents integer[]."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/array.trim-array.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.trim-array.t005"
+form = "pg.functions.array.trim-array"
+kind = "type_combination"
+target = "integer[], integer"
+note = "trim_array with arguments of type integer[], integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.trim-array.toml#t007_rows"]
 required = true
 
 [[obligation]]
@@ -4374,10 +4385,10 @@ required = true
 [[obligation]]
 id = "pg.functions.binarystring.get-bit.t001"
 form = "pg.functions.binarystring.get-bit"
-kind = "type_combination"
+kind = "error_parity"
 target = "bytea, bigint"
 note = "get_bit with arguments of type bytea, bigint."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/binarystring.get-bit.toml#t001_types_1"]
 required = true
@@ -4416,12 +4427,23 @@ cases = ["cases/translation/functions/binarystring.get-bit.toml#t007_wrong_kind"
 required = true
 
 [[obligation]]
+id = "pg.functions.binarystring.get-bit.t005"
+form = "pg.functions.binarystring.get-bit"
+kind = "type_combination"
+target = "bytea, bigint"
+note = "get_bit with arguments of type bytea, bigint, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/binarystring.get-bit.toml#t008_rows"]
+required = true
+
+[[obligation]]
 id = "pg.functions.binarystring.get-byte.t001"
 form = "pg.functions.binarystring.get-byte"
-kind = "type_combination"
+kind = "error_parity"
 target = "bytea, integer"
 note = "get_byte with arguments of type bytea, @n."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/binarystring.get-byte.toml#t001_types_1"]
 required = true
@@ -4457,6 +4479,17 @@ note = "get_byte with a text value where the page documents bytea."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/binarystring.get-byte.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.binarystring.get-byte.t005"
+form = "pg.functions.binarystring.get-byte"
+kind = "type_combination"
+target = "bytea, integer"
+note = "get_byte with arguments of type bytea, integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/binarystring.get-byte.toml#t006_rows"]
 required = true
 
 [[obligation]]
@@ -4605,10 +4638,10 @@ required = true
 [[obligation]]
 id = "pg.functions.binarystring.overlay-placing-from.t001"
 form = "pg.functions.binarystring.overlay-placing-from"
-kind = "type_combination"
+kind = "error_parity"
 target = "bytea, bytea, integer"
 note = "overlay with arguments of type bytea, bytea, integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/binarystring.overlay-placing-from.toml#t001_types_1"]
 required = true
@@ -4655,6 +4688,17 @@ note = "overlay with a text value where the page documents bytea."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/binarystring.overlay-placing-from.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.binarystring.overlay-placing-from.t006"
+form = "pg.functions.binarystring.overlay-placing-from"
+kind = "type_combination"
+target = "bytea, bytea, integer"
+note = "overlay with arguments of type bytea, bytea, integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/binarystring.overlay-placing-from.toml#t010_rows"]
 required = true
 
 [[obligation]]
@@ -4781,10 +4825,10 @@ required = true
 [[obligation]]
 id = "pg.functions.binarystring.set-bit.t001"
 form = "pg.functions.binarystring.set-bit"
-kind = "type_combination"
+kind = "error_parity"
 target = "bytea, bigint, integer"
 note = "set_bit with arguments of type bytea, bigint, integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/binarystring.set-bit.toml#t001_types_1"]
 required = true
@@ -4834,12 +4878,23 @@ cases = ["cases/translation/functions/binarystring.set-bit.toml#t009_wrong_kind"
 required = true
 
 [[obligation]]
+id = "pg.functions.binarystring.set-bit.t006"
+form = "pg.functions.binarystring.set-bit"
+kind = "type_combination"
+target = "bytea, bigint, integer"
+note = "set_bit with arguments of type bytea, bigint, integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/binarystring.set-bit.toml#t010_rows"]
+required = true
+
+[[obligation]]
 id = "pg.functions.binarystring.set-byte.t001"
 form = "pg.functions.binarystring.set-byte"
-kind = "type_combination"
+kind = "error_parity"
 target = "bytea, integer, integer"
 note = "set_byte with arguments of type bytea, @n, integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/binarystring.set-byte.toml#t001_types_1"]
 required = true
@@ -4886,6 +4941,17 @@ note = "set_byte with a text value where the page documents bytea."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/binarystring.set-byte.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.binarystring.set-byte.t006"
+form = "pg.functions.binarystring.set-byte"
+kind = "type_combination"
+target = "bytea, integer, integer"
+note = "set_byte with arguments of type bytea, integer, integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/binarystring.set-byte.toml#t009_rows"]
 required = true
 
 [[obligation]]
@@ -5254,10 +5320,10 @@ required = true
 [[obligation]]
 id = "pg.functions.bitstring.get-bit.t001"
 form = "pg.functions.bitstring.get-bit"
-kind = "type_combination"
+kind = "error_parity"
 target = "bit(3), integer"
 note = "get_bit with arguments of type bit, @n."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/bitstring.get-bit.toml#t001_types_1"]
 required = true
@@ -5293,6 +5359,17 @@ note = "get_bit with a text value where the page documents bit."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/bitstring.get-bit.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.get-bit.t005"
+form = "pg.functions.bitstring.get-bit"
+kind = "type_combination"
+target = "bit(3), integer"
+note = "get_bit with arguments of type bit(3), integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.get-bit.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -5364,10 +5441,10 @@ required = true
 [[obligation]]
 id = "pg.functions.bitstring.overlay-placing-from.t001"
 form = "pg.functions.bitstring.overlay-placing-from"
-kind = "type_combination"
+kind = "error_parity"
 target = "bit(3), bit(3), integer"
 note = "overlay with arguments of type bit, bit, integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/bitstring.overlay-placing-from.toml#t001_types_1"]
 required = true
@@ -5417,6 +5494,17 @@ cases = ["cases/translation/functions/bitstring.overlay-placing-from.toml#t007_w
 required = true
 
 [[obligation]]
+id = "pg.functions.bitstring.overlay-placing-from.t006"
+form = "pg.functions.bitstring.overlay-placing-from"
+kind = "type_combination"
+target = "bit(3), bit(3), integer"
+note = "overlay with arguments of type bit(3), bit(3), integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.overlay-placing-from.toml#t008_rows"]
+required = true
+
+[[obligation]]
 id = "pg.functions.bitstring.position-in.t001"
 form = "pg.functions.bitstring.position-in"
 kind = "type_combination"
@@ -5463,10 +5551,10 @@ required = true
 [[obligation]]
 id = "pg.functions.bitstring.set-bit.t001"
 form = "pg.functions.bitstring.set-bit"
-kind = "type_combination"
+kind = "error_parity"
 target = "bit(3), integer, integer"
 note = "set_bit with arguments of type bit, @n, integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/bitstring.set-bit.toml#t001_types_1"]
 required = true
@@ -5513,6 +5601,17 @@ note = "set_bit with a text value where the page documents bit."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/bitstring.set-bit.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.set-bit.t006"
+form = "pg.functions.bitstring.set-bit"
+kind = "type_combination"
+target = "bit(3), integer, integer"
+note = "set_bit with arguments of type bit(3), integer, integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.set-bit.toml#t008_rows"]
 required = true
 
 [[obligation]]
@@ -9401,10 +9500,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.json-array-elements-text.t001"
 form = "pg.functions.json.json-array-elements-text"
-kind = "type_combination"
+kind = "error_parity"
 target = "json"
 note = "json_array_elements_text with arguments of type json."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-array-elements-text.toml#t001_types_1"]
 required = true
@@ -9432,12 +9531,23 @@ cases = ["cases/translation/functions/json.json-array-elements-text.toml#t004_wr
 required = true
 
 [[obligation]]
-id = "pg.functions.json.json-array-length.t001"
-form = "pg.functions.json.json-array-length"
+id = "pg.functions.json.json-array-elements-text.t004"
+form = "pg.functions.json.json-array-elements-text"
 kind = "type_combination"
 target = "json"
-note = "json_array_length with arguments of type json."
+note = "json_array_elements_text with arguments of type json, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements-text.toml#t005_rows"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-length.t001"
+form = "pg.functions.json.json-array-length"
+kind = "error_parity"
+target = "json"
+note = "json_array_length with arguments of type json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-array-length.toml#t001_types_1"]
 required = true
@@ -9462,6 +9572,17 @@ note = "json_array_length with a integer value where the page documents json."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-array-length.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-length.t004"
+form = "pg.functions.json.json-array-length"
+kind = "type_combination"
+target = "json"
+note = "json_array_length with arguments of type json, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-length.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -9588,10 +9709,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.json-each.t001"
 form = "pg.functions.json.json-each"
-kind = "type_combination"
+kind = "error_parity"
 target = "json"
 note = "json_each with arguments of type json."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-each.toml#t001_types_1"]
 required = true
@@ -9619,12 +9740,23 @@ cases = ["cases/translation/functions/json.json-each.toml#t004_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.json-each-text.t001"
-form = "pg.functions.json.json-each-text"
+id = "pg.functions.json.json-each.t004"
+form = "pg.functions.json.json-each"
 kind = "type_combination"
 target = "json"
-note = "json_each_text with arguments of type json."
+note = "json_each with arguments of type json, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-each.toml#t005_rows"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-each-text.t001"
+form = "pg.functions.json.json-each-text"
+kind = "error_parity"
+target = "json"
+note = "json_each_text with arguments of type json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-each-text.toml#t001_types_1"]
 required = true
@@ -9649,6 +9781,17 @@ note = "json_each_text with a integer value where the page documents json."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-each-text.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-each-text.t004"
+form = "pg.functions.json.json-each-text"
+kind = "type_combination"
+target = "json"
+note = "json_each_text with arguments of type json, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-each-text.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -9819,10 +9962,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.json-object-keys.t001"
 form = "pg.functions.json.json-object-keys"
-kind = "type_combination"
+kind = "error_parity"
 target = "json"
 note = "json_object_keys with arguments of type json."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-object-keys.toml#t001_types_1"]
 required = true
@@ -9847,6 +9990,17 @@ note = "json_object_keys with a integer value where the page documents json."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-object-keys.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object-keys.t004"
+form = "pg.functions.json.json-object-keys"
+kind = "type_combination"
+target = "json"
+note = "json_object_keys with arguments of type json, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object-keys.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -10083,10 +10237,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.json-serialize.t003"
 form = "pg.functions.json.json-serialize"
-kind = "type_combination"
+kind = "error_parity"
 target = "text"
 note = "json_serialize with arguments of type text."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-serialize.toml#t002_types_2"]
 required = true
@@ -10111,6 +10265,17 @@ note = "json_serialize with a text value where the page documents integer."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-serialize.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-serialize.t006"
+form = "pg.functions.json.json-serialize"
+kind = "type_combination"
+target = "text"
+note = "json_serialize with arguments of type text, on values PostgreSQL returns rows for, in place of t002_types_2, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-serialize.toml#t007_rows"]
 required = true
 
 [[obligation]]
@@ -10204,10 +10369,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.json-to-record.t003"
 form = "pg.functions.json.json-to-record"
-kind = "type_combination"
+kind = "error_parity"
 target = "json"
 note = "json_to_record with arguments of type json."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-to-record.toml#t001_types_1"]
 required = true
@@ -10232,6 +10397,17 @@ note = "json_to_record with a integer value where the page documents json."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.json-to-record.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-record.t006"
+form = "pg.functions.json.json-to-record"
+kind = "type_combination"
+target = "json"
+note = "json_to_record with arguments of type json, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-record.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -10358,10 +10534,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.jsonb-array-elements.t001"
 form = "pg.functions.json.jsonb-array-elements"
-kind = "type_combination"
+kind = "error_parity"
 target = "jsonb"
 note = "jsonb_array_elements with arguments of type jsonb."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-array-elements.toml#t001_types_1"]
 required = true
@@ -10386,6 +10562,17 @@ note = "jsonb_array_elements with a integer value where the page documents jsonb
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-array-elements.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-elements.t004"
+form = "pg.functions.json.jsonb-array-elements"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_array_elements with arguments of type jsonb, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-elements.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -10578,10 +10765,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.jsonb-build-object.t004"
 form = "pg.functions.json.jsonb-build-object"
-kind = "type_combination"
+kind = "error_parity"
 target = "text[]"
 note = "jsonb_build_object with arguments of type text[]."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-build-object.toml#t002_types_2"]
 required = true
@@ -10609,12 +10796,23 @@ cases = ["cases/translation/functions/json.jsonb-build-object.toml#t006_wrong_ki
 required = true
 
 [[obligation]]
+id = "pg.functions.json.jsonb-build-object.t007"
+form = "pg.functions.json.jsonb-build-object"
+kind = "type_combination"
+target = "text[]"
+note = "jsonb_build_object with arguments of type text[], on values PostgreSQL returns rows for, in place of t002_types_2, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-object.toml#t007_rows"]
+required = true
+
+[[obligation]]
 id = "pg.functions.json.jsonb-each.t001"
 form = "pg.functions.json.jsonb-each"
-kind = "type_combination"
+kind = "error_parity"
 target = "jsonb"
 note = "jsonb_each with arguments of type jsonb."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-each.toml#t001_types_1"]
 required = true
@@ -10642,12 +10840,23 @@ cases = ["cases/translation/functions/json.jsonb-each.toml#t004_wrong_kind"]
 required = true
 
 [[obligation]]
-id = "pg.functions.json.jsonb-each-text.t001"
-form = "pg.functions.json.jsonb-each-text"
+id = "pg.functions.json.jsonb-each.t004"
+form = "pg.functions.json.jsonb-each"
 kind = "type_combination"
 target = "jsonb"
-note = "jsonb_each_text with arguments of type jsonb."
+note = "jsonb_each with arguments of type jsonb, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-each.toml#t005_rows"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-each-text.t001"
+form = "pg.functions.json.jsonb-each-text"
+kind = "error_parity"
+target = "jsonb"
+note = "jsonb_each_text with arguments of type jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-each-text.toml#t001_types_1"]
 required = true
@@ -10672,6 +10881,17 @@ note = "jsonb_each_text with a integer value where the page documents jsonb."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-each-text.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-each-text.t004"
+form = "pg.functions.json.jsonb-each-text"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_each_text with arguments of type jsonb, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-each-text.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -10776,10 +10996,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.jsonb-insert.t001"
 form = "pg.functions.json.jsonb-insert"
-kind = "type_combination"
+kind = "error_parity"
 target = "jsonb, text[], jsonb"
 note = "jsonb_insert with arguments of type jsonb, @path, jsonb."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-insert.toml#t001_types_1"]
 required = true
@@ -10826,6 +11046,17 @@ note = "jsonb_insert with a integer value where the page documents jsonb."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-insert.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-insert.t006"
+form = "pg.functions.json.jsonb-insert"
+kind = "type_combination"
+target = "jsonb, text[], jsonb"
+note = "jsonb_insert with arguments of type jsonb, text[], jsonb, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t008_rows"]
 required = true
 
 [[obligation]]
@@ -11018,10 +11249,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.jsonb-path-match.t001"
 form = "pg.functions.json.jsonb-path-match"
-kind = "type_combination"
+kind = "error_parity"
 target = "jsonb, jsonpath"
 note = "jsonb_path_match with arguments of type jsonb, jsonpath."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-path-match.toml#t001_types_1"]
 required = true
@@ -11060,12 +11291,23 @@ cases = ["cases/translation/functions/json.jsonb-path-match.toml#t005_wrong_kind
 required = true
 
 [[obligation]]
-id = "pg.functions.json.jsonb-path-match-tz.t001"
-form = "pg.functions.json.jsonb-path-match-tz"
+id = "pg.functions.json.jsonb-path-match.t005"
+form = "pg.functions.json.jsonb-path-match"
 kind = "type_combination"
 target = "jsonb, jsonpath"
-note = "jsonb_path_match_tz with arguments of type jsonb, jsonpath."
+note = "jsonb_path_match with arguments of type jsonb, jsonpath, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match.toml#t006_rows"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match-tz.t001"
+form = "pg.functions.json.jsonb-path-match-tz"
+kind = "error_parity"
+target = "jsonb, jsonpath"
+note = "jsonb_path_match_tz with arguments of type jsonb, jsonpath."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-path-match-tz.toml#t001_types_1"]
 required = true
@@ -11101,6 +11343,17 @@ note = "jsonb_path_match_tz with a integer value where the page documents jsonb.
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-path-match-tz.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match-tz.t005"
+form = "pg.functions.json.jsonb-path-match-tz"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_match_tz with arguments of type jsonb, jsonpath, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match-tz.toml#t006_rows"]
 required = true
 
 [[obligation]]
@@ -11755,10 +12008,10 @@ required = true
 [[obligation]]
 id = "pg.functions.json.jsonb-to-record.t003"
 form = "pg.functions.json.jsonb-to-record"
-kind = "type_combination"
+kind = "error_parity"
 target = "jsonb"
 note = "jsonb_to_record with arguments of type jsonb."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-to-record.toml#t001_types_1"]
 required = true
@@ -11783,6 +12036,17 @@ note = "jsonb_to_record with a integer value where the page documents jsonb."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.jsonb-to-record.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-record.t006"
+form = "pg.functions.json.jsonb-to-record"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_to_record with arguments of type jsonb, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-record.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -12008,10 +12272,10 @@ required = true
 [[obligation]]
 id = "pg.functions.matching.substring.t001"
 form = "pg.functions.matching.substring"
-kind = "type_combination"
+kind = "error_parity"
 target = "text, text, text"
 note = "substring with arguments of type text, text, text."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/matching.substring.toml#t001_types_1"]
 required = true
@@ -12058,6 +12322,17 @@ note = "substring with a integer[] value where the page documents text."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/matching.substring.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.matching.substring.t006"
+form = "pg.functions.matching.substring"
+kind = "type_combination"
+target = "text, text, text"
+note = "substring with arguments of type text, text, text, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/matching.substring.toml#t010_rows"]
 required = true
 
 [[obligation]]
@@ -12998,10 +13273,10 @@ required = true
 [[obligation]]
 id = "pg.functions.math.factorial.t001"
 form = "pg.functions.math.factorial"
-kind = "type_combination"
+kind = "error_parity"
 target = "bigint"
 note = "factorial with arguments of type bigint."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.factorial.toml#t001_types_1"]
 required = true
@@ -13026,6 +13301,17 @@ note = "factorial with a text value where the page documents bigint."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.factorial.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.factorial.t004"
+form = "pg.functions.math.factorial"
+kind = "type_combination"
+target = "bigint"
+note = "factorial with arguments of type bigint, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.factorial.toml#t006_rows"]
 required = true
 
 [[obligation]]
@@ -13526,10 +13812,10 @@ required = true
 [[obligation]]
 id = "pg.functions.math.mod.t003"
 form = "pg.functions.math.mod"
-kind = "type_combination"
+kind = "error_parity"
 target = "bigint, bigint"
 note = "mod with arguments of type bigint, bigint."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.mod.toml#t003_types_3"]
 required = true
@@ -13565,6 +13851,17 @@ note = "mod with a text value where the page documents integer."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.mod.toml#t010_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.mod.t007"
+form = "pg.functions.math.mod"
+kind = "type_combination"
+target = "bigint, bigint"
+note = "mod with arguments of type bigint, bigint, on values PostgreSQL returns rows for, in place of t003_types_3, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.mod.toml#t011_rows"]
 required = true
 
 [[obligation]]
@@ -13977,10 +14274,10 @@ required = true
 [[obligation]]
 id = "pg.functions.math.sqrt.t002"
 form = "pg.functions.math.sqrt"
-kind = "type_combination"
+kind = "error_parity"
 target = "double precision"
 note = "sqrt with arguments of type double precision."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.sqrt.toml#t002_types_2"]
 required = true
@@ -14005,6 +14302,17 @@ note = "sqrt with a text value where the page documents numeric."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.sqrt.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sqrt.t005"
+form = "pg.functions.math.sqrt"
+kind = "type_combination"
+target = "double precision"
+note = "sqrt with arguments of type double precision, on values PostgreSQL returns rows for, in place of t002_types_2, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sqrt.toml#t007_rows"]
 required = true
 
 [[obligation]]
@@ -14747,10 +15055,10 @@ required = true
 [[obligation]]
 id = "pg.functions.net.set-masklen.t001"
 form = "pg.functions.net.set-masklen"
-kind = "type_combination"
+kind = "error_parity"
 target = "inet, integer"
 note = "set_masklen with arguments of type inet, integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/net.set-masklen.toml#t001_types_1"]
 required = true
@@ -14758,10 +15066,10 @@ required = true
 [[obligation]]
 id = "pg.functions.net.set-masklen.t002"
 form = "pg.functions.net.set-masklen"
-kind = "type_combination"
+kind = "error_parity"
 target = "cidr, integer"
 note = "set_masklen with arguments of type cidr, integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/net.set-masklen.toml#t002_types_2"]
 required = true
@@ -14797,6 +15105,28 @@ note = "set_masklen with a text value where the page documents inet."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/net.set-masklen.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.set-masklen.t006"
+form = "pg.functions.net.set-masklen"
+kind = "type_combination"
+target = "inet, integer"
+note = "set_masklen with arguments of type inet, integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.set-masklen.toml#t008_rows"]
+required = true
+
+[[obligation]]
+id = "pg.functions.net.set-masklen.t007"
+form = "pg.functions.net.set-masklen"
+kind = "type_combination"
+target = "cidr, integer"
+note = "set_masklen with arguments of type cidr, integer, on values PostgreSQL returns rows for, in place of t002_types_2, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/net.set-masklen.toml#t009_rows"]
 required = true
 
 [[obligation]]
@@ -15693,10 +16023,10 @@ required = true
 [[obligation]]
 id = "pg.functions.string.chr.t001"
 form = "pg.functions.string.chr"
-kind = "type_combination"
+kind = "error_parity"
 target = "integer"
 note = "chr with arguments of type integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.chr.toml#t001_types_1"]
 required = true
@@ -15710,6 +16040,17 @@ note = "chr with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.chr.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.string.chr.t004"
+form = "pg.functions.string.chr"
+kind = "type_combination"
+target = "integer"
+note = "chr with arguments of type integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.chr.toml#t005_rows"]
 required = true
 
 [[obligation]]
@@ -16166,10 +16507,10 @@ required = true
 [[obligation]]
 id = "pg.functions.string.overlay-placing-from.t001"
 form = "pg.functions.string.overlay-placing-from"
-kind = "type_combination"
+kind = "error_parity"
 target = "text, text, integer"
 note = "overlay with arguments of type text, text, integer."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.overlay-placing-from.toml#t001_types_1"]
 required = true
@@ -16219,12 +16560,23 @@ cases = ["cases/translation/functions/string.overlay-placing-from.toml#t009_wron
 required = true
 
 [[obligation]]
+id = "pg.functions.string.overlay-placing-from.t006"
+form = "pg.functions.string.overlay-placing-from"
+kind = "type_combination"
+target = "text, text, integer"
+note = "overlay with arguments of type text, text, integer, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.overlay-placing-from.toml#t010_rows"]
+required = true
+
+[[obligation]]
 id = "pg.functions.string.parse-ident.t001"
 form = "pg.functions.string.parse-ident"
-kind = "type_combination"
+kind = "error_parity"
 target = "text"
 note = "parse_ident with arguments of type text."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.parse-ident.toml#t001_types_1"]
 required = true
@@ -16249,6 +16601,17 @@ note = "parse_ident with a integer[] value where the page documents text."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.parse-ident.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.string.parse-ident.t004"
+form = "pg.functions.string.parse-ident"
+kind = "type_combination"
+target = "text"
+note = "parse_ident with arguments of type text, on values PostgreSQL returns rows for, in place of t001_types_1, which raises. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.parse-ident.toml#t006_rows"]
 required = true
 
 [[obligation]]

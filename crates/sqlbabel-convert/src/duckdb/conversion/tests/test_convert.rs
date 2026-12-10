@@ -1,6 +1,8 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::conversion::models::DuckdbOptions;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, RefuseTestCase, SessionZoneTestCase,
+};
 
 /// An INTEGER, a DOUBLE and a BIGINT column that may be NULL, as recorded cases write their input.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(5 AS INTEGER) AS i, CAST(2.5 AS DOUBLE) AS d, CAST(NULL AS BIGINT) AS b) ";
@@ -172,6 +174,31 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT IFNULL(ARRAY_LENGTH(JSON_QUERY_ARRAY(JSON_QUERY(PARSE_JSON('{\"b\": [1, 2]}', wide_number_mode => 'round'), '$.b'))), IF(JSON_QUERY(PARSE_JSON('{\"b\": [1, 2]}', wide_number_mode => 'round'), '$.b') IS NULL, NULL, 0)) AS r FROM input",
         },
         ConvertTestCase {
+            description: "a real in a JSON literal folds to DuckDB's shortest round-trip digits, 16 of them included",
+            query: r#"SELECT CAST('{"a": 0.30000000000000001}' AS JSON) ->> '$.a' AS r, CAST('[3.14159265358979323846, 12345678901234567.0]' AS JSON) ->> '$[1]' AS s, json_value(CAST('[3.14159265358979323846]' AS JSON), '$[0]') AS t FROM input"#,
+            expected_sql: r#"SELECT '0.3' AS r, '12345678901234568.0' AS s, '3.141592653589793' AS t FROM input"#,
+        },
+        ConvertTestCase {
+            description: "an integer in a JSON literal keeps its digits, -0 aside, and a whole real gets .0",
+            query: r#"SELECT CAST('[-0, 18446744073709551616, 1E2, -0.0]' AS JSON) ->> '$[0]' AS r, CAST('[18446744073709551616]' AS JSON) ->> '$[0]' AS s, CAST('[1E2]' AS JSON) ->> '$[0]' AS t, CAST('[-0.0]' AS JSON) ->> '$[0]' AS u FROM input"#,
+            expected_sql: r#"SELECT '0' AS r, '18446744073709551616' AS s, '100.0' AS t, '-0.0' AS u FROM input"#,
+        },
+        ConvertTestCase {
+            description: "a JSON subtree folds minified with its numbers re-printed, fixed from 1e-6 to below 1e21; a JSON null read as JSON is null",
+            query: r#"SELECT CAST('{"o": {"k": [10.50, 1e21, 1.5e-7, 0.000001, "x", true, null]}, "n": null}' AS JSON) -> '$.o' AS r, (CAST('{"n": null}' AS JSON) -> '$.n')::VARCHAR AS s, CAST('{"n": null}' AS JSON) ->> 'n' AS t, json_value(CAST('{"o": [1]}' AS JSON), '$.o') AS u, CAST('{"a": 1}' AS JSON) ->> '$.b' AS v FROM input"#,
+            expected_sql: r#"SELECT '{"k":[10.5,1e21,1.5e-7,0.000001,"x",true,null]}' AS r, 'null' AS s, CAST(NULL AS STRING) AS t, CAST(NULL AS STRING) AS u, CAST(NULL AS STRING) AS v FROM input"#,
+        },
+        ConvertTestCase {
+            description: "a JSON literal's number cast to DECIMAL rounds the text DuckDB prints",
+            query: r#"SELECT CAST(CAST('{"a": 2.675}' AS JSON) ->> '$.a' AS DECIMAL(10, 2)) AS r, CAST(CAST('{"a": 2.50}' AS JSON) -> '$.a' AS DOUBLE) AS s FROM input"#,
+            expected_sql: r#"SELECT NUMERIC '2.68' AS r, 2.5 AS s FROM input"#,
+        },
+        ConvertTestCase {
+            description: "a read of a JSON literal escaping a surrogate folds to the guard's error, where BigQuery reads a replacement character",
+            query: r#"SELECT CAST('{"s": "\ud83d\ude00"}' AS JSON) ->> '$.s' AS r FROM input"#,
+            expected_sql: "SELECT ERROR('BigQuery reads an escaped surrogate in this JSON as a replacement character, where DuckDB reads the character a pair escapes and rejects a lone one') AS r FROM input",
+        },
+        ConvertTestCase {
             description: "one-argument trim strips spaces only, where BigQuery's strips all whitespace",
             query: "SELECT trim(CAST(i AS VARCHAR)) AS r FROM input",
             expected_sql: "SELECT TRIM(CAST(i AS STRING), ' ') AS r FROM input",
@@ -276,6 +303,116 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             query: "SELECT to_base(i, ordinal) AS r FROM input",
             expected_sql: r"SELECT CASE WHEN i IS NULL OR ordinal IS NULL THEN NULL WHEN i < 0 THEN ERROR('Invalid Input Error: \'to_base\' number must be greater than or equal to 0') WHEN ordinal NOT BETWEEN 2 AND 36 THEN ERROR('Invalid Input Error: \'to_base\' radix must be between 2 and 36') ELSE (SELECT STRING_AGG(SUBSTR('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', CAST(MOD(DIV(a.x, p), a.r) AS INT64) + 1, 1), '' ORDER BY e DESC) FROM UNNEST([STRUCT(i AS x, ordinal AS r)]) AS a, UNNEST(GENERATE_ARRAY(0, 63)) AS e, UNNEST([SAFE.POW(CAST(a.r AS BIGNUMERIC), e)]) AS p WHERE e = 0 OR p <= a.x) END AS r FROM input",
         },
+        ConvertTestCase {
+            description: "isodow counts Monday as 1 and Sunday as 7, from BigQuery's Sunday-first DAYOFWEEK",
+            query: "SELECT isodow(DATE '2016-07-31') AS r FROM input",
+            expected_sql: "SELECT MOD(EXTRACT(DAYOFWEEK FROM DATE '2016-07-31') + 5, 7) + 1 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a date plus an integer adds days",
+            query: "SELECT DATE '2016-07-30' + i AS r FROM input",
+            expected_sql: "SELECT DATE_ADD(DATE '2016-07-30', INTERVAL i DAY) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "interval text keeps each part's own sign",
+            query: "SELECT INTERVAL '1 day -25:00:00' AS r FROM input",
+            expected_sql: "SELECT INTERVAL '0-0 1 -25:0:0' YEAR TO SECOND AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "normalized_interval rounds down, so a negative microsecond borrows a month and a day",
+            query: "SELECT normalized_interval(INTERVAL '-0.000001 seconds') AS r FROM input",
+            expected_sql: "SELECT INTERVAL '-0-1 29 23:59:59.999999' YEAR TO SECOND AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "to_seconds rounds half to even, as DuckDB does",
+            query: "SELECT to_seconds(0.0000025) AS r FROM input",
+            expected_sql: "SELECT INTERVAL 2 MICROSECOND AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an interval of 10,000 years is BigQuery's largest",
+            query: "SELECT INTERVAL '120000 months' AS r FROM input",
+            expected_sql: "SELECT INTERVAL 10000 YEAR AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an interval one month past 10,000 years folds to the range guard",
+            query: "SELECT INTERVAL '120001 months' AS r FROM input",
+            expected_sql: "SELECT CAST(ERROR('BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years') AS INTERVAL) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "an infinite date folds to the range guard",
+            query: "SELECT DATE 'infinity' AS r FROM input",
+            expected_sql: "SELECT CAST(ERROR('BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years') AS DATE) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a nanosecond timestamp with digits below a microsecond folds to the guard",
+            query: "SELECT TIMESTAMP_NS '2016-07-30 12:34:56.123456789' AS r FROM input",
+            expected_sql: "SELECT DATETIME(CAST(ERROR('BigQuery holds no time finer than a microsecond, and this DuckDB nanosecond value has digits below one') AS TIMESTAMP)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a nanosecond timestamp whose digits below a microsecond are zero is its DATETIME",
+            query: "SELECT TIMESTAMP_NS '2016-07-30 12:34:56.123456000' AS r FROM input",
+            expected_sql: "SELECT DATETIME '2016-07-30 12:34:56.123456' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a timestamp with a half-hour offset keeps it",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+0530' AS r FROM input",
+            expected_sql: "SELECT TIMESTAMP '2016-07-30 12:34:56+05:30' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a time plus an interval drops its days, as DuckDB's clock wraps",
+            query: "SELECT TIME '12:00:00' + INTERVAL '1 day 1 hour' AS r FROM input",
+            expected_sql: "SELECT TIME_ADD(TIME '12:00:00', INTERVAL 1 HOUR) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "the zone of a timestamp is 0 in UTC, reading the value so its guard still raises",
+            query: "SELECT timezone(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
+            expected_sql: "SELECT UNIX_MICROS(TIMESTAMP '2016-07-30 12:34:56+02:00') * 0 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a wall time in a named zone reads a repeated time as its later instant, looking 25 hours on to cover the longest repeat",
+            query: "SELECT TIMESTAMP '2016-11-06 01:30:00' AT TIME ZONE 'America/New_York' AS r FROM input",
+            expected_sql: "SELECT WITH(d AS DATETIME '2016-11-06 01:30:00', z AS 'America/New_York', t AS TIMESTAMP(d, z), u AS TIMESTAMP_ADD(LEAST(t, TIMESTAMP '9999-12-30 00:00:00+00'), INTERVAL 25 HOUR), later AS TIMESTAMP_SUB(TIMESTAMP(d), INTERVAL DATETIME_DIFF(DATETIME(u, z), DATETIME(u), SECOND) SECOND), IF(DATETIME(later, z) = d, later, t)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a wall time at the literal zone UTC is plain BigQuery, with no lookup",
+            query: "SELECT timezone('UTC', TIMESTAMP '2016-11-06 01:30:00') AS r FROM input",
+            expected_sql: "SELECT TIMESTAMP(DATETIME '2016-11-06 01:30:00') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a zone named at run time raises on any name but UTC and Area/Place",
+            query: "SELECT timezone(CAST(i AS VARCHAR), TIMESTAMPTZ '2016-07-30 12:34:56+00') AS r FROM input",
+            expected_sql: "SELECT DATETIME(TIMESTAMP '2016-07-30 12:34:56+00:00', IF(NOT REGEXP_CONTAINS(CAST(i AS STRING), r'^(UTC|[A-Z][a-z]+(/[A-Z][A-Za-z_]+)+)$'), ERROR('Invalid time zone: BigQuery reads only UTC and Area/Place names as DuckDB does, and DuckDB may read this one otherwise'), CAST(i AS STRING))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "strptime of literal text folds to the timestamp it reads",
+            query: "SELECT strptime('2016-07-30 12:34:56', '%Y-%m-%d %H:%M:%S') AS r FROM input",
+            expected_sql: "SELECT DATETIME '2016-07-30 12:34:56' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "strptime of literal text fitting the format but no calendar day folds to DuckDB's raise",
+            query: "SELECT strptime('2024-02-30 00:00:00', '%Y-%m-%d %H:%M:%S') AS r FROM input",
+            expected_sql: "SELECT DATETIME(CAST(ERROR('Out of Range Error: DuckDB reads no date or time in this text, whose fields fit the format but no calendar day') AS TIMESTAMP)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "isinf of a finite literal date folds to false",
+            query: "SELECT isinf(DATE '2016-07-30') AS r FROM input",
+            expected_sql: "SELECT FALSE AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "epoch_ms rounds half away from zero, as DuckDB does, where UNIX_MILLIS floors",
+            query: "SELECT epoch_ms(TIMESTAMP '1969-12-31 23:59:59.9995') AS r FROM input",
+            expected_sql: "SELECT CAST(ROUND(UNIX_MICROS(TIMESTAMP(DATETIME '1969-12-31 23:59:59.9995')) / NUMERIC '1000') AS INT64) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "date_diff counts month boundaries crossed",
+            query: "SELECT date_diff('month', DATE '2016-01-31', DATE '2016-02-29') AS r FROM input",
+            expected_sql: "SELECT DATE_DIFF(DATE '2016-02-29', DATE '2016-01-31', MONTH) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "time_bucket of months from DuckDB's origin of 2000-01-01, moved by a literal offset, is BigQuery's DATE_BUCKET",
+            query: "SELECT time_bucket(INTERVAL 1 MONTH, DATE '2016-07-30', INTERVAL 3 DAY) AS r FROM input",
+            expected_sql: "SELECT DATE_BUCKET(DATE '2016-07-30', INTERVAL 1 MONTH, DATE '2000-01-04') AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -295,6 +432,11 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
 #[test]
 fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a TIMESTAMPTZ cast to a TIME refuses, as DuckDB casts none",
+            query: "SELECT CAST(TIMESTAMPTZ '2016-07-30 12:34:56+02' AS TIME) AS r FROM input",
+            expected_reason: "no rule converts a",
+        },
         RefuseTestCase {
             description: "the input's own name no longer qualifies a column once it is aliased",
             query: "SELECT input.i AS r FROM input AS x",
@@ -361,16 +503,6 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule converts a GLOB pattern known only when it runs",
         },
         RefuseTestCase {
-            description: "-> refuses, as DuckDB re-prints the numbers it reads out of JSON",
-            query: "SELECT CAST('{}' AS JSON) -> '$.a' AS r FROM input",
-            expected_reason: "DuckDB re-prints the numbers it reads out of JSON",
-        },
-        RefuseTestCase {
-            description: "->> refuses for the same reason",
-            query: "SELECT CAST('{}' AS JSON) ->> '$.a' AS r FROM input",
-            expected_reason: "DuckDB re-prints the numbers it reads out of JSON",
-        },
-        RefuseTestCase {
             description: "json_keys refuses, as BigQuery sorts keys and keeps one of each",
             query: "SELECT json_keys(CAST('{}' AS JSON)) AS r FROM input",
             expected_reason: "BigQuery's JSON type sorts them and keeps one of each",
@@ -400,6 +532,46 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT round(d, -1) AS r FROM input",
             expected_reason: "BigQuery to 0.0 for some, such as ROUND(-0.4, -1)",
         },
+        RefuseTestCase {
+            description: "a time with an offset refuses, as BigQuery has no TIMETZ",
+            query: "SELECT CAST('12:34:56+02' AS TIMETZ) AS r FROM input",
+            expected_reason: "TIMETZ is a time of day with an offset",
+        },
+        RefuseTestCase {
+            description: "a millisecond timestamp with digits it drops refuses, as DuckDB rounds them",
+            query: "SELECT TIMESTAMP_MS '2016-07-30 12:34:56.1234' AS r FROM input",
+            expected_reason: "no rule rounds a VARCHAR to 3 digits",
+        },
+        RefuseTestCase {
+            description: "a literal zone outside UTC and Area/Place refuses, though DuckDB reads it",
+            query: "SELECT timezone('EST5EDT', TIMESTAMPTZ '2016-07-30 12:34:56+00') AS r FROM input",
+            expected_reason: "no rule shows BigQuery reads the time zone `EST5EDT`",
+        },
+        RefuseTestCase {
+            description: "the literal zone Etc/Unknown refuses, though it has the Area/Place shape, as BigQuery does not read it",
+            query: "SELECT timezone('Etc/Unknown', TIMESTAMPTZ '2016-07-30 12:34:56+00') AS r FROM input",
+            expected_reason: "no rule shows BigQuery reads the time zone `Etc/Unknown`",
+        },
+        RefuseTestCase {
+            description: "get_current_time refuses, as BigQuery has no TIME WITH TIME ZONE",
+            query: "SELECT get_current_time() AS r FROM input",
+            expected_reason: "TIME WITH TIME ZONE",
+        },
+        RefuseTestCase {
+            description: "a bucket width known only when the query runs refuses",
+            query: "SELECT time_bucket(INTERVAL (i) DAY, DATE '2016-07-30') AS r FROM input",
+            expected_reason: "a width known only when the query runs",
+        },
+        RefuseTestCase {
+            description: "a strftime specifier no rule writes refuses",
+            query: "SELECT strftime(DATE '2016-07-30', '%V') AS r FROM input",
+            expected_reason: "the specifier `%V`",
+        },
+        RefuseTestCase {
+            description: "a part named by a column refuses",
+            query: "SELECT date_part(CAST(i AS VARCHAR), DATE '2016-07-30') AS r FROM input",
+            expected_reason: "a part named by text known only when the query runs",
+        },
     ];
     for test_case in test_cases {
         let refusal = analyze(
@@ -419,7 +591,10 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
 #[test]
 fn given_case_mapping_allowed_when_lower_or_upper_converts_then_it_is_bigquerys_own_with_no_guard()
 {
-    let options = DuckdbOptions { case_mapping: true };
+    let options = DuckdbOptions {
+        case_mapping: true,
+        ..DuckdbOptions::default()
+    };
     let test_cases = [
         ConvertTestCase {
             description: "lower of a column is BigQuery's LOWER",
@@ -449,6 +624,98 @@ fn given_case_mapping_allowed_when_lower_or_upper_converts_then_it_is_bigquerys_
                 .divergences
                 .contains_key("case_mapping"),
             "{}: records the case_mapping known difference",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_reading_of_duckdbs_session_zone_when_converted_then_it_records_the_utc_assumption() {
+    let test_cases = [
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ's date",
+            query: "SELECT CAST(TIMESTAMPTZ '2016-07-30 01:00:00+00' AS DATE) AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a date as a TIMESTAMPTZ",
+            query: "SELECT CAST(DATE '2016-07-30' AS TIMESTAMPTZ) AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a date as a TIMESTAMP",
+            query: "SELECT CAST(DATE '2016-07-30' AS TIMESTAMP) AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "timestamp text without an offset",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56' AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "timestamp text with an offset",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56-02' AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ's hour",
+            query: "SELECT hour(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ's microsecond, which a zone's seconds offset moves",
+            query: "SELECT microsecond(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ's epoch",
+            query: "SELECT epoch(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMP's hour",
+            query: "SELECT hour(TIMESTAMP '2016-07-30 12:34:56') AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ plus a day",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+02' + INTERVAL '1 day' AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ plus 24 hours",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+02' + INTERVAL '24 hours' AS r FROM input",
+            expected_assumed: false,
+        },
+        SessionZoneTestCase {
+            description: "a TIMESTAMPTZ less another",
+            query: "SELECT TIMESTAMPTZ '2016-07-30 12:34:56+02' - TIMESTAMPTZ '2016-07-01 00:00:00+00' AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "current_date",
+            query: "SELECT current_date AS r FROM input",
+            expected_assumed: true,
+        },
+        SessionZoneTestCase {
+            description: "current_timestamp",
+            query: "SELECT current_timestamp AS r FROM input",
+            expected_assumed: false,
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted
+                .provenance
+                .divergences
+                .contains_key("duckdb_session_zone_utc"),
+            test_case.expected_assumed,
+            "{}",
             test_case.description
         );
     }

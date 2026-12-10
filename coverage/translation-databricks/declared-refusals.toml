@@ -70,6 +70,14 @@ statements = [
   "translation/functions/url-decode.pb.hand.toml#p002",
 ]
 
+[[declared]]
+id = "timestamp-seconds-epoch-range"
+divergence = "epoch_count_range"
+reason = "Databricks saturates a DOUBLE count of seconds beyond its last timestamp to that timestamp, +294247-01-10T04:00:54.775807Z, which is one microsecond past DuckDB's last; the converted SQL raises for such a count rather than return another timestamp."
+statements = [
+  "translation/functions/timestamp-seconds.pb.hand.toml#p001",
+]
+
 [[refused]]
 id = "session-zone-repeated-midnight"
 refusal = "SBL0002"

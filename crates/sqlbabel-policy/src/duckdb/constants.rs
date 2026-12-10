@@ -23,9 +23,10 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         name: "text_raise",
         title: "BigQuery reads less text as a number or a boolean",
         differs: "BigQuery's CAST rejects text DuckDB reads, such as '1.5' or '1e3' as an integer, \
-                  '1_000' as any number and 't' or 'yes' as a boolean.",
+                  '1_000' as any number, 't' or 'yes' as a boolean and '12:34' as a time.",
         details: None,
-        fine_when: "The text cast holds plain digits, a plain decimal or true and false.",
+        fine_when: "The text cast holds plain digits, a plain decimal, true and false, or a date \
+                    and time written YYYY-MM-DD HH:MM:SS.",
         wrong_when: "The text uses a spelling only DuckDB reads: the converted SQL raises an error \
                      where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
@@ -59,20 +60,57 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "json_syntax_raise",
-        title: "BigQuery rejects four kinds of JSON DuckDB reads",
+        title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
         differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \
                   range, and nesting past 500 levels in JSON, which BigQuery's JSON parser \
-                  rejects.",
+                  rejects. BigQuery's reads of JSON text also turn an escaped surrogate pair, \
+                  such as \\ud83d\\ude00, into replacement characters.",
         details: Some(
             "The converted SQL raises \"BigQuery cannot parse this JSON, which DuckDB reads\" \
              where json_type, json_exists, json_array_length or json_valid reads such JSON, \
-             and where a cast to JSON cannot tell it from text DuckDB rejects. JSON written \
-             as a literal is read when it converts and relies on nothing when it is standard.",
+             and where a cast to JSON cannot tell it from text DuckDB rejects. A JSON read \
+             raises \"BigQuery reads an escaped surrogate in this JSON\" where the document \
+             escapes a surrogate. JSON written as a literal is read when it converts and relies \
+             on nothing when it is standard and escapes no surrogate.",
         ),
-        fine_when: "Every JSON text the query reads is standard JSON nested at most 500 levels.",
-        wrong_when: "A JSON text holds one of the four: the converted SQL raises an \
-                     error where DuckDB returns a value, never a different value.",
+        fine_when: "Every JSON text the query reads is standard JSON nested at most 500 levels, \
+                    with characters past U+FFFF written as themselves.",
+        wrong_when: "A JSON text holds one of the four or escapes a surrogate: the converted SQL \
+                     raises an error where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "json_number_raise",
+        title: "JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does",
+        differs: "DuckDB re-prints each number it reads out of JSON, such as 2.50 as 2.5 and 1E2 as \
+                  100.0, and the converted SQL writes each number again the same way. It raises where \
+                  BigQuery cannot, on a real whose shortest form has 16 significant digits or one \
+                  below 2.2e-308, and keeps this guard in strict mode.",
+        details: Some(
+            "Integers keep their digits, -0 aside. Reals take DuckDB's shortest round-trip digits, \
+             fixed while 1e-6 <= |x| < 1e21 with .0 on a whole value and exponent form outside. A \
+             cast of a JSON read to DOUBLE or DECIMAL also raises on a string, boolean, array or \
+             object, which DuckDB reads, and a cast to DECIMAL raises on a real of 1e21 or more \
+             past the type's range, which DuckDB casts without checking the precision. A JSON literal folds when it converts; otherwise each read \
+             adds a few hundred characters of SQL. Set json_number_text = true under [allow] in \
+             sqlbabel.toml to write plain JSON_VALUE and JSON_QUERY instead. Under --strict the \
+             exact rewrite is used, json_number_text is ignored and the guard can still raise.",
+        ),
+        fine_when: "The JSON's reals have at most 15 significant digits, as most stored values do.",
+        wrong_when: "A real has exactly 16 significant digits or is subnormal: the converted SQL \
+                     raises an error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "json_number_text",
+        title: "Plain JSON reads keep each number's text as stored",
+        differs: "Allowed, JSON reads convert to BigQuery's JSON_VALUE and JSON_QUERY, which keep \
+                  a number's text as stored, such as 2.50 where DuckDB gives 2.5 and 1E2 where it \
+                  gives 100.0.",
+        details: None,
+        fine_when: "The numbers are compared or cast as numbers, or their text is already DuckDB's.",
+        wrong_when: "The number's text is used as text: BigQuery returns the stored spelling, with no error.",
+        failure: DivergenceFailure::Value,
     },
     KnownDifference {
         name: "case_raise",
@@ -102,6 +140,78 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         ),
         fine_when: "The text holds none of those characters, or BigQuery's case for them is wanted.",
         wrong_when: "The text holds one: BigQuery returns its own case for it, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "temporal_range_raise",
+        title: "BigQuery holds no infinite or out-of-range date, time or interval",
+        differs: "BigQuery's dates, datetimes and timestamps hold years 1 to 9999 with no \
+                  infinity, its times stop before 24:00:00 and its intervals hold at most 10,000 \
+                  years, where DuckDB holds infinity, years outside 1 to 9999, 24:00:00, larger \
+                  intervals and nanoseconds.",
+        details: Some(
+            "The converted SQL raises where DuckDB's value lies outside BigQuery's range, or where \
+             date arithmetic, an interval or a move to a time zone leaves it. A date, time or interval written as a \
+             literal is read when it converts and relies on nothing when it lies within range.",
+        ),
+        fine_when: "Every date and time lies between years 1 and 9999 and before 24:00:00 with \
+                    no digit below a microsecond, every interval within 10,000 years, and every \
+                    named time zone's rules are the same in DuckDB's and BigQuery's copies of the \
+                    time zone database.",
+        wrong_when: "A value is infinite or out of range: the converted SQL raises an error where \
+                     DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "non_finite_interval_raise",
+        title: "to_seconds and to_milliseconds raise another kind of error on NaN and infinity",
+        differs: "DuckDB and the converted SQL both raise on a NaN or infinite amount, DuckDB with \
+                  an out-of-range interval and BigQuery with an invalid conversion to BIGNUMERIC.",
+        details: None,
+        fine_when: "Every amount is finite, or code needs only to know that the statement raised.",
+        wrong_when: "Code reads the error's kind: the converted SQL raises another kind of error \
+                     where DuckDB raises, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "zone_name_raise",
+        title: "A time zone name known only when the query runs must be UTC or Area/Place",
+        differs: "DuckDB reads more time zone names than BigQuery reads alike: POSIX names such as \
+                  EST5EDT, names in another case such as america/new_york, and abbreviations \
+                  such as EST. The converted SQL raises on a zone name of any shape but UTC or \
+                  Area/Place.",
+        details: Some(
+            "The converted SQL raises \"Invalid time zone: BigQuery reads only UTC and Area/Place \
+             names as DuckDB does\" for timezone, AT TIME ZONE and make_timestamptz. An \
+             Area/Place name BigQuery does not know, such as Etc/Unknown, raises BigQuery's own \
+             invalid time zone error. A zone written as a literal is read when the query \
+             converts: UTC and Area/Place names convert with no check, and Etc/Unknown and any \
+             other name are refused. Each engine updates its own copy of the time zone \
+             database, so a zone whose rules changed between the two copies gives a different \
+             value with no error.",
+        ),
+        fine_when: "Every zone name is UTC or a region's name as the time zone database spells \
+                    it, such as America/New_York, with the same rules in DuckDB's and BigQuery's \
+                    copies of that database.",
+        wrong_when: "A zone name is a POSIX name, an abbreviation or another case of a region's \
+                     name: the converted SQL raises an error where DuckDB returns a value, never \
+                     a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "duckdb_session_zone_utc",
+        title: "Local dates, times and parts of a TIMESTAMPTZ read in UTC",
+        differs: "DuckDB reads a TIMESTAMPTZ's date, wall time and parts, offset-less timestamp \
+                  text and its local clock in its session time zone, and the converted SQL reads \
+                  them in UTC, BigQuery's default.",
+        details: Some(
+            "A TIMESTAMPTZ's epoch, and a TIMESTAMPTZ moved by hours, minutes or seconds, are \
+             the same in every zone and rely on nothing. current_timestamp and now() return the \
+             same instant in every zone.",
+        ),
+        fine_when: "DuckDB's TimeZone setting is UTC.",
+        wrong_when: "DuckDB runs in another time zone, such as America/New_York: the converted \
+                     SQL returns the UTC reading, with no error.",
         failure: DivergenceFailure::Value,
     },
 ];

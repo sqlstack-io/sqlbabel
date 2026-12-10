@@ -13,9 +13,247 @@ statements = [
 [[declared]]
 id = "text-raise"
 divergence = "text_raise"
-reason = "BigQuery's CAST reads less text as a number or a boolean than DuckDB's, such as '1.5' as an INTEGER or 't' as a BOOLEAN; the converted CAST raises on that text rather than return another value."
+reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a time than DuckDB's, such as '1.5' as an INTEGER, 't' as a BOOLEAN or '12:34' as a TIME; the converted CAST raises on that text rather than return another value."
 statements = [
   "translation/expressions/cast.cast-try-cast-as.toml#t004_boundary",
   "translation/expressions/data-types.boolean.toml#t003_boundary",
   "translation/expressions/data-types.ubigint.toml#t003_boundary",
+  "translation/expressions/time.time-types.toml#t003_boundary",
+  "translation/expressions/timestamp.timestamp-types.toml#t001_types",
+  "translation/expressions/timestamp.timestamp-types.toml#t007_types",
+]
+
+[[declared]]
+id = "json-number-raise"
+divergence = "json_number_raise"
+reason = "BigQuery cannot print a JSON real as DuckDB re-prints it when the real's shortest form has 16 significant digits or it lies below 2.2e-308, and DuckDB casts a real of 1e21 or more to a DECIMAL too narrow for it without checking; the converted read raises on such a real rather than return another value."
+statements = [
+  "translation/expressions/json-functions.op-arrow-text.toml#t011_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t012_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t013_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t020_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t021_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t022_boundary",
+  "translation/expressions/json-functions.op-arrow-text.toml#t023_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t011_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t012_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t013_boundary",
+]
+
+[[declared]]
+id = "json-surrogate-raise"
+divergence = "json_syntax_raise"
+reason = "BigQuery's reads of JSON text turn an escaped surrogate pair into replacement characters, where DuckDB reads the one character the pair escapes; the converted read raises where its document escapes a surrogate rather than return other text."
+statements = [
+  "translation/expressions/json-functions.op-arrow-text.toml#t025_boundary",
+  "translation/expressions/json-functions.op-arrow.toml#t015_boundary",
+  "translation/functions/json-functions.json-value.toml#t012_boundary",
+  "translation/functions/json-functions.json.toml#t008_boundary",
+]
+
+[[declared]]
+id = "non-finite-interval-error-kind"
+divergence = "non_finite_interval_raise"
+reason = "DuckDB's to_seconds and to_milliseconds raise an out-of-range error on NaN and minus infinity, and the converted SQL raises on them too; only the error's kind differs, as BigQuery reports an invalid conversion of a non-finite number to BIGNUMERIC, so no value differs."
+statements = [
+  "translation/functions/interval.to-milliseconds.toml#t003_boundary",
+  "translation/functions/interval.to-milliseconds.toml#t004_boundary",
+  "translation/functions/interval.to-seconds.toml#t003_boundary",
+  "translation/functions/interval.to-seconds.toml#t004_boundary",
+]
+
+[[declared]]
+id = "temporal-range-raise"
+divergence = "temporal_range_raise"
+reason = "BigQuery's dates, datetimes and timestamps hold years 1 to 9999 with no infinity, its times stop before 24:00:00, its intervals hold at most 10,000 years and none of its types holds a digit below a microsecond; the converted SQL raises where DuckDB returns such a value, or where date arithmetic or an interval leaves that range, rather than return another value. In 12 of these rows DuckDB raises an out-of-range error too."
+statements = [
+  "translation/expressions/date.date-literal.toml#t003_literal",
+  "translation/expressions/date.op-minus.toml#t005_boundary",
+  "translation/expressions/date.op-minus.toml#t010_boundary",
+  "translation/expressions/date.op-minus.toml#t014_boundary",
+  "translation/expressions/date.op-minus.toml#t015_boundary",
+  "translation/expressions/date.op-plus.toml#t007_boundary",
+  "translation/expressions/interval.interval-unit.toml#t006_boundary",
+  "translation/expressions/interval.interval-unit.toml#t007_boundary",
+  "translation/expressions/time.extract.toml#t003_boundary",
+  "translation/expressions/time.extract.toml#t006_boundary",
+  "translation/expressions/time.op-minus.toml#t004_boundary",
+  "translation/expressions/time.op-plus.toml#t004_boundary",
+  "translation/expressions/timestamp.extract.toml#t004_boundary",
+  "translation/expressions/timestamp.extract.toml#t008_boundary",
+  "translation/expressions/timestamp.extract.toml#t012_boundary",
+  "translation/expressions/timestamp.op-minus.toml#t005_boundary",
+  "translation/expressions/timestamp.op-minus.toml#t010_boundary",
+  "translation/expressions/timestamp.op-plus.toml#t005_boundary",
+  "translation/expressions/timestamp.timestamp-literal.toml#t002_literal",
+  "translation/expressions/timestamp.timestamp-literal.toml#t006_literal",
+  "translation/expressions/timestamptz.extract.toml#t003_boundary",
+  "translation/expressions/timestamptz.extract.toml#t007_boundary",
+  "translation/expressions/timestamptz.extract.toml#t011_boundary",
+  "translation/expressions/timestamptz.op-minus.toml#t004_boundary",
+  "translation/expressions/timestamptz.op-minus.toml#t009_boundary",
+  "translation/expressions/timestamptz.op-minus.toml#t010_boundary",
+  "translation/expressions/timestamptz.op-plus.toml#t004_boundary",
+  "translation/functions/date.date-part.toml#t004_boundary",
+  "translation/functions/date.date-part.toml#t008_boundary",
+  "translation/functions/date.date-part.toml#t012_boundary",
+  "translation/functions/date.extract.toml#t004_boundary",
+  "translation/functions/date.extract.toml#t008_boundary",
+  "translation/functions/datepart.century.toml#t005_boundary",
+  "translation/functions/datepart.day.toml#t005_boundary",
+  "translation/functions/datepart.dayofmonth.toml#t005_boundary",
+  "translation/functions/datepart.dayofweek.toml#t005_boundary",
+  "translation/functions/datepart.dayofyear.toml#t005_boundary",
+  "translation/functions/datepart.decade.toml#t005_boundary",
+  "translation/functions/datepart.epoch.toml#t005_boundary",
+  "translation/functions/datepart.era.toml#t005_boundary",
+  "translation/functions/datepart.hour.toml#t005_boundary",
+  "translation/functions/datepart.isodow.toml#t005_boundary",
+  "translation/functions/datepart.isoyear.toml#t005_boundary",
+  "translation/functions/datepart.julian.toml#t005_boundary",
+  "translation/functions/datepart.microsecond.toml#t005_boundary",
+  "translation/functions/datepart.millennium.toml#t005_boundary",
+  "translation/functions/datepart.millisecond.toml#t005_boundary",
+  "translation/functions/datepart.minute.toml#t005_boundary",
+  "translation/functions/datepart.month.toml#t005_boundary",
+  "translation/functions/datepart.quarter.toml#t005_boundary",
+  "translation/functions/datepart.second.toml#t005_boundary",
+  "translation/functions/datepart.timezone-hour.toml#t003_boundary",
+  "translation/functions/datepart.timezone-minute.toml#t003_boundary",
+  "translation/functions/datepart.timezone.toml#t003_boundary",
+  "translation/functions/datepart.week.toml#t005_boundary",
+  "translation/functions/datepart.weekday.toml#t005_boundary",
+  "translation/functions/datepart.weekofyear.toml#t005_boundary",
+  "translation/functions/datepart.year.toml#t005_boundary",
+  "translation/functions/datepart.yearweek.toml#t005_boundary",
+  "translation/functions/interval.to-days.toml#t003_boundary",
+  "translation/functions/interval.to-days.toml#t004_boundary",
+  "translation/functions/interval.to-hours.toml#t003_boundary",
+  "translation/functions/interval.to-hours.toml#t004_boundary",
+  "translation/functions/interval.to-microseconds.toml#t003_boundary",
+  "translation/functions/interval.to-microseconds.toml#t004_boundary",
+  "translation/functions/interval.to-millennia.toml#t001_types",
+  "translation/functions/interval.to-minutes.toml#t003_boundary",
+  "translation/functions/interval.to-minutes.toml#t004_boundary",
+  "translation/functions/interval.to-months.toml#t003_boundary",
+  "translation/functions/interval.to-months.toml#t004_boundary",
+  "translation/functions/time.date-part.toml#t003_boundary",
+  "translation/functions/time.date-part.toml#t006_boundary",
+  "translation/functions/timestamp.date-part.toml#t004_boundary",
+  "translation/functions/timestamp.date-part.toml#t008_boundary",
+  "translation/functions/timestamptz.date-part.toml#t003_boundary",
+  "translation/functions/timestamptz.date-part.toml#t007_boundary",
+]
+
+[[declared]]
+id = "temporal-range-raise-functions"
+divergence = "temporal_range_raise"
+reason = "The date and time functions return or read a value BigQuery cannot hold: an infinity, a year outside 1 to 9999 or a digit below a microsecond, or a move to a time zone that leaves years 1 to 9999. The converted SQL raises there, by its range guard or BigQuery's own range error, where DuckDB returns such a value, rather than return another value. In 2 of these rows DuckDB raises an out-of-range error too."
+statements = [
+  "translation/expressions/timestamptz.at-time-zone.toml#t004_boundary",
+  "translation/expressions/timestamptz.at-time-zone.toml#t005_boundary",
+  "translation/expressions/timestamptz.at-time-zone.toml#t009_boundary",
+  "translation/expressions/timestamptz.at-time-zone.toml#t010_boundary",
+  "translation/functions/date.date-add.toml#t005_boundary",
+  "translation/functions/date.date-add.toml#t009_boundary",
+  "translation/functions/date.date-diff.toml#t005_boundary",
+  "translation/functions/date.date-diff.toml#t010_boundary",
+  "translation/functions/date.date-diff.toml#t015_boundary",
+  "translation/functions/date.date-sub.toml#t005_boundary",
+  "translation/functions/date.date-sub.toml#t010_boundary",
+  "translation/functions/date.date-sub.toml#t015_boundary",
+  "translation/functions/date.date-trunc.toml#t004_boundary",
+  "translation/functions/date.date-trunc.toml#t008_boundary",
+  "translation/functions/date.date-trunc.toml#t012_boundary",
+  "translation/functions/date.dayname.toml#t004_boundary",
+  "translation/functions/date.days-in-month.toml#t004_boundary",
+  "translation/functions/date.greatest.toml#t005_boundary",
+  "translation/functions/date.isfinite.toml#t004_boundary",
+  "translation/functions/date.isinf.toml#t004_boundary",
+  "translation/functions/date.julian.toml#t004_boundary",
+  "translation/functions/date.last-day.toml#t004_boundary",
+  "translation/functions/date.least.toml#t005_boundary",
+  "translation/functions/date.monthname.toml#t004_boundary",
+  "translation/functions/date.strftime.toml#t004_boundary",
+  "translation/functions/date.strftime.toml#t008_boundary",
+  "translation/functions/date.strftime.toml#t012_boundary",
+  "translation/functions/date.time-bucket.toml#t009_boundary",
+  "translation/functions/date.time-bucket.toml#t012_boundary",
+  "translation/functions/date.time-bucket.toml#t013_boundary",
+  "translation/functions/time.date-diff.toml#t004_boundary",
+  "translation/functions/time.date-diff.toml#t005_boundary",
+  "translation/functions/time.date-diff.toml#t009_boundary",
+  "translation/functions/time.date-diff.toml#t010_boundary",
+  "translation/functions/time.date-sub.toml#t004_boundary",
+  "translation/functions/time.date-sub.toml#t005_boundary",
+  "translation/functions/time.date-sub.toml#t009_boundary",
+  "translation/functions/time.date-sub.toml#t010_boundary",
+  "translation/functions/timestamp.century.toml#t004_boundary",
+  "translation/functions/timestamp.date-diff.toml#t005_boundary",
+  "translation/functions/timestamp.date-diff.toml#t010_boundary",
+  "translation/functions/timestamp.date-sub.toml#t005_boundary",
+  "translation/functions/timestamp.date-sub.toml#t010_boundary",
+  "translation/functions/timestamp.date-trunc.toml#t004_boundary",
+  "translation/functions/timestamp.date-trunc.toml#t008_boundary",
+  "translation/functions/timestamp.date-trunc.toml#t012_boundary",
+  "translation/functions/timestamp.dayname.toml#t004_boundary",
+  "translation/functions/timestamp.epoch-ms.toml#t004_boundary",
+  "translation/functions/timestamp.epoch-ns.toml#t004_boundary",
+  "translation/functions/timestamp.epoch-us.toml#t004_boundary",
+  "translation/functions/timestamp.epoch.toml#t004_boundary",
+  "translation/functions/timestamp.greatest.toml#t005_boundary",
+  "translation/functions/timestamp.isfinite.toml#t004_boundary",
+  "translation/functions/timestamp.isinf.toml#t004_boundary",
+  "translation/functions/timestamp.julian.toml#t004_boundary",
+  "translation/functions/timestamp.last-day.toml#t004_boundary",
+  "translation/functions/timestamp.least.toml#t005_boundary",
+  "translation/functions/timestamp.make-timestamp-ns.toml#t001_types",
+  "translation/functions/timestamp.make-timestamp-ns.toml#t003_boundary",
+  "translation/functions/timestamp.make-timestamp-ns.toml#t004_boundary",
+  "translation/functions/timestamp.make-timestamp.toml#t013_boundary",
+  "translation/functions/timestamp.monthname.toml#t004_boundary",
+  "translation/functions/timestamp.strftime.toml#t004_boundary",
+  "translation/functions/timestamp.strftime.toml#t008_boundary",
+  "translation/functions/timestamp.strftime.toml#t012_boundary",
+  "translation/functions/timestamp.time-bucket.toml#t009_boundary",
+  "translation/functions/timestamp.time-bucket.toml#t013_boundary",
+  "translation/functions/timestamptz.date-diff.toml#t004_boundary",
+  "translation/functions/timestamptz.date-diff.toml#t009_boundary",
+  "translation/functions/timestamptz.date-sub.toml#t004_boundary",
+  "translation/functions/timestamptz.date-sub.toml#t009_boundary",
+  "translation/functions/timestamptz.date-trunc.toml#t003_boundary",
+  "translation/functions/timestamptz.date-trunc.toml#t007_boundary",
+  "translation/functions/timestamptz.date-trunc.toml#t011_boundary",
+  "translation/functions/timestamptz.epoch-ns.toml#t003_boundary",
+  "translation/functions/timestamptz.epoch-us.toml#t003_boundary",
+  "translation/functions/timestamptz.greatest.toml#t004_boundary",
+  "translation/functions/timestamptz.isfinite.toml#t003_boundary",
+  "translation/functions/timestamptz.isinf.toml#t003_boundary",
+  "translation/functions/timestamptz.last-day.toml#t003_boundary",
+  "translation/functions/timestamptz.least.toml#t004_boundary",
+  "translation/functions/timestamptz.make-timestamptz.toml#t022_boundary",
+  "translation/functions/timestamptz.strftime.toml#t003_boundary",
+  "translation/functions/timestamptz.strftime.toml#t007_boundary",
+  "translation/functions/timestamptz.time-bucket.toml#t012_boundary",
+  "translation/functions/timestamptz.time-bucket.toml#t013_boundary",
+  "translation/functions/timestamptz.timezone.toml#t005_boundary",
+]
+
+[[declared]]
+id = "zone-name-raise"
+divergence = "zone_name_raise"
+reason = "DuckDB reads the POSIX zone EST5EDT, the lower-case name america/new_york and the abbreviation EST, which BigQuery does not; the converted SQL checks a zone name known only when the query runs against the Area/Place shape and raises on any other, rather than read it otherwise."
+statements = [
+  "translation/functions/timestamptz.timezone.toml#t011_boundary",
+  "translation/functions/timestamptz.timezone.toml#t012_boundary",
+  "translation/functions/timestamptz.timezone.toml#t013_boundary",
+]
+
+[[declared]]
+id = "non-finite-to-timestamp"
+divergence = "non_finite_interval_raise"
+reason = "DuckDB's to_timestamp raises an out-of-range error on NaN and infinity, and the converted SQL raises on them too; only the error's kind differs, as BigQuery reports an invalid conversion of a non-finite number to BIGNUMERIC, so no value differs."
+statements = [
+  "translation/functions/timestamptz.to-timestamp.toml#t003_boundary",
+  "translation/functions/timestamptz.to-timestamp.toml#t004_boundary",
 ]

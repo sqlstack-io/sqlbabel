@@ -3,19 +3,31 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_cast;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::intervals::{
+    interval_constant, interval_text,
+};
 use crate::duckdb::conversion::_helpers::expressions::json::parsed_json;
+use crate::duckdb::conversion::_helpers::expressions::json_numbers::{
+    number_condition, number_value_text,
+};
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, numeric_fits,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::temporal::{
+    temporal_text, unit_cast, unit_type,
+};
 use crate::duckdb::conversion::_helpers::support::guards::{Bounds, Outside, bounded, doubled};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
     CAST_RULE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
-    MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
+    JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
+    JSON_NUMBER_RAISE_DIVERGENCE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
+    TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -27,6 +39,11 @@ const INTEGER_TEXT_ERROR: &str = "Bad int64 value";
 /// A `cast` or `try_cast` node.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, kind, &["this", "to"])?;
+    if let Some(unit) = unit_type(field(node, "to")) {
+        let value = expression(field(node, "this"), site)?;
+        let _rule = site.log.rule(CAST_RULE);
+        return unit_cast(value, unit, site);
+    }
     let target = target_type(field(node, "to"))?;
     let value = expression(field(node, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
@@ -79,6 +96,19 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
         "var_char" | "char" | "text" | "string" | "text_with_length" => Ok(DuckdbType::Varchar),
         "blob" | "binary" | "var_binary" => Ok(DuckdbType::Blob),
         "json" => Ok(DuckdbType::Json),
+        "date" => Ok(DuckdbType::Date),
+        "timestamp" | "time" if length("precision").is_some() => Err(outside(
+            "cast",
+            format!("no rule converts a {name} with a precision"),
+        )),
+        "timestamp" if zoned(to) => Ok(DuckdbType::TimestampTz),
+        "timestamp" => Ok(DuckdbType::Timestamp),
+        "time" if zoned(to) => Err(outside(
+            "cast",
+            "TIMETZ is a time of day with an offset, which BigQuery has no type for".to_owned(),
+        )),
+        "time" => Ok(DuckdbType::Time),
+        "interval" => Ok(DuckdbType::Interval),
         "float" => Err(outside(
             "cast",
             "FLOAT is a 32-bit float, which BigQuery has no type for".to_owned(),
@@ -88,6 +118,11 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
             format!("no rule converts to the {name} type yet"),
         )),
     }
+}
+
+/// Whether a serialised `timestamp` or `time` type carries a zone.
+fn zoned(to: &Value) -> bool {
+    to.get("timezone").and_then(Value::as_bool).unwrap_or(false)
 }
 
 /// `value` converted to `target` as DuckDB's `CAST` converts it, or as `TRY_CAST` does when `try_cast`.
@@ -105,6 +140,12 @@ pub(crate) fn converted(
     if source == target {
         return Ok(value);
     }
+    if let Some((read, query)) = &value.json_read
+        && *read == value.sql
+        && matches!(target, DuckdbType::Double | DuckdbType::Decimal { .. })
+    {
+        return json_number(query, target, try_cast, site);
+    }
     match (source, target) {
         (_, target) if target.is_integer() => to_integer(value, target, try_cast, site),
         (_, DuckdbType::Double) => to_double(value, try_cast, site),
@@ -117,8 +158,96 @@ pub(crate) fn converted(
         (DuckdbType::Varchar, DuckdbType::Json) => parsed_json(value, site),
         (_, DuckdbType::Boolean) => to_boolean(value, try_cast, site),
         (DuckdbType::Varchar | DuckdbType::Blob, DuckdbType::Blob) => to_blob(value),
+        (DuckdbType::Varchar, DuckdbType::Interval) => match &value.constant {
+            Some(Constant::Text(text)) => match interval_text(text) {
+                Some(span) => Ok(interval_constant(span, "cast", site)),
+                None => Err(outside(
+                    "cast",
+                    format!("no rule reads `{text}` as an interval as DuckDB does"),
+                )),
+            },
+            _ => Err(unconverted(source, target)),
+        },
+        (DuckdbType::Varchar, target) if target.is_temporal() => match &value.constant {
+            Some(Constant::Text(text)) => temporal_text(text, target, site),
+            _ if target == DuckdbType::TimestampTz => Err(outside(
+                "cast",
+                "BigQuery reads a one-digit offset such as +2 in a TIMESTAMP, which DuckDB rejects"
+                    .to_owned(),
+            )),
+            _ => {
+                site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
+                Ok(computed(
+                    format!("CAST({} AS {})", value.sql, target.bigquery_name()),
+                    target,
+                    true,
+                ))
+            }
+        },
+        (source, target) if source.is_temporal() && target.is_temporal() => {
+            temporal_cast(value, target, site)
+        }
         (source, target) => Err(unconverted(source, target)),
     }
+}
+
+/// A JSON value read, cast to a DOUBLE or DECIMAL from the JSON text `query` gives of it, as DuckDB reads the number it prints: NULL for a JSON null, a raise for a string, boolean, array or object, and a raise for a real DuckDB prints in exponent form past the DECIMAL's range, which DuckDB casts unbounded by the precision.
+fn json_number(
+    query: &str,
+    target: DuckdbType,
+    try_cast: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    site.log.divergence(JSON_NUMBER_RAISE_DIVERGENCE, "cast");
+    let number = |value: &str| {
+        format!(
+            "WITH(q AS {query}, CASE WHEN q IS NULL OR q = 'null' THEN NULL WHEN {number} THEN {value} ELSE ERROR({kind}) END)",
+            number = number_condition("q"),
+            kind = string_literal(JSON_NUMBER_KIND_ERROR),
+        )
+    };
+    let DuckdbType::Decimal { precision, scale } = target else {
+        return Ok(computed(
+            number("IF(q = '-0', 0.0, CAST(q AS FLOAT64))"),
+            DuckdbType::Double,
+            true,
+        ));
+    };
+    if scale > JSON_DECIMAL_MAX_SCALE {
+        return Err(outside(
+            "cast",
+            format!(
+                "no rule rounds a JSON number to a scale past {JSON_DECIMAL_MAX_SCALE}, where BigQuery's BIGNUMERIC would round it twice"
+            ),
+        ));
+    }
+    let cast = match try_cast {
+        true => "SAFE_CAST",
+        false => "CAST",
+    };
+    let past = precision.saturating_sub(scale).max(JSON_EXPONENT_DIGITS);
+    let value = number(&format!(
+        "IF(REGEXP_CONTAINS(q, r'[.eE]') AND ABS(CAST(q AS FLOAT64)) >= 1e{past}, ERROR({range}), \
+         ROUND({cast}({} AS BIGNUMERIC), {scale}))",
+        number_value_text("q"),
+        range = string_literal(JSON_DECIMAL_RANGE_ERROR),
+    ));
+    let message = format!("numeric overflow casting to {}", target.name());
+    let outcome = match try_cast {
+        true => Outside::Null,
+        false => Outside::Raise(&message),
+    };
+    let guarded = limited(
+        value,
+        target,
+        10i128.pow(u32::from(precision - scale)),
+        outcome,
+    );
+    Ok(computed(
+        format!("CAST({} AS NUMERIC)", guarded.sql),
+        target,
+        true,
+    ))
 }
 
 fn to_integer(
@@ -425,11 +554,15 @@ fn blob_text(text: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// The value of `sql` as `target`, its absolute value kept below `whole` by the guard.
+/// The value of `sql` as `target`, its absolute value kept below `whole` by the guard, which names a `whole` past INT64 as BIGNUMERIC since BigQuery reads no longer integer literal.
 fn limited(sql: String, target: DuckdbType, whole: i128, outcome: Outside<'_>) -> Emitted {
     let otherwise = match outcome {
         Outside::Raise(message) => format!("ERROR({})", string_literal(message)),
         Outside::Null => "NULL".to_owned(),
+    };
+    let whole = match i64::try_from(whole) {
+        Ok(whole) => whole.to_string(),
+        Err(_) => format!("BIGNUMERIC '{whole}'"),
     };
     computed(
         format!("WITH(v AS {sql}, IF(ABS(v) >= {whole}, {otherwise}, v))"),

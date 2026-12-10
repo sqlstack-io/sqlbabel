@@ -278,3 +278,12 @@ forms = [
   "dd.functions.utility.typeof",
   "dd.functions.utility.version",
 ]
+
+[[group]]
+id = "engine-time-internals"
+reason = "timetz_byte_comparable returns DuckDB's internal byte encoding of a TIMETZ, a type BigQuery does not have; icu_calendar_names and pg_timezone_names list ICU's calendars and DuckDB's time zone catalog with its offsets, engine catalogs BigQuery has no table or function for."
+forms = [
+  "dd.functions.timestamp.icu-calendar-names",
+  "dd.functions.timestamptz.timetz-byte-comparable",
+  "dd.functions.timezones.pg-timezone-names",
+]

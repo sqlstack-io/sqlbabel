@@ -590,3 +590,13 @@ pub(crate) struct CaseMappingTestCase {
     pub(crate) expected_select: &'static str,
     pub(crate) expected_notes: usize,
 }
+
+/// A DuckDB JSON read converted with the arguments and the `sqlbabel.toml` beside it, and what the SQL and the notes show.
+pub(crate) struct JsonNumberTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) arguments: &'static [&'static str],
+    pub(crate) policy_file: Option<&'static str>,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_select: &'static str,
+    pub(crate) expected_notes: usize,
+}

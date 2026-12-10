@@ -41,6 +41,10 @@ WEEK_START = 1
 description = "strings"
 required = ["null", "empty"]
 
+[edge_cases.translation]
+description = "per-form translation cases"
+required = ["type-combination"]
+
 [edge_cases.retained]
 description = "kept, measuring no form"
 required = []
@@ -223,4 +227,35 @@ pub(crate) fn load_listed(
         .is_empty()
         .then_some(loaded)
         .ok_or_else(|| missing.join("; "))
+}
+
+/// A case file of `category` holding one case `id` with the tag list `tags`, such as `"\"null\""`.
+pub(crate) fn translation_file(category: &str, id: &str, tags: &str) -> String {
+    format!(
+        "category = \"{category}\"\nconstruct = \"fn:CONCAT\"\nsession_profile = \"utc-v1\"\n\n\
+         [[case]]\nid = \"{id}\"\ndescription = \"d\"\ncolumns = [{{ name = \"a\", type = \"VARCHAR\" }}]\n\
+         rows = [[\"'a'\"]]\nexpression = \"CONCAT(a, a)\"\ntags = [{tags}]\n"
+    )
+}
+
+/// The load problem containing `fragment`, else the whole message, once each of `files` is written under `cases/translation/` by its name; none when they load.
+pub(crate) fn translation_problem(
+    files: &[(&str, String)],
+    fragment: Option<&str>,
+) -> Option<String> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let cases = directory.path().join("cases");
+    let folder = cases.join("translation");
+    std::fs::create_dir_all(&folder).expect("cases directory");
+    for (name, text) in files {
+        std::fs::write(folder.join(name), text).expect("case file written");
+    }
+    let message = load_cases(&cases, &policy(directory.path(), "postgres"))
+        .err()?
+        .to_string();
+    Some(
+        fragment
+            .filter(|fragment| message.contains(fragment))
+            .map_or(message.clone(), str::to_owned),
+    )
 }

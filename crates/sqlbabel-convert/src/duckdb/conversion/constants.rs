@@ -32,6 +32,12 @@ pub const JSON_RULE: &str = "duckdb.json";
 pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
 /// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
 pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
+/// A guard's message where JSON text escapes a surrogate, which BigQuery's reads of JSON text decode as a replacement character.
+pub const JSON_SURROGATE_ERROR: &str = "BigQuery reads an escaped surrogate in this JSON as a replacement character, where DuckDB reads the character a pair escapes and rejects a lone one";
+/// What a BigQuery regular expression finds where JSON text escapes a surrogate: `\u` and a surrogate code unit after an even run of backslashes.
+pub const JSON_SURROGATE_PATTERN: &str = r"(?:^|[^\\])(?:\\\\)*\\u[dD][89a-fA-F]";
+/// The parts of a JSON string token: a `\u` escape, another escape, or a run of other characters.
+pub const JSON_ESCAPE_PATTERN: &str = r"\\u[0-9a-fA-F]{4}|\\.|[^\\]+";
 /// A guard's message where DuckDB rejects text as JSON, worded as DuckDB's own error.
 pub const JSON_MALFORMED_ERROR: &str = "Conversion Error: Malformed JSON";
 /// What a BigQuery regular expression finds in JSON text only DuckDB reads, read only once BigQuery's parser has failed: a comma before a closing bracket, NaN or Infinity in any case, a number with an exponent past 99 or 210 digits in a row, which every number past the double range has, or 501 opening brackets, which nesting past BigQuery's 500 levels needs.
@@ -43,6 +49,29 @@ pub const SERDE_DEPTH_ERROR: &str = "recursion limit exceeded";
 pub const JSON_ROOT_PATH: &str = "'$'";
 /// The largest integer DuckDB's json_type calls UBIGINT.
 pub const UBIGINT_MAX: &str = "BIGNUMERIC '18446744073709551615'";
+/// The divergence of a JSON number whose text DuckDB prints and BigQuery cannot write alike: a real whose shortest form has 16 significant digits, or one below the normal double range.
+pub const JSON_NUMBER_RAISE_DIVERGENCE: &str = "json_number_raise";
+/// The known difference of reading JSON numbers with the text they are stored as, where DuckDB re-prints them.
+pub const JSON_NUMBER_TEXT_DIVERGENCE: &str = "json_number_text";
+/// The guard's message where BigQuery cannot print a JSON number as DuckDB does.
+pub const JSON_NUMBER_ERROR: &str = "DuckDB prints this JSON number in a form BigQuery cannot write: its shortest form has 16 significant digits or it is below 2.2e-308; set json_number_text = true under [allow] in sqlbabel.toml to keep the number as stored";
+/// The guard's message where a numeric cast reads a JSON value that is no number.
+pub const JSON_NUMBER_KIND_ERROR: &str =
+    "no rule reads a JSON string, boolean, array or object as a number";
+/// A BigQuery regular expression that finds every token of minified JSON text: a string, a number, or the structure between them.
+pub const JSON_TOKEN_PATTERN: &str = r#""(?:[^"\\]|\\.)*"|-?[0-9][0-9.eE+-]*|[^"0-9-]+"#;
+/// A JSON number token DuckDB prints as `0`.
+pub const JSON_NEGATIVE_ZERO: &str = "-0";
+/// The JSON null token.
+pub const JSON_NULL: &str = "null";
+/// The smallest normal double, below which BigQuery prints fewer digits than DuckDB's shortest form.
+pub const SMALLEST_NORMAL_DOUBLE: &str = "2.2250738585072014e-308";
+/// The scale past which a JSON number's DECIMAL could round twice in BigQuery's BIGNUMERIC: 38 places less the 17 digits of a shortest double.
+pub const JSON_DECIMAL_MAX_SCALE: u8 = 21;
+/// The digits of the smallest whole JSON real DuckDB prints in exponent form, 1e21.
+pub const JSON_EXPONENT_DIGITS: u8 = 21;
+/// The guard's message where DuckDB casts a JSON real in exponent form to a DECIMAL it does not fit, as no BigQuery type can.
+pub const JSON_DECIMAL_RANGE_ERROR: &str = "DuckDB casts this JSON number past the DECIMAL's range, which BigQuery cannot hold: DuckDB reads a number of 1e21 or more in exponent form without checking the precision";
 /// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
 pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
 /// How many characters DuckDB 2.0.0 and BigQuery lowercase differently, final sigma included; `LOWER_DIFFERS` holds them all.
@@ -82,6 +111,12 @@ pub const UPPER_DIFFERS: &[(u32, u32)] = &[
 ];
 /// The node kind of a function call.
 pub const FUNCTION_KIND: &str = "function";
+/// The node kind of a literal.
+pub const LITERAL_KIND: &str = "literal";
+/// The key an `EXTRACT` part outside the standard ones is written under.
+pub const CUSTOM_FIELD: &str = "Custom";
+/// The word ending DuckDB interval text that negates the whole interval.
+pub const AGO_WORD: &str = "ago";
 /// The name of the fixture's ordering column.
 pub const ORDINAL_NAME: &str = "ordinal";
 /// How a guard's message starts when DuckDB raises an integer overflow, which BigQuery's kinds read as an overflow.
@@ -92,6 +127,60 @@ pub const DOUBLE_TEXT_ERROR: &str = "Bad double value";
 pub const FLOAT_RAISE_DIVERGENCE: &str = "float_raise";
 /// The divergence of BigQuery's CAST rejecting text DuckDB reads, such as `'1.5'` as an integer.
 pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
+/// The divergence of a DuckDB date, time, timestamp or interval BigQuery holds no value for: infinity, a year outside 1 to 9999, 24:00:00, or an interval past BigQuery's limits.
+pub const TEMPORAL_RANGE_DIVERGENCE: &str = "temporal_range_raise";
+/// The divergence of a NaN or infinite amount given to `to_seconds` or `to_milliseconds`, where both engines raise but BigQuery's error is an invalid conversion and DuckDB's an out-of-range interval.
+pub const NON_FINITE_INTERVAL_DIVERGENCE: &str = "non_finite_interval_raise";
+/// The one part of a TIMESTAMPTZ DuckDB reads alike in every session time zone.
+pub const EPOCH_PART: &str = "epoch";
+/// The assumption that DuckDB's session time zone is UTC, as BigQuery's default: a conversion reading a TIMESTAMPTZ's local date, wall time or parts, or the local clock, relies on it.
+pub const SESSION_ZONE_DIVERGENCE: &str = "duckdb_session_zone_utc";
+/// The range guard's message where DuckDB's value lies outside BigQuery's range.
+pub const TEMPORAL_RANGE_ERROR: &str = "BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years";
+/// The rule writing dates, times, timestamps and intervals: their parts, arithmetic, clocks and the functions building intervals.
+pub const TEMPORAL_RULE: &str = "duckdb.temporal";
+/// The most months a BigQuery interval holds either way: 10,000 years.
+pub const INTERVAL_MONTHS_LIMIT: i64 = 120_000;
+/// The most days a BigQuery interval holds either way.
+pub const INTERVAL_DAYS_LIMIT: i64 = 3_660_000;
+/// The most microseconds a BigQuery interval holds either way: 87,840,000 hours.
+pub const INTERVAL_MICROS_LIMIT: i64 = 316_224_000_000_000_000;
+/// Microseconds in an hour.
+pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
+/// Microseconds in a minute.
+pub const MICROS_PER_MINUTE: i64 = 60_000_000;
+/// Microseconds in a second.
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+/// The guard's message where a DuckDB nanosecond value has digits below a microsecond, which BigQuery cannot hold.
+pub const NANOSECOND_ERROR: &str = "BigQuery holds no time finer than a microsecond, and this DuckDB nanosecond value has digits below one";
+/// DuckDB's word for an infinite date or timestamp, in any case and after an optional minus.
+pub const INFINITY_TEXT: &str = "infinity";
+/// The last year BigQuery's dates and timestamps hold.
+pub const MAX_YEAR: i32 = 9999;
+/// The digits after the point BigQuery's times and timestamps hold, microseconds.
+pub const MAX_FRACTION_DIGITS: usize = 6;
+/// The digits of a year in date text.
+pub const YEAR_DIGITS: usize = 4;
+/// The digits of an hour, minute or second field in clock text.
+pub const CLOCK_FIELD_DIGITS: usize = 2;
+/// Hours in a day.
+pub const HOURS_PER_DAY: i64 = 24;
+/// Minutes in an hour.
+pub const MINUTES_PER_HOUR: i64 = 60;
+/// Seconds in a minute.
+pub const SECONDS_PER_MINUTE: i64 = 60;
+/// The first hour an offset from UTC cannot reach.
+pub const OFFSET_HOURS_LIMIT: i64 = 16;
+/// February, the month after which a year's leap day falls.
+pub const FEBRUARY: u32 = 2;
+/// Microseconds in a millisecond.
+pub const MICROS_PER_MILLISECOND: i64 = 1_000;
+/// The digits after the point DuckDB's nanosecond types hold.
+pub const NANOSECOND_DIGITS: usize = 9;
+/// Microseconds in a day.
+pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// The days DuckDB counts in a month where it carries days into months.
+pub const DAYS_PER_MONTH: i64 = 30;
 /// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
@@ -262,3 +351,33 @@ pub const DECIMAL_UNITS: (i128, &[&str]) = (1000, &["kB", "MB", "GB", "TB", "PB"
 pub const MAX_FORMAT_WIDTH: usize = 10_000;
 /// Why printf and format refuse to write a DOUBLE: BigQuery's FORMAT rounds some differently.
 pub const DOUBLE_FORMAT_REASON: &str = "BigQuery's FORMAT rounds some doubles differently from DuckDB, such as 0.35 to one digit as 0.4 where DuckDB writes 0.3";
+/// The divergence of a time zone name known only when the query runs that BigQuery reads only as UTC or `Area/Place`, where DuckDB also reads POSIX names, other spellings of a name's case and abbreviations.
+pub const ZONE_NAME_DIVERGENCE: &str = "zone_name_raise";
+/// The time zone names both engines read alike: UTC and a region's names from the time zone database, `Area/Place`.
+pub const ZONE_NAME_TEXT: &str = "UTC|[A-Z][a-z]+(/[A-Z][A-Za-z_]+)+";
+/// The guard's message for a time zone name outside `ZONE_NAME_TEXT`, read by BigQuery's kinds as a rejected time zone.
+pub const ZONE_NAME_ERROR: &str = "Invalid time zone: BigQuery reads only UTC and Area/Place names as DuckDB does, and DuckDB may read this one otherwise";
+/// The Area/Place name DuckDB reads as UTC for an unknown zone, which the time zone database forbids and BigQuery does not read.
+pub const UNKNOWN_ZONE: &str = "Etc/Unknown";
+/// UTC, the zone both engines read alike and the session's zone.
+pub const UTC_ZONE: &str = "UTC";
+/// Hours past a wall time at which its zone's offset is read to find the later instant of a repeated time: the time zone database's longest repeat is 24 hours.
+pub const REPEAT_LOOKAHEAD_HOURS: i64 = 25;
+/// The latest instant the lookahead starts from, so adding it stays within BigQuery's range.
+pub const LAST_LOOKAHEAD: &str = "9999-12-30 00:00:00+00";
+/// The guard's message for seconds DuckDB's builders reject, read by BigQuery's kinds as an overflow, as DuckDB's is.
+pub const SECONDS_RANGE_ERROR: &str =
+    "Out of Range Error: DuckDB holds no time with seconds outside 0 to 60";
+/// The guard's message for date or time text that fits a format's fields but no calendar day, read as an overflow, as DuckDB's is.
+pub const PARSE_RANGE_ERROR: &str = "Out of Range Error: DuckDB reads no date or time in this text, whose fields fit the format but no calendar day";
+/// The guard's message for text that does not fit the format, as BigQuery words its own rejection.
+pub const PARSE_REJECTED_ERROR: &str =
+    "Failed to parse input string: the text does not fit the format";
+/// The guard's message for text a format's fields read only loosely, such as a one-digit month, which BigQuery may read otherwise.
+pub const PARSE_LOOSE_ERROR: &str = "Invalid datetime string: DuckDB reads this text loosely against the format, which no rule reads alike";
+/// DuckDB's strptime that returns NULL, not an error, for text that fits no format.
+pub const TRY_STRPTIME_FUNCTION: &str = "try_strptime";
+/// The months of a year.
+pub const MONTHS_PER_YEAR: i64 = 12;
+/// The months from March to December, which a year counted from March puts before January.
+pub const MARCH_TO_DECEMBER: i64 = 10;
