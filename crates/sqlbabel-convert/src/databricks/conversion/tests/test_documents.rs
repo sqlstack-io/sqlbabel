@@ -71,6 +71,14 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "SCHEMA_OF_JSON of a column raises loudly for text Databricks's lenient defaults may read, before DuckDB's malformed-JSON error",
+            query: "SELECT schema_of_json(s) AS r FROM input",
+            expected_sql: &[
+                r"WHEN regexp_matches(document_text, '^\s*(\x27|\+|-?(NaN|INF|Infinity))') THEN CAST(CAST('json_fidelity#?: text DuckDB does not read as JSON",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "TO_VARIANT_OBJECT of an array is a VARIANT, and SCHEMA_OF_VARIANT a STRING",
             query: "SELECT to_variant_object(array(x1)) AS v, schema_of_variant(parse_json(s)) AS t FROM input",
             expected_sql: &["CAST(to_json("],

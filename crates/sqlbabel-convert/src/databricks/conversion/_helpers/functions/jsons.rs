@@ -25,8 +25,9 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
-    JSON_ARRAY_UNREAD, JSON_BLANK, JSON_OBJECT_UNREAD, JSON_PATH_READ, JSON_RESPELLED_TEXT,
-    JSON_UNWRITTEN, JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, VARIANT_PLAIN_DECIMAL,
+    JSON_ARRAY_UNREAD, JSON_BLANK, JSON_LENIENT_START, JSON_OBJECT_UNREAD, JSON_PATH_READ,
+    JSON_RESPELLED_TEXT, JSON_UNWRITTEN, JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME,
+    VARIANT_PLAIN_DECIMAL,
 };
 use crate::databricks::text_formats::main::_json_text_schema::json_text_schema;
 
@@ -340,7 +341,7 @@ fn json_string(text: &str) -> String {
     )
 }
 
-/// `SCHEMA_OF_JSON(text)`: for constant text [`json_text_schema`] names, that schema; otherwise NULL for NULL, `STRING` for blank text, and the STRUCT Databricks infers from an object of scalars and arrays of one scalar type, its fields in byte order; text that starts no JSON value raises DuckDB's malformed-JSON error, as Databricks's reader raises. Any other JSON raises, as no recording shows how Databricks widens or names it.
+/// `SCHEMA_OF_JSON(text)`: for constant text [`json_text_schema`] names, that schema; otherwise NULL for NULL, `STRING` for blank text, and the STRUCT Databricks infers from an object of scalars and arrays of one scalar type, its fields in byte order; text starting with what Databricks's lenient defaults may read (a single quote, a plus sign, NaN or infinity) raises loudly, and other text that starts no JSON value raises DuckDB's malformed-JSON error, as Databricks's reader raises. Any other JSON raises, as no recording shows how Databricks widens or names it.
 fn schema_of_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [text] = args else {
         return Err(refused_function(
@@ -388,6 +389,7 @@ fn schema_of_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         "CASE WHEN {t} IS NULL THEN NULL \
          WHEN regexp_full_match({t}, '{JSON_BLANK}') THEN 'STRING' \
          WHEN json_valid({t}) THEN {object} \
+         WHEN regexp_matches({t}, '{JSON_LENIENT_START}') THEN {prefix} \
          WHEN {unstarted} THEN CAST(json({t}) AS VARCHAR) ELSE {prefix} END",
         object = bound(&json_guarded(t, false, None, site.log), d, &object),
         unstarted = unstarted(t),

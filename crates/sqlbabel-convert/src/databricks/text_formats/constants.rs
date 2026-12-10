@@ -30,6 +30,8 @@ pub(crate) const XML_ESCAPED: &str = r#"[<>&\x27"\x00-\x1f\x7f]"#;
 pub(crate) const JSON_STARTABLE: &str = r#"^\s*[\[{"0-9tfn-]"#;
 /// Text that is one number token touching other characters, which Databricks reads as no JSON value.
 pub(crate) const JSON_RUN_ON_NUMBER: &str = r"\s*[-0-9]\S*\s*";
+/// Text that starts, after whitespace, with what only a lenient JSON reader reads: a single quote, a plus sign, or NaN or infinity, signed or not.
+pub(crate) const JSON_LENIENT_START: &str = r"^\s*(\x27|\+|-?(NaN|INF|Infinity))";
 /// Text that opens a string and never closes it.
 pub(crate) const JSON_UNCLOSED_STRING: &str = r#"\s*"([^"\\]|\\.)*"#;
 /// Text that starts with the letter of a JSON word: true, false or null.
