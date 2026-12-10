@@ -414,6 +414,10 @@ pub const CAST_KIND: &str = "cast";
 /// What a CSV or XML conversion raises for a value no recording shows Databricks reading or writing.
 pub const DOCUMENT_RECORDING_ERROR: &str =
     "no recording shows how Databricks reads or writes this CSV or XML value";
+/// The DuckDB format of a timestamp as Spark's CSV and JSON writers write it, `yyyy-MM-dd'T'HH:mm:ss.SSS`, before its zone.
+pub const JAVA_ISO_MILLIS: &str = "%Y-%m-%dT%H:%M:%S.%g";
+/// The largest DECIMAL scale, six, whose Java BigDecimal text is never scientific, so DuckDB's text of it is Java's.
+pub const JAVA_PLAIN_DECIMAL_SCALE: u8 = 6;
 /// What a VARIANT result raises when written with an escape no recording shows Databricks writing.
 pub const VARIANT_ESCAPE_ERROR: &str = "json_fidelity: a VARIANT string holding a control character, which no recording shows Databricks writing";
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
