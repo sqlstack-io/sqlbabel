@@ -269,8 +269,8 @@ pub const RESERVOIR_ERROR: &str =
 /// The guard's message where a DOUBLE sum or average over a group's rows is not exact in every order of addition.
 pub const SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery sums these DOUBLE values as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37";
 /// The guard's message where an integer or DECIMAL average over a group's rows might round twice in DuckDB.
-pub const AVERAGE_ERROR: &str = "average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53";
-/// The most decimal places of a DECIMAL whose average converts: past 4, 5 to their power exceeds the 2,048 the count must stay below.
+pub const AVERAGE_ERROR: &str = "average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53";
+/// The most decimal places of a DECIMAL whose average converts.
 pub const AVERAGE_MAX_SCALE: u8 = 4;
 /// The most digits of a DECIMAL whose decimal_average converts: DuckDB's 128-bit sum of such values never overflows, nor does BigQuery's BIGNUMERIC sum.
 pub const DECIMAL_AVERAGE_DIGITS: u8 = 18;

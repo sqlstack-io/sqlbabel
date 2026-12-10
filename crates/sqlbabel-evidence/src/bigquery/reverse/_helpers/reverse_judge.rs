@@ -170,6 +170,10 @@ fn recorded_verdict(
                     case.order,
                     &policy.comparator,
                 ) {
+                    Ok(()) if case.expected_divergence.is_some() => Verdict::Failed {
+                        reason: "the case expects a divergence, but BigQuery matched DuckDB"
+                            .to_owned(),
+                    },
                     Ok(()) => Verdict::Passed,
                     Err(mismatch) => Verdict::Failed {
                         reason: mismatch.to_string(),

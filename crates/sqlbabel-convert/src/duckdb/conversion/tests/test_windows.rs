@@ -75,6 +75,11 @@ fn given_a_window_whose_rows_could_differ_when_converted_then_it_is_refused() {
             expected_reason: "leaves ties",
         },
         RefuseTestCase {
+            description: "a frame counting rows with no ORDER BY counts them in arrival order",
+            query: "SELECT sum(x) OVER (ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_reason: "leaves ties",
+        },
+        RefuseTestCase {
             description: "a frame excluding the current row, which BigQuery cannot write",
             query: "SELECT min(x) OVER (ORDER BY ordinal ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) AS r FROM input",
             expected_reason: "no EXCLUDE",

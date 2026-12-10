@@ -97,6 +97,11 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
 fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "avg of a DECIMAL beside another aggregate of a grouped block, which DuckDB's optimizer may rewrite as sum / count",
+            query: "SELECT g, avg(CAST(ordinal AS DECIMAL(15,2))) AS r, count(*) AS n FROM input GROUP BY g",
+            expected_reason: "beside another aggregate",
+        },
+        RefuseTestCase {
             description: "string_agg ordered by a key with ties joins tied rows in arrival order",
             query: "SELECT string_agg(CAST(x AS VARCHAR) ORDER BY g) AS r FROM input",
             expected_reason: "leaves ties",
@@ -262,13 +267,19 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
         ReliedTestCase {
             description: "avg of integers divides the sum by the count below 2,048 values and a sum of 2^53, where DuckDB's second rounding agrees",
             query: "SELECT avg(x) AS r FROM input",
-            expected_sql: "SELECT IF(COUNT(x) < 2048 AND IFNULL(ABS(SUM(x)), 0) < 9007199254740992, SUM(x) / COUNT(x), ERROR('average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53')) AS r FROM input",
+            expected_sql: "SELECT IF(COUNT(x) < 2048 AND IFNULL(ABS(SUM(x)), 0) < 9007199254740992, SUM(x) / COUNT(x), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input",
             expected_divergences: &["average_rounding_raise", "int64_raise"],
         },
         ReliedTestCase {
-            description: "avg of a DECIMAL with 2 places divides the scaled sum by the scaled count below 82 values, 2,048 over 5 squared",
+            description: "avg of a DECIMAL as a grouped block's one aggregate, which DuckDB divides once in long double, below 82 values, 2,048 over 5 squared",
+            query: "SELECT g, avg(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input GROUP BY g",
+            expected_sql: "SELECT g, IF(COUNT(CAST(ordinal AS NUMERIC)) < 82 AND IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / (COUNT(CAST(ordinal AS NUMERIC)) * 100), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input GROUP BY g",
+            expected_divergences: &["average_rounding_raise"],
+        },
+        ReliedTestCase {
+            description: "avg of a DECIMAL with 2 places turns the scaled sum into a DOUBLE, then divides by 100 and by the count, as DuckDB does, at any count",
             query: "SELECT mean(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input",
-            expected_sql: "SELECT IF(COUNT(CAST(ordinal AS NUMERIC)) < 82 AND IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / (COUNT(CAST(ordinal AS NUMERIC)) * 100), ERROR('average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53')) AS r FROM input",
+            expected_sql: "SELECT IF(IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / 100 / COUNT(CAST(ordinal AS NUMERIC)), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input",
             expected_divergences: &["average_rounding_raise"],
         },
         ReliedTestCase {
@@ -298,7 +309,7 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
         ReliedTestCase {
             description: "avg over a window writes the window after each aggregate of its guard",
             query: "SELECT avg(x) OVER (PARTITION BY g) AS r FROM input",
-            expected_sql: "SELECT IF(COUNT(x) OVER (PARTITION BY g) < 2048 AND IFNULL(ABS(SUM(x) OVER (PARTITION BY g)), 0) < 9007199254740992, SUM(x) OVER (PARTITION BY g) / COUNT(x) OVER (PARTITION BY g), ERROR('average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53')) AS r FROM input",
+            expected_sql: "SELECT IF(COUNT(x) OVER (PARTITION BY g) < 2048 AND IFNULL(ABS(SUM(x) OVER (PARTITION BY g)), 0) < 9007199254740992, SUM(x) OVER (PARTITION BY g) / COUNT(x) OVER (PARTITION BY g), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input",
             expected_divergences: &["average_rounding_raise", "int64_raise"],
         },
         ReliedTestCase {
@@ -331,6 +342,54 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
             "{}",
             test_case.description
+        );
+        let relied: Vec<&str> = converted
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            relied, test_case.expected_divergences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_deciding_value_spelled_two_ways_when_arg_max_is_converted_then_its_tie_guard_stays() {
+    let test_cases = [
+        ReliedTestCase {
+            description: "one TIMESTAMP with and without its fraction ties",
+            query: "CAST('2026-01-01 00:00:00' AS TIMESTAMP)|CAST('2026-01-01 00:00:00.000' AS TIMESTAMP)",
+            expected_sql: "SELECT IF(ARRAY_AGG(ordinal IGNORE NULLS ORDER BY k DESC, ordinal LIMIT 1)[SAFE_OFFSET(0)] IS DISTINCT FROM ARRAY_AGG(ordinal IGNORE NULLS ORDER BY k DESC, ordinal DESC LIMIT 1)[SAFE_OFFSET(0)], ERROR('DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values'), ARRAY_AGG(ordinal IGNORE NULLS ORDER BY k DESC, ordinal LIMIT 1)[SAFE_OFFSET(0)]) AS r FROM input",
+            expected_divergences: &["arg_max_ties"],
+        },
+        ReliedTestCase {
+            description: "a DOUBLE zero and minus zero tie",
+            query: "CAST(0.0 AS DOUBLE)|CAST(-0.0 AS DOUBLE)",
+            expected_sql: "SELECT IF(ARRAY_AGG(ordinal IGNORE NULLS ORDER BY IS_NAN(k) DESC, k DESC, ordinal LIMIT 1)[SAFE_OFFSET(0)] IS DISTINCT FROM ARRAY_AGG(ordinal IGNORE NULLS ORDER BY IS_NAN(k) DESC, k DESC, ordinal DESC LIMIT 1)[SAFE_OFFSET(0)], ERROR('DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values'), ARRAY_AGG(ordinal IGNORE NULLS ORDER BY IS_NAN(k) DESC, k DESC, ordinal LIMIT 1)[SAFE_OFFSET(0)]) AS r FROM input",
+            expected_divergences: &["arg_max_ties"],
+        },
+    ];
+    for test_case in test_cases {
+        let (first, second) = test_case
+            .query
+            .split_once('|')
+            .expect(test_case.description);
+        let converted = analyze(
+            &format!(
+                "WITH input AS (SELECT 1 AS ordinal, {first} AS k UNION ALL SELECT 2, {second}) SELECT arg_max(ordinal, k) AS r FROM input"
+            ),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert!(
+            converted.sql.ends_with(test_case.expected_sql),
+            "{}: {}",
+            test_case.description,
+            converted.sql
         );
         let relied: Vec<&str> = converted
             .provenance

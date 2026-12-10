@@ -535,7 +535,7 @@ fn valued(call: &Call<'_>, window: &Window, site: Site<'_>) -> Result<Emitted, R
     Ok(computed(sql, x.data_type, true))
 }
 
-/// An aggregate over a window: the group aggregate's rule, then `OVER`; a frame counting rows needs an order without ties.
+/// An aggregate over a window: the group aggregate's rule, then `OVER`; a frame counting rows needs an ORDER BY without ties, since without one DuckDB counts rows in the order they arrive.
 fn windowed_aggregate(
     name: &str,
     (kind, call): (&str, &Value),
@@ -555,9 +555,7 @@ fn windowed_aggregate(
             format!("no rule converts {name} with DISTINCT or ORDER BY over a window"),
         ));
     }
-    if window.frame.as_ref().is_some_and(|frame| frame.rows)
-        && !window.keys.is_empty()
-        && !ordered_without_ties(window, site)
+    if window.frame.as_ref().is_some_and(|frame| frame.rows) && !ordered_without_ties(window, site)
     {
         return Err(tied(name));
     }

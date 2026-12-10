@@ -139,18 +139,23 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         name: "average_rounding_raise",
         title: "Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53",
         differs: "DuckDB divides an integer list's or group's sum by its count in long double and \
-                  rounds the quotient again, which can differ from BigQuery's one rounding; it \
-                  averages a DECIMAL the same way, its sum and count scaled by 10 per decimal \
-                  place.",
+                  rounds the quotient again, which can differ from BigQuery's one rounding. A \
+                  DECIMAL average it computes one of two ways: where its optimizer rewrites avg \
+                  as sum / count, the sum as a DOUBLE divided by ten per decimal place and then \
+                  by the count; elsewhere the sum and count, scaled by ten per decimal place, \
+                  divided in long double.",
         details: Some(
             "The two roundings agree for fewer than 2,048 values whose sum lies between -2^53 \
-             and 2^53, so the converted SQL divides there. For a DECIMAL the count, times 5 for \
-             each decimal place, stays below 2,048, and the sum, scaled to a whole number, below \
-             2^53; an average of a DECIMAL with more than 4 places is refused.",
+             and 2^53, so the converted SQL divides there. A DECIMAL average with no GROUP BY, \
+             FILTER, DISTINCT, ORDER BY or window is rewritten, and BigQuery repeats its steps \
+             at any count. Any other is not, and converts only below 2,048 / 5^s values for s \
+             places, and in a grouped query only as its one aggregate, since the optimizer \
+             rewrites an avg beside another; an average of a DECIMAL with more than 4 places is \
+             refused. Every DECIMAL sum, scaled to a whole number, stays below 2^53.",
         ),
         fine_when: "Every averaged list or group has fewer than 2,048 values, fewer than \
-                    2,048 / 5^s for a DECIMAL with s places, and a sum whose scaled magnitude is \
-                    below 2^53.",
+                    2,048 / 5^s for a DECIMAL with s places that is not rewritten, and a sum \
+                    whose scaled magnitude is below 2^53.",
         wrong_when: "A list or group is longer or its sum larger: the converted SQL raises an error \
                      where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,

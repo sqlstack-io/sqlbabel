@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::queries::query::aggregate_ordering;
 use crate::duckdb::conversion::_helpers::support::guards::doubled;
-use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::scope::{Grouping, Site};
 use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused, refused_function, understood,
@@ -93,6 +93,23 @@ pub(crate) fn holds_aggregate(node: &Value) -> bool {
         }),
         Value::Array(items) => items.iter().any(holds_aggregate),
         _ => false,
+    }
+}
+
+/// How many aggregate calls `node` holds outside window functions, an aggregate's own arguments not counted again.
+pub(crate) fn aggregate_calls(node: &Value) -> usize {
+    match node {
+        Value::Object(map) => map
+            .iter()
+            .map(|(key, value)| match key.as_str() {
+                "window_function" => 0,
+                "aggregate_function" | WITHIN_GROUP_KIND => 1,
+                "function" if field_name(value).is_some_and(is_aggregate) => 1,
+                _ => aggregate_calls(value),
+            })
+            .sum(),
+        Value::Array(items) => items.iter().map(aggregate_calls).sum(),
+        _ => 0,
     }
 }
 
@@ -889,7 +906,7 @@ fn no_modifiers(modifiers: &Modifiers) -> bool {
         && modifiers.over.is_empty()
 }
 
-/// `sum(x)` of DOUBLE values and, where `average`, `avg(x)`. DuckDB adds DOUBLE values in the order it reads them, so the SQL sums only where every order is exact, relying on float_sum_order. It divides an integer or DECIMAL sum, scaled to an integer, by the count, scaled alike, in long double and rounds again, which agrees with BigQuery's one rounding where the count times 5 per decimal place stays below 2,048 and the scaled sum below 2^53, relying on average_rounding_raise.
+/// `sum(x)` of DOUBLE values and, where `average`, `avg(x)`. DuckDB adds DOUBLE values in the order it reads them, so the SQL sums only where every order is exact, relying on float_sum_order. It divides an integer sum by the count in long double and rounds again, which agrees with BigQuery's one rounding below 2,048 values and a sum of 2^53. A DECIMAL average takes one of two paths. Where DuckDB's optimizer rewrites `avg` as `sum / count`, with no GROUP BY, FILTER, DISTINCT, ORDER BY or window, DuckDB turns the sum into a DOUBLE, a division by ten per decimal place, then divides by the count, each step one IEEE rounding BigQuery takes alike while the scaled sum stays below 2^53. Elsewhere DuckDB divides the scaled sum by the count, scaled alike, in long double and rounds again, which agrees with one rounding while the count times 5 per decimal place stays below 2,048; in a grouped block it converts only as the block's one aggregate call, since the optimizer rewrites an `avg` beside another. Both rely on average_rounding_raise.
 fn summed(
     (name, average): (&str, bool),
     x: &Emitted,
@@ -948,14 +965,50 @@ fn summed(
         }
     };
     site.log.divergence(AVERAGE_ROUNDING_DIVERGENCE, name);
-    let limit = (AVERAGE_COUNT_LIMIT - 1) / 5u32.pow(u32::from(scale)) + 1;
-    let exact = format!("{count} < {limit} AND IFNULL(ABS({sum}), 0) < {bound}");
-    let result = match scale {
-        0 => format!("{sum} / {count}"),
-        scale => {
-            let factor = 10u64.pow(u32::from(scale));
-            format!("CAST({sum} * {factor} AS FLOAT64) / ({count} * {factor})")
+    let plain = modifiers.over.is_empty()
+        && !modifiers.distinct
+        && modifiers.filter.is_none()
+        && modifiers.order.is_none();
+    let rewritten = match (x.data_type, plain, site.scope.grouping) {
+        (DuckdbType::Decimal { .. }, true, Grouping::Whole) => true,
+        (DuckdbType::Decimal { .. }, true, Grouping::Keys(1)) | (_, false, _) => false,
+        (DuckdbType::Decimal { .. }, true, _) => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "DuckDB's optimizer may rewrite {name} of a DECIMAL beside another aggregate or under grouping sets as sum / count, which rounds differently, so no rule converts it there"
+                ),
+            ));
         }
+        _ => false,
+    };
+    let (exact, result) = match x.data_type {
+        DuckdbType::Decimal { .. } if !rewritten => {
+            let limit = (AVERAGE_COUNT_LIMIT - 1) / 5u32.pow(u32::from(scale)) + 1;
+            let factor = 10u64.pow(u32::from(scale));
+            (
+                format!("{count} < {limit} AND IFNULL(ABS({sum}), 0) < {bound}"),
+                format!("CAST({sum} * {factor} AS FLOAT64) / ({count} * {factor})"),
+            )
+        }
+        DuckdbType::Decimal { .. } => {
+            let whole = match scale {
+                0 => sum.clone(),
+                scale => format!("{sum} * {}", 10u64.pow(u32::from(scale))),
+            };
+            let scaled = match scale {
+                0 => String::new(),
+                scale => format!(" / {}", 10u64.pow(u32::from(scale))),
+            };
+            (
+                format!("IFNULL(ABS({sum}), 0) < {bound}"),
+                format!("CAST({whole} AS FLOAT64){scaled} / {count}"),
+            )
+        }
+        _ => (
+            format!("{count} < {AVERAGE_COUNT_LIMIT} AND IFNULL(ABS({sum}), 0) < {bound}"),
+            format!("{sum} / {count}"),
+        ),
     };
     Ok(guarded(exact, result, AVERAGE_ERROR))
 }

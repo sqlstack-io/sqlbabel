@@ -1,13 +1,17 @@
 //! A query to BigQuery: the input fixture, one query block over it, and its clauses.
 
+use std::num::FpCategory;
+
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
+use crate::duckdb::conversion::_helpers::expressions::aggregates::{
+    aggregate_calls, holds_aggregate,
+};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
@@ -84,6 +88,7 @@ fn select(
         }
     };
     scope.windows = named_windows(select)?;
+    scope.grouping = grouping(select);
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut aggregated: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
@@ -455,6 +460,7 @@ fn input_fixture(
         aliases: Vec::new(),
         windows: Vec::new(),
         structs,
+        grouping: Grouping::Whole,
     };
     Ok((
         format!(
@@ -542,22 +548,30 @@ fn not_fixture(name: &str) -> Refusal {
     )
 }
 
-/// Whether column `index` holds a known, non-NULL value in every row, no two alike.
+/// Whether column `index` holds a known, non-NULL value in every row, no two equal as DuckDB compares them. Only values whose constant names one value count: a BOOLEAN, an integer, a DECIMAL of the column's one scale, a DOUBLE other than zero or NaN, text and bytes. A temporal or interval constant has several spellings of one value, such as one instant at two offsets, so a column of them never counts.
 fn all_distinct(rows: &[Vec<Emitted>], index: usize) -> bool {
-    let mut seen: Vec<String> = Vec::new();
+    let mut seen: Vec<&Constant> = Vec::new();
     for row in rows {
-        let Some(value) = row[index]
-            .constant
-            .as_ref()
-            .filter(|value| **value != Constant::Null)
-        else {
+        let comparable = match &row[index].constant {
+            Some(Constant::Double(value)) => {
+                !matches!(value.classify(), FpCategory::Zero | FpCategory::Nan)
+            }
+            Some(
+                Constant::Bool(_)
+                | Constant::Int(_)
+                | Constant::Decimal(_)
+                | Constant::Text(_)
+                | Constant::Bytes(_),
+            ) => true,
+            _ => false,
+        };
+        let Some(value) = row[index].constant.as_ref().filter(|_| comparable) else {
             return false;
         };
-        let key = format!("{value:?}");
-        if seen.contains(&key) {
+        if seen.contains(&value) {
             return false;
         }
-        seen.push(key);
+        seen.push(value);
     }
     true
 }
@@ -606,6 +620,34 @@ fn grouped_scope(select: &Payload, scope: Scope) -> Scope {
             ..scope
         },
         false => scope,
+    }
+}
+
+/// How `select` groups: no `GROUP BY`, plain keys with the number of aggregate calls its select list, `HAVING`, `QUALIFY` and `ORDER BY` hold, or grouping sets.
+fn grouping(select: &Payload) -> Grouping {
+    let keys = field(select, "group_by");
+    if keys.is_null() {
+        return Grouping::Whole;
+    }
+    let items = keys.get("expressions").and_then(Value::as_array);
+    let plain = keys.get("all").and_then(Value::as_bool) == Some(true)
+        || items.is_some_and(|items| {
+            !items.is_empty()
+                && items.iter().all(|key| {
+                    !matches!(
+                        node_kind(key),
+                        Some(("rollup" | "cube" | "grouping_sets", _))
+                    )
+                })
+        });
+    match plain {
+        true => Grouping::Keys(
+            ["expressions", "having", "qualify", "order_by"]
+                .iter()
+                .map(|part| aggregate_calls(field(select, part)))
+                .sum(),
+        ),
+        false => Grouping::Sets,
     }
 }
 

@@ -32,6 +32,20 @@ pub(crate) struct Scope {
     pub(crate) windows: Vec<(String, Value)>,
     /// The fields of each STRUCT column, by column name, each with no SQL.
     pub(crate) structs: Vec<(String, Vec<Field>)>,
+    /// How the block groups its rows.
+    pub(crate) grouping: Grouping,
+}
+
+/// How a block groups its rows, which decides whether DuckDB's optimizer rewrites an `avg` as `sum / count`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Grouping {
+    /// No `GROUP BY`: the optimizer rewrites every plain `avg`.
+    #[default]
+    Whole,
+    /// `GROUP BY` keys, the block holding this many aggregate calls: the optimizer rewrites an `avg` only beside another aggregate.
+    Keys(usize),
+    /// `ROLLUP`, `CUBE`, `GROUPING SETS` or no key, whose grouping the optimizer may treat as none.
+    Sets,
 }
 
 impl Scope {
