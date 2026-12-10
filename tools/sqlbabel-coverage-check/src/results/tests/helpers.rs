@@ -753,6 +753,88 @@ pub(crate) fn declared_signoff(divergence: &str, statements: &[&str]) -> String 
     )
 }
 
+/// IFF's cited case, which matches in the scoped fixture.
+pub(crate) const IFF_CASE: &str = "translation/functions/iff.toml#t001";
+
+/// The group `declared(DIVERGENCE, [DIVERGED])` writes, scoped to `forms`.
+pub(crate) fn scoped_declared(forms: &[&str]) -> String {
+    let quoted: Vec<String> = forms.iter().map(|form| format!("\"{form}\"")).collect();
+    format!(
+        "{}forms = [{}]\n",
+        declared(DIVERGENCE, &[DIVERGED]),
+        quoted.join(", ")
+    )
+}
+
+/// A reviewer's sign-off of `scoped_declared(forms)`, its hash spelled out here: the unscoped text, then `form <id>` per form.
+pub(crate) fn scoped_signoff(forms: &[&str]) -> String {
+    let listed: String = forms.iter().map(|form| format!("\nform {form}")).collect();
+    format!(
+        "[[signoff]]\nsubject = \"declared-refusal:overflow\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-12-10T10:00:00Z\"\n",
+        sha256(&format!(
+            "{DIVERGENCE}\n{DECLARED_REASON}\n{DIVERGED}{listed}"
+        ))
+    )
+}
+
+/// COUNT_IF's and IFF's states when each has a matching cited case and `DIVERGED`, calling both, raised its group's divergence, under `declared` and `review`; or the problems joined by lines.
+pub(crate) fn scoped_states(
+    declared: &str,
+    review: &str,
+) -> Result<(ResultState, ResultState), String> {
+    let statements = vec![
+        statement(COUNT_IF_CASE, StatementOutcome::Matching, &["fn:COUNT_IF"]),
+        statement(IFF_CASE, StatementOutcome::Matching, &["fn:IFF"]),
+        RecordedStatement {
+            codes: vec![format!("divergence:{DIVERGENCE}")],
+            ..statement(
+                DIVERGED,
+                StatementOutcome::DeclaredDivergence,
+                &["fn:COUNT_IF", "fn:IFF"],
+            )
+        },
+    ];
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", LINKS);
+    write(
+        &translation,
+        "obligations/functions.toml",
+        &format!(
+            "{}{}",
+            obligation(1, &citing(COUNT_IF_CASE)),
+            iff_obligation(1, "t001")
+        ),
+    );
+    write(&translation, "declared-refusals.toml", declared);
+    write(&translation, "reviews/results.toml", review);
+    count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let report = load_results_files((&translation, &directory.path().join("cases")), &coverage)
+        .and_then(|files| {
+            measure_results(
+                &coverage,
+                &files,
+                &StatementsFile {
+                    format: STATEMENTS_FORMAT.to_owned(),
+                    statements,
+                },
+            )
+        })
+        .map_err(|problems| problems.join("\n"))?;
+    let state = |id: &str| {
+        report
+            .form_results
+            .iter()
+            .find(|form| form.id == id)
+            .map(|form| form.state)
+            .expect("the form is measured")
+    };
+    Ok((state("sf.functions.count-if"), state("sf.functions.iff")))
+}
+
 /// The reason of the fixture's declared convert-refusal group.
 const CONVERT_REFUSAL_REASON: &str = "no exact DuckDB form reads a column at any precision";
 

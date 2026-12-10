@@ -617,3 +617,11 @@ pub(crate) struct CitedGroupsTestCase {
     /// Text the load problems hold, empty when there are none.
     pub(crate) expected_problem: &'static str,
 }
+
+/// A declared-refusal group over a statement calling COUNT_IF and IFF, its sign-off, and COUNT_IF's and IFF's states, or a fragment of the problem.
+pub(crate) struct ScopedDeclaredTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) declared: String,
+    pub(crate) review: String,
+    pub(crate) expected_states: Result<(ResultState, ResultState), &'static str>,
+}

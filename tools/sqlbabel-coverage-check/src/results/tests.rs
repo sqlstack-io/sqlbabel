@@ -18,6 +18,8 @@ mod test_measure_results;
 mod test_obligations;
 #[path = "tests/test_raising_forms.rs"]
 mod test_raising_forms;
+#[path = "tests/test_scoped_declared.rs"]
+mod test_scoped_declared;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_uncredited.rs"]

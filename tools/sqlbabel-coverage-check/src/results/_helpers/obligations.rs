@@ -299,11 +299,15 @@ fn obligation_problems(
     problems
 }
 
-/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A type obligation citing a case that matches only an error (the source and DuckDB raised the same kind of error, taken as raising on the case's values) is met only when a cited case that counts for it also returns rows, unless its form is in `raising`, documented to raise and signed off; cases the source refused to compile meet it without rows when none of its cases matches only an error. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count. An obligation whose every credited case is in `refused`, a statement of a signed-off declared convert-refusal or declared divergence group, is a declared refusal, never met; one citing other cases too judges each, so a refused case leaves it unmet.
+/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A type obligation citing a case that matches only an error (the source and DuckDB raised the same kind of error, taken as raising on the case's values) is met only when a cited case that counts for it also returns rows, unless its form is in `raising`, documented to raise and signed off; cases the source refused to compile meet it without rows when none of its cases matches only an error. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count. A case `scoped` sets aside for other forms only counts neither for nor against it. An obligation whose every credited case is in `refused`, a statement of a signed-off declared convert-refusal or declared divergence group, is a declared refusal, never met; one citing other cases too judges each, so a refused case leaves it unmet.
 pub(crate) fn obligation_states(
     files: &ResultsFiles,
     statements: &[RecordedStatement],
-    (charged, refused): (&BTreeMap<&str, BTreeSet<String>>, &BTreeSet<&str>),
+    (charged, refused, scoped): (
+        &BTreeMap<&str, BTreeSet<String>>,
+        &BTreeSet<&str>,
+        &BTreeMap<&str, BTreeSet<&str>>,
+    ),
 ) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
     let (obligations, links, unreached) = (&files.obligations, &files.links, &files.unreached);
     let raising = &signed_raising(files);
@@ -324,6 +328,11 @@ pub(crate) fn obligation_states(
             .iter()
             .copied()
             .filter(|reference| !uncredited.contains_key(reference))
+            .filter(|reference| {
+                scoped
+                    .get(reference)
+                    .is_none_or(|forms| forms.contains(obligation.form.as_str()))
+            })
             .collect();
         let neutral = |reference: &str| {
             charged

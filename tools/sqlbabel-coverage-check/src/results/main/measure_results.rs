@@ -4,10 +4,10 @@ use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::links::{charged_forms, function_index};
-use crate::results::_helpers::obligations::{cited_cases, obligation_states};
+use crate::results::_helpers::obligations::cited_cases;
 use crate::results::_helpers::report::{
     accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
-    link_all,
+    link_all, scoped_obligation_states,
 };
 use crate::results::_helpers::uncredited::record_problems;
 use crate::results::constants::STATEMENTS_FORMAT;
@@ -39,8 +39,18 @@ pub fn measure_results(
     let [unreached, cited_forms, setup_keys] = cited_cases(files, statements, &functions)?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
-    let states = obligation_states(files, statements, (&charged, &set_aside))?;
-    let results = form_results(coverage, files, (statements, &links, &set_aside), &states)?;
+    let (scoped, states) = scoped_obligation_states(
+        coverage,
+        files,
+        (statements, &links),
+        (&charged, &set_aside),
+    )?;
+    let results = form_results(
+        coverage,
+        files,
+        (statements, &links, &set_aside),
+        (&states, &scoped),
+    )?;
     let mut report = assemble(
         files,
         functions,

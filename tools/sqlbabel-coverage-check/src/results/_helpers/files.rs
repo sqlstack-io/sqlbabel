@@ -720,6 +720,10 @@ pub(crate) fn declared_sha256(group: &DeclaredRefusal) -> String {
         text.push('\n');
         text.push_str(statement);
     }
+    for form in &group.forms {
+        text.push_str("\nform ");
+        text.push_str(form);
+    }
     content_sha256(text.as_bytes())
 }
 

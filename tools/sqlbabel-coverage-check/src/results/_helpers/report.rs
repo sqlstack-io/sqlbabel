@@ -10,7 +10,9 @@ use crate::results::_helpers::files::{
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, arity_findings, link_statement};
 use crate::results::_helpers::no_overload::no_overload_citations;
-use crate::results::_helpers::obligations::{proved_by_rejection, uncited_cases};
+use crate::results::_helpers::obligations::{
+    obligation_states, proved_by_rejection, uncited_cases,
+};
 use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{
@@ -75,6 +77,73 @@ pub(crate) fn accepted_statements<'a>(
         true => Ok(accepted),
         false => Err(problems),
     }
+}
+
+/// Each statement of a signed-off declared-refusal group scoped by `forms`, with those forms; or a problem for each listed form, signed or not, that is not catalogued or that none of its group's statements links.
+fn scoped_statements<'a>(
+    coverage: &SyntaxCoverage,
+    files: &'a ResultsFiles,
+    links: &Links,
+) -> Result<BTreeMap<&'a str, BTreeSet<&'a str>>, Vec<String>> {
+    let catalogued = catalogued_forms(coverage, None);
+    let mut scoped: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    let mut problems: Vec<String> = Vec::new();
+    for group in files
+        .declared_refusals
+        .groups
+        .iter()
+        .filter(|group| !group.forms.is_empty())
+    {
+        for form in &group.forms {
+            let linked = group.statements.iter().any(|statement| {
+                links
+                    .get(statement.as_str())
+                    .is_some_and(|forms| forms.contains(form))
+            });
+            match (catalogued.contains_key(form.as_str()), linked) {
+                (false, _) => problems.push(format!(
+                    "declared-refusal {}: {form} is not a catalogued form",
+                    group.id
+                )),
+                (true, false) => problems.push(format!(
+                    "declared-refusal {}: none of its statements links {form}",
+                    group.id
+                )),
+                (true, true) => {}
+            }
+        }
+        let subject = format!("{DECLARED_REFUSAL_SUBJECT}{}", group.id);
+        if signed(&files.review, &subject, &declared_sha256(group)) {
+            for statement in &group.statements {
+                scoped
+                    .entry(statement)
+                    .or_default()
+                    .extend(group.forms.iter().map(String::as_str));
+            }
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(scoped),
+        false => Err(problems),
+    }
+}
+
+/// The forms each scoped declared-refusal statement is set aside for, and each obligation's state judged with that scope.
+pub(crate) fn scoped_obligation_states<'a>(
+    coverage: &SyntaxCoverage,
+    files: &'a ResultsFiles,
+    (statements, links): (&[RecordedStatement], &Links),
+    (charged, set_aside): (&BTreeMap<&str, BTreeSet<String>>, &BTreeSet<&str>),
+) -> Result<
+    (
+        BTreeMap<&'a str, BTreeSet<&'a str>>,
+        BTreeMap<String, ObligationState>,
+    ),
+    Vec<String>,
+> {
+    let scoped = scoped_statements(coverage, files, links)?;
+    let states = obligation_states(files, statements, (charged, set_aside, &scoped))?;
+    Ok((scoped, states))
 }
 
 /// The statements of every signed-off declared convert-refusal group, each of which convert must have refused with exactly its group's code and construct where the source's result is recorded, beside receipts each with a recorded source result; or a problem for each that is not.
@@ -313,7 +382,10 @@ pub(crate) fn form_results(
     coverage: &SyntaxCoverage,
     files: &ResultsFiles,
     (statements, links, accepted): (&[RecordedStatement], &Links, &BTreeSet<&str>),
-    states: &BTreeMap<String, ObligationState>,
+    (states, scoped): (
+        &BTreeMap<String, ObligationState>,
+        &BTreeMap<&str, BTreeSet<&str>>,
+    ),
 ) -> Result<Vec<FormResult>, Vec<String>> {
     let mut unmet: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let mut declared: BTreeSet<&str> = BTreeSet::new();
@@ -368,6 +440,11 @@ pub(crate) fn form_results(
             .flatten()
             .copied()
             .filter(|statement| !effect_form || statement.effect.is_some())
+            .filter(|statement| {
+                scoped
+                    .get(statement.reference.as_str())
+                    .is_none_or(|forms| forms.contains(id))
+            })
             .collect();
         let statements: &[&RecordedStatement] = &statements;
         let is_listed = listed.contains(id);

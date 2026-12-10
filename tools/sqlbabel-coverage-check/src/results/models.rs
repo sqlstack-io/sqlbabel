@@ -299,6 +299,9 @@ pub struct DeclaredRefusal {
     pub reason: String,
     /// Statement references, `<file>#<id>`.
     pub statements: Vec<String>,
+    /// The forms the raise is set aside for; each statement counts neither for nor against its other linked forms. Empty: every linked form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forms: Vec<String>,
 }
 
 /// One group of statements convert refuses where the source returned rows: an argument kind of a form that no exact DuckDB form reaches, as the source's recorded counterexample shows.
