@@ -261,21 +261,6 @@ forms = ["dd.functions.creating-json.to-json"]
 constructs = ["fn:BASE64"]
 forms = ["dd.functions.blob.to-base64", "dd.functions.text.to-base64"]
 
-[[cited_forms]]
-forms = ["dd.functions.list.length", "dd.functions.text.length"]
-reason = "char_length reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
-constructs = ["fn:CHAR_LENGTH"]
-
-[[cited_forms]]
-forms = ["dd.functions.list.length", "dd.functions.text.length"]
-reason = "character_length reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
-constructs = ["fn:CHARACTER_LENGTH"]
-
-[[cited_forms]]
-forms = ["dd.functions.list.length", "dd.functions.text.length"]
-reason = "len reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
-constructs = ["fn:LEN"]
-
 [[link]]
 constructs = ["fn:EDITDIST3"]
 forms = ["dd.functions.text.levenshtein"]
@@ -359,16 +344,6 @@ forms = ["dd.functions.text.string-split-regex"]
 [[link]]
 constructs = ["fn:STRPOS"]
 forms = ["dd.functions.text.instr"]
-
-[[cited_forms]]
-forms = ["dd.functions.list.list-slice", "dd.functions.text.array-slice"]
-reason = "list_slice reads as one call whatever its first argument; the list form's cases must pass a list and the text form's a string."
-constructs = ["fn:LIST_SLICE"]
-
-[[cited_forms]]
-forms = ["dd.functions.list.list-slice", "dd.functions.text.array-slice"]
-reason = "array_slice reads as one call whatever its first argument; the list form's cases must pass a list and the text form's a string."
-constructs = ["fn:ARRAY_SLICE"]
 
 [[link]]
 constructs = ["fn:REGEXP_SPLIT_TO_ARRAY"]
@@ -502,6 +477,17 @@ forms = ["dd.functions.numeric.greatest", "dd.functions.numeric.least"]
 [[within]]
 column_types = ["cast:VARCHAR"]
 forms = ["dd.functions.text.greatest", "dd.functions.text.least"]
+
+# len, char_length, character_length, list_slice and array_slice each name a list form and a text
+# form, and a call reaches them by name; a DuckDB list column keys as cast:LIST, so a statement
+# reading a list reaches only the list forms, and one reading text only the text forms.
+[[within]]
+column_types = ["cast:LIST"]
+forms = ["dd.functions.list.length", "dd.functions.list.list-slice"]
+
+[[within]]
+column_types = ["cast:VARCHAR"]
+forms = ["dd.functions.text.array-slice", "dd.functions.text.length"]
 
 [[within]]
 column_types = ["cast:DATE"]
