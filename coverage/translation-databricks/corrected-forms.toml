@@ -1,0 +1,44 @@
+# Forms the base credited wrongly, each moving to a fail-closed state at the head. The results diff
+# excuses an entry's form only for exactly its base -> head move, only when that head is refused or
+# not translatable, and only while a reviewer's `corrected-form:<form>` sign-off is current. Against
+# a baseline that no longer records the entry's base state, as once it is re-recorded, an entry does
+# nothing and the diff reports it inert; delete it in the next change touching this file. An entry
+# whose form the head records in any state but its head state fails the check, so the change that
+# moves the form, as one making it match, must delete the entry.
+# This file goes away once the baseline records which statements credit each form.
+
+[[corrected]]
+form = "db.expressions.array-type"
+base = "matching"
+head = "refused"
+reason = "The base credited ARRAY types from arrays of scalars only. A recorded FLATTEN of an array of arrays shows the form also covers nested element types, which no rule maps to DuckDB, so that statement is refused at convert."
+
+[[corrected]]
+form = "db.functions.colonsign"
+base = "matching"
+head = "refused"
+reason = "The base credited colon paths read from STRING only. A recorded colon path on a VARIANT, with a bracketed key, a nested index and a cast, is refused at convert, as no rule reads a JSON path of VARIANT."
+
+[[corrected]]
+form = "db.functions.st-srid"
+base = "matching"
+head = "refused"
+reason = "The base credited ST_SRID of a GEOMETRY with a known SRID only. Recorded ST_SRID of TO_GEOMETRY and TRY_TO_GEOMETRY, whose result is GEOMETRY(ANY), is refused at convert, as the rewrite covers no mixed SRID."
+
+[[corrected]]
+form = "db.functions.st-asgeojson"
+base = "matching"
+head = "refused"
+reason = "The base credited ST_ASGEOJSON of shapes whose text every recording agrees on. Recorded ST_ASGEOJSON of a GEOMETRY read from WKT reads a shape no recording shows how Databricks reads, so the converter's guard raises for it instead of returning rows."
+
+[[corrected]]
+form = "db.functions.st-astext"
+base = "matching"
+head = "refused"
+reason = "The base credited ST_ASTEXT of shapes whose text every recording agrees on. Recorded ST_ASTEXT of GEOMETRY read from WKT and GeoJSON reads shapes no recording shows how Databricks reads, so the converter's guard raises for them instead of returning rows."
+
+[[corrected]]
+form = "db.functions.st-aswkt"
+base = "matching"
+head = "refused"
+reason = "The base credited ST_ASWKT of shapes whose text every recording agrees on. Recorded ST_ASWKT of a GEOMETRY read from WKT reads a shape no recording shows how Databricks reads, so the converter's guard raises for it instead of returning rows."
