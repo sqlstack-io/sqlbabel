@@ -38,6 +38,16 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
             expected_sql: "SELECT g, COUNT(x) AS r FROM input GROUP BY g",
         },
         ConvertTestCase {
+            description: "GROUP BY ALL keys an item only where it reads a column, so constants beside a key are no keys",
+            query: "SELECT g, 1 + 1 AS k, 'z' AS z, count(x) AS r FROM input GROUP BY ALL",
+            expected_sql: "SELECT g, 2 AS k, 'z' AS z, COUNT(x) AS r FROM input GROUP BY g",
+        },
+        ConvertTestCase {
+            description: "GROUP BY ALL over constants and aggregates keys nothing, so the block keeps one row",
+            query: "SELECT 'z' AS z, count(x) AS r FROM input GROUP BY ALL",
+            expected_sql: "SELECT 'z' AS z, COUNT(x) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "a grouping set naming an output groups by that output's expression",
             query: "SELECT g, x > 0 AS p, count(*) AS r FROM input GROUP BY GROUPING SETS ((g), (p), ())",
             expected_sql: "SELECT g, x > 0 AS p, COUNT(*) AS r FROM input GROUP BY GROUPING SETS ((g), (x > 0), ())",
@@ -100,6 +110,11 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             description: "avg of a DECIMAL beside another aggregate of a grouped block, which DuckDB's optimizer may rewrite as sum / count",
             query: "SELECT g, avg(CAST(ordinal AS DECIMAL(15,2))) AS r, count(*) AS n FROM input GROUP BY g",
             expected_reason: "beside another aggregate",
+        },
+        RefuseTestCase {
+            description: "GROUP BY ALL over a lambda, whose reading a column no rule decides",
+            query: "SELECT list_transform([1, 2], v -> v + 1) AS l, count(x) AS r FROM input GROUP BY ALL",
+            expected_reason: "keys an item only where it reads a column",
         },
         RefuseTestCase {
             description: "string_agg ordered by a key with ties joins tied rows in arrival order",
@@ -274,6 +289,12 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             description: "avg of a DECIMAL under GROUP BY ALL over aggregates alone, which DuckDB treats as no grouping, takes the whole-table path",
             query: "SELECT avg(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input GROUP BY ALL",
             expected_sql: "SELECT IF(IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / 100 / COUNT(CAST(ordinal AS NUMERIC)), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input",
+            expected_divergences: &["average_rounding_raise"],
+        },
+        ReliedTestCase {
+            description: "avg of a DECIMAL under GROUP BY ALL beside a constant, which DuckDB does not key, takes the whole-table path",
+            query: "SELECT 1 AS k, avg(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input GROUP BY ALL",
+            expected_sql: "SELECT 1 AS k, IF(IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / 100 / COUNT(CAST(ordinal AS NUMERIC)), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input",
             expected_divergences: &["average_rounding_raise"],
         },
         ReliedTestCase {

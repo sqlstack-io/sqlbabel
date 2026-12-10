@@ -44,7 +44,7 @@ pub(crate) enum Grouping {
     Whole,
     /// `GROUP BY` keys, the block holding this many aggregate calls: the optimizer rewrites an `avg` only beside another aggregate.
     Keys(usize),
-    /// `ROLLUP`, `CUBE`, `GROUPING SETS` or no key, whose grouping the optimizer may treat as none.
+    /// `ROLLUP`, `CUBE`, `GROUPING SETS` or no key, whose grouping the optimizer may treat as none, or a `GROUP BY ALL` whose keys no rule decides.
     Sets,
 }
 
