@@ -2,6 +2,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::semi_structured::constants::JSON_FIDELITY;
 use crate::semi_structured::main::json_guarded::json_guarded;
+use crate::semi_structured::models::JsonCheck;
 use crate::semi_structured::tests::helpers::evaluated;
 use crate::semi_structured::tests::test_types::TryGuardedTestCase;
 
@@ -56,7 +57,12 @@ fn given_text_duckdb_cannot_read_when_trying_to_parse_json_then_only_unfinishabl
     ];
     for test_case in test_cases {
         let literal = format!("'{}'", test_case.text.replace('\'', "''"));
-        let sql = json_guarded(&literal, true, None, &ProvenanceLog::default());
+        let sql = json_guarded(
+            &literal,
+            true,
+            JsonCheck::Snowflake(None),
+            &ProvenanceLog::default(),
+        );
         let (value, error) = evaluated(&format!("CAST({sql} AS VARCHAR)"));
         let raised = error
             .as_deref()

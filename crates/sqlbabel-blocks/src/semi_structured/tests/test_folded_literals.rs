@@ -2,6 +2,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::macros::constants::JSON_CHECKED_V2;
 use crate::semi_structured::main::json_guarded::json_guarded;
+use crate::semi_structured::models::JsonCheck;
 use crate::semi_structured::tests::helpers::evaluated;
 use crate::semi_structured::tests::test_types::FoldedLiteralTestCase;
 
@@ -93,8 +94,13 @@ fn given_json_literals_when_guarding_then_only_text_the_fast_check_clears_folds_
     let log = ProvenanceLog::default();
     for test_case in test_cases {
         let literal = format!("'{}'", test_case.text.replace('\'', "''"));
-        let folded = json_guarded(&literal, false, None, &log);
-        let checked = json_guarded(&format!("CAST({literal} AS VARCHAR)"), false, None, &log);
+        let folded = json_guarded(&literal, false, JsonCheck::Snowflake(None), &log);
+        let checked = json_guarded(
+            &format!("CAST({literal} AS VARCHAR)"),
+            false,
+            JsonCheck::Snowflake(None),
+            &log,
+        );
         assert_eq!(
             !folded.contains(JSON_CHECKED_V2),
             test_case.expected_folded,

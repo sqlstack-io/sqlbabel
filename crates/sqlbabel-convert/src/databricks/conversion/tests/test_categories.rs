@@ -257,8 +257,8 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             expected_key: "fn:TO_CSV",
         },
         RefusedConstructTestCase {
-            description: "a named_struct holding a DATE as a result column is node:select, which cannot write it",
-            query: "SELECT named_struct('d', DATE'2024-02-29') AS r FROM input",
+            description: "a named_struct holding a DECIMAL as a result column is node:select, which cannot write it",
+            query: "SELECT named_struct('n', CAST(x1 AS DECIMAL(5,2))) AS r FROM input",
             expected_key: "node:select",
         },
     ];

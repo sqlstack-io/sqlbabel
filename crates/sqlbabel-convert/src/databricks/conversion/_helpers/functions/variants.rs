@@ -5,6 +5,7 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_guarded::json_guarded;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
+use sqlbabel_blocks::semi_structured::models::JsonCheck;
 use sqlbabel_diagnostics::failures::constants::VARIANT_NOT_CAST;
 use sqlbabel_diagnostics::failures::main::tagged_message::tagged_message;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -398,7 +399,7 @@ fn parsed(text: &str, trying: bool, site: Site<'_>) -> Emitted {
          WHEN json_valid({text}) THEN {guarded} \
          WHEN {unstarted} THEN {unread} \
          ELSE {prefix} END)",
-        guarded = json_guarded(text, false, None, site.log),
+        guarded = json_guarded(text, false, JsonCheck::Snowflake(None), site.log),
         unstarted = unstarted(text),
         prefix = raised(&format!(
             "{JSON_FIDELITY}: text DuckDB does not read as JSON, of which Databricks may read a leading value"

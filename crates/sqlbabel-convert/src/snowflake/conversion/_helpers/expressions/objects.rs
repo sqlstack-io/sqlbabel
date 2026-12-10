@@ -5,6 +5,7 @@ use sqlbabel_blocks::blocks::main::string_literal::string_literal;
 use sqlbabel_blocks::semi_structured::constants::{JSON_FIDELITY, VARIANT_TYPED_VALUES};
 use sqlbabel_blocks::semi_structured::main::json_decimal::json_decimal;
 use sqlbabel_blocks::semi_structured::main::json_guarded::json_guarded;
+use sqlbabel_blocks::semi_structured::models::JsonCheck;
 use sqlbabel_blocks::semi_structured::models::TypedSource;
 use sqlbabel_blocks::variants::main::json_object_construct::json_object_construct;
 use sqlbabel_blocks::variants::main::json_object_delete::json_object_delete;
@@ -274,7 +275,7 @@ pub(crate) fn as_json(
             Ok(json_guarded(
                 &format!("CAST({sql} AS VARCHAR)"),
                 false,
-                None,
+                JsonCheck::Snowflake(None),
                 context.log,
             ))
         }
