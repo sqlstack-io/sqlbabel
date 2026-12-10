@@ -1247,6 +1247,12 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             ],
         },
         EffectSpellingsTestCase {
+            description: "DESCRIBE VOLUME describes a volume, not the table its name reads as",
+            sql: "DESCRIBE VOLUME v1",
+            expected_keys: &["spelling:stmt_describe_volume"],
+            expected_absent_keys: &["spelling:stmt_describe_table"],
+        },
+        EffectSpellingsTestCase {
             description: "USE without a kind is USE SCHEMA, not USE DATABASE; SET CATALOG is USE CATALOG",
             sql: "USE s1;\nSET CATALOG 'c1'",
             expected_keys: &["spelling:stmt_use_catalog", "spelling:stmt_use_schema"],

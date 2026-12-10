@@ -174,6 +174,7 @@ pub const DESCRIBE_KEYS: &[(Option<&str>, &str)] = &[
     (Some("SCHEMA"), "stmt_describe_schema"),
     (Some("DATABASE"), "stmt_describe_database"),
     (Some("CATALOG"), "stmt_describe_catalog"),
+    (Some("VOLUME"), "stmt_describe_volume"),
 ];
 /// The `USE` statements by the kind the parser reads, and their keys; none written is a schema, and `SET CATALOG` reads as `USE CATALOG`.
 pub const USE_KEYS: &[(Option<&str>, &str)] = &[

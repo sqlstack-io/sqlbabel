@@ -1471,6 +1471,10 @@ constructs = ["spelling:stmt_describe_table"]
 forms = ["db.utility.describe-table"]
 
 [[link]]
+constructs = ["spelling:stmt_describe_volume"]
+forms = ["db.utility.describe-volume"]
+
+[[link]]
 constructs = ["spelling:stmt_use_catalog"]
 forms = ["db.transaction_session.use-catalog"]
 
@@ -1545,6 +1549,10 @@ forms = ["db.utility.describe-schema"]
 [[link]]
 constructs = ["syntax:stmt_describe_table"]
 forms = ["db.utility.describe-table"]
+
+[[link]]
+constructs = ["syntax:stmt_describe_volume"]
+forms = ["db.utility.describe-volume"]
 
 [[link]]
 constructs = ["syntax:stmt_use_catalog"]
