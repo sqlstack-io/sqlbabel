@@ -7,6 +7,7 @@ use sqlbabel_compare::comparison::main::compare_recordings::compare_recordings;
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
 use sqlbabel_compare::comparison::models::RowOrder;
 use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
+use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
 use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
@@ -25,6 +26,7 @@ use crate::results::models::{
     LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults, StatementOutcome,
     StatementResult,
 };
+use crate::verify::main::divergence_error::divergence_error;
 use crate::verify::main::session_check::session_check;
 use crate::verify::models::{EffectConversion, ErrorCheck, SessionCheck, Verdict};
 use crate::verify::types::CaseConverter;
@@ -153,7 +155,7 @@ pub(crate) fn reverse_effect_judge(
         Ok(loaded) => loaded,
         Err(error) => return failed(error.to_string()),
     };
-    if let Some(reason) = receipt_problem(case, &loaded, converted) {
+    if let Some(reason) = receipt_problem(case, &loaded, (converted, &provenance)) {
         return failed(reason);
     }
     let settings = ReplaySettings {
@@ -171,6 +173,7 @@ pub(crate) fn reverse_effect_judge(
         Ok(replay) => replay,
         Err(error) => return failed(format!("DuckDB failed: {error}")),
     };
+    let expected = case.expected_divergence.as_deref();
     let mut checked: Option<ErrorCheck> = None;
     for (index, (recorded, replayed)) in loaded
         .receipt
@@ -179,6 +182,32 @@ pub(crate) fn reverse_effect_judge(
         .zip(&replay.outcomes)
         .enumerate()
     {
+        if let Some(expected) = expected
+            && recorded.outcome == StatementResult::Error
+            && !matches!(replayed, ReplayedStatement::Raised(_))
+        {
+            let message = recorded
+                .error
+                .as_ref()
+                .and_then(|error| error.message.clone())
+                .unwrap_or_default();
+            return match divergence_error(&message, expected, policy) {
+                Some(matched) => judged(
+                    Verdict::Diverged {
+                        divergence: expected.to_owned(),
+                        error: message,
+                        matched: matched.replacen("DuckDB error", "BigQuery error", 1),
+                        rows_proven: false,
+                    },
+                    None,
+                    unproven,
+                ),
+                None => failed(format!(
+                    "statement {}: BigQuery raised, but not the error {expected} names: {message}",
+                    index + 1
+                )),
+            };
+        }
         match statement_check(recorded, replayed, policy) {
             Ok(None) => {}
             Ok(Some(check)) => {
@@ -214,6 +243,11 @@ pub(crate) fn reverse_effect_judge(
             }
         }
     }
+    if let Some(expected) = expected {
+        return failed(format!(
+            "the case expects {expected}, but BigQuery raised no error where DuckDB completed a statement"
+        ));
+    }
     judged(Verdict::Passed, checked, unproven)
 }
 
@@ -236,11 +270,15 @@ fn source_probes(case: &LoadedCase) -> Option<Vec<String>> {
 fn receipt_problem(
     case: &LoadedCase,
     loaded: &LoadedReceipt,
-    converted: ConvertedEffect<'_>,
+    (converted, provenance): (ConvertedEffect<'_>, &Provenance),
 ) -> Option<String> {
     let effect = case.effect.as_ref()?;
-    if case.expected_divergence.is_some() {
-        return Some("an effect case declares no divergence".to_owned());
+    if let Some(expected) = &case.expected_divergence
+        && !provenance.divergences.contains_key(expected)
+    {
+        return Some(format!(
+            "the case expects {expected}, which the conversion does not rely on"
+        ));
     }
     let parts = converted_parts(case, converted);
     let receipt = &loaded.receipt;
@@ -289,6 +327,7 @@ fn receipt_problem(
         .iter()
         .any(|(before, after)| compare_recordings(before, after, RowOrder::Bag).is_err());
     match (effect.unchanged, changed) {
+        _ if case.expected_divergence.is_some() => None,
         (true, true) => Some(
             "the case declares its statements leave the state unchanged, but the recorded state changed"
                 .to_owned(),

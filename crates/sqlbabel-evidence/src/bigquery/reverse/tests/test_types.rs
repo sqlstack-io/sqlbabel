@@ -64,6 +64,8 @@ pub(crate) struct ReverseTestCase {
 pub(crate) struct FixedEffect {
     /// The BigQuery statement the case's statement converts to.
     pub statement: &'static str,
+    /// The divergences the conversion relies on.
+    pub divergences: &'static [&'static str],
 }
 
 impl CaseConverter for FixedEffect {
@@ -82,7 +84,7 @@ impl CaseConverter for FixedEffect {
             ],
             statements: vec![self.statement.to_owned()],
             probes: vec!["SELECT * FROM t".to_owned()],
-            provenance: Box::new(Provenance::default()),
+            provenance: Box::new(relied(self.divergences)),
         }
     }
 }
@@ -97,6 +99,8 @@ pub(crate) struct ReverseEffectTestCase {
     pub answer: Option<serde_json::Value>,
     /// The conversion verify judges.
     pub verified: &'static FixedEffect,
+    /// The divergence the case expects, if any.
+    pub expects: Option<&'static str>,
     /// The verdict's tag: `passed`, `failed` or `pending`.
     pub expected_verdict: &'static str,
     /// Recordings no current conversion names.
@@ -113,4 +117,15 @@ pub(crate) struct PickTestCase {
     pub answer: serde_json::Value,
     /// The verdict's tag: `passed` or `failed`.
     pub expected_verdict: &'static str,
+}
+
+/// A provenance relying on `divergences`.
+fn relied(divergences: &[&str]) -> Provenance {
+    let mut provenance = Provenance::default();
+    for id in divergences {
+        provenance
+            .divergences
+            .insert((*id).to_owned(), ["node:update".to_owned()].into());
+    }
+    provenance
 }

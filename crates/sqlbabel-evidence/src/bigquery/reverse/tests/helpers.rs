@@ -185,13 +185,23 @@ pub(crate) fn deleted(rows: u64, billed: u64) -> serde_json::Value {
 pub(crate) fn effect_verdict(
     recorded: &FixedEffect,
     answer: Option<serde_json::Value>,
-    verified: &FixedEffect,
+    (verified, expects): (&FixedEffect, Option<&str>),
 ) -> (String, usize) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
     let cases_dir = root.join("cases").join("effect");
     std::fs::create_dir_all(&cases_dir).expect("cases directory");
-    std::fs::write(cases_dir.join("form.toml"), EFFECT_CASE).expect("case file");
+    let file = expects.map_or_else(
+        || EFFECT_CASE.to_owned(),
+        |id| {
+            EFFECT_CASE.replacen(
+                "id = \"e001\"\n",
+                &format!("id = \"e001\"\nexpected_divergence = \"{id}\"\n"),
+                1,
+            )
+        },
+    );
+    std::fs::write(cases_dir.join("form.toml"), file).expect("case file");
     let policy_path =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-duckdb.toml");
     let policy = load_policy(&policy_path).expect("the DuckDB policy is valid");
