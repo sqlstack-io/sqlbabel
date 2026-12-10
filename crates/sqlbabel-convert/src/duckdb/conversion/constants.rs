@@ -147,6 +147,8 @@ pub const UPPER_DIFFERS: &[(u32, u32)] = &[
 ];
 /// The node kind of a function call.
 pub const FUNCTION_KIND: &str = "function";
+/// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
+pub const WITHIN_GROUP_KIND: &str = "within_group";
 /// The node kind of a literal.
 pub const LITERAL_KIND: &str = "literal";
 /// The key an `EXTRACT` part outside the standard ones is written under.

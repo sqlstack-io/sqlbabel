@@ -11,11 +11,11 @@ use crate::duckdb::conversion::_helpers::queries::query::aggregate_ordering;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, list, node_kind, outside_function, refused_function, understood,
+    field, flag, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
-    MEDIAN_DIGITS, ROW_CHOICE_DIVERGENCE,
+    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
+    LAST_FUNCTION, MEDIAN_DIGITS, ROW_CHOICE_DIVERGENCE, WITHIN_GROUP_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -74,7 +74,7 @@ pub(crate) fn holds_aggregate(node: &Value) -> bool {
     match node {
         Value::Object(map) => map.iter().any(|(key, value)| match key.as_str() {
             "window_function" => false,
-            "aggregate_function" => true,
+            "aggregate_function" | WITHIN_GROUP_KIND => true,
             "function" => field_name(value).is_some_and(is_aggregate) || holds_aggregate(value),
             _ => holds_aggregate(value),
         }),
@@ -92,10 +92,55 @@ struct Modifiers {
     distinct: bool,
     filter: Option<Emitted>,
     order: Option<String>,
+    /// Whether a `WITHIN GROUP (ORDER BY x DESC)` ranks values from the largest.
+    descending: bool,
 }
 
 /// An aggregate call: a `function` node naming an aggregate, or an `aggregate_function` node with `FILTER`, `ORDER BY` or `DISTINCT`.
 pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    aggregated(kind, payload, site, false)
+}
+
+/// `percentile_cont(q)` and `percentile_disc(q) WITHIN GROUP (ORDER BY x)`: DuckDB's quantile of `x`, from the largest where the key is DESC.
+pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let node = understood(payload, WITHIN_GROUP_KIND, &["this", "order_by"])?;
+    let (kind, call) = match node_kind(field(node, "this")) {
+        Some((kind @ ("aggregate_function" | FUNCTION_KIND), call)) => (kind, call),
+        _ => {
+            return Err(refused(
+                WITHIN_GROUP_KIND,
+                "no rule converts WITHIN GROUP after something other than a call".to_owned(),
+            ));
+        }
+    };
+    let name = field_name(call).unwrap_or_default().to_ascii_lowercase();
+    let [key] = list(node, "order_by") else {
+        return Err(outside_function(
+            &name,
+            "no rule converts WITHIN GROUP ordered by other than one key".to_owned(),
+        ));
+    };
+    let key = understood(key, "ordered", &["this", "desc", "nulls_first"])?;
+    if !matches!(name.as_str(), "percentile_cont" | "percentile_disc") {
+        return Err(outside_function(
+            &name,
+            format!("no rule converts {name} WITHIN GROUP"),
+        ));
+    }
+    let mut call = call.clone();
+    if let Some(args) = call.get_mut("args").and_then(Value::as_array_mut) {
+        args.insert(0, field(key, "this").clone());
+    }
+    aggregated(kind, &call, site, flag(key, "desc"))
+}
+
+/// An aggregate call as `aggregate` converts it, ranking a quantile's values from the largest where `descending`.
+fn aggregated(
+    kind: &str,
+    payload: &Value,
+    site: Site<'_>,
+    descending: bool,
+) -> Result<Emitted, Refusal> {
     let node = understood(
         payload,
         kind,
@@ -152,6 +197,7 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
         distinct: matches!(field(node, "set_quantifier").as_str(), Some("distinct")),
         filter,
         order,
+        descending,
     };
     if star {
         return counted_rows(&name, &modifiers);
@@ -178,11 +224,11 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
         "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
-        "quantile_disc" | "quantile" => quantiled(&name, &args, &modifiers),
+        "quantile_disc" | "quantile" | "percentile_disc" => quantiled(&name, &args, &modifiers),
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
         "list" | "array_agg" => collected(&name, &args, &modifiers),
         "median" => interpolated(&name, args.first(), &modifiers),
-        "quantile_cont" => match args.as_slice() {
+        "quantile_cont" | "percentile_cont" => match args.as_slice() {
             [x, q] if fraction(q) == Some(HALF) => interpolated(&name, Some(x), &modifiers),
             [_, _] => Err(outside_function(
                 &name,
@@ -359,7 +405,12 @@ fn quantiled(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emit
             )
         }
     };
-    let sql = format!("ARRAY_AGG({value} IGNORE NULLS ORDER BY {value})[ORDINAL({rank})]");
+    let direction = match modifiers.descending {
+        true => " DESC",
+        false => "",
+    };
+    let sql =
+        format!("ARRAY_AGG({value} IGNORE NULLS ORDER BY {value}{direction})[ORDINAL({rank})]");
     Ok(computed(sql, x.data_type, true))
 }
 
