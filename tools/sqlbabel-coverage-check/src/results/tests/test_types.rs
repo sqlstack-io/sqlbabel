@@ -124,6 +124,16 @@ pub(crate) struct FixtureRefusalTestCase {
     pub(crate) expected_iff: ResultState,
 }
 
+pub(crate) struct RefusedStatementTestCase {
+    pub(crate) description: &'static str,
+    /// Whether the refusal stopped at a setup statement, and that statement's own keys; `None` when verify could not tell.
+    pub(crate) stopped: Option<(bool, &'static [&'static str])>,
+    pub(crate) expected_count_if: ResultState,
+    pub(crate) expected_iff: ResultState,
+    pub(crate) expected_select: ResultState,
+    pub(crate) expected_refused_in_setup: usize,
+}
+
 pub(crate) struct RefusedConstructTestCase {
     pub(crate) description: &'static str,
     pub(crate) refused: &'static [&'static str],

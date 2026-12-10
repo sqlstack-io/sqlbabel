@@ -12,7 +12,7 @@ use crate::results::constants::{
     NULL_FAMILY, STATEMENT_REFUSAL, SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
 };
 use crate::results::models::{
-    LinksFile, RecordedCall, RecordedStatement, StatementOutcome, WithinLink,
+    LinksFile, RecordedCall, RecordedStatement, RefusedStatement, StatementOutcome, WithinLink,
 };
 
 /// A function form a call links to, and the call-shape key prefix its syntax needs.
@@ -36,9 +36,9 @@ pub(crate) struct StatementLinks {
     pub(crate) credited: BTreeSet<String>,
     /// The forms a statement that differs counts against: as `credited`, or every linked form when it links only shells.
     pub(crate) carried: BTreeSet<String>,
-    /// The forms of its refused constructs, with its shells when it links nothing else; every linked form when it refuses the whole, and `carried` when its refused constructs name no form.
+    /// The forms of its refused constructs, with its shells when it links nothing else; when they name no form, those of the statement the refusal stopped at; only these when that is a setup statement, which leaves the statements under test unproven; else every linked form when it refuses the whole, and `carried` when its refused constructs name no form.
     pub(crate) refused_forms: BTreeSet<String>,
-    /// Whether a refusal of it is the whole statement's: it names the whole, or no key names a form.
+    /// Whether a refusal of it is the whole statement's: it names the whole, or no key names a form, and neither the statement it stopped at nor a setup statement takes it.
     pub(crate) whole_refusal: bool,
     /// The function forms its calls name, which alone a recording of an environment fault counts against.
     pub(crate) called: BTreeSet<String>,
@@ -616,8 +616,21 @@ pub(crate) fn link_statement(
         true => forms.clone(),
         false => credited.clone(),
     };
-    let whole_refusal = whole || named.is_empty();
+    let own: BTreeSet<String> = statement
+        .refused_statement
+        .as_ref()
+        .filter(|_| named.is_empty())
+        .map(|stopped| own_forms((stopped, statement), (typed, &shells), functions, links))
+        .unwrap_or_default();
+    let in_setup = statement
+        .refused_statement
+        .as_ref()
+        .is_some_and(|stopped| stopped.setup);
+    let blocked = in_setup && !(named.is_empty() && own.is_empty());
+    let whole_refusal = (whole || named.is_empty()) && own.is_empty() && !blocked;
     let refused_forms: BTreeSet<String> = match (whole, named.is_empty()) {
+        _ if !own.is_empty() => own,
+        _ if blocked => named,
         (true, _) => forms.clone(),
         (false, true) => carried.clone(),
         (false, false) if credited.is_empty() => named.union(&forms).cloned().collect(),
@@ -631,6 +644,46 @@ pub(crate) fn link_statement(
         whole_refusal,
         called,
         unaccounted,
+    }
+}
+
+/// The forms the own keys of the statement a refusal `stopped` at link to, read with the constructs of the case's setup or of its statements under test, as it is one or the other; shells only when it links nothing else.
+fn own_forms(
+    (stopped, statement): (&RefusedStatement, &RecordedStatement),
+    (typed, shells): (bool, &BTreeSet<&str>),
+    functions: &FunctionIndex,
+    links: &LinksFile,
+) -> BTreeSet<String> {
+    let read = match stopped.setup {
+        true => &statement.setup_constructs,
+        false => &statement.constructs,
+    };
+    let used: BTreeSet<&str> = read
+        .iter()
+        .chain(&stopped.keys)
+        .map(String::as_str)
+        .collect();
+    let forms: BTreeSet<String> = stopped
+        .keys
+        .iter()
+        .flat_map(|key| {
+            construct_forms(
+                (key, typed),
+                (&used, &statement.calls, &statement.column_types),
+                functions,
+                links,
+            )
+            .0
+        })
+        .collect();
+    let credited: BTreeSet<String> = forms
+        .iter()
+        .filter(|form| !shells.contains(form.as_str()))
+        .cloned()
+        .collect();
+    match credited.is_empty() {
+        true => forms,
+        false => credited,
     }
 }
 
