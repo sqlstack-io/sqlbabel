@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "e253240b0312bb8cf694f5816806a264bb17152549ae809661254956728f10c9"
+sha256 = "04f16bf251af455ecdcc94a709d640250f9f6b60339205a038a283ed83a1557e"
 scope = "full"
-reviewed_utc = "2026-12-10T12:50:42Z"
+reviewed_utc = "2026-12-10T19:07:18Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -187,3 +187,9 @@ subject = "not-translatable:aggregate-maps-and-sketches"
 sha256 = "31c92e3c3e918554752f3ec065f2fe54a5b4378969dde4a86bfa0674a4d911d8"
 scope = "full"
 reviewed_utc = "2026-12-10T12:50:42Z"
+
+[[signoff]]
+subject = "declared-refusal:recursion-limit-raise"
+sha256 = "363dcd9b8d29e491502983fb94fc24b989cd09f58f867a8e1f9afbf92dff7817"
+scope = "full"
+reviewed_utc = "2026-12-10T19:07:18Z"
