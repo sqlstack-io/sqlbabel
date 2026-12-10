@@ -1,0 +1,47 @@
+# Recorded PostgreSQL cases whose result changes between recordings, so their repeat cannot match.
+# `sqlbabel audit --compare --nondeterministic` reports each as exempt with its reason and never
+# counts it as matched; a listed case with no repeat fails the audit.
+
+[[case]]
+reference = "translation/functions/datetime.current-time-noparens.hand.toml#h001"
+reason = "reads the clock: current_time"
+
+[[case]]
+reference = "translation/functions/datetime.current-timestamp-noparens.hand.toml#h001"
+reason = "reads the clock: current_timestamp"
+
+[[case]]
+reference = "translation/functions/datetime.current-timestamp.hand.toml#h001"
+reason = "reads the clock: current_timestamp(p)"
+
+[[case]]
+reference = "translation/functions/datetime.localtime-noparens.hand.toml#h001"
+reason = "reads the clock: localtime"
+
+[[case]]
+reference = "translation/functions/datetime.localtime-noparens.hand.toml#h002"
+reason = "reads the clock: localtime"
+
+[[case]]
+reference = "translation/functions/datetime.localtime.hand.toml#h001"
+reason = "reads the clock: localtime(p)"
+
+[[case]]
+reference = "translation/functions/datetime.localtimestamp-noparens.hand.toml#h001"
+reason = "reads the clock: localtimestamp"
+
+[[case]]
+reference = "translation/functions/datetime.localtimestamp.hand.toml#h001"
+reason = "reads the clock: localtimestamp(p)"
+
+[[case]]
+reference = "translation/functions/datetime.now.hand.toml#h001"
+reason = "reads the clock: now()"
+
+[[case]]
+reference = "translation/functions/datetime.statement-timestamp.hand.toml#h001"
+reason = "reads the clock: statement_timestamp()"
+
+[[case]]
+reference = "translation/functions/datetime.transaction-timestamp.hand.toml#h001"
+reason = "reads the clock: transaction_timestamp()"

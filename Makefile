@@ -407,6 +407,9 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 	  --python $(VERIFY_PYTHON) $(REPLAY_FLAGS) \
 	  $(call convert_paths,snowflake) --audit-results $(call convert_dir,snowflake,repeats) \
 	  --translation-statements $(TRANSLATION_STATEMENTS) --sql-sizes $(SQL_SIZES)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel audit --compare \
+	  $(call convert_paths,snowflake) --audit-results $(call convert_dir,snowflake,repeats) > target/audit-snowflake.txt \
+	  || { grep -v '  matched  ' target/audit-snowflake.txt; exit 1; }
 	$(MAKE) translation-results
 	$(MAKE) sql-sizes
 	@set -e; for dialect in $(VERIFY_DIALECTS); do $(MAKE) --no-print-directory verify-dialect DIALECT=$$dialect; done
@@ -423,6 +426,11 @@ DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 DIALECT_SQL_SIZES = target/sql-sizes-$(DIALECT).json
 DIALECT_SQL_SIZE_BASELINE = coverage/sql-size/baseline-$(DIALECT).json
 DIALECT_SQL_SIZE_BASE_FILE = target/sql-size-base-$(DIALECT).json
+# The audit compares each recorded case's repeat with its stored result; a dialect's
+# coverage/translation-<dialect>/nondeterministic.toml names the cases that read the clock or otherwise
+# change between recordings, which it lists as exempt with the reason, counts apart and never counts as
+# matched. Every case that is not matched is printed.
+DIALECT_NONDETERMINISTIC = $(if $(wildcard coverage/translation-$(DIALECT)/nondeterministic.toml),--nondeterministic coverage/translation-$(DIALECT)/nondeterministic.toml)
 DIALECT_REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE:.json=-$(DIALECT).json) \
   --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest --dialect $(DIALECT)))
 verify-dialect: python-module gate-build
@@ -430,6 +438,11 @@ verify-dialect: python-module gate-build
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
 	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml --python $(VERIFY_PYTHON) $(DIALECT_REPLAY_FLAGS) \
 	  $(call convert_paths,$(DIALECT)) --translation-statements $(DIALECT_STATEMENTS) --sql-sizes $(DIALECT_SQL_SIZES)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel audit --compare \
+	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml $(call convert_paths,$(DIALECT)) \
+	  --audit-results $(call convert_dir,$(DIALECT),repeats) $(DIALECT_NONDETERMINISTIC) > target/audit-$(DIALECT).txt \
+	  || { grep -v '  matched  ' target/audit-$(DIALECT).txt; exit 1; }
+	@grep -v '  matched  ' target/audit-$(DIALECT).txt || true
 	@if git show $(RESULTS_BASE):coverage/translation-$(DIALECT)/results-baseline.json > $(DIALECT_RESULTS_BASE_FILE) 2>/dev/null; \
 	  then against="--against $(DIALECT_RESULTS_BASE_FILE)"; \
 	  else echo "verify-dialect: $(RESULTS_BASE) has no $(DIALECT) baseline; checking the committed one only"; against=; fi; \
