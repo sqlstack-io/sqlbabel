@@ -47,14 +47,11 @@ pub(crate) fn case_statement(
         constructs,
         microsecond_receipt: verdict.microsecond_receipt.clone(),
         effect: effect_citation(case),
-        // DuckDB's typed calls are recorded as rule shapes, not parsed calls, until DuckDB has an
-        // argument-types file and the measure types a call by a later argument: read as parsed,
-        // 605 calls of names several DuckDB forms share would fit two forms and credit neither.
         calls: calls(
             verdict,
             (
                 converter.typed_calls(case),
-                case.source_dialect != EvidenceDialect::Duckdb,
+                typed_calls_parsed(case.source_dialect),
             ),
         ),
         rejection_siblings: Vec::new(),
@@ -63,6 +60,11 @@ pub(crate) fn case_statement(
         error_sqlstate,
         environment_fault,
     })
+}
+
+/// Whether `dialect`'s typed calls count as parsed calls. DuckDB's are recorded as rule shapes until DuckDB has an argument-types file and the measure types a call by a later argument: read as parsed, 605 calls of names several DuckDB forms share would fit two forms and credit neither.
+fn typed_calls_parsed(dialect: EvidenceDialect) -> bool {
+    dialect != EvidenceDialect::Duckdb
 }
 
 /// The function calls of a case, each once: the shapes of `fn:` constructs a converted case's provenance records, with the calls the converter `typed` apart from converting, which a parser walk recorded as written and which count as `parsed` calls where the dialect says so.
