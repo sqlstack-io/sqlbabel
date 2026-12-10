@@ -15,7 +15,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
-    ROW_CHOICE_DIVERGENCE,
+    MEDIAN_DIGITS, ROW_CHOICE_DIVERGENCE,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -54,7 +54,12 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "arg_min_nulls_last",
     "list",
     "array_agg",
+    "median",
+    "quantile_cont",
 ];
+
+/// The quantile 0.5 as a fraction in lowest terms.
+const HALF: (i128, i128) = (1, 2);
 
 /// The separator DuckDB's `string_agg` joins with when given none.
 const DEFAULT_SEPARATOR: &str = ",";
@@ -176,6 +181,15 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
         "quantile_disc" | "quantile" => quantiled(&name, &args, &modifiers),
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
         "list" | "array_agg" => collected(&name, &args, &modifiers),
+        "median" => interpolated(&name, args.first(), &modifiers),
+        "quantile_cont" => match args.as_slice() {
+            [x, q] if fraction(q) == Some(HALF) => interpolated(&name, Some(x), &modifiers),
+            [_, _] => Err(outside_function(
+                &name,
+                "no rule converts a quantile other than 0.5: DuckDB interpolates between two values in floating point, and whether it fuses the multiply and add depends on how it was built".to_owned(),
+            )),
+            _ => Err(arity(&name, args.len())),
+        },
         "any_value" => any_value(&name, &args, &modifiers, site),
         "arg_max" | "arg_min" | "max_by" | "min_by" | "arg_max_null" | "arg_min_null"
         | "arg_max_nulls_last" | "arg_min_nulls_last" => extreme(&name, &args, &modifiers, site),
@@ -520,6 +534,54 @@ fn extreme(
         string_literal(ARG_TIES_ERROR)
     );
     Ok(computed(sql, a.data_type, true))
+}
+
+/// `median(x)`: the mean of the two middle values, or the middle one. DuckDB averages integers as DOUBLEs, `lo / 2 + hi / 2` with both halves exact, and decimals by truncating `(lo + hi) / 2` to their scale, exact while they hold at most 15 digits.
+fn interpolated(
+    name: &str,
+    x: Option<&Emitted>,
+    modifiers: &Modifiers,
+) -> Result<Emitted, Refusal> {
+    let Some(x) = x else {
+        return Err(arity(name, 0));
+    };
+    let int64 = x
+        .data_type
+        .integer_range()
+        .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
+    let decimal = match x.data_type {
+        DuckdbType::Decimal { precision, scale }
+            if precision <= MEDIAN_DIGITS && scale < MEDIAN_DIGITS - 6 =>
+        {
+            Some(scale)
+        }
+        _ => None,
+    };
+    if modifiers.distinct || !(int64 || decimal.is_some()) {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} of DISTINCT or of {} values; it converts integers and decimals of at most 15 digits and 8 after the point",
+                x.data_type.name()
+            ),
+        ));
+    }
+    let value = filtered(x, modifiers);
+    let middle = |offset: &str| {
+        format!("ARRAY_AGG({value} IGNORE NULLS ORDER BY {value})[SAFE_OFFSET(DIV({offset}, 2))]")
+    };
+    let (low, high) = (
+        middle(&format!("COUNT({value}) - 1")),
+        middle(&format!("COUNT({value})")),
+    );
+    let (sql, data_type) = match decimal {
+        Some(scale) => (format!("TRUNC(({low} + {high}) / 2, {scale})"), x.data_type),
+        None => (
+            format!("(CAST({low} AS FLOAT64) + CAST({high} AS FLOAT64)) / 2"),
+            DuckdbType::Double,
+        ),
+    };
+    Ok(computed(sql, data_type, false))
 }
 
 /// A known quantile from 0 to 1 as a fraction in lowest terms, from its decimal or integer literal.

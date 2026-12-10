@@ -221,6 +221,8 @@ pub const DAYS_PER_MONTH: i64 = 30;
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
+pub const MEDIAN_DIGITS: u8 = 15;
 /// The divergence of first, last and any_value without an ORDER BY returning the value of one of the group's rows, which DuckDB and BigQuery may choose differently.
 pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
 /// DuckDB's aggregate taking the last row's value, whose ORDER BY the conversion writes in reverse to take the first.

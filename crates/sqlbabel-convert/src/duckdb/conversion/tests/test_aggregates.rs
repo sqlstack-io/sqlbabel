@@ -43,6 +43,16 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
             expected_sql: "SELECT ARRAY_AGG(x IGNORE NULLS ORDER BY x)[ORDINAL(GREATEST(DIV(COUNT(x) * 7 + 24, 25), 1))] AS a, ARRAY_AGG(x IGNORE NULLS ORDER BY x)[ORDINAL(GREATEST(DIV(COUNT(x) + 1, 2), 1))] AS b, ARRAY_AGG(x IGNORE NULLS ORDER BY x)[ORDINAL(1)] AS c FROM input",
         },
         ConvertTestCase {
+            description: "median and quantile_cont at 0.5 average the two middle integers as DOUBLEs, each cast before adding so the sum cannot overflow",
+            query: "SELECT median(x) AS a, quantile_cont(x, 0.5) AS b FROM input",
+            expected_sql: "SELECT (CAST(ARRAY_AGG(x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(x) - 1, 2))] AS FLOAT64) + CAST(ARRAY_AGG(x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(x), 2))] AS FLOAT64)) / 2 AS a, (CAST(ARRAY_AGG(x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(x) - 1, 2))] AS FLOAT64) + CAST(ARRAY_AGG(x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(x), 2))] AS FLOAT64)) / 2 AS b FROM input",
+        },
+        ConvertTestCase {
+            description: "median of a decimal truncates the mean of the two middle values to its scale, toward zero as DuckDB does",
+            query: "SELECT median(CAST(ordinal AS DECIMAL(15,3))) AS r FROM input",
+            expected_sql: "SELECT TRUNC((ARRAY_AGG(CAST(ordinal AS NUMERIC) IGNORE NULLS ORDER BY CAST(ordinal AS NUMERIC))[SAFE_OFFSET(DIV(COUNT(CAST(ordinal AS NUMERIC)) - 1, 2))] + ARRAY_AGG(CAST(ordinal AS NUMERIC) IGNORE NULLS ORDER BY CAST(ordinal AS NUMERIC))[SAFE_OFFSET(DIV(COUNT(CAST(ordinal AS NUMERIC)), 2))]) / 2, 3) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "string_agg ordered by a column of distinct values joins in that order",
             query: "SELECT string_agg(g, '-' ORDER BY ordinal DESC) AS r FROM input",
             expected_sql: "SELECT STRING_AGG(g, '-' ORDER BY ordinal DESC) AS r FROM input",
@@ -75,6 +85,21 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             description: "first ordered by a key with ties takes a tied row in arrival order",
             query: "SELECT first(x ORDER BY g) AS r FROM input",
             expected_reason: "leaves ties",
+        },
+        RefuseTestCase {
+            description: "quantile_cont at 0.25, where DuckDB's interpolation rounds once or twice as it was built",
+            query: "SELECT quantile_cont(x, 0.25) AS r FROM input",
+            expected_reason: "fuses the multiply and add",
+        },
+        RefuseTestCase {
+            description: "median of a DECIMAL past 15 digits, which DuckDB averages in doubles that round",
+            query: "SELECT median(CAST(x AS DECIMAL(18,3))) AS r FROM input",
+            expected_reason: "at most 15 digits",
+        },
+        RefuseTestCase {
+            description: "median of DOUBLEs, whose NaN DuckDB sorts last",
+            query: "SELECT median(d) AS r FROM input",
+            expected_reason: "of DOUBLE values",
         },
         RefuseTestCase {
             description: "list without ORDER BY lists values in arrival order",
