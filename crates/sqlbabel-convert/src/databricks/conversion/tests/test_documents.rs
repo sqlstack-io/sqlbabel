@@ -55,6 +55,12 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             ],
         },
         ConvertTestCase {
+            description: "TO_JSON writes a map's integer keys as quoted text, as Java writes a map key",
+            query: "SELECT to_json(map(x1, s)) AS j FROM input",
+            expected_sql: &["'\"' || CAST(struct_extract(element0, 'key') AS VARCHAR) || '\"'"],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "VARIANT_GET and TRY_VARIANT_GET read the type their literal names",
             query: "SELECT variant_get(parse_json(s), '$.a', 'INT') AS g, try_variant_get(parse_json(s), '$[0].b', 'STRING') AS t FROM input",
             expected_sql: &["json_extract(json_document, '$[0].\"b\"')"],

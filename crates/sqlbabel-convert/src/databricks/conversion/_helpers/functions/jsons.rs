@@ -295,8 +295,13 @@ fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<
              lambda {e}: coalesce({}, 'null')), ',') || ']' END",
             scalar(element, &e)?
         )),
-        DatabricksType::Map(Element::String, item) => {
-            let key = json_string(&format!("struct_extract({e}, 'key')"));
+        DatabricksType::Map(key, item) if key == Element::String || key.scalar().is_integral() => {
+            let entry_key = format!("struct_extract({e}, 'key')");
+            let key = if key == Element::String {
+                json_string(&entry_key)
+            } else {
+                format!("'\"' || CAST({entry_key} AS VARCHAR) || '\"'")
+            };
             let item = scalar(item, &format!("struct_extract({e}, 'value')"))?;
             Some(format!(
                 "CASE WHEN {value} IS NULL THEN NULL ELSE '{{' || array_to_string(list_transform(map_entries({value}), \
