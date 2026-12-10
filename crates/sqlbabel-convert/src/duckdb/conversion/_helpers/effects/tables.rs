@@ -61,13 +61,14 @@ pub(crate) fn create_table(
             (format!("CREATE {replace}TABLE {target} AS {sql}"), columns)
         }
     };
+    let kept = changed(catalog, (&name.0, &name.1));
     let table = Table {
         dataset: name.0,
         name: name.1,
         columns,
         view: false,
     };
-    Ok((sql, catalog.with(table)))
+    Ok((sql, kept.with(table)))
 }
 
 /// `CREATE [OR REPLACE] [SECURE] VIEW` with an optional column list. `SECURE` is dropped: it hides the view's definition, not its rows.
@@ -119,6 +120,7 @@ pub(crate) fn create_view(
         }
     };
     let target = path((&name.0, &name.1));
+    let kept = changed(catalog, (&name.0, &name.1));
     let view = Table {
         dataset: name.0,
         name: name.1,
@@ -127,7 +129,7 @@ pub(crate) fn create_view(
     };
     Ok((
         format!("CREATE {replace}VIEW {target}{renamed} AS {sql}"),
-        catalog.with(view),
+        kept.with(view),
     ))
 }
 
@@ -187,7 +189,7 @@ pub(crate) fn alter_table(
     };
     let head = format!("ALTER TABLE {guard}{}", path((&name.0, &name.1)));
     let (clause, altered) = altered(action, table, catalog, context)?;
-    Ok((format!("{head} {clause}"), altered))
+    Ok((format!("{head} {clause}"), altered.without_views()))
 }
 
 /// One `ALTER TABLE` action as BigQuery's clause, with the catalog after it.
@@ -386,7 +388,7 @@ pub(crate) fn drop_object(
     };
     Ok((
         format!("DROP {word} {guard}{}", path((&name.0, &name.1))),
-        catalog.without((&name.0, &name.1)),
+        catalog.without((&name.0, &name.1)).without_views(),
     ))
 }
 
@@ -459,6 +461,14 @@ fn reachable(dataset: &str, catalog: &Catalog) -> Result<(), Refusal> {
             "schema",
             format!("no statement before this one made a schema `{dataset}`"),
         )),
+    }
+}
+
+/// The catalog before an object `name` is made: without its views where an object of that name is replaced, which a view may read.
+fn changed(catalog: &Catalog, name: (&str, &str)) -> Catalog {
+    match catalog.find(name) {
+        Some(_) => catalog.without_views(),
+        None => catalog.clone(),
     }
 }
 

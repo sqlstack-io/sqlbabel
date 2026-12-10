@@ -1,5 +1,7 @@
 use crate::duckdb::conversion::tests::helpers::converted;
-use crate::duckdb::conversion::tests::test_types::{EffectTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    EffectRefuseTestCase, EffectTestCase, RefuseTestCase,
+};
 
 #[test]
 fn given_duckdb_ddl_and_dml_when_converted_then_each_statement_writes_the_same_rows_in_the_scratch_dataset()
@@ -298,6 +300,55 @@ fn given_duckdb_ddl_or_dml_bigquery_runs_otherwise_when_converted_then_it_is_ref
     ];
     for test_case in test_cases {
         let reason = converted(&[test_case.query], &["t"]).expect_err(test_case.description);
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_view_over_a_table_a_later_statement_changes_when_converted_then_reading_the_view_is_refused()
+ {
+    let test_cases = [
+        EffectRefuseTestCase {
+            description: "ADD COLUMN, after which DuckDB's view reads the new column too",
+            statements: &[
+                "CREATE VIEW v AS SELECT * FROM u",
+                "ALTER TABLE u ADD COLUMN d INTEGER",
+                "INSERT INTO t SELECT * FROM v",
+            ],
+            expected_reason: "names no relation",
+        },
+        EffectRefuseTestCase {
+            description: "CREATE OR REPLACE TABLE under the view's table",
+            statements: &[
+                "CREATE VIEW v AS SELECT * FROM u",
+                "CREATE OR REPLACE TABLE u (a INTEGER, c VARCHAR, d INTEGER)",
+                "INSERT INTO t SELECT a, c FROM v",
+            ],
+            expected_reason: "names no relation",
+        },
+        EffectRefuseTestCase {
+            description: "RENAME COLUMN of a column the view reads",
+            statements: &[
+                "CREATE VIEW v AS SELECT a, c FROM u",
+                "ALTER TABLE u RENAME COLUMN a TO e",
+                "INSERT INTO t SELECT a, c FROM v",
+            ],
+            expected_reason: "names no relation",
+        },
+        EffectRefuseTestCase {
+            description: "a MERGE's NOT MATCHED INSERT reading the target, which has no row there",
+            statements: &[
+                "MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED THEN INSERT VALUES (t.a, u.c)",
+            ],
+            expected_reason: "`t` names no relation",
+        },
+    ];
+    for test_case in test_cases {
+        let reason = converted(test_case.statements, &["t"]).expect_err(test_case.description);
         assert!(
             reason.contains(test_case.expected_reason),
             "{}: {reason}",

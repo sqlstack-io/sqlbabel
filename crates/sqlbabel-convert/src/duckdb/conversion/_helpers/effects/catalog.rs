@@ -72,6 +72,19 @@ impl Catalog {
         }
     }
 
+    /// The catalog without its views. A DuckDB view reads its tables' columns again each time it is read, where the converted view keeps the columns it was made with, so after a statement that replaces, alters, renames or drops an object no later statement may read a view.
+    pub(crate) fn without_views(&self) -> Self {
+        Self {
+            tables: self
+                .tables
+                .iter()
+                .filter(|table| !table.view)
+                .cloned()
+                .collect(),
+            datasets: self.datasets.clone(),
+        }
+    }
+
     /// The catalog with `table` in place of any object of its name.
     pub(crate) fn with(&self, table: Table) -> Self {
         let mut next = self.without((&table.dataset, &table.name));

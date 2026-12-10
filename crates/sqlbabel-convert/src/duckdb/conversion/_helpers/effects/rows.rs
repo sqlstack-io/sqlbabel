@@ -202,6 +202,7 @@ pub(crate) fn merge(
     let target = catalog.table((&target.dataset, &target.name))?;
     let source = distinct_source(target, read_relation(field(node, "using"), catalog)?)?;
     let (scope, items) = joined(&[target, source])?;
+    let (inserted, _) = joined(&[source])?;
     let on = match (field(node, "on"), field(node, "using_cond")) {
         (on, Value::Null) if !on.is_null() => test_of(on, &scope, context)?,
         (Value::Null, using) if !using.is_null() => {
@@ -225,7 +226,7 @@ pub(crate) fn merge(
     }
     let clauses = whens
         .iter()
-        .map(|when| when_clause(when, target, &scope, context))
+        .map(|when| when_clause(when, target, (&scope, &inserted), context))
         .collect::<Result<Vec<String>, Refusal>>()?;
     Ok(format!(
         "MERGE {} USING {} ON {on} {}",
@@ -235,11 +236,11 @@ pub(crate) fn merge(
     ))
 }
 
-/// One `WHEN [NOT] MATCHED THEN ...` clause as BigQuery's.
+/// One `WHEN [NOT] MATCHED THEN ...` clause as BigQuery's: conditions and updates read `scope`, the target and source joined; a NOT MATCHED INSERT's values read `inserted`, the source alone, as there is no target row.
 fn when_clause(
     when: &Value,
     target: &Table,
-    scope: &Scope,
+    (scope, inserted): (&Scope, &Scope),
     context: Context<'_>,
 ) -> Result<String, Refusal> {
     let Some(("when", when)) = node_kind(when) else {
@@ -298,7 +299,7 @@ fn when_clause(
                 .iter()
                 .zip(&columns)
                 .map(|(item, (column, data_type))| {
-                    stored_value(&value(item, scope, context)?, (column, *data_type))
+                    stored_value(&value(item, inserted, context)?, (column, *data_type))
                 })
                 .collect::<Result<Vec<String>, Refusal>>()?;
             format!(
