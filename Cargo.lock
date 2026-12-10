@@ -1480,6 +1480,7 @@ dependencies = [
  "sqlbabel-semantics",
  "sqlbabel-syntax",
  "sqlbabel-syntax-databricks",
+ "sqlbabel-syntax-duckdb",
  "sqlbabel-syntax-postgres",
  "sqlbabel-syntax-sqlite",
  "tempfile",
