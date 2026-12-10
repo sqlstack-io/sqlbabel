@@ -173,6 +173,27 @@ fn given_duckdb_ddl_and_dml_when_converted_then_each_statement_writes_the_same_r
             ],
             expected_divergences: &[],
         },
+        EffectTestCase {
+            description: "a table in a schema the case made, read under its schema, beside `t` of the default one",
+            statements: &[
+                "CREATE SCHEMA s",
+                "CREATE TABLE s.t AS SELECT a, b FROM t WHERE a > 1",
+                "INSERT INTO t SELECT a, b FROM S.T",
+                "INSERT INTO t SELECT a, b FROM memory.s.t",
+                "DELETE FROM t WHERE a > 2",
+                "INSERT INTO t SELECT a, b FROM t WHERE a = 1",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "CREATE SCHEMA s",
+                "CREATE TABLE s.t AS SELECT a, b FROM main.t WHERE a > 1",
+                "INSERT INTO main.t SELECT a, b FROM s.t",
+                "INSERT INTO main.t SELECT a, b FROM s.t",
+                "DELETE FROM main.t WHERE a > 2",
+                "INSERT INTO main.t SELECT a, b FROM main.t WHERE a = 1",
+            ],
+            expected_divergences: &[],
+        },
     ];
     for test_case in test_cases {
         let effect = converted(test_case.statements, test_case.probes)
@@ -199,6 +220,16 @@ fn given_duckdb_ddl_and_dml_when_converted_then_each_statement_writes_the_same_r
 #[test]
 fn given_duckdb_ddl_or_dml_bigquery_runs_otherwise_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a schema-qualified read of a schema no statement made",
+            query: "INSERT INTO t SELECT a, b FROM s.t",
+            expected_reason: "names no relation",
+        },
+        RefuseTestCase {
+            description: "a read through another database's catalog",
+            query: "INSERT INTO t SELECT a, b FROM other.main.t",
+            expected_reason: "catalog other than",
+        },
         RefuseTestCase {
             description: "a PRIMARY KEY BigQuery does not enforce",
             query: "CREATE TABLE k (a INTEGER PRIMARY KEY)",

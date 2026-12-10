@@ -79,16 +79,11 @@ impl Catalog {
         next
     }
 
-    /// The scope a query in an effect statement reads: every table and view of the default dataset, by name; `anonymous` where its column names show nowhere, as in `INSERT ... SELECT`.
+    /// The scope a query in an effect statement reads: every table and view, by name, those outside the default dataset only under their schema; `anonymous` where its column names show nowhere, as in `INSERT ... SELECT`.
     pub(crate) fn scope(&self, anonymous: bool) -> Scope {
         Scope {
             anonymous,
-            catalog: self
-                .tables
-                .iter()
-                .filter(|table| table.dataset == DEFAULT_DATASET)
-                .map(relation)
-                .collect(),
+            catalog: self.tables.iter().map(relation).collect(),
             ..Scope::default()
         }
     }
