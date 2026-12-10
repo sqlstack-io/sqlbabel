@@ -28,8 +28,9 @@ pub(crate) const CSV_LINE: &str = r#"("[^"\\\r\n]*"|[^,"\\\r\n]*)(,("[^"\\\r\n]*
 pub(crate) const CSV_QUOTED_TEXT: &str = r#"[^"\\\r\n \t]([^"\\\r\n]*[^"\\\r\n \t])?"#;
 /// A CSV number Databricks reads into DOUBLE as the recordings show: a whole number or a plain decimal.
 pub(crate) const CSV_PLAIN_NUMBER: &str = r"-?[0-9]+(\.[0-9]+)?";
-/// An integer CSV field Databricks reads as NULL alone: text with no digit, or a whole number with blanks at an edge.
-pub(crate) const CSV_UNREAD_INTEGER: &str = r#"[^0-9"]+|[ \t]+-?[0-9]+[ \t]*|[ \t]*-?[0-9]+[ \t]+"#;
+/// An integer CSV field Databricks reads as NULL alone: ASCII text with no digit, quote or apostrophe, or a whole number with blanks at an edge. Java also reads other scripts' digits, so any other text raises.
+pub(crate) const CSV_UNREAD_INTEGER: &str =
+    r#"[\t !#-&(-/:-~]+|[ \t]+-?[0-9]+[ \t]*|[ \t]*-?[0-9]+[ \t]+"#;
 /// The element Databricks's XML writer wraps a row in.
 pub(crate) const XML_ROW: &str = "ROW";
 /// The indentation of a field inside an XML row.
