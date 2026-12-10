@@ -1,4 +1,7 @@
-use crate::audit::tests::helpers::{HASH, audited, effect_result, error_result, write};
+use crate::audit::tests::helpers::{
+    BIGQUERY_TEXT, HASH, POSTGRES_TEXT, audited, effect_result, error_result, probed_effect_result,
+    write,
+};
 use crate::audit::tests::test_types::AuditTestCase;
 
 #[test]
@@ -48,6 +51,27 @@ fn given_a_re_recorded_case_when_compared_then_only_the_same_answer_matches() {
             },
             expected_outcome: "invalid",
             expected_detail: "does not parse",
+        },
+        AuditTestCase {
+            description: "a BigQuery probe, which reads a table in no order, matches with its rows in another order",
+            stored: |dir| probed_effect_result(dir, BIGQUERY_TEXT, &["x", "y", "z"]),
+            fresh: |dir| probed_effect_result(dir, BIGQUERY_TEXT, &["z", "x", "y"]),
+            expected_outcome: "matched",
+            expected_detail: "",
+        },
+        AuditTestCase {
+            description: "a BigQuery probe holding other rows differs",
+            stored: |dir| probed_effect_result(dir, BIGQUERY_TEXT, &["x", "y", "z"]),
+            fresh: |dir| probed_effect_result(dir, BIGQUERY_TEXT, &["x", "y", "y"]),
+            expected_outcome: "differed",
+            expected_detail: "probe 0 before",
+        },
+        AuditTestCase {
+            description: "a PostgreSQL probe, which orders its rows, differs with its rows in another order",
+            stored: |dir| probed_effect_result(dir, POSTGRES_TEXT, &["x", "y", "z"]),
+            fresh: |dir| probed_effect_result(dir, POSTGRES_TEXT, &["z", "x", "y"]),
+            expected_outcome: "differed",
+            expected_detail: "probe 0 before",
         },
     ];
     for test_case in test_cases {
