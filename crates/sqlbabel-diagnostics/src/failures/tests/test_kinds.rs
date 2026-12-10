@@ -88,6 +88,21 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::InvalidArgument),
         },
         DuckdbMessageTestCase {
+            description: "a vector function given a NULL element",
+            message: "Invalid Input Error: \"<->\": left argument can not contain NULL values".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "a vector function given lists of two lengths",
+            message: "Invalid Input Error: list_inner_product: list dimensions must be equal, got left length '1' and right length '2'".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "a list cast to an array of another size",
+            message: "Conversion Error: Cannot cast list with length 2 to array with length 3".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
             description: "unhex of a character that is no hex digit",
             message: "Invalid Input Error: Invalid input for hex digit: z".to_owned(),
             expected_failure: untagged(ErrorKind::InvalidArgument),

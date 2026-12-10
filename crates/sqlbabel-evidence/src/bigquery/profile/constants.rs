@@ -102,6 +102,18 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Position must be non-zero", ErrorKind::InvalidArgument),
+    (
+        "Invalid Input Error: a vector function argument can not contain NULL values",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid Input Error: list dimensions must be equal",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Conversion Error: Cannot cast list with length",
+        ErrorKind::InvalidArgument,
+    ),
     ("Duplicate character", ErrorKind::InvalidArgument),
     (
         "max_distance must be non-negative",
