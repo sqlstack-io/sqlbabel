@@ -307,3 +307,22 @@ forms = [
   "dd.functions.aggregates.histogram",
   "dd.functions.aggregates.histogram-exact",
 ]
+
+[[group]]
+id = "constraint-spellings-duckdb-rejects"
+reason = "DuckDB 2.0 runs none of these spellings: it raises 'No support for adding CHECK constraints with ALTER TABLE', 'No support for adding FOREIGN_KEY constraints with ALTER TABLE' and 'No support for that ALTER TABLE option yet!' for ALTER TABLE ... DROP CONSTRAINT, 'SET (<options>) is not supported for DuckDB tables' for ALTER TABLE ... SET, and rejects a foreign key's ON DELETE CASCADE when it parses it; with no DuckDB result there is nothing for a BigQuery statement to match. A DuckDB release that runs one reopens it."
+forms = [
+  "dd.ddl.alter-table.add-check",
+  "dd.ddl.alter-table.add-foreign-key",
+  "dd.ddl.alter-table.drop-constraint",
+  "dd.ddl.alter-table.table-options",
+  "dd.ddl.create-table.foreign-key-on-delete-cascade",
+]
+
+[[group]]
+id = "enforced-constraints"
+reason = "ALTER TABLE ... ADD CONSTRAINT and a named CHECK make DuckDB reject the rows a UNIQUE, PRIMARY KEY or CHECK constraint forbids; BigQuery has no UNIQUE or CHECK constraint and enforces no PRIMARY KEY, so no BigQuery table rejects the same rows."
+forms = [
+  "dd.ddl.alter-table.add-constraint",
+  "dd.ddl.create-table.named-check",
+]
