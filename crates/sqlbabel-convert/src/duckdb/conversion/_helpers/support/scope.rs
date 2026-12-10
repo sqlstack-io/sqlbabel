@@ -1,5 +1,6 @@
 //! What an expression can see: the columns of the relation it reads.
 
+use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::conversion::_helpers::support::text::quoted;
@@ -21,12 +22,30 @@ pub(crate) struct Scope {
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The columns whose every value is known and none NULL.
     pub(crate) never_null: Vec<String>,
+    /// The columns whose known values are all distinct and none NULL, which order rows with no ties.
+    pub(crate) distinct: Vec<String>,
     /// The lambda parameters in scope, innermost last, each hiding a column or an outer parameter of its name.
     pub(crate) bound: Vec<(String, Emitted)>,
     /// The aliases of the converted subqueries the expression sits in, which an inner alias must not repeat.
     pub(crate) aliases: Vec<String>,
+    /// The windows the block's `WINDOW` clause names, each with its parse tree, which `OVER name` writes out in place.
+    pub(crate) windows: Vec<(String, Value)>,
     /// The fields of each STRUCT column, by column name, each with no SQL.
     pub(crate) structs: Vec<(String, Vec<Field>)>,
+    /// How the block groups its rows.
+    pub(crate) grouping: Grouping,
+}
+
+/// How a block groups its rows, which decides whether DuckDB's optimizer rewrites an `avg` as `sum / count`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Grouping {
+    /// No `GROUP BY`, or one leaving no key: the optimizer rewrites every plain `avg`.
+    #[default]
+    Whole,
+    /// `GROUP BY` keys, the block holding this many aggregate calls: the optimizer rewrites an `avg` only beside another aggregate.
+    Keys(usize),
+    /// `ROLLUP`, `CUBE`, `GROUPING SETS` or no key, whose grouping the optimizer may treat as none, or a `GROUP BY ALL` whose keys no rule decides.
+    Sets,
 }
 
 impl Scope {
@@ -120,4 +139,6 @@ pub(crate) struct Site<'a> {
     pub(crate) outputs: bool,
     /// What the caller lets the conversion rely on.
     pub(crate) options: DuckdbOptions,
+    /// Whether an aggregate may compute over the block's groups here: in the select list, `HAVING` and `ORDER BY`, not in `WHERE` or inside another aggregate.
+    pub(crate) aggregates: bool,
 }

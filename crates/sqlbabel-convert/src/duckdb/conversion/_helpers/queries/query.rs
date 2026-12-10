@@ -1,17 +1,22 @@
 //! A query to BigQuery: the input fixture, one query block over it, and its clauses.
 
+use std::num::FpCategory;
+
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::aggregates::{
+    aggregate_calls, holds_aggregate,
+};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
-use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, node_kind, outside, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, QUERY_RULE};
+use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -42,7 +47,17 @@ fn select(
     let select = understood(
         payload,
         "select",
-        &["expressions", "from", "where_clause", "order_by", "with"],
+        &[
+            "expressions",
+            "from",
+            "where_clause",
+            "group_by",
+            "having",
+            "order_by",
+            "with",
+            "qualify",
+            "windows",
+        ],
     )?;
     let _rule = log.rule(QUERY_RULE);
     let (prefix, fixture) = match field(select, "with") {
@@ -56,7 +71,7 @@ fn select(
         (Value::Null, _) => Scope::default(),
         (from, Some(fixture)) => {
             match reads(from, fixture.relation.as_deref().unwrap_or_default())? {
-                Some(alias) => Scope { alias, ..fixture },
+                Some(alias) => grouped_scope(select, Scope { alias, ..fixture }),
                 None => {
                     return Err(refused(
                         "from",
@@ -72,13 +87,17 @@ fn select(
             ));
         }
     };
+    scope.windows = named_windows(select)?;
+    scope.grouping = grouping(select, &scope);
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    let mut keyed: Vec<Option<bool>> = Vec::new();
     for item in list(select, "expressions") {
         if let Some(("star", star)) = node_kind(item) {
             understood(star, "star", &[])?;
             for (name, _) in &scope.columns {
                 let read = scope.read(name).map_err(|reason| refused("star", reason))?;
                 outputs.push((name.clone(), read));
+                keyed.push(Some(true));
             }
             continue;
         }
@@ -87,9 +106,11 @@ fn select(
             scope: &scope,
             outputs: false,
             options,
+            aggregates: true,
         };
         let (name, value) = projected(item, site)?;
         outputs.push((name, returned(value, site)));
+        keyed.push(all_key(item, &scope));
     }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
@@ -118,6 +139,7 @@ fn select(
         scope: &scope,
         outputs: false,
         options,
+        aggregates: false,
     };
     if let Some(filter) = clause(select, "where_clause")? {
         let condition = expression(filter, row)?;
@@ -136,19 +158,75 @@ fn select(
             }
         }
     }
+    if let Some(keys) = select.get("group_by").filter(|keys| !keys.is_null()) {
+        let _rule = log.rule(GROUPING_RULE);
+        let keys = group_by(keys, (&outputs, &keyed), row)?;
+        if !keys.is_empty() {
+            sql.push_str(&format!(" GROUP BY {keys}"));
+        }
+    }
+    if let Some(having) = clause(select, "having")? {
+        let _rule = log.rule(GROUPING_RULE);
+        let condition = expression(
+            having,
+            Site {
+                aggregates: true,
+                ..row
+            },
+        )?;
+        if !matches!(condition.data_type, DuckdbType::Boolean | DuckdbType::Null) {
+            return Err(outside(
+                "having",
+                "HAVING reads a BOOLEAN, and DuckDB casts other types first".to_owned(),
+            ));
+        }
+        sql.push_str(&format!(" HAVING {}", condition.sql));
+    }
+    if let Some(qualify) = clause(select, "qualify")? {
+        let _rule = log.rule(WINDOW_RULE);
+        let condition = expression(
+            qualify,
+            Site {
+                aggregates: true,
+                ..row
+            },
+        )?;
+        if !matches!(condition.data_type, DuckdbType::Boolean | DuckdbType::Null) {
+            return Err(outside(
+                "qualify",
+                "QUALIFY reads a BOOLEAN, and DuckDB casts other types first".to_owned(),
+            ));
+        }
+        let filtered = ["where_clause", "group_by", "having"]
+            .iter()
+            .any(|name| !field(select, name).is_null());
+        if !filtered {
+            sql.push_str(" WHERE TRUE");
+        }
+        sql.push_str(&format!(" QUALIFY {}", condition.sql));
+    }
     let columns: Columns = outputs
         .iter()
         .map(|(name, emitted)| (name.clone(), result_type(emitted.data_type)))
         .collect();
     scope.outputs = outputs;
     if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
-        let ordering = Site {
+        let sorting = Site {
             log,
             scope: &scope,
             outputs: true,
             options,
+            aggregates: true,
         };
-        sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
+        let order_by = understood(order_by, "order_by", &["expressions", "all"])?;
+        let keys = match field(order_by, "all") {
+            Value::Null => ordering(list(order_by, "expressions"), sorting)?.0,
+            all => {
+                understood(all, "all", &[])?;
+                every_output(&scope)?
+            }
+        };
+        sql.push_str(&format!(" ORDER BY {keys}"));
     }
     Ok((sql, columns))
 }
@@ -219,11 +297,32 @@ fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal>
     }
 }
 
-/// `ORDER BY` keys, NULLs last as DuckDB sorts them unless the key is never NULL.
-fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
-    let order_by = understood(order_by, "order_by", &["expressions"])?;
+/// Sort keys as BigQuery's `ORDER BY` text, NULLs last as DuckDB sorts them unless the key is never NULL, with each key's conversion.
+pub(crate) fn ordering(
+    ordered_keys: &[Value],
+    site: Site<'_>,
+) -> Result<(String, Vec<Emitted>), Refusal> {
+    keyed(ordered_keys, site, None)
+}
+
+/// Sort keys as an aggregate's `ORDER BY` text, in reverse where `reversed`: BigQuery's aggregates take no `NULLS LAST` ascending or `NULLS FIRST` descending, so such a key sorts by `k IS NULL` first.
+pub(crate) fn aggregate_ordering(
+    ordered_keys: &[Value],
+    site: Site<'_>,
+    reversed: bool,
+) -> Result<(String, Vec<Emitted>), Refusal> {
+    keyed(ordered_keys, site, Some(reversed))
+}
+
+/// Sort keys as `ordering` writes them, or, given `Some(reversed)`, as `aggregate_ordering` does.
+fn keyed(
+    ordered_keys: &[Value],
+    site: Site<'_>,
+    aggregate: Option<bool>,
+) -> Result<(String, Vec<Emitted>), Refusal> {
     let mut keys: Vec<String> = Vec::new();
-    for ordered in list(order_by, "expressions") {
+    let mut emitted: Vec<Emitted> = Vec::new();
+    for ordered in ordered_keys {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
         let key = expression(field(ordered, "this"), site)?;
         if key.data_type == DuckdbType::Double {
@@ -242,18 +341,24 @@ fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
             .never_null
             .iter()
             .any(|name| quoted(name) == key.sql);
-        let mut text = key.sql.clone();
-        if flag(ordered, "desc") {
-            text.push_str(" DESC");
-        }
-        match (never_null, nulls_first, flag(ordered, "desc")) {
-            (true, _, _) | (false, false, true) => {}
-            (false, false, false) => text.push_str(" NULLS LAST"),
-            (false, true, _) => text.push_str(" NULLS FIRST"),
+        let reversed = aggregate == Some(true);
+        let (desc, nulls_first) = (flag(ordered, "desc") != reversed, nulls_first != reversed);
+        let direction = match desc {
+            true => " DESC",
+            false => "",
+        };
+        let mut text = format!("{}{direction}", key.sql);
+        match (never_null, aggregate.is_some(), nulls_first, desc) {
+            (true, _, _, _) | (false, _, false, true) | (false, true, true, false) => {}
+            (false, false, false, false) => text.push_str(" NULLS LAST"),
+            (false, false, true, _) => text.push_str(" NULLS FIRST"),
+            (false, true, false, false) => text = format!("{} IS NULL, {text}", key.operand()),
+            (false, true, true, true) => text = format!("{} IS NULL DESC, {text}", key.operand()),
         }
         keys.push(text);
+        emitted.push(key);
     }
-    Ok(keys.join(", "))
+    Ok((keys.join(", "), emitted))
 }
 
 /// The input fixture `WITH input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, as BigQuery reads it.
@@ -279,6 +384,7 @@ fn input_fixture(
         scope: &cells,
         outputs: false,
         options,
+        aggregates: false,
     };
     let mut names: Vec<String> = Vec::new();
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
@@ -310,6 +416,7 @@ fn input_fixture(
     }
     let mut columns: Columns = Vec::new();
     let mut never_null: Vec<String> = Vec::new();
+    let mut distinct: Vec<String> = Vec::new();
     let mut structs: Vec<(String, Vec<Field>)> = Vec::new();
     for (index, column) in names.iter().enumerate() {
         let mut types = rows
@@ -332,6 +439,9 @@ fn input_fixture(
         {
             never_null.push(column.clone());
         }
+        if all_distinct(&rows, index) {
+            distinct.push(column.clone());
+        }
         columns.push((column.clone(), data_type));
     }
     let selects: Vec<String> = rows
@@ -345,9 +455,12 @@ fn input_fixture(
         alias: None,
         outputs: Vec::new(),
         never_null,
+        distinct,
         bound: Vec::new(),
         aliases: Vec::new(),
+        windows: Vec::new(),
         structs,
+        grouping: Grouping::Whole,
     };
     Ok((
         format!(
@@ -433,4 +546,327 @@ fn not_fixture(name: &str) -> Refusal {
             "`{name}` is no input fixture: one-row SELECTs of typed constants, each column of one type"
         ),
     )
+}
+
+/// Whether column `index` holds a known, non-NULL value in every row, no two equal as DuckDB compares them. Only values whose constant names one value count: a BOOLEAN, an integer, a DECIMAL of the column's one scale, a DOUBLE other than zero or NaN, text and bytes. A temporal or interval constant has several spellings of one value, such as one instant at two offsets, so a column of them never counts.
+fn all_distinct(rows: &[Vec<Emitted>], index: usize) -> bool {
+    let mut seen: Vec<&Constant> = Vec::new();
+    for row in rows {
+        let comparable = match &row[index].constant {
+            Some(Constant::Double(value)) => {
+                !matches!(value.classify(), FpCategory::Zero | FpCategory::Nan)
+            }
+            Some(
+                Constant::Bool(_)
+                | Constant::Int(_)
+                | Constant::Decimal(_)
+                | Constant::Text(_)
+                | Constant::Bytes(_),
+            ) => true,
+            _ => false,
+        };
+        let Some(value) = row[index].constant.as_ref().filter(|_| comparable) else {
+            return false;
+        };
+        if seen.contains(&value) {
+            return false;
+        }
+        seen.push(value);
+    }
+    true
+}
+
+/// `GROUP BY` keys as BigQuery SQL: each key's converted expression, which BigQuery matches against the select list; `ALL` keys every item that reads a column without an aggregate.
+fn group_by(
+    keys: &Value,
+    (outputs, keyed): (&[(String, Emitted)], &[Option<bool>]),
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let keys = understood(keys, "group_by", &["expressions", "all"])?;
+    if flag(keys, "all") {
+        if keyed.contains(&None) {
+            return Err(outside(
+                "group_by",
+                "DuckDB's GROUP BY ALL keys an item only where it reads a column, which no rule decides through a lambda, comprehension or window".to_owned(),
+            ));
+        }
+        let plain: Vec<&Emitted> = outputs
+            .iter()
+            .zip(keyed)
+            .filter(|(_, key)| **key == Some(true))
+            .map(|((_, emitted), _)| emitted)
+            .collect();
+        let sql: Vec<String> = plain.into_iter().map(key_sql).collect::<Result<_, _>>()?;
+        return Ok(sql.join(", "));
+    }
+    let items: Vec<String> = list(keys, "expressions")
+        .iter()
+        .map(|key| group_item(key, outputs, site))
+        .collect::<Result<_, _>>()?;
+    Ok(items.join(", "))
+}
+
+/// `scope`, with no column never NULL or distinct where `select` groups by `ROLLUP`, `CUBE` or `GROUPING SETS`, which leave keys out of some result rows: those read NULL there and repeat across sets.
+fn grouped_scope(select: &Payload, scope: Scope) -> Scope {
+    let sets = field(select, "group_by")
+        .get("expressions")
+        .and_then(Value::as_array)
+        .is_some_and(|keys| {
+            keys.iter().any(|key| {
+                matches!(
+                    node_kind(key),
+                    Some(("rollup" | "cube" | "grouping_sets", _))
+                )
+            })
+        });
+    match sets {
+        true => Scope {
+            never_null: Vec::new(),
+            distinct: Vec::new(),
+            ..scope
+        },
+        false => scope,
+    }
+}
+
+/// How `select` groups: no `GROUP BY`, or one that leaves no key, as `GROUP BY ()` or `GROUP BY ALL` whose items read no column outside an aggregate, which DuckDB treats as none; plain keys with the number of aggregate calls its select list, `HAVING`, `QUALIFY` and `ORDER BY` hold; or grouping sets, as is a `GROUP BY ALL` whose keys no rule decides.
+fn grouping(select: &Payload, scope: &Scope) -> Grouping {
+    let keys = field(select, "group_by");
+    if keys.is_null() {
+        return Grouping::Whole;
+    }
+    let calls = || {
+        ["expressions", "having", "qualify", "order_by"]
+            .iter()
+            .map(|part| aggregate_calls(field(select, part)))
+            .sum()
+    };
+    if keys.get("all").and_then(Value::as_bool) == Some(true) {
+        let items: Vec<Option<bool>> = list(select, "expressions")
+            .iter()
+            .map(|item| all_key(item, scope))
+            .collect();
+        return if items.contains(&None) {
+            Grouping::Sets
+        } else if items.contains(&Some(true)) {
+            Grouping::Keys(calls())
+        } else {
+            Grouping::Whole
+        };
+    }
+    let items = keys
+        .get("expressions")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    let empty = |key: &Value| match node_kind(key) {
+        Some(("tuple", tuple)) => tuple
+            .as_object()
+            .is_some_and(|tuple| list(tuple, "expressions").is_empty()),
+        _ => false,
+    };
+    if !items.is_empty() && items.iter().all(empty) {
+        return Grouping::Whole;
+    }
+    let sets = items.is_empty()
+        || items.iter().any(|key| {
+            matches!(
+                node_kind(key),
+                Some(("rollup" | "cube" | "grouping_sets", _))
+            )
+        });
+    match sets {
+        true => Grouping::Sets,
+        false => Grouping::Keys(calls()),
+    }
+}
+
+/// Whether `GROUP BY ALL` keys a select item: DuckDB keys an item without an aggregate only where it reads a column of the block, so a constant or `random()` is no key. `None` where a lambda, comprehension or window leaves that unclear.
+fn all_key(item: &Value, scope: &Scope) -> Option<bool> {
+    if holds_aggregate(item) {
+        return Some(false);
+    }
+    match node_kind(item) {
+        Some(("star", _)) => Some(true),
+        _ => reads_column(item, scope),
+    }
+}
+
+/// Whether `node` reads a column of the block, a name no column has being a clock such as `current_date`; `None` where a lambda, comprehension or window leaves that unclear.
+fn reads_column(node: &Value, scope: &Scope) -> Option<bool> {
+    match node_kind(node) {
+        Some(("lambda" | "comprehension" | "window_function", _)) => return None,
+        Some(("column", column)) => {
+            let column = column.as_object()?;
+            return Some(match field(column, "table") {
+                Value::Null => {
+                    let name = field(column, "name").get("name")?.as_str()?;
+                    scope
+                        .columns
+                        .iter()
+                        .any(|(defined, _)| defined.eq_ignore_ascii_case(name))
+                }
+                _ => true,
+            });
+        }
+        _ => {}
+    }
+    let children: Vec<&Value> = match node {
+        Value::Object(map) => map.values().collect(),
+        Value::Array(items) => items.iter().collect(),
+        _ => Vec::new(),
+    };
+    children.into_iter().try_fold(false, |reads, child| {
+        Some(reads || reads_column(child, scope)?)
+    })
+}
+
+/// One `GROUP BY` item: a key, `ROLLUP (...)`, `CUBE (...)` or `GROUPING SETS (...)`.
+fn group_item(
+    item: &Value,
+    outputs: &[(String, Emitted)],
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    match node_kind(item) {
+        Some((kind @ ("rollup" | "cube" | "grouping_sets"), payload)) => {
+            let payload = understood(payload, kind, &["expressions"])?;
+            let parts: Vec<String> = list(payload, "expressions")
+                .iter()
+                .map(|part| group_item(part, outputs, site))
+                .collect::<Result<_, _>>()?;
+            let word = match kind {
+                "rollup" => "ROLLUP",
+                "cube" => "CUBE",
+                _ => "GROUPING SETS",
+            };
+            Ok(format!("{word} ({})", parts.join(", ")))
+        }
+        Some(("tuple", payload)) => {
+            let parts: Vec<String> = match payload.is_null() {
+                true => Vec::new(),
+                false => list(
+                    understood(payload, "tuple", &["expressions"])?,
+                    "expressions",
+                )
+                .iter()
+                .map(|part| group_key(part, outputs, site))
+                .collect::<Result<_, _>>()?,
+            };
+            Ok(format!("({})", parts.join(", ")))
+        }
+        Some(("paren", payload)) => {
+            let inner = field(understood(payload, "paren", &["this"])?, "this");
+            Ok(format!("({})", group_key(inner, outputs, site)?))
+        }
+        _ => group_key(item, outputs, site),
+    }
+}
+
+/// The select-list position a number literal key names, none for any other key; a number that is not a position refuses, as DuckDB may read it as one.
+fn position(key: &Value) -> Result<Option<usize>, Refusal> {
+    let Some(("literal", literal)) = node_kind(key) else {
+        return Ok(None);
+    };
+    if literal.get("literal_type").and_then(Value::as_str) != Some("number") {
+        return Ok(None);
+    }
+    let value = literal
+        .get("value")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    match value.parse::<usize>() {
+        Ok(position) => Ok(Some(position)),
+        Err(_) => Err(refused(
+            "group_by",
+            format!("GROUP BY {value} is a number but no select-list position"),
+        )),
+    }
+}
+
+/// A grouping key's BigQuery SQL.
+fn key_sql(emitted: &Emitted) -> Result<String, Refusal> {
+    grouping_key(emitted.clone()).map(|key| key.sql)
+}
+
+/// One grouping key: a select-list position, a column, an output's name where no column has it, or an expression.
+fn group_key(
+    key: &Value,
+    outputs: &[(String, Emitted)],
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    if let Some(position) = position(key)? {
+        let (_, emitted) = position
+            .checked_sub(1)
+            .and_then(|index| outputs.get(index))
+            .ok_or_else(|| {
+                refused(
+                    "group_by",
+                    format!("GROUP BY {position} names no select-list item"),
+                )
+            })?;
+        return key_sql(emitted);
+    }
+    if let Some(("column", column)) = node_kind(key)
+        && column.get("table").is_none_or(Value::is_null)
+    {
+        let name = identifier(field(
+            understood(column, "column", &["name", "table"])?,
+            "name",
+        ))?;
+        if site.scope.read(&name).is_err()
+            && let Some((_, emitted)) = outputs
+                .iter()
+                .find(|(output, _)| output.eq_ignore_ascii_case(&name))
+        {
+            return grouping_key(emitted.clone()).map(|key| key.sql);
+        }
+    }
+    grouping_key(expression(key, site)?).map(|key| key.sql)
+}
+
+/// The windows a `WINDOW` clause names, by name.
+fn named_windows(select: &serde_json::Map<String, Value>) -> Result<Vec<(String, Value)>, Refusal> {
+    list(select, "windows")
+        .iter()
+        .map(|named| {
+            let named = understood(named, "window", &["name", "spec"])?;
+            Ok((
+                identifier(field(named, "name"))?,
+                field(named, "spec").clone(),
+            ))
+        })
+        .collect()
+}
+
+/// `ORDER BY ALL`: every output by position, ascending with NULLs last as DuckDB sorts them.
+fn every_output(scope: &Scope) -> Result<String, Refusal> {
+    let mut keys: Vec<String> = Vec::new();
+    for (index, (name, emitted)) in scope.outputs.iter().enumerate() {
+        if emitted.data_type == DuckdbType::Double {
+            return Err(outside(
+                "ordered",
+                "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
+                    .to_owned(),
+            ));
+        }
+        let never_null = scope
+            .never_null
+            .iter()
+            .any(|column| quoted(column) == emitted.sql && column.eq_ignore_ascii_case(name));
+        keys.push(match never_null {
+            true => (index + 1).to_string(),
+            false => format!("{} NULLS LAST", index + 1),
+        });
+    }
+    Ok(keys.join(", "))
+}
+
+/// A key BigQuery groups as DuckDB does: not a DOUBLE, whose zeros and NaNs DuckDB groups under whichever value comes first.
+pub(crate) fn grouping_key(key: Emitted) -> Result<Emitted, Refusal> {
+    match key.data_type {
+        DuckdbType::Double => Err(outside(
+            "group_by",
+            "DuckDB groups -0.0 with 0.0 under whichever comes first, so no rule groups by a DOUBLE".to_owned(),
+        )),
+        _ => Ok(key),
+    }
 }

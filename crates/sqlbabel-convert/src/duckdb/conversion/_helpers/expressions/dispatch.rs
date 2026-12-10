@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::aggregates::{aggregate, within_group};
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
 use crate::duckdb::conversion::_helpers::expressions::conditionals::{case, in_list};
 use crate::duckdb::conversion::_helpers::expressions::date_functions::shifted;
@@ -27,11 +28,14 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
     concatenated, sliced, string_function, subscripted,
 };
 use crate::duckdb::conversion::_helpers::expressions::structs::{member, struct_literal, tuple};
+use crate::duckdb::conversion::_helpers::expressions::windows::window;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
 };
-use crate::duckdb::conversion::constants::{CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE};
+use crate::duckdb::conversion::constants::{
+    CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE, WITHIN_GROUP_KIND,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
 /// The BigQuery SQL and DuckDB type of an expression node, or the refusal of its first unhandled part.
@@ -163,6 +167,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             json_read("->", (&x, Some(&path)), Read::Json, site)
         }
         FUNCTION_KIND => call(payload, site),
+        "aggregate_function" => aggregate(kind, payload, site),
+        WITHIN_GROUP_KIND => within_group(payload, site),
+        "window_function" => window(payload, site),
         kind => Err(refused(
             kind,
             format!("no rule converts a {kind} expression"),

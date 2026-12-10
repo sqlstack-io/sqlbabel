@@ -102,3 +102,15 @@ pub(crate) struct ReverseEffectTestCase {
     /// Recordings no current conversion names.
     pub expected_unreferenced: usize,
 }
+
+/// A DuckDB case whose conversion picks one row's value, BigQuery's answer, and the verdict expected.
+pub(crate) struct PickTestCase {
+    /// What the row shows.
+    pub description: &'static str,
+    /// The case's DuckDB query.
+    pub query: &'static str,
+    /// BigQuery's journal fields.
+    pub answer: serde_json::Value,
+    /// The verdict's tag: `passed` or `failed`.
+    pub expected_verdict: &'static str,
+}

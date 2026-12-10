@@ -286,6 +286,8 @@ statements = [
   "translation/expressions/list.open-slice.toml#t010_null",
   "translation/expressions/list.open-slice.toml#t016_null",
   "translation/expressions/list.open-slice.toml#t022_null",
+  "translation/functions/aggregates.arg-max.toml#t006_null",
+  "translation/functions/aggregates.arg-min.toml#t006_null",
   "translation/functions/array.array-cross-product.toml#t002_null",
   "translation/functions/array.array-cross-product.toml#t003_null",
   "translation/functions/lambda.list-filter.toml#t003_null",
@@ -361,6 +363,17 @@ statements = [
   "translation/expressions/list.open-slice.toml#t006_boundary",
   "translation/expressions/list.open-slice.toml#t012_boundary",
   "translation/expressions/list.open-slice.toml#t024_boundary",
+  "translation/functions/aggregates.arg-max-nulls-last.toml#t006_null",
+  "translation/functions/aggregates.arg-min-nulls-last.toml#t005_types",
+  "translation/functions/aggregates.arg-min-nulls-last.toml#t006_null",
+  "translation/functions/aggregates.list.toml#t001_types",
+  "translation/functions/aggregates.list.toml#t002_types",
+  "translation/functions/aggregates.list.toml#t003_types",
+  "translation/functions/aggregates.list.toml#t004_null",
+  "translation/functions/aggregates.list.toml#t005_types",
+  "translation/functions/aggregates.list.toml#t006_types",
+  "translation/functions/aggregates.list.toml#t007_types",
+  "translation/functions/aggregates.list.toml#t008_null",
   "translation/functions/array.array-value.toml#t003_null",
   "translation/functions/array.array-value.toml#t004_null",
   "translation/functions/lambda.list-transform.toml#t005_boundary",
@@ -423,4 +436,17 @@ reason = "The converted regular-expression split replaces each match with a NUL 
 statements = [
   "translation/functions/regular-expressions.regexp-split-to-array.toml#t009_boundary",
   "translation/functions/text.string-split-regex.toml#t017_boundary",
+]
+
+[[declared]]
+id = "arg-max-ties"
+divergence = "arg_max_ties"
+reason = "arg_max, arg_min and their kin return the value of any one of the rows tying on the deciding value, or list tied rows in the order DuckDB reads them; the converted SQL raises where the tied rows hold several values, rather than pick one that may differ."
+statements = [
+  "translation/functions/aggregates.arg-max-null.toml#t005_ties",
+  "translation/functions/aggregates.arg-max-nulls-last.toml#t007_ties",
+  "translation/functions/aggregates.arg-max.toml#t007_ties",
+  "translation/functions/aggregates.arg-min-null.toml#t005_ties",
+  "translation/functions/aggregates.arg-min-nulls-last.toml#t007_ties",
+  "translation/functions/aggregates.arg-min.toml#t007_ties",
 ]

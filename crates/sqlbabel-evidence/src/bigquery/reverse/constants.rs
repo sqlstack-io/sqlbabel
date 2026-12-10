@@ -13,3 +13,7 @@ pub const SETUP_UNRECORDED: &str =
 pub const STATEMENT_CONSTRUCT: &str = "statement";
 /// Why an effect case reading catalogue facts is refused: BigQuery's catalogue views name nothing DuckDB's do.
 pub const EFFECT_PROBE_REFUSED: &str = "statement unsupported: the reverse arm reads only a table's rows after an effect, no catalogue facts";
+/// DuckDB's aggregates that, with no ORDER BY, return the value of whichever row they meet first or last.
+pub const ROW_PICKS: &[&str] = &["first", "arbitrary", "last", "any_value"];
+/// Those of `ROW_PICKS` that skip NULLs, returning NULL only for a group holding nothing else.
+pub const PICKS_SKIPPING_NULL: &[&str] = &["any_value"];

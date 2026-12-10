@@ -1,5 +1,7 @@
 //! DuckDB conversion tests.
 
+#[path = "tests/test_aggregates.rs"]
+mod test_aggregates;
 #[path = "tests/test_convert.rs"]
 mod test_convert;
 #[path = "tests/test_lists.rs"]
@@ -12,3 +14,5 @@ mod test_structs;
 mod test_types;
 #[path = "tests/test_vectors.rs"]
 mod test_vectors;
+#[path = "tests/test_windows.rs"]
+mod test_windows;

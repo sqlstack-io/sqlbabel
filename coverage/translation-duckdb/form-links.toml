@@ -446,8 +446,8 @@ constructs = ["node:like", "node:i_like", "node:glob", "node:concat", "node:arra
 reason = "These operator nodes are read only by their forms' cited cases; the uuid forms' cases also use LIKE to check the shape of a random value."
 
 [[no_form]]
-constructs = ["node:array", "clause:group_by"]
-reason = "A list literal is an argument in array_to_json's and regexp_extract's grammar, and GROUP BY is part of the aggregate JSON forms' query; the list and GROUP BY forms are credited by their own cases."
+constructs = ["node:array"]
+reason = "A list literal is an argument in array_to_json's and regexp_extract's grammar; the list forms are credited by their own cases."
 
 [[cited_forms]]
 forms = ["dd.expressions.pattern-matching.similar-to", "dd.expressions.text.op-string-similar-to"]
@@ -513,6 +513,12 @@ constructs = ["fn:REGEXP_MATCHES"]
 [[within]]
 constructs = ["cast:BIT"]
 forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "dd.functions.bitstring.octet-length"]
+
+# bit_and, bit_or and bit_xor name a bit-string aggregate beside their integer one; a call reaches
+# the bit-string form only beside a BIT cast.
+[[within]]
+constructs = ["cast:BIT"]
+forms = ["dd.functions.bitstring.bit-and", "dd.functions.bitstring.bit-or", "dd.functions.bitstring.bit-xor"]
 
 # greatest, least, isinf and isfinite each name a form per argument type, and a call reaches them by
 # name; a statement reading columns of one of these types reaches only that type's forms.
@@ -756,6 +762,152 @@ forms = ["dd.functions.list.list-inner-product"]
 [[link]]
 constructs = ["fn:LIST_AGGR"]
 forms = ["dd.functions.list.list-aggregate"]
+
+[[link]]
+constructs = ["fn:AGGREGATE"]
+forms = ["dd.functions.list.list-aggregate"]
+
+[[link]]
+constructs = ["fn:ARRAY_AGGR"]
+forms = ["dd.functions.list.list-aggregate"]
+
+[[link]]
+constructs = ["fn:ARRAY_AGGREGATE"]
+forms = ["dd.functions.list.list-aggregate"]
+
+[[link]]
+constructs = ["fn:ARRAY_NEGATIVE_DOT_PRODUCT"]
+forms = ["dd.functions.array.array-negative-inner-product"]
+
+[[link]]
+constructs = ["fn:LIST_NEGATIVE_DOT_PRODUCT"]
+forms = ["dd.functions.list.list-negative-inner-product"]
+
+[[link]]
+constructs = ["fn:COUNT_IF"]
+forms = ["dd.functions.aggregates.countif"]
+
+[[link]]
+constructs = ["fn:ARRAY_AGG"]
+forms = ["dd.functions.aggregates.list"]
+
+[[link]]
+constructs = ["fn:LISTAGG"]
+forms = ["dd.functions.aggregates.string-agg"]
+
+[[link]]
+constructs = ["fn:GEOMEAN"]
+forms = ["dd.functions.aggregates.geometric-mean"]
+
+[[link]]
+constructs = ["fn:WAVG"]
+forms = ["dd.functions.aggregates.weighted-avg"]
+
+# DISTINCT, FILTER and an aggregate's ORDER BY, and IGNORE NULLS and RESPECT NULLS, record no
+# construct of their own.
+[[cited_forms]]
+forms = ["dd.expressions.aggregates.subscript-dot", "dd.expressions.window-functions.respect-nulls"]
+reason = "An aggregate's DISTINCT, FILTER and ORDER BY, and a window function's IGNORE NULLS or RESPECT NULLS, add no construct to the call they modify; only each form's own cases credit it."
+constructs = ["node:select"]
+
+# Ordered-set aggregates: WITHIN GROUP and the functions only its grammar calls.
+[[link]]
+constructs = ["node:within_group"]
+forms = ["dd.expressions.aggregates.within-group"]
+
+[[link]]
+constructs = ["fn:PERCENTILE_CONT"]
+forms = ["dd.expressions.aggregates.within-group"]
+
+[[link]]
+constructs = ["fn:PERCENTILE_DISC"]
+forms = ["dd.expressions.aggregates.within-group"]
+
+# Window functions: OVER, each function only a window calls, and the named WINDOW clause.
+[[link]]
+constructs = ["node:window_function"]
+forms = ["dd.expressions.window-functions.over"]
+
+[[link]]
+constructs = ["fn:CUME_DIST"]
+forms = ["dd.expressions.window-functions.cume-dist"]
+
+[[link]]
+constructs = ["fn:FILL"]
+forms = ["dd.expressions.window-functions.fill"]
+
+[[link]]
+constructs = ["fn:FIRST_VALUE"]
+forms = ["dd.expressions.window-functions.first-value"]
+
+[[link]]
+constructs = ["fn:LAG"]
+forms = ["dd.expressions.window-functions.lag"]
+
+[[link]]
+constructs = ["fn:LAST_VALUE"]
+forms = ["dd.expressions.window-functions.last-value"]
+
+[[link]]
+constructs = ["fn:LEAD"]
+forms = ["dd.expressions.window-functions.lead"]
+
+[[link]]
+constructs = ["fn:NTH_VALUE"]
+forms = ["dd.expressions.window-functions.nth-value"]
+
+[[link]]
+constructs = ["fn:NTILE"]
+forms = ["dd.expressions.window-functions.ntile"]
+
+[[link]]
+constructs = ["fn:PERCENT_RANK"]
+forms = ["dd.expressions.window-functions.percent-rank"]
+
+[[link]]
+constructs = ["fn:RANK"]
+forms = ["dd.expressions.window-functions.rank"]
+
+[[link]]
+constructs = ["fn:ROW_NUMBER"]
+forms = ["dd.expressions.window-functions.row-number"]
+
+[[link]]
+constructs = ["clause:window"]
+forms = ["dd.query.window"]
+
+[[link]]
+constructs = ["clause:qualify"]
+forms = ["dd.query.qualify"]
+
+# GROUP BY's grammar holds ALL, GROUPING SETS, CUBE, ROLLUP and HAVING.
+[[link]]
+constructs = ["clause:group_by"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["clause:group_by_all"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["clause:having"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["node:grouping_sets"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["node:cube"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["node:rollup"]
+forms = ["dd.query.groupby"]
+
+[[no_form]]
+constructs = ["clause:order_by_all"]
+reason = "ORDER BY ALL sorts by every output; the catalogue documents ORDER BY as no form of its own, like the ORDER BY of the query shell."
 
 [[cited_forms]]
 forms = ["dd.expressions.struct.op-dot"]

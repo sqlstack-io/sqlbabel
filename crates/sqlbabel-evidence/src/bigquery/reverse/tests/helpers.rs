@@ -105,6 +105,16 @@ pub(crate) fn rows(first: &str) -> serde_json::Value {
     })
 }
 
+/// BigQuery's journal fields for one row holding `values` in INT64 columns `r`, then `c`.
+pub(crate) fn picked(values: &[Option<&str>]) -> serde_json::Value {
+    let columns: Vec<serde_json::Value> = ["r", "c"]
+        .iter()
+        .take(values.len())
+        .map(|name| json!({ "name": name, "type": "INT64" }))
+        .collect();
+    json!({ "state": "SUCCEEDED", "columns": columns, "rows": [values], "row_count": 1 })
+}
+
 /// BigQuery's journal fields for a statement that raised `message`.
 pub(crate) fn raised(message: &str) -> serde_json::Value {
     json!({ "state": "FAILED", "error": { "reason": "invalidQuery", "message": message } })

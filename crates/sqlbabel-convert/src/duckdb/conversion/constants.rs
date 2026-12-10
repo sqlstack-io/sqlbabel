@@ -6,6 +6,12 @@ pub const MAX_TREE_DEPTH: usize = 128;
 pub const FIXTURE_RULE: &str = "duckdb.fixture";
 /// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
 pub const QUERY_RULE: &str = "duckdb.query";
+/// The rule writing an aggregate over a group's rows.
+pub const AGGREGATE_RULE: &str = "duckdb.aggregate";
+/// The rule writing `GROUP BY`, its grouping sets and `HAVING`.
+pub const GROUPING_RULE: &str = "duckdb.grouping";
+/// The rule writing a window function over `OVER (...)`, `QUALIFY` and a named window written out in place.
+pub const WINDOW_RULE: &str = "duckdb.window";
 /// The rule writing a literal.
 pub const LITERAL_RULE: &str = "duckdb.literal";
 /// The rule writing `CAST`, `TRY_CAST` and `::`.
@@ -175,6 +181,8 @@ pub const FUNCTION_KIND: &str = "function";
 pub const CASE_KIND: &str = "case";
 /// The node of `x IN (...)`.
 pub const IN_KIND: &str = "in";
+/// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
+pub const WITHIN_GROUP_KIND: &str = "within_group";
 /// The node kind of a literal.
 pub const LITERAL_KIND: &str = "literal";
 /// The key an `EXTRACT` part outside the standard ones is written under.
@@ -249,6 +257,37 @@ pub const DAYS_PER_MONTH: i64 = 30;
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
+pub const MEDIAN_DIGITS: u8 = 15;
+/// DuckDB's quantile over a reservoir sample of its input.
+pub const RESERVOIR_FUNCTION: &str = "reservoir_quantile";
+/// How many values reservoir_quantile keeps when given no sample size.
+pub const RESERVOIR_SIZE: i128 = 8192;
+/// The largest denominator of a quantile reservoir_quantile converts: DuckDB reads a decimal of at most 15 digits as a double by one exact division, the double BigQuery reads from its text.
+pub const RESERVOIR_DENOMINATOR: i128 = 1_000_000_000_000_000;
+/// The divergence of reservoir_quantile raising where a group holds more values than its reservoir, which DuckDB samples at random.
+pub const RESERVOIR_DIVERGENCE: &str = "reservoir_raise";
+/// The start of the guard's message where a group outgrows reservoir_quantile's reservoir.
+pub const RESERVOIR_ERROR: &str =
+    "DuckDB's reservoir_quantile samples at random past its reservoir";
+/// The guard's message where a DOUBLE sum or average over a group's rows is not exact in every order of addition.
+pub const SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery sums these DOUBLE values as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37";
+/// The guard's message where an integer or DECIMAL average over a group's rows might round twice in DuckDB.
+pub const AVERAGE_ERROR: &str = "average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53";
+/// The most decimal places of a DECIMAL whose average converts.
+pub const AVERAGE_MAX_SCALE: u8 = 4;
+/// The most digits of a DECIMAL whose decimal_average converts: DuckDB's 128-bit sum of such values never overflows, nor does BigQuery's BIGNUMERIC sum.
+pub const DECIMAL_AVERAGE_DIGITS: u8 = 18;
+/// The most decimal places of a DECIMAL whose decimal_average converts, as many as BigQuery's NUMERIC holds.
+pub const DECIMAL_AVERAGE_SCALE: u8 = 9;
+/// The divergence of first, last and any_value without an ORDER BY returning the value of one of the group's rows, which DuckDB and BigQuery may choose differently.
+pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
+/// DuckDB's aggregate taking the last row's value, whose ORDER BY the conversion writes in reverse to take the first.
+pub const LAST_FUNCTION: &str = "last";
+/// The divergence of arg_max and arg_min raising where rows of several values tie on the value that decides the result.
+pub const ARG_TIES_DIVERGENCE: &str = "arg_max_ties";
+/// The guard's message where rows of several values tie on the value deciding arg_max or arg_min.
+pub const ARG_TIES_ERROR: &str = "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values";
 /// The characters of one base64 group, and the most `=` that may pad the last.
 pub const BASE64_GROUP: usize = 4;
 pub const BASE64_MAX_PADDING: usize = 2;

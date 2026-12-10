@@ -25,3 +25,11 @@ pub(crate) struct ListSizeTestCase {
     pub(crate) query: &'static str,
     pub(crate) expected_raise: bool,
 }
+
+/// A query over the shared fixture, the whole BigQuery SQL it must convert to after the fixture, and the divergences it relies on.
+pub(crate) struct ReliedTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+    pub(crate) expected_divergences: &'static [&'static str],
+}
