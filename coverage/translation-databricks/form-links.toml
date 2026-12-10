@@ -1475,6 +1475,14 @@ constructs = ["spelling:stmt_describe_volume"]
 forms = ["db.utility.describe-volume"]
 
 [[link]]
+constructs = ["spelling:stmt_alter_materialized_view_column"]
+forms = ["db.ddl.alter-materialized-view.column-comment-set-mask"]
+
+[[link]]
+constructs = ["spelling:stmt_create_function_class"]
+forms = ["db.ddl.create-function"]
+
+[[link]]
 constructs = ["spelling:stmt_use_catalog"]
 forms = ["db.transaction_session.use-catalog"]
 
@@ -1553,6 +1561,14 @@ forms = ["db.utility.describe-table"]
 [[link]]
 constructs = ["syntax:stmt_describe_volume"]
 forms = ["db.utility.describe-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_materialized_view_column"]
+forms = ["db.ddl.alter-materialized-view.column-comment-set-mask"]
+
+[[link]]
+constructs = ["syntax:stmt_create_function_class"]
+forms = ["db.ddl.create-function"]
 
 [[link]]
 constructs = ["syntax:stmt_use_catalog"]

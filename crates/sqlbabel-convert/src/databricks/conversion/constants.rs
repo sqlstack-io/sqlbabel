@@ -1907,6 +1907,8 @@ pub const FROM_RELATIONS: &str = "expressions";
 pub const UNION_KIND: &str = "union";
 /// The words that open a materialized view's refresh policy option, as the parser keeps it.
 pub const REFRESH_POLICY_OPTION: &str = "REFRESH POLICY";
+/// The words that open a materialized view's column action, its comment or mask, as the parser keeps them.
+pub const ALTER_COLUMN_OPTION: &str = "ALTER COLUMN";
 /// The words that open a streaming table's AUTO CDC flow, as the parser keeps them.
 pub const AUTO_CDC_OPTION: &str = "FLOW AUTO CDC";
 /// The words of an AUTO CDC flow reading a snapshot, after an optional `ONCE`, rather than a source.

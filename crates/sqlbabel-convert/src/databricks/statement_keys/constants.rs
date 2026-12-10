@@ -87,7 +87,7 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
         "REFRESH MATERIALIZED VIEW",
         "stmt_refresh_materialized_view",
     ),
-    ("ALTER MATERIALIZED VIEW", "stmt_alter_materialized_view"),
+    ("ALTER MATERIALIZED VIEW", ALTER_MATERIALIZED_VIEW_KEY),
     ("CREATE CATALOG", CREATE_CATALOG_KEY),
     ("DROP CATALOG", "stmt_drop_catalog"),
     ("CREATE VOLUME", "stmt_create_volume"),
@@ -110,6 +110,12 @@ pub const AUTO_CDC_SNAPSHOT_KEY: &str = "stmt_create_streaming_table_auto_cdc_sn
 pub const MATERIALIZED_VIEW_KEY: &str = "stmt_create_materialized_view";
 /// The key of `CREATE MATERIALIZED VIEW` with a `REFRESH POLICY`, a form apart.
 pub const MATERIALIZED_VIEW_POLICY_KEY: &str = "stmt_create_materialized_view_refresh_policy";
+/// The key of `ALTER MATERIALIZED VIEW` of its schedule or other properties.
+pub const ALTER_MATERIALIZED_VIEW_KEY: &str = "stmt_alter_materialized_view";
+/// The key of `ALTER MATERIALIZED VIEW ... ALTER COLUMN`, a column's comment or mask, a form apart.
+pub const ALTER_MATERIALIZED_VIEW_COLUMN_KEY: &str = "stmt_alter_materialized_view_column";
+/// The key of `CREATE FUNCTION name AS 'class'`, a function a class implements, a form apart from a SQL function.
+pub const CREATE_FUNCTION_CLASS_KEY: &str = "stmt_create_function_class";
 /// The schema statements' keys by the keyword the parser keeps for the schema, none written being `SCHEMA`: `CREATE`, `DROP` and `ALTER`.
 pub const CREATE_SCHEMA_KEYS: &[(Option<&str>, &str)] = &[
     (None, "stmt_create_schema"),
@@ -218,7 +224,7 @@ pub const SET_VARIABLE_QUERY_KEY: &str = "stmt_set_variable_query";
 /// The key of `SET VAR name = value`.
 pub const SET_VARIABLE_KEY: &str = "stmt_set_variable";
 /// Every key above that is no table's: the statement keys one constant names.
-pub const OWN_KEYS: [&str; 41] = [
+pub const OWN_KEYS: [&str; 43] = [
     CREATE_CATALOG_KEY,
     CREATE_TABLE_KEY,
     ADD_COLUMN_KEY,
@@ -231,6 +237,8 @@ pub const OWN_KEYS: [&str; 41] = [
     PARTITION_SPEC_KEY,
     MATERIALIZED_VIEW_KEY,
     MATERIALIZED_VIEW_POLICY_KEY,
+    ALTER_MATERIALIZED_VIEW_COLUMN_KEY,
+    CREATE_FUNCTION_CLASS_KEY,
     AUTO_CDC_KEY,
     AUTO_CDC_SNAPSHOT_KEY,
     PARTITION_LOCATION_KEY,

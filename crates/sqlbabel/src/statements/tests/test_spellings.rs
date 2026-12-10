@@ -1247,6 +1247,24 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             ],
         },
         EffectSpellingsTestCase {
+            description: "a materialized view's column action is its own form, not the schedule's",
+            sql: "ALTER MATERIALIZED VIEW mv ALTER COLUMN b SET MASK f1;\nALTER MATERIALIZED VIEW mv ALTER COLUMN b COMMENT 'c'",
+            expected_keys: &["spelling:stmt_alter_materialized_view_column"],
+            expected_absent_keys: &["spelling:stmt_alter_materialized_view"],
+        },
+        EffectSpellingsTestCase {
+            description: "a schedule action stays the materialized view's ALTER",
+            sql: "ALTER MATERIALIZED VIEW mv ADD SCHEDULE EVERY 1 HOUR",
+            expected_keys: &["spelling:stmt_alter_materialized_view"],
+            expected_absent_keys: &["spelling:stmt_alter_materialized_view_column"],
+        },
+        EffectSpellingsTestCase {
+            description: "CREATE FUNCTION AS a class name is its own form; a SQL function keys none",
+            sql: "CREATE FUNCTION f1 AS 'org.example.Abs';\nCREATE FUNCTION f2(b STRING) RETURNS STRING RETURN b",
+            expected_keys: &["spelling:stmt_create_function_class"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
             description: "DESCRIBE VOLUME describes a volume, not the table its name reads as",
             sql: "DESCRIBE VOLUME v1",
             expected_keys: &["spelling:stmt_describe_volume"],
