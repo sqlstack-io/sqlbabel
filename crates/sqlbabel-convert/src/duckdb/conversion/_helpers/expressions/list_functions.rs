@@ -8,8 +8,8 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::list_aggregates::list_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::list_texts::list_text_function;
 use crate::duckdb::conversion::_helpers::expressions::lists::{
-    Bounds, Rows, array_slice, element_at, emptied, end_element, following, list_element, listed,
-    never, never_null, sliced_list, unless_null,
+    Bounds, Rows, array_slice, element_at, emptied, end_element, following, list_element,
+    list_type, listed, never, never_null, sliced_list, unless_null,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::{
@@ -127,7 +127,7 @@ fn intersected(
 ) -> Result<Emitted, Refusal> {
     let element = common(name, list_element(name, left)?, list_element(name, right)?)?;
     let _rule = site.log.rule(LIST_RULE);
-    let data_type = DuckdbType::list_of(element);
+    let data_type = list_type(name, element)?;
     if is_null(left) || is_null(right) {
         return Ok(constant(Constant::Null, data_type));
     }
@@ -313,7 +313,7 @@ fn appended(
     let element = list_element(name, list)?;
     let _rule = site.log.rule(LIST_RULE);
     let joined = common(name, element, value.data_type)?;
-    let data_type = DuckdbType::list_of(joined);
+    let data_type = list_type(name, joined)?;
     let item = match is_null(value) {
         true => constant(Constant::Null, joined).sql,
         false => value.sql.clone(),
@@ -337,7 +337,7 @@ fn concatenated_lists(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Em
         };
         element = common(name, element, of)?;
     }
-    let data_type = DuckdbType::list_of(element);
+    let data_type = list_type(name, element)?;
     let lists: Vec<String> = args
         .iter()
         .filter(|arg| !is_null(arg))
@@ -362,7 +362,7 @@ fn joined(left: &Emitted, right: &Emitted, site: Site<'_>) -> Result<Emitted, Re
         _ => list_element("||", side),
     };
     let element = common("||", element_of_side(left)?, element_of_side(right)?)?;
-    let data_type = DuckdbType::list_of(element);
+    let data_type = list_type("||", element)?;
     if is_null(left) || is_null(right) {
         return Ok(constant(Constant::Null, data_type));
     }
@@ -385,7 +385,7 @@ fn contains(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let element = list_element(name, list)?;
-    common(name, element, value.data_type)?;
+    equatable(name, common(name, element, value.data_type)?)?;
     let _rule = site.log.rule(LIST_RULE);
     if is_null(list) || is_null(value) {
         return Ok(constant(Constant::Null, DuckdbType::Boolean));
@@ -411,7 +411,7 @@ fn position(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let element = list_element(name, list)?;
-    common(name, element, value.data_type)?;
+    equatable(name, common(name, element, value.data_type)?)?;
     let _rule = site.log.rule(LIST_RULE);
     if is_null(list) {
         return Ok(constant(Constant::Null, DuckdbType::INTEGER));
@@ -795,6 +795,17 @@ fn or_empty(list: &Emitted, data_type: DuckdbType, site: Site<'_>) -> String {
             list.sql,
             constant(Constant::List(Vec::new()), data_type).sql
         ),
+    }
+}
+
+/// `element` where BigQuery compares its values as DuckDB does: not a STRUCT, whose NULL fields DuckDB compares as values.
+pub(crate) fn equatable(name: &str, element: DuckdbType) -> Result<DuckdbType, Refusal> {
+    match element {
+        DuckdbType::Struct => Err(outside_function(
+            name,
+            "DuckDB compares a STRUCT's NULL fields as values, where BigQuery returns NULL or cannot compare them, so no rule compares STRUCTs".to_owned(),
+        )),
+        _ => Ok(element),
     }
 }
 

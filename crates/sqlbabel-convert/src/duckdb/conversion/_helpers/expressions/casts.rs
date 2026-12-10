@@ -125,7 +125,12 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
                 "cast",
                 "BigQuery holds no array of arrays, which a list of arrays needs".to_owned(),
             )),
-            element => Ok(DuckdbType::list_of(element)),
+            element => Element::of(element).map(DuckdbType::List).ok_or_else(|| {
+                outside(
+                    "cast",
+                    format!("no rule converts a list of {} elements", element.name()),
+                )
+            }),
         },
         "array" => {
             let element = target_type(to.get("element_type").unwrap_or(&Value::Null))?;

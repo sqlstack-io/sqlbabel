@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::json::json_function;
 use crate::duckdb::conversion::_helpers::expressions::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::expressions::list_functions::{
-    distinct_within, list_function,
+    distinct_within, equatable, list_function,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
@@ -561,7 +561,7 @@ fn coalesce(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
 fn nullif(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [a, b] = two(name, args)?;
     let _rule = site.log.rule(CONDITIONAL_RULE);
-    let data_type = shared_type(name, args)?;
+    let data_type = equatable(name, shared_type(name, args)?)?;
     let nan_safe = data_type != DuckdbType::Double
         || matches!(b.constant, Some(Constant::Double(value)) if !value.is_nan());
     if !nan_safe {

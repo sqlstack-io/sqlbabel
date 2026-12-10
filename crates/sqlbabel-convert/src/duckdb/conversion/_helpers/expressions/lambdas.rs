@@ -4,7 +4,9 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
-use crate::duckdb::conversion::_helpers::expressions::lists::{Rows, list_element, unless_null};
+use crate::duckdb::conversion::_helpers::expressions::lists::{
+    Rows, list_element, list_type, unless_null,
+};
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::is_null;
 use crate::duckdb::conversion::_helpers::support::scope::{Scope, Site};
@@ -223,7 +225,7 @@ fn mapped(
                 true => constant(Constant::Null, value_type).sql,
                 false => value.sql,
             };
-            (sql, DuckdbType::list_of(value_type))
+            (sql, list_type("list_transform", value_type)?)
         }
     };
     if is_null(list) {

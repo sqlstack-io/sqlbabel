@@ -16,7 +16,7 @@ use crate::duckdb::conversion::constants::{
     ARRAY_SIZE_ERROR, LIST_RULE, MAX_DECIMAL_PRECISION, NULL_ELEMENT_DIVERGENCE,
     NULL_LIST_DIVERGENCE, NULL_LIST_ERROR,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted, ListNull};
 
 /// The alias a list's element takes in BigQuery's `UNNEST`, numbered where it would hide a name.
 const ELEMENT: &str = "e";
@@ -66,6 +66,16 @@ impl Rows {
     }
 }
 
+/// The list type of `element`, refused where a BigQuery array cannot hold it as a DuckDB list does: a STRUCT, list or array element.
+pub(crate) fn list_type(name: &str, element: DuckdbType) -> Result<DuckdbType, Refusal> {
+    Element::of(element).map(DuckdbType::List).ok_or_else(|| {
+        outside_function(
+            name,
+            format!("no rule converts a list of {} elements", element.name()),
+        )
+    })
+}
+
 /// An `array` node, DuckDB's list literal `[a, b, ...]`: its elements of one type, NULL among them.
 pub(crate) fn list_literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, "array", &["expressions"])?;
@@ -83,7 +93,7 @@ pub(crate) fn list_literal(payload: &Value, site: Site<'_>) -> Result<Emitted, R
 pub(crate) fn listed(name: &str, elements: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(LIST_RULE);
     let element_type = element_type(name, elements)?;
-    let data_type = DuckdbType::list_of(element_type);
+    let data_type = list_type(name, element_type)?;
     let elements: Vec<Emitted> = elements
         .iter()
         .map(|element| match element.data_type {

@@ -115,6 +115,31 @@ fn given_struct_comparisons_when_converted_then_they_are_refused() {
             expected_reason: "no rule compares them",
         },
         RefuseTestCase {
+            description: "nullif of structs, which DuckDB answers NULL where both have a NULL field",
+            query: "SELECT nullif(s, s) AS r FROM input",
+            expected_reason: "no rule compares STRUCTs",
+        },
+        RefuseTestCase {
+            description: "list_contains of a struct, whose list of structs would read as a list of NULLs",
+            query: "SELECT list_contains([s], s) AS r FROM input",
+            expected_reason: "no rule converts a list of STRUCT elements",
+        },
+        RefuseTestCase {
+            description: "list_contains of a list of NULLs and a struct",
+            query: "SELECT list_contains([NULL], s) AS r FROM input",
+            expected_reason: "no rule compares STRUCTs",
+        },
+        RefuseTestCase {
+            description: "list_has_any of struct lists",
+            query: "SELECT list_has_any([s], [s]) AS r FROM input",
+            expected_reason: "no rule converts a list of STRUCT elements",
+        },
+        RefuseTestCase {
+            description: "list_unique of structs, which BigQuery cannot count as distinct",
+            query: "SELECT list_unique([s]) AS r FROM input",
+            expected_reason: "no rule converts a list of STRUCT elements",
+        },
+        RefuseTestCase {
             description: "greatest of structs, which BigQuery cannot order",
             query: "SELECT greatest(s, s) AS r FROM input",
             expected_reason: "no rule compares them",
