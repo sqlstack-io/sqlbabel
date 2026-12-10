@@ -20,6 +20,8 @@ pub enum JsonReader {
     Snowflake,
     /// Databricks's Jackson: exponents and zero fractions read as DuckDB reads them, -0.0 keeping its sign.
     Databricks,
+    /// Databricks's Jackson read into a top-level MAP or ARRAY, which keeps the last value of a key the top-level object repeats, or reads that object as NULL.
+    DatabricksMap,
 }
 
 impl JsonReader {
@@ -27,7 +29,7 @@ impl JsonReader {
     pub fn engine(self) -> &'static str {
         match self {
             Self::Snowflake => "Snowflake",
-            Self::Databricks => "Databricks",
+            Self::Databricks | Self::DatabricksMap => "Databricks",
         }
     }
 }
