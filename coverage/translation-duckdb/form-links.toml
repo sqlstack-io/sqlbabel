@@ -491,12 +491,12 @@ forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "
 # greatest, least, isinf and isfinite each name a form per argument type, and a call reaches them by
 # name; a statement reading columns of one of these types reaches only that type's forms.
 [[within]]
-column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INTEGER"]
+column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INT"]
 forms = ["dd.functions.numeric.isfinite", "dd.functions.numeric.isinf"]
 
 # The number page's greatest and least also list a VARCHAR signature, so text reaches them too.
 [[within]]
-column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INTEGER", "cast:VARCHAR"]
+column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INT", "cast:VARCHAR"]
 forms = ["dd.functions.numeric.greatest", "dd.functions.numeric.least"]
 
 [[within]]

@@ -1,0 +1,61 @@
+# Recorded PostgreSQL cases whose result changes between recordings, so their repeat cannot match.
+# `sqlbabel audit --compare --nondeterministic` sets aside the values of each case's `columns` and
+# compares the rest of the two recordings exactly: the outcome, every column's name and type, the row
+# count and every other column. A case that passes is reported as exempt with its reason and never
+# counted as matched; any other difference fails, as does a listed case with no repeat or a column
+# its result lacks.
+
+[[case]]
+reference = "translation/functions/datetime.current-time-noparens.hand.toml#h001"
+reason = "reads the clock: current_time"
+columns = ["r"]
+
+[[case]]
+reference = "translation/functions/datetime.current-timestamp-noparens.hand.toml#h001"
+reason = "reads the clock: current_timestamp"
+columns = ["r"]
+
+[[case]]
+reference = "translation/functions/datetime.current-timestamp.hand.toml#h001"
+reason = "reads the clock: current_timestamp(p)"
+columns = ["s", "ms"]
+
+[[case]]
+reference = "translation/functions/datetime.localtime-noparens.hand.toml#h001"
+reason = "reads the clock: localtime"
+columns = ["r"]
+
+[[case]]
+reference = "translation/functions/datetime.localtime-noparens.hand.toml#h002"
+reason = "reads the clock: localtime"
+columns = ["t"]
+
+[[case]]
+reference = "translation/functions/datetime.localtime.hand.toml#h001"
+reason = "reads the clock: localtime(p)"
+columns = ["s", "ms", "us"]
+
+[[case]]
+reference = "translation/functions/datetime.localtimestamp-noparens.hand.toml#h001"
+reason = "reads the clock: localtimestamp"
+columns = ["r"]
+
+[[case]]
+reference = "translation/functions/datetime.localtimestamp.hand.toml#h001"
+reason = "reads the clock: localtimestamp(p)"
+columns = ["s", "cs"]
+
+[[case]]
+reference = "translation/functions/datetime.now.hand.toml#h001"
+reason = "reads the clock: now()"
+columns = ["r"]
+
+[[case]]
+reference = "translation/functions/datetime.statement-timestamp.hand.toml#h001"
+reason = "reads the clock: statement_timestamp()"
+columns = ["r"]
+
+[[case]]
+reference = "translation/functions/datetime.transaction-timestamp.hand.toml#h001"
+reason = "reads the clock: transaction_timestamp()"
+columns = ["r"]

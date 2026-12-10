@@ -8,11 +8,11 @@ use crate::results::_helpers::arity::{Arity, fits_arity, grammar_arity};
 use crate::results::_helpers::files::shell_forms;
 use crate::results::constants::{
     CALL, CALL_BARE, CALL_KEY_VALUE, CALL_NAMED, CALL_OPTIONALLY_NAMED, CALL_ORDERED, CALL_OVER,
-    CALL_PREFIXES, CALL_SIMILAR, CALL_WITHIN_GROUP, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
-    STATEMENT_REFUSAL, SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
+    CALL_PREFIXES, CALL_SIMILAR, CALL_WITHIN_GROUP, CAST_PREFIX, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
+    NULL_FAMILY, STATEMENT_REFUSAL, SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
 };
 use crate::results::models::{
-    LinksFile, RecordedCall, RecordedStatement, StatementOutcome, WithinLink,
+    LinksFile, RecordedCall, RecordedStatement, RefusedStatement, StatementOutcome, WithinLink,
 };
 
 /// A function form a call links to, and the call-shape key prefix its syntax needs.
@@ -36,9 +36,9 @@ pub(crate) struct StatementLinks {
     pub(crate) credited: BTreeSet<String>,
     /// The forms a statement that differs counts against: as `credited`, or every linked form when it links only shells.
     pub(crate) carried: BTreeSet<String>,
-    /// The forms of its refused constructs, with its shells when it links nothing else; every linked form when it refuses the whole, and `carried` when its refused constructs name no form.
+    /// The forms of its refused constructs, with its shells when it links nothing else; when they name no form, those of the statement the refusal stopped at; only these when that is a setup statement, which leaves the statements under test unproven; else every linked form when it refuses the whole, and `carried` when its refused constructs name no form.
     pub(crate) refused_forms: BTreeSet<String>,
-    /// Whether a refusal of it is the whole statement's: it names the whole, or no key names a form.
+    /// Whether a refusal of it is the whole statement's: it names the whole, or no key names a form, and neither the statement it stopped at nor a setup statement takes it.
     pub(crate) whole_refusal: bool,
     /// The function forms its calls name, which alone a recording of an environment fault counts against.
     pub(crate) called: BTreeSet<String>,
@@ -364,7 +364,7 @@ pub(crate) fn arity_findings(
     (ambiguous, unfitted)
 }
 
-/// The forms of `shaped` a statement over columns of types `columns` links by name: when one column's type meets a `[[within]]` entry's types for one of them, those whose entries' types it meets and those no entry gives types; otherwise all of them, so a statement without column types links as before.
+/// The forms of `shaped` a statement over columns of types `columns` links by name: when one column's type meets a `[[within]]` entry's types for one of them, those whose entry's types it meets and those no entry gives types; otherwise all of them, so a statement without column types links as before.
 fn typed_forms<'a>(
     shaped: Vec<&'a String>,
     columns: &[Vec<String>],
@@ -372,13 +372,11 @@ fn typed_forms<'a>(
 ) -> Vec<&'a String> {
     let held: BTreeSet<&str> = columns.iter().flatten().map(String::as_str).collect();
     let met = |form: &str| -> Option<bool> {
-        let mut typed = links
+        links
             .within
             .iter()
-            .filter(|within| types_form(within, form))
-            .peekable();
-        typed.peek()?;
-        Some(typed.all(|within| holds_type(within, &held)))
+            .find(|within| types_form(within, form))
+            .map(|within| holds_type(within, &held))
     };
     if !shaped.iter().any(|form| met(form) == Some(true)) {
         return shaped;
@@ -387,6 +385,92 @@ fn typed_forms<'a>(
         .into_iter()
         .filter(|form| met(form) != Some(false))
         .collect()
+}
+
+/// The function index of `coverage` under `first`, or the problems `typed_link_problems` finds in `statements` under `links`.
+pub(crate) fn checked_function_index(
+    (coverage, first): (&SyntaxCoverage, &BTreeMap<String, BTreeSet<String>>),
+    statements: &[RecordedStatement],
+    links: &LinksFile,
+) -> Result<FunctionIndex, Vec<String>> {
+    let functions = function_index(coverage, first);
+    let problems = typed_link_problems(statements, &functions, links);
+    match problems.is_empty() {
+        true => Ok(functions),
+        false => Err(problems),
+    }
+}
+
+/// A problem for each statement calling a function whose referenced columns hold two or more of the types the `[[within]]` entries giving the function's forms column types name, as no one type then says which form its calls reach; and for each statement those entries narrow by one such type that records no call of the function, or a call with an argument of another type, as only the call's own arguments show it reads that type. A NULL argument takes its type from the others.
+fn typed_link_problems(
+    statements: &[RecordedStatement],
+    functions: &FunctionIndex,
+    links: &LinksFile,
+) -> Vec<String> {
+    let mut problems: Vec<String> = Vec::new();
+    for statement in statements {
+        let held: BTreeSet<&str> = statement
+            .column_types
+            .iter()
+            .flatten()
+            .map(String::as_str)
+            .collect();
+        for name in statement
+            .constructs
+            .iter()
+            .filter_map(|construct| construct.strip_prefix(FUNCTION_PREFIX))
+        {
+            let Some(forms) = functions.forms.get(name) else {
+                continue;
+            };
+            let keys: BTreeSet<&str> = links
+                .within
+                .iter()
+                .filter(|within| types_any(within, forms))
+                .flat_map(|within| within.column_types.iter().map(String::as_str))
+                .filter(|key| held.contains(key))
+                .collect();
+            let reference = &statement.reference;
+            let key = match keys.iter().collect::<Vec<&&str>>().as_slice() {
+                [] => continue,
+                [key] => **key,
+                _ => {
+                    problems.push(format!(
+                        "{reference}: {name} reads columns of the types {}, which [[within]] entries give forms of it; give the case columns of one of them",
+                        keys.into_iter().collect::<Vec<&str>>().join(", ")
+                    ));
+                    continue;
+                }
+            };
+            let calls: Vec<&RecordedCall> = statement
+                .calls
+                .iter()
+                .filter(|call| call.name == name)
+                .collect();
+            if calls.is_empty() {
+                problems.push(format!(
+                    "{reference}: {name} is narrowed by its {key} column, but the statement records no call of it to show the call reads that type"
+                ));
+            }
+            for family in calls
+                .iter()
+                .flat_map(|call| &call.arguments)
+                .filter(|family| *family != NULL_FAMILY)
+                .filter(|family| key.strip_prefix(CAST_PREFIX) != Some(family.as_str()))
+                .collect::<BTreeSet<&String>>()
+            {
+                problems.push(format!(
+                    "{reference}: {name} is narrowed by its {key} column, but a call of it takes an argument of the type {family}"
+                ));
+            }
+        }
+    }
+    problems
+}
+
+/// Whether `within` gives one of `forms` column types.
+fn types_any(within: &WithinLink, forms: &[FunctionForm]) -> bool {
+    forms.iter().any(|(form, _)| types_form(within, form))
 }
 
 /// Whether `within` gives `form` column types.
@@ -532,8 +616,21 @@ pub(crate) fn link_statement(
         true => forms.clone(),
         false => credited.clone(),
     };
-    let whole_refusal = whole || named.is_empty();
+    let own: BTreeSet<String> = statement
+        .refused_statement
+        .as_ref()
+        .filter(|_| named.is_empty())
+        .map(|stopped| own_forms((stopped, statement), (typed, &shells), functions, links))
+        .unwrap_or_default();
+    let in_setup = statement
+        .refused_statement
+        .as_ref()
+        .is_some_and(|stopped| stopped.setup);
+    let blocked = in_setup && !(named.is_empty() && own.is_empty());
+    let whole_refusal = (whole || named.is_empty()) && own.is_empty() && !blocked;
     let refused_forms: BTreeSet<String> = match (whole, named.is_empty()) {
+        _ if !own.is_empty() => own,
+        _ if blocked => named,
         (true, _) => forms.clone(),
         (false, true) => carried.clone(),
         (false, false) if credited.is_empty() => named.union(&forms).cloned().collect(),
@@ -547,6 +644,46 @@ pub(crate) fn link_statement(
         whole_refusal,
         called,
         unaccounted,
+    }
+}
+
+/// The forms the own keys of the statement a refusal `stopped` at link to, read with the constructs of the case's setup or of its statements under test, as it is one or the other; shells only when it links nothing else.
+fn own_forms(
+    (stopped, statement): (&RefusedStatement, &RecordedStatement),
+    (typed, shells): (bool, &BTreeSet<&str>),
+    functions: &FunctionIndex,
+    links: &LinksFile,
+) -> BTreeSet<String> {
+    let read = match stopped.setup {
+        true => &statement.setup_constructs,
+        false => &statement.constructs,
+    };
+    let used: BTreeSet<&str> = read
+        .iter()
+        .chain(&stopped.keys)
+        .map(String::as_str)
+        .collect();
+    let forms: BTreeSet<String> = stopped
+        .keys
+        .iter()
+        .flat_map(|key| {
+            construct_forms(
+                (key, typed),
+                (&used, &statement.calls, &statement.column_types),
+                functions,
+                links,
+            )
+            .0
+        })
+        .collect();
+    let credited: BTreeSet<String> = forms
+        .iter()
+        .filter(|form| !shells.contains(form.as_str()))
+        .cloned()
+        .collect();
+    match credited.is_empty() {
+        true => forms,
+        false => credited,
     }
 }
 

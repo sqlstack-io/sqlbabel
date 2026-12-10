@@ -5,6 +5,7 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use sqlbabel_evidence::audit::main::compare_audit::compare_audit;
+use sqlbabel_evidence::audit::main::exempt_nondeterministic::exempt_nondeterministic;
 use sqlbabel_evidence::audit::main::sample_cases::sample_cases;
 use sqlbabel_evidence::audit::models::{AuditEntry, AuditOutcome};
 use sqlbabel_evidence::cases::models::LoadedCase;
@@ -74,11 +75,24 @@ pub(crate) fn audit_compare_command(
     let _ = stdout.write_all(rendered.as_bytes());
     let problems = entries
         .iter()
-        .filter(|entry| entry.outcome != AuditOutcome::Matched)
+        .filter(|entry| {
+            !matches!(
+                entry.outcome,
+                AuditOutcome::Matched | AuditOutcome::Exempt { .. }
+            )
+        })
+        .count();
+    let matched = entries
+        .iter()
+        .filter(|entry| entry.outcome == AuditOutcome::Matched)
+        .count();
+    let exempt = entries
+        .iter()
+        .filter(|entry| matches!(entry.outcome, AuditOutcome::Exempt { .. }))
         .count();
     let _ = writeln!(
         stderr,
-        "sqlbabel audit: {}, {} re-recorded cases, {problems} differ or are invalid",
+        "sqlbabel audit: {}, {} re-recorded cases: {matched} matched, {exempt} exempt as nondeterministic, {problems} differ or are invalid",
         if problems == 0 { "done" } else { "FAILED" },
         entries.len()
     );
@@ -145,12 +159,22 @@ fn sample_pending(
 
 fn compare(arguments: &AuditArguments) -> Result<Vec<AuditEntry>, String> {
     let evidence = load_evidence(&arguments.paths)?;
-    compare_audit(
+    let entries = compare_audit(
         &evidence.cases,
         &arguments.paths.results,
         &arguments.audit_results,
     )
-    .map_err(|error| error.to_string())
+    .map_err(|error| error.to_string())?;
+    match &arguments.nondeterministic {
+        Some(path) => exempt_nondeterministic(
+            entries,
+            &evidence.cases,
+            (&arguments.paths.results, &arguments.audit_results),
+            path,
+        )
+        .map_err(|error| error.to_string()),
+        None => Ok(entries),
+    }
 }
 
 fn render(entries: &[AuditEntry]) -> String {
@@ -159,6 +183,7 @@ fn render(entries: &[AuditEntry]) -> String {
         let outcome = match &entry.outcome {
             AuditOutcome::Matched => "matched".to_owned(),
             AuditOutcome::Differed { detail } => format!("DIFFERED: {detail}"),
+            AuditOutcome::Exempt { reason, detail } => format!("exempt ({reason}): {detail}"),
             AuditOutcome::Invalid { detail } => format!("INVALID: {detail}"),
         };
         rendered.push_str(&format!(

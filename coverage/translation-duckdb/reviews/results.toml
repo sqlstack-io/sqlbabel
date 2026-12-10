@@ -4,9 +4,9 @@
 
 [[signoff]]
 subject = "function-links"
-sha256 = "cf239fe0163897cdc3b66601ee9a0e554adcc14c9db9a522bcdaaf6751966923"
+sha256 = "83cd7851108e8ef6ee1322b850cfe98b5e9c10fce03e27b89e5dde264e4a4f60"
 scope = "full"
-reviewed_utc = "2026-12-08T22:33:00Z"
+reviewed_utc = "2026-12-10T00:21:43Z"
 
 [[signoff]]
 subject = "declared-refusal:float-raise"
@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "ec39afa8d97c557b58871f8635ad88e03a4f178cec5ab709c52f544c41c55e66"
+sha256 = "e2b0aece07edd175425685e0f18e23c7da655f7720065bdc45facc01a21af342"
 scope = "full"
-reviewed_utc = "2026-12-09T21:39:18Z"
+reviewed_utc = "2026-12-10T05:21:40Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -115,3 +115,57 @@ subject = "declared-refusal:non-finite-to-timestamp"
 sha256 = "5c1919f62b5408cbb7a5b641c61a35a2f8bc924dd0ead757d149350d7813457e"
 scope = "full"
 reviewed_utc = "2026-12-09T18:59:43Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/numeric.round.toml#t001_types"
+sha256 = "85db31b374ca3c1fd7ba1ad396b2ddfdd0e20eed160f517e587753049fa46e53"
+scope = "full"
+reviewed_utc = "2026-12-10T00:21:43Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/numeric.round.toml#t002_types"
+sha256 = "88acd22d233d857638943b232bc946eefe1b622631fb1f9dd448b20563762e7d"
+scope = "full"
+reviewed_utc = "2026-12-10T00:21:43Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/numeric.round.toml#t003_null"
+sha256 = "11514822dc6001819c562248c5d1310e996c919ece47b0cad7b4826043d664ef"
+scope = "full"
+reviewed_utc = "2026-12-10T00:21:43Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/numeric.round.toml#t004_boundary"
+sha256 = "3948dd5e9af76066e15e101ae28709b96352378ec464baf04e61746116eb369e"
+scope = "full"
+reviewed_utc = "2026-12-10T00:21:43Z"
+
+[[signoff]]
+subject = "retired-statement:translation/functions/numeric.round.toml#t005_boundary"
+sha256 = "45703e71f6e7a36c8d99e821ca9f5649d0286cbaa6d63b17161b1fe75343fbc6"
+scope = "full"
+reviewed_utc = "2026-12-10T00:21:43Z"
+
+[[signoff]]
+subject = "declared-refusal:null-list-raise"
+sha256 = "3cfffbbef3307c7fb41e0fb75a212634f1711f371be4ca2a090a6ae1576a7d41"
+scope = "full"
+reviewed_utc = "2026-12-10T00:58:00Z"
+
+[[signoff]]
+subject = "declared-refusal:null-element-raise"
+sha256 = "f18e62215742c89bc45b52c5bfd3fc0da7235c9b2cd332064192a4b1d35c2e89"
+scope = "full"
+reviewed_utc = "2026-12-10T00:58:00Z"
+
+[[signoff]]
+subject = "declared-refusal:list-size-raise"
+sha256 = "80d856238183f26eabc9cfc1314bd4c553329138a74d99f1e876c895c2717f85"
+scope = "full"
+reviewed_utc = "2026-12-10T00:58:00Z"
+
+[[signoff]]
+subject = "declared-refusal:nul-text-raise"
+sha256 = "fe7d107c0e39b6a5b9e552ca0fef7abe269252088d1a4e393aaf4853c73df222"
+scope = "full"
+reviewed_utc = "2026-12-10T00:58:00Z"

@@ -178,7 +178,29 @@ jobs:
             esac
           done
           printf '%s\n' "${files[@]}"
-      - name: Publish distributions
+      # sqlbabel pins sqlbabel-cli to its own version, so the CLI goes first: when its upload fails,
+      # the job stops before sqlbabel is published without the CLI it requires. Skipping files
+      # PyPI already has lets a rerun upload only what an earlier run could not.
+      - name: Separate the CLI distributions from sqlbabel's
+        run: |
+          mkdir dist-cli dist-sqlbabel
+          mv dist/sqlbabel_cli-* dist-cli/
+          mv dist/sqlbabel-* dist-sqlbabel/
+          shopt -s nullglob
+          cli=(dist-cli/*)
+          sqlbabel=(dist-sqlbabel/*)
+          left=(dist/*)
+          if (( ${#cli[@]} == 0 || ${#sqlbabel[@]} == 0 || ${#left[@]} != 0 )); then
+            echo "Expected sqlbabel-cli and sqlbabel distributions and nothing else" >&2
+            exit 1
+          fi
+      - name: Publish sqlbabel-cli
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: dist
+          packages-dir: dist-cli
+          skip-existing: true
+      - name: Publish sqlbabel
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist-sqlbabel
+          skip-existing: true

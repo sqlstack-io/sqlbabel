@@ -11,15 +11,19 @@ use sqlbabel_diagnostics::provenance::models::Shape;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 use sqlbabel_evidence::cases::main::effect_parts::effect_parts;
 use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
-use sqlbabel_evidence::verify::models::{CaseVerdict, Conversion, ErrorCheck, Verdict};
+use sqlbabel_evidence::verify::models::{
+    CaseVerdict, Conversion, EffectConversion, ErrorCheck, Verdict,
+};
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::HASH_DIVERGENCE;
+use sqlbabel_policy::policy::models::EvidenceDialect;
 
 use crate::statements::_helpers::constructs::{
-    column_types, constructs, fixture_constructs, own_functions, project_key, setup_constructs,
+    column_types, constructs, fixture_constructs, own_functions, own_keys, project_key,
+    setup_constructs,
 };
 use crate::statements::constants::{CATEGORIES, FUNCTION_REASON_PREFIX, UNCODED};
-use crate::statements::models::{Call, EffectCitation, Outcome, Statement};
+use crate::statements::models::{Call, EffectCitation, Outcome, RefusedStatement, Statement};
 use crate::statements::types::Judged;
 
 /// One case's statement: its outcome, codes, refused and used constructs, and an effect case's citation.
@@ -42,11 +46,20 @@ pub(crate) fn case_statement(
         outcome,
         codes,
         fixture_constructs: fixture_constructs(case, &own, (&refused, &constructs)),
+        refused_statement: matches!(verdict.verdict, Verdict::Refused { .. })
+            .then(|| refused_statement(case, converter))
+            .flatten(),
         refused,
         constructs,
         microsecond_receipt: verdict.microsecond_receipt.clone(),
         effect: effect_citation(case),
-        calls: calls(verdict, converter.typed_calls(case)),
+        calls: calls(
+            verdict,
+            (
+                converter.typed_calls(case),
+                typed_calls_parsed(case.source_dialect),
+            ),
+        ),
         rejection_siblings: Vec::new(),
         setup_constructs: setup_constructs(case, &own),
         column_types: column_types(case),
@@ -55,8 +68,50 @@ pub(crate) fn case_statement(
     })
 }
 
-/// The function calls of a case, each once: the shapes of `fn:` constructs a converted case's provenance records, with the calls the converter `typed` apart from converting, which a parser walk recorded as written.
-fn calls(verdict: &CaseVerdict, typed: Vec<(String, Vec<String>)>) -> Vec<Call> {
+/// For an effect case conversion refuses, the statement the refusal stopped at: the last of the shortest run of its setup statements and statements under test, in order and without probes, whose conversion refuses with the same reasons and keys; `None` for a query case, one that converts, a refusal no run repeats, as one a probe raises, or one the empty run repeats, as a refusal of the whole case.
+pub(crate) fn refused_statement(
+    case: &LoadedCase,
+    converter: &dyn CaseConverter,
+) -> Option<RefusedStatement> {
+    let effect = case.effect.as_ref()?;
+    let EffectConversion::Refused {
+        reasons,
+        constructs,
+    } = converter.convert_effect(case)
+    else {
+        return None;
+    };
+    let every: Vec<&String> = case.setup.iter().chain(&effect.statements).collect();
+    let refuses_alike = |count: usize| {
+        let mut run = case.clone();
+        let setup = case.setup.len().min(count);
+        run.setup.truncate(setup);
+        if let Some(effect) = run.effect.as_mut() {
+            effect.statements.truncate(count - setup);
+            effect.state.clear();
+        }
+        matches!(
+            converter.convert_effect(&run),
+            EffectConversion::Refused { reasons: stopped, constructs: keys }
+                if stopped == reasons && keys == constructs
+        )
+    };
+    let last = (0..=every.len())
+        .find(|count| refuses_alike(*count))?
+        .checked_sub(1)?;
+    Some(RefusedStatement {
+        setup: last < case.setup.len(),
+        keys: own_keys(case, every[last]),
+    })
+}
+
+/// Whether `dialect`'s typed calls count as parsed calls. DuckDB's are recorded as rule shapes until DuckDB has an argument-types file and the measure types a call by a later argument: read as parsed, 605 calls of names several DuckDB forms share would fit two forms and credit neither.
+fn typed_calls_parsed(dialect: EvidenceDialect) -> bool {
+    dialect != EvidenceDialect::Duckdb
+}
+
+/// The function calls of a case, each once: the shapes of `fn:` constructs a converted case's provenance records, with the calls the converter `typed` apart from converting, which a parser walk recorded as written and which count as `parsed` calls where the dialect says so.
+fn calls(verdict: &CaseVerdict, (typed, parsed): (Vec<(String, Vec<String>)>, bool)) -> Vec<Call> {
     let prefix = format!("{}:", ConstructFamily::Function.prefix());
     let calls: BTreeSet<Call> = verdict
         .provenance
@@ -66,7 +121,7 @@ fn calls(verdict: &CaseVerdict, typed: Vec<(String, Vec<String>)>) -> Vec<Call> 
         .chain(typed.into_iter().map(|(name, arguments)| Call {
             name,
             arguments,
-            parsed: true,
+            parsed,
         }))
         .collect();
     calls.into_iter().collect()
