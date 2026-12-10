@@ -6,6 +6,7 @@ use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 
 use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
 
+use crate::audit::constants::EFFECT_RECEIPT_SUFFIX;
 use crate::bigquery::reverse::_helpers::reverse_judge::{ReverseJudged, reverse_judge};
 use crate::cases::models::CaseRole;
 use crate::errors::EvidenceError;
@@ -38,7 +39,10 @@ pub fn verify_reverse_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, Ev
         .collect();
     let unreferenced_results: Vec<String> = recorded_hashes(results)?
         .into_iter()
-        .filter(|hash| !keys.contains(hash.as_str()))
+        .filter(|hash| {
+            let stem = hash.strip_suffix(EFFECT_RECEIPT_SUFFIX).unwrap_or(hash);
+            !keys.contains(stem)
+        })
         .collect();
     let unproven_sessions = judged.iter().filter(|(judged, ..)| judged.unproven).count();
     let verdicts: Vec<CaseVerdict> = judged
