@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::expressions::aggregates::{
 };
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
+use crate::duckdb::conversion::_helpers::queries::set_operations::set_operation;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -25,8 +26,21 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
     options: DuckdbOptions,
 ) -> Result<(String, Columns), Refusal> {
+    query(node, log, options, None)
+}
+
+/// A query as BigQuery SQL with its result columns: one block, or a set operation over two queries, reading the input fixture its own `WITH` defines or else `fixture`.
+pub(crate) fn query(
+    node: &Value,
+    log: &ProvenanceLog,
+    options: DuckdbOptions,
+    fixture: Option<&Scope>,
+) -> Result<(String, Columns), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, log, options),
+        Some(("select", payload)) => select(payload, log, options, fixture),
+        Some((kind @ ("union" | "except" | "intersect"), payload)) => {
+            set_operation(kind, payload, (log, options), fixture)
+        }
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -38,11 +52,12 @@ pub(crate) fn statement(
     }
 }
 
-/// One query block: `[WITH input AS (...)] SELECT ... [FROM input] [WHERE ...] [ORDER BY ...]`.
+/// One query block: `[WITH input AS (...)] SELECT ... [FROM input] [WHERE ...] [ORDER BY ...]`, reading `inherited` when it has no `WITH` of its own.
 fn select(
     payload: &Value,
     log: &ProvenanceLog,
     options: DuckdbOptions,
+    inherited: Option<&Scope>,
 ) -> Result<(String, Columns), Refusal> {
     let select = understood(
         payload,
@@ -65,7 +80,7 @@ fn select(
     )?;
     let _rule = log.rule(QUERY_RULE);
     let (prefix, fixture) = match field(select, "with") {
-        Value::Null => (String::new(), None),
+        Value::Null => (String::new(), inherited.cloned()),
         with => {
             let (sql, fixture) = input_fixture(with, log, options)?;
             (sql, Some(fixture))
@@ -136,7 +151,11 @@ fn select(
         .collect();
     let distinct = match flag(select, "distinct") {
         true => {
-            distinct_outputs(&outputs)?;
+            let types: Columns = outputs
+                .iter()
+                .map(|(name, emitted)| (name.clone(), emitted.data_type))
+                .collect();
+            distinct_columns(&types)?;
             "DISTINCT "
         }
         false => "",
@@ -233,7 +252,7 @@ fn select(
 }
 
 /// `ORDER BY` and the row limit as BigQuery's text: keys read through the block's outputs, then the limit, which needs rows ordered with no tie between rows that differ.
-fn order_and_limit(select: &Payload, sorting: Site<'_>) -> Result<String, Refusal> {
+pub(crate) fn order_and_limit(select: &Payload, sorting: Site<'_>) -> Result<String, Refusal> {
     let mut sql = String::new();
     let mut ordered: Option<bool> = None;
     if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
@@ -260,11 +279,11 @@ fn order_and_limit(select: &Payload, sorting: Site<'_>) -> Result<String, Refusa
     Ok(sql)
 }
 
-/// Refuses `SELECT DISTINCT` over an output BigQuery compares unlike DuckDB or cannot compare: a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first, a list, a STRUCT or JSON.
-fn distinct_outputs(outputs: &[(String, Emitted)]) -> Result<(), Refusal> {
-    match outputs.iter().find(|(_, emitted)| {
+/// Refuses removing duplicates over a column BigQuery compares unlike DuckDB or cannot compare: a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first, a list, a STRUCT or JSON.
+pub(crate) fn distinct_columns(columns: &[(String, DuckdbType)]) -> Result<(), Refusal> {
+    match columns.iter().find(|(_, data_type)| {
         matches!(
-            emitted.data_type,
+            data_type,
             DuckdbType::Double
                 | DuckdbType::List(_)
                 | DuckdbType::Array { .. }
@@ -272,11 +291,11 @@ fn distinct_outputs(outputs: &[(String, Emitted)]) -> Result<(), Refusal> {
                 | DuckdbType::Json
         )
     }) {
-        Some((name, emitted)) => Err(outside(
+        Some((name, data_type)) => Err(outside(
             "distinct",
             format!(
                 "BigQuery's DISTINCT compares a {} unlike DuckDB or not at all, so no rule removes duplicates over `{name}`",
-                emitted.data_type.name()
+                data_type.name()
             ),
         )),
         None => Ok(()),
@@ -480,7 +499,7 @@ fn keyed(
 }
 
 /// The input fixture `WITH input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, as BigQuery reads it.
-fn input_fixture(
+pub(crate) fn input_fixture(
     with: &Value,
     log: &ProvenanceLog,
     options: DuckdbOptions,

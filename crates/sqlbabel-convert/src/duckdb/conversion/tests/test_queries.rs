@@ -181,3 +181,92 @@ fn given_a_row_limit_or_distinct_duckdb_could_answer_differently_when_converted_
         );
     }
 }
+
+#[test]
+fn given_duckdb_set_operations_when_converted_to_bigquery_then_they_keep_duckdbs_rows() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "UNION ALL stays UNION ALL, its ORDER BY ALL over the result",
+            query: "SELECT x FROM input UNION ALL SELECT ordinal FROM input ORDER BY ALL",
+            expected_sql: "SELECT x FROM input UNION ALL SELECT ordinal FROM input ORDER BY 1 NULLS LAST",
+        },
+        ConvertTestCase {
+            description: "UNION, EXCEPT and INTERSECT remove duplicates, as BigQuery's DISTINCT forms do",
+            query: "SELECT g FROM input UNION SELECT g FROM input",
+            expected_sql: "SELECT g FROM input UNION DISTINCT SELECT g FROM input",
+        },
+        ConvertTestCase {
+            description: "a BIGINT beside an INTEGER literal is INT64 on both sides",
+            query: "SELECT x FROM input EXCEPT SELECT 3",
+            expected_sql: "SELECT x FROM input EXCEPT DISTINCT SELECT 3 AS x",
+        },
+        ConvertTestCase {
+            description: "EXCEPT ALL numbers each side's identical rows, so only the surplus copies remain",
+            query: "SELECT x FROM input EXCEPT ALL SELECT 3",
+            expected_sql: "SELECT * EXCEPT (n) FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY x) AS n FROM (SELECT x FROM input) EXCEPT DISTINCT SELECT *, ROW_NUMBER() OVER (PARTITION BY x) AS n FROM (SELECT 3 AS x))",
+        },
+        ConvertTestCase {
+            description: "UNION BY NAME reorders the right side's columns to the left's",
+            query: "SELECT g, x FROM input UNION ALL BY NAME SELECT x, g FROM input",
+            expected_sql: "SELECT g, x FROM input UNION ALL (SELECT g, x FROM (SELECT x, g FROM input))",
+        },
+        ConvertTestCase {
+            description: "a nested set operation keeps its parentheses",
+            query: "SELECT x FROM input UNION ALL (SELECT x FROM input EXCEPT SELECT 3)",
+            expected_sql: "SELECT x FROM input UNION ALL (SELECT x FROM input EXCEPT DISTINCT SELECT 3 AS x)",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_set_operation_duckdb_answers_differently_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "UNION over a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first",
+            query: "SELECT d FROM input UNION SELECT d FROM input",
+            expected_reason: "BigQuery's DISTINCT compares a DOUBLE",
+        },
+        RefuseTestCase {
+            description: "sides of VARCHAR and BIGINT, which DuckDB casts to a common type",
+            query: "SELECT g FROM input UNION ALL SELECT x FROM input",
+            expected_reason: "common type",
+        },
+        RefuseTestCase {
+            description: "BY NAME over different names, which DuckDB fills with NULLs",
+            query: "SELECT g FROM input UNION ALL BY NAME SELECT x FROM input",
+            expected_reason: "fills the missing ones with NULLs",
+        },
+        RefuseTestCase {
+            description: "LIMIT over a union with no ORDER BY",
+            query: "SELECT x FROM input UNION ALL SELECT 3 LIMIT 1",
+            expected_reason: "keep whichever rows DuckDB meets first",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
