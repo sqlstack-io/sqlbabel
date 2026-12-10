@@ -171,9 +171,9 @@ reviewed_utc = "2026-12-04T11:29:15Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "c201c9fec9b0a339bcfd456da4c1d90268b5feaa6f3c3927a1c08247b9b6e21b"
+sha256 = "309ad4ced59babdbdd92d7a0bf50fe51d862b63e201cccaff11157c250d66146"
 scope = "full"
-reviewed_utc = "2026-12-10T00:39:39Z"
+reviewed_utc = "2026-12-10T04:28:35Z"
 
 [[signoff]]
 subject = "function-links"
@@ -246,3 +246,45 @@ subject = "declared-refusal:timestamp-seconds-epoch-range"
 sha256 = "95db7e85e0b0d9dcc3106be8476661ff5c92633168574d9b31cb30fa6c566c2b"
 scope = "full"
 reviewed_utc = "2026-12-09T15:10:46Z"
+
+[[signoff]]
+subject = "corrected-form:db.expressions.array-type"
+sha256 = "401e904368a5b18138845cb0ce888682234154b43bf76ccd84042ca5bd724ecd"
+scope = "full"
+reviewed_utc = "2026-12-10T04:28:35Z"
+
+[[signoff]]
+subject = "corrected-form:db.functions.colonsign"
+sha256 = "8dc2784098f56f955a2119811195a62fa02828614ae711fc5206a3594a661715"
+scope = "full"
+reviewed_utc = "2026-12-10T04:28:35Z"
+
+[[signoff]]
+subject = "corrected-form:db.functions.st-srid"
+sha256 = "c1cfaf121dbc5ad0b1bb9db237044be781070f5b3b904f747aec53f993885fcd"
+scope = "full"
+reviewed_utc = "2026-12-10T04:28:35Z"
+
+[[signoff]]
+subject = "corrected-form:db.functions.st-asgeojson"
+sha256 = "2fc876d437fe1836b0d7174f5bd60db470ccd389294ec75e51c584f5d980da3f"
+scope = "full"
+reviewed_utc = "2026-12-10T04:28:35Z"
+
+[[signoff]]
+subject = "corrected-form:db.functions.st-astext"
+sha256 = "6a9985e73b119a746caf7c1bdadb397e47410ac84870f4082195f4615e7adc77"
+scope = "full"
+reviewed_utc = "2026-12-10T04:28:35Z"
+
+[[signoff]]
+subject = "corrected-form:db.functions.st-aswkt"
+sha256 = "59e7d83a6035bfe9f038cdd7f2f1c18aa7c9e7d9017ebbe27b6a490563fcb963"
+scope = "full"
+reviewed_utc = "2026-12-10T04:28:35Z"
+
+[[signoff]]
+subject = "corrected-form:db.functions.try-to-geometry"
+sha256 = "52699ed1c63d6c76133b51491890258f1362d82254ebac1644da46859a9135ae"
+scope = "full"
+reviewed_utc = "2026-12-10T04:28:35Z"

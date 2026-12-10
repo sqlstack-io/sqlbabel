@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tomllib
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -30,6 +31,7 @@ from scripts.translation_obligations_databricks.constants import (
     READING,
     READINGS,
     ROWS,
+    ROWS_FILE,
     SILENT_REASON,
     TRANSLATION_DIR,
     TYPE_COMBINATION,
@@ -129,6 +131,30 @@ def _stand_ins(*, entry: Entry, entries: list[Entry], declared: dict[str, str]) 
     ]
 
 
+def _rows_case(*, reference: str) -> bool:
+    """Whether `reference` is a hand-written rows case."""
+    return re.search(ROWS_FILE, reference) is not None
+
+
+def _rows_joins(
+    *, entries: list[Entry], sources: dict[str, str], standing: set[str]
+) -> dict[str, list[str]]:
+    """Each type's own case returning no rows, with its form's rows cases of it but `standing`."""
+    joins: dict[str, list[str]] = defaultdict(list)
+    for form, reference, case, (kind, _) in entries:
+        if kind != TYPE_COMBINATION or not _rows_case(reference=reference) or reference in standing:
+            continue
+        for other_form, other, other_case, (other_kind, _) in entries:
+            if (
+                (other_form, other_kind) == (form, kind)
+                and not _rows_case(reference=other)
+                and sources.get(other) != ROWS
+                and _target(case=other_case) == _target(case=case)
+            ):
+                joins[other].append(reference)
+    return joins
+
+
 def _citation(
     *, entry: Entry, entries: list[Entry], declared: dict[str, str], numbers: dict[str, str]
 ) -> tuple[list[str], str]:
@@ -210,7 +236,9 @@ def _kept_ids(
     for row in committed:
         form: str = str(row["form"])
         identity: str = _grammar_identity(obligation=row)
-        cited: list[str] = list(row.get("cases", []))
+        cited: list[str] = [
+            case for case in row.get("cases", []) if not _rows_case(reference=str(case))
+        ] or list(row.get("cases", []))
         if (form, identity) in grammar_keys:
             pass
         elif str(row["note"]).endswith(LOUD_NOTE):
@@ -237,11 +265,23 @@ def family_text(
     family: str,
     entries: list[Entry],
     grammar: list[Case] | None = None,
-    declared: dict[str, str] | None = None,
+    labels: tuple[dict[str, str], dict[str, str]] = ({}, {}),
     history: History = ([], set()),
 ) -> str:
-    """One family's obligations file in case order, then its grammar ones; ids from `history`."""
-    ordered: list[Entry] = sorted(entries, key=lambda e: (e[0], e[1]))
+    """One family's file in case order, then its grammar ones; `labels`: declared, source."""
+    declared, sources = labels
+    standing: set[str] = set()
+    for row in history[0]:
+        first: str = str((row.get("cases") or [""])[0])
+        if _rows_case(reference=first):
+            standing.add(first)
+    joins: dict[str, list[str]] = _rows_joins(entries=entries, sources=sources, standing=standing)
+    joined: set[str] = set()
+    for references in joins.values():
+        joined.update(references)
+    ordered: list[Entry] = sorted(
+        (entry for entry in entries if entry[1] not in joined), key=lambda e: (e[0], e[1])
+    )
     grammar = grammar or []
     committed, retired = history
     keys: list[tuple[str, str]] = [(form, reference) for form, reference, _, _ in ordered]
@@ -251,9 +291,7 @@ def family_text(
     ]
     ids: dict[tuple[str, str], str] = stable_ids(
         keys=keys,
-        kept=_kept_ids(
-            committed=committed, entries=ordered, grammar=grammar, declared=declared or {}
-        ),
+        kept=_kept_ids(committed=committed, entries=ordered, grammar=grammar, declared=declared),
         reserved={str(row["id"]) for row in committed} | retired,
     )
     numbers: dict[str, str] = {
@@ -262,9 +300,13 @@ def family_text(
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
     for entry in ordered:
         form, reference, case, (kind, catches) = entry
-        cited, note = _citation(
-            entry=entry, entries=ordered, declared=declared or {}, numbers=numbers
+        citation: tuple[list[str], str] = _citation(
+            entry=entry, entries=ordered, declared=declared, numbers=numbers
         )
+        cited: list[str] = citation[0] + [
+            rows for rows in joins.get(reference, []) if rows not in citation[0]
+        ]
+        note: str = citation[1]
         fields: list[tuple[str, str]] = [
             ("id", ids[(form, reference)]),
             ("form", form),

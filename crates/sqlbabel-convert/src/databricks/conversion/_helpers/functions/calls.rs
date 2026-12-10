@@ -31,6 +31,7 @@ use crate::databricks::conversion::_helpers::functions::structs::struct_call;
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
 use crate::databricks::conversion::_helpers::functions::variants::variant_call;
 use crate::databricks::conversion::_helpers::functions::vectors::vector_sum;
+use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, constant_text, field, flag, identifier_parts, list, node_kind, outside,
@@ -1097,16 +1098,20 @@ fn cast_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
                 target.name()
             ),
         )),
-        (Some(target), [value]) => cast_value(value, target).ok_or_else(|| {
-            refused_function(
-                name,
-                format!(
-                    "no rule shows DuckDB casts {} to {} as Databricks does",
-                    value.data_type.name(),
-                    target.name()
-                ),
-            )
-        }),
+        (Some(target), [value]) => {
+            let cast = cast_value(value, target).ok_or_else(|| {
+                refused_function(
+                    name,
+                    format!(
+                        "no rule shows DuckDB casts {} to {} as Databricks does",
+                        value.data_type.name(),
+                        target.name()
+                    ),
+                )
+            })?;
+            log_added_guards(&cast.sql, &[&value.sql], (&format!("fn:{name}"), site.log));
+            Ok(cast)
+        }
         _ => Err(refused_function(
             name,
             format!("only {name} of one argument converts"),

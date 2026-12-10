@@ -16,6 +16,8 @@ mod test_documents;
 mod test_effect_utilities;
 #[path = "tests/test_geometries.rs"]
 mod test_geometries;
+#[path = "tests/test_guards.rs"]
+mod test_guards;
 #[path = "tests/test_queries.rs"]
 mod test_queries;
 #[path = "tests/test_raises.rs"]

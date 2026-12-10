@@ -164,6 +164,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
 
 [[comparator.type_equality]]
+snowflake = "MAP<INT, STRING>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
 snowflake = "MAP<VOID, VOID>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
@@ -587,6 +592,55 @@ failure = "loud"
 reason = "Databricks reads a regular expression with Java's syntax and DuckDB with RE2's, which differ for some metacharacters. A constant pattern is translated or refused when converted; a pattern that is no constant is matched as text where it holds no metacharacter, and the converted SQL raises where it holds one. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: the pattern holds a regular-expression metacharacter no rule converts*"]
 
+# The runtime guards below raise for a value no rule reads as Databricks does, where Databricks returns
+# a value. Each was a raise before it was declared; the declaration names it, so a recorded case
+# showing it counts as a miss and is judged as this divergence, never as a match.
+
+[divergences.zone_names]
+constructs = ["fn:FROM_UTC_TIMESTAMP", "fn:TO_UTC_TIMESTAMP", "fn:CONVERT_TIMEZONE"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks reads a zone name through Java's zone rules, which accept region names, abbreviations and offsets that DuckDB reads otherwise or not at all. The zone functions convert a zone always at offset zero; the converted SQL raises for any other text shaped like a zone name. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no rule reads this zone name as Databricks reads a zone*"]
+
+[divergences.timestamp_text]
+constructs = ["fn:TO_TIMESTAMP", "fn:TIMESTAMP", "fn:MINUTE", "fn:HOUR", "fn:SECOND", "node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks reads text as a timestamp with its own lenient parser, which takes shapes DuckDB's cast reads otherwise or rejects. Text of the form YYYY-MM-DD[ HH:MM:SS[.ffffff]] converts and digitless text raises as Databricks does; the converted SQL raises for any other text. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no rule reads this text as Databricks reads a timestamp*"]
+
+[divergences.charset_coding]
+constructs = ["fn:ENCODE", "fn:DECODE"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks codes text in each charset it names through Java's charsets, and DuckDB codes only UTF-8. ENCODE and DECODE convert for UTF-8 and raise as Databricks does for a name it does not know; the converted SQL raises for any other charset Databricks codes. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no rule codes text in this charset as Databricks does*"]
+
+[divergences.ip_text]
+constructs = ["fn:IP_AS_BINARY", "fn:IP_AS_STRING", "fn:IP_CIDR", "fn:IP_CIDR_CONTAINS", "fn:IP_NETWORK", "fn:IP_NETWORK_FIRST", "fn:IP_NETWORK_LAST", "fn:IP_PREFIX_LENGTH"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks reads IP addresses and CIDR blocks in more spellings than any rule reads, such as octets with leading zeros, embedded IPv4 addresses and zones. The IP functions convert the plain spellings; the converted SQL raises for any other text, as an unread shape or as a rejected argument. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no recording shows how Databricks reads this IP address or CIDR block*", "Invalid Input Error: argument rejected: the value is no IP address or CIDR block*"]
+
+[divergences.shape_text]
+constructs = ["fn:ST_ASTEXT", "fn:ST_GEOMFROMTEXT", "fn:ST_GEOMFROMWKT", "fn:ST_GEOMFROMGEOJSON", "fn:ST_GEOGFROMTEXT", "fn:ST_GEOGFROMWKT", "fn:ST_GEOGFROMWKB", "fn:ST_GEOGFROMGEOJSON", "fn:TO_GEOGRAPHY"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks reads and writes GEOMETRY and GEOGRAPHY values with its own spatial library, and the recordings show its readings and its text for some shapes only. The converted SQL raises for a shape no recording shows it reading, and for a GEOMETRY or GEOGRAPHY value returned as a result column. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no recording shows how Databricks reads this shape*", "Invalid Input Error: no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value*"]
+
 # CURRENT_TIMEZONE reads the session's time zone, which the converted SQL cannot see: it reads DuckDB's
 # session time zone instead, which is right only when the caller runs DuckDB in the same zone.
 
@@ -624,6 +678,41 @@ reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]
 "translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
-"translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
-"translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"
+"translation/functions/convert-timezone.rows.np.hand.toml#p001" = "zone_names"
+"translation/functions/convert-timezone.rows.np.hand.toml#p002" = "zone_names"
+"translation/functions/convert-timezone.rows.np.hand.toml#p003" = "zone_names"
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
+"translation/functions/decode-cs.rows.np.hand.toml#p001" = "charset_coding"
+"translation/functions/encode.rows.np.hand.toml#p001" = "charset_coding"
+"translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
+"translation/functions/from-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
+"translation/functions/from-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
+"translation/functions/ip-as-binary.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-as-binary.rows.np.hand.toml#p002" = "ip_text"
+"translation/functions/ip-as-string.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-cidr-contains.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-cidr-contains.rows.np.hand.toml#p002" = "ip_text"
+"translation/functions/ip-cidr.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-network-first.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-network-last.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-network.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-prefix-length.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/minute.rows.np.hand.toml#p001" = "timestamp_text"
+"translation/functions/parse-timestamp.rows.np.hand.toml#p001" = "timestamp_text"
+"translation/functions/regexp-extract-all.rows-b.np.hand.toml#p001" = "regex_column_pattern"
+"translation/functions/regexp-extract.rows-b.np.hand.toml#p001" = "regex_column_pattern"
+"translation/functions/st-astext.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geogfromgeojson.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geogfromtext.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geogfromwkb.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geogfromwkt.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geomfromgeojson.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geomfromtext.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geomfromwkt.np.hand.toml#p001" = "shape_text"
+"translation/functions/timestamp.rows.np.hand.toml#p001" = "timestamp_text"
+"translation/functions/to-geography.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/to-geography.rows-b.np.hand.toml#p002" = "shape_text"
+"translation/functions/to-timestamp.rows.np.hand.toml#p001" = "timestamp_text"
+"translation/functions/to-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
+"translation/functions/to-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
+"translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"
