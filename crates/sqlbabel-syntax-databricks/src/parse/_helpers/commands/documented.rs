@@ -93,7 +93,7 @@ pub(crate) const RULES: &[(&str, &str)] = &[
     ),
     (
         "pipeline_columns",
-        "( { expectation | table_constraint | column } ,... )",
+        "( { expectation | table_constraint | column [ expectation ] } ,... )",
     ),
     (
         "pipeline_clause",

@@ -704,7 +704,7 @@ impl Parser<'_> {
         Ok(Expression::ColumnDef(Box::new(column)))
     }
 
-    /// `colDefinition`: `name dataType colDefinitionOption*`.
+    /// `colDefinition`: `name dataType colDefinitionOption*`, up to a pipeline expectation's `EXPECT`.
     pub(crate) fn column_definition(&mut self) -> Parsing<ColumnDef> {
         let name: Identifier = self.ident()?;
         let (data_type, collation) = self.collated_type()?;
@@ -759,7 +759,8 @@ impl Parser<'_> {
                     "REFERENCES",
                     "FOREIGN",
                 ],
-            ) {
+            ) && !(self.kw("CONSTRAINT") && self.kw_at(2, "EXPECT"))
+            {
                 let name: Option<Identifier> = match self.eat_kw("CONSTRAINT") {
                     true => Some(self.ident()?),
                     false => None,
