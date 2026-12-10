@@ -34,6 +34,79 @@ pub(crate) struct Scope {
     pub(crate) structs: Vec<(String, Vec<Field>)>,
     /// How the block groups its rows.
     pub(crate) grouping: Grouping,
+    /// The scope of the block a subquery sits in, whose columns a correlated reference reads.
+    pub(crate) outer: Option<Box<Scope>>,
+    /// Whether the block is a subquery, whose select-list names show nowhere, so an expression needs none.
+    pub(crate) anonymous: bool,
+    /// The relations `FROM` may name: the input fixture, then the CTEs in scope, each a scope reading it alone.
+    pub(crate) catalog: Vec<Scope>,
+    /// The relations a block joins, in order, each read under its name; empty where the block reads one relation, through `columns`.
+    pub(crate) sources: Vec<Source>,
+    /// The names a column alias list gives the block's first results, in place of its select list's.
+    pub(crate) names: Vec<String>,
+}
+
+/// One relation a block joins: the name that qualifies its columns, and each column with the SQL that reads it.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Source {
+    /// The alias, or the relation's own name, that qualifies a column; `None` for an unnamed subquery.
+    pub(crate) name: Option<String>,
+    /// Each column: the name as defined, the DuckDB type, and the BigQuery SQL that reads it.
+    pub(crate) columns: Vec<(String, DuckdbType, String)>,
+    /// The fields of each STRUCT column, by column name, each with no SQL.
+    pub(crate) structs: Vec<(String, Vec<Field>)>,
+    /// Columns read under a second name that `*` does not list: a table function's own column name, which its alias replaces.
+    pub(crate) hidden: Vec<(String, DuckdbType, String)>,
+}
+
+/// A column an enclosing block reads under `qualifier`, which a block reading one relation writes bare, so the subquery's reference names the relation.
+fn outer_qualified(
+    read: Result<Emitted, String>,
+    qualifier: &str,
+    block: &Scope,
+) -> Result<Emitted, String> {
+    let read = read?;
+    Ok(match block.sources.is_empty() {
+        true => Emitted {
+            sql: format!("{}.{}", quoted(qualifier), read.sql),
+            ..read
+        },
+        false => read,
+    })
+}
+
+impl Source {
+    /// Column `name`, compared without case, `None` where the relation has none.
+    pub(crate) fn read(&self, name: &str) -> Option<Emitted> {
+        let (column, data_type, sql) = self
+            .columns
+            .iter()
+            .chain(&self.hidden)
+            .find(|(column, _, _)| column.eq_ignore_ascii_case(name))?;
+        let layout = self.structs.iter().find(|(named, _)| named == column);
+        let fields = layout.map_or_else(Vec::new, |(_, fields)| {
+            fields
+                .iter()
+                .map(|member| Field {
+                    sql: match member.name.is_empty() {
+                        true => String::new(),
+                        false => format!("{sql}.{}", quoted(&member.name)),
+                    },
+                    ..member.clone()
+                })
+                .collect()
+        });
+        Some(Emitted {
+            sql: sql.clone(),
+            data_type: *data_type,
+            constant: None,
+            atomic: true,
+            integer_literal: false,
+            json_read: None,
+            list_null: ListNull::Unknown,
+            fields,
+        })
+    }
 }
 
 /// How a block groups its rows, which decides whether DuckDB's optimizer rewrites an `avg` as `sum / count`.
@@ -58,6 +131,19 @@ impl Scope {
             .find(|(bound, _)| bound.eq_ignore_ascii_case(name))
         {
             return Ok(value.clone());
+        }
+        if !self.sources.is_empty() {
+            let mut found: Vec<Emitted> = Vec::new();
+            for source in &self.sources {
+                found.extend(source.read(name));
+            }
+            return match found.as_slice() {
+                [read] => Ok(read.clone()),
+                [] => Err(format!("`{name}` names no column the query reads")),
+                _ => Err(format!(
+                    "`{name}` names columns of several relations the query joins"
+                )),
+            };
         }
         let mut found = self
             .columns
@@ -113,6 +199,73 @@ impl Scope {
             })
             .find(|name| !taken(name))
             .unwrap_or_default()
+    }
+
+    /// Column `name` of the relation `qualifier` names in this block, `None` where the block reads no relation of that name.
+    pub(crate) fn qualified(&self, qualifier: &str, name: &str) -> Option<Result<Emitted, String>> {
+        if !self.sources.is_empty() {
+            let source = self.sources.iter().find(|source| {
+                source
+                    .name
+                    .as_ref()
+                    .is_some_and(|named| named.eq_ignore_ascii_case(qualifier))
+            })?;
+            return Some(
+                source
+                    .read(name)
+                    .ok_or_else(|| format!("`{qualifier}` has no column `{name}`")),
+            );
+        }
+        let named = self.alias.as_ref().or(self.relation.as_ref());
+        named
+            .is_some_and(|named| named.eq_ignore_ascii_case(qualifier))
+            .then(|| self.read(name))
+    }
+
+    /// Whether the block reads a column called `name`.
+    fn holds(&self, name: &str) -> bool {
+        match self.sources.is_empty() {
+            true => self
+                .columns
+                .iter()
+                .any(|(column, _)| column.eq_ignore_ascii_case(name)),
+            false => self
+                .sources
+                .iter()
+                .any(|source| source.read(name).is_some()),
+        }
+    }
+
+    /// Column `name` of the nearest enclosing block that holds one, read by a correlated reference: under `qualifier` where given, the alias or relation that block reads, so BigQuery resolves it there too; `None` where no enclosing block matches.
+    pub(crate) fn outer_read(
+        &self,
+        qualifier: Option<&str>,
+        name: &str,
+    ) -> Option<Result<Emitted, String>> {
+        let mut outer = self.outer.as_deref();
+        while let Some(block) = outer {
+            let found = match qualifier {
+                Some(qualifier) => block
+                    .qualified(qualifier, name)
+                    .map(|read| outer_qualified(read, qualifier, block)),
+                None => block.holds(name).then(|| block.read(name)),
+            };
+            if found.is_some() {
+                return found;
+            }
+            outer = block.outer.as_deref();
+        }
+        None
+    }
+
+    /// The relation `name` the block may read: a CTE in scope or the input fixture, the latest of that name.
+    pub(crate) fn relation_named(&self, name: &str) -> Option<&Scope> {
+        self.catalog.iter().rev().find(|relation| {
+            relation
+                .relation
+                .as_ref()
+                .is_some_and(|named| named.eq_ignore_ascii_case(name))
+        })
     }
 
     /// The block's one output called `name`, compared without case.
