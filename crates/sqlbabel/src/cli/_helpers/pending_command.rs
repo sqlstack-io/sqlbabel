@@ -18,8 +18,8 @@ use crate::analysis::models::PipelineConverter;
 
 use crate::cli::_helpers::evidence::load_evidence;
 use crate::cli::models::{
-    ImportBigqueryArguments, ImportClickHouseArguments, ImportDatabricksArguments, ImportPostgresArguments,
-    ImportSqliteArguments, PendingArguments,
+    ImportBigqueryArguments, ImportClickHouseArguments, ImportDatabricksArguments,
+    ImportPostgresArguments, ImportSqliteArguments, PendingArguments,
 };
 
 pub(crate) fn pending_command(arguments: &PendingArguments, stderr: &mut dyn Write) -> ExitCode {

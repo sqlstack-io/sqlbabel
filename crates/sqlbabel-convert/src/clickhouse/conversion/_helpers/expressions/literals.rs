@@ -40,6 +40,11 @@ fn number(text: &str) -> Result<Emitted, Refusal> {
             .or_else(|| text.strip_prefix(&prefix.to_ascii_uppercase()))
             .map(|digits| (digits, radix))
     };
+    match text.to_ascii_lowercase().as_str() {
+        "inf" | "infinity" => return Ok(float_constant(f64::INFINITY)),
+        "nan" => return Ok(float_constant(f64::NAN)),
+        _ => {}
+    }
     if let Some((digits, radix)) = radix("0x", 16).or_else(|| radix("0b", 2)) {
         return match u64::from_str_radix(digits, radix) {
             Ok(value) => Ok(integer_constant(i128::from(value))),

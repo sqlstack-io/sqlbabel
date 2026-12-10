@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::conversions::cast;
 use crate::clickhouse::conversion::_helpers::expressions::literals::{
-    boolean, float_constant, literal, null, predicate,
+    boolean, literal, null, predicate,
 };
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
     ZeroDivisor, arithmetic, between, case, comparable, comparison, divide, in_list,
@@ -18,7 +18,7 @@ use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, outside, quoted, refused, understood,
 };
-use crate::clickhouse::conversion::constants::{COLUMN_RULE, COMPARISON_RULE, LITERAL_RULE};
+use crate::clickhouse::conversion::constants::{COLUMN_RULE, COMPARISON_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
 
 /// `node` as DuckDB SQL with its ClickHouse type, or the refusal of the first unhandled part.
@@ -136,20 +136,10 @@ pub(crate) fn distinct(
     ))
 }
 
-/// A column of the relation the block reads, or a select-list alias, which ClickHouse reads before a column of the same name; an unquoted `inf` or `nan` ClickHouse reads as a number, never as a column.
+/// A column of the relation the block reads, or a select-list alias, which ClickHouse reads before a column of the same name.
 fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let column = understood(payload, "column", &["name", "table"])?;
     let name = identifier(field(column, "name"))?;
-    if field(column, "table").is_null()
-        && field(column, "name").get("quoted") != Some(&Value::Bool(true))
-    {
-        let _rule = site.log.rule(LITERAL_RULE);
-        match name.to_ascii_lowercase().as_str() {
-            "inf" | "infinity" => return Ok(float_constant(f64::INFINITY)),
-            "nan" => return Ok(float_constant(f64::NAN)),
-            _ => {}
-        }
-    }
     let _rule = site.log.rule(COLUMN_RULE);
     if !field(column, "table").is_null() {
         return Err(refused(

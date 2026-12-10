@@ -16,8 +16,8 @@ use crate::cli::_helpers::convert_command::{
 use crate::cli::_helpers::function_command::function_command;
 use crate::cli::_helpers::index_command::index_command;
 use crate::cli::_helpers::pending_command::{
-    import_bigquery_command, import_clickhouse_command, import_databricks_command, import_postgres_command,
-    import_sqlite_command, pending_command,
+    import_bigquery_command, import_clickhouse_command, import_databricks_command,
+    import_postgres_command, import_sqlite_command, pending_command,
 };
 use crate::cli::_helpers::review_command::review_command;
 use crate::cli::_helpers::verify_command::{compare_command, verify_command};

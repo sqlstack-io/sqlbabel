@@ -20,8 +20,8 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::tokens::models::SourceLines;
 use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
-use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::clickhouse_spellings::clickhouse_token_spellings;
+use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::{
     postgres_token_spellings, word_joined_calls,

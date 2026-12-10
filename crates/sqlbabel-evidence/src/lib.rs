@@ -6,9 +6,9 @@ pub mod audit;
 #[cfg(feature = "bigquery")]
 pub mod bigquery;
 pub mod cases;
-pub mod clock;
 #[cfg(feature = "clickhouse")]
 pub mod clickhouse;
+pub mod clock;
 pub mod constants;
 pub mod coverage;
 #[cfg(feature = "databricks")]

@@ -28,6 +28,7 @@ pub(crate) fn failure_kind(code: i64, message: &str) -> Option<Option<ErrorKind>
         errno: Some(code),
         sqlstate: None,
         message: Some(message.to_owned()),
+        environment: None,
     })
 }
 
@@ -62,6 +63,7 @@ pub(crate) fn read(type_name: &str, cells: &[Option<&str>]) -> Option<Decoded> {
         error: None,
         source_dialect: Default::default(),
         result_format: None,
+        clock: None,
     };
     let schema = Arc::new(Schema::new(vec![Field::new("r", DataType::Utf8, true)]));
     let batch = RecordBatch::try_new(

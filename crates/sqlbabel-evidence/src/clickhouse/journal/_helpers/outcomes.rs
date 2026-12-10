@@ -102,6 +102,7 @@ pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure
         errno: Some(code),
         sqlstate: None,
         message: Some(error.message.clone()),
+        environment: None,
     })
 }
 
@@ -142,6 +143,7 @@ fn metadata(
         error,
         source_dialect: EvidenceDialect::ClickHouse,
         result_format: None,
+        clock: None,
     }
 }
 
