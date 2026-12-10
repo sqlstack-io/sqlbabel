@@ -59,8 +59,11 @@ pub struct JournalStatement {
     /// `numDmlAffectedRows`, which the API reports for DML statements only.
     #[serde(default)]
     pub affected_rows: Option<u64>,
-    /// Bytes the statement billed, which the recorder caps per statement.
+    /// Bytes the statement billed, which the recorder caps at 10 MB for each table it reads.
     pub bytes_billed: u64,
+    /// How many tables BigQuery's dry run says the statement reads; a statement reading none is capped as one reading a table.
+    #[serde(default)]
+    pub tables_read: u64,
     /// The error, for failed statements.
     #[serde(default)]
     pub error: Option<JournalFailure>,

@@ -155,7 +155,11 @@ fn counts_problem(effect: &PendingEffect, journal: &JournalEffect) -> Option<Str
 
 /// One statement's outcome as the receipt records it; a statement billing past the cap, or an error answering the environment, is no outcome.
 fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, String> {
-    billed(statement.bytes_billed, "an effect statement")?;
+    billed(
+        statement.bytes_billed,
+        statement.tables_read,
+        "an effect statement",
+    )?;
     match (statement.state.as_str(), &statement.error) {
         (SUCCEEDED, None) => Ok(StatementOutcome {
             outcome: StatementResult::Done,
@@ -179,7 +183,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
 
 /// One probe reading as the receipt names it and its Arrow file, checked to read back as the result `base` describes.
 fn probe_rows(probe: &JournalProbe, base: &ResultMetadata) -> Result<(ProbeRows, Vec<u8>), String> {
-    billed(probe.bytes_billed, "a probe")?;
+    billed(probe.bytes_billed, 1, "a probe")?;
     let (arrow, rows) = text_arrow((&probe.columns, &probe.rows), Some(probe.row_count))?;
     let read = ProbeRows {
         columns: probe.columns.iter().map(warehouse_column).collect(),
@@ -199,12 +203,13 @@ fn probe_rows(probe: &JournalProbe, base: &ResultMetadata) -> Result<(ProbeRows,
     Ok((read, arrow))
 }
 
-/// Refuses a job that billed past the per-statement cap the recorder sets.
-fn billed(bytes: u64, what: &str) -> Result<(), String> {
-    match bytes <= EFFECT_STATEMENT_BYTES {
+/// Refuses a job that billed past the cap the recorder sets: 10 MB for each table it reads, and for one that reads none.
+fn billed(bytes: u64, tables_read: u64, what: &str) -> Result<(), String> {
+    let cap = EFFECT_STATEMENT_BYTES * tables_read.max(1);
+    match bytes <= cap {
         true => Ok(()),
         false => Err(format!(
-            "{what} billed {bytes} bytes, past the {EFFECT_STATEMENT_BYTES} cap"
+            "{what} billed {bytes} bytes, past the {cap} cap for {tables_read} tables read"
         )),
     }
 }

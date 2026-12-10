@@ -36,7 +36,11 @@ fn given_a_duckdb_effect_case_and_bigquerys_receipt_of_its_conversion_when_verif
         ReverseEffectTestCase {
             description: "equal count and rows, read in another order",
             recorded: &DELETE,
-            answer: Some(effect_answer(deleted(1, 10_485_760), &["2", "1"], &["2"])),
+            answer: Some(effect_answer(
+                deleted(1, (10_485_760, 1)),
+                &["2", "1"],
+                &["2"],
+            )),
             verified: &DELETE,
             expected_verdict: "passed",
             expected_unreferenced: 0,
@@ -45,7 +49,11 @@ fn given_a_duckdb_effect_case_and_bigquerys_receipt_of_its_conversion_when_verif
         ReverseEffectTestCase {
             description: "the row left differs",
             recorded: &DELETE,
-            answer: Some(effect_answer(deleted(1, 10_485_760), &["1", "2"], &["1"])),
+            answer: Some(effect_answer(
+                deleted(1, (10_485_760, 1)),
+                &["1", "2"],
+                &["1"],
+            )),
             verified: &DELETE,
             expected_verdict: "failed",
             expected_unreferenced: 0,
@@ -55,7 +63,7 @@ fn given_a_duckdb_effect_case_and_bigquerys_receipt_of_its_conversion_when_verif
             description: "a row is read twice",
             recorded: &DELETE,
             answer: Some(effect_answer(
-                deleted(1, 10_485_760),
+                deleted(1, (10_485_760, 1)),
                 &["1", "2", "2"],
                 &["2"],
             )),
@@ -67,7 +75,11 @@ fn given_a_duckdb_effect_case_and_bigquerys_receipt_of_its_conversion_when_verif
         ReverseEffectTestCase {
             description: "BigQuery affected another count",
             recorded: &DELETE,
-            answer: Some(effect_answer(deleted(2, 10_485_760), &["1", "2"], &["2"])),
+            answer: Some(effect_answer(
+                deleted(2, (10_485_760, 1)),
+                &["1", "2"],
+                &["2"],
+            )),
             verified: &DELETE,
             expected_verdict: "failed",
             expected_unreferenced: 0,
@@ -83,9 +95,26 @@ fn given_a_duckdb_effect_case_and_bigquerys_receipt_of_its_conversion_when_verif
             expects: None,
         },
         ReverseEffectTestCase {
+            description: "a statement reading two tables billed 10 MB for each",
+            recorded: &DELETE,
+            answer: Some(effect_answer(
+                deleted(1, (20_971_520, 2)),
+                &["1", "2"],
+                &["2"],
+            )),
+            verified: &DELETE,
+            expected_verdict: "passed",
+            expected_unreferenced: 0,
+            expects: None,
+        },
+        ReverseEffectTestCase {
             description: "the statement billed past the cap",
             recorded: &DELETE,
-            answer: Some(effect_answer(deleted(1, 10_485_761), &["1", "2"], &["2"])),
+            answer: Some(effect_answer(
+                deleted(1, (10_485_761, 1)),
+                &["1", "2"],
+                &["2"],
+            )),
             verified: &DELETE,
             expected_verdict: "pending",
             expected_unreferenced: 0,
@@ -103,7 +132,11 @@ fn given_a_duckdb_effect_case_and_bigquerys_receipt_of_its_conversion_when_verif
         ReverseEffectTestCase {
             description: "the conversion changed since it was recorded",
             recorded: &DELETE,
-            answer: Some(effect_answer(deleted(1, 10_485_760), &["1", "2"], &["2"])),
+            answer: Some(effect_answer(
+                deleted(1, (10_485_760, 1)),
+                &["1", "2"],
+                &["2"],
+            )),
             verified: &OTHER,
             expected_verdict: "pending",
             expected_unreferenced: 2,
@@ -134,7 +167,11 @@ fn given_a_duckdb_effect_case_and_bigquerys_receipt_of_its_conversion_when_verif
         ReverseEffectTestCase {
             description: "the case expects a divergence, but BigQuery completed",
             recorded: &RELYING,
-            answer: Some(effect_answer(deleted(1, 10_485_760), &["1", "2"], &["2"])),
+            answer: Some(effect_answer(
+                deleted(1, (10_485_760, 1)),
+                &["1", "2"],
+                &["2"],
+            )),
             verified: &RELYING,
             expected_verdict: "failed",
             expected_unreferenced: 0,

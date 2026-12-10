@@ -176,9 +176,9 @@ pub(crate) fn effect_answer(
     })
 }
 
-/// BigQuery's outcome of a DELETE that removed `rows` rows and billed `billed` bytes.
-pub(crate) fn deleted(rows: u64, billed: u64) -> serde_json::Value {
-    json!({ "state": "SUCCEEDED", "command": "DELETE", "affected_rows": rows, "bytes_billed": billed })
+/// BigQuery's outcome of a DELETE that removed `rows` rows, billed `billed` bytes and read `tables` tables.
+pub(crate) fn deleted(rows: u64, (billed, tables): (u64, u64)) -> serde_json::Value {
+    json!({ "state": "SUCCEEDED", "command": "DELETE", "affected_rows": rows, "bytes_billed": billed, "tables_read": tables })
 }
 
 /// The verdict tag of the effect case and the recordings no conversion names, its conversion `recorded` answered by `answer`, then verified under `verified`.
