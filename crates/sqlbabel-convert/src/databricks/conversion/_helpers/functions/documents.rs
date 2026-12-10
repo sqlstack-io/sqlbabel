@@ -18,9 +18,9 @@ use crate::databricks::conversion::_helpers::support::typing::{
     Folded, folded_text, schema_struct,
 };
 use crate::databricks::conversion::constants::{
-    DOCUMENT_RECORDING_ERROR, FROM_CSV_NAME, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_KEY,
-    LAMBDA_TEXT, SCHEMA_OF_AVRO_NAME, SCHEMA_OF_CSV_NAME, STRING_FUNCTION_RULE, TO_CSV_NAME,
-    TO_XML_NAME,
+    DOCUMENT_RECORDING_ERROR, FROM_CSV_NAME, JAVA_ISO_MILLIS, JAVA_PLAIN_DECIMAL_SCALE,
+    LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_AVRO_NAME,
+    SCHEMA_OF_CSV_NAME, STRING_FUNCTION_RULE, TO_CSV_NAME, TO_XML_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
@@ -52,9 +52,18 @@ fn plain_type(data_type: DatabricksType) -> bool {
     data_type.is_integral() || data_type == DatabricksType::String
 }
 
-/// The types FROM_CSV reads a field into and TO_CSV writes: integers, DOUBLE and STRING.
+/// The types FROM_CSV reads a field into: integers, DOUBLE and STRING.
 fn csv_readable(data_type: DatabricksType) -> bool {
     plain_type(data_type) || data_type == DatabricksType::Double
+}
+
+/// The types TO_CSV writes a field of: those FROM_CSV reads, BOOLEAN, DATE, TIMESTAMP, and a DECIMAL whose Java text is never scientific.
+fn csv_written(data_type: DatabricksType) -> bool {
+    match data_type {
+        DatabricksType::Boolean | DatabricksType::Date | DatabricksType::Timestamp => true,
+        DatabricksType::Decimal { scale, .. } => scale <= JAVA_PLAIN_DECIMAL_SCALE,
+        data_type => csv_readable(data_type),
+    }
 }
 
 /// `FROM_CSV(text, schema)` with a literal schema of integer, DOUBLE and string fields, read as the recordings show: fields split at commas outside double quotes, a quoted field read without its quotes, a missing field NULL and an extra one ignored; an empty field NULL; an integer field holding no digit, or a whole number with blanks at an edge, NULL for that field alone. Other quoting, a quoted empty or blank-edged string, and any other value a field's type cannot hold raise.
@@ -125,7 +134,7 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     ))
 }
 
-/// `TO_CSV(struct)` of integer, DOUBLE and string fields: one line, a string with a comma, quote or line break quoted and its quotes escaped `\"`, blanks before a plain string dropped, NULL or empty written `""`, and a DOUBLE as `double_text` writes it; a NULL integer, or a string with a backslash, carriage return, or another blank at an edge, raises.
+/// `TO_CSV(struct)` of the fields `csv_written` admits: one line, a string with a comma, quote or line break quoted and its quotes escaped `\"`, blanks before a plain string dropped, NULL or empty written `""`, a DOUBLE as `double_text` writes it, and a TIMESTAMP in a session at offset zero to the millisecond with a `Z`; any other NULL, or a string with a backslash, carriage return, or another blank at an edge, raises.
 fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = args else {
         return Err(refused_function(
@@ -134,7 +143,7 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         ));
     };
     let value = expression(value, site)?;
-    let fields = written_struct(TO_CSV_NAME, &value, "a struct", csv_readable)?;
+    let fields = written_struct(TO_CSV_NAME, &value, "a struct", csv_written)?;
     let row = LAMBDA_DOCUMENT;
     let unwritten = raised(DOCUMENT_RECORDING_ERROR);
     let parts: Vec<String> = fields
@@ -150,6 +159,10 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
                      THEN '\"' || replace({member}, '\"', '\\\"') || '\"' ELSE {unwritten} END"
                 ),
                 DatabricksType::Double => format!("coalesce({}, '\"\"')", double_text(&member)),
+                DatabricksType::Timestamp => format!(
+                    "CASE WHEN {member} IS NULL OR timezone_hour({member}) <> 0 OR timezone_minute({member}) <> 0 \
+                     THEN {unwritten} ELSE strftime({member}, '{JAVA_ISO_MILLIS}') || 'Z' END"
+                ),
                 _ => format!(
                     "CASE WHEN {member} IS NULL THEN {unwritten} ELSE CAST({member} AS VARCHAR) END"
                 ),
