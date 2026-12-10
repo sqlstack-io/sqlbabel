@@ -5,14 +5,15 @@ use crate::macros::_helpers::guards::{
     zero_fractions_whole,
 };
 use crate::macros::constants::{
-    JSON_READ_V1, JSON_READ_V2, OBJECTS_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER,
-    TRYING_PARAMETER, VALUES_PARAMETER,
+    DATABRICKS_JSON_READ_V1, JSON_READ_V1, JSON_READ_V2, OBJECTS_PARAMETER, SITE_PARAMETER,
+    TEXT_PARAMETER, TRYING_PARAMETER, VALUES_PARAMETER,
 };
 use crate::macros::main::helper_call::helper_call;
-use crate::macros::models::BracketCount;
+use crate::macros::models::{BracketCount, JsonReader};
 use crate::semi_structured::constants::{
+    DOUBLE_LEAST_NORMAL, JSON_EXPONENT_NUMBER_PATTERN, JSON_NONZERO_MANTISSA_PATTERN,
     JSON_NUMBER_PATTERN, JSON_STRING_PATTERN, JSON_SURROGATE_PATTERN, JSON_UNSAFE_TOKEN_PATTERN,
-    JSON_WORD_PATTERN,
+    JSON_WORD_PATTERN, JSON_ZERO_FRACTION_NUMBER_PATTERN,
 };
 
 /// JSON whitespace.
@@ -24,12 +25,17 @@ const PLAIN_NUMBER: &str = r"-?[1-9][0-9]{0,17}|0|-?(?:0|[1-9][0-9]{0,8})\.(?:[0
 
 /// `json_read_v1`'s body.
 pub(crate) fn read_body() -> String {
-    full_read(BracketCount::FirstBracket)
+    full_read(BracketCount::FirstBracket, JsonReader::Snowflake)
 }
 
 /// `json_read_v2`'s body: `json_read_v1`'s, counting brackets from an initial value.
 pub(crate) fn read_body_v2() -> String {
-    full_read(BracketCount::InitialValue)
+    full_read(BracketCount::InitialValue, JsonReader::Snowflake)
+}
+
+/// `databricks_json_read_v1`'s body: `json_read_v2`'s for Databricks's reader.
+pub(crate) fn databricks_read_body() -> String {
+    full_read(BracketCount::InitialValue, JsonReader::Databricks)
 }
 
 /// `json_checked_v1`'s body, falling back to `json_read_v1`.
@@ -42,8 +48,14 @@ pub(crate) fn checked_body_v2() -> String {
     fast_read(JSON_READ_V2)
 }
 
-/// The full check: the text as DuckDB `JSON`, blank text NULL, raising where Snowflake may differ.
-fn full_read(count: BracketCount) -> String {
+/// `databricks_json_checked_v1`'s body, falling back to `databricks_json_read_v1`.
+pub(crate) fn databricks_checked_body() -> String {
+    fast_read(DATABRICKS_JSON_READ_V1)
+}
+
+/// The full check: the text as DuckDB `JSON`, blank text NULL, raising where `reader` may differ.
+fn full_read(count: BracketCount, reader: JsonReader) -> String {
+    let engine = reader.engine();
     let tokens = outside_strings("r['t']");
     let written_numbers = format!(
         "regexp_extract_all({}, '{JSON_NUMBER_PATTERN}')",
@@ -55,7 +67,7 @@ fn full_read(count: BracketCount) -> String {
         "(CASE WHEN r['t'] IS NULL THEN NULL WHEN regexp_full_match(r['t'], ' *') THEN NULL \
          WHEN NOT r['valid'] THEN (CASE WHEN {TRYING_PARAMETER} AND {unreadable} THEN NULL \
          ELSE {invalid} END) \
-         WHEN regexp_matches({tokens}, '{unsafe}') THEN {numbers} \
+         {number_checks} \
          WHEN regexp_matches({tokens}, '{long}') \
          AND regexp_extract_all({tokens}, '{JSON_NUMBER_PATTERN}') <> {written_numbers} \
          THEN {rewritten} \
@@ -63,12 +75,14 @@ fn full_read(count: BracketCount) -> String {
          WHEN r['repeated'] THEN {repeated} \
          ELSE json(r['t']) END)",
         unreadable = unreadable("json_source", count),
-        invalid = site_fidelity_error("text DuckDB does not read as JSON, which Snowflake may read"),
-        unsafe = quoted(JSON_UNSAFE_TOKEN_PATTERN),
+        invalid = site_fidelity_error(&format!(
+            "text DuckDB does not read as JSON, which {engine} may read"
+        )),
+        number_checks = number_checks(&tokens, reader),
         long = long_decimal_pattern(),
-        rewritten = site_fidelity_error("JSON with a long decimal DuckDB's double does not write back as written"),
-        numbers =
-            site_fidelity_error("JSON with a number, word or comma DuckDB may read differently from Snowflake"),
+        rewritten = site_fidelity_error(
+            "JSON with a long decimal DuckDB's double does not write back as written"
+        ),
         surrogate = quoted(JSON_SURROGATE_PATTERN),
         surrogates = site_fidelity_error("JSON with a UTF-16 surrogate escape"),
         repeated = site_fidelity_error("JSON with a key repeated in one object"),
@@ -80,12 +94,49 @@ fn full_read(count: BracketCount) -> String {
             &format!(
                 "struct_pack(t := {}, valid := json_valid(json_source), \
                  repeated := {duplicates})",
-                zero_fractions_whole("json_source")
+                match reader {
+                    JsonReader::Snowflake => zero_fractions_whole("json_source"),
+                    JsonReader::Databricks => "json_source".to_owned(),
+                }
             ),
             "r",
             &body,
         ),
     )
+}
+
+/// The read check's clauses raising on numbers and words `reader` may read otherwise than DuckDB, over `tokens`, the text outside strings: for Databricks, exponents and zero fractions are admitted, but an exponent below the least normal double raises.
+fn number_checks(tokens: &str, reader: JsonReader) -> String {
+    let unsafe_tokens = quoted(JSON_UNSAFE_TOKEN_PATTERN);
+    let numbers = site_fidelity_error(&format!(
+        "JSON with a number, word or comma DuckDB may read differently from {}",
+        reader.engine()
+    ));
+    match reader {
+        JsonReader::Snowflake => {
+            format!("WHEN regexp_matches({tokens}, '{unsafe_tokens}') THEN {numbers}")
+        }
+        JsonReader::Databricks => {
+            let exponent = quoted(JSON_EXPONENT_NUMBER_PATTERN);
+            let admitted = format!(
+                "regexp_replace(regexp_replace({tokens}, '{exponent}', '0', 'g'), '{}', '0\\1', 'g')",
+                quoted(JSON_ZERO_FRACTION_NUMBER_PATTERN)
+            );
+            let below_normal = format!(
+                "coalesce(list_bool_or(list_transform(regexp_extract_all({tokens}, '{exponent}'), \
+                 lambda babel_number: abs(CAST(babel_number AS DOUBLE)) < {DOUBLE_LEAST_NORMAL} \
+                 AND regexp_matches(babel_number, '{}'))), false)",
+                quoted(JSON_NONZERO_MANTISSA_PATTERN)
+            );
+            format!(
+                "WHEN regexp_matches({admitted}, '{unsafe_tokens}') THEN {numbers} \
+                 WHEN {below_normal} THEN {}",
+                site_fidelity_error(
+                    "JSON with a number below the least normal double, which no recording shows Databricks reading"
+                )
+            )
+        }
+    }
 }
 
 /// The fast check, binding the text as a lambda parameter so DuckDB never folds `json` of it, falling back to the macro `full`.

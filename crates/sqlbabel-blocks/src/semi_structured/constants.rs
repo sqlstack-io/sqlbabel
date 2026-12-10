@@ -91,6 +91,14 @@ pub const JSON_WORD_PATTERN: &str = r"\b(?:true|false|null)\b";
 /// Outside strings: a letter, a trailing comma, a zero fraction, six leading zeros or 39 digits.
 pub const JSON_UNSAFE_TOKEN_PATTERN: &str =
     r"[A-Za-z]|,\s*[\]}]|[0-9]\.0*(?:[^0-9]|$)|\.0{6}|[0-9]{39}";
+/// A JSON number with an exponent, outside strings, which Databricks's reader and DuckDB both read to the nearest double.
+pub const JSON_EXPONENT_NUMBER_PATTERN: &str = r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?[eE][+-]?[0-9]+";
+/// A JSON number whose fraction is all zeros, and what follows it, outside strings.
+pub const JSON_ZERO_FRACTION_NUMBER_PATTERN: &str = r"-?(?:0|[1-9][0-9]*)\.0+([^0-9]|$)";
+/// A number with a nonzero digit before any exponent.
+pub const JSON_NONZERO_MANTISSA_PATTERN: &str = r"^-?[0-9.]*[1-9]";
+/// The least normal double, 2^-1022; below it no recording shows how Databricks reads a number.
+pub const DOUBLE_LEAST_NORMAL: &str = "2.2250738585072014e-308";
 /// A JSON number without an exponent, outside strings.
 pub const JSON_NUMBER_PATTERN: &str = r"-?[0-9]+(?:\.[0-9]+)?";
 /// A UTF-16 surrogate escape, which Snowflake may write as invalid UTF-8.
