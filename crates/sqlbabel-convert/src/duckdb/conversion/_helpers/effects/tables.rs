@@ -17,7 +17,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{DEFAULT_CATALOG, DEFAULT_DATASET};
 use crate::duckdb::conversion::models::DuckdbType;
 
-/// Why a constraint refuses: BigQuery enforces none of them.
+/// Why a constraint refuses: BigQuery enforces none of them. The refusal names `node:constraint`, the constraint itself, which no tree node holds.
 const UNENFORCED: &str = "BigQuery enforces no PRIMARY KEY, UNIQUE, CHECK or REFERENCES constraint, where DuckDB rejects the rows they forbid";
 
 /// `CREATE [OR REPLACE] TABLE` with column definitions or `AS` a query. A column's `NOT NULL` and constant `DEFAULT` convert; `USING COMPRESSION` is dropped, as it changes only how DuckDB stores the values.
@@ -34,7 +34,7 @@ pub(crate) fn create_table(
     let name = qualified(field(node, "name"))?;
     reachable(&name.0, catalog)?;
     if !list(node, "constraints").is_empty() {
-        return Err(outside("create_table", UNENFORCED.to_owned()));
+        return Err(outside("constraint", UNENFORCED.to_owned()));
     }
     let replace = replaced(flag(node, "or_replace"), catalog, (&name.0, &name.1), false)?;
     let target = path((&name.0, &name.1));
@@ -217,7 +217,7 @@ fn altered(
                 .and_then(Value::as_array)
                 .is_some_and(|constraints| !constraints.is_empty())
             {
-                return Err(outside("add_column", UNENFORCED.to_owned()));
+                return Err(outside("constraint", UNENFORCED.to_owned()));
             }
             let (definition, defined) = column_definition(column, context)?;
             next.columns.push(defined);
@@ -279,7 +279,7 @@ fn altered(
             next.columns[index].1 = data_type;
             format!("ALTER COLUMN {} {clause}", quoted(&column))
         }
-        Some(("AddConstraint", _)) => return Err(outside("alter_table", UNENFORCED.to_owned())),
+        Some(("AddConstraint", _)) => return Err(outside("constraint", UNENFORCED.to_owned())),
         Some((kind, _)) => {
             return Err(outside(
                 "alter_table",
@@ -415,11 +415,11 @@ fn column_definition(
     for constraint in list(column, "constraints") {
         match constraint.as_str() {
             Some("NotNull") => sql.push_str(" NOT NULL"),
-            _ => return Err(outside("column", UNENFORCED.to_owned())),
+            _ => return Err(outside("constraint", UNENFORCED.to_owned())),
         }
     }
     if flag(column, "primary_key") {
-        return Err(outside("column", UNENFORCED.to_owned()));
+        return Err(outside("constraint", UNENFORCED.to_owned()));
     }
     if !field(column, "default").is_null() {
         let default = constant_default(field(column, "default"), (&name, data_type), context)?;
