@@ -127,6 +127,9 @@ pub(crate) fn converted(
         _ => zero.clone(),
     };
     let _rule = site.log.rule(CONVERSION_RULE);
+    if let ClickHouseType::FixedString { length } = value.data_type {
+        return from_fixed_string((value, length), target, (mode, &fallback), refuse);
+    }
     if value.data_type.is_text() {
         return from_text(value, target, (mode, &fallback), refuse);
     }
@@ -181,6 +184,7 @@ pub(crate) fn converted(
 fn zero_sql(target: ClickHouseType) -> Option<String> {
     match target {
         ClickHouseType::String => Some("''".to_owned()),
+        ClickHouseType::FixedString { length } => Some(zero_padded("''", length as usize)),
         ClickHouseType::Date => Some(format!("DATE '{}'", DATE_RANGE.0)),
         ClickHouseType::Date32 => Some(format!("DATE '{}'", DATE32_RANGE.0)),
         ClickHouseType::DateTime => Some(format!("TIMESTAMP '{}'", DATETIME_RANGE.0)),
@@ -368,6 +372,63 @@ pub(crate) fn float_text(value: &Emitted) -> String {
     }
 }
 
+/// A `FixedString(length)` read as `target`: ClickHouse reads it as the text without its trailing zero bytes when converting to `String`, an integer or a `Float64`, the conversions recordings show; others refused, as it reads it otherwise as a `Decimal` or a date.
+fn from_fixed_string(
+    (value, length): (&Emitted, u32),
+    target: ClickHouseType,
+    (mode, fallback): (Mode, &str),
+    refuse: impl Fn(String) -> Refusal,
+) -> Result<Emitted, Refusal> {
+    let read = match target {
+        ClickHouseType::Integer { bits, .. } => bits <= MAX_INTEGER_BITS,
+        ClickHouseType::String | ClickHouseType::Float64 => true,
+        _ => false,
+    };
+    if !read {
+        return Err(refuse(format!(
+            "no rule reads a FixedString({length}) as {} as ClickHouse does",
+            target.written()
+        )));
+    }
+    let text = Emitted::typed(
+        format!("rtrim({}, chr(0))", value.sql),
+        ClickHouseType::String,
+        value.nullable,
+    );
+    from_text(&text, target, (mode, fallback), refuse)
+}
+
+/// Text padded with zero bytes to `length` bytes, as a `FixedString(length)` holds it; `None` for a constant longer than that, which ClickHouse rejects, and a longer value raises.
+fn padded(value: &Emitted, length: u32) -> Option<Emitted> {
+    let sql = match &value.literal {
+        Some(Literal::Text(text)) => zero_padded(
+            &quoted_text(text),
+            (length as usize).checked_sub(text.len())?,
+        ),
+        _ => {
+            let x = &value.sql;
+            format!(
+                "CASE WHEN strlen({x}) > {length} THEN {} ELSE {x} || repeat(chr(0), {length} - strlen({x})) END",
+                raise(ARGUMENT_ERROR, ClickHouseType::String)
+            )
+        }
+    };
+    Some(Emitted::typed(
+        sql,
+        ClickHouseType::FixedString { length },
+        value.nullable,
+    ))
+}
+
+/// The DuckDB SQL `sql` followed by `zeros` zero bytes.
+pub(crate) fn zero_padded(sql: &str, zeros: usize) -> String {
+    match (sql, zeros) {
+        (_, 0) => sql.to_owned(),
+        ("''", _) => format!("repeat(chr(0), {zeros})"),
+        _ => format!("{sql} || repeat(chr(0), {zeros})"),
+    }
+}
+
 /// Text read as `target`: digits as ClickHouse reads them, anything else raising, NULL, zero or the default as `mode` says.
 fn from_text(
     value: &Emitted,
@@ -387,7 +448,17 @@ fn from_text(
                 },
                 ..value.clone()
             }),
-            _ => Err(refuse("no rule pads text to a FixedString".to_owned())),
+            ClickHouseType::FixedString { length } if mode == Mode::Plain => padded(value, length)
+                .ok_or_else(|| {
+                    refuse(format!(
+                        "no rule shows ClickHouse raising for this text, too long for {}",
+                        target.written()
+                    ))
+                }),
+            _ => Err(refuse(format!(
+                "no rule converts text to {} this way",
+                target.written()
+            ))),
         };
     }
     if matches!(

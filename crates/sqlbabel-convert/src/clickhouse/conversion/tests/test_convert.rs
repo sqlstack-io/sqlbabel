@@ -5,7 +5,7 @@ use crate::clickhouse::conversion::models::ClickHouseType;
 use crate::clickhouse::conversion::tests::test_types::{ConstructTestCase, ConvertTestCase};
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM values('ordinal UInt32, x1 Int32, s String, d Float64, \
-     n Nullable(Int8), m Decimal(9, 2)', (1, -7, 'a', 2.5, NULL, '1.25'))) ";
+     n Nullable(Int8), m Decimal(9, 2), f FixedString(4)', (1, -7, 'a', 2.5, NULL, '1.25', '12'))) ";
 
 const INT8: ClickHouseType = ClickHouseType::Integer {
     signed: true,
@@ -106,6 +106,27 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             expected_types: &[ClickHouseType::Date],
         },
         ConvertTestCase {
+            description: "a FixedString holds its text padded with zero bytes, read as a number without them",
+            query: "SELECT f AS r, toInt64OrZero(f) AS q FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "CAST('12' || repeat(chr(0), 2) AS VARCHAR)",
+                "rtrim(\"f\", chr(0))",
+            ],
+            expected_types: &[ClickHouseType::FixedString { length: 4 }, INT64],
+        },
+        ConvertTestCase {
+            description: "text cast to a FixedString is padded to its bytes, and longer text raises",
+            query: "SELECT CAST(s AS FixedString(3)) AS r, CAST('a' AS FixedString(3)) AS q FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "CASE WHEN strlen(\"s\") > 3 THEN CAST(error(",
+                "'a' || repeat(chr(0), 2) AS \"q\"",
+            ],
+            expected_types: &[
+                ClickHouseType::FixedString { length: 3 },
+                ClickHouseType::FixedString { length: 3 },
+            ],
+        },
+        ConvertTestCase {
             description: "a whole float is written without DuckDB's .0",
             query: "SELECT toString(d) AS r FROM input ORDER BY ordinal",
             expected_sql: &["regexp_replace(CAST(\"d\" AS VARCHAR), '\\.0$', '')"],
@@ -164,6 +185,16 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             description: "greatest of a NaN, which ClickHouse orders unlike DuckDB",
             query: "SELECT greatest(d, nan) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:GREATEST",
+        },
+        ConstructTestCase {
+            description: "a FixedString compared with a String, which ClickHouse compares without trailing zero bytes",
+            query: "SELECT f = s AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:eq",
+        },
+        ConstructTestCase {
+            description: "a FixedString read as a Decimal, which ClickHouse does not read as it reads a String",
+            query: "SELECT toDecimal32OrZero(f, 2) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:TODECIMAL32ORZERO",
         },
         ConstructTestCase {
             description: "a signed bit position in bitTestAll, which ClickHouse rejects",

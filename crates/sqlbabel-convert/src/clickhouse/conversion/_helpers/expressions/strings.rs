@@ -1,11 +1,13 @@
-//! String operators: `LIKE` and `NOT LIKE` against a constant pattern, `||` and `concat`.
+//! String operators: `LIKE` and `NOT LIKE` against a constant pattern, `||`, `concat` and `toStringCutToZero`.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::conversions::float_text;
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
-use crate::clickhouse::conversion::_helpers::expressions::literals::{predicate, quoted_text};
+use crate::clickhouse::conversion::_helpers::expressions::literals::{
+    predicate, quoted_text, text_constant,
+};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
     field, flag, outside, outside_function, understood,
@@ -89,5 +91,34 @@ pub(crate) fn concat_call(
         sql,
         ClickHouseType::String,
         arguments.iter().any(|value| value.nullable),
+    ))
+}
+
+/// `toStringCutToZero(s)`: a `String` or `FixedString` up to its first zero byte, as a `String`.
+pub(crate) fn cut_to_zero(
+    name: &str,
+    arguments: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let [value] = arguments else {
+        return Err(outside_function(
+            name,
+            "no rule takes these arguments".to_owned(),
+        ));
+    };
+    if !value.data_type.is_text() {
+        return Err(outside_function(
+            name,
+            format!("no rule cuts {} at a zero byte", value.data_type.written()),
+        ));
+    }
+    let _rule = site.log.rule(STRING_RULE);
+    if let Some(Literal::Text(text)) = &value.literal {
+        return Ok(text_constant(text.split('\0').next().unwrap_or_default()));
+    }
+    Ok(Emitted::typed(
+        format!("split_part({}, chr(0), 1)", value.sql),
+        ClickHouseType::String,
+        value.nullable,
     ))
 }

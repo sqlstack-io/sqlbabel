@@ -390,9 +390,9 @@ fn extreme(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
         .filter(|value| value.data_type != ClickHouseType::Nothing)
         .collect();
     let types: Vec<ClickHouseType> = present.iter().map(|value| value.data_type).collect();
-    let Some(result) = supertype(&types)
-        .filter(|result| result.is_number() || result.is_text() || *result == ClickHouseType::Bool)
-    else {
+    let Some(result) = supertype(&types).filter(|result| {
+        result.is_number() || matches!(result, ClickHouseType::String | ClickHouseType::Bool)
+    }) else {
         return match present.is_empty() && !arguments.is_empty() {
             true => Ok(nothing()),
             false => Err(outside_function(
@@ -433,7 +433,7 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
         return Ok(nothing());
     }
     let result = supertype(&[value.data_type, low.data_type, high.data_type])
-        .filter(|result| result.is_number() || result.is_text())
+        .filter(|result| result.is_number() || *result == ClickHouseType::String)
         .ok_or_else(|| outside_function(name, "no rule takes these arguments".to_owned()))?;
     if [value, low, high]
         .iter()

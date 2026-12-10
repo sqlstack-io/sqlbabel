@@ -146,25 +146,23 @@ fn cells(canonical: &str) -> Cells {
     if TEXT_TYPES.contains(&canonical) || arguments(canonical, FIXED_STRING_START).is_some() {
         return Cells::Text;
     }
-    if let Some(digits) = arguments(canonical, DATETIME64_START)
-        .and_then(|digits| digits.parse::<usize>().ok())
-        .filter(|digits| *digits <= MICROSECOND_DIGITS)
+    if let Some(Ok(digits)) = arguments(canonical, DATETIME64_START).map(str::parse::<usize>)
+        && digits <= MICROSECOND_DIGITS
     {
         return Cells::Timestamp { digits };
     }
     let decimal = arguments(canonical, DECIMAL_START)
         .and_then(|arguments| arguments.split_once(','))
-        .and_then(|(precision, scale)| {
-            Some((precision.parse::<u8>().ok()?, scale.parse::<i8>().ok()?))
-        })
-        .filter(|(precision, scale)| {
-            (1..=MAX_DECIMAL_DIGITS).contains(precision)
-                && *scale >= 0
-                && scale.unsigned_abs() <= *precision
-        });
+        .map(|(precision, scale)| (precision.parse::<u8>(), scale.parse::<i8>()));
     match decimal {
-        Some((precision, scale)) => Cells::Decimal(precision, scale),
-        None => Cells::Text,
+        Some((Ok(precision), Ok(scale)))
+            if (1..=MAX_DECIMAL_DIGITS).contains(&precision)
+                && scale >= 0
+                && scale.unsigned_abs() <= precision =>
+        {
+            Cells::Decimal(precision, scale)
+        }
+        _ => Cells::Text,
     }
 }
 

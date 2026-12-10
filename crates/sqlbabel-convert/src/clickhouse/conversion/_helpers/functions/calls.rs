@@ -12,7 +12,7 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
     ZeroDivisor, arithmetic, comparison, conditional, divide, integer_division, logical, negate,
     not, nothing, null_test, xor,
 };
-use crate::clickhouse::conversion::_helpers::expressions::strings::concat_call;
+use crate::clickhouse::conversion::_helpers::expressions::strings::{concat_call, cut_to_zero};
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
@@ -22,7 +22,7 @@ use crate::clickhouse::conversion::_helpers::support::typing::{coerced, supertyp
 use crate::clickhouse::conversion::constants::NULL_RULE;
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
 
-/// A call of a function a rule converts, by its name as ClickHouse matches it: case-sensitively.
+/// A call of a function a rule converts, by its name as ClickHouse matches it: case-sensitively. `toLowCardinality` gives its argument, as it changes only how ClickHouse stores a column.
 pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let function = understood(payload, "function", &["name", "args", "set_quantifier"])?;
     let name = field(function, "name")
@@ -112,8 +112,8 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         "toLowCardinality" => {
             let value = one(arguments)?;
             match value.data_type {
-                ClickHouseType::String => Ok(value),
-                _ => Err(wrong()),
+                ClickHouseType::Nothing => Err(wrong()),
+                _ => Ok(value),
             }
         }
         "coalesce" | "ifNull" => {
@@ -158,6 +158,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             conditional(&branches, otherwise, site, &name)
         }
         "concat" => concat_call(&name, &arguments, site),
+        "toStringCutToZero" => cut_to_zero(&name, &arguments, site),
         "accurateCast" | "accurateCastOrNull" | "accurateCastOrDefault" => {
             accurate_call(&name, &arguments, site)
         }

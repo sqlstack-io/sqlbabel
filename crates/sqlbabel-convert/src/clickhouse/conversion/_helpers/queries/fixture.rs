@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::clickhouse::conversion::_helpers::expressions::conversions::zero_padded;
 use crate::clickhouse::conversion::_helpers::queries::query::Table;
 use crate::clickhouse::conversion::_helpers::support::scope::Column;
 use crate::clickhouse::conversion::_helpers::support::tree::{
@@ -172,10 +173,7 @@ fn structure_columns(structure: &str) -> Result<Vec<Column>, Refusal> {
             )
         };
         let (data_type, nullable) = parsed_type(written).ok_or_else(unheld)?;
-        if matches!(
-            data_type,
-            ClickHouseType::Integer { bits: 128, .. } | ClickHouseType::FixedString { .. }
-        ) {
+        if matches!(data_type, ClickHouseType::Integer { bits: 128, .. }) {
             return Err(unheld());
         }
         if columns
@@ -358,7 +356,7 @@ fn date(text: &str) -> Option<&str> {
     .then_some(text)
 }
 
-/// A string cell as a DuckDB literal of what ClickHouse stores from it: text as it is, dates and times only in their plain form within range.
+/// A string cell as a DuckDB literal of what ClickHouse stores from it: text as it is, a `FixedString`'s padded with zero bytes to its length and refused beyond it, dates and times only in their plain form within range.
 fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
     let literal = format!("'{}'", text.replace('\'', "''"));
     let time = |text: &str, fraction: u8| {
@@ -381,6 +379,10 @@ fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
     let within = |value: &str, (low, high): (&str, &str)| (low..=high).contains(&value);
     match data_type {
         ClickHouseType::String => Some(literal),
+        ClickHouseType::FixedString { length } => Some(zero_padded(
+            &literal,
+            (length as usize).checked_sub(text.len())?,
+        )),
         ClickHouseType::Date => within(date(text)?, DATE_RANGE).then_some(literal),
         ClickHouseType::Date32 => within(date(text)?, DATE32_RANGE).then_some(literal),
         ClickHouseType::DateTime | ClickHouseType::DateTime64 { .. } => {

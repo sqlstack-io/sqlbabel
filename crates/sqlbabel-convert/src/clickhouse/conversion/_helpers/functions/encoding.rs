@@ -1,4 +1,4 @@
-//! `hex` and `bin`: a string's bytes, or an integer's two's complement bits at its width without leading zero bytes.
+//! `hex` and `bin`: a string's bytes, a `FixedString`'s zero bytes included, or an integer's two's complement bits at its width without leading zero bytes.
 
 use std::fmt::Write;
 
@@ -50,7 +50,7 @@ fn encoded(
     if value.data_type == ClickHouseType::Nothing {
         return Ok(nothing());
     }
-    if value.data_type == ClickHouseType::String {
+    if value.data_type.is_text() {
         let _rule = site.log.rule(ENCODING_RULE);
         if let Some(Literal::Text(text)) = &value.literal {
             return Ok(text_constant(&digits(text.as_bytes(), binary)));

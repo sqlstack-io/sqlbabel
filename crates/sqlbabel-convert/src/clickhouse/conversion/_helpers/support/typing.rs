@@ -229,7 +229,6 @@ fn joined(left: ClickHouseType, right: ClickHouseType) -> Option<ClickHouseType>
                 _ => None,
             }
         }
-        (left, right) if left.is_text() && right.is_text() => Some(ClickHouseType::String),
         _ => None,
     }
 }

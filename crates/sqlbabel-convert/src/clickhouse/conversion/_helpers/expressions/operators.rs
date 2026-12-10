@@ -558,7 +558,7 @@ pub(crate) fn comparable(
         || (right.data_type.is_float() && exact_in_double(left))
         || (decimal(left) && (decimal(right) || integral(right)))
         || (decimal(right) && integral(left))
-        || (left.data_type.is_text() && right.data_type.is_text())
+        || (left.data_type == ClickHouseType::String && right.data_type == ClickHouseType::String)
         || (dated(left) && dated(right));
     match allowed {
         true => Ok((as_number(left), as_number(right))),
@@ -660,9 +660,8 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     logical(keyword, &[lower, upper], site)
 }
 
-/// `x [NOT] IN (constants)`, each constant one the left operand's type holds exactly; ClickHouse converts the list to that type and never gives NULL for a NULL in it, so neither may appear.
+/// `x [NOT] IN (constants)`, each constant one the left operand's type holds exactly; ClickHouse converts the list to that type and never gives NULL for a NULL in it, so neither may appear. `GLOBAL` changes only how a distributed query sends the set to its shards, so on one server it is `IN`.
 pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    // GLOBAL only changes how a distributed query sends the set to its shards; on one server it is IN.
     let membership = understood(payload, "in", &["this", "expressions", "not", "global"])?;
     let value = expression(field(membership, "this"), site)?;
     let mut items: Vec<String> = Vec::new();
@@ -676,7 +675,9 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             (Some(Literal::Integer(number)), Some((low, high))) => {
                 (low..=high).contains(number).then(|| number.to_string())
             }
-            (Some(Literal::Text(_)), _) if value.data_type.is_text() => Some(constant.sql.clone()),
+            (Some(Literal::Text(_)), _) if value.data_type == ClickHouseType::String => {
+                Some(constant.sql.clone())
+            }
             _ => None,
         };
         let Some(held) = held else {
