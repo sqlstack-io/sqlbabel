@@ -522,3 +522,75 @@ fn given_a_relation_duckdb_reads_differently_when_converted_then_it_is_refused()
         );
     }
 }
+
+#[test]
+fn given_a_duckdb_recursive_cte_when_converted_then_bigquery_runs_the_same_rounds() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "a first term UNION ALL a step reading itself once, the column list naming both",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal, CAST(3 AS BIGINT) AS x), r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 4), s AS (SELECT n FROM r) SELECT n FROM s",
+            expected_sql: "WITH RECURSIVE input AS (SELECT 1 AS ordinal, 3 AS x), r AS (SELECT 1 AS n UNION ALL SELECT WITH(v AS n + 1, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)) AS n FROM r WHERE n < 4), s AS (SELECT n FROM r) SELECT n FROM s",
+        },
+        ConvertTestCase {
+            description: "a BIGINT counter, whose overflow BigQuery raises on as DuckDB does",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT CAST(1 AS BIGINT) UNION ALL SELECT n + 1 FROM r WHERE n < 4) SELECT n FROM r",
+            expected_sql: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r AS (SELECT 1 AS n UNION ALL SELECT n + 1 AS n FROM r WHERE n < 4) SELECT n FROM r",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(test_case.query, DuckdbOptions::default())
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql, test_case.expected_sql,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_recursive_cte_bigquery_rejects_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "UNION, which drops repeated rows each round in DuckDB and BigQuery rejects",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT 1 UNION SELECT n + 1 FROM r WHERE n < 4) SELECT n FROM r",
+            expected_reason: "only UNION ALL",
+        },
+        RefuseTestCase {
+            description: "an aggregate in the step",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT 1 UNION ALL SELECT max(n) + 1 FROM r WHERE n < 4) SELECT n FROM r",
+            expected_reason: "aggregate, window, subquery",
+        },
+        RefuseTestCase {
+            description: "IN in the step",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n IN (1, 2)) SELECT n FROM r",
+            expected_reason: "aggregate, window, subquery",
+        },
+        RefuseTestCase {
+            description: "a step reading itself twice",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT 1 UNION ALL SELECT a.n + 1 FROM r a, r b WHERE a.n < 4) SELECT n FROM r",
+            expected_reason: "reading itself once",
+        },
+        RefuseTestCase {
+            description: "a step of another type than the first term",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT 1 UNION ALL SELECT CAST(n + 1 AS BIGINT) FROM r WHERE n < 4) SELECT n FROM r",
+            expected_reason: "other types than its first term",
+        },
+        RefuseTestCase {
+            description: "WITH RECURSIVE inside a subquery, which BigQuery takes only at the top",
+            query: "WITH input AS (SELECT 1 AS ordinal) SELECT n FROM (WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 4) SELECT n FROM r)",
+            expected_reason: "only at the top of a query",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(test_case.query, DuckdbOptions::default())
+            .map(|converted| converted.sql)
+            .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}

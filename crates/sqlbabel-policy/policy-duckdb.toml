@@ -215,6 +215,14 @@ failure = "loud"
 reason = "The converted list_resize and repeat of a list build their positions with BigQuery's GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds longer lists. Every shorter list is the same, and a size known within that limit is never logged. The failure is loud, never a wrong value."
 native_errors = ["GENERATE_ARRAY(*) produced too many elements*"]
 
+[divergences.recursion_limit_raise]
+constructs = ["node:with"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery stops a recursive CTE with an error once it reaches 500 iterations, its first term counting as one, where DuckDB runs until a round adds no row. A recursion ending within 500 iterations returns the same rows. The failure is loud, never a wrong value."
+native_errors = ["A recursive CTE has reached the maximum number of iterations: 500*"]
+
 [divergences.nul_text_raise]
 constructs = ["fn:string_split_regex", "fn:str_split_regex", "fn:regexp_split_to_array"]
 replay = "warn"

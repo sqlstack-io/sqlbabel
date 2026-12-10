@@ -4,14 +4,26 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::queries::query::{constant_relation, fixture_cte, query};
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    Payload, field, identifier, list, node_kind, outside, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
+use crate::duckdb::conversion::constants::RECURSION_DIVERGENCE;
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted, Field};
+
+/// The clauses a recursive CTE's first term may not hold, which would bind to the whole union.
+const ORDER_AND_LIMIT: &[&str] = &["order_by", "limit", "offset", "fetch", "with"];
+/// The clauses a recursive CTE's step may not hold.
+const STEP_CLAUSES: &[&str] = &[
+    "order_by", "limit", "offset", "fetch", "with", "group_by", "having", "qualify", "windows",
+    "distinct", "joins",
+];
+/// The nodes a recursive CTE's step may not hold.
+const STEP_NODES: &[&str] = &["subquery", "exists", "in", "any", "all", "window_function"];
 
 /// What a block's `FROM` reads: the scope its expressions see, the ` FROM ...` text, and the conditions semi and anti joins add to `WHERE`.
 pub(crate) struct Relations {
@@ -26,7 +38,14 @@ pub(crate) fn with_clause(
     (log, options): (&ProvenanceLog, DuckdbOptions),
     inherited: Option<&Scope>,
 ) -> Result<(String, Scope), Refusal> {
-    let with = understood(with, "with", &["ctes", "alias_first"])?;
+    let with = understood(with, "with", &["ctes", "alias_first", "recursive"])?;
+    let recursive = flag(with, "recursive");
+    if recursive && inherited.is_some() {
+        return Err(outside(
+            "with",
+            "BigQuery takes WITH RECURSIVE only at the top of a query".to_owned(),
+        ));
+    }
     let mut context = inherited.cloned().unwrap_or_default();
     let mut parts: Vec<String> = Vec::new();
     for cte in list(with, "ctes") {
@@ -36,11 +55,168 @@ pub(crate) fn with_clause(
             context.catalog.push(fixture);
             continue;
         }
-        let (sql, relation) = cte_relation(cte, (log, options), &context.catalog)?;
+        let (sql, relation) = match recursive {
+            true => recursive_cte(cte, (log, options), &context.catalog)?,
+            false => cte_relation(cte, (log, options), &context.catalog)?,
+        };
         parts.push(sql);
         context.catalog.push(relation);
     }
-    Ok((format!("WITH {} ", parts.join(", ")), context))
+    let keyword = match recursive {
+        true => "WITH RECURSIVE",
+        false => "WITH",
+    };
+    Ok((format!("{keyword} {} ", parts.join(", ")), context))
+}
+
+/// A CTE under `WITH RECURSIVE`: one reading itself as `first UNION ALL step`, where `first` reads no self and `step` reads itself once in `FROM`, each round reading the rows the round before added, as in DuckDB; any other CTE as `cte_relation` converts it. BigQuery stops after 500 rounds with an error, where DuckDB keeps going, so the conversion logs that divergence. BigQuery rejects an aggregate, window, `DISTINCT`, grouping, ordering, limit, subquery, `IN` or `EXISTS` in the step, and a `WITH` inside, so those refuse.
+fn recursive_cte(
+    cte: &Value,
+    (log, options): (&ProvenanceLog, DuckdbOptions),
+    catalog: &[Scope],
+) -> Result<(String, Scope), Refusal> {
+    let payload = understood(
+        cte,
+        "cte",
+        &["alias", "this", "alias_first", "columns", "materialized"],
+    )?;
+    let name = identifier(field(payload, "alias"))?;
+    let body = field(payload, "this");
+    if holds_kind(body, &["with"]) {
+        return Err(outside(
+            "with",
+            "BigQuery takes no WITH inside WITH RECURSIVE".to_owned(),
+        ));
+    }
+    if references(body, &name) == 0 {
+        return cte_relation(cte, (log, options), catalog);
+    }
+    let Some(("union", union)) = node_kind(body) else {
+        return Err(not_recursive_union(&name));
+    };
+    let union = understood(union, "union", &["left", "right", "all"])?;
+    if !flag(union, "all") {
+        return Err(outside(
+            "union",
+            "BigQuery takes only UNION ALL in a recursive CTE, where DuckDB's UNION drops repeated rows each round".to_owned(),
+        ));
+    }
+    let (first, step) = (field(union, "left"), field(union, "right"));
+    if references(first, &name) != 0 || references(step, &name) != 1 {
+        return Err(not_recursive_union(&name));
+    }
+    if !plain_select(first, ORDER_AND_LIMIT) || !plain_select(step, STEP_CLAUSES) {
+        return Err(outside(
+            "cte",
+            "no rule converts a recursive CTE whose terms group, order, limit or join, which BigQuery rejects in the step".to_owned(),
+        ));
+    }
+    if holds_kind(step, STEP_NODES) || holds_aggregate(step) {
+        return Err(outside(
+            "cte",
+            "BigQuery rejects an aggregate, window, subquery, IN or EXISTS in a recursive CTE's step".to_owned(),
+        ));
+    }
+    let context = Scope {
+        catalog: catalog.to_vec(),
+        names: identifiers(list(payload, "columns"))?,
+        ..Scope::default()
+    };
+    let (first_sql, columns) = query(first, log, options, Some(&context))?;
+    let mut inner = catalog.to_vec();
+    inner.push(Scope {
+        columns: columns.clone(),
+        relation: Some(name.clone()),
+        ..Scope::default()
+    });
+    let context = Scope {
+        catalog: inner,
+        names: columns.iter().map(|(column, _)| column.clone()).collect(),
+        ..Scope::default()
+    };
+    let (step_sql, stepped) = query(step, log, options, Some(&context))?;
+    let same_types = stepped.len() == columns.len()
+        && stepped
+            .iter()
+            .zip(&columns)
+            .all(|((_, step_type), (_, first_type))| step_type == first_type);
+    if !same_types {
+        return Err(outside(
+            "cte",
+            "the recursive CTE's step returns other types than its first term, which DuckDB casts to".to_owned(),
+        ));
+    }
+    log.divergence(RECURSION_DIVERGENCE, "with");
+    Ok((
+        format!("{} AS ({first_sql} UNION ALL {step_sql})", quoted(&name)),
+        Scope {
+            columns,
+            relation: Some(name),
+            ..Scope::default()
+        },
+    ))
+}
+
+/// Whether `node` is a `SELECT` holding none of `clauses`.
+fn plain_select(node: &Value, clauses: &[&str]) -> bool {
+    match node_kind(node) {
+        Some(("select", select)) => clauses
+            .iter()
+            .all(|clause| select.get(clause).is_none_or(is_empty)),
+        _ => false,
+    }
+}
+
+/// Whether a field is absent in effect: null, false or empty.
+fn is_empty(value: &Value) -> bool {
+    match value {
+        Value::Null | Value::Bool(false) => true,
+        Value::Array(items) => items.is_empty(),
+        Value::Object(fields) => fields.is_empty(),
+        _ => false,
+    }
+}
+
+/// Whether any node under `node` is one of `kinds`.
+fn holds_kind(node: &Value, kinds: &[&str]) -> bool {
+    match node {
+        Value::Object(map) => map.iter().any(|(key, value)| {
+            kinds.contains(&key.as_str()) && !is_empty(value) || holds_kind(value, kinds)
+        }),
+        Value::Array(items) => items.iter().any(|item| holds_kind(item, kinds)),
+        _ => false,
+    }
+}
+
+/// How many times `node` reads the relation `name` in a `FROM` or join.
+fn references(node: &Value, name: &str) -> usize {
+    match node {
+        Value::Object(map) => {
+            let own = map
+                .get("table")
+                .and_then(|table| table.get("name"))
+                .and_then(|named| named.get("name"))
+                .and_then(Value::as_str)
+                .is_some_and(|table| table.eq_ignore_ascii_case(name));
+            usize::from(own)
+                + map
+                    .values()
+                    .map(|value| references(value, name))
+                    .sum::<usize>()
+        }
+        Value::Array(items) => items.iter().map(|item| references(item, name)).sum(),
+        _ => 0,
+    }
+}
+
+/// The refusal of a recursive CTE whose self-reference no rule places.
+fn not_recursive_union(name: &str) -> Refusal {
+    outside(
+        "cte",
+        format!(
+            "no rule converts recursive CTE `{name}` other than a first term reading no self UNION ALL a step reading itself once"
+        ),
+    )
 }
 
 /// One CTE after the input fixture: `name AS (query)` and the relation it defines, its columns named by its column list where it has one. `MATERIALIZED` changes no result, so BigQuery's CTE reads the same rows.

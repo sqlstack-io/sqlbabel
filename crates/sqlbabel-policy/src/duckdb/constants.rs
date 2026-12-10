@@ -100,6 +100,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "recursion_limit_raise",
+        title: "A recursive CTE raises at 500 iterations",
+        differs: "BigQuery stops a recursive CTE with an error once it reaches 500 iterations, \
+                  where DuckDB runs until a round adds no row.",
+        details: Some(
+            "The first term counts as one iteration, so a step that runs 499 times returns the \
+             same rows in both.",
+        ),
+        fine_when: "Every recursive CTE ends within 500 iterations.",
+        wrong_when: "A recursion runs longer: BigQuery raises an error where DuckDB returns the \
+                     rows, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "nul_text_raise",
         title: "A split by a regular expression raises on text holding NUL",
         differs: "string_split_regex and regexp_split_to_array raise on text holding a NUL \
