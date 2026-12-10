@@ -16,8 +16,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_PLAIN_DOUBLE,
-    LAMBDA_DOUBLE, RENDERED_ELEMENTS,
+    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_SHORT_DOUBLE,
+    JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -184,9 +184,10 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
     }
 }
 
-/// A DOUBLE struct field as Databricks returns it, Java's Double.toString text of NaN, Infinity, a zero, or a value from 10^-3 to 10^7 of at most DOUBLE_TEXT_DIGITS digits; any other raises, as no recording shows it.
-fn double_text(value: &str) -> String {
-    let (low, high) = JAVA_PLAIN_DOUBLE;
+/// A DOUBLE as Databricks writes it in a struct field or a CSV line, Java's Double.toString text of NaN, Infinity, a zero, or a value in JAVA_SHORTEST_DOUBLE of at most DOUBLE_TEXT_DIGITS digits, and at most JAVA_SHORT_DOUBLE digits from its bound; any other raises, as JDK 17 may write it with other digits.
+pub(crate) fn double_text(value: &str) -> String {
+    let (low, high) = JAVA_SHORTEST_DOUBLE;
+    let (short_from, short_digits) = JAVA_SHORT_DOUBLE;
     let d = LAMBDA_DOUBLE;
     let unwritten = raised(DOUBLE_TEXT_ERROR);
     let digits = java_digits_text(d, "DOUBLE", DOUBLE_TEXT_DIGITS);
@@ -197,8 +198,10 @@ fn double_text(value: &str) -> String {
             "CASE WHEN {d} IS NULL THEN NULL WHEN isnan({d}) THEN 'NaN' \
              WHEN isinf({d}) THEN (CASE WHEN {d} > 0 THEN 'Infinity' ELSE {unwritten} END) \
              WHEN {d} = 0 THEN (CASE WHEN signbit({d}) THEN '-0.0' ELSE '0.0' END) \
-             WHEN abs({d}) < {low} OR abs({d}) >= {high} THEN {unwritten} \
-             ELSE coalesce((CASE WHEN {d} < 0 THEN '-' ELSE '' END) || ({digits}), {unwritten}) END"
+             WHEN abs({d}) < {low} OR abs({d}) >= {high} \
+             OR (abs({d}) >= {short_from} AND CAST(printf('%.{}e', abs({d})) AS DOUBLE) <> abs({d})) THEN {unwritten} \
+             ELSE coalesce((CASE WHEN {d} < 0 THEN '-' ELSE '' END) || ({digits}), {unwritten}) END",
+            short_digits - 1
         ),
     )
 }

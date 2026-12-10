@@ -24,6 +24,8 @@ pub(crate) const CSV_PLAIN_FIELD: &str = r#"[^,"\\\r\n \t]([^,"\\\r\n]*[^,"\\\r\
 pub(crate) const CSV_FIELD: &str = r#""[^"\\\r\n]*"|[^,"\\\r\n]*"#;
 /// A CSV line of fields as `CSV_FIELD` reads them, separated by commas.
 pub(crate) const CSV_LINE: &str = r#"("[^"\\\r\n]*"|[^,"\\\r\n]*)(,("[^"\\\r\n]*"|[^,"\\\r\n]*))*"#;
+/// A CSV field Databricks writes double-quoted, a backslash before each quote: no backslash or carriage return, and no blank or line break at either end.
+pub(crate) const CSV_QUOTED_FIELD: &str = r#"[^\\\r\n \t]([^\\\r]*[^\\\r\n \t])?"#;
 /// The text inside a quoted CSV field that Databricks reads as it is: not empty, and no blank at either end.
 pub(crate) const CSV_QUOTED_TEXT: &str = r#"[^"\\\r\n \t]([^"\\\r\n]*[^"\\\r\n \t])?"#;
 /// A CSV number Databricks reads into DOUBLE as the recordings show: a whole number or a plain decimal.
