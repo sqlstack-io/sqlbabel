@@ -1,5 +1,6 @@
 //! One building block per module.
 
+pub mod databricks_json_guarded;
 pub mod json_array_to_string;
 pub mod json_decimal;
 pub mod json_escaped;
