@@ -5,6 +5,116 @@
 # statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
+id = "dd.query.from.from.t001"
+form = "dd.query.from.from"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "SELECT a.x1, b.x2 FROM input a JOIN input b ON a.x1 = b.x2 ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.from.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.from.t002"
+form = "dd.query.from.from"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT a.g, b.x1 FROM input a LEFT JOIN input b ON a.x1 < b.x1 AND b.x1 > 10 ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.from.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.from.t003"
+form = "dd.query.from.from"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT count(*) AS r FROM input a CROSS JOIN input b"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.from.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.from.t004"
+form = "dd.query.from.from"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT a.x1 FROM input a SEMI JOIN input b ON a.x1 = b.x1 + 3 ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.from.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.from.t005"
+form = "dd.query.from.from"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT a.x1 FROM input a ANTI JOIN input b ON a.x1 = b.x1 + 3 ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.from.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.from.t006"
+form = "dd.query.from.from"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1, y FROM input AS i (o, gg, x1) JOIN (SELECT 3 AS y) s ON i.x1 = s.y ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.from.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.from-first-select.t001"
+form = "dd.query.from.from-first-select"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM (FROM input SELECT ordinal, x1) ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.from-first-select.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.from-first-select.t002"
+form = "dd.query.from.from-first-select"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM (FROM input) ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.from-first-select.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.join-by.t001"
+form = "dd.query.from.join-by"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT a.x1 FROM input a JOIN BY (TYPE INNER) input b ON a.x1 = b.x1 ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.join-by.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.from.with-ordinality.t001"
+form = "dd.query.from.with-ordinality"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM unnest([10, 20, 30]) WITH ORDINALITY ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.with-ordinality.toml#t001_types"]
+required = true
+
+[[obligation]]
 id = "dd.query.groupby.t001"
 form = "dd.query.groupby"
 kind = "type_combination"
@@ -49,6 +159,61 @@ cases = ["cases/translation/query/groupby.toml#t004_types"]
 required = true
 
 [[obligation]]
+id = "dd.query.limit.fetch.t001"
+form = "dd.query.limit.fetch"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input ORDER BY ordinal OFFSET 1 ROWS FETCH FIRST 2 ROWS ONLY"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit.fetch.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.limit.fetch.t002"
+form = "dd.query.limit.fetch"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input ORDER BY ordinal FETCH NEXT 1 ROW ONLY"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit.fetch.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.limit.subscript-dot.t001"
+form = "dd.query.limit.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input ORDER BY x1 DESC NULLS LAST LIMIT 2 OFFSET 1"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit.subscript-dot.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.limit.subscript-dot.t002"
+form = "dd.query.limit.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g, x1 FROM input ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit.subscript-dot.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.limit.subscript-dot.t003"
+form = "dd.query.limit.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input ORDER BY x1 NULLS FIRST"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit.subscript-dot.toml#t003_types"]
+required = true
+
+[[obligation]]
 id = "dd.query.qualify.t001"
 form = "dd.query.qualify"
 kind = "type_combination"
@@ -71,6 +236,171 @@ cases = ["cases/translation/query/qualify.toml#t002_types"]
 required = true
 
 [[obligation]]
+id = "dd.query.select.t001"
+form = "dd.query.select"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input WHERE x1 > 0 UNION ALL VALUES (99) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.select.t002"
+form = "dd.query.select"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "WITH w AS (SELECT x1 FROM input) SELECT DISTINCT x1 > 0 AS r FROM w ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.select-clause.t001"
+form = "dd.query.select-clause"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT DISTINCT g FROM input ORDER BY g"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-clause.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.select-clause.t002"
+form = "dd.query.select-clause"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT DISTINCT ON (g) g, x1 FROM input ORDER BY g, ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-clause.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.select-clause.t003"
+form = "dd.query.select-clause"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT r: x1 + 1 FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-clause.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.select-clause.t004"
+form = "dd.query.select-clause"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 AS a, a * 2 AS b FROM input ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-clause.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.setops.t001"
+form = "dd.query.setops"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "SELECT x1 FROM input UNION SELECT x2 FROM input ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/setops.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.setops.t002"
+form = "dd.query.setops"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "SELECT x1 FROM input EXCEPT SELECT x2 FROM input ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/setops.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.setops.t003"
+form = "dd.query.setops"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "SELECT x1 FROM input INTERSECT ALL SELECT x2 FROM input ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/setops.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.setops.t004"
+form = "dd.query.setops"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "SELECT x1 AS a FROM input UNION BY NAME SELECT x2 AS a FROM input ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/setops.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.setops.t005"
+form = "dd.query.setops"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input EXCEPT ALL SELECT 3 ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/setops.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.values.t001"
+form = "dd.query.values"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM (VALUES (1, 'a'), (2, NULL)) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/values.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.values.t002"
+form = "dd.query.values"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM (VALUES (1), (3)) v (a) ORDER BY a"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/values.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.where.t001"
+form = "dd.query.where"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input WHERE x1 > 0 AND g = 'a' ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/where.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.where.t002"
+form = "dd.query.where"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input WHERE x1 IS NULL OR x1 BETWEEN -7 AND 0 ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/where.toml#t002_types"]
+required = true
+
+[[obligation]]
 id = "dd.query.window.t001"
 form = "dd.query.window"
 kind = "type_combination"
@@ -90,4 +420,59 @@ note = "SELECT rank() OVER w AS r FROM input WINDOW w AS (ORDER BY x1) ORDER BY 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/window.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.with.t001"
+form = "dd.query.with"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "WITH a AS (SELECT x1 FROM input), b AS (SELECT x1 * 2 AS y FROM a) SELECT y FROM b ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.with.t002"
+form = "dd.query.with"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 4) SELECT n FROM r ORDER BY n"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.with.t003"
+form = "dd.query.with"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "WITH RECURSIVE r(n) AS (SELECT CAST(1 AS BIGINT) UNION ALL SELECT n + 1 FROM r WHERE n < 600) SELECT count(*) AS c, max(n) AS m FROM r"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.with.t004"
+form = "dd.query.with"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "WITH a AS MATERIALIZED (SELECT x1 FROM input) SELECT count(*) AS r FROM a"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.with.table-statement.t001"
+form = "dd.query.with.table-statement"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM (TABLE input) ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.table-statement.toml#t001_types"]
 required = true

@@ -928,3 +928,134 @@ constructs = ["node:struct"]
 forms = ["dd.expressions.struct.tuple-literal"]
 reason = "(1, 'a') reads as the tuple node a comprehension's `x, i` binding also makes; the form's cases must write it."
 constructs = ["node:tuple"]
+
+# CASE, IN, and the subquery expressions.
+[[link]]
+constructs = ["node:case"]
+forms = ["dd.expressions.case"]
+
+[[no_form]]
+constructs = ["spelling:case_searched", "spelling:case_simple"]
+reason = "The searched and simple spellings are both in the CASE form's grammar, which node:case links."
+
+[[link]]
+constructs = ["node:in"]
+forms = ["dd.expressions.in"]
+
+[[link]]
+constructs = ["node:exists"]
+forms = ["dd.expressions.subqueries.exists"]
+
+[[link]]
+constructs = ["node:any"]
+forms = ["dd.expressions.subqueries.quantified-comparison"]
+
+[[link]]
+constructs = ["node:all"]
+forms = ["dd.expressions.subqueries.quantified-comparison"]
+
+# The tree holds a scalar, EXISTS, IN and FROM subquery alike, so only the scalar form's own cases credit it.
+[[cited_forms]]
+forms = ["dd.expressions.subqueries.scalar-subquery"]
+reason = "A subquery node is the same in an expression, under EXISTS, IN or a quantifier, and in FROM; each form's cases must write it."
+constructs = ["node:subquery"]
+
+[[no_form]]
+constructs = ["node:subquery"]
+reason = "A subquery is part of the expression, FROM and quantified-comparison grammar of the forms around it."
+
+# Query clauses.
+[[link]]
+constructs = ["clause:where"]
+forms = ["dd.query.where"]
+
+[[link]]
+constructs = ["clause:with"]
+forms = ["dd.query.with"]
+
+[[link]]
+constructs = ["clause:with_recursive"]
+forms = ["dd.query.with"]
+
+[[link]]
+constructs = ["clause:fetch"]
+forms = ["dd.query.limit.fetch"]
+
+
+# The query statement, its select list and its ORDER BY and LIMIT clauses are in every case's shell, so no
+# construct key tells their forms apart; only each form's own cases credit it.
+[[cited_forms]]
+forms = ["dd.query.select", "dd.query.select-clause", "dd.query.from.from-first-select", "dd.query.with.table-statement"]
+reason = "A SELECT, a FROM-first SELECT and a TABLE statement read as one select node, whose select list every case writes; each form's cases must write it."
+constructs = ["node:select"]
+
+[[cited_forms]]
+forms = ["dd.query.limit.subscript-dot"]
+reason = "Every case orders its rows, so ORDER BY tells this form apart from no other; its cases must write the ORDER BY, LIMIT and OFFSET it documents."
+constructs = ["clause:order_by"]
+
+[[no_form]]
+constructs = ["clause:distinct", "clause:distinct_on", "clause:limit", "clause:offset"]
+reason = "DISTINCT and DISTINCT ON are in the select clause form's grammar, and LIMIT and OFFSET in the LIMIT and FETCH forms', which their own cases credit."
+
+[[link]]
+constructs = ["node:values"]
+forms = ["dd.query.values"]
+
+# Set operations: each operator links the set operations form; ALL, BY NAME and the EXCEPT spelling are its options.
+[[link]]
+constructs = ["node:union"]
+forms = ["dd.query.setops"]
+
+[[link]]
+constructs = ["node:except"]
+forms = ["dd.query.setops"]
+
+[[link]]
+constructs = ["node:intersect"]
+forms = ["dd.query.setops"]
+
+[[no_form]]
+constructs = ["clause:union_all", "clause:union_by_name", "clause:except_all", "clause:intersect_all", "spelling:except"]
+reason = "ALL, BY NAME and the EXCEPT keyword are options in the set operations form's grammar, which the operator nodes link."
+
+# Joins, each a join-clause of the FROM form.
+[[link]]
+constructs = ["join:inner"]
+forms = ["dd.query.from.from"]
+
+[[link]]
+constructs = ["join:left"]
+forms = ["dd.query.from.from"]
+
+[[link]]
+constructs = ["join:cross"]
+forms = ["dd.query.from.from"]
+
+[[link]]
+constructs = ["join:semi"]
+forms = ["dd.query.from.from"]
+
+[[link]]
+constructs = ["join:anti"]
+forms = ["dd.query.from.from"]
+
+# JOIN BY (TYPE ...) reads as the join it names.
+[[cited_forms]]
+forms = ["dd.query.from.join-by"]
+reason = "JOIN BY (TYPE INNER) reads as an inner join; the form's cases must write JOIN BY."
+constructs = ["join:inner"]
+
+[[link]]
+constructs = ["fn:REPEAT_ROW", "node:named_argument"]
+forms = ["dd.functions.utility.repeat-row"]
+
+# A table function WITH ORDINALITY reads as a lateral node; no other form names LATERAL, so only its own cases credit it.
+[[cited_forms]]
+forms = ["dd.query.from.with-ordinality"]
+reason = "The lateral node also holds a LATERAL subquery, which the FROM form's grammar covers; the form's cases must write WITH ORDINALITY."
+constructs = ["node:lateral"]
+
+[[no_form]]
+constructs = ["node:lateral"]
+reason = "A lateral table function or subquery is part of the FROM form's table-function and subquery grammar."

@@ -1,10 +1,10 @@
 use crate::cases::tests::helpers::{
-    load_listed, observed_problem, row_source_count, row_source_ordinal, source_sql_of,
-    translation_file, translation_problem,
+    load_listed, load_variant, observed_problem, row_source_count, row_source_ordinal,
+    source_sql_of, translation_file, translation_problem,
 };
 use crate::cases::tests::test_types::{
     HandSiblingTestCase, ListedDivergenceTestCase, LoadTestCase, RowOrdinalTestCase,
-    RowSourceTestCase, SourceSqlTestCase,
+    RowSourceTestCase, SourceSqlTestCase, WithExpansionTestCase,
 };
 
 #[test]
@@ -272,6 +272,58 @@ fn given_case_when_expanding_then_inputs_become_typed_rows_before_the_case_sql()
         hash("databricks"),
         "a case recorded on another warehouse has its own hash"
     );
+}
+
+#[test]
+fn given_a_query_with_its_own_with_when_expanding_then_its_ctes_follow_the_input_relation() {
+    let input = "input AS (\n  \
+        SELECT 1 AS ordinal, CAST('b' AS VARCHAR) AS a\n  \
+        UNION ALL\n  \
+        SELECT 2 AS ordinal, CAST('a' AS VARCHAR) AS a\n)";
+    let test_cases = [
+        WithExpansionTestCase {
+            description: "a plain WITH continues the input relation's",
+            query: "WITH s AS (SELECT a FROM input) SELECT a FROM s ORDER BY a",
+            expected_sql: "WITH {input}, s AS (SELECT a FROM input) SELECT a FROM s ORDER BY a",
+        },
+        WithExpansionTestCase {
+            description: "WITH RECURSIVE leads the whole clause, its column list and a later CTE kept",
+            query: "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3), \
+                s AS (SELECT n FROM r) SELECT a, n FROM input, s ORDER BY a, n",
+            expected_sql: "WITH RECURSIVE {input}, r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3), \
+                s AS (SELECT n FROM r) SELECT a, n FROM input, s ORDER BY a, n",
+        },
+        WithExpansionTestCase {
+            description: "the keywords match without case",
+            query: "with recursive r(n) AS (SELECT 1) SELECT n FROM r ORDER BY n",
+            expected_sql: "WITH RECURSIVE {input}, r(n) AS (SELECT 1) SELECT n FROM r ORDER BY n",
+        },
+        WithExpansionTestCase {
+            description: "a CTE named recursive_rows is no RECURSIVE keyword",
+            query: "WITH recursive_rows AS (SELECT a FROM input) SELECT a FROM recursive_rows ORDER BY a",
+            expected_sql: "WITH {input}, recursive_rows AS (SELECT a FROM input) \
+                SELECT a FROM recursive_rows ORDER BY a",
+        },
+    ];
+
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let source_sql = load_variant(
+            directory.path(),
+            "query = \"SELECT a FROM input ORDER BY a\"",
+            &format!("query = \"{}\"", test_case.query),
+        )
+        .expect("the variant loads")
+        .into_iter()
+        .find(|case| case.reference == "string/concat.toml#sorted")
+        .map(|case| case.source_sql);
+        assert_eq!(
+            source_sql,
+            Some(test_case.expected_sql.replace("{input}", input)),
+            "{}",
+            test_case.description
+        );
+    }
 }
 
 #[test]

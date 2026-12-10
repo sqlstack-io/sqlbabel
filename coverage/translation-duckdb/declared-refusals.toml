@@ -450,3 +450,11 @@ statements = [
   "translation/functions/aggregates.arg-min-nulls-last.toml#t007_ties",
   "translation/functions/aggregates.arg-min.toml#t007_ties",
 ]
+
+[[declared]]
+id = "recursion-limit-raise"
+divergence = "recursion_limit_raise"
+reason = "BigQuery stops a recursive CTE with an error once it reaches 500 iterations, where DuckDB runs until a round adds no row; the converted WITH RECURSIVE raises past 500 iterations rather than return other rows."
+statements = [
+  "translation/query/with.toml#t003_types",
+]
