@@ -376,3 +376,80 @@ def test_given_an_unfitted_case_when_building_then_it_cites_nothing_and_no_id_mo
         test_case.expected_rows,
         0,
     ), test_case.description
+
+
+ROWS_FILE: str = """
+construct = "db.functions.abs"
+
+[[case]]
+id = "p001"
+description = "abs on values it accepts, for the INT type obligation"
+columns = [{ name = "x1", type = "INT" }]
+tags = ["type-combination"]
+
+[[case]]
+id = "p002"
+description = "abs on a type no generated case covers"
+columns = [{ name = "x1", type = "STRING" }]
+tags = ["type-combination"]
+"""
+ROWS_REFERENCE: str = "cases/translation/functions/abs.rows.np.hand.toml"
+
+
+def test_given_rows_cases_when_building_then_each_cites_beside_its_types_obligation_which_keeps_its_id(
+    tmp_path: Path,
+) -> None:
+    catalogue, cases, out = small_root(root=tmp_path)
+    paths: list[str] = ["--cases", str(cases), "--catalogue", str(catalogue), "--out", str(out)]
+    paths += ["--grammar", str(tmp_path / "absent.toml")]
+    run_build(paths)
+    (cases / "translation" / "functions" / "abs.rows.np.hand.toml").write_text(ROWS_FILE)
+
+    code: int = run_build(paths)
+
+    rows: list[dict[str, str | list[str]]] = tomllib.loads((out / "functions.toml").read_text())[
+        "obligation"
+    ]
+    by_case: dict[str, tuple[str, tuple[str, ...]]] = {
+        str(row["cases"][0]): (str(row["id"]), tuple(row["cases"])) for row in rows
+    }
+    assert (code, run_build([*paths, "--check"])) == (0, 0)
+    assert by_case["cases/translation/functions/abs.toml#t001"] == (
+        "db.functions.abs.t001",
+        ("cases/translation/functions/abs.toml#t001", f"{ROWS_REFERENCE}#p001"),
+    )
+    assert by_case["cases/translation/functions/abs.toml#t003"] == (
+        "db.functions.abs.t002",
+        ("cases/translation/functions/abs.toml#t003",),
+    )
+    assert by_case[f"{ROWS_REFERENCE}#p002"][1] == (f"{ROWS_REFERENCE}#p002",)
+    assert f"{ROWS_REFERENCE}#p001" not in by_case
+
+
+def test_given_a_rows_case_when_its_types_case_returns_rows_or_it_heads_an_obligation_then_it_stands_alone(
+    tmp_path: Path,
+) -> None:
+    catalogue, cases, out = small_root(root=tmp_path)
+    paths: list[str] = ["--cases", str(cases), "--catalogue", str(catalogue), "--out", str(out)]
+    paths += ["--grammar", str(tmp_path / "absent.toml")]
+    run_build(paths)
+    (cases / "translation" / "functions" / "abs.rows.np.hand.toml").write_text(ROWS_FILE)
+    hashes: Path = tmp_path / "hashes.json"
+    hashes.write_text('[{"case_hash": "h1", "case_reference": "translation/functions/abs.toml#t001"}]')
+    (tmp_path / "receipts").mkdir()
+    (tmp_path / "receipts" / "h1.json").write_text('{"outcome": "rows"}')
+
+    def cited() -> dict[str, tuple[str, tuple[str, ...]]]:
+        rows = tomllib.loads((out / "functions.toml").read_text())["obligation"]
+        return {str(row["cases"][0]): (str(row["id"]), tuple(row["cases"])) for row in rows}
+
+    run_build([*paths, "--hashes", str(hashes), "--receipts", str(tmp_path / "receipts")])
+    returned: dict[str, tuple[str, tuple[str, ...]]] = cited()
+    run_build(paths)
+
+    assert returned["cases/translation/functions/abs.toml#t001"][1] == (
+        "cases/translation/functions/abs.toml#t001",
+    )
+    assert returned[f"{ROWS_REFERENCE}#p001"][1] == (f"{ROWS_REFERENCE}#p001",)
+    assert cited()[f"{ROWS_REFERENCE}#p001"] == returned[f"{ROWS_REFERENCE}#p001"]
+    assert run_build([*paths, "--check"]) == 0

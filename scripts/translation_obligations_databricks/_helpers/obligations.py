@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import tomllib
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -30,6 +31,7 @@ from scripts.translation_obligations_databricks.constants import (
     READING,
     READINGS,
     ROWS,
+    ROWS_FILE,
     SILENT_REASON,
     TRANSLATION_DIR,
     TYPE_COMBINATION,
@@ -129,6 +131,31 @@ def _stand_ins(*, entry: Entry, entries: list[Entry], declared: dict[str, str]) 
     ]
 
 
+def _rows_case(*, reference: str) -> bool:
+    """Whether `reference` is a hand-written rows case."""
+    return re.search(ROWS_FILE, reference) is not None
+
+
+def _rows_joins(
+    *, entries: list[Entry], sources: dict[str, str], standing: set[str]
+) -> dict[str, list[str]]:
+    """Each type combination's own case that returns no rows on the source, with the rows cases of its
+    form and types citing beside it; a rows case `standing` already heads an obligation of its own."""
+    joins: dict[str, list[str]] = defaultdict(list)
+    for form, reference, case, (kind, _) in entries:
+        if kind != TYPE_COMBINATION or not _rows_case(reference=reference) or reference in standing:
+            continue
+        for other_form, other, other_case, (other_kind, _) in entries:
+            if (
+                (other_form, other_kind) == (form, kind)
+                and not _rows_case(reference=other)
+                and sources.get(other) != ROWS
+                and _target(case=other_case) == _target(case=case)
+            ):
+                joins[other].append(reference)
+    return joins
+
+
 def _citation(
     *, entry: Entry, entries: list[Entry], declared: dict[str, str], numbers: dict[str, str]
 ) -> tuple[list[str], str]:
@@ -210,7 +237,9 @@ def _kept_ids(
     for row in committed:
         form: str = str(row["form"])
         identity: str = _grammar_identity(obligation=row)
-        cited: list[str] = list(row.get("cases", []))
+        cited: list[str] = [
+            case for case in row.get("cases", []) if not _rows_case(reference=str(case))
+        ] or list(row.get("cases", []))
         if (form, identity) in grammar_keys:
             pass
         elif str(row["note"]).endswith(LOUD_NOTE):
@@ -239,9 +268,23 @@ def family_text(
     grammar: list[Case] | None = None,
     declared: dict[str, str] | None = None,
     history: History = ([], set()),
+    sources: dict[str, str] | None = None,
 ) -> str:
-    """One family's obligations file in case order, then its grammar ones; ids from `history`."""
-    ordered: list[Entry] = sorted(entries, key=lambda e: (e[0], e[1]))
+    """One family's obligations file in case order, then its grammar ones; ids from `history`. A rows
+    case cites beside each type combination of its form and types whose own case returns no rows on the
+    source (`sources`), and stands alone without one or when it already heads a committed obligation."""
+    standing: set[str] = {
+        str(cases[0])
+        for cases in (row.get("cases") or [""] for row in history[0])
+        if _rows_case(reference=str(cases[0]))
+    }
+    joins: dict[str, list[str]] = _rows_joins(
+        entries=entries, sources=sources or {}, standing=standing
+    )
+    joined: set[str] = {reference for references in joins.values() for reference in references}
+    ordered: list[Entry] = sorted(
+        (entry for entry in entries if entry[1] not in joined), key=lambda e: (e[0], e[1])
+    )
     grammar = grammar or []
     committed, retired = history
     keys: list[tuple[str, str]] = [(form, reference) for form, reference, _, _ in ordered]
@@ -265,6 +308,7 @@ def family_text(
         cited, note = _citation(
             entry=entry, entries=ordered, declared=declared or {}, numbers=numbers
         )
+        cited += [rows for rows in joins.get(reference, []) if rows not in cited]
         fields: list[tuple[str, str]] = [
             ("id", ids[(form, reference)]),
             ("form", form),

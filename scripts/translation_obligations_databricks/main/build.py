@@ -47,13 +47,14 @@ def _check(*, out: Path, texts: dict[Path, str]) -> int:
 
 def _texts(*, arguments: argparse.Namespace, grammar: dict[str, list[Case]]) -> dict[Path, str]:
     """Each family's obligations file as the build writes it, keeping its committed ids."""
+    sources: dict[str, str] = source_outcomes(
+        hashes=arguments.hashes, receipts=arguments.receipts, prefix=CASES_PREFIX
+    )
     families: dict[str, list[Entry]] = family_entries(
         cases=arguments.cases,
         live=live_forms(catalogue=arguments.catalogue),
         unfitted=unfitted_cases(unfitted=arguments.unfitted),
-        sources=source_outcomes(
-            hashes=arguments.hashes, receipts=arguments.receipts, prefix=CASES_PREFIX
-        ),
+        sources=sources,
     )
     declared: dict[str, str] = declared_failures(
         declared=arguments.declared, policy=arguments.policy, review=arguments.review
@@ -66,6 +67,7 @@ def _texts(*, arguments: argparse.Namespace, grammar: dict[str, list[Case]]) -> 
             grammar=grammar.get(family),
             declared=declared,
             history=(committed_rows(path=arguments.out / f"{family}.toml"), retired),
+            sources=sources,
         )
         for family in sorted(set(families) | set(grammar))
     }
