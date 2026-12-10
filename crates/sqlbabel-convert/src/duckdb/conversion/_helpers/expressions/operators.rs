@@ -358,6 +358,12 @@ pub(crate) fn compare(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(COMPARISON_RULE);
+    if left.data_type == DuckdbType::Struct || right.data_type == DuckdbType::Struct {
+        return Err(outside(
+            kind,
+            "DuckDB compares a STRUCT's NULL fields as values, where BigQuery returns NULL, and BigQuery cannot order STRUCTs, so no rule compares them".to_owned(),
+        ));
+    }
     let (left, right, doubles) = comparable(kind, left, right)?;
     if let Some(value) = fold_comparison(kind, &left, &right) {
         return Ok(value);
@@ -695,6 +701,7 @@ pub(crate) fn computed(sql: String, data_type: DuckdbType, atomic: bool) -> Emit
         integer_literal: false,
         json_read: None,
         list_null: ListNull::Unknown,
+        fields: Vec::new(),
     }
 }
 

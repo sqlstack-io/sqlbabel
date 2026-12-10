@@ -5,6 +5,39 @@
 # statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
+id = "dd.expressions.array.array-type.t001"
+form = "dd.expressions.array.array-type"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "CAST(x1 AS DOUBLE[3]) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.array-type.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.array.array-type.t002"
+form = "dd.expressions.array.array-type"
+kind = "null_argument"
+target = "DOUBLE[]"
+note = "CAST(x1 AS DOUBLE[3]) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.array-type.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.array.array-type.t003"
+form = "dd.expressions.array.array-type"
+kind = "type_combination"
+target = "no input"
+note = "The literal CAST([1, 2, 3] AS INTEGER[3])."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.array-type.toml#t005_literal"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.blob.op-concat.t001"
 form = "dd.expressions.blob.op-concat"
 kind = "type_combination"
@@ -3492,6 +3525,72 @@ cases = ["cases/translation/expressions/list.op-and-and.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "dd.expressions.list.op-arrow-distance.t001"
+form = "dd.expressions.list.op-arrow-distance"
+kind = "type_combination"
+target = "DOUBLE[], DOUBLE[]"
+note = "x1 <-> x2 with arguments of type DOUBLE[], DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-arrow-distance.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-arrow-distance.t002"
+form = "dd.expressions.list.op-arrow-distance"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "x1 <-> x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-arrow-distance.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-arrow-distance.t003"
+form = "dd.expressions.list.op-arrow-distance"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "x1 <-> x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-arrow-distance.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-arrow-distance.t004"
+form = "dd.expressions.list.op-arrow-distance"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "x1 <-> x2 with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-arrow-distance.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-arrow-distance.t005"
+form = "dd.expressions.list.op-arrow-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "x1 <-> x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-arrow-distance.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-arrow-distance.t006"
+form = "dd.expressions.list.op-arrow-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "x1 <-> x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-arrow-distance.toml#t008_null"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.list.op-colon-subscript.t001"
 form = "dd.expressions.list.op-colon-subscript"
 kind = "type_combination"
@@ -3830,6 +3929,72 @@ note = "x1 @> x2 with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/list.op-contains.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-spaceship.t001"
+form = "dd.expressions.list.op-spaceship"
+kind = "type_combination"
+target = "DOUBLE[], DOUBLE[]"
+note = "x1 <=> x2 with arguments of type DOUBLE[], DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-spaceship.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-spaceship.t002"
+form = "dd.expressions.list.op-spaceship"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "x1 <=> x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-spaceship.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-spaceship.t003"
+form = "dd.expressions.list.op-spaceship"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "x1 <=> x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-spaceship.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-spaceship.t004"
+form = "dd.expressions.list.op-spaceship"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "x1 <=> x2 with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-spaceship.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-spaceship.t005"
+form = "dd.expressions.list.op-spaceship"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "x1 <=> x2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-spaceship.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.list.op-spaceship.t006"
+form = "dd.expressions.list.op-spaceship"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "x1 <=> x2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/list.op-spaceship.toml#t008_null"]
 required = true
 
 [[obligation]]
@@ -6162,6 +6327,292 @@ note = "x1 NOT SIMILAR TO '[a-c],.*' with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/pattern-matching.similar-to.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-dot.t001"
+form = "dd.expressions.struct.op-dot"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "x1.a with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-dot.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-dot.t002"
+form = "dd.expressions.struct.op-dot"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "x1.a with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-dot.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-dot.t003"
+form = "dd.expressions.struct.op-dot"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "x1.b with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-dot.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-dot.t004"
+form = "dd.expressions.struct.op-dot"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "x1.b with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-dot.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-subscript.t001"
+form = "dd.expressions.struct.op-subscript"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "x1['a'] with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-subscript.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-subscript.t002"
+form = "dd.expressions.struct.op-subscript"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "x1['a'] with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-subscript.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-subscript.t003"
+form = "dd.expressions.struct.op-subscript"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "row(x1, x2)[2] with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-subscript.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-subscript.t004"
+form = "dd.expressions.struct.op-subscript"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "row(x1, x2)[2] with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-subscript.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.op-subscript.t005"
+form = "dd.expressions.struct.op-subscript"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "row(x1, x2)[2] with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.op-subscript.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.row.t001"
+form = "dd.expressions.struct.row"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "ROW(x1, x2) with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.row.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.row.t002"
+form = "dd.expressions.struct.row"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "ROW(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.row.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.row.t003"
+form = "dd.expressions.struct.row"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "ROW(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.row.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.row.t004"
+form = "dd.expressions.struct.row"
+kind = "type_combination"
+target = "no input"
+note = "The literal ROW(1, 'x')."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.row.toml#t006_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.struct-literal.t001"
+form = "dd.expressions.struct.struct-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal {'a': 1, 'b': 'x'}."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.struct-literal.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.struct-literal.t002"
+form = "dd.expressions.struct.struct-literal"
+kind = "type_combination"
+target = "no input"
+note = "The literal {'k': NULL}."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.struct-literal.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.struct-literal.t003"
+form = "dd.expressions.struct.struct-literal"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "{'a': x1, 'b': x2} with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.struct-literal.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.struct-literal.t004"
+form = "dd.expressions.struct.struct-literal"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "{'a': x1, 'b': x2} with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.struct-literal.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.struct-literal.t005"
+form = "dd.expressions.struct.struct-literal"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "{'a': x1, 'b': x2} with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.struct-literal.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.struct-type.t001"
+form = "dd.expressions.struct.struct-type"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "CAST(x1 AS STRUCT(a BIGINT, b VARCHAR)) with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.struct-type.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.struct-type.t002"
+form = "dd.expressions.struct.struct-type"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "CAST(x1 AS STRUCT(a BIGINT, b VARCHAR)) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.struct-type.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.tuple-literal.t001"
+form = "dd.expressions.struct.tuple-literal"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "(x1, x2) with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.tuple-literal.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.tuple-literal.t002"
+form = "dd.expressions.struct.tuple-literal"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.tuple-literal.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.tuple-literal.t003"
+form = "dd.expressions.struct.tuple-literal"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.tuple-literal.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.tuple-type.t001"
+form = "dd.expressions.struct.tuple-type"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "CAST(ROW(x1, x2) AS TUPLE(BIGINT, VARCHAR)) with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.tuple-type.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.tuple-type.t002"
+form = "dd.expressions.struct.tuple-type"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "CAST(ROW(x1, x2) AS TUPLE(BIGINT, VARCHAR)) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.tuple-type.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.struct.tuple-type.t003"
+form = "dd.expressions.struct.tuple-type"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "CAST(ROW(x1, x2) AS TUPLE(BIGINT, VARCHAR)) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct.tuple-type.toml#t003_null"]
 required = true
 
 [[obligation]]

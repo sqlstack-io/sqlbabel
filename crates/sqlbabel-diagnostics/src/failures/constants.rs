@@ -262,6 +262,21 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Invalid input for hex digit", ErrorKind::InvalidArgument),
     ("Invalid input for binary digit", ErrorKind::InvalidArgument),
     ("'to_base' ", ErrorKind::InvalidArgument),
+    (
+        "argument can not contain NULL values",
+        ErrorKind::InvalidArgument,
+    ),
+    ("list dimensions must be equal", ErrorKind::InvalidArgument),
+    ("Cannot cast list with length", ErrorKind::InvalidArgument),
+    ("Period must be greater than 0", ErrorKind::InvalidArgument),
+    (
+        "Day intervals cannot have time component",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Month intervals cannot have day or time component",
+        ErrorKind::InvalidArgument,
+    ),
     ("Invalid UTF8 Codepoint", ErrorKind::InvalidArgument),
     ("Could not decode string", ErrorKind::InvalidArgument),
     ("Could not parse string", ErrorKind::InvalidArgument),

@@ -179,6 +179,16 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
 
 [[comparator.type_equality]]
+snowflake = "STRUCT<a: INT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<a: STRING>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
 snowflake = "STRUCT<a: BIGINT, b: STRING>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
@@ -652,7 +662,7 @@ reason = "CURRENT_TIMEZONE converts as DuckDB's session time zone, which is the 
 # last of repeated keys. The converted SQL reads only JSON both are shown to read alike and raises otherwise.
 
 [divergences.json_fidelity]
-constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract"]
+constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract", "fn:FROM_JSON", "fn:TO_JSON", "fn:SCHEMA_OF_JSON", "fn:VARIANT_GET", "fn:TRY_VARIANT_GET", "fn:TO_VARIANT_OBJECT", "fn:SCHEMA_OF_VARIANT"]
 replay = "warn"
 default = "allow"
 failure = "loud"

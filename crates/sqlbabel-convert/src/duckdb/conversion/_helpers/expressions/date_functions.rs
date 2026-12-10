@@ -1,10 +1,14 @@
 //! DuckDB's functions over dates, times and timestamps beyond their parts: differences, truncation, day and month names, epoch counts, buckets, formatting, parsing and the values built from numbers, in a session whose time zone is UTC.
 
+use std::cmp::Ordering;
+
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, temporal_arithmetic};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
+use crate::duckdb::conversion::_helpers::expressions::lists::{never_null, unless_null};
 use crate::duckdb::conversion::_helpers::expressions::operators::{Arithmetic, computed};
+use crate::duckdb::conversion::_helpers::expressions::strings::{is_null, known_integer};
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     days_in_month, digit_value, range_error,
 };
@@ -14,13 +18,14 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
-    FEBRUARY, HOURS_PER_DAY, LAST_LOOKAHEAD, MARCH_TO_DECEMBER, MAX_YEAR, MICROS_PER_DAY,
-    MICROS_PER_SECOND, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOSECOND_ERROR,
+    BUCKET_DAYS_ERROR, BUCKET_MONTHS_ERROR, BUCKET_PERIOD_ERROR, FEBRUARY, HOURS_PER_DAY,
+    LAST_LOOKAHEAD, MARCH_TO_DECEMBER, MAX_YEAR, MICROS_PER_DAY, MICROS_PER_HOUR,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOSECOND_ERROR,
     NON_FINITE_INTERVAL_DIVERGENCE, PARSE_LOOSE_ERROR, PARSE_RANGE_ERROR, PARSE_REJECTED_ERROR,
     REPEAT_LOOKAHEAD_HOURS, SECONDS_PER_MINUTE, SECONDS_RANGE_ERROR, SESSION_ZONE_DIVERGENCE,
     TEMPORAL_RANGE_DIVERGENCE, TEMPORAL_RANGE_ERROR, TEMPORAL_RULE, TEXT_RAISE_DIVERGENCE,
-    TRY_STRPTIME_FUNCTION, UNKNOWN_ZONE, UTC_ZONE, ZONE_NAME_DIVERGENCE, ZONE_NAME_ERROR,
-    ZONE_NAME_TEXT,
+    TIME_RANGE_ERROR, TRY_STRPTIME_FUNCTION, UNKNOWN_ZONE, UTC_ZONE, ZONE_NAME_DIVERGENCE,
+    ZONE_NAME_ERROR, ZONE_NAME_TEXT,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
@@ -126,19 +131,16 @@ pub(crate) fn date_function(
             );
             temporal_arithmetic(name, Arithmetic::Subtract, (&now, by), site)
         }
-        ("age", _) => {
-            return refused(
-                "DuckDB's age counts years, months and days field by field, borrowing a month's days, which no rule writes",
-            );
-        }
+        ("age", _) => aged(name, args, site),
         ("get_current_time", _) => {
             return refused(
                 "DuckDB's get_current_time is a TIME WITH TIME ZONE, which BigQuery has no type for",
             );
         }
-        ("make_time", _) => {
+        ("make_time", [h, mi, s]) if integers(&[h, mi]) => made_time(name, [h, mi, s], site),
+        ("make_time", [_, _, _]) => {
             return refused(
-                "DuckDB's make_time carries rounded seconds up to 24:00:00, which no short rule raises on as BigQuery must",
+                "DuckDB casts a non-integer hour or minute first, which no rule writes",
             );
         }
         ("date_diff" | "datediff" | "date_sub" | "datesub", _) => Err(arity(name, args.len())),
@@ -646,6 +648,123 @@ fn second_micros(name: &str, seconds: &Emitted) -> Result<String, Refusal> {
     ))
 }
 
+/// `age(a, b)`: the interval DuckDB counts from `b` to `a` field by field, borrowing a day from the time of day and the earlier value's month's days, negative where `a` is earlier; `age(x)` counts from today's midnight. A TIMESTAMPTZ's fields are read in the session's zone, UTC.
+fn aged(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(TEMPORAL_RULE);
+    let today = computed(
+        "DATETIME(CURRENT_DATE())".to_owned(),
+        DuckdbType::Timestamp,
+        true,
+    );
+    let (a, b) = match args {
+        [x] => (&today, x),
+        [a, b] => (a, b),
+        _ => return Err(arity(name, args.len())),
+    };
+    let kinds: Vec<DuckdbType> = args
+        .iter()
+        .map(|arg| arg.data_type)
+        .filter(|data_type| *data_type != DuckdbType::Null)
+        .collect();
+    let zoned = match kinds.as_slice() {
+        [] | [DuckdbType::Timestamp] | [DuckdbType::Timestamp, DuckdbType::Timestamp] => false,
+        [DuckdbType::TimestampTz] | [DuckdbType::TimestampTz, DuckdbType::TimestampTz] => true,
+        _ => {
+            return Err(outside_function(
+                name,
+                "no rule converts age other than of TIMESTAMPs or of TIMESTAMPTZs, which DuckDB casts between first".to_owned(),
+            ));
+        }
+    };
+    if args.iter().any(is_null) {
+        return Ok(constant(Constant::Null, DuckdbType::Interval));
+    }
+    if zoned {
+        site.log.divergence(SESSION_ZONE_DIVERGENCE, name);
+    }
+    let wall = |x: &Emitted| match x.data_type {
+        DuckdbType::TimestampTz => format!("DATETIME({})", x.sql),
+        _ => x.sql.clone(),
+    };
+    let (wa, wb) = (wall(a), wall(b));
+    let [hi, lo, t, d, span] = ["hi", "lo", "t", "d", "span"].map(|base| site.scope.fresh(base));
+    let sql = format!(
+        "WITH({hi} AS GREATEST({wa}, {wb}), {lo} AS LEAST({wa}, {wb}), \
+         {t} AS TIME_DIFF(TIME({hi}), TIME({lo}), MICROSECOND), \
+         {d} AS EXTRACT(DAY FROM {hi}) - EXTRACT(DAY FROM {lo}) - IF({t} < 0, 1, 0), \
+         {span} AS MAKE_INTERVAL(month => DATE_DIFF(DATE({hi}), DATE({lo}), MONTH) - IF({d} < 0, 1, 0), \
+         day => IF({d} < 0, {d} + EXTRACT(DAY FROM LAST_DAY(DATE({lo}))), {d})) \
+         + INTERVAL IF({t} < 0, {t} + {MICROS_PER_DAY}, {t}) MICROSECOND, \
+         IF({wa} < {wb}, -{span}, {span}))"
+    );
+    Ok(computed(sql, DuckdbType::Interval, true))
+}
+
+/// `make_time(hour, minute, seconds)`: the microseconds of the day DuckDB adds up, raising where DuckDB does and on exactly 24:00:00, which BigQuery's TIME cannot hold; folded where every field is known.
+fn made_time(name: &str, fields: [&Emitted; 3], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(TEMPORAL_RULE);
+    let [h, mi, s] = fields;
+    if fields.iter().any(|field| is_null(field)) {
+        return Ok(constant(Constant::Null, DuckdbType::Time));
+    }
+    site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, name);
+    let micros = second_micros(name, s)?;
+    if let (Some(hour), Some(minute), Ok(micros)) =
+        (known_integer(h), known_integer(mi), micros.parse::<i128>())
+    {
+        let total = (hour * MINUTES_PER_HOUR as i128 + minute)
+            * (SECONDS_PER_MINUTE * MICROS_PER_SECOND) as i128
+            + micros;
+        let fields_fit = (0..=HOURS_PER_DAY as i128).contains(&hour)
+            && (0..MINUTES_PER_HOUR as i128).contains(&minute);
+        let sql = match (fields_fit, total.cmp(&(MICROS_PER_DAY as i128))) {
+            (true, Ordering::Less) => format!("TIME '{}'", civil(total as i64).1),
+            (true, Ordering::Equal) => range_error(DuckdbType::Time, TEMPORAL_RANGE_ERROR),
+            _ => range_error(DuckdbType::Time, TIME_RANGE_ERROR),
+        };
+        return Ok(computed(sql, DuckdbType::Time, true));
+    }
+    let raise = range_error(DuckdbType::Time, TIME_RANGE_ERROR);
+    let (seconds_known, seconds_zero) = match micros.parse::<i64>() {
+        Ok(0) => (true, true),
+        Ok(_) => (true, false),
+        Err(_) => (false, false),
+    };
+    let ranges = [(h, HOURS_PER_DAY), (mi, MINUTES_PER_HOUR - 1)];
+    let known_outside = ranges.iter().any(|(field, last)| {
+        known_integer(field).is_some_and(|value| !(0..=i128::from(*last)).contains(&value))
+    });
+    let checks: Vec<String> = ranges
+        .iter()
+        .filter(|(field, _)| known_integer(field).is_none())
+        .map(|(field, last)| format!("{} BETWEEN 0 AND {last}", field.sql))
+        .collect();
+    let terms: Vec<String> = [(h, MICROS_PER_HOUR), (mi, MICROS_PER_MINUTE)]
+        .iter()
+        .filter(|(field, _)| !matches!(known_integer(field), Some(0)))
+        .map(|(field, scale)| format!("{} * {scale}", field.operand()))
+        .chain((!seconds_zero).then_some(micros))
+        .collect();
+    let t = site.scope.fresh("t");
+    let past = match checks.is_empty() {
+        true => format!("{t} > {MICROS_PER_DAY}"),
+        false => format!("NOT ({}) OR {t} > {MICROS_PER_DAY}", checks.join(" AND ")),
+    };
+    let sql = match known_outside {
+        true => raise,
+        false => format!(
+            "WITH({t} AS {total}, CASE WHEN {past} THEN {raise} WHEN {t} = {MICROS_PER_DAY} THEN {midnight} ELSE TIME_ADD(TIME '00:00:00', INTERVAL {t} MICROSECOND) END)",
+            total = terms.join(" + "),
+            midnight = range_error(DuckdbType::Time, TEMPORAL_RANGE_ERROR),
+        ),
+    };
+    let value = computed(sql, DuckdbType::Time, true);
+    match known_outside || !seconds_known {
+        true => Ok(unless_null(&[h, mi, s], value, site)),
+        false => Ok(value),
+    }
+}
+
 /// The wall time `make_timestamp(year, month, day, hour, minute, seconds)` builds, with BigQuery's own raise where a field leaves its range.
 fn wall_time(name: &str, fields: [&Emitted; 6]) -> Result<String, Refusal> {
     let [y, m, d, h, mi, s] = fields;
@@ -1019,7 +1138,12 @@ fn bucketed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
         _ => return Err(arity(name, args.len())),
     };
     let Some(Constant::Interval(span)) = width.constant else {
-        return refused("no rule buckets by a width known only when the query runs");
+        return match (width.data_type, third) {
+            (DuckdbType::Interval, None) => runtime_bucket(name, width, x, site),
+            _ => refused(
+                "no rule buckets by a width known only when the query runs from an offset or origin",
+            ),
+        };
     };
     let months = span.months != 0;
     if span.months < 0
@@ -1122,6 +1246,93 @@ fn bucketed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
             ));
         }
     };
+    Ok(computed(sql, x.data_type, true))
+}
+
+/// `time_bucket(width, x)` of a width known only when the query runs: by its microseconds from 2000-01-03 where it has no months, by its months from 2000-01-01 where it has only months, raising as DuckDB does on any other width; a TIMESTAMPTZ's width may not mix days with time, as DuckDB's ICU buckets read days on the calendar.
+fn runtime_bucket(
+    name: &str,
+    width: &Emitted,
+    x: &Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let [w, m, d, p, u] = ["w", "m", "d", "p", "u"].map(|base| site.scope.fresh(base));
+    let (by_micros, by_months) = match x.data_type {
+        DuckdbType::Date => (
+            format!(
+                "DATE(DATETIME_BUCKET(CAST({} AS DATETIME), INTERVAL {u} MICROSECOND, DATETIME '2000-01-03 00:00:00'))",
+                x.sql
+            ),
+            format!(
+                "DATE_BUCKET({}, INTERVAL {m} MONTH, DATE '2000-01-01')",
+                x.sql
+            ),
+        ),
+        DuckdbType::Timestamp => (
+            format!(
+                "DATETIME_BUCKET({}, INTERVAL {u} MICROSECOND, DATETIME '2000-01-03 00:00:00')",
+                x.sql
+            ),
+            format!(
+                "DATETIME_BUCKET({}, INTERVAL {m} MONTH, DATETIME '2000-01-01 00:00:00')",
+                x.sql
+            ),
+        ),
+        DuckdbType::TimestampTz => {
+            site.log.divergence(SESSION_ZONE_DIVERGENCE, name);
+            (
+                format!(
+                    "TIMESTAMP_BUCKET({}, INTERVAL {u} MICROSECOND, TIMESTAMP '2000-01-03 00:00:00+00')",
+                    x.sql
+                ),
+                format!(
+                    "TIMESTAMP(DATETIME_BUCKET(DATETIME({}), INTERVAL {m} MONTH, DATETIME '2000-01-01 00:00:00'))",
+                    x.sql
+                ),
+            )
+        }
+        other => {
+            return Err(outside_function(
+                name,
+                format!("no rule buckets a {}", other.name()),
+            ));
+        }
+    };
+    if [width, x].into_iter().any(is_null) {
+        return Ok(constant(Constant::Null, x.data_type));
+    }
+    site.log.divergence(TEMPORAL_RANGE_DIVERGENCE, name);
+    let raise = |message: &str| range_error(x.data_type, message);
+    let mut nulls: Vec<String> = Vec::new();
+    if !never_null(width, site) {
+        nulls.push(format!("{w} IS NULL"));
+    }
+    if !never_null(x, site) {
+        nulls.push(format!("{} IS NULL", x.operand()));
+    }
+    let null_arm = match nulls.is_empty() {
+        true => String::new(),
+        false => format!("WHEN {} THEN NULL ", nulls.join(" OR ")),
+    };
+    let period = raise(BUCKET_PERIOD_ERROR);
+    let arms = match x.data_type {
+        DuckdbType::TimestampTz => format!(
+            "WHEN {m} = 0 AND ({d} = 0 OR {p} = 0) AND {u} > 0 THEN {by_micros} WHEN {m} > 0 AND {d} = 0 AND {p} = 0 THEN {by_months} \
+             WHEN {m} = 0 AND ({d} = 0 OR {p} = 0) OR {d} = 0 AND {p} = 0 THEN {period} WHEN {m} = 0 THEN {days}",
+            days = raise(BUCKET_DAYS_ERROR),
+        ),
+        _ => format!(
+            "WHEN {m} = 0 AND {u} > 0 THEN {by_micros} WHEN {m} > 0 AND {d} = 0 AND {p} = 0 THEN {by_months} \
+             WHEN {m} = 0 OR {d} = 0 AND {p} = 0 THEN {period}"
+        ),
+    };
+    let sql = format!(
+        "WITH({w} AS {width}, {m} AS 12 * EXTRACT(YEAR FROM {w}) + EXTRACT(MONTH FROM {w}), {d} AS EXTRACT(DAY FROM {w}), \
+         {p} AS EXTRACT(HOUR FROM {w}) * {MICROS_PER_HOUR} + EXTRACT(MINUTE FROM {w}) * {MICROS_PER_MINUTE} + EXTRACT(SECOND FROM {w}) * {MICROS_PER_SECOND} + EXTRACT(MICROSECOND FROM {w}), \
+         {u} AS {d} * {MICROS_PER_DAY} + {p}, CASE {null_arm}{arms} ELSE {mixed} END)",
+        width = width.sql,
+        mixed = raise(BUCKET_MONTHS_ERROR),
+    );
     Ok(computed(sql, x.data_type, true))
 }
 

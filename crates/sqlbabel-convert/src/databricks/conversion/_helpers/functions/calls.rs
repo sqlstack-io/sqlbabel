@@ -18,7 +18,9 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, narrowed_arguments, text_arguments,
 };
+use crate::databricks::conversion::_helpers::functions::documents::document_call;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_aggregate;
+use crate::databricks::conversion::_helpers::functions::jsons::json_call;
 use crate::databricks::conversion::_helpers::functions::lambdas::higher_order;
 use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
@@ -102,7 +104,11 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         let _rule = site.log.rule(STRUCT_RULE);
         return struct_call(&name, args, site);
     }
-    if !distinct && let Some(converted) = variant_call(&name, args, site) {
+    if !distinct
+        && let Some(converted) = variant_call(&name, args, site)
+            .or_else(|| json_call(&name, args, site))
+            .or_else(|| document_call(&name, args, site))
+    {
         return converted;
     }
     if aggregated {

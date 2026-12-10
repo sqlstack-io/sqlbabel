@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "e2b0aece07edd175425685e0f18e23c7da655f7720065bdc45facc01a21af342"
+sha256 = "904a348e146b813c20aa3b19f276f8505a99893c1a333841806fb7fbde2b1bec"
 scope = "full"
-reviewed_utc = "2026-12-10T05:21:40Z"
+reviewed_utc = "2026-12-10T08:16:05Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -100,9 +100,9 @@ reviewed_utc = "2026-12-09T15:27:34Z"
 
 [[signoff]]
 subject = "declared-refusal:temporal-range-raise-functions"
-sha256 = "44cbbafdc9ed89bdf39b5ab187ee68004d3326c4e7dfbead8e9bcc0ada55747e"
+sha256 = "aa30788e38584c09e708bbbdfbf306da86ffc77ce1d35a68e8405f5a5144b70f"
 scope = "full"
-reviewed_utc = "2026-12-09T18:59:43Z"
+reviewed_utc = "2026-12-10T08:16:05Z"
 
 [[signoff]]
 subject = "declared-refusal:zone-name-raise"
@@ -148,15 +148,15 @@ reviewed_utc = "2026-12-10T00:21:43Z"
 
 [[signoff]]
 subject = "declared-refusal:null-list-raise"
-sha256 = "3cfffbbef3307c7fb41e0fb75a212634f1711f371be4ca2a090a6ae1576a7d41"
+sha256 = "f43b3806f0337ea64947302adbbe934b41fd477d9013e10b0815d26f51601acb"
 scope = "full"
-reviewed_utc = "2026-12-10T00:58:00Z"
+reviewed_utc = "2026-12-10T08:16:05Z"
 
 [[signoff]]
 subject = "declared-refusal:null-element-raise"
-sha256 = "f18e62215742c89bc45b52c5bfd3fc0da7235c9b2cd332064192a4b1d35c2e89"
+sha256 = "1a498bc819e34884911eba98ccab7c8db3009c3c857d905d05e11dee22c6a33a"
 scope = "full"
-reviewed_utc = "2026-12-10T00:58:00Z"
+reviewed_utc = "2026-12-10T08:16:05Z"
 
 [[signoff]]
 subject = "declared-refusal:list-size-raise"
@@ -169,3 +169,9 @@ subject = "declared-refusal:nul-text-raise"
 sha256 = "fe7d107c0e39b6a5b9e552ca0fef7abe269252088d1a4e393aaf4853c73df222"
 scope = "full"
 reviewed_utc = "2026-12-10T00:58:00Z"
+
+[[signoff]]
+subject = "not-translatable:list-maps-zoned-times-and-estimates"
+sha256 = "01229deceded68ab14369f067478a8e8c1d9666227c8442ded35510a3921c18c"
+scope = "full"
+reviewed_utc = "2026-12-10T08:16:05Z"

@@ -365,16 +365,55 @@ pub const IS_VARIANT_NULL_NAME: &str = "IS_VARIANT_NULL";
 pub const VARIANT_TYPE_NAME: &str = "VARIANT";
 /// VARIANT values held as DuckDB JSON: PARSE_JSON, TRY_PARSE_JSON, IS_VARIANT_NULL and casts to VARIANT.
 pub const VARIANT_RULE: &str = "rule.databricks.variant";
-/// Text whose first character, after whitespace, can open a JSON value.
-pub const JSON_STARTABLE: &str = r#"^\s*[\[{"0-9tfn-]"#;
-/// Text that is one number token touching other characters, which Databricks reads as no JSON value.
-pub const JSON_RUN_ON_NUMBER: &str = r"\s*[-0-9]\S*\s*";
-/// Text that opens a string and never closes it.
-pub const JSON_UNCLOSED_STRING: &str = r#"\s*"([^"\\]|\\.)*"#;
-/// Text that starts with the letter of a JSON word: true, false or null.
-pub const JSON_WORD_START: &str = r"^\s*[tfn]";
-/// Text that starts with a whole JSON word, which Databricks reads before what follows.
-pub const JSON_WHOLE_WORD: &str = r"^\s*(true|false|null)([^A-Za-z0-9_$]|$)";
+/// VARIANT_GET, which reads a VARIANT's value at a path as a type and raises where it cannot.
+pub const VARIANT_GET_NAME: &str = "VARIANT_GET";
+/// TRY_VARIANT_GET, which is NULL where VARIANT_GET raises for a value it cannot cast.
+pub const TRY_VARIANT_GET_NAME: &str = "TRY_VARIANT_GET";
+/// TO_VARIANT_OBJECT, which casts an array, map or struct to a VARIANT.
+pub const TO_VARIANT_OBJECT_NAME: &str = "TO_VARIANT_OBJECT";
+/// SCHEMA_OF_VARIANT, the type of a VARIANT's value as Databricks names it.
+pub const SCHEMA_OF_VARIANT_NAME: &str = "SCHEMA_OF_VARIANT";
+/// VARIANT_EXPLODE, a table function returning a VARIANT array's elements or object's fields.
+pub const VARIANT_EXPLODE_NAME: &str = "VARIANT_EXPLODE";
+/// VARIANT_EXPLODE_OUTER, VARIANT_EXPLODE returning one row of NULLs for a value with no elements or fields.
+pub const VARIANT_EXPLODE_OUTER_NAME: &str = "VARIANT_EXPLODE_OUTER";
+/// What VARIANT_GET raises for a value it cannot cast to the type asked for.
+pub const VARIANT_CAST_ERROR: &str = "the variant value cannot be cast to the type asked for";
+/// FROM_JSON, which reads JSON text into a struct of a literal schema.
+pub const FROM_JSON_NAME: &str = "FROM_JSON";
+/// TO_JSON, which writes a struct, array, map or VARIANT as JSON text.
+pub const TO_JSON_NAME: &str = "TO_JSON";
+/// SCHEMA_OF_JSON, the schema Databricks infers from JSON text.
+pub const SCHEMA_OF_JSON_NAME: &str = "SCHEMA_OF_JSON";
+/// FROM_CSV, which reads CSV text into a struct of a literal schema.
+pub const FROM_CSV_NAME: &str = "FROM_CSV";
+/// TO_CSV, which writes a struct as one CSV line.
+pub const TO_CSV_NAME: &str = "TO_CSV";
+/// SCHEMA_OF_CSV, the schema Databricks infers from a literal CSV line.
+pub const SCHEMA_OF_CSV_NAME: &str = "SCHEMA_OF_CSV";
+/// SCHEMA_OF_AVRO, the type Databricks names for a literal Avro schema.
+pub const SCHEMA_OF_AVRO_NAME: &str = "SCHEMA_OF_AVRO";
+/// TO_XML, which writes a struct or VARIANT as XML text.
+pub const TO_XML_NAME: &str = "TO_XML";
+/// The lambda parameter binding a document's text once.
+pub const LAMBDA_TEXT: &str = "document_text";
+/// The lambda parameter binding a JSON document once.
+pub const LAMBDA_DOCUMENT: &str = "json_document";
+/// The lambda parameter binding a JSON object's key.
+pub const LAMBDA_KEY: &str = "json_key";
+/// How the Databricks parser names a type it does not know, which Databricks rejects unless it is one of [`SCHEMA_UNMAPPED_NAMES`].
+pub const UNKNOWN_TYPE_MESSAGE: &str = "unsupported data type";
+/// Type names Databricks reads that the parser does not, so a schema naming one is no rejection.
+pub const SCHEMA_UNMAPPED_NAMES: &[&str] = &["CHAR", "VARCHAR", "CHARACTER", "DEC", "NUMERIC"];
+/// Words in a schema string whose reading this conversion does not judge: comments, constraints, collations and defaults.
+pub const SCHEMA_UNJUDGED: &[&str] = &["COMMENT", "NOT NULL", "COLLATE", "DEFAULT", "`"];
+/// The fields of the query block `SELECT CAST(NULL AS t)` may hold besides empty ones.
+pub const SCHEMA_SELECT_FIELDS: &[&str] = &["expressions", "span"];
+/// The node of a cast.
+pub const CAST_KIND: &str = "cast";
+/// What a CSV or XML conversion raises for a value no recording shows Databricks reading or writing.
+pub const DOCUMENT_RECORDING_ERROR: &str =
+    "no recording shows how Databricks reads or writes this CSV or XML value";
 /// What a VARIANT result raises when written with an escape no recording shows Databricks writing.
 pub const VARIANT_ESCAPE_ERROR: &str = "json_fidelity: a VARIANT string holding a control character, which no recording shows Databricks writing";
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
@@ -896,16 +935,10 @@ pub const ODD_HEX_TEXT: &str = "[0-9A-Fa-f]([0-9A-Fa-f]{2})*";
 /// What a JSON getter raises for text it may read, which no recording shows Databricks reading.
 pub const JSON_RECORDING_ERROR: &str =
     "no recording shows what Databricks reads from this JSON text or path";
-/// A JSON path Spark's path parser may accept: one starting with `$`, or with whitespace it skips.
-pub const JSON_PATH_READ: &str = r"^[$ \t\n\x0B\f\r]";
 /// The node of `text:path`, a JSON path read of JSON text or a VARIANT.
 pub const JSON_EXTRACT_KIND: &str = "j_s_o_n_extract";
 /// The lambda parameter a JSON path step reads the value it navigates from.
 pub const LAMBDA_JSON: &str = "json_value";
-/// JSON text whose first token, after the whitespace Jackson skips, cannot open an object: none, or a character that is no `{`, comment, byte order mark or control character.
-pub const JSON_OBJECT_UNREAD: &str = r"(?s)[ \t\r\n]*([^{/#\x00-\x1f\x{FEFF} ].*)?";
-/// JSON text whose first token cannot open an array, as [`JSON_OBJECT_UNREAD`] for `[`.
-pub const JSON_ARRAY_UNREAD: &str = r"(?s)[ \t\r\n]*([^\[/#\x00-\x1f\x{FEFF} ].*)?";
 /// Text of hex digits only, which UNHEX reads.
 pub const HEX_TEXT: &str = "[0-9A-Fa-f]*";
 /// A `%` not followed by two hex digits, which Java's URLDecoder rejects.
@@ -1263,6 +1296,11 @@ const JSON_PARSE: FailureMode = FailureMode {
     kind: ErrorKind::JsonParse,
     snowflake: &[],
 };
+/// A VARIANT value VARIANT_GET cannot cast to the type asked for.
+const VARIANT_CAST: FailureMode = FailureMode {
+    kind: ErrorKind::VariantCast,
+    snowflake: &[],
+};
 /// An error the query raises on purpose with its own message.
 const USER_RAISED_FAILURE: FailureMode = FailureMode {
     kind: ErrorKind::UserRaised,
@@ -1313,7 +1351,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         REJECTED_RULE,
         &[UNSUPPORTED, OBJECT_NOT_FOUND, OBJECT_EXISTS],
     ),
-    (VARIANT_RULE, &[JSON_PARSE]),
+    (VARIANT_RULE, &[JSON_PARSE, VARIANT_CAST]),
     (IP_RULE, &[ARGUMENT]),
     (
         CAST_RULE,

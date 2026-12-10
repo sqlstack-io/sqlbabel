@@ -25,6 +25,7 @@ use crate::duckdb::conversion::_helpers::expressions::patterns::{
 use crate::duckdb::conversion::_helpers::expressions::strings::{
     concatenated, sliced, string_function, subscripted,
 };
+use crate::duckdb::conversion::_helpers::expressions::structs::{member, struct_literal, tuple};
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
@@ -59,6 +60,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             Ok(null())
         }
         "array" => list_literal(payload, site),
+        "struct" => struct_literal(payload, site),
+        "tuple" => tuple(payload, site),
         "paren" => expression(
             field(understood(payload, "paren", &["this"])?, "this"),
             site,
@@ -110,6 +113,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let index = expression(field(node, "index"), site)?;
             match this.data_type {
                 DuckdbType::List(_) => element_at("subscript", &this, &index, site),
+                DuckdbType::Struct => member("subscript", &this, &index, site),
                 _ => subscripted("subscript", this, index, site),
             }
         }
@@ -173,6 +177,7 @@ pub(crate) fn constant(value: Constant, data_type: DuckdbType) -> Emitted {
         integer_literal: false,
         json_read: None,
         list_null: ListNull::Unknown,
+        fields: Vec::new(),
     }
 }
 
@@ -206,7 +211,7 @@ fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             string_function("starts_with", &args, site)
                 .unwrap_or_else(|| Err(refused("operator", "no rule converts `^@`".to_owned())))
         }
-        "&&" | "@>" | "<@" => {
+        "&&" | "@>" | "<@" | "<->" | "<=>" => {
             let args = [
                 expression(field(operator, "this"), site)?,
                 expression(field(operator, "expression"), site)?,
@@ -244,6 +249,13 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                 .as_ref()
                 .or(site.scope.relation.as_ref())
                 .is_some_and(|relation| relation.eq_ignore_ascii_case(&qualifier));
+            if !matches
+                && let Ok(parent) = site.scope.read(&qualifier)
+                && parent.data_type == DuckdbType::Struct
+            {
+                let key = constant(Constant::Text(name), DuckdbType::Varchar);
+                return member("column", &parent, &key, site);
+            }
             if !matches {
                 return Err(unresolved_node(
                     "column",
