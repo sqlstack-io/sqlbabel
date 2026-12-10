@@ -57,6 +57,10 @@ fn select(
             "with",
             "qualify",
             "windows",
+            "distinct",
+            "limit",
+            "offset",
+            "fetch",
         ],
     )?;
     let _rule = log.rule(QUERY_RULE);
@@ -130,7 +134,14 @@ fn select(
         .iter()
         .map(|(name, emitted)| output(name, emitted))
         .collect();
-    let mut sql = format!("{prefix}SELECT {}", items.join(", "));
+    let distinct = match flag(select, "distinct") {
+        true => {
+            distinct_outputs(&outputs)?;
+            "DISTINCT "
+        }
+        false => "",
+    };
+    let mut sql = format!("{prefix}SELECT {distinct}{}", items.join(", "));
     if let Some(relation) = &scope.relation {
         sql.push_str(&format!(" FROM {}", quoted(relation)));
     }
@@ -210,25 +221,132 @@ fn select(
         .map(|(name, emitted)| (name.clone(), result_type(emitted.data_type)))
         .collect();
     scope.outputs = outputs;
+    let sorting = Site {
+        log,
+        scope: &scope,
+        outputs: true,
+        options,
+        aggregates: true,
+    };
+    sql.push_str(&order_and_limit(select, sorting)?);
+    Ok((sql, columns))
+}
+
+/// `ORDER BY` and the row limit as BigQuery's text: keys read through the block's outputs, then the limit, which needs rows ordered with no tie between rows that differ.
+fn order_and_limit(select: &Payload, sorting: Site<'_>) -> Result<String, Refusal> {
+    let mut sql = String::new();
+    let mut ordered: Option<bool> = None;
     if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
-        let sorting = Site {
-            log,
-            scope: &scope,
-            outputs: true,
-            options,
-            aggregates: true,
-        };
         let order_by = understood(order_by, "order_by", &["expressions", "all"])?;
-        let keys = match field(order_by, "all") {
-            Value::Null => ordering(list(order_by, "expressions"), sorting)?.0,
+        let (keys, tie_free) = match field(order_by, "all") {
+            Value::Null => {
+                let (keys, emitted) = ordering(list(order_by, "expressions"), sorting)?;
+                (keys, without_ties(&emitted, sorting.scope))
+            }
             all => {
                 understood(all, "all", &[])?;
-                every_output(&scope)?
+                (every_output(sorting.scope)?, true)
             }
         };
         sql.push_str(&format!(" ORDER BY {keys}"));
+        ordered = Some(tie_free);
     }
-    Ok((sql, columns))
+    let counting = Site {
+        outputs: false,
+        aggregates: false,
+        ..sorting
+    };
+    sql.push_str(&row_limit(select, ordered, counting)?);
+    Ok(sql)
+}
+
+/// Refuses `SELECT DISTINCT` over an output BigQuery compares unlike DuckDB or cannot compare: a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first, a list, a STRUCT or JSON.
+fn distinct_outputs(outputs: &[(String, Emitted)]) -> Result<(), Refusal> {
+    match outputs.iter().find(|(_, emitted)| {
+        matches!(
+            emitted.data_type,
+            DuckdbType::Double
+                | DuckdbType::List(_)
+                | DuckdbType::Array { .. }
+                | DuckdbType::Struct
+                | DuckdbType::Json
+        )
+    }) {
+        Some((name, emitted)) => Err(outside(
+            "distinct",
+            format!(
+                "BigQuery's DISTINCT compares a {} unlike DuckDB or not at all, so no rule removes duplicates over `{name}`",
+                emitted.data_type.name()
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Whether sort keys leave no tie between rows that differ: one key reads a column of distinct values, or the keys cover every output, so tied rows are equal.
+fn without_ties(keys: &[Emitted], scope: &Scope) -> bool {
+    keys.iter().any(|key| reads_distinct(key, scope))
+        || scope.outputs.iter().all(|(_, output)| is_key(output, keys))
+}
+
+/// Whether `key` reads a column whose values are distinct.
+fn reads_distinct(key: &Emitted, scope: &Scope) -> bool {
+    scope
+        .distinct
+        .iter()
+        .any(|column| quoted(column) == key.sql)
+}
+
+/// Whether `output` is one of the sort keys.
+fn is_key(output: &Emitted, keys: &[Emitted]) -> bool {
+    keys.iter().any(|key| key.sql == output.sql)
+}
+
+/// `LIMIT` and `OFFSET`, or `OFFSET ... FETCH`, as BigQuery's ` LIMIT n OFFSET m`: constant counts only, over rows ordered with no tie between rows that differ, since DuckDB keeps whichever tied rows arrive first.
+fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<String, Refusal> {
+    let limit = match (field(select, "limit"), field(select, "fetch")) {
+        (Value::Null, Value::Null) => None,
+        (limit, Value::Null) => Some(field(understood(limit, "limit", &["this"])?, "this")),
+        (_, fetch) => {
+            let fetch = understood(fetch, "fetch", &["count", "direction", "rows"])?;
+            Some(field(fetch, "count"))
+        }
+    };
+    let offset = match field(select, "offset") {
+        Value::Null => None,
+        offset => Some(field(
+            understood(offset, "offset", &["this", "rows"])?,
+            "this",
+        )),
+    };
+    if limit.is_none() && offset.is_none() {
+        return Ok(String::new());
+    }
+    if ordered != Some(true) {
+        return Err(outside(
+            "limit",
+            "LIMIT and OFFSET keep whichever rows DuckDB meets first among those its ORDER BY leaves tied; order by a column of distinct values or by every output".to_owned(),
+        ));
+    }
+    let count = |node: &Value| -> Result<i128, Refusal> {
+        match expression(node, site)?.constant {
+            Some(Constant::Int(count)) if (0..=i128::from(i64::MAX)).contains(&count) => {
+                Ok(count)
+            }
+            _ => Err(outside(
+                "limit",
+                "no rule converts a LIMIT or OFFSET other than a constant integer from 0 to 2^63 - 1, the counts BigQuery takes".to_owned(),
+            )),
+        }
+    };
+    let limit = limit
+        .map(count)
+        .transpose()?
+        .unwrap_or(i128::from(i64::MAX));
+    Ok(match offset.map(count).transpose()? {
+        None | Some(0) => format!(" LIMIT {limit}"),
+        Some(offset) => format!(" LIMIT {limit} OFFSET {offset}"),
+    })
 }
 
 /// A result column: `expression AS name`, or the column alone when it is read under its own name.

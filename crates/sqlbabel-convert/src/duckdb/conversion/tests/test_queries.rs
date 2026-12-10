@@ -85,3 +85,99 @@ fn given_a_case_or_in_duckdb_types_by_an_implicit_cast_when_converted_then_it_is
         );
     }
 }
+
+#[test]
+fn given_duckdb_distinct_and_row_limits_when_converted_to_bigquery_then_they_keep_duckdbs_rows() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "LIMIT and OFFSET over a column of distinct values stay as written",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT 2 OFFSET 1",
+            expected_sql: "SELECT x FROM input ORDER BY ordinal LIMIT 2 OFFSET 1",
+        },
+        ConvertTestCase {
+            description: "OFFSET ... FETCH FIRST n ROWS ONLY becomes LIMIT n OFFSET m",
+            query: "SELECT x FROM input ORDER BY ordinal OFFSET 1 ROWS FETCH FIRST 2 ROWS ONLY",
+            expected_sql: "SELECT x FROM input ORDER BY ordinal LIMIT 2 OFFSET 1",
+        },
+        ConvertTestCase {
+            description: "an OFFSET alone takes BigQuery's largest LIMIT, which it needs before OFFSET",
+            query: "SELECT x FROM input ORDER BY ordinal OFFSET 1",
+            expected_sql: "SELECT x FROM input ORDER BY ordinal LIMIT 9223372036854775807 OFFSET 1",
+        },
+        ConvertTestCase {
+            description: "keys covering every output leave only equal rows tied, so LIMIT keeps the same rows",
+            query: "SELECT x + 1 AS u FROM input ORDER BY u LIMIT 1",
+            expected_sql: "SELECT x + 1 AS u FROM input ORDER BY x + 1 NULLS LAST LIMIT 1",
+        },
+        ConvertTestCase {
+            description: "SELECT DISTINCT over text stays DISTINCT",
+            query: "SELECT DISTINCT g FROM input",
+            expected_sql: "SELECT DISTINCT g FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect(test_case.description);
+        assert_eq!(
+            converted,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_row_limit_or_distinct_duckdb_could_answer_differently_when_converted_then_it_is_refused()
+{
+    let test_cases = [
+        RefuseTestCase {
+            description: "LIMIT with no ORDER BY keeps whichever rows arrive first",
+            query: "SELECT x FROM input LIMIT 1",
+            expected_reason: "keep whichever rows DuckDB meets first",
+        },
+        RefuseTestCase {
+            description: "LIMIT over a key that is no column of distinct values, beside another output",
+            query: "SELECT g, x FROM input ORDER BY upper(g) LIMIT 1",
+            expected_reason: "keep whichever rows DuckDB meets first",
+        },
+        RefuseTestCase {
+            description: "a LIMIT read from a column",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT x",
+            expected_reason: "constant integer",
+        },
+        RefuseTestCase {
+            description: "a negative LIMIT, which DuckDB rejects",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT -1",
+            expected_reason: "constant integer",
+        },
+        RefuseTestCase {
+            description: "a LIMIT given as a percentage",
+            query: "SELECT x FROM input ORDER BY ordinal LIMIT 40 %",
+            expected_reason: "percent",
+        },
+        RefuseTestCase {
+            description: "DISTINCT over a DOUBLE, whose zeros and NaNs DuckDB keeps under whichever comes first",
+            query: "SELECT DISTINCT d FROM input",
+            expected_reason: "BigQuery's DISTINCT compares a DOUBLE",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
