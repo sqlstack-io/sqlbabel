@@ -103,6 +103,16 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::InvalidArgument),
         },
         DuckdbMessageTestCase {
+            description: "time_bucket of a width that is not positive",
+            message: "Not implemented Error: Period must be greater than 0".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "time_bucket of a width mixing months with days",
+            message: "Not implemented Error: Month intervals cannot have day or time component".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
             description: "unhex of a character that is no hex digit",
             message: "Invalid Input Error: Invalid input for hex digit: z".to_owned(),
             expected_failure: untagged(ErrorKind::InvalidArgument),

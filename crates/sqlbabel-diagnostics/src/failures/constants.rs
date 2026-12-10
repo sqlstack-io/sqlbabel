@@ -268,6 +268,11 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ),
     ("list dimensions must be equal", ErrorKind::InvalidArgument),
     ("Cannot cast list with length", ErrorKind::InvalidArgument),
+    ("Period must be greater than 0", ErrorKind::InvalidArgument),
+    (
+        "Month intervals cannot have day or time component",
+        ErrorKind::InvalidArgument,
+    ),
     ("Invalid UTF8 Codepoint", ErrorKind::InvalidArgument),
     ("Could not decode string", ErrorKind::InvalidArgument),
     ("Could not parse string", ErrorKind::InvalidArgument),

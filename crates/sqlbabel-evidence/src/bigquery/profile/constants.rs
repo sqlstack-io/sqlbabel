@@ -114,6 +114,14 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Conversion Error: Cannot cast list with length",
         ErrorKind::InvalidArgument,
     ),
+    (
+        "Not implemented Error: Period must be greater than 0",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Not implemented Error: Month intervals cannot have day or time component",
+        ErrorKind::InvalidArgument,
+    ),
     ("Duplicate character", ErrorKind::InvalidArgument),
     (
         "max_distance must be non-negative",
