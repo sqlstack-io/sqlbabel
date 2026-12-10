@@ -6220,5 +6220,12 @@
     "dd.utility.update-extensions": "files-and-extensions",
     "dd.utility.vacuum": "engine-catalog-and-meta",
     "dd.utility.vacuum.vacuum-full": "engine-catalog-and-meta"
-  }
+  },
+  "retired_statements": [
+    "translation/functions/numeric.round.toml#t001_types",
+    "translation/functions/numeric.round.toml#t002_types",
+    "translation/functions/numeric.round.toml#t003_null",
+    "translation/functions/numeric.round.toml#t004_boundary",
+    "translation/functions/numeric.round.toml#t005_boundary"
+  ]
 }
