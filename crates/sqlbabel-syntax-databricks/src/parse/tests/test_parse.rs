@@ -1095,6 +1095,16 @@ fn given_documented_statements_when_parsing_then_the_verdict_is_the_warehouse_re
             sql: "SELECT /*+ MAPJOIN ( t1 ) , */ c1 FROM t1",
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
+        VerdictTestCase {
+            description: "a streaming table refuses DEFAULT COLLATION at parse",
+            sql: "CREATE OR REFRESH STREAMING TABLE t1 DEFAULT COLLATION UTF8_BINARY",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a materialized view parses DEFAULT COLLATION",
+            sql: "CREATE OR REPLACE MATERIALIZED VIEW v1 DEFAULT COLLATION UTF8_BINARY AS SELECT 1",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
     ];
     for test_case in test_cases {
         let verdict: ExpectedVerdict = parse(test_case.sql)

@@ -98,9 +98,10 @@ pub(crate) const RULES: &[(&str, &str)] = &[
     (
         "pipeline_clause",
         "USING id | PARTITIONED BY ( { id [ type ] } ,... ) | CLUSTER BY cluster_spec | comment \
-         | DEFAULT COLLATION id | TBLPROPERTIES props | REFRESH POLICY { AUTO | INCREMENTAL [ STRICT ] | FULL } | schedule \
+         | TBLPROPERTIES props | REFRESH POLICY { AUTO | INCREMENTAL [ STRICT ] | FULL } | schedule \
          | WITH row_filter",
     ),
+    ("view_clause", "pipeline_clause | collation"),
     ("cdc_columns", "* EXCEPT columns | name ,..."),
     ("cdc_source", "STREAM ( name ) | STREAM name | name"),
     (
@@ -259,9 +260,9 @@ const FORMS: &[Form] = &[
         ],
         patterns: &[
             "CREATE MATERIALIZED VIEW [ if_not_exists ] name [ pipeline_columns ] \
-             [ pipeline_clause ... ] [ AS ] query",
+             [ view_clause ... ] [ AS ] query",
             "CREATE OR REPLACE MATERIALIZED VIEW name [ pipeline_columns ] \
-             [ pipeline_clause ... ] [ AS ] query",
+             [ view_clause ... ] [ AS ] query",
         ],
     },
     Form {
