@@ -167,6 +167,26 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "no rule orders DOUBLE values",
         },
         RefuseTestCase {
+            description: "sum of a DECIMAL, which DuckDB types DECIMAL(38,s), wider than BigQuery's NUMERIC",
+            query: "SELECT sum(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input",
+            expected_reason: "no rule converts sum of DECIMAL(15,2)",
+        },
+        RefuseTestCase {
+            description: "avg of a DECIMAL with 5 places, whose count would have to stay below 1",
+            query: "SELECT avg(CAST(ordinal AS DECIMAL(15,5))) AS r FROM input",
+            expected_reason: "decimals of at most 4 places",
+        },
+        RefuseTestCase {
+            description: "decimal_average past 18 digits, whose 128-bit sum DuckDB can overflow where BIGNUMERIC does not",
+            query: "SELECT decimal_average(CAST(ordinal AS DECIMAL(20,2))) AS r FROM input",
+            expected_reason: "at most 18 digits",
+        },
+        RefuseTestCase {
+            description: "weighted_avg with FILTER, which DuckDB's macro applies to neither sum alone",
+            query: "SELECT weighted_avg(x, ordinal) FILTER (WHERE x > 0) AS r FROM input",
+            expected_reason: "weighted_avg with DISTINCT, FILTER or a window",
+        },
+        RefuseTestCase {
             description: "min of DOUBLEs: DuckDB orders NaN above every number, BigQuery's MIN returns it",
             query: "SELECT min(d) AS r FROM input",
             expected_reason: "no rule orders DOUBLE values",
@@ -233,6 +253,48 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             query: "SELECT arg_max(ordinal, x) AS r FROM input",
             expected_sql: "SELECT IF(ARRAY_AGG(IF(x IS NULL, NULL, ordinal) IGNORE NULLS ORDER BY x DESC, ordinal LIMIT 1)[SAFE_OFFSET(0)] IS DISTINCT FROM ARRAY_AGG(IF(x IS NULL, NULL, ordinal) IGNORE NULLS ORDER BY x DESC, ordinal DESC LIMIT 1)[SAFE_OFFSET(0)], ERROR('DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values'), ARRAY_AGG(IF(x IS NULL, NULL, ordinal) IGNORE NULLS ORDER BY x DESC, ordinal LIMIT 1)[SAFE_OFFSET(0)]) AS r FROM input",
             expected_divergences: &["arg_max_ties"],
+        },
+        ReliedTestCase {
+            description: "avg of integers divides the sum by the count below 2,048 values and a sum of 2^53, where DuckDB's second rounding agrees",
+            query: "SELECT avg(x) AS r FROM input",
+            expected_sql: "SELECT IF(COUNT(x) < 2048 AND IFNULL(ABS(SUM(x)), 0) < 9007199254740992, SUM(x) / COUNT(x), ERROR('average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53')) AS r FROM input",
+            expected_divergences: &["average_rounding_raise", "int64_raise"],
+        },
+        ReliedTestCase {
+            description: "avg of a DECIMAL with 2 places divides the scaled sum by the scaled count below 82 values, 2,048 over 5 squared",
+            query: "SELECT mean(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input",
+            expected_sql: "SELECT IF(COUNT(CAST(ordinal AS NUMERIC)) < 82 AND IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / (COUNT(CAST(ordinal AS NUMERIC)) * 100), ERROR('average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53')) AS r FROM input",
+            expected_divergences: &["average_rounding_raise"],
+        },
+        ReliedTestCase {
+            description: "sum of DISTINCT DOUBLEs sums where every value is a whole multiple of 2^-16 and their absolute sum stays below 2^37",
+            query: "SELECT sum(DISTINCT d) AS r FROM input",
+            expected_sql: "SELECT IF(COUNTIF(d * 65536 <> TRUNC(d * 65536)) = 0 AND IFNULL(SUM(ABS(d)), 0) < 137438953472, SUM(DISTINCT d), ERROR('float_sum_order: BigQuery sums these DOUBLE values as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37')) AS r FROM input",
+            expected_divergences: &["float_sum_order"],
+        },
+        ReliedTestCase {
+            description: "regr_avgy with FILTER averages y as a DOUBLE over the kept rows where x is not NULL",
+            query: "SELECT regr_avgy(x, ordinal) FILTER (WHERE g = 'a') AS r FROM input",
+            expected_sql: "SELECT IF(COUNTIF(IF((g = 'a') AND ordinal IS NOT NULL, CAST(x AS FLOAT64), NULL) * 65536 <> TRUNC(IF((g = 'a') AND ordinal IS NOT NULL, CAST(x AS FLOAT64), NULL) * 65536)) = 0 AND IFNULL(SUM(ABS(IF((g = 'a') AND ordinal IS NOT NULL, CAST(x AS FLOAT64), NULL))), 0) < 137438953472, SUM(IF((g = 'a') AND ordinal IS NOT NULL, CAST(x AS FLOAT64), NULL)) / COUNT(IF((g = 'a') AND ordinal IS NOT NULL, CAST(x AS FLOAT64), NULL)), ERROR('float_sum_order: BigQuery sums these DOUBLE values as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37')) AS r FROM input",
+            expected_divergences: &["float_sum_order"],
+        },
+        ReliedTestCase {
+            description: "decimal_average rounds the exact quotient half to even at the input's scale",
+            query: "SELECT decimal_average(CAST(ordinal AS DECIMAL(18,3))) AS r FROM input",
+            expected_sql: "SELECT CAST(ROUND(SUM(CAST(CAST(ordinal AS NUMERIC) AS BIGNUMERIC)) / COUNT(CAST(ordinal AS NUMERIC)), 3, 'ROUND_HALF_EVEN') AS NUMERIC) AS r FROM input",
+            expected_divergences: &[],
+        },
+        ReliedTestCase {
+            description: "weighted_avg divides the sum of products by the weights of rows whose value is not NULL",
+            query: "SELECT weighted_avg(x, ordinal) AS r FROM input",
+            expected_sql: "SELECT IEEE_DIVIDE(CAST(SUM(x * ordinal) AS FLOAT64), CAST(SUM(IF(x IS NOT NULL, ordinal, NULL)) AS FLOAT64)) AS r FROM input",
+            expected_divergences: &["int64_raise"],
+        },
+        ReliedTestCase {
+            description: "avg over a window writes the window after each aggregate of its guard",
+            query: "SELECT avg(x) OVER (PARTITION BY g) AS r FROM input",
+            expected_sql: "SELECT IF(COUNT(x) OVER (PARTITION BY g) < 2048 AND IFNULL(ABS(SUM(x) OVER (PARTITION BY g)), 0) < 9007199254740992, SUM(x) OVER (PARTITION BY g) / COUNT(x) OVER (PARTITION BY g), ERROR('average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53')) AS r FROM input",
+            expected_divergences: &["average_rounding_raise", "int64_raise"],
         },
         ReliedTestCase {
             description: "arg_min_nulls_last ranks a NULL deciding value after every other",

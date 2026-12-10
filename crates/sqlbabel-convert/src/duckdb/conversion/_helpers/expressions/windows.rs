@@ -3,7 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::duckdb::conversion::_helpers::expressions::aggregates::{aggregate, is_aggregate};
+use crate::duckdb::conversion::_helpers::expressions::aggregates::{is_aggregate, windowed};
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_integer;
@@ -21,7 +21,7 @@ use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 /// The aggregates BigQuery computes over a window as DuckDB does.
 const WINDOWED_AGGREGATES: &[&str] = &[
     "count", "countif", "count_if", "min", "max", "sum", "bit_and", "bit_or", "bit_xor",
-    "bool_and", "bool_or",
+    "bool_and", "bool_or", "avg", "mean",
 ];
 
 /// A navigation or value function's call: its name, its converted arguments and its IGNORE or RESPECT NULLS.
@@ -561,17 +561,13 @@ fn windowed_aggregate(
     {
         return Err(tied(name));
     }
-    let value = aggregate(
+    windowed(
         kind,
         call,
         Site {
             aggregates: true,
             ..site
         },
-    )?;
-    Ok(computed(
-        format!("{} {}", value.sql, window.over(None)),
-        value.data_type,
-        true,
-    ))
+        &window.over(None),
+    )
 }

@@ -116,37 +116,43 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "float_sum_order",
-        title: "DOUBLE list sums and vector products raise unless every order gives the same total",
+        title: "DOUBLE sums and vector products raise unless every order gives the same total",
         differs: "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list \
-                  order, and a DuckDB built with fused multiply-add may fuse each product into the \
-                  sum, where BigQuery adds them in no fixed order, so a total can differ in its \
-                  last digits.",
+                  order, and a group's values in the order it reads its rows, and a DuckDB built \
+                  with fused multiply-add may fuse each product into the sum, where BigQuery adds \
+                  them in no fixed order, so a total can differ in its last digits.",
         details: Some(
-            "The converted SQL adds only where every order gives the exact total: every element \
-             is a whole multiple of 2^-16, the absolute values of a list's elements sum below \
-             2^37, and a vector function's absolute products, or each side's squares, sum below \
-             2^20. DOUBLE sums and averages of lists, and the vector functions, are affected.",
+            "The converted SQL adds only where every order gives the exact total: every value \
+             is a whole multiple of 2^-16, the absolute values of a list's elements or a group's \
+             values sum below 2^37, and a vector function's absolute products, each side's \
+             squares, or their squared differences, sum below 2^20. DOUBLE sums and averages of lists and of groups, \
+             regr_avgx, regr_avgy and weighted_avg, and the vector functions, are affected.",
         ),
-        fine_when: "Every element is a whole multiple of 2^-16, the absolute values of a list's \
-                    elements sum below 2^37, and a vector function's absolute products, or each \
-                    side's squares, sum below 2^20.",
+        fine_when: "Every value is a whole multiple of 2^-16, the absolute values of a list's \
+                    elements or a group's values sum below 2^37, and a vector function's absolute \
+                    products, each side's squares, or their squared differences, sum below 2^20.",
         wrong_when: "Any other DOUBLE values: the converted SQL raises an error where DuckDB returns \
                      a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
         name: "average_rounding_raise",
-        title: "Integer list averages raise from 2,048 elements or a sum of magnitude 2^53",
-        differs: "DuckDB divides an integer list's sum by its count in long double and rounds the \
-                  quotient again, which can differ from BigQuery's one rounding.",
+        title: "Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53",
+        differs: "DuckDB divides an integer list's or group's sum by its count in long double and \
+                  rounds the quotient again, which can differ from BigQuery's one rounding; it \
+                  averages a DECIMAL the same way, its sum and count scaled by 10 per decimal \
+                  place.",
         details: Some(
-            "The two roundings agree for fewer than 2,048 elements whose sum lies between -2^53 \
-             and 2^53, so the converted SQL divides there.",
+            "The two roundings agree for fewer than 2,048 values whose sum lies between -2^53 \
+             and 2^53, so the converted SQL divides there. For a DECIMAL the count, times 5 for \
+             each decimal place, stays below 2,048, and the sum, scaled to a whole number, below \
+             2^53; an average of a DECIMAL with more than 4 places is refused.",
         ),
-        fine_when: "Every averaged list has fewer than 2,048 elements and a sum whose magnitude is \
+        fine_when: "Every averaged list or group has fewer than 2,048 values, fewer than \
+                    2,048 / 5^s for a DECIMAL with s places, and a sum whose scaled magnitude is \
                     below 2^53.",
-        wrong_when: "A list is longer or its sum larger: the converted SQL raises an error where \
-                     DuckDB returns a value, never a different value.",
+        wrong_when: "A list or group is longer or its sum larger: the converted SQL raises an error \
+                     where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

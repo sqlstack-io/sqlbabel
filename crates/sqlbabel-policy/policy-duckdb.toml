@@ -174,7 +174,7 @@ reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a ti
 native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
-constructs = ["node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate"]
+constructs = ["node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -224,19 +224,19 @@ reason = "BigQuery has no split by a regular expression, so the converted SQL re
 native_errors = ["BigQuery splits text by a regular expression here only where the text holds no NUL character*"]
 
 [divergences.float_sum_order]
-constructs = ["fn:list_sum", "fn:array_sum", "fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:list_inner_product", "fn:list_dot_product", "fn:array_inner_product", "fn:array_dot_product", "fn:list_negative_inner_product", "fn:list_negative_dot_product", "fn:array_negative_inner_product", "fn:array_negative_dot_product", "fn:list_distance", "fn:array_distance", "fn:list_cosine_similarity", "fn:array_cosine_similarity", "fn:list_cosine_distance", "fn:array_cosine_distance", "fn:array_cross_product", "node:operator"]
+constructs = ["fn:list_sum", "fn:array_sum", "fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:list_inner_product", "fn:list_dot_product", "fn:array_inner_product", "fn:array_dot_product", "fn:list_negative_inner_product", "fn:list_negative_dot_product", "fn:array_negative_inner_product", "fn:array_negative_dot_product", "fn:list_distance", "fn:array_distance", "fn:list_cosine_similarity", "fn:array_cosine_similarity", "fn:list_cosine_distance", "fn:array_cosine_distance", "fn:array_cross_product", "node:operator", "fn:sum", "fn:avg", "fn:mean", "fn:regr_avgx", "fn:regr_avgy", "fn:weighted_avg", "fn:wavg"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list order, and a DuckDB built for a processor with fused multiply-add may fuse each product into the sum, so a value can round by order and platform, where BigQuery adds UNNEST rows in no fixed order. The converted SQL computes only where every element is a whole multiple of 2^-16 and each sum stays below 2^37, or 2^20 for sums of squares or products, where every product and sum is exact, and raises otherwise. The failure is loud, never a wrong value."
+reason = "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list order, and a group's values in the order it reads its rows, and a DuckDB built for a processor with fused multiply-add may fuse each product into the sum, so a value can round by order and platform, where BigQuery adds UNNEST rows and a group's rows in no fixed order. The converted SQL computes only where every value is a whole multiple of 2^-16 and each sum stays below 2^37, or 2^20 for sums of squares or products, where every product and sum is exact, and raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["float_sum_order: *"]
 
 [divergences.average_rounding_raise]
-constructs = ["fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate"]
+constructs = ["fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:avg", "fn:mean"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB averages an integer list by dividing its sum by its count in long double and rounding the quotient again to DOUBLE, which on x86 can differ from one rounding for 2,048 or more elements or a sum of 2^53 or more. The converted SQL divides the sum by the count only below both bounds, where the two roundings agree, and raises otherwise. The failure is loud, never a wrong value."
+reason = "DuckDB averages an integer list or group by dividing its sum by its count in long double and rounding the quotient again to DOUBLE, which on x86 can differ from one rounding for 2,048 or more values or a sum of 2^53 or more. It averages a DECIMAL alike, its sum and count scaled by 10 per decimal place, where the bound on the count falls by 5 per place. The converted SQL divides the sum by the count only below both bounds, where the two roundings agree, and raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["average_rounding_raise: *"]
 
 [divergences.json_syntax_raise]

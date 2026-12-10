@@ -354,8 +354,8 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [A list holding NULL in a result raises](#null_element_raise) | `null_element_raise` | allowed | an error |
 | [list_resize and repeat of a list raise past 1,048,576 elements](#list_size_raise) | `list_size_raise` | allowed | an error |
 | [A split by a regular expression raises on text holding NUL](#nul_text_raise) | `nul_text_raise` | allowed | an error |
-| [DOUBLE list sums and vector products raise unless every order gives the same total](#float_sum_order) | `float_sum_order` | allowed | an error |
-| [Integer list averages raise from 2,048 elements or a sum of magnitude 2^53](#average_rounding_raise) | `average_rounding_raise` | allowed | an error |
+| [DOUBLE sums and vector products raise unless every order gives the same total](#float_sum_order) | `float_sum_order` | allowed | an error |
+| [Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53](#average_rounding_raise) | `average_rounding_raise` | allowed | an error |
 | [BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates](#json_syntax_raise) | `json_syntax_raise` | allowed | an error |
 | [JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does](#json_number_raise) | `json_number_raise` | allowed | an error |
 | [Plain JSON reads keep each number's text as stored](#json_number_text) | `json_number_text` | refused | a different value |
@@ -439,21 +439,21 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 
 ### `float_sum_order`
 
-**DOUBLE list sums and vector products raise unless every order gives the same total.** Allowed by default.
+**DOUBLE sums and vector products raise unless every order gives the same total.** Allowed by default.
 
-- **What differs:** DuckDB adds a DOUBLE list's elements, and a vector function's products, in list order, and a DuckDB built with fused multiply-add may fuse each product into the sum, where BigQuery adds them in no fixed order, so a total can differ in its last digits.
-- **Fine when:** Every element is a whole multiple of 2^-16, the absolute values of a list's elements sum below 2^37, and a vector function's absolute products, or each side's squares, sum below 2^20.
+- **What differs:** DuckDB adds a DOUBLE list's elements, and a vector function's products, in list order, and a group's values in the order it reads its rows, and a DuckDB built with fused multiply-add may fuse each product into the sum, where BigQuery adds them in no fixed order, so a total can differ in its last digits.
+- **Fine when:** Every value is a whole multiple of 2^-16, the absolute values of a list's elements or a group's values sum below 2^37, and a vector function's absolute products, each side's squares, or their squared differences, sum below 2^20.
 - **Wrong when:** Any other DOUBLE values: the converted SQL raises an error where DuckDB returns a value, never a different value.
-- **Details:** The converted SQL adds only where every order gives the exact total: every element is a whole multiple of 2^-16, the absolute values of a list's elements sum below 2^37, and a vector function's absolute products, or each side's squares, sum below 2^20. DOUBLE sums and averages of lists, and the vector functions, are affected.
+- **Details:** The converted SQL adds only where every order gives the exact total: every value is a whole multiple of 2^-16, the absolute values of a list's elements or a group's values sum below 2^37, and a vector function's absolute products, each side's squares, or their squared differences, sum below 2^20. DOUBLE sums and averages of lists and of groups, regr_avgx, regr_avgy and weighted_avg, and the vector functions, are affected.
 
 ### `average_rounding_raise`
 
-**Integer list averages raise from 2,048 elements or a sum of magnitude 2^53.** Allowed by default.
+**Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53.** Allowed by default.
 
-- **What differs:** DuckDB divides an integer list's sum by its count in long double and rounds the quotient again, which can differ from BigQuery's one rounding.
-- **Fine when:** Every averaged list has fewer than 2,048 elements and a sum whose magnitude is below 2^53.
-- **Wrong when:** A list is longer or its sum larger: the converted SQL raises an error where DuckDB returns a value, never a different value.
-- **Details:** The two roundings agree for fewer than 2,048 elements whose sum lies between -2^53 and 2^53, so the converted SQL divides there.
+- **What differs:** DuckDB divides an integer list's or group's sum by its count in long double and rounds the quotient again, which can differ from BigQuery's one rounding; it averages a DECIMAL the same way, its sum and count scaled by 10 per decimal place.
+- **Fine when:** Every averaged list or group has fewer than 2,048 values, fewer than 2,048 / 5^s for a DECIMAL with s places, and a sum whose scaled magnitude is below 2^53.
+- **Wrong when:** A list or group is longer or its sum larger: the converted SQL raises an error where DuckDB returns a value, never a different value.
+- **Details:** The two roundings agree for fewer than 2,048 values whose sum lies between -2^53 and 2^53, so the converted SQL divides there. For a DECIMAL the count, times 5 for each decimal place, stays below 2,048, and the sum, scaled to a whole number, below 2^53; an average of a DECIMAL with more than 4 places is refused.
 
 ### `json_syntax_raise`
 

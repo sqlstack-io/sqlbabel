@@ -1,6 +1,6 @@
 //! DuckDB's aggregate functions over a group's rows, written as BigQuery's aggregates; `FILTER (WHERE c)` becomes `IF(c, x, NULL)` inside the call.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
@@ -8,17 +8,21 @@ use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::queries::query::aggregate_ordering;
+use crate::duckdb::conversion::_helpers::support::guards::doubled;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
-    LAST_FUNCTION, MEDIAN_DIGITS, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
-    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, WITHIN_GROUP_KIND,
+    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
+    AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
+    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
+    MEDIAN_DIGITS, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
+    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, SUM_ORDER_ERROR, WITHIN_GROUP_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
+use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
 
 /// The aggregates this module converts, by DuckDB's names.
 pub(crate) const AGGREGATES: &[&str] = &[
@@ -58,6 +62,13 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "median",
     "quantile_cont",
     "reservoir_quantile",
+    "avg",
+    "mean",
+    "decimal_average",
+    "regr_avgx",
+    "regr_avgy",
+    "weighted_avg",
+    "wavg",
 ];
 
 /// The quantile 0.5 as a fraction in lowest terms.
@@ -96,11 +107,23 @@ struct Modifiers {
     order: Option<String>,
     /// Whether a `WITHIN GROUP (ORDER BY x DESC)` ranks values from the largest.
     descending: bool,
+    /// The ` OVER (...)` written after each aggregate call of a window function, else empty.
+    over: String,
 }
 
 /// An aggregate call: a `function` node naming an aggregate, or an `aggregate_function` node with `FILTER`, `ORDER BY` or `DISTINCT`.
 pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    aggregated(kind, payload, site, false)
+    aggregated(kind, payload, site, (false, ""))
+}
+
+/// An aggregate call over a window, `over` written after each aggregate call it converts to.
+pub(crate) fn windowed(
+    kind: &str,
+    payload: &Value,
+    site: Site<'_>,
+    over: &str,
+) -> Result<Emitted, Refusal> {
+    aggregated(kind, payload, site, (false, over))
 }
 
 /// `percentile_cont(q)` and `percentile_disc(q) WITHIN GROUP (ORDER BY x)`: DuckDB's quantile of `x`, from the largest where the key is DESC.
@@ -133,15 +156,15 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     if let Some(args) = call.get_mut("args").and_then(Value::as_array_mut) {
         args.insert(0, field(key, "this").clone());
     }
-    aggregated(kind, &call, site, flag(key, "desc"))
+    aggregated(kind, &call, site, (flag(key, "desc"), ""))
 }
 
-/// An aggregate call as `aggregate` converts it, ranking a quantile's values from the largest where `descending`.
+/// An aggregate call as `aggregate` converts it, ranking a quantile's values from the largest where `descending`, `over` after each aggregate call.
 fn aggregated(
     kind: &str,
     payload: &Value,
     site: Site<'_>,
-    descending: bool,
+    (descending, over): (bool, &str),
 ) -> Result<Emitted, Refusal> {
     let node = understood(
         payload,
@@ -200,6 +223,10 @@ fn aggregated(
         filter,
         order,
         descending,
+        over: match over {
+            "" => String::new(),
+            over => format!(" {over}"),
+        },
     };
     if star {
         return counted_rows(&name, &modifiers);
@@ -231,6 +258,26 @@ fn aggregated(
         "list" | "array_agg" => collected(&name, &args, &modifiers),
         "median" => interpolated(&name, args.first(), &modifiers),
         "reservoir_quantile" => sampled(&args, &modifiers, site),
+        "avg" | "mean" => match args.as_slice() {
+            [x] => summed(&name, x, &modifiers, site),
+            _ => Err(arity(&name, args.len())),
+        },
+        "sum" if matches!(args.as_slice(), [x] if x.data_type == DuckdbType::Double) => {
+            summed(&name, &args[0], &modifiers, site)
+        }
+        "decimal_average" => match args.as_slice() {
+            [x] => decimal_averaged(&name, x, &modifiers),
+            _ => Err(arity(&name, args.len())),
+        },
+        "regr_avgx" | "regr_avgy" => paired_average(&name, &args, &modifiers, site),
+        "weighted_avg" | "wavg" => match raw {
+            [value, weight] if no_modifiers(&modifiers) => weighted(value, weight, site),
+            [_, _] => Err(outside_function(
+                &name,
+                "no rule converts weighted_avg with DISTINCT, FILTER or a window".to_owned(),
+            )),
+            _ => Err(arity(&name, args.len())),
+        },
         "quantile_cont" | "percentile_cont" => match args.as_slice() {
             [x, q] if fraction(q) == Some(HALF) => interpolated(&name, Some(x), &modifiers),
             [_, _] => Err(outside_function(
@@ -292,7 +339,11 @@ fn counted_rows(name: &str, modifiers: &Modifiers) -> Result<Emitted, Refusal> {
         None => "COUNT(*)".to_owned(),
         Some(condition) => format!("COUNTIF({})", condition.sql),
     };
-    Ok(computed(sql, DuckdbType::BIGINT, true))
+    Ok(computed(
+        format!("{sql}{}", modifiers.over),
+        DuckdbType::BIGINT,
+        true,
+    ))
 }
 
 /// `countif(c)`: the rows where `c` is true; DuckDB types the count HUGEINT, whose values a count of rows keeps within INT64.
@@ -308,8 +359,13 @@ fn counted_if(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emi
         ));
     }
     let sql = match &modifiers.filter {
-        None => format!("COUNTIF({})", condition.sql),
-        Some(keep) => format!("COUNTIF({} AND {})", keep.operand(), condition.operand()),
+        None => format!("COUNTIF({}){}", condition.sql, modifiers.over),
+        Some(keep) => format!(
+            "COUNTIF({} AND {}){}",
+            keep.operand(),
+            condition.operand(),
+            modifiers.over
+        ),
     };
     let data_type = match name {
         "regr_count" => DuckdbType::Unsigned { bits: 32 },
@@ -777,11 +833,169 @@ fn plain(
         }
     };
     let sql = format!(
-        "{bigquery}({}{})",
+        "{bigquery}({}{}){}",
         distinct(modifiers),
-        filtered(x, modifiers)
+        filtered(x, modifiers),
+        modifiers.over
     );
     Ok(computed(sql, data_type, true))
+}
+
+/// Whether the call has no DISTINCT, FILTER, ORDER BY or window.
+fn no_modifiers(modifiers: &Modifiers) -> bool {
+    !modifiers.distinct
+        && modifiers.filter.is_none()
+        && modifiers.order.is_none()
+        && modifiers.over.is_empty()
+}
+
+/// `sum(x)` of DOUBLE values and `avg(x)`. DuckDB adds DOUBLE values in the order it reads them, so the SQL sums only where every order is exact, relying on float_sum_order. It divides an integer or DECIMAL sum, scaled to an integer, by the count, scaled alike, in long double and rounds again, which agrees with BigQuery's one rounding where the count times 5 per decimal place stays below 2,048 and the scaled sum below 2^53, relying on average_rounding_raise.
+fn summed(
+    name: &str,
+    x: &Emitted,
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let (over, quantifier) = (&modifiers.over, distinct(modifiers));
+    let value = filtered(x, modifiers);
+    let factor = match modifiers.filter {
+        None => x.operand(),
+        Some(_) => value.clone(),
+    };
+    let sum = format!("SUM({quantifier}{value}){over}");
+    let count = format!("COUNT({quantifier}{value}){over}");
+    let guarded = |exact: String, result: String, message: &str| {
+        let sql = format!("IF({exact}, {result}, ERROR({}))", string_literal(message));
+        computed(sql, DuckdbType::Double, true)
+    };
+    let int64 = x
+        .data_type
+        .integer_range()
+        .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
+    let (scale, bound) = match x.data_type {
+        DuckdbType::Double => {
+            site.log.divergence(FLOAT_SUM_ORDER, name);
+            let exact = format!(
+                "COUNTIF({factor} * {EXACT_VECTOR_SCALE} <> TRUNC({factor} * {EXACT_VECTOR_SCALE})){over} = 0 AND IFNULL(SUM(ABS({value})){over}, 0) < {EXACT_SUM_LIMIT}"
+            );
+            let result = match name {
+                "sum" => sum,
+                _ => format!("{sum} / {count}"),
+            };
+            return Ok(guarded(exact, result, SUM_ORDER_ERROR));
+        }
+        _ if int64 && name != "sum" => {
+            site.log.divergence(INT64_RAISE_DIVERGENCE, name);
+            (0, EXACT_DOUBLE_INTEGER.to_owned())
+        }
+        DuckdbType::Decimal { scale, .. } if scale <= AVERAGE_MAX_SCALE => {
+            let digits = EXACT_DOUBLE_INTEGER.len() - usize::from(scale);
+            let bound = format!(
+                "{}.{}",
+                &EXACT_DOUBLE_INTEGER[..digits],
+                &EXACT_DOUBLE_INTEGER[digits..]
+            );
+            (scale, bound.trim_end_matches('.').to_owned())
+        }
+        data_type => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "no rule converts {name} of {}; it converts DOUBLE, integers within INT64 and decimals of at most {AVERAGE_MAX_SCALE} places",
+                    data_type.name()
+                ),
+            ));
+        }
+    };
+    site.log.divergence(AVERAGE_ROUNDING_DIVERGENCE, name);
+    let limit = (AVERAGE_COUNT_LIMIT - 1) / 5u32.pow(u32::from(scale)) + 1;
+    let exact = format!("{count} < {limit} AND IFNULL(ABS({sum}), 0) < {bound}");
+    let result = match scale {
+        0 => format!("{sum} / {count}"),
+        scale => {
+            let factor = 10u64.pow(u32::from(scale));
+            format!("CAST({sum} * {factor} AS FLOAT64) / ({count} * {factor})")
+        }
+    };
+    Ok(guarded(exact, result, AVERAGE_ERROR))
+}
+
+/// `decimal_average(x)`: DuckDB divides the exact sum by the count and rounds half to even at x's scale, as BigQuery's ROUND does on a BIGNUMERIC quotient, whose 38 places cannot land on a tie the exact quotient misses.
+fn decimal_averaged(name: &str, x: &Emitted, modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+    let DuckdbType::Decimal { precision, scale } = x.data_type else {
+        return Err(outside_function(
+            name,
+            format!("DuckDB raises on decimal_average of {}", x.data_type.name()),
+        ));
+    };
+    if precision > DECIMAL_AVERAGE_DIGITS || scale > DECIMAL_AVERAGE_SCALE {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts decimal_average of {}; it converts decimals of at most {DECIMAL_AVERAGE_DIGITS} digits and {DECIMAL_AVERAGE_SCALE} places",
+                x.data_type.name()
+            ),
+        ));
+    }
+    let (quantifier, value) = (distinct(modifiers), filtered(x, modifiers));
+    let sql = format!(
+        "CAST(ROUND(SUM({quantifier}CAST({value} AS BIGNUMERIC)){over} / COUNT({quantifier}{value}){over}, {scale}, 'ROUND_HALF_EVEN') AS NUMERIC)",
+        over = modifiers.over
+    );
+    Ok(computed(sql, x.data_type, true))
+}
+
+/// `regr_avgx(y, x)` and `regr_avgy(y, x)`: the average of x, or y, as a DOUBLE over the rows where both are not NULL, which DuckDB computes as `avg` of a DOUBLE does.
+fn paired_average(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let [y, x] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let (averaged, other) = match name {
+        "regr_avgx" => (x, y),
+        _ => (y, x),
+    };
+    if modifiers.distinct {
+        return Err(outside_function(
+            name,
+            format!("no rule converts {name} of DISTINCT"),
+        ));
+    }
+    let both = format!("{} IS NOT NULL", other.operand());
+    let keep = match &modifiers.filter {
+        None => both,
+        Some(condition) => format!("{} AND {both}", condition.operand()),
+    };
+    let paired = Modifiers {
+        distinct: false,
+        filter: Some(computed(keep, DuckdbType::Boolean, false)),
+        order: None,
+        descending: false,
+        over: modifiers.over.clone(),
+    };
+    summed(name, &doubled(name, averaged)?, &paired, site)
+}
+
+/// `weighted_avg(value, weight)`, which DuckDB defines as `sum(value * weight) / sum(CASE WHEN value IS NOT NULL THEN weight ELSE 0 END)`, converted as `sum(value * weight) / sum(weight) FILTER (WHERE value IS NOT NULL)`. The two denominators differ only where the numerator is NULL, or in the sign of a zero over a numerator of zero, where the quotient is NaN either way.
+fn weighted(value: &Value, weight: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let tree = json!({"div": {
+        "left": {"function": {
+            "name": "sum",
+            "args": [{"mul": {"left": value, "right": weight}}],
+            "set_quantifier": "none",
+        }},
+        "right": {"aggregate_function": {
+            "name": "sum",
+            "args": [weight],
+            "set_quantifier": "none",
+            "filter": {"is_null": {"not": true, "this": value}},
+        }},
+    }});
+    expression(&tree, site)
 }
 
 /// An aggregate's `ORDER BY`, in reverse where `reversed`, where ties among its keys cannot change the result: a key is the aggregated value itself or a column whose fixture values are distinct.

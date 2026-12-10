@@ -266,6 +266,16 @@ pub const RESERVOIR_DIVERGENCE: &str = "reservoir_raise";
 /// The start of the guard's message where a group outgrows reservoir_quantile's reservoir.
 pub const RESERVOIR_ERROR: &str =
     "DuckDB's reservoir_quantile samples at random past its reservoir";
+/// The guard's message where a DOUBLE sum or average over a group's rows is not exact in every order of addition.
+pub const SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery sums these DOUBLE values as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37";
+/// The guard's message where an integer or DECIMAL average over a group's rows might round twice in DuckDB.
+pub const AVERAGE_ERROR: &str = "average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53";
+/// The most decimal places of a DECIMAL whose average converts: past 4, 5 to their power exceeds the 2,048 the count must stay below.
+pub const AVERAGE_MAX_SCALE: u8 = 4;
+/// The most digits of a DECIMAL whose decimal_average converts: DuckDB's 128-bit sum of such values never overflows, nor does BigQuery's BIGNUMERIC sum.
+pub const DECIMAL_AVERAGE_DIGITS: u8 = 18;
+/// The most decimal places of a DECIMAL whose decimal_average converts, as many as BigQuery's NUMERIC holds.
+pub const DECIMAL_AVERAGE_SCALE: u8 = 9;
 /// The divergence of first, last and any_value without an ORDER BY returning the value of one of the group's rows, which DuckDB and BigQuery may choose differently.
 pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
 /// DuckDB's aggregate taking the last row's value, whose ORDER BY the conversion writes in reverse to take the first.
