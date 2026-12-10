@@ -12,6 +12,7 @@ from scripts.fensu_policy._helpers.layout_names import (
 )
 from scripts.fensu_policy.constants import (
     ATTRIBUTE_LINE,
+    BOUND_NAME,
     CFG_FEATURE,
     CFG_WORD,
     CLOSING_BRACKETS,
@@ -25,19 +26,23 @@ from scripts.fensu_policy.constants import (
     DIALECT_MODULE_PATH,
     DIALECT_PROFILE_CONSTANT,
     DIALECT_VARIANT_PATH,
+    EXTERNAL_CRATE_USE,
     FEATURE_SEPARATOR,
     FEATURES_TABLE,
     FIELD_SEPARATOR,
+    LOCAL_MODULE,
     MODULE_DECLARATION,
     NESTED_PATH_PARTS,
     OPENING_BRACKETS,
     OPTIONAL_KEY,
     PATTERN_FOLLOWER,
     PROFILE_NAME_CALLS,
+    QUALIFIED_MODULE_PATH,
     REST_PATTERN_END,
     RUST_SUFFIX,
     SOURCE_ROOT,
     TYPE_DECLARATION_WORDS,
+    USE_STATEMENT,
     WEAK_FEATURE_MARK,
 )
 from scripts.fensu_policy.models import CrateFeatures, DialectVocabulary, SourceLine
@@ -48,7 +53,7 @@ def _entries(*, raw: object) -> tuple[str, ...]:
 
 
 def read_crate_features(*, manifest_text: str) -> CrateFeatures:
-    """Read the [features] table and the optional [dependencies] of a Cargo.toml."""
+    """Read the [features] table and [dependencies] of a Cargo.toml, noting the optional ones."""
     manifest: dict[str, object] = tomllib.loads(manifest_text)
     raw_features: object = manifest.get(FEATURES_TABLE, {})
     raw_dependencies: object = manifest.get(DEPENDENCIES_TABLE, {})
@@ -66,7 +71,14 @@ def read_crate_features(*, manifest_text: str) -> CrateFeatures:
         if isinstance(raw_dependencies, dict)
         else frozenset()
     )
-    return CrateFeatures(features=features, optional_dependencies=optional)
+    dependencies: frozenset[str] = (
+        frozenset(str(name) for name in raw_dependencies)
+        if isinstance(raw_dependencies, dict)
+        else frozenset()
+    )
+    return CrateFeatures(
+        features=features, optional_dependencies=optional, dependencies=dependencies
+    )
 
 
 def enabled_name(*, entry: str) -> str | None:
@@ -130,7 +142,9 @@ def folders_without_features(
     return tuple(sorted(folders - set(features.features)))
 
 
-def _line_dialects(*, code: str, vocabulary: DialectVocabulary) -> frozenset[str]:
+def _line_dialects(
+    *, code: str, vocabulary: DialectVocabulary, bound: frozenset[str]
+) -> frozenset[str]:
     found: set[str] = set()
     variants: str = "|".join(re.escape(variant) for variant in vocabulary.variants)
     if variants:
@@ -139,7 +153,14 @@ def _line_dialects(*, code: str, vocabulary: DialectVocabulary) -> frozenset[str
     found.update(
         dialect
         for dialect in vocabulary.folders
-        if re.search(DIALECT_MODULE_PATH.format(dialect=re.escape(dialect)), code)
+        if re.search(
+            (
+                QUALIFIED_MODULE_PATH
+                if dialect in vocabulary.external and dialect not in bound
+                else DIALECT_MODULE_PATH
+            ).format(dialect=re.escape(dialect)),
+            code,
+        )
     )
     found.update(
         dialect
@@ -147,6 +168,29 @@ def _line_dialects(*, code: str, vocabulary: DialectVocabulary) -> frozenset[str
         if re.search(rf"\b{re.escape(crate)}\b", code)
     )
     return frozenset(found)
+
+
+def _binds_name(*, dialect: str, code: str, statements: list[str]) -> bool:
+    """Return whether a file binds `dialect` by name: `mod <dialect>`, or a `use` ending in it."""
+    escaped: str = re.escape(dialect)
+    if re.search(LOCAL_MODULE.format(dialect=escaped), code):
+        return True
+    imports: list[str] = [
+        statement.strip()
+        for statement in statements
+        if not re.fullmatch(EXTERNAL_CRATE_USE.format(dialect=escaped), statement.strip())
+    ]
+    return any(re.search(BOUND_NAME.format(dialect=escaped), statement) for statement in imports)
+
+
+def _bound_folders(*, code: str, vocabulary: DialectVocabulary) -> frozenset[str]:
+    """Return the external-named folders a file binds by name, so a bare path names the folder."""
+    statements: list[str] = USE_STATEMENT.findall(code)
+    return frozenset(
+        dialect
+        for dialect in vocabulary.external
+        if _binds_name(dialect=dialect, code=code, statements=statements)
+    )
 
 
 def _cfg_dialects(*, raw: str, code: str, dialects: tuple[str, ...]) -> frozenset[str]:
@@ -168,7 +212,9 @@ def shared_dialect_lines(
 ) -> tuple[SourceLine, ...]:
     """Return shared lines naming a dialect, except gated folder modules and registry lines."""
     raw_lines: list[str] = strip_comments(source=source).split("\n")
-    code_lines: list[str] = strip_comments_and_strings(source=source).split("\n")
+    stripped: str = strip_comments_and_strings(source=source)
+    code_lines: list[str] = stripped.split("\n")
+    bound: frozenset[str] = _bound_folders(code=stripped, vocabulary=vocabulary)
     found: list[SourceLine] = []
     pending: SourceLine | None = None
     pending_gates: frozenset[str] = frozenset()
@@ -176,7 +222,7 @@ def shared_dialect_lines(
         if not code.strip():
             continue
         gates: frozenset[str] = _cfg_dialects(raw=raw, code=code, dialects=vocabulary.dialects)
-        named: frozenset[str] = _line_dialects(code=code, vocabulary=vocabulary)
+        named: frozenset[str] = _line_dialects(code=code, vocabulary=vocabulary, bound=bound)
         attribute: bool = bool(ATTRIBUTE_LINE.match(code))
         if attribute and gates:
             pending = pending or SourceLine(line=number, text=raw.strip())
