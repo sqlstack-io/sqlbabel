@@ -247,8 +247,8 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             expected_key: "fn:SCHEMA_OF_VARIANT",
         },
         RefusedConstructTestCase {
-            description: "TO_JSON of a named_struct holding a DOUBLE is fn:TO_JSON, the function that cannot write it",
-            query: "SELECT to_json(named_struct('d', CAST(x1 AS DOUBLE))) AS r FROM input",
+            description: "TO_JSON of a named_struct holding a DECIMAL of scale 10 is fn:TO_JSON, the function that cannot write it",
+            query: "SELECT to_json(named_struct('n', CAST(x1 AS DECIMAL(20,10)))) AS r FROM input",
             expected_key: "fn:TO_JSON",
         },
         RefusedConstructTestCase {
