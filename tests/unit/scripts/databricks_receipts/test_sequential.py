@@ -22,6 +22,7 @@ from scripts.databricks_receipts._helpers.sequential import (
 from scripts.databricks_receipts.classes import client as client_module
 from scripts.databricks_receipts.classes.client import Client
 from scripts.databricks_receipts.constants import (
+    ENGINE_VERSION,
     REFEREE_CLASS,
     REPLY_LOST,
     UNDECIDED_NO_PHASE,
@@ -1074,7 +1075,7 @@ def test_given_a_version_check_that_is_never_answered_when_run_then_the_run_stop
         StopTestCase(
             description="a lost version-check reply, then another release",
             sql="2026.46",
-            expected_error="not Databricks SQL 2026.47",
+            expected_error=f"not Databricks SQL {ENGINE_VERSION}",
         ),
     ),
     ids=lambda case: case.description,
