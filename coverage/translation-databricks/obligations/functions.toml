@@ -28242,6 +28242,17 @@ cases = ["cases/translation/functions/schema-of-csv.hand.toml#t001_literal"]
 required = true
 
 [[obligation]]
+id = "db.functions.schema-of-csv.t010"
+form = "db.functions.schema-of-csv"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_csv of numbers, booleans, dates, timestamps, quoted fields, empty fields and NaN. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-csv.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.schema-of-csv.t002"
 form = "db.functions.schema-of-csv"
 kind = "type_combination"
