@@ -119,6 +119,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     (
+        "Not implemented Error: Day intervals cannot have time component",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "Not implemented Error: Month intervals cannot have day or time component",
         ErrorKind::InvalidArgument,
     ),

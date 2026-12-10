@@ -108,6 +108,11 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::InvalidArgument),
         },
         DuckdbMessageTestCase {
+            description: "time_bucket of a TIMESTAMPTZ width mixing days with time",
+            message: "Not implemented Error: Day intervals cannot have time component".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
             description: "time_bucket of a width mixing months with days",
             message: "Not implemented Error: Month intervals cannot have day or time component".to_owned(),
             expected_failure: untagged(ErrorKind::InvalidArgument),

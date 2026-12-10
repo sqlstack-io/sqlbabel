@@ -77,6 +77,12 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "time_bucket's guard on a TIMESTAMPTZ width mixing days with time, worded as DuckDB's, is an invalid argument",
+            reason: "invalidQuery",
+            message: "Not implemented Error: Day intervals cannot have time component",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "time_bucket's guard on a width mixing months with days, worded as DuckDB's, is an invalid argument",
             reason: "invalidQuery",
             message: "Not implemented Error: Month intervals cannot have day or time component",

@@ -270,6 +270,10 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Cannot cast list with length", ErrorKind::InvalidArgument),
     ("Period must be greater than 0", ErrorKind::InvalidArgument),
     (
+        "Day intervals cannot have time component",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "Month intervals cannot have day or time component",
         ErrorKind::InvalidArgument,
     ),
