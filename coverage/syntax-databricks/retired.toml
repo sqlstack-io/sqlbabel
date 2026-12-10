@@ -2972,3 +2972,15 @@ ids = [
   "db.functions.array-sort.o004",
   "db.functions.array-sort.o005",
 ]
+
+[[retired]]
+retired_in = "a2e871dd3ddec08b43a8bac89fdbddec51b7433c"
+reason = "the streaming table's identity alternatives were derived on an INT column, which the warehouse refuses for any identity column (IDENTITY_COLUMNS_UNSUPPORTED_DATA_TYPE), and its DEFAULT COLLATION alternative is refused for streaming tables (UNSUPPORTED_CLAUSE_FOR_OPERATION), both recorded on Databricks SQL 2026.48; they are suppressed in limits.toml and written again as [[limit]] rows: BIGINT identity rows expected to parse, and the refused texts recorded as observed"
+ids = [
+  "db.ddl.create-streaming-table.o042",
+  "db.ddl.create-streaming-table.o046",
+  "db.ddl.create-streaming-table.o047",
+  "db.ddl.create-streaming-table.o048",
+  "db.ddl.create-streaming-table.o049",
+  "db.ddl.create-streaming-table.o055",
+]
