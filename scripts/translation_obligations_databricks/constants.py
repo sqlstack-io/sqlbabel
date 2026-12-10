@@ -52,7 +52,6 @@ READING: str = "the argument types the generator read from the function's page"
 ERROR_PARITY_TAG: str = "error-parity"
 HAND_WRITTEN_TAG: str = "hand-written"
 ROWS: str = "rows"
-# A hand-written rows case's file, recorded so a type combination whose own case raises returns rows.
 ROWS_FILE: str = r"\.rows(?:-[a-z])?\.[a-z]+\.hand\.toml#"
 ACCEPTED: tuple[str, str] = (
     "type_combination",

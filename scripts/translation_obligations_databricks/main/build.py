@@ -65,9 +65,8 @@ def _texts(*, arguments: argparse.Namespace, grammar: dict[str, list[Case]]) -> 
             family=family,
             entries=families.get(family, []),
             grammar=grammar.get(family),
-            declared=declared,
+            labels=(declared, sources),
             history=(committed_rows(path=arguments.out / f"{family}.toml"), retired),
-            sources=sources,
         )
         for family in sorted(set(families) | set(grammar))
     }

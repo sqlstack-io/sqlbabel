@@ -139,8 +139,7 @@ def _rows_case(*, reference: str) -> bool:
 def _rows_joins(
     *, entries: list[Entry], sources: dict[str, str], standing: set[str]
 ) -> dict[str, list[str]]:
-    """Each type combination's own case that returns no rows on the source, with the rows cases of its
-    form and types citing beside it; a rows case `standing` already heads an obligation of its own."""
+    """Each type's own case returning no rows, with its form's rows cases of it but `standing`."""
     joins: dict[str, list[str]] = defaultdict(list)
     for form, reference, case, (kind, _) in entries:
         if kind != TYPE_COMBINATION or not _rows_case(reference=reference) or reference in standing:
@@ -266,22 +265,20 @@ def family_text(
     family: str,
     entries: list[Entry],
     grammar: list[Case] | None = None,
-    declared: dict[str, str] | None = None,
+    labels: tuple[dict[str, str], dict[str, str]] = ({}, {}),
     history: History = ([], set()),
-    sources: dict[str, str] | None = None,
 ) -> str:
-    """One family's obligations file in case order, then its grammar ones; ids from `history`. A rows
-    case cites beside each type combination of its form and types whose own case returns no rows on the
-    source (`sources`), and stands alone without one or when it already heads a committed obligation."""
-    standing: set[str] = {
-        str(cases[0])
-        for cases in (row.get("cases") or [""] for row in history[0])
-        if _rows_case(reference=str(cases[0]))
-    }
-    joins: dict[str, list[str]] = _rows_joins(
-        entries=entries, sources=sources or {}, standing=standing
-    )
-    joined: set[str] = {reference for references in joins.values() for reference in references}
+    """One family's file in case order, then its grammar ones; `labels`: declared, source."""
+    declared, sources = labels
+    standing: set[str] = set()
+    for row in history[0]:
+        first: str = str((row.get("cases") or [""])[0])
+        if _rows_case(reference=first):
+            standing.add(first)
+    joins: dict[str, list[str]] = _rows_joins(entries=entries, sources=sources, standing=standing)
+    joined: set[str] = set()
+    for references in joins.values():
+        joined.update(references)
     ordered: list[Entry] = sorted(
         (entry for entry in entries if entry[1] not in joined), key=lambda e: (e[0], e[1])
     )
@@ -294,9 +291,7 @@ def family_text(
     ]
     ids: dict[tuple[str, str], str] = stable_ids(
         keys=keys,
-        kept=_kept_ids(
-            committed=committed, entries=ordered, grammar=grammar, declared=declared or {}
-        ),
+        kept=_kept_ids(committed=committed, entries=ordered, grammar=grammar, declared=declared),
         reserved={str(row["id"]) for row in committed} | retired,
     )
     numbers: dict[str, str] = {
@@ -305,10 +300,13 @@ def family_text(
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
     for entry in ordered:
         form, reference, case, (kind, catches) = entry
-        cited, note = _citation(
-            entry=entry, entries=ordered, declared=declared or {}, numbers=numbers
+        citation: tuple[list[str], str] = _citation(
+            entry=entry, entries=ordered, declared=declared, numbers=numbers
         )
-        cited += [rows for rows in joins.get(reference, []) if rows not in cited]
+        cited: list[str] = citation[0] + [
+            rows for rows in joins.get(reference, []) if rows not in citation[0]
+        ]
+        note: str = citation[1]
         fields: list[tuple[str, str]] = [
             ("id", ids[(form, reference)]),
             ("form", form),
