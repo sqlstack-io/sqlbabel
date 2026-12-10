@@ -403,6 +403,22 @@ pub(crate) fn schema_struct(
     node: &Value,
     readable: fn(DatabricksType) -> bool,
 ) -> Result<&'static [StructField], Refusal> {
+    match schema_type(name, node, readable, false)? {
+        DatabricksType::Struct(fields) => Ok(fields),
+        other => Err(refused_function(
+            name,
+            format!("no rule reads {name} into {}", other.name()),
+        )),
+    }
+}
+
+/// The type the function `name`'s schema argument `node` names: a struct of fields of types `readable` accepts, or, where `collections`, an array of such elements or a map from STRING to such values; refused as Databricks refuses a schema that is no string literal or names no type.
+pub(crate) fn schema_type(
+    name: &str,
+    node: &Value,
+    readable: fn(DatabricksType) -> bool,
+    collections: bool,
+) -> Result<DatabricksType, Refusal> {
     let text = match folded_text(node) {
         Folded::Text(text) => text,
         Folded::Rejected => {
@@ -426,7 +442,17 @@ pub(crate) fn schema_struct(
         Schema::Read(DatabricksType::Struct(fields))
             if fields.iter().all(|field| readable(field.data_type)) =>
         {
-            Ok(fields)
+            Ok(DatabricksType::Struct(fields))
+        }
+        Schema::Read(DatabricksType::Array(element))
+            if collections && readable(element.scalar()) =>
+        {
+            Ok(DatabricksType::Array(element))
+        }
+        Schema::Read(DatabricksType::Map(Element::String, item))
+            if collections && readable(item.scalar()) =>
+        {
+            Ok(DatabricksType::Map(Element::String, item))
         }
         Schema::Read(other) => Err(refused_function(
             name,
