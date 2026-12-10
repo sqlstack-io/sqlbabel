@@ -1247,6 +1247,30 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             ],
         },
         EffectSpellingsTestCase {
+            description: "a materialized view's column action is its own form, not the schedule's",
+            sql: "ALTER MATERIALIZED VIEW mv ALTER COLUMN b SET MASK f1;\nALTER MATERIALIZED VIEW mv ALTER COLUMN b COMMENT 'c'",
+            expected_keys: &["spelling:stmt_alter_materialized_view_column"],
+            expected_absent_keys: &["spelling:stmt_alter_materialized_view"],
+        },
+        EffectSpellingsTestCase {
+            description: "a schedule action stays the materialized view's ALTER",
+            sql: "ALTER MATERIALIZED VIEW mv ADD SCHEDULE EVERY 1 HOUR",
+            expected_keys: &["spelling:stmt_alter_materialized_view"],
+            expected_absent_keys: &["spelling:stmt_alter_materialized_view_column"],
+        },
+        EffectSpellingsTestCase {
+            description: "CREATE FUNCTION AS a class name is its own form; a SQL function keys none",
+            sql: "CREATE FUNCTION f1 AS 'org.example.Abs';\nCREATE FUNCTION f2(b STRING) RETURNS STRING RETURN b",
+            expected_keys: &["spelling:stmt_create_function_class"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "DESCRIBE VOLUME describes a volume, not the table its name reads as",
+            sql: "DESCRIBE VOLUME v1",
+            expected_keys: &["spelling:stmt_describe_volume"],
+            expected_absent_keys: &["spelling:stmt_describe_table"],
+        },
+        EffectSpellingsTestCase {
             description: "USE without a kind is USE SCHEMA, not USE DATABASE; SET CATALOG is USE CATALOG",
             sql: "USE s1;\nSET CATALOG 'c1'",
             expected_keys: &["spelling:stmt_use_catalog", "spelling:stmt_use_schema"],
@@ -1263,6 +1287,55 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             sql: "BEGIN NOT ATOMIC INSERT INTO t VALUES (1); END",
             expected_keys: &["spelling:stmt_compound_statement"],
             expected_absent_keys: &["spelling:stmt_begin_atomic"],
+        },
+        EffectSpellingsTestCase {
+            description: "ALTER STREAMING TABLE of its schedule is the table's form; an ALTER COLUMN action is a form apart",
+            sql: "ALTER STREAMING TABLE st ADD SCHEDULE EVERY 1 WEEK;\nALTER STREAMING TABLE st ALTER COLUMN b SET MASK f1",
+            expected_keys: &[
+                "spelling:stmt_alter_streaming_table",
+                "spelling:stmt_alter_streaming_table_column",
+            ],
+            expected_absent_keys: &["spelling:stmt_alter_materialized_view_column"],
+        },
+        EffectSpellingsTestCase {
+            description: "UNDROP VOLUME by name or by ID is UNDROP VOLUME",
+            sql: "UNDROP VOLUME v1;\nUNDROP VOLUME WITH ID '00000000-0000-0000-0000-000000000000'",
+            expected_keys: &["spelling:stmt_undrop_volume"],
+            expected_absent_keys: &["spelling:stmt_drop_volume"],
+        },
+        EffectSpellingsTestCase {
+            description: "UNDROP TABLE by name is not UNDROP VOLUME",
+            sql: "UNDROP TABLE t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:stmt_undrop_volume"],
+        },
+        EffectSpellingsTestCase {
+            description: "COPY INTO with a target credential is a form apart; a plain COPY INTO has no key",
+            sql: "COPY INTO log WITH (CREDENTIAL c1) FROM '/Volumes/c/s/v/d' FILEFORMAT = CSV",
+            expected_keys: &["spelling:stmt_copy_into_target_credential"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "INSERT OVERWRITE DIRECTORY with USING and in the Hive format are their own forms, not INSERT OVERWRITE",
+            sql: "INSERT OVERWRITE DIRECTORY '/Volumes/c/s/v/d' USING CSV SELECT a FROM t;\nINSERT OVERWRITE DIRECTORY '/Volumes/c/s/v/h' STORED AS PARQUET SELECT a FROM t",
+            expected_keys: &[
+                "spelling:stmt_insert_overwrite_directory",
+                "spelling:stmt_insert_overwrite_directory_hive",
+            ],
+            expected_absent_keys: &["spelling:stmt_insert_overwrite"],
+        },
+        EffectSpellingsTestCase {
+            description: "REFRESH of a path, the connector's PUT, GET and REMOVE, and SHOW VOLUMES each key their form",
+            sql: "REFRESH '/Volumes/c/s/v/d';\nPUT '/s/t.csv' INTO '/Volumes/c/s/v/t.csv' OVERWRITE;\nGET '/Volumes/c/s/v/t.csv' TO '/s/o.csv';\nREMOVE '/Volumes/c/s/v/t.csv';\nSHOW VOLUMES LIKE 'v1';\nSHOW VOLUMES DROPPED",
+            expected_keys: &[
+                "spelling:stmt_refresh_resource",
+                "spelling:stmt_put_into",
+                "spelling:stmt_get",
+                "spelling:stmt_remove",
+                "spelling:stmt_show_volumes",
+                "spelling:stmt_show_volumes_dropped",
+            ],
+            expected_absent_keys: &["spelling:stmt_refresh_table"],
         },
     ];
     for test_case in test_cases {

@@ -4,6 +4,7 @@ use sqlbabel_diagnostics::failures::constants::TEXT_NOT_A_NUMBER;
 
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::whole_text;
+use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::constants::{
     BOOLEAN_READING_ERROR, BOOLEAN_TEXT_ERROR, CAST_RULE, CAST_TIME_TEXT, DATE_READING_ERROR,
@@ -272,10 +273,18 @@ pub(crate) fn text_arguments(name: &str, values: Vec<Emitted>, site: Site<'_>) -
     values
         .into_iter()
         .enumerate()
-        .map(|(position, value)| match (read(position, &value), tried) {
-            (true, true) => try_text_as_bigint(&value),
-            (true, false) => read_text(&value, *target).unwrap_or(value),
-            (false, _) => value,
+        .map(|(position, value)| {
+            let converted = match (read(position, &value), tried) {
+                (true, true) => try_text_as_bigint(&value),
+                (true, false) => read_text(&value, *target).unwrap_or_else(|| value.clone()),
+                (false, _) => return value,
+            };
+            log_added_guards(
+                &converted.sql,
+                &[&value.sql],
+                (&format!("fn:{name}"), site.log),
+            );
+            converted
         })
         .collect()
 }

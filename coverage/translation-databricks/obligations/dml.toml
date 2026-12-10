@@ -5,6 +5,50 @@
 # the published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "db.dml.copy-into.t001"
+form = "db.dml.copy-into"
+kind = "effect"
+target = "no input"
+note = "COPY INTO from a SELECT over CSV files loads them; a second COPY INTO skips the files already loaded."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/copy-into.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.copy-into.t002"
+form = "db.dml.copy-into"
+kind = "effect"
+target = "no input"
+note = "COPY INTO with COPY_OPTIONS ('force' = 'true') loads the same files again."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/copy-into.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.copy-into.t003"
+form = "db.dml.copy-into"
+kind = "effect"
+target = "no input"
+note = "COPY INTO of CSV files into a table whose columns the inferred schema does not match fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/copy-into.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.dml.copy-into.target-credential.t001"
+form = "db.dml.copy-into.target-credential"
+kind = "effect"
+target = "no input"
+note = "COPY INTO a table WITH (CREDENTIAL ...) is refused: a credential applies only to a path target."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/copy-into.target-credential.toml#e001"]
+required = true
+
+[[obligation]]
 id = "db.dml.delete-from.t001"
 form = "db.dml.delete-from"
 kind = "effect"
@@ -167,6 +211,72 @@ note = "DEFAULT on a table without the column defaults feature."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/dml/insert-into.values-default.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-overwrite-directory.t001"
+form = "db.dml.insert-overwrite-directory"
+kind = "effect"
+target = "no input"
+note = "INSERT OVERWRITE DIRECTORY USING CSV writes a query's rows as files read back with read_files."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-overwrite-directory.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-overwrite-directory.t002"
+form = "db.dml.insert-overwrite-directory"
+kind = "effect"
+target = "no input"
+note = "A second INSERT OVERWRITE DIRECTORY replaces the first one's files."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-overwrite-directory.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-overwrite-directory.t003"
+form = "db.dml.insert-overwrite-directory"
+kind = "effect"
+target = "no input"
+note = "INSERT OVERWRITE DIRECTORY USING PARQUET with VALUES."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-overwrite-directory.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-overwrite-directory-hive.t001"
+form = "db.dml.insert-overwrite-directory-hive"
+kind = "effect"
+target = "no input"
+note = "INSERT OVERWRITE DIRECTORY STORED AS PARQUET writes Parquet files read back with read_files."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-overwrite-directory-hive.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-overwrite-directory-hive.t002"
+form = "db.dml.insert-overwrite-directory-hive"
+kind = "effect"
+target = "no input"
+note = "INSERT OVERWRITE DIRECTORY ROW FORMAT DELIMITED STORED AS TEXTFILE is refused: the Hive text writer is not available."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-overwrite-directory-hive.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.load.t001"
+form = "db.dml.load"
+kind = "effect"
+target = "no input"
+note = "LOAD DATA INPATH into a table is refused on a SQL warehouse."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/load.toml#e001"]
 required = true
 
 [[obligation]]

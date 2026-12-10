@@ -27,6 +27,28 @@ cases = ["cases/translation/ddl/alter-database.toml#e002"]
 required = true
 
 [[obligation]]
+id = "db.ddl.alter-materialized-view.column-comment-set-mask.t001"
+form = "db.ddl.alter-materialized-view.column-comment-set-mask"
+kind = "effect"
+target = "no input"
+note = "ALTER MATERIALIZED VIEW ALTER COLUMN SET MASK masks the column's reads."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-materialized-view.column-comment-set-mask.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-materialized-view.column-comment-set-mask.t002"
+form = "db.ddl.alter-materialized-view.column-comment-set-mask"
+kind = "effect"
+target = "no input"
+note = "ALTER MATERIALIZED VIEW ALTER COLUMN COMMENT leaves its rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-materialized-view.column-comment-set-mask.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.ddl.alter-materialized-view.materialized-view-add-alter.t001"
 form = "db.ddl.alter-materialized-view.materialized-view-add-alter"
 kind = "effect"
@@ -79,6 +101,39 @@ note = "ALTER SCHEMA DEFAULT COLLATION leaves a table created before it as it wa
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-schema.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.column-comment-set-mask.t001"
+form = "db.ddl.alter-streaming-table.column-comment-set-mask"
+kind = "effect"
+target = "no input"
+note = "ALTER STREAMING TABLE ALTER COLUMN SET MASK masks the column's reads."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-streaming-table.column-comment-set-mask.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.column-comment-set-mask.t002"
+form = "db.ddl.alter-streaming-table.column-comment-set-mask"
+kind = "effect"
+target = "no input"
+note = "ALTER STREAMING TABLE ALTER COLUMN COMMENT leaves its rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-streaming-table.column-comment-set-mask.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-streaming-table.streaming-table-add-alter.t001"
+form = "db.ddl.alter-streaming-table.streaming-table-add-alter"
+kind = "effect"
+target = "no input"
+note = "ALTER STREAMING TABLE ADD SCHEDULE then ALTER SCHEDULE leaves its rows as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-streaming-table.streaming-table-add-alter.toml#e001"]
 required = true
 
 [[obligation]]
@@ -192,6 +247,28 @@ cases = ["cases/translation/ddl/alter-table-manage-column.alter-change-comment-f
 required = true
 
 [[obligation]]
+id = "db.ddl.alter-table-manage-column.alter-change-set-mask.t001"
+form = "db.ddl.alter-table-manage-column.alter-change-set-mask"
+kind = "effect"
+target = "no input"
+note = "ALTER COLUMN SET MASK makes reads of the column return the mask function's value."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.alter-change-set-mask.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.alter-change-set-mask.t002"
+form = "db.ddl.alter-table-manage-column.alter-change-set-mask"
+kind = "effect"
+target = "no input"
+note = "ALTER COLUMN DROP MASK after SET MASK returns the column's own values again."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.alter-change-set-mask.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.ddl.alter-table-manage-column.alter-table-add-column.t001"
 form = "db.ddl.alter-table-manage-column.alter-table-add-column"
 kind = "effect"
@@ -291,6 +368,17 @@ cases = ["cases/translation/ddl/alter-table-manage-partition.drop-partition.toml
 required = true
 
 [[obligation]]
+id = "db.ddl.alter-table-manage-partition.partition-set-location.t001"
+form = "db.ddl.alter-table-manage-partition.partition-set-location"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE PARTITION SET LOCATION is refused for a Delta table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-partition.partition-set-location.toml#e001"]
+required = true
+
+[[obligation]]
 id = "db.ddl.alter-table-manage-partition.recover-partitions.t001"
 form = "db.ddl.alter-table-manage-partition.recover-partitions"
 kind = "effect"
@@ -332,6 +420,28 @@ note = "ALTER VIEW AS replaces the view's query."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-view.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-volume.t001"
+form = "db.ddl.alter-volume"
+kind = "effect"
+target = "no input"
+note = "ALTER VOLUME RENAME TO keeps the volume's files under the new name; the old name no longer reads."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-volume.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-volume.t002"
+form = "db.ddl.alter-volume"
+kind = "effect"
+target = "no input"
+note = "ALTER VOLUME SET TAGS then UNSET TAGS leaves the volume's files as they were."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-volume.toml#e002"]
 required = true
 
 [[obligation]]
@@ -453,6 +563,28 @@ note = "A table created in a new database holds its rows."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/create-database.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-function.t001"
+form = "db.ddl.create-function"
+kind = "effect"
+target = "no input"
+note = "CREATE FUNCTION AS a class name is refused on a SQL warehouse."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-function.t002"
+form = "db.ddl.create-function"
+kind = "effect"
+target = "no input"
+note = "CREATE TEMPORARY FUNCTION AS a class name is refused on a SQL warehouse."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-function.toml#e002"]
 required = true
 
 [[obligation]]
@@ -654,6 +786,50 @@ cases = ["cases/translation/ddl/create-sql-function.toml#e008"]
 required = true
 
 [[obligation]]
+id = "db.ddl.create-streaming-table.t001"
+form = "db.ddl.create-streaming-table"
+kind = "effect"
+target = "no input"
+note = "CREATE STREAMING TABLE AS a stream of a table holds the table's rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-streaming-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-streaming-table.t002"
+form = "db.ddl.create-streaming-table"
+kind = "effect"
+target = "no input"
+note = "CREATE STREAMING TABLE IF NOT EXISTS of an existing one changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-streaming-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-streaming-table-auto-cdc.t001"
+form = "db.ddl.create-streaming-table-auto-cdc"
+kind = "effect"
+target = "no input"
+note = "A streaming table FLOW AUTO CDC keeps each key's row with the highest sequence."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-streaming-table-auto-cdc.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot.t001"
+form = "db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot"
+kind = "effect"
+target = "no input"
+note = "A streaming table FLOW AUTO CDC FROM SNAPSHOT holds the snapshot's rows by key."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot.toml#e001"]
+required = true
+
+[[obligation]]
 id = "db.ddl.create-table-constraint.enable-novalidate.t001"
 form = "db.ddl.create-table-constraint.enable-novalidate"
 kind = "effect"
@@ -838,6 +1014,28 @@ note = "CREATE VIEW over a temporary table fails: a lasting view cannot read one
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/create-view.view-as.toml#e004"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-volume.t001"
+form = "db.ddl.create-volume"
+kind = "effect"
+target = "no input"
+note = "CREATE VOLUME gives the schema a volume whose files a query writes and reads back."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-volume.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-volume.t002"
+form = "db.ddl.create-volume"
+kind = "effect"
+target = "no input"
+note = "CREATE VOLUME IF NOT EXISTS of an existing volume changes nothing; without it the statement fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-volume.toml#e002"]
 required = true
 
 [[obligation]]
@@ -1050,6 +1248,28 @@ cases = ["cases/translation/ddl/drop-view.toml#e002"]
 required = true
 
 [[obligation]]
+id = "db.ddl.drop-volume.t001"
+form = "db.ddl.drop-volume"
+kind = "effect"
+target = "no input"
+note = "DROP VOLUME removes the volume, so reading its files fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-volume.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.drop-volume.t002"
+form = "db.ddl.drop-volume"
+kind = "effect"
+target = "no input"
+note = "DROP VOLUME IF EXISTS of a missing volume succeeds; without IF EXISTS it fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-volume.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.ddl.partition.t001"
 form = "db.ddl.partition"
 kind = "effect"
@@ -1190,4 +1410,26 @@ note = "TRUNCATE TABLE removes every row."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/truncate-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.undrop-volume.t001"
+form = "db.ddl.undrop-volume"
+kind = "effect"
+target = "no input"
+note = "UNDROP VOLUME WITH ID of an id no dropped volume has fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/undrop-volume.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.undrop-volume.t002"
+form = "db.ddl.undrop-volume"
+kind = "effect"
+target = "no input"
+note = "UNDROP VOLUME by name, which the page does not document, after DROP VOLUME."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/undrop-volume.toml#e002"]
 required = true

@@ -69,7 +69,7 @@ fn from_wkt(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
         &format!(
             "(CASE WHEN {} THEN {} ELSE {} END)",
             wkt_read(s, &shape),
-            in_range(&shape, &shape_type),
+            wkt_in_range(&shape, &shape_type),
             raise(UNRECORDED_SHAPE_ERROR)
         ),
         shape_type,
@@ -359,11 +359,20 @@ fn whole_coordinates(shape: &str) -> String {
 
 /// `shape` as a `shape_type` holds it: a GEOGRAPHY raises when a coordinate lies past longitude 180 or latitude 90.
 fn in_range(shape: &str, shape_type: &DatabricksType) -> String {
+    out_of_range(shape, shape_type, &raise(GEOGRAPHY_RANGE_ERROR))
+}
+
+/// `shape` as a `shape_type` holds it, read from WKT: Databricks rejects a GEOGRAPHY coordinate past longitude 180 or latitude 90 in WKT as an invalid argument.
+fn wkt_in_range(shape: &str, shape_type: &DatabricksType) -> String {
+    out_of_range(shape, shape_type, &rejected(WKT_REJECTED))
+}
+
+/// `shape` as a `shape_type` holds it, `raised` where a GEOGRAPHY coordinate lies past longitude 180 or latitude 90.
+fn out_of_range(shape: &str, shape_type: &DatabricksType, raised: &str) -> String {
     match shape_type {
         DatabricksType::Geography(_) => format!(
-            "(CASE WHEN {} THEN {} ELSE {shape} END)",
+            "(CASE WHEN {} THEN {raised} ELSE {shape} END)",
             outside_geography(shape),
-            raise(GEOGRAPHY_RANGE_ERROR)
         ),
         _ => shape.to_owned(),
     }

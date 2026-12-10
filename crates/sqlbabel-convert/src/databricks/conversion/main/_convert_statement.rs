@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::databricks::conversion::_helpers::queries::query::statement;
+use crate::databricks::conversion::_helpers::support::guards::log_guard_divergences;
 use crate::databricks::conversion::_helpers::support::tree::refused;
 use crate::databricks::conversion::constants::MAX_TREE_DEPTH;
 use crate::databricks::conversion::models::Converted;
@@ -27,6 +28,7 @@ pub(crate) fn convert_statement(tree: &Expression) -> Result<Converted, Refusal>
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
     let log = ProvenanceLog::default();
     let (sql, columns) = statement(&node, &log)?;
+    log_guard_divergences(&sql, &log);
     check_printed(&sql, (&|_| None, &|_| None)).map_err(|failure| {
         refused(
             "statement",

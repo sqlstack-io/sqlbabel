@@ -9,6 +9,12 @@
 # the negative or positive it looks like. [[limit]] is a hand-written obligation with its SQL.
 
 [[reading]]
+form = "dd.functions.sql-to-and-from-json.json-serialize-sql"
+grammar_sha256 = "299f3447e3c22a58ad810b7cb081604d749913aefae934ed232c9d7746d85169"
+grammar = ["JSON_SERIALIZE_SQL ( <varchar> [ , SKIP_DEFAULT := <boolean> ] [ , SKIP_EMPTY := <boolean> ] [ , SKIP_NULL := <boolean> ] [ , FORMAT := <boolean> ] )"]
+reason = "the page says json_serialize_sql(varchar) 'takes three optional parameters' and its examples pass them in any number, so each named parameter may be left out"
+
+[[reading]]
 form = "dd.ddl.alter-database"
 grammar_sha256 = "465292aab63c389c820a9886a31e3329d2858965ca39a3fc0bdb0e757d2835fd"
 grammar = []
