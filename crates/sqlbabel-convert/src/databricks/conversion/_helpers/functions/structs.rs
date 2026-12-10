@@ -17,7 +17,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_SHORT_DOUBLE,
-    JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS,
+    JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS, TIMESTAMP_TEXT_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -55,8 +55,13 @@ pub(crate) fn struct_type(fields: &[(String, DatabricksType)]) -> DatabricksType
 
 /// Whether DuckDB writes a field of `data_type` as Databricks writes it inside a struct.
 fn rendered_field(data_type: DatabricksType) -> bool {
-    matches!(data_type, DatabricksType::Null | DatabricksType::Double)
-        || Element::of(data_type).is_some_and(|element| RENDERED_ELEMENTS.contains(&element))
+    matches!(
+        data_type,
+        DatabricksType::Null
+            | DatabricksType::Double
+            | DatabricksType::Date
+            | DatabricksType::Timestamp
+    ) || Element::of(data_type).is_some_and(|element| RENDERED_ELEMENTS.contains(&element))
 }
 
 /// Whether DuckDB writes every field of `fields` as Databricks writes it.
@@ -144,7 +149,7 @@ pub(crate) fn struct_call(name: &str, args: &[Value], site: Site<'_>) -> Result<
     ))
 }
 
-/// A struct as Databricks returns it: a JSON object of each field's text in order, a NULL field as `null`.
+/// A struct as Databricks returns it: a JSON object of each field's text in order, a DOUBLE as `double_text` and a TIMESTAMP as `zulu_timestamp_text` write it, a NULL field as `null`.
 pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
     let member =
         |field: &StructField| format!("struct_extract({value}, {})", quoted_text(field.name));
@@ -154,6 +159,9 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
             let name = serde_json::to_string(field.name).unwrap_or_default();
             let text = match field.data_type {
                 DatabricksType::Double => double_text(&member(field)),
+                DatabricksType::Timestamp => {
+                    zulu_timestamp_text(&member(field), &raised(TIMESTAMP_TEXT_ERROR))
+                }
                 _ => format!("CAST({} AS VARCHAR)", member(field)),
             };
             format!(

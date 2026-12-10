@@ -38,6 +38,32 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[ROW],
         },
         ConvertTestCase {
+            description: "FROM_JSON reads DOUBLE, BOOLEAN, DATE and TIMESTAMP fields, a date of one-digit month or day too",
+            query: "SELECT from_json(s, 'x DOUBLE, y BOOLEAN, z DATE, t TIMESTAMP') AS r FROM input",
+            expected_sql: &[
+                "'[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}') THEN TRY_CAST(",
+                "sqlbabel.databricks_json_checked_v1(",
+            ],
+            expected_types: &[DatabricksType::Struct(&[
+                StructField {
+                    name: "x",
+                    data_type: DatabricksType::Double,
+                },
+                StructField {
+                    name: "y",
+                    data_type: DatabricksType::Boolean,
+                },
+                StructField {
+                    name: "z",
+                    data_type: DatabricksType::Date,
+                },
+                StructField {
+                    name: "t",
+                    data_type: DatabricksType::Timestamp,
+                },
+            ])],
+        },
+        ConvertTestCase {
             description: "FROM_JSON reads a schema naming a STRUCT type as that struct",
             query: "SELECT from_json(s, 'STRUCT<a: INT, b: STRING>') AS r FROM input",
             expected_sql: &["json_type(json_document, '$.\"a\"')"],
@@ -195,8 +221,8 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
-            description: "a DOUBLE field, which Databricks reads but no rule reads as it does",
-            query: "SELECT from_json(s, 'a DOUBLE') AS r FROM input",
+            description: "a DECIMAL field, which Databricks reads but no rule reads as it does",
+            query: "SELECT from_json(s, 'a DECIMAL(5,2)') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {

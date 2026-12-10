@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
+use sqlbabel_blocks::semi_structured::main::databricks_json_guarded::databricks_json_guarded;
 use sqlbabel_blocks::semi_structured::main::json_guarded::json_guarded;
 use sqlbabel_blocks::semi_structured::models::PathStep;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -27,9 +28,10 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
-    JAVA_PLAIN_DECIMAL_SCALE, JSON_ARRAY_UNREAD, JSON_BLANK, JSON_LENIENT_START,
-    JSON_OBJECT_UNREAD, JSON_PATH_READ, JSON_RESPELLED_TEXT, JSON_UNWRITTEN, JSON_WHOLE_NUMBER,
-    SCHEMA_PLAIN_NAME, VARIANT_PLAIN_DECIMAL,
+    JAVA_PLAIN_DECIMAL_SCALE, JSON_ARRAY_UNREAD, JSON_BLANK, JSON_EXPONENT_TEXT, JSON_LENIENT_DATE,
+    JSON_LENIENT_START, JSON_LOCAL_TIMESTAMP, JSON_OBJECT_UNREAD, JSON_PATH_READ,
+    JSON_RESPELLED_TEXT, JSON_UNWRITTEN, JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME,
+    VARIANT_PLAIN_DECIMAL,
 };
 use crate::databricks::text_formats::main::_json_text_schema::json_text_schema;
 
@@ -97,6 +99,8 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         .collect();
     let field_path = |field: &StructField| format!("'$.\"{}\"'", field.name);
     let kind = |field: &StructField| format!("json_type({d}, {})", field_path(field));
+    let t = LAMBDA_TEXT;
+    let exponents = format!("regexp_matches({t}, '{JSON_EXPONENT_TEXT}')");
     let readings: Vec<(String, String, String)> = fields
         .iter()
         .map(|field| {
@@ -104,6 +108,7 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
                 &kind(field),
                 &format!("json_extract({d}, {})", field_path(field)),
                 field.data_type,
+                &exponents,
             )
         })
         .collect();
@@ -139,7 +144,6 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         )),
         read = struct_value(fields, &values),
     );
-    let t = LAMBDA_TEXT;
     let body = format!(
         "CASE WHEN {t} IS NULL THEN NULL \
          WHEN regexp_full_match({t}, '{JSON_BLANK}') THEN {blank} \
@@ -149,7 +153,7 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "{JSON_FIDELITY}: FROM_JSON of blank text, which no recording shows Databricks reading"
         )),
         object = bound(
-            &json_guarded(t, false, Some(reads.as_slice()), site.log),
+            &databricks_json_guarded(t, false, Some(reads.as_slice()), site.log),
             d,
             &object
         ),
@@ -168,13 +172,26 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     ))
 }
 
-/// Whether FROM_JSON reads a field of `data_type`: an integer, a boolean or a string.
+/// Whether FROM_JSON reads a field of `data_type`: an integer, a boolean, a string, a DOUBLE, a DATE or a TIMESTAMP.
 fn json_readable(data_type: DatabricksType) -> bool {
-    data_type.is_integral() || matches!(data_type, DatabricksType::Boolean | DatabricksType::String)
+    data_type.is_integral()
+        || matches!(
+            data_type,
+            DatabricksType::Boolean
+                | DatabricksType::String
+                | DatabricksType::Double
+                | DatabricksType::Date
+                | DatabricksType::Timestamp
+        )
 }
 
-/// A JSON field of `data_type`, given SQL for its JSON type and its JSON value: its value, NULL where absent, null or unread; whether Databricks fails the field, keeping the object's other fields, as it does for a string without digits in an integer field; and whether no recording shows how Databricks reads the field, as for any other value its type cannot hold. A STRING field holding other JSON reads as Jackson writes it back, compact: a whole number, a boolean, a plain decimal, or an object or array holding no fraction, exponent or escape.
-fn json_field(kind: &str, value: &str, data_type: DatabricksType) -> (String, String, String) {
+/// A JSON field of `data_type`, given SQL for its JSON type, its JSON value and whether the text holds an exponent: its value, NULL where absent, null or unread; whether Databricks fails the field, keeping the object's other fields, as it does for a string without digits in an integer field or a string or number in a BOOLEAN field; and whether no recording shows how Databricks reads the field, as for any other value its type cannot hold. A DOUBLE reads a number or the text NaN, a DATE text of `yyyy-M-d`, and a TIMESTAMP text without a zone in the session's. A STRING field holding a decimal reads only from text without an exponent, as DuckDB writes the number without it; a STRING field holding other JSON reads as Jackson writes it back, compact: a whole number, a boolean, a plain decimal, or an object or array holding no fraction, exponent or escape.
+fn json_field(
+    kind: &str,
+    value: &str,
+    data_type: DatabricksType,
+    exponents: &str,
+) -> (String, String, String) {
     let name = data_type.duckdb_name();
     let text = format!("json_extract_string({value}, '$')");
     let present = format!("({kind} IS NOT NULL AND {kind} <> 'NULL')");
@@ -182,7 +199,7 @@ fn json_field(kind: &str, value: &str, data_type: DatabricksType) -> (String, St
         DatabricksType::String => (
             format!(
                 "CASE WHEN {kind} IN ('VARCHAR', 'BIGINT', 'UBIGINT', 'BOOLEAN') THEN {text} \
-                 WHEN {kind} = 'DOUBLE' AND regexp_full_match({text}, '{VARIANT_PLAIN_DECIMAL}') THEN {text} \
+                 WHEN {kind} = 'DOUBLE' AND NOT {exponents} AND regexp_full_match({text}, '{VARIANT_PLAIN_DECIMAL}') THEN {text} \
                  WHEN {kind} IN ('OBJECT', 'ARRAY') AND NOT regexp_matches(CAST({value} AS VARCHAR), '{JSON_RESPELLED_TEXT}') \
                  THEN CAST({value} AS VARCHAR) END"
             ),
@@ -190,6 +207,25 @@ fn json_field(kind: &str, value: &str, data_type: DatabricksType) -> (String, St
         ),
         DatabricksType::Boolean => (
             format!("CASE WHEN {kind} = 'BOOLEAN' THEN CAST({text} AS BOOLEAN) END"),
+            format!("{kind} IN ('VARCHAR', 'BIGINT', 'UBIGINT')"),
+        ),
+        DatabricksType::Double => (
+            format!(
+                "CASE WHEN {kind} IN ('DOUBLE', 'BIGINT', 'UBIGINT') THEN CAST({text} AS DOUBLE) \
+                 WHEN {kind} = 'VARCHAR' AND {text} = 'NaN' THEN CAST('NaN' AS DOUBLE) END"
+            ),
+            "false".to_owned(),
+        ),
+        DatabricksType::Date => (
+            format!(
+                "CASE WHEN {kind} = 'VARCHAR' AND regexp_full_match({text}, '{JSON_LENIENT_DATE}') THEN TRY_CAST({text} AS DATE) END"
+            ),
+            "false".to_owned(),
+        ),
+        DatabricksType::Timestamp => (
+            format!(
+                "CASE WHEN {kind} = 'VARCHAR' AND regexp_full_match({text}, '{JSON_LOCAL_TIMESTAMP}') THEN TRY_CAST({text} AS TIMESTAMPTZ) END"
+            ),
             "false".to_owned(),
         ),
         _ => (
