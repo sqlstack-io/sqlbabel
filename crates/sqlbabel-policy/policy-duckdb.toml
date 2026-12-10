@@ -174,7 +174,7 @@ reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a ti
 native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
-constructs = ["node:add", "node:sub", "node:mul", "node:cast"]
+constructs = ["node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate"]
 replay = "warn"
 default = "allow"
 failure = "loud"

@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
+use crate::duckdb::conversion::_helpers::expressions::list_aggregates::list_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::list_texts::list_text_function;
 use crate::duckdb::conversion::_helpers::expressions::lists::{
     Bounds, Rows, array_slice, element_at, emptied, end_element, following, list_element, listed,
@@ -178,6 +179,9 @@ pub(crate) fn list_function(
         return None;
     }
     if let Some(converted) = list_text_function(name, args, site) {
+        return Some(converted);
+    }
+    if let Some(converted) = list_aggregate(name, args, site) {
         return Some(converted);
     }
     let converted = match (name, args) {

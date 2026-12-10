@@ -216,3 +216,96 @@ fn given_duckdb_list_sizes_when_converted_then_only_sizes_past_generate_arrays_l
         );
     }
 }
+
+#[test]
+fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested_elements() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "list_sum adds the non-NULL elements, NULL for an empty or NULL list",
+            query: "SELECT list_sum(n) AS r FROM input",
+            expected_sql: "SELECT (SELECT SUM(e1) FROM UNNEST(n) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_count of a list that may be NULL stays NULL for it, as COUNT of no rows is 0",
+            query: "SELECT list_count(n) AS r FROM input",
+            expected_sql: "SELECT IF(n IS NULL, NULL, (SELECT COUNT(e1) FROM UNNEST(n) AS e1)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_count of a list never NULL needs no guard",
+            query: "SELECT list_count(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT COUNT(e1) FROM UNNEST(l) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_aggregate with a known name is that aggregate",
+            query: "SELECT list_aggregate(l, 'max') AS r FROM input",
+            expected_sql: "SELECT (SELECT MAX(e1) FROM UNNEST(l) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "array_bit_xor is BigQuery's BIT_XOR",
+            query: "SELECT array_bit_xor(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT BIT_XOR(e1) FROM UNNEST(l) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_max of DOUBLEs returns NaN where any is, as BigQuery's MAX does",
+            query: "SELECT list_max(d) AS r FROM input",
+            expected_sql: "SELECT (SELECT MAX(e1) FROM UNNEST(d) AS e1) AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_list_aggregates_no_rule_proves_when_converted_then_they_are_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "list_min of DOUBLEs skips NaN, which BigQuery's MIN returns",
+            query: "SELECT list_min(d) AS r FROM input",
+            expected_reason: "skips NaN",
+        },
+        RefuseTestCase {
+            description: "a sum of DOUBLEs may round otherwise in another order",
+            query: "SELECT list_sum(d) AS r FROM input",
+            expected_reason: "another order",
+        },
+        RefuseTestCase {
+            description: "list_aggregate of an aggregate no rule converts",
+            query: "SELECT list_aggregate(l, 'median') AS r FROM input",
+            expected_reason: "named in known text",
+        },
+        RefuseTestCase {
+            description: "list_aggregate given the aggregate's own arguments",
+            query: "SELECT list_aggregate(l, 'string_agg', '-') AS r FROM input",
+            expected_reason: "further arguments",
+        },
+        RefuseTestCase {
+            description: "list_bool_and of integers",
+            query: "SELECT list_bool_and(l) AS r FROM input",
+            expected_reason: "no rule converts bool_and over",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}

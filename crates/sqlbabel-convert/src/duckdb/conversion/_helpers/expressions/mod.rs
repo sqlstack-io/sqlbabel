@@ -9,6 +9,7 @@ pub(crate) mod json;
 pub(crate) mod json_literals;
 pub(crate) mod json_numbers;
 pub(crate) mod lambdas;
+pub(crate) mod list_aggregates;
 pub(crate) mod list_functions;
 pub(crate) mod list_texts;
 pub(crate) mod lists;
