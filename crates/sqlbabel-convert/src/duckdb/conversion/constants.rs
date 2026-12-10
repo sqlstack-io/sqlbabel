@@ -496,3 +496,11 @@ pub const TRY_STRPTIME_FUNCTION: &str = "try_strptime";
 pub const MONTHS_PER_YEAR: i64 = 12;
 /// The months from March to December, which a year counted from March puts before January.
 pub const MARCH_TO_DECEMBER: i64 = 10;
+/// The BigQuery dataset an effect case's tables are made in, standing in for DuckDB's default schema.
+pub const DEFAULT_DATASET: &str = "main";
+/// The name DuckDB gives the in-memory database an effect case runs in.
+pub const DEFAULT_CATALOG: &str = "memory";
+/// The rule writing an effect case's DDL and DML over the scratch datasets.
+pub const EFFECT_RULE: &str = "duckdb.effect";
+/// The divergence of `UPDATE ... FROM` where a target row matches several source rows: DuckDB writes one of them, BigQuery raises.
+pub const UPDATE_MATCH_DIVERGENCE: &str = "update_match_raise";

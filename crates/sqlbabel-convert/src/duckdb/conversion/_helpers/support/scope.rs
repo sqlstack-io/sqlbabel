@@ -44,6 +44,8 @@ pub(crate) struct Scope {
     pub(crate) sources: Vec<Source>,
     /// The names a column alias list gives the block's first results, in place of its select list's.
     pub(crate) names: Vec<String>,
+    /// The BigQuery dataset holding the relation, for a table or view an effect case made; `None` for the input fixture and a CTE, which the query defines.
+    pub(crate) dataset: Option<String>,
 }
 
 /// One relation a block joins: the name that qualifies its columns, and each column with the SQL that reads it.
@@ -262,6 +264,14 @@ impl Scope {
             outer = block.outer.as_deref();
         }
         None
+    }
+
+    /// The BigQuery path that reads relation `name`: its dataset first where it has one.
+    pub(crate) fn path(&self, name: &str) -> String {
+        match &self.dataset {
+            Some(dataset) => format!("{}.{}", quoted(dataset), quoted(name)),
+            None => quoted(name),
+        }
     }
 
     /// The relation `name` the block may read: a CTE in scope or the input fixture, the latest of that name.

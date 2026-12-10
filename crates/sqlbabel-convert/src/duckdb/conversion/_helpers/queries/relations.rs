@@ -341,9 +341,9 @@ fn from_clause(scope: &Scope, payload: &Value) -> String {
     match (&scope.relation, &scope.alias) {
         (None, _) => String::new(),
         (Some(relation), Some(alias)) if holds_subquery(payload) => {
-            format!(" FROM {} AS {}", quoted(relation), quoted(alias))
+            format!(" FROM {} AS {}", scope.path(relation), quoted(alias))
         }
-        (Some(relation), _) => format!(" FROM {}", quoted(relation)),
+        (Some(relation), _) => format!(" FROM {}", scope.path(relation)),
     }
 }
 
@@ -393,8 +393,8 @@ fn named_relation(table: &Value, block: &Scope) -> Result<(String, Source), Refu
     let names = identifiers(list(table, "column_aliases"))?;
     let columns = aliased(&relation.columns, &names, "table")?;
     let sql = match (names.is_empty(), &alias) {
-        (true, None) => quoted(&name),
-        (true, Some(alias)) => format!("{} AS {}", quoted(&name), quoted(alias)),
+        (true, None) => relation.path(&name),
+        (true, Some(alias)) => format!("{} AS {}", relation.path(&name), quoted(alias)),
         (false, _) => {
             let items: Vec<String> = relation
                 .columns
@@ -408,7 +408,7 @@ fn named_relation(table: &Value, block: &Scope) -> Result<(String, Source), Refu
             format!(
                 "(SELECT {} FROM {}) AS {}",
                 items.join(", "),
-                quoted(&name),
+                relation.path(&name),
                 quoted(&qualifier)
             )
         }
@@ -445,7 +445,11 @@ fn derived(
 }
 
 /// A source named `name` reading `columns`, each under the name where it has one.
-fn sourced(name: Option<String>, columns: &Columns, structs: Vec<(String, Vec<Field>)>) -> Source {
+pub(crate) fn sourced(
+    name: Option<String>,
+    columns: &Columns,
+    structs: Vec<(String, Vec<Field>)>,
+) -> Source {
     let columns: Vec<(String, DuckdbType, String)> = columns
         .iter()
         .map(|(column, data_type)| {
@@ -484,7 +488,7 @@ fn aliased(columns: &Columns, names: &[String], kind: &str) -> Result<Columns, R
 }
 
 /// `source` added to the block, whose columns `*` and an unqualified name then also read; refused where its name repeats another's, which DuckDB rejects.
-fn add_source(mut block: Scope, source: Source) -> Result<Scope, Refusal> {
+pub(crate) fn add_source(mut block: Scope, source: Source) -> Result<Scope, Refusal> {
     if let Some(name) = &source.name
         && block.sources.iter().any(|other| {
             other

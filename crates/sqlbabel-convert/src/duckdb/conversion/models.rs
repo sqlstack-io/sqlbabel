@@ -370,3 +370,16 @@ pub(crate) struct Span {
     /// Microseconds.
     pub(crate) micros: i64,
 }
+
+/// An effect case converted: its setup, its statements and its probes as BigQuery SQL over the scratch datasets, and the rules used.
+#[derive(Clone, Debug)]
+pub struct ConvertedEffect {
+    /// The setup, one statement per source statement.
+    pub setup: Vec<String>,
+    /// The statements under test, one per source statement.
+    pub statements: Vec<String>,
+    /// The probes, each reading one table's rows.
+    pub probes: Vec<String>,
+    /// The rules used.
+    pub provenance: Provenance,
+}

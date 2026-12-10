@@ -1,0 +1,276 @@
+use crate::duckdb::conversion::tests::helpers::converted;
+use crate::duckdb::conversion::tests::test_types::{EffectTestCase, RefuseTestCase};
+
+#[test]
+fn given_duckdb_ddl_and_dml_when_converted_then_each_statement_writes_the_same_rows_in_the_scratch_dataset()
+ {
+    let effect = converted(&["DELETE FROM t"], &["t"]).expect("the setup converts");
+    assert_eq!(
+        (effect.setup, effect.probes),
+        (
+            vec![
+                "CREATE TABLE main.t (a INT64, b STRING)".to_owned(),
+                "INSERT INTO main.t VALUES (1, 'x'), (2, 'y'), (3, NULL)".to_owned(),
+                "CREATE TABLE main.u (a INT64, c STRING)".to_owned(),
+                "INSERT INTO main.u VALUES (2, 'z'), (4, 'w')".to_owned(),
+            ],
+            vec!["SELECT * FROM main.t".to_owned()]
+        )
+    );
+    let test_cases = [
+        EffectTestCase {
+            description: "DELETE without WHERE deletes every row",
+            statements: &["DELETE FROM t"],
+            probes: &["t"],
+            expected_statements: &["DELETE FROM main.t WHERE TRUE"],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "DELETE with WHERE",
+            statements: &["DELETE FROM t WHERE a > 1"],
+            probes: &["t"],
+            expected_statements: &["DELETE FROM main.t WHERE a > 1"],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "DELETE USING",
+            statements: &["DELETE FROM t USING u WHERE t.a = u.a"],
+            probes: &["t"],
+            expected_statements: &[
+                "DELETE FROM main.t AS t WHERE EXISTS (SELECT 1 FROM main.u AS u WHERE t.a = u.a)",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "UPDATE",
+            statements: &[
+                "UPDATE t SET b = 'q' WHERE a = 2",
+                "UPDATE t SET a = a * 10",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "UPDATE main.t SET b = 'q' WHERE a = 2",
+                "UPDATE main.t SET a = WITH(v AS a * 10, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 multiplication'), v)) WHERE TRUE",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "UPDATE FROM",
+            statements: &["UPDATE t SET b = u.c FROM u WHERE t.a = u.a"],
+            probes: &["t"],
+            expected_statements: &[
+                "UPDATE main.t AS t SET b = u.c FROM main.u AS u WHERE t.a = u.a",
+            ],
+            expected_divergences: &["update_match_raise"],
+        },
+        EffectTestCase {
+            description: "INSERT forms",
+            statements: &[
+                "INSERT INTO t VALUES (4, 'w')",
+                "INSERT INTO t (b) VALUES ('v')",
+                "INSERT INTO t SELECT a + 10, b FROM t",
+                "INSERT INTO t BY NAME SELECT 'n' AS b, 5 AS a",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "INSERT INTO main.t VALUES (4, 'w')",
+                "INSERT INTO main.t (b) VALUES ('v')",
+                "INSERT INTO main.t SELECT WITH(v AS a + 10, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 addition'), v)), b FROM main.t",
+                "INSERT INTO main.t (b, a) SELECT 'n' AS b, 5 AS a",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "TRUNCATE",
+            statements: &["TRUNCATE t"],
+            probes: &["t"],
+            expected_statements: &["TRUNCATE TABLE main.t"],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "MERGE",
+            statements: &[
+                "MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.c WHEN NOT MATCHED THEN INSERT VALUES (u.a, u.c)",
+                "MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE",
+                "MERGE INTO t USING u USING (a) WHEN MATCHED THEN UPDATE SET b = u.c",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "MERGE main.t AS t USING main.u AS u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.c WHEN NOT MATCHED THEN INSERT VALUES (u.a, u.c)",
+                "MERGE main.t AS t USING main.u AS u ON t.a = u.a WHEN MATCHED THEN DELETE",
+                "MERGE main.t AS t USING main.u AS u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.c",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "CREATE TABLE AS, OR REPLACE, views and DROP",
+            statements: &[
+                "CREATE TABLE t2 AS SELECT a * 2 AS a2, b FROM t WHERE a > 1",
+                "CREATE OR REPLACE TABLE t AS SELECT a FROM t WHERE a < 3",
+                "CREATE SECURE VIEW v AS SELECT a FROM t",
+                "CREATE OR REPLACE VIEW v (x) AS SELECT a FROM t",
+                "DROP VIEW v",
+                "DROP TABLE t2",
+                "DROP TABLE IF EXISTS nope",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "CREATE TABLE main.t2 AS SELECT WITH(v AS a * 2, IF(v NOT BETWEEN -2147483648 AND 2147483647, ERROR('Integer Overflow in INT32 multiplication'), v)) AS a2, b FROM main.t WHERE a > 1",
+                "CREATE OR REPLACE TABLE main.t AS SELECT a FROM main.t WHERE a < 3",
+                "CREATE VIEW main.v AS SELECT a FROM main.t",
+                "CREATE OR REPLACE VIEW main.v (x) AS SELECT a FROM main.t",
+                "DROP VIEW main.v",
+                "DROP TABLE main.t2",
+                "DROP TABLE IF EXISTS main.nope",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "schemas",
+            statements: &[
+                "CREATE SCHEMA s",
+                "CREATE SCHEMA IF NOT EXISTS s",
+                "CREATE TABLE s.u2 (a INTEGER)",
+                "CREATE SCHEMA memory.s3",
+                "CREATE TABLE memory.s3.t AS SELECT a FROM t",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "CREATE SCHEMA s",
+                "CREATE SCHEMA IF NOT EXISTS s",
+                "CREATE TABLE s.u2 (a INT64)",
+                "CREATE SCHEMA s3",
+                "CREATE TABLE s3.t AS SELECT a FROM main.t",
+            ],
+            expected_divergences: &[],
+        },
+        EffectTestCase {
+            description: "ALTER TABLE",
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN a SET DEFAULT 9",
+                "INSERT INTO t (b) VALUES ('d')",
+                "ALTER TABLE t ALTER COLUMN a TYPE BIGINT",
+                "ALTER TABLE t ADD COLUMN c DOUBLE",
+                "ALTER TABLE t RENAME COLUMN b TO c2",
+                "ALTER TABLE t DROP COLUMN c",
+                "ALTER TABLE u RENAME TO u2",
+                "ALTER TABLE IF EXISTS u2 RENAME TO u3",
+                "CREATE TABLE c (a VARCHAR USING COMPRESSION dictionary, n INTEGER DEFAULT 3)",
+                "CREATE TABLE k (n INTEGER NOT NULL)",
+            ],
+            probes: &["t"],
+            expected_statements: &[
+                "ALTER TABLE main.t ALTER COLUMN a SET DEFAULT 9",
+                "INSERT INTO main.t (b) VALUES ('d')",
+                "ALTER TABLE main.t ALTER COLUMN a SET DATA TYPE INT64",
+                "ALTER TABLE main.t ADD COLUMN c FLOAT64",
+                "ALTER TABLE main.t RENAME COLUMN b TO c2",
+                "ALTER TABLE main.t DROP COLUMN c",
+                "ALTER TABLE main.u RENAME TO u2",
+                "ALTER TABLE IF EXISTS main.u2 RENAME TO u3",
+                "CREATE TABLE main.c (a STRING, n INT64 DEFAULT 3)",
+                "CREATE TABLE main.k (n INT64 NOT NULL)",
+            ],
+            expected_divergences: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let effect = converted(test_case.statements, test_case.probes)
+            .unwrap_or_else(|reason| panic!("{}: {reason}", test_case.description));
+        let divergences: Vec<&str> = effect
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            effect.statements, test_case.expected_statements,
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            divergences, test_case.expected_divergences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_ddl_or_dml_bigquery_runs_otherwise_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a PRIMARY KEY BigQuery does not enforce",
+            query: "CREATE TABLE k (a INTEGER PRIMARY KEY)",
+            expected_reason: "enforces no",
+        },
+        RefuseTestCase {
+            description: "a table CHECK constraint",
+            query: "CREATE TABLE c (a INTEGER, CONSTRAINT pos CHECK (a > 0))",
+            expected_reason: "enforces no",
+        },
+        RefuseTestCase {
+            description: "ADD CONSTRAINT",
+            query: "ALTER TABLE t ADD CONSTRAINT c1 UNIQUE (a)",
+            expected_reason: "enforces no",
+        },
+        RefuseTestCase {
+            description: "ADD COLUMN with a default DuckDB fills old rows with",
+            query: "ALTER TABLE t ADD COLUMN c DOUBLE DEFAULT 1.5",
+            expected_reason: "fills the table's rows",
+        },
+        RefuseTestCase {
+            description: "an integer past INTEGER's range",
+            query: "INSERT INTO t VALUES (3000000000, 'big')",
+            expected_reason: "INTEGER column `a`",
+        },
+        RefuseTestCase {
+            description: "a BIGINT value into an INTEGER column",
+            query: "UPDATE t SET a = CAST(a AS BIGINT)",
+            expected_reason: "INTEGER column `a`",
+        },
+        RefuseTestCase {
+            description: "INSERT OR REPLACE, which needs an enforced key",
+            query: "INSERT OR REPLACE INTO t VALUES (1, 'n')",
+            expected_reason: "conflict_action",
+        },
+        RefuseTestCase {
+            description: "ON CONFLICT",
+            query: "INSERT INTO t VALUES (2, 'n') ON CONFLICT DO NOTHING",
+            expected_reason: "on_conflict",
+        },
+        RefuseTestCase {
+            description: "RETURNING",
+            query: "UPDATE t SET a = a + 1 RETURNING a, b",
+            expected_reason: "returning",
+        },
+        RefuseTestCase {
+            description: "a type change BigQuery stores otherwise",
+            query: "ALTER TABLE t ALTER COLUMN a TYPE VARCHAR",
+            expected_reason: "no rule changes",
+        },
+        RefuseTestCase {
+            description: "renaming a view, which BigQuery cannot",
+            query: "ALTER VIEW t RENAME TO t9",
+            expected_reason: "alter_view",
+        },
+        RefuseTestCase {
+            description: "a table name BigQuery matches by case",
+            query: "DELETE FROM T",
+            expected_reason: "lowercase",
+        },
+        RefuseTestCase {
+            description: "a table no statement made",
+            query: "DELETE FROM nope",
+            expected_reason: "no statement before this one made",
+        },
+    ];
+    for test_case in test_cases {
+        let reason = converted(&[test_case.query], &["t"]).expect_err(test_case.description);
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
