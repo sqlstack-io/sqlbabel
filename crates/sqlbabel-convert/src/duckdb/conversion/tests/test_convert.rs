@@ -384,6 +384,36 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             expected_sql: "SELECT DATETIME(TIMESTAMP '2016-07-30 12:34:56+00:00', IF(NOT REGEXP_CONTAINS(CAST(i AS STRING), r'^(UTC|[A-Z][a-z]+(/[A-Z][A-Za-z_]+)+)$'), ERROR('Invalid time zone: BigQuery reads only UTC and Area/Place names as DuckDB does, and DuckDB may read this one otherwise'), CAST(i AS STRING))) AS r FROM input",
         },
         ConvertTestCase {
+            description: "time_bucket of a width known only at run time buckets by its microseconds or its months, NULL for a NULL width, and raises on any other width as DuckDB does",
+            query: "SELECT time_bucket(INTERVAL (b) DAY, DATE '2016-07-30') AS r FROM input",
+            expected_sql: "SELECT WITH(w AS INTERVAL b DAY, m AS 12 * EXTRACT(YEAR FROM w) + EXTRACT(MONTH FROM w), d1 AS EXTRACT(DAY FROM w), p AS EXTRACT(HOUR FROM w) * 3600000000 + EXTRACT(MINUTE FROM w) * 60000000 + EXTRACT(SECOND FROM w) * 1000000 + EXTRACT(MICROSECOND FROM w), u AS d1 * 86400000000 + p, CASE WHEN w IS NULL THEN NULL WHEN m = 0 AND u > 0 THEN DATE(DATETIME_BUCKET(CAST(DATE '2016-07-30' AS DATETIME), INTERVAL u MICROSECOND, DATETIME '2000-01-03 00:00:00')) WHEN m > 0 AND d1 = 0 AND p = 0 THEN DATE_BUCKET(DATE '2016-07-30', INTERVAL m MONTH, DATE '2000-01-01') WHEN m = 0 OR d1 = 0 AND p = 0 THEN CAST(ERROR('Not implemented Error: Period must be greater than 0') AS DATE) ELSE CAST(ERROR('Not implemented Error: Month intervals cannot have day or time component') AS DATE) END) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "age counts months, then the earlier value's month's days, then the time of day, borrowing as DuckDB does, negative where the first is earlier; its names avoid the fixture's columns",
+            query: "SELECT age(TIMESTAMP '2016-03-31 00:00:00', TIMESTAMP '2016-02-29 00:00:00') AS r FROM input",
+            expected_sql: "SELECT WITH(hi AS GREATEST(DATETIME '2016-03-31 00:00:00', DATETIME '2016-02-29 00:00:00'), lo AS LEAST(DATETIME '2016-03-31 00:00:00', DATETIME '2016-02-29 00:00:00'), t AS TIME_DIFF(TIME(hi), TIME(lo), MICROSECOND), d1 AS EXTRACT(DAY FROM hi) - EXTRACT(DAY FROM lo) - IF(t < 0, 1, 0), span AS MAKE_INTERVAL(month => DATE_DIFF(DATE(hi), DATE(lo), MONTH) - IF(d1 < 0, 1, 0), day => IF(d1 < 0, d1 + EXTRACT(DAY FROM LAST_DAY(DATE(lo))), d1)) + INTERVAL IF(t < 0, t + 86400000000, t) MICROSECOND, IF(DATETIME '2016-03-31 00:00:00' < DATETIME '2016-02-29 00:00:00', -span, span)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "make_time of known fields folds to the time it builds, its last microsecond rounded from the seconds",
+            query: "SELECT make_time(23, 59, 59.999999) AS r FROM input",
+            expected_sql: "SELECT TIME '23:59:59.999999' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "make_time rounding up to 24:00:00, which DuckDB returns and BigQuery's TIME cannot hold, folds to the range raise",
+            query: "SELECT make_time(23, 59, 59.9999995) AS r FROM input",
+            expected_sql: "SELECT TIME(CAST(ERROR('BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years') AS TIMESTAMP)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "make_time of a column hour adds up the day's microseconds once, checking only the field not known, and raises past 24:00:00 as DuckDB does",
+            query: "SELECT make_time(i, 30, 15) AS r, make_time(b, 0, 0) AS s FROM input",
+            expected_sql: "SELECT WITH(t AS i * 3600000000 + 30 * 60000000 + 15000000, CASE WHEN NOT (i BETWEEN 0 AND 24) OR t > 86400000000 THEN TIME(CAST(ERROR('Out of Range Error: DuckDB holds no time of day past 24:00:00 or with an hour or minute out of range') AS TIMESTAMP)) WHEN t = 86400000000 THEN TIME(CAST(ERROR('BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years') AS TIMESTAMP)) ELSE TIME_ADD(TIME '00:00:00', INTERVAL t MICROSECOND) END) AS r, WITH(t AS b * 3600000000, CASE WHEN NOT (b BETWEEN 0 AND 24) OR t > 86400000000 THEN TIME(CAST(ERROR('Out of Range Error: DuckDB holds no time of day past 24:00:00 or with an hour or minute out of range') AS TIMESTAMP)) WHEN t = 86400000000 THEN TIME(CAST(ERROR('BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years') AS TIMESTAMP)) ELSE TIME_ADD(TIME '00:00:00', INTERVAL t MICROSECOND) END) AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "make_time of a known hour out of range raises, NULL where another field is, as DuckDB skips NULLs first",
+            query: "SELECT make_time(25, b, 0) AS r FROM input",
+            expected_sql: "SELECT IF(b IS NULL, NULL, TIME(CAST(ERROR('Out of Range Error: DuckDB holds no time of day past 24:00:00 or with an hour or minute out of range') AS TIMESTAMP))) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "strptime of literal text folds to the timestamp it reads",
             query: "SELECT strptime('2016-07-30 12:34:56', '%Y-%m-%d %H:%M:%S') AS r FROM input",
             expected_sql: "SELECT DATETIME '2016-07-30 12:34:56' AS r FROM input",
@@ -558,9 +588,9 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "TIME WITH TIME ZONE",
         },
         RefuseTestCase {
-            description: "a bucket width known only when the query runs refuses",
-            query: "SELECT time_bucket(INTERVAL (i) DAY, DATE '2016-07-30') AS r FROM input",
-            expected_reason: "a width known only when the query runs",
+            description: "a bucket width known only when the query runs, from an offset, refuses",
+            query: "SELECT time_bucket(INTERVAL (i) DAY, DATE '2016-07-30', INTERVAL 1 DAY) AS r FROM input",
+            expected_reason: "a width known only when the query runs from an offset or origin",
         },
         RefuseTestCase {
             description: "a strftime specifier no rule writes refuses",

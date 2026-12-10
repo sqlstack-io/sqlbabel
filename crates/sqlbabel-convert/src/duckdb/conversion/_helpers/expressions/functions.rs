@@ -10,10 +10,13 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expre
 use crate::duckdb::conversion::_helpers::expressions::json::json_function;
 use crate::duckdb::conversion::_helpers::expressions::lambdas::lambda_call;
 use crate::duckdb::conversion::_helpers::expressions::list_functions::{
-    distinct_within, list_function,
+    distinct_within, equatable, list_function,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
+};
+use crate::duckdb::conversion::_helpers::expressions::structs::{
+    NAMED_ARGUMENT_FUNCTIONS, named_call, struct_function,
 };
 use crate::duckdb::conversion::_helpers::expressions::text::text_function;
 use crate::duckdb::conversion::_helpers::support::guards::{
@@ -96,6 +99,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     {
         return converted;
     }
+    if args.is_empty() && NAMED_ARGUMENT_FUNCTIONS.contains(&name.as_str()) {
+        return named_call(&name, list(node, "args"), site);
+    }
     if let ("strptime" | "try_strptime", [text, formats]) = (name.as_str(), list(node, "args"))
         && let Some(("array", array)) = node_kind(formats)
     {
@@ -140,7 +146,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// The function `name` applied to converted arguments.
 fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, Refusal> {
-    if let Some(converted) = list_function(name, &args, site) {
+    if let Some(converted) =
+        list_function(name, &args, site).or_else(|| struct_function(name, &args, site))
+    {
         return converted;
     }
     if let Some(converted) = text_function(name, &args, site)
@@ -553,7 +561,7 @@ fn coalesce(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
 fn nullif(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [a, b] = two(name, args)?;
     let _rule = site.log.rule(CONDITIONAL_RULE);
-    let data_type = shared_type(name, args)?;
+    let data_type = equatable(name, shared_type(name, args)?)?;
     let nan_safe = data_type != DuckdbType::Double
         || matches!(b.constant, Some(Constant::Double(value)) if !value.is_nan());
     if !nan_safe {

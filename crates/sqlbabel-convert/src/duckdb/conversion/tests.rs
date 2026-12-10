@@ -6,5 +6,9 @@ mod test_convert;
 mod test_lists;
 #[path = "tests/test_queries.rs"]
 mod test_queries;
+#[path = "tests/test_structs.rs"]
+mod test_structs;
 #[path = "tests/test_types.rs"]
 mod test_types;
+#[path = "tests/test_vectors.rs"]
+mod test_vectors;

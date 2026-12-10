@@ -287,3 +287,12 @@ forms = [
   "dd.functions.timestamptz.timetz-byte-comparable",
   "dd.functions.timezones.pg-timezone-names",
 ]
+
+[[group]]
+id = "list-maps-zoned-times-and-estimates"
+reason = "list_histogram returns a MAP and get_current_time a TIME WITH TIME ZONE, types BigQuery does not have. list_approx_count_distinct returns DuckDB's HyperLogLog estimate, inexact even for 100 distinct values and resting on DuckDB's own hash and register layout, which no BigQuery function computes."
+forms = [
+  "dd.functions.list.list-approx-count-distinct",
+  "dd.functions.list.list-histogram",
+  "dd.functions.time.get-current-time",
+]

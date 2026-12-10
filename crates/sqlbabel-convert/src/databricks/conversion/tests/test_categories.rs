@@ -241,6 +241,26 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             query: "SELECT current_date AS r FROM input",
             expected_key: "fn:CURRENT_DATE",
         },
+        RefusedConstructTestCase {
+            description: "a JSON guard DuckDB raises while binding a constant is charged to the function relying on it, not the statement",
+            query: "SELECT schema_of_variant(v) AS r FROM (SELECT * FROM VALUES (1, parse_json('1e5')) AS t(o, v))",
+            expected_key: "fn:SCHEMA_OF_VARIANT",
+        },
+        RefusedConstructTestCase {
+            description: "TO_JSON of a named_struct holding a DOUBLE is fn:TO_JSON, the function that cannot write it",
+            query: "SELECT to_json(named_struct('d', CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_key: "fn:TO_JSON",
+        },
+        RefusedConstructTestCase {
+            description: "TO_CSV of a named_struct holding a DATE and a DECIMAL is fn:TO_CSV, the function that cannot write them",
+            query: "SELECT to_csv(named_struct('d', DATE'2024-02-29', 'n', CAST(x1 AS DECIMAL(5,2)))) AS r FROM input",
+            expected_key: "fn:TO_CSV",
+        },
+        RefusedConstructTestCase {
+            description: "a named_struct holding a DOUBLE as a result column is node:select, which cannot write it",
+            query: "SELECT named_struct('d', CAST(x1 AS DOUBLE)) AS r FROM input",
+            expected_key: "node:select",
+        },
     ];
     for test_case in test_cases {
         let refusal =

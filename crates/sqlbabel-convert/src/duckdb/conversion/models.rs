@@ -50,6 +50,15 @@ pub enum DuckdbType {
     Null,
     /// A list of one scalar element type, which BigQuery holds as an ARRAY; BigQuery holds no array of arrays.
     List(Element),
+    /// A STRUCT of scalar fields, whose names and types the value carries in `Emitted::fields`.
+    Struct,
+    /// A fixed-size array, such as `DOUBLE[3]`: every value holds `size` elements of one scalar type, which BigQuery holds as an ARRAY of that length.
+    Array {
+        /// Its elements' type.
+        element: Element,
+        /// How many elements every value holds.
+        size: u32,
+    },
 }
 
 /// A list's element type: a scalar DuckDB type, packed so that `DuckdbType` stays `Copy`.
@@ -78,7 +87,7 @@ impl Element {
             DuckdbType::Time => (12, 0, 0),
             DuckdbType::Interval => (13, 0, 0),
             DuckdbType::Null => (14, 0, 0),
-            DuckdbType::List(_) => return None,
+            DuckdbType::List(_) | DuckdbType::Array { .. } | DuckdbType::Struct => return None,
         };
         Some(Self(u32::from_be_bytes([0, tag, a, b])))
     }
@@ -151,6 +160,8 @@ impl DuckdbType {
             Self::Interval => "INTERVAL".to_owned(),
             Self::Null => "NULL".to_owned(),
             Self::List(element) => format!("{}[]", element.get().name()),
+            Self::Array { element, size } => format!("{}[{size}]", element.get().name()),
+            Self::Struct => "STRUCT".to_owned(),
         }
     }
 
@@ -178,7 +189,7 @@ impl DuckdbType {
             Self::TimestampTz => "TIMESTAMP",
             Self::Time => "TIME",
             Self::Interval => "INTERVAL",
-            Self::List(element) => match element.get() {
+            Self::List(element) | Self::Array { element, .. } => match element.get() {
                 Self::Boolean => "ARRAY<BOOL>",
                 Self::Decimal { .. } => "ARRAY<NUMERIC>",
                 Self::Double => "ARRAY<FLOAT64>",
@@ -191,6 +202,7 @@ impl DuckdbType {
                 Self::Interval => "ARRAY<INTERVAL>",
                 _ => "ARRAY<INT64>",
             },
+            Self::Struct => "STRUCT",
         }
     }
 
@@ -284,6 +296,19 @@ pub(crate) struct Emitted {
     pub(crate) json_read: Option<(String, String)>,
     /// For a list, when it is NULL, so that a result column can raise in place of the NULL.
     pub(crate) list_null: ListNull,
+    /// For a STRUCT, its fields in order; empty for every other type.
+    pub(crate) fields: Vec<Field>,
+}
+
+/// A field of a STRUCT value.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Field {
+    /// Its name; empty in an unnamed struct, a TUPLE.
+    pub(crate) name: String,
+    /// Its type, a scalar.
+    pub(crate) data_type: DuckdbType,
+    /// The BigQuery SQL that reads it, empty where none can, as for an unnamed struct's column.
+    pub(crate) sql: String,
 }
 
 /// When a list is NULL, as far as conversion knows.
@@ -331,6 +356,8 @@ pub(crate) enum Constant {
     Interval(Span),
     /// A list of known elements.
     List(Vec<Constant>),
+    /// A STRUCT of known fields, in order: each one's name, empty in a TUPLE, its type and its value.
+    Struct(Vec<(String, DuckdbType, Constant)>),
 }
 
 /// An interval's three parts, kept apart as DuckDB and BigQuery both keep them.

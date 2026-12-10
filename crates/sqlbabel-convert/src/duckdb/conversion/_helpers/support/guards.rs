@@ -79,6 +79,7 @@ pub(crate) fn bounded(
                 integer_literal: false,
                 json_read: None,
                 list_null: ListNull::Unknown,
+                fields: Vec::new(),
             };
         }
     };
@@ -98,6 +99,7 @@ pub(crate) fn bounded(
         integer_literal: false,
         json_read: None,
         list_null: ListNull::Unknown,
+        fields: Vec::new(),
     }
 }
 
@@ -111,6 +113,7 @@ pub(crate) fn doubled(kind: &str, operand: &Emitted) -> Result<Emitted, Refusal>
         integer_literal: false,
         json_read: None,
         list_null: ListNull::Unknown,
+        fields: Vec::new(),
     };
     match (operand.data_type, &operand.constant) {
         (DuckdbType::Double, _) => Ok(operand.clone()),

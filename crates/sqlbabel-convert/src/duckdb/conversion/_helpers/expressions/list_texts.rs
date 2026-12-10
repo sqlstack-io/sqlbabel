@@ -48,7 +48,7 @@ pub(crate) fn list_text_function(
             &constant(Constant::Text(",".to_owned()), DuckdbType::Varchar),
             site,
         ),
-        ("list_string_agg" | "array_string_agg", [list]) => aggregated_text(name, list, site),
+        ("list_string_agg" | "array_string_agg", [list]) => aggregated_text(name, list, ",", site),
         ("string_split" | "str_split" | "string_to_array" | "split", [x, separator]) => {
             split(name, x, separator, site)
         }
@@ -110,7 +110,12 @@ fn joined_text(
 }
 
 /// `list_string_agg(list)`: the elements as text joined by commas, NULL elements left out; NULL where none is left.
-fn aggregated_text(name: &str, list: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
+pub(crate) fn aggregated_text(
+    name: &str,
+    list: &Emitted,
+    separator: &str,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     list_element(name, list)?;
     let _rule = site.log.rule(LIST_RULE);
     if is_null(list) {
@@ -120,7 +125,8 @@ fn aggregated_text(name: &str, list: &Emitted, site: Site<'_>) -> Result<Emitted
     let rows = Rows::at(site);
     Ok(computed(
         format!(
-            "(SELECT STRING_AGG({e}, ',' ORDER BY {o}) {})",
+            "(SELECT STRING_AGG({e}, {} ORDER BY {o}) {})",
+            string_literal(separator),
             rows.from(&texts),
             e = rows.element,
             o = rows.position

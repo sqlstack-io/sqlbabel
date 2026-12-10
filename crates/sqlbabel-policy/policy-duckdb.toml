@@ -174,7 +174,7 @@ reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a ti
 native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
-constructs = ["node:add", "node:sub", "node:mul", "node:cast"]
+constructs = ["node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -223,6 +223,22 @@ failure = "loud"
 reason = "BigQuery has no split by a regular expression, so the converted SQL replaces each match with a NUL character and splits at it. Text holding a NUL of its own would split there too, so the converted SQL raises on such text. Every other text splits the same. The failure is loud, never a wrong value."
 native_errors = ["BigQuery splits text by a regular expression here only where the text holds no NUL character*"]
 
+[divergences.float_sum_order]
+constructs = ["fn:list_sum", "fn:array_sum", "fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:list_inner_product", "fn:list_dot_product", "fn:array_inner_product", "fn:array_dot_product", "fn:list_negative_inner_product", "fn:list_negative_dot_product", "fn:array_negative_inner_product", "fn:array_negative_dot_product", "fn:list_distance", "fn:array_distance", "fn:list_cosine_similarity", "fn:array_cosine_similarity", "fn:list_cosine_distance", "fn:array_cosine_distance", "fn:array_cross_product", "node:operator"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list order, and a DuckDB built for a processor with fused multiply-add may fuse each product into the sum, so a value can round by order and platform, where BigQuery adds UNNEST rows in no fixed order. The converted SQL computes only where every element is a whole multiple of 2^-16 and each sum stays below 2^37, or 2^20 for sums of squares or products, where every product and sum is exact, and raises otherwise. The failure is loud, never a wrong value."
+native_errors = ["float_sum_order: *"]
+
+[divergences.average_rounding_raise]
+constructs = ["fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB averages an integer list by dividing its sum by its count in long double and rounding the quotient again to DOUBLE, which on x86 can differ from one rounding for 2,048 or more elements or a sum of 2^53 or more. The converted SQL divides the sum by the count only below both bounds, where the two roundings agree, and raises otherwise. The failure is loud, never a wrong value."
+native_errors = ["average_rounding_raise: *"]
+
 [divergences.json_syntax_raise]
 constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value"]
 replay = "warn"
@@ -264,7 +280,7 @@ failure = "value"
 reason = "Allowed, JSON reads convert to BigQuery's JSON_VALUE and JSON_QUERY, which keep each number's text as stored, such as 2.50 where DuckDB gives 2.5 and 1E2 where it gives 100.0. The numbers' values are the same; their text differs. --strict ignores the allowance and writes numbers as DuckDB prints them."
 
 [divergences.temporal_range_raise]
-constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval", "fn:date_add", "fn:ago", "fn:make_date", "fn:make_timestamp", "fn:make_timestamptz", "fn:make_timestamp_ms", "fn:make_timestamp_ns", "fn:to_timestamp", "fn:time_bucket", "fn:timezone", "node:at_time_zone"]
+constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval", "fn:date_add", "fn:ago", "fn:make_date", "fn:make_timestamp", "fn:make_timestamptz", "fn:make_timestamp_ms", "fn:make_timestamp_ns", "fn:make_time", "fn:to_timestamp", "fn:time_bucket", "fn:timezone", "node:at_time_zone"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -288,7 +304,7 @@ reason = "BigQuery reads a time zone name as DuckDB does when it is UTC or a reg
 native_errors = ["Invalid time zone: *"]
 
 [divergences.duckdb_session_zone_utc]
-constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp", "fn:date_diff", "fn:datediff", "fn:date_sub", "fn:datesub", "fn:date_trunc", "fn:datetrunc", "fn:dayname", "fn:monthname", "fn:last_day", "fn:days_in_month", "fn:strftime", "fn:make_timestamptz", "fn:time_bucket", "fn:today", "fn:current_localtime", "fn:current_localtimestamp"]
+constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp", "fn:date_diff", "fn:datediff", "fn:date_sub", "fn:datesub", "fn:date_trunc", "fn:datetrunc", "fn:dayname", "fn:monthname", "fn:last_day", "fn:days_in_month", "fn:strftime", "fn:make_timestamptz", "fn:time_bucket", "fn:today", "fn:current_localtime", "fn:current_localtimestamp", "fn:age"]
 assumption = true
 replay = "warn"
 default = "allow"
