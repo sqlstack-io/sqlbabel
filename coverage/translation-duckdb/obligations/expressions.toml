@@ -5,6 +5,248 @@
 # statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t001"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count(DISTINCT x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t002"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "count(DISTINCT x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t003"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count(DISTINCT x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t004"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "count(DISTINCT x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t005"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "sum(x1) FILTER (WHERE x1 > 0) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t006"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "sum(x1) FILTER (WHERE x1 > 0) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t007"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "sum(x1) FILTER (WHERE x1 > 0) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t008"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "sum(x1) FILTER (WHERE x1 > 0) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t009"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "string_agg(x1, ',' ORDER BY x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t010"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "string_agg(x1, ',' ORDER BY x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.subscript-dot.t011"
+form = "dd.expressions.aggregates.subscript-dot"
+kind = "null_argument"
+target = "VARCHAR, VARCHAR"
+note = "string_agg(x1, ',' ORDER BY x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.subscript-dot.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t001"
+form = "dd.expressions.aggregates.within-group"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "percentile_cont(0.5) WITHIN GROUP (ORDER BY x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t002"
+form = "dd.expressions.aggregates.within-group"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "percentile_cont(0.5) WITHIN GROUP (ORDER BY x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t003"
+form = "dd.expressions.aggregates.within-group"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "percentile_cont(0.5) WITHIN GROUP (ORDER BY x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t004"
+form = "dd.expressions.aggregates.within-group"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "percentile_cont(0.5) WITHIN GROUP (ORDER BY x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t005"
+form = "dd.expressions.aggregates.within-group"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "percentile_disc(0.25) WITHIN GROUP (ORDER BY x1 DESC) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t006"
+form = "dd.expressions.aggregates.within-group"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "percentile_disc(0.25) WITHIN GROUP (ORDER BY x1 DESC) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t007"
+form = "dd.expressions.aggregates.within-group"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "percentile_disc(0.25) WITHIN GROUP (ORDER BY x1 DESC) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t008"
+form = "dd.expressions.aggregates.within-group"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "percentile_disc(0.25) WITHIN GROUP (ORDER BY x1 DESC) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t009"
+form = "dd.expressions.aggregates.within-group"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "mode() WITHIN GROUP (ORDER BY x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t010"
+form = "dd.expressions.aggregates.within-group"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "mode() WITHIN GROUP (ORDER BY x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t010_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.aggregates.within-group.t011"
+form = "dd.expressions.aggregates.within-group"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "mode() WITHIN GROUP (ORDER BY x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregates.within-group.toml#t011_null"]
+required = true
+
+[[obligation]]
 id = "dd.expressions.array.array-type.t001"
 form = "dd.expressions.array.array-type"
 kind = "type_combination"
@@ -7856,4 +8098,356 @@ note = "x1 + x2 with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamptz.op-plus.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.cume-dist.t001"
+form = "dd.expressions.window-functions.cume-dist"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "cume_dist() OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.cume-dist.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.cume-dist.t002"
+form = "dd.expressions.window-functions.cume-dist"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "cume_dist() OVER (ORDER BY x1) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.cume-dist.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.fill.t001"
+form = "dd.expressions.window-functions.fill"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "fill(x1) OVER (ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.fill.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.fill.t002"
+form = "dd.expressions.window-functions.fill"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "fill(x1) OVER (ORDER BY ordinal) over DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.fill.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.first-value.t001"
+form = "dd.expressions.window-functions.first-value"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "first_value(x1) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.first-value.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.first-value.t002"
+form = "dd.expressions.window-functions.first-value"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "first_value(x1) OVER (PARTITION BY g ORDER BY ordinal) over VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.first-value.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.lag.t001"
+form = "dd.expressions.window-functions.lag"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "lag(x1) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.lag.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.lag.t002"
+form = "dd.expressions.window-functions.lag"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "lag(x1, 2, 0) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.lag.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.lag.t003"
+form = "dd.expressions.window-functions.lag"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "lag(x1) OVER (PARTITION BY g ORDER BY ordinal) over VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.lag.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.last-value.t001"
+form = "dd.expressions.window-functions.last-value"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "last_value(x1) OVER (PARTITION BY g ORDER BY ordinal ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.last-value.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.last-value.t002"
+form = "dd.expressions.window-functions.last-value"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "last_value(x1) OVER (PARTITION BY g ORDER BY ordinal ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) over VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.last-value.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.last-value.t003"
+form = "dd.expressions.window-functions.last-value"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "last_value(x1) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.last-value.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.last-value.t004"
+form = "dd.expressions.window-functions.last-value"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "last_value(x1) OVER (PARTITION BY g ORDER BY ordinal) over VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.last-value.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.lead.t001"
+form = "dd.expressions.window-functions.lead"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "lead(x1) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.lead.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.lead.t002"
+form = "dd.expressions.window-functions.lead"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "lead(x1, 2, -1) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.lead.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.nth-value.t001"
+form = "dd.expressions.window-functions.nth-value"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "nth_value(x1, 2) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.nth-value.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.nth-value.t002"
+form = "dd.expressions.window-functions.nth-value"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "nth_value(x1, 2) OVER (PARTITION BY g ORDER BY ordinal) over VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.nth-value.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.ntile.t001"
+form = "dd.expressions.window-functions.ntile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "ntile(2) OVER (ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.ntile.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.ntile.t002"
+form = "dd.expressions.window-functions.ntile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "ntile(3) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.ntile.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.t001"
+form = "dd.expressions.window-functions.over"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "sum(x1) OVER (ORDER BY ordinal ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.over.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.t002"
+form = "dd.expressions.window-functions.over"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count(*) OVER (PARTITION BY g) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.over.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.t003"
+form = "dd.expressions.window-functions.over"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "max(x1) OVER (ORDER BY x1 RANGE BETWEEN 5 PRECEDING AND 5 FOLLOWING) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.over.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.over.t004"
+form = "dd.expressions.window-functions.over"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "min(x1) OVER (ORDER BY ordinal ROWS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING EXCLUDE CURRENT ROW) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.over.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.percent-rank.t001"
+form = "dd.expressions.window-functions.percent-rank"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "percent_rank() OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.percent-rank.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.percent-rank.t002"
+form = "dd.expressions.window-functions.percent-rank"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "percent_rank() OVER (ORDER BY x1) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.percent-rank.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.rank.t001"
+form = "dd.expressions.window-functions.rank"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "rank() OVER (ORDER BY g) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.rank.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.rank.t002"
+form = "dd.expressions.window-functions.rank"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "rank() OVER (PARTITION BY g ORDER BY x1) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.rank.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.respect-nulls.t001"
+form = "dd.expressions.window-functions.respect-nulls"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "lag(x1 IGNORE NULLS) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.respect-nulls.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.respect-nulls.t002"
+form = "dd.expressions.window-functions.respect-nulls"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "first_value(x1 RESPECT NULLS) OVER (PARTITION BY g ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.respect-nulls.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.respect-nulls.t003"
+form = "dd.expressions.window-functions.respect-nulls"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "last_value(x1 IGNORE NULLS) OVER (ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.respect-nulls.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.row-number.t001"
+form = "dd.expressions.window-functions.row-number"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "row_number() OVER (ORDER BY ordinal) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.row-number.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.expressions.window-functions.row-number.t002"
+form = "dd.expressions.window-functions.row-number"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "row_number() OVER (PARTITION BY g ORDER BY ordinal DESC) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions.row-number.toml#t002_types"]
 required = true

@@ -1,3 +1,4 @@
+pub(crate) mod aggregates;
 pub(crate) mod casts;
 pub(crate) mod date_functions;
 pub(crate) mod datetimes;
@@ -21,3 +22,4 @@ pub(crate) mod structs;
 pub(crate) mod temporal;
 pub(crate) mod text;
 pub(crate) mod vectors;
+pub(crate) mod windows;

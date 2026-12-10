@@ -5,6 +5,3064 @@
 # statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
+id = "dd.functions.aggregates.any-value.t001"
+form = "dd.functions.aggregates.any-value"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "any_value(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.any-value.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.any-value.t002"
+form = "dd.functions.aggregates.any-value"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "any_value(x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.any-value.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.any-value.t003"
+form = "dd.functions.aggregates.any-value"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "any_value(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.any-value.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.any-value.t004"
+form = "dd.functions.aggregates.any-value"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "any_value(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.any-value.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max.t001"
+form = "dd.functions.aggregates.arg-max"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max.t002"
+form = "dd.functions.aggregates.arg-max"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR, DOUBLE"
+note = "arg_max(x1, x2) over VARCHAR, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max.t003"
+form = "dd.functions.aggregates.arg-max"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max.t004"
+form = "dd.functions.aggregates.arg-max"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max.t005"
+form = "dd.functions.aggregates.arg-max"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max(x1, x2, 2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max.t006"
+form = "dd.functions.aggregates.arg-max"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max(x1, x2, 2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max.t007"
+form = "dd.functions.aggregates.arg-max"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max(x1, x2) where rows of several values tie on x2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max.toml#t007_ties"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-null.t001"
+form = "dd.functions.aggregates.arg-max-null"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_null(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-null.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-null.t002"
+form = "dd.functions.aggregates.arg-max-null"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR, DOUBLE"
+note = "arg_max_null(x1, x2) over VARCHAR, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-null.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-null.t003"
+form = "dd.functions.aggregates.arg-max-null"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_null(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-null.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-null.t004"
+form = "dd.functions.aggregates.arg-max-null"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_null(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-null.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-null.t005"
+form = "dd.functions.aggregates.arg-max-null"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_null(x1, x2) where rows of several values tie on x2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-null.toml#t005_ties"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-nulls-last.t001"
+form = "dd.functions.aggregates.arg-max-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_nulls_last(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-nulls-last.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-nulls-last.t002"
+form = "dd.functions.aggregates.arg-max-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR, DOUBLE"
+note = "arg_max_nulls_last(x1, x2) over VARCHAR, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-nulls-last.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-nulls-last.t003"
+form = "dd.functions.aggregates.arg-max-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_nulls_last(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-nulls-last.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-nulls-last.t004"
+form = "dd.functions.aggregates.arg-max-nulls-last"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_nulls_last(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-nulls-last.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-nulls-last.t005"
+form = "dd.functions.aggregates.arg-max-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_nulls_last(x1, x2, 2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-nulls-last.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-nulls-last.t006"
+form = "dd.functions.aggregates.arg-max-nulls-last"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_nulls_last(x1, x2, 2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-nulls-last.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-max-nulls-last.t007"
+form = "dd.functions.aggregates.arg-max-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_max_nulls_last(x1, x2) where rows of several values tie on x2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-max-nulls-last.toml#t007_ties"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min.t001"
+form = "dd.functions.aggregates.arg-min"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min.t002"
+form = "dd.functions.aggregates.arg-min"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR, DOUBLE"
+note = "arg_min(x1, x2) over VARCHAR, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min.t003"
+form = "dd.functions.aggregates.arg-min"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min.t004"
+form = "dd.functions.aggregates.arg-min"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min.t005"
+form = "dd.functions.aggregates.arg-min"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min(x1, x2, 2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min.t006"
+form = "dd.functions.aggregates.arg-min"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min(x1, x2, 2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min.t007"
+form = "dd.functions.aggregates.arg-min"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min(x1, x2) where rows of several values tie on x2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min.toml#t007_ties"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-null.t001"
+form = "dd.functions.aggregates.arg-min-null"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_null(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-null.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-null.t002"
+form = "dd.functions.aggregates.arg-min-null"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR, DOUBLE"
+note = "arg_min_null(x1, x2) over VARCHAR, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-null.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-null.t003"
+form = "dd.functions.aggregates.arg-min-null"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_null(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-null.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-null.t004"
+form = "dd.functions.aggregates.arg-min-null"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_null(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-null.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-null.t005"
+form = "dd.functions.aggregates.arg-min-null"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_null(x1, x2) where rows of several values tie on x2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-null.toml#t005_ties"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-nulls-last.t001"
+form = "dd.functions.aggregates.arg-min-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_nulls_last(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-nulls-last.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-nulls-last.t002"
+form = "dd.functions.aggregates.arg-min-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR, DOUBLE"
+note = "arg_min_nulls_last(x1, x2) over VARCHAR, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-nulls-last.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-nulls-last.t003"
+form = "dd.functions.aggregates.arg-min-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_nulls_last(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-nulls-last.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-nulls-last.t004"
+form = "dd.functions.aggregates.arg-min-nulls-last"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_nulls_last(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-nulls-last.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-nulls-last.t005"
+form = "dd.functions.aggregates.arg-min-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_nulls_last(x1, x2, 2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-nulls-last.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-nulls-last.t006"
+form = "dd.functions.aggregates.arg-min-nulls-last"
+kind = "null_argument"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_nulls_last(x1, x2, 2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-nulls-last.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.arg-min-nulls-last.t007"
+form = "dd.functions.aggregates.arg-min-nulls-last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "arg_min_nulls_last(x1, x2) where rows of several values tie on x2."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.arg-min-nulls-last.toml#t007_ties"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.avg.t001"
+form = "dd.functions.aggregates.avg"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "avg(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.avg.t002"
+form = "dd.functions.aggregates.avg"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "avg(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.avg.t003"
+form = "dd.functions.aggregates.avg"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(18,3)"
+note = "avg(x1) over DECIMAL(18,3), NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.avg.t004"
+form = "dd.functions.aggregates.avg"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "avg(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.avg.t005"
+form = "dd.functions.aggregates.avg"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "avg(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.avg.t006"
+form = "dd.functions.aggregates.avg"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(10,2)"
+note = "avg(x1) over three DECIMAL(10,2) values whose DOUBLE average DuckDB rounds twice: the scaled sum over 100, then over the count."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t006_rounding"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.avg.t007"
+form = "dd.functions.aggregates.avg"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(10,2)"
+note = "avg(x1) per group of DECIMAL(10,2) values, each group's average rounded differently by dividing once by the scaled count."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.avg.toml#t007_rounding"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-and.t001"
+form = "dd.functions.aggregates.bit-and"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "bit_and(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-and.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-and.t002"
+form = "dd.functions.aggregates.bit-and"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "bit_and(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-and.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-and.t003"
+form = "dd.functions.aggregates.bit-and"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "bit_and(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-and.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-or.t001"
+form = "dd.functions.aggregates.bit-or"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "bit_or(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-or.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-or.t002"
+form = "dd.functions.aggregates.bit-or"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "bit_or(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-or.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-or.t003"
+form = "dd.functions.aggregates.bit-or"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "bit_or(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-or.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-xor.t001"
+form = "dd.functions.aggregates.bit-xor"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "bit_xor(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-xor.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-xor.t002"
+form = "dd.functions.aggregates.bit-xor"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "bit_xor(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-xor.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bit-xor.t003"
+form = "dd.functions.aggregates.bit-xor"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "bit_xor(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bit-xor.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bool-and.t001"
+form = "dd.functions.aggregates.bool-and"
+kind = "type_combination"
+target = "VARCHAR, BOOLEAN"
+note = "bool_and(x1) over BOOLEAN, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bool-and.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bool-and.t002"
+form = "dd.functions.aggregates.bool-and"
+kind = "type_combination"
+target = "VARCHAR, BOOLEAN"
+note = "bool_and(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bool-and.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bool-and.t003"
+form = "dd.functions.aggregates.bool-and"
+kind = "null_argument"
+target = "VARCHAR, BOOLEAN"
+note = "bool_and(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bool-and.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bool-or.t001"
+form = "dd.functions.aggregates.bool-or"
+kind = "type_combination"
+target = "VARCHAR, BOOLEAN"
+note = "bool_or(x1) over BOOLEAN, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bool-or.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bool-or.t002"
+form = "dd.functions.aggregates.bool-or"
+kind = "type_combination"
+target = "VARCHAR, BOOLEAN"
+note = "bool_or(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bool-or.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.bool-or.t003"
+form = "dd.functions.aggregates.bool-or"
+kind = "null_argument"
+target = "VARCHAR, BOOLEAN"
+note = "bool_or(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.bool-or.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.corr.t001"
+form = "dd.functions.aggregates.corr"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "corr(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.corr.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.corr.t002"
+form = "dd.functions.aggregates.corr"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "corr(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.corr.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.corr.t003"
+form = "dd.functions.aggregates.corr"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "corr(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.corr.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.corr.t004"
+form = "dd.functions.aggregates.corr"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "corr(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.corr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.count.t001"
+form = "dd.functions.aggregates.count"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.count.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.count.t002"
+form = "dd.functions.aggregates.count"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "count(x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.count.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.count.t003"
+form = "dd.functions.aggregates.count"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.count.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.count.t004"
+form = "dd.functions.aggregates.count"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "count(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.count.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.count.t005"
+form = "dd.functions.aggregates.count"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count(*) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.count.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.count.t006"
+form = "dd.functions.aggregates.count"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count(*) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.count.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.count.t007"
+form = "dd.functions.aggregates.count"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "count(*) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.count.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.countif.t001"
+form = "dd.functions.aggregates.countif"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "countif(x1 > 0) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.countif.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.countif.t002"
+form = "dd.functions.aggregates.countif"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "countif(x1 > 0) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.countif.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.countif.t003"
+form = "dd.functions.aggregates.countif"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "countif(x1 > 0) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.countif.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.countif.t004"
+form = "dd.functions.aggregates.countif"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count_if(x1 > 0) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.countif.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.countif.t005"
+form = "dd.functions.aggregates.countif"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "count_if(x1 > 0) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.countif.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.countif.t006"
+form = "dd.functions.aggregates.countif"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "count_if(x1 > 0) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.countif.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.covar-pop.t001"
+form = "dd.functions.aggregates.covar-pop"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "covar_pop(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.covar-pop.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.covar-pop.t002"
+form = "dd.functions.aggregates.covar-pop"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "covar_pop(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.covar-pop.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.covar-pop.t003"
+form = "dd.functions.aggregates.covar-pop"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "covar_pop(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.covar-pop.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.covar-pop.t004"
+form = "dd.functions.aggregates.covar-pop"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "covar_pop(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.covar-pop.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.covar-samp.t001"
+form = "dd.functions.aggregates.covar-samp"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "covar_samp(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.covar-samp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.covar-samp.t002"
+form = "dd.functions.aggregates.covar-samp"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "covar_samp(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.covar-samp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.covar-samp.t003"
+form = "dd.functions.aggregates.covar-samp"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "covar_samp(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.covar-samp.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.covar-samp.t004"
+form = "dd.functions.aggregates.covar-samp"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "covar_samp(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.covar-samp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.decimal-average.t001"
+form = "dd.functions.aggregates.decimal-average"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(18,3)"
+note = "decimal_average(x1) over DECIMAL(18,3), NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.decimal-average.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.decimal-average.t002"
+form = "dd.functions.aggregates.decimal-average"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(18,3)"
+note = "decimal_average(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.decimal-average.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.decimal-average.t003"
+form = "dd.functions.aggregates.decimal-average"
+kind = "null_argument"
+target = "VARCHAR, DECIMAL(18,3)"
+note = "decimal_average(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.decimal-average.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.entropy.t001"
+form = "dd.functions.aggregates.entropy"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "entropy(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.entropy.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.entropy.t002"
+form = "dd.functions.aggregates.entropy"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "entropy(x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.entropy.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.entropy.t003"
+form = "dd.functions.aggregates.entropy"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "entropy(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.entropy.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.entropy.t004"
+form = "dd.functions.aggregates.entropy"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "entropy(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.entropy.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.favg.t001"
+form = "dd.functions.aggregates.favg"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "favg(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.favg.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.favg.t002"
+form = "dd.functions.aggregates.favg"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "favg(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.favg.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.favg.t003"
+form = "dd.functions.aggregates.favg"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "favg(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.favg.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.first.t001"
+form = "dd.functions.aggregates.first"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "first(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.first.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.first.t002"
+form = "dd.functions.aggregates.first"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "first(x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.first.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.first.t003"
+form = "dd.functions.aggregates.first"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "first(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.first.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.first.t004"
+form = "dd.functions.aggregates.first"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "first(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.first.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.fsum.t001"
+form = "dd.functions.aggregates.fsum"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "fsum(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.fsum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.fsum.t002"
+form = "dd.functions.aggregates.fsum"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "fsum(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.fsum.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.fsum.t003"
+form = "dd.functions.aggregates.fsum"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "fsum(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.fsum.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.geometric-mean.t001"
+form = "dd.functions.aggregates.geometric-mean"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "geometric_mean(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.geometric-mean.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.geometric-mean.t002"
+form = "dd.functions.aggregates.geometric-mean"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "geometric_mean(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.geometric-mean.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.geometric-mean.t003"
+form = "dd.functions.aggregates.geometric-mean"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "geometric_mean(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.geometric-mean.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.geometric-mean.t004"
+form = "dd.functions.aggregates.geometric-mean"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "geomean(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.geometric-mean.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.geometric-mean.t005"
+form = "dd.functions.aggregates.geometric-mean"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "geomean(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.geometric-mean.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.geometric-mean.t006"
+form = "dd.functions.aggregates.geometric-mean"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "geomean(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.geometric-mean.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.grouping.t001"
+form = "dd.functions.aggregates.grouping"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g, grouping(g) AS r, sum(x1) AS s FROM input GROUP BY ROLLUP (g) ORDER BY g NULLS LAST"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.grouping.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.histogram-values.t001"
+form = "dd.functions.aggregates.histogram-values"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM histogram_values(input, x1) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.histogram-values.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.kurtosis.t001"
+form = "dd.functions.aggregates.kurtosis"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "kurtosis(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.kurtosis.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.kurtosis.t002"
+form = "dd.functions.aggregates.kurtosis"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "kurtosis(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.kurtosis.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.kurtosis.t003"
+form = "dd.functions.aggregates.kurtosis"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "kurtosis(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.kurtosis.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.kurtosis.t004"
+form = "dd.functions.aggregates.kurtosis"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "kurtosis(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.kurtosis.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.kurtosis-pop.t001"
+form = "dd.functions.aggregates.kurtosis-pop"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "kurtosis_pop(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.kurtosis-pop.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.kurtosis-pop.t002"
+form = "dd.functions.aggregates.kurtosis-pop"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "kurtosis_pop(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.kurtosis-pop.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.kurtosis-pop.t003"
+form = "dd.functions.aggregates.kurtosis-pop"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "kurtosis_pop(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.kurtosis-pop.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.kurtosis-pop.t004"
+form = "dd.functions.aggregates.kurtosis-pop"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "kurtosis_pop(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.kurtosis-pop.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.last.t001"
+form = "dd.functions.aggregates.last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "last(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.last.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.last.t002"
+form = "dd.functions.aggregates.last"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "last(x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.last.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.last.t003"
+form = "dd.functions.aggregates.last"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "last(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.last.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.last.t004"
+form = "dd.functions.aggregates.last"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "last(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.last.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.list.t001"
+form = "dd.functions.aggregates.list"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "list(x1 ORDER BY ordinal) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.list.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.list.t002"
+form = "dd.functions.aggregates.list"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "list(x1 ORDER BY ordinal) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.list.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.list.t003"
+form = "dd.functions.aggregates.list"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "list(x1 ORDER BY ordinal) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.list.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.list.t004"
+form = "dd.functions.aggregates.list"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "list(x1 ORDER BY ordinal) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.list.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.list.t005"
+form = "dd.functions.aggregates.list"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "array_agg(x1 ORDER BY x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.list.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.list.t006"
+form = "dd.functions.aggregates.list"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "array_agg(x1 ORDER BY x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.list.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.list.t007"
+form = "dd.functions.aggregates.list"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "array_agg(x1 ORDER BY x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.list.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.list.t008"
+form = "dd.functions.aggregates.list"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "array_agg(x1 ORDER BY x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.list.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.lttb.t001"
+form = "dd.functions.aggregates.lttb"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "lttb(x1, x2, 3) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.lttb.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.lttb.t002"
+form = "dd.functions.aggregates.lttb"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "lttb(x1, x2, 3) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.lttb.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.lttb.t003"
+form = "dd.functions.aggregates.lttb"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "lttb(x1, x2, 3) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.lttb.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.mad.t001"
+form = "dd.functions.aggregates.mad"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "mad(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.mad.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.mad.t002"
+form = "dd.functions.aggregates.mad"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "mad(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.mad.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.mad.t003"
+form = "dd.functions.aggregates.mad"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "mad(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.mad.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.mad.t004"
+form = "dd.functions.aggregates.mad"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "mad(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.mad.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.max.t001"
+form = "dd.functions.aggregates.max"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "max(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.max.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.max.t002"
+form = "dd.functions.aggregates.max"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "max(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.max.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.max.t003"
+form = "dd.functions.aggregates.max"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "max(x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.max.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.max.t004"
+form = "dd.functions.aggregates.max"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "max(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.max.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.max.t005"
+form = "dd.functions.aggregates.max"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "max(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.max.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.median.t001"
+form = "dd.functions.aggregates.median"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "median(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.median.t002"
+form = "dd.functions.aggregates.median"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "median(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.median.t003"
+form = "dd.functions.aggregates.median"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(18,3)"
+note = "median(x1) over DECIMAL(18,3), NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.median.t004"
+form = "dd.functions.aggregates.median"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "median(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.median.t005"
+form = "dd.functions.aggregates.median"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "median(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.median.t006"
+form = "dd.functions.aggregates.median"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(18,3)"
+note = "SELECT g, median(CAST(x1 AS DECIMAL(15,3))) AS r FROM input GROUP BY g ORDER BY g"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.median.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.min.t001"
+form = "dd.functions.aggregates.min"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "min(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.min.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.min.t002"
+form = "dd.functions.aggregates.min"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "min(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.min.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.min.t003"
+form = "dd.functions.aggregates.min"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "min(x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.min.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.min.t004"
+form = "dd.functions.aggregates.min"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "min(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.min.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.min.t005"
+form = "dd.functions.aggregates.min"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "min(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.min.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.mode.t001"
+form = "dd.functions.aggregates.mode"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "mode(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.mode.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.mode.t002"
+form = "dd.functions.aggregates.mode"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "mode(x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.mode.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.mode.t003"
+form = "dd.functions.aggregates.mode"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "mode(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.mode.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.mode.t004"
+form = "dd.functions.aggregates.mode"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "mode(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.mode.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.product.t001"
+form = "dd.functions.aggregates.product"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "product(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.product.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.product.t002"
+form = "dd.functions.aggregates.product"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "product(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.product.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.product.t003"
+form = "dd.functions.aggregates.product"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "product(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.product.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.product.t004"
+form = "dd.functions.aggregates.product"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "product(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.product.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t001"
+form = "dd.functions.aggregates.quantile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile(x1, 0.5) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t002"
+form = "dd.functions.aggregates.quantile"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile(x1, 0.5) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t003"
+form = "dd.functions.aggregates.quantile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile(x1, 0.5) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t004"
+form = "dd.functions.aggregates.quantile"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "quantile(x1, 0.5) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t005"
+form = "dd.functions.aggregates.quantile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile(x1, 0.25) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t006"
+form = "dd.functions.aggregates.quantile"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile(x1, 0.25) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t007"
+form = "dd.functions.aggregates.quantile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile(x1, 0.25) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t008"
+form = "dd.functions.aggregates.quantile"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "quantile(x1, 0.25) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t009"
+form = "dd.functions.aggregates.quantile"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile(x1, [0.25, 0.75]) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile.t010"
+form = "dd.functions.aggregates.quantile"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "quantile(x1, [0.25, 0.75]) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t001"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile_cont(x1, 0.5) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t002"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile_cont(x1, 0.5) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t003"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile_cont(x1, 0.5) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t004"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "quantile_cont(x1, 0.5) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t005"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile_cont(x1, 0.25) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t006"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile_cont(x1, 0.25) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t007"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile_cont(x1, 0.25) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t008"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "quantile_cont(x1, 0.25) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t009"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile_cont(x1, [0.25, 0.75]) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-cont.t010"
+form = "dd.functions.aggregates.quantile-cont"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "quantile_cont(x1, [0.25, 0.75]) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-cont.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t001"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile_disc(x1, 0.5) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t002"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile_disc(x1, 0.5) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t003"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile_disc(x1, 0.5) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t004"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "quantile_disc(x1, 0.5) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t005"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile_disc(x1, 0.25) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t006"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile_disc(x1, 0.25) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t007"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "quantile_disc(x1, 0.25) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t008"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "quantile_disc(x1, 0.25) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t009"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "quantile_disc(x1, [0.25, 0.75]) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t009_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.quantile-disc.t010"
+form = "dd.functions.aggregates.quantile-disc"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "quantile_disc(x1, [0.25, 0.75]) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.quantile-disc.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-avgx.t001"
+form = "dd.functions.aggregates.regr-avgx"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_avgx(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-avgx.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-avgx.t002"
+form = "dd.functions.aggregates.regr-avgx"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_avgx(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-avgx.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-avgx.t003"
+form = "dd.functions.aggregates.regr-avgx"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_avgx(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-avgx.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-avgx.t004"
+form = "dd.functions.aggregates.regr-avgx"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_avgx(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-avgx.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-avgy.t001"
+form = "dd.functions.aggregates.regr-avgy"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_avgy(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-avgy.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-avgy.t002"
+form = "dd.functions.aggregates.regr-avgy"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_avgy(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-avgy.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-avgy.t003"
+form = "dd.functions.aggregates.regr-avgy"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_avgy(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-avgy.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-avgy.t004"
+form = "dd.functions.aggregates.regr-avgy"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_avgy(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-avgy.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-count.t001"
+form = "dd.functions.aggregates.regr-count"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_count(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-count.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-count.t002"
+form = "dd.functions.aggregates.regr-count"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_count(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-count.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-count.t003"
+form = "dd.functions.aggregates.regr-count"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_count(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-count.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-count.t004"
+form = "dd.functions.aggregates.regr-count"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_count(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-count.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-intercept.t001"
+form = "dd.functions.aggregates.regr-intercept"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_intercept(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-intercept.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-intercept.t002"
+form = "dd.functions.aggregates.regr-intercept"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_intercept(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-intercept.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-intercept.t003"
+form = "dd.functions.aggregates.regr-intercept"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_intercept(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-intercept.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-intercept.t004"
+form = "dd.functions.aggregates.regr-intercept"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_intercept(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-intercept.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-r2.t001"
+form = "dd.functions.aggregates.regr-r2"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_r2(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-r2.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-r2.t002"
+form = "dd.functions.aggregates.regr-r2"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_r2(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-r2.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-r2.t003"
+form = "dd.functions.aggregates.regr-r2"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_r2(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-r2.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-r2.t004"
+form = "dd.functions.aggregates.regr-r2"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_r2(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-r2.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-slope.t001"
+form = "dd.functions.aggregates.regr-slope"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_slope(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-slope.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-slope.t002"
+form = "dd.functions.aggregates.regr-slope"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_slope(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-slope.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-slope.t003"
+form = "dd.functions.aggregates.regr-slope"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_slope(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-slope.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-slope.t004"
+form = "dd.functions.aggregates.regr-slope"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_slope(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-slope.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-sxx.t001"
+form = "dd.functions.aggregates.regr-sxx"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_sxx(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-sxx.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-sxx.t002"
+form = "dd.functions.aggregates.regr-sxx"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_sxx(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-sxx.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-sxx.t003"
+form = "dd.functions.aggregates.regr-sxx"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_sxx(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-sxx.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-sxx.t004"
+form = "dd.functions.aggregates.regr-sxx"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_sxx(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-sxx.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-sxy.t001"
+form = "dd.functions.aggregates.regr-sxy"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_sxy(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-sxy.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-sxy.t002"
+form = "dd.functions.aggregates.regr-sxy"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_sxy(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-sxy.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-sxy.t003"
+form = "dd.functions.aggregates.regr-sxy"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_sxy(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-sxy.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-sxy.t004"
+form = "dd.functions.aggregates.regr-sxy"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_sxy(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-sxy.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-syy.t001"
+form = "dd.functions.aggregates.regr-syy"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_syy(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-syy.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-syy.t002"
+form = "dd.functions.aggregates.regr-syy"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "regr_syy(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-syy.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-syy.t003"
+form = "dd.functions.aggregates.regr-syy"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_syy(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-syy.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.regr-syy.t004"
+form = "dd.functions.aggregates.regr-syy"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "regr_syy(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.regr-syy.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.reservoir-quantile.t001"
+form = "dd.functions.aggregates.reservoir-quantile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "reservoir_quantile(x1, 0.5) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.reservoir-quantile.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.reservoir-quantile.t002"
+form = "dd.functions.aggregates.reservoir-quantile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "reservoir_quantile(x1, 0.5) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.reservoir-quantile.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.reservoir-quantile.t003"
+form = "dd.functions.aggregates.reservoir-quantile"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "reservoir_quantile(x1, 0.5) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.reservoir-quantile.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.reservoir-quantile.t004"
+form = "dd.functions.aggregates.reservoir-quantile"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "reservoir_quantile(x1, 0.3) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.reservoir-quantile.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.reservoir-quantile.t005"
+form = "dd.functions.aggregates.reservoir-quantile"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "reservoir_quantile(x1, 0.3) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.reservoir-quantile.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.sem.t001"
+form = "dd.functions.aggregates.sem"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "sem(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.sem.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.sem.t002"
+form = "dd.functions.aggregates.sem"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "sem(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.sem.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.sem.t003"
+form = "dd.functions.aggregates.sem"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "sem(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.sem.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.skewness.t001"
+form = "dd.functions.aggregates.skewness"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "skewness(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.skewness.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.skewness.t002"
+form = "dd.functions.aggregates.skewness"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "skewness(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.skewness.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.skewness.t003"
+form = "dd.functions.aggregates.skewness"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "skewness(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.skewness.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.skewness.t004"
+form = "dd.functions.aggregates.skewness"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "skewness(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.skewness.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.stddev-pop.t001"
+form = "dd.functions.aggregates.stddev-pop"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "stddev_pop(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.stddev-pop.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.stddev-pop.t002"
+form = "dd.functions.aggregates.stddev-pop"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "stddev_pop(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.stddev-pop.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.stddev-pop.t003"
+form = "dd.functions.aggregates.stddev-pop"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "stddev_pop(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.stddev-pop.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.stddev-pop.t004"
+form = "dd.functions.aggregates.stddev-pop"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "stddev_pop(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.stddev-pop.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.stddev-samp.t001"
+form = "dd.functions.aggregates.stddev-samp"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "stddev_samp(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.stddev-samp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.stddev-samp.t002"
+form = "dd.functions.aggregates.stddev-samp"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "stddev_samp(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.stddev-samp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.stddev-samp.t003"
+form = "dd.functions.aggregates.stddev-samp"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "stddev_samp(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.stddev-samp.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.stddev-samp.t004"
+form = "dd.functions.aggregates.stddev-samp"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "stddev_samp(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.stddev-samp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.string-agg.t001"
+form = "dd.functions.aggregates.string-agg"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "string_agg(x1, '-' ORDER BY ordinal) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.string-agg.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.string-agg.t002"
+form = "dd.functions.aggregates.string-agg"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "string_agg(x1, '-' ORDER BY ordinal) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.string-agg.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.string-agg.t003"
+form = "dd.functions.aggregates.string-agg"
+kind = "null_argument"
+target = "VARCHAR, VARCHAR"
+note = "string_agg(x1, '-' ORDER BY ordinal) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.string-agg.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.string-agg.t004"
+form = "dd.functions.aggregates.string-agg"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "listagg(x1 ORDER BY x1) over VARCHAR, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.string-agg.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.string-agg.t005"
+form = "dd.functions.aggregates.string-agg"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "listagg(x1 ORDER BY x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.string-agg.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.string-agg.t006"
+form = "dd.functions.aggregates.string-agg"
+kind = "null_argument"
+target = "VARCHAR, VARCHAR"
+note = "listagg(x1 ORDER BY x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.string-agg.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.sum.t001"
+form = "dd.functions.aggregates.sum"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "sum(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.sum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.sum.t002"
+form = "dd.functions.aggregates.sum"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "sum(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.sum.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.sum.t003"
+form = "dd.functions.aggregates.sum"
+kind = "type_combination"
+target = "VARCHAR, DECIMAL(18,3)"
+note = "sum(x1) over DECIMAL(18,3), NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.sum.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.sum.t004"
+form = "dd.functions.aggregates.sum"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "sum(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.sum.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.sum.t005"
+form = "dd.functions.aggregates.sum"
+kind = "null_argument"
+target = "VARCHAR, BIGINT"
+note = "sum(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.sum.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.var-pop.t001"
+form = "dd.functions.aggregates.var-pop"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "var_pop(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.var-pop.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.var-pop.t002"
+form = "dd.functions.aggregates.var-pop"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "var_pop(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.var-pop.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.var-pop.t003"
+form = "dd.functions.aggregates.var-pop"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "var_pop(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.var-pop.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.var-pop.t004"
+form = "dd.functions.aggregates.var-pop"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "var_pop(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.var-pop.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.var-samp.t001"
+form = "dd.functions.aggregates.var-samp"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "var_samp(x1) over DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.var-samp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.var-samp.t002"
+form = "dd.functions.aggregates.var-samp"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "var_samp(x1) over BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.var-samp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.var-samp.t003"
+form = "dd.functions.aggregates.var-samp"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE"
+note = "var_samp(x1) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.var-samp.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.var-samp.t004"
+form = "dd.functions.aggregates.var-samp"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE"
+note = "var_samp(x1) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.var-samp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.weighted-avg.t001"
+form = "dd.functions.aggregates.weighted-avg"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "weighted_avg(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.weighted-avg.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.weighted-avg.t002"
+form = "dd.functions.aggregates.weighted-avg"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "weighted_avg(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.weighted-avg.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.weighted-avg.t003"
+form = "dd.functions.aggregates.weighted-avg"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "weighted_avg(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.weighted-avg.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.weighted-avg.t004"
+form = "dd.functions.aggregates.weighted-avg"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "weighted_avg(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.weighted-avg.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.weighted-avg.t005"
+form = "dd.functions.aggregates.weighted-avg"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "wavg(x1, x2) over DOUBLE, DOUBLE, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.weighted-avg.toml#t005_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.weighted-avg.t006"
+form = "dd.functions.aggregates.weighted-avg"
+kind = "type_combination"
+target = "VARCHAR, BIGINT, BIGINT"
+note = "wavg(x1, x2) over BIGINT, BIGINT, NULLs skipped."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.weighted-avg.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.weighted-avg.t007"
+form = "dd.functions.aggregates.weighted-avg"
+kind = "type_combination"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "wavg(x1, x2) per group of g."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.weighted-avg.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.weighted-avg.t008"
+form = "dd.functions.aggregates.weighted-avg"
+kind = "null_argument"
+target = "VARCHAR, DOUBLE, DOUBLE"
+note = "wavg(x1, x2) over NULLs only."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.weighted-avg.toml#t008_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.array.array-cosine-distance.t001"
 form = "dd.functions.array.array-cosine-distance"
 kind = "type_combination"
@@ -2675,6 +5733,17 @@ note = "yearweek(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/datepart.yearweek.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.grouping-sets.grouping-id.t001"
+form = "dd.functions.grouping-sets.grouping-id"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g, GROUPING_ID(g) AS r, count(*) AS c FROM input GROUP BY CUBE (g) ORDER BY g NULLS LAST"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/grouping-sets.grouping-id.toml#t001_types"]
 required = true
 
 [[obligation]]
@@ -18042,4 +21111,26 @@ note = "SELECT CAST(uuidv4() AS VARCHAR) LIKE '________-____-4___-____-_________
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/utility.uuidv4.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.window-functions.dense-rank.t001"
+form = "dd.functions.window-functions.dense-rank"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "dense_rank() OVER (ORDER BY g) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window-functions.dense-rank.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.window-functions.dense-rank.t002"
+form = "dd.functions.window-functions.dense-rank"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "dense_rank() OVER (PARTITION BY g ORDER BY x1) over BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window-functions.dense-rank.toml#t002_types"]
 required = true

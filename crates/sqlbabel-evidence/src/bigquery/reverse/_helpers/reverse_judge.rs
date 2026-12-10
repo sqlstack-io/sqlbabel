@@ -2,13 +2,15 @@
 
 use std::path::Path;
 
+use sqlbabel_compare::comparison::main::compare_with_members::compare_with_members;
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
 use sqlbabel_diagnostics::failures::main::engine_failure::engine_failure;
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
+use sqlbabel_policy::policy::models::{DivergenceFailure, EvidenceDialect, Policy};
 
 use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
 use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
+use crate::bigquery::reverse::_helpers::source_members::source_members;
 use crate::bigquery::reverse::constants::{SETUP_UNRECORDED, STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::dialects::types::EvidenceProfile;
@@ -159,6 +161,30 @@ fn recorded_verdict(
         .and_then(|error| error.message.clone())
         .unwrap_or_default();
     match (&stored.rows, replayed) {
+        (Some(recorded), Ok(rows)) if relies_on_members(policy, conversion.1) => {
+            let groups = source_members(&case.source_sql)
+                .and_then(|sql| replay_on_engine((&[], &sql), None, &settings));
+            let verdict = match groups {
+                Ok(groups) => match compare_with_members(
+                    (recorded, &rows, &groups),
+                    case.order,
+                    &policy.comparator,
+                ) {
+                    Ok(()) if case.expected_divergence.is_some() => Verdict::Failed {
+                        reason: "the case expects a divergence, but BigQuery matched DuckDB"
+                            .to_owned(),
+                    },
+                    Ok(()) => Verdict::Passed,
+                    Err(mismatch) => Verdict::Failed {
+                        reason: mismatch.to_string(),
+                    },
+                },
+                Err(error) => Verdict::Failed {
+                    reason: format!("the values each group holds could not be read: {error}"),
+                },
+            };
+            (verdict, None)
+        }
         (Some(recorded), Ok(rows)) => {
             match compare_with_replay(recorded, &rows, case.order, &policy.comparator) {
                 Ok(()) if case.expected_divergence.is_some() => {
@@ -191,6 +217,16 @@ fn recorded_verdict(
             (Verdict::Passed, Some(check))
         }
     }
+}
+
+/// Whether the conversion relies on a divergence returning any one of a group's values, so a picked column may hold any of them in either engine.
+fn relies_on_members(policy: &Policy, provenance: &Provenance) -> bool {
+    provenance.divergences.keys().any(|id| {
+        policy
+            .divergences
+            .get(id)
+            .is_some_and(|divergence| divergence.failure == DivergenceFailure::Member)
+    })
 }
 
 /// Where both engines raised errors of different kinds: a divergence the conversion relied on whose declared error BigQuery raised, as the Snowflake arm counts its guards' raises.

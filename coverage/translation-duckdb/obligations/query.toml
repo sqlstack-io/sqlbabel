@@ -1,0 +1,93 @@
+# Translation obligations of family query: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_duckdb.py from the
+# published cases' tags; boundary cases are uncited, and an obligation citing only a
+# statement of a signed declared-refusal group is a declared refusal. See README.md.
+
+[[obligation]]
+id = "dd.query.groupby.t001"
+form = "dd.query.groupby"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g, sum(x1) AS r FROM input GROUP BY g ORDER BY g"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/groupby.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.groupby.t002"
+form = "dd.query.groupby"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g, count(*) AS r FROM input GROUP BY ALL ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/groupby.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.groupby.t003"
+form = "dd.query.groupby"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g, x1 > 0 AS p, count(*) AS r FROM input GROUP BY GROUPING SETS ((g), (p), ()) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/groupby.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.groupby.t004"
+form = "dd.query.groupby"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g, sum(x1) AS r FROM input GROUP BY g HAVING sum(x1) > 0 ORDER BY g"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/groupby.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.qualify.t001"
+form = "dd.query.qualify"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT g, x1 FROM input QUALIFY row_number() OVER (PARTITION BY g ORDER BY ordinal) = 1 ORDER BY g"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/qualify.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.qualify.t002"
+form = "dd.query.qualify"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT x1 FROM input QUALIFY x1 > avg(x1) OVER () ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/qualify.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.window.t001"
+form = "dd.query.window"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT sum(x1) OVER w AS r FROM input WINDOW w AS (PARTITION BY g ORDER BY ordinal) ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/window.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.query.window.t002"
+form = "dd.query.window"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT rank() OVER w AS r FROM input WINDOW w AS (ORDER BY x1) ORDER BY ordinal"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/window.toml#t002_types"]
+required = true

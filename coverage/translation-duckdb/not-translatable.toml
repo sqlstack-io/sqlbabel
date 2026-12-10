@@ -296,3 +296,14 @@ forms = [
   "dd.functions.list.list-histogram",
   "dd.functions.time.get-current-time",
 ]
+
+[[group]]
+id = "aggregate-maps-and-sketches"
+reason = "histogram and histogram_exact return a MAP, a type BigQuery does not have. approx_count_distinct, approx_quantile and approx_top_k return DuckDB's HyperLogLog, T-Digest and space-saving estimates, which rest on DuckDB's own hashes and sketch layouts; BigQuery's approximate aggregates use other sketches, so no BigQuery query returns the same estimates."
+forms = [
+  "dd.functions.aggregates.approx-count-distinct",
+  "dd.functions.aggregates.approx-quantile",
+  "dd.functions.aggregates.approx-top-k",
+  "dd.functions.aggregates.histogram",
+  "dd.functions.aggregates.histogram-exact",
+]

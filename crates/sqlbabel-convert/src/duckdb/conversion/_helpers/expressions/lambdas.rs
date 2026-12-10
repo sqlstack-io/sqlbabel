@@ -188,6 +188,7 @@ fn mapped(
     let inner = Site {
         scope: &scope,
         outputs: false,
+        aggregates: false,
         ..site
     };
     let clauses = match filter {

@@ -116,37 +116,48 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "float_sum_order",
-        title: "DOUBLE list sums and vector products raise unless every order gives the same total",
+        title: "DOUBLE sums and vector products raise unless every order gives the same total",
         differs: "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list \
-                  order, and a DuckDB built with fused multiply-add may fuse each product into the \
-                  sum, where BigQuery adds them in no fixed order, so a total can differ in its \
-                  last digits.",
+                  order, and a group's values in the order it reads its rows, and a DuckDB built \
+                  with fused multiply-add may fuse each product into the sum, where BigQuery adds \
+                  them in no fixed order, so a total can differ in its last digits.",
         details: Some(
-            "The converted SQL adds only where every order gives the exact total: every element \
-             is a whole multiple of 2^-16, the absolute values of a list's elements sum below \
-             2^37, and a vector function's absolute products, or each side's squares, sum below \
-             2^20. DOUBLE sums and averages of lists, and the vector functions, are affected.",
+            "The converted SQL adds only where every order gives the exact total: every value \
+             is a whole multiple of 2^-16, the absolute values of a list's elements or a group's \
+             values sum below 2^37, and a vector function's absolute products, each side's \
+             squares, or their squared differences, sum below 2^20. DOUBLE sums and averages of lists and of groups, \
+             regr_avgx, regr_avgy and weighted_avg, and the vector functions, are affected.",
         ),
-        fine_when: "Every element is a whole multiple of 2^-16, the absolute values of a list's \
-                    elements sum below 2^37, and a vector function's absolute products, or each \
-                    side's squares, sum below 2^20.",
+        fine_when: "Every value is a whole multiple of 2^-16, the absolute values of a list's \
+                    elements or a group's values sum below 2^37, and a vector function's absolute \
+                    products, each side's squares, or their squared differences, sum below 2^20.",
         wrong_when: "Any other DOUBLE values: the converted SQL raises an error where DuckDB returns \
                      a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
         name: "average_rounding_raise",
-        title: "Integer list averages raise from 2,048 elements or a sum of magnitude 2^53",
-        differs: "DuckDB divides an integer list's sum by its count in long double and rounds the \
-                  quotient again, which can differ from BigQuery's one rounding.",
+        title: "Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53",
+        differs: "DuckDB divides an integer list's or group's sum by its count in long double and \
+                  rounds the quotient again, which can differ from BigQuery's one rounding. A \
+                  DECIMAL average it computes one of two ways: where its optimizer rewrites avg \
+                  as sum / count, the sum as a DOUBLE divided by ten per decimal place and then \
+                  by the count; elsewhere the sum and count, scaled by ten per decimal place, \
+                  divided in long double.",
         details: Some(
-            "The two roundings agree for fewer than 2,048 elements whose sum lies between -2^53 \
-             and 2^53, so the converted SQL divides there.",
+            "The two roundings agree for fewer than 2,048 values whose sum lies between -2^53 \
+             and 2^53, so the converted SQL divides there. A DECIMAL average with no GROUP BY, \
+             FILTER, DISTINCT, ORDER BY or window is rewritten, and BigQuery repeats its steps \
+             at any count. Any other is not, and converts only below 2,048 / 5^s values for s \
+             places, and in a grouped query only as its one aggregate, since the optimizer \
+             rewrites an avg beside another; an average of a DECIMAL with more than 4 places is \
+             refused. Every DECIMAL sum, scaled to a whole number, stays below 2^53.",
         ),
-        fine_when: "Every averaged list has fewer than 2,048 elements and a sum whose magnitude is \
-                    below 2^53.",
-        wrong_when: "A list is longer or its sum larger: the converted SQL raises an error where \
-                     DuckDB returns a value, never a different value.",
+        fine_when: "Every averaged list or group has fewer than 2,048 values, fewer than \
+                    2,048 / 5^s for a DECIMAL with s places that is not rewritten, and a sum \
+                    whose scaled magnitude is below 2^53.",
+        wrong_when: "A list or group is longer or its sum larger: the converted SQL raises an error \
+                     where DuckDB returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
@@ -304,5 +315,56 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         wrong_when: "DuckDB runs in another time zone, such as America/New_York: the converted \
                      SQL returns the UTC reading, with no error.",
         failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "row_choice",
+        title: "first, last and any_value without ORDER BY can return another of the group's values",
+        differs: "DuckDB's first, last and any_value without ORDER BY take a value from the order \
+                  DuckDB reads rows in, and the converted SQL's ANY_VALUE takes one from BigQuery's \
+                  order.",
+        details: Some(
+            "first and last can return NULL where the group holds one. any_value and the \
+             converted SQL return NULL only where the group holds no other value. A call with \
+             ORDER BY on a column of distinct values, or on the value itself, picks the same row \
+             in both engines and relies on nothing.",
+        ),
+        fine_when: "Any value of the group will do, or the group holds one value.",
+        wrong_when: "A query relies on which row's value is picked: the converted SQL can return \
+                     another of the group's values, never a value outside the group.",
+        failure: DivergenceFailure::Member,
+    },
+    KnownDifference {
+        name: "arg_max_ties",
+        title: "arg_max and arg_min raise where tied rows hold several values",
+        differs: "arg_max, arg_min and their kin return the value of any one of the rows tying on \
+                  the value that decides the result, and list the top n rows' values with tied \
+                  rows in the order DuckDB reads them.",
+        details: Some(
+            "The converted SQL raises \"DuckDB returns the value of any one of the rows tying on \
+             the value deciding arg_max or arg_min, and these rows hold several values\". Rows \
+             tying on one value return it, a top-n list raises only where breaking ties by the \
+             value up or down lists different values, and a deciding column of distinct values \
+             never ties.",
+        ),
+        fine_when: "The rows tying on the deciding value hold one value.",
+        wrong_when: "Tied rows hold several values: the converted SQL raises an error where DuckDB \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "reservoir_raise",
+        title: "reservoir_quantile raises past its sample size",
+        differs: "DuckDB's reservoir_quantile keeps a random sample of a group holding more values \
+                  than its sample size, 8192 unless given, and the converted SQL raises there.",
+        details: Some(
+            "The converted SQL raises \"DuckDB's reservoir_quantile samples at random past its \
+             reservoir of 8192 values, and this group holds more\", naming the sample size. A \
+             group of at most that many values keeps them all and gives the same value in both \
+             engines.",
+        ),
+        fine_when: "Every group holds at most the sample size of values.",
+        wrong_when: "A group holds more values: the converted SQL raises an error where DuckDB \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
     },
 ];
