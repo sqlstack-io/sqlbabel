@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
+use crate::databricks::conversion::_helpers::functions::inferences::json_text_schema;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::functions::structs::struct_type;
 use crate::databricks::conversion::_helpers::functions::variants::{unstarted, variant_text};
@@ -16,12 +17,14 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, refused, refused_function, understood,
 };
-use crate::databricks::conversion::_helpers::support::typing::schema_struct;
+use crate::databricks::conversion::_helpers::support::typing::{
+    Folded, folded_text, schema_struct,
+};
 use crate::databricks::conversion::constants::{
     FROM_JSON_NAME, JSON_ARRAY_UNREAD, JSON_BLANK, JSON_EXTRACT_KIND, JSON_OBJECT_UNREAD,
-    JSON_PATH_READ, JSON_RECORDING_ERROR, JSON_UNWRITTEN, JSON_WHOLE_NUMBER, LAMBDA_DOCUMENT,
-    LAMBDA_ELEMENT, LAMBDA_JSON, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_JSON_NAME, SCHEMA_PLAIN_NAME,
-    TO_JSON_NAME, VARIANT_PLAIN_DECIMAL, VARIANT_RULE,
+    JSON_PATH_READ, JSON_RECORDING_ERROR, JSON_RESPELLED_TEXT, JSON_UNWRITTEN, JSON_WHOLE_NUMBER,
+    LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_JSON, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_JSON_NAME,
+    SCHEMA_PLAIN_NAME, TO_JSON_NAME, VARIANT_PLAIN_DECIMAL, VARIANT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 
@@ -94,7 +97,7 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         .map(|field| {
             json_field(
                 &kind(field),
-                &format!("json_extract_string({d}, {})", field_path(field)),
+                &format!("json_extract({d}, {})", field_path(field)),
                 field.data_type,
             )
         })
@@ -176,13 +179,19 @@ fn json_readable(data_type: DatabricksType) -> bool {
     data_type.is_integral() || matches!(data_type, DatabricksType::Boolean | DatabricksType::String)
 }
 
-/// A JSON field of `data_type`, given SQL for its JSON type and its text: its value, NULL where absent, null or unread; whether Databricks reads the object as a bad record, as it does a string without digits in an integer field; and whether no recording shows how Databricks reads the field, as for any other value its type cannot hold.
-fn json_field(kind: &str, text: &str, data_type: DatabricksType) -> (String, String, String) {
+/// A JSON field of `data_type`, given SQL for its JSON type and its JSON value: its value, NULL where absent, null or unread; whether Databricks reads the object as a bad record, as it does a string without digits in an integer field; and whether no recording shows how Databricks reads the field, as for any other value its type cannot hold. A STRING field holding other JSON reads as Jackson writes it back, compact: a whole number, a boolean, a plain decimal, or an object or array holding no fraction, exponent or escape.
+fn json_field(kind: &str, value: &str, data_type: DatabricksType) -> (String, String, String) {
     let name = data_type.duckdb_name();
+    let text = format!("json_extract_string({value}, '$')");
     let present = format!("({kind} IS NOT NULL AND {kind} <> 'NULL')");
     let (read, bad) = match data_type {
         DatabricksType::String => (
-            format!("CASE WHEN {kind} = 'VARCHAR' THEN {text} END"),
+            format!(
+                "CASE WHEN {kind} IN ('VARCHAR', 'BIGINT', 'UBIGINT', 'BOOLEAN') THEN {text} \
+                 WHEN {kind} = 'DOUBLE' AND regexp_full_match({text}, '{VARIANT_PLAIN_DECIMAL}') THEN {text} \
+                 WHEN {kind} IN ('OBJECT', 'ARRAY') AND NOT regexp_matches(CAST({value} AS VARCHAR), '{JSON_RESPELLED_TEXT}') \
+                 THEN CAST({value} AS VARCHAR) END"
+            ),
             "false".to_owned(),
         ),
         DatabricksType::Boolean => (
@@ -224,7 +233,7 @@ pub(crate) fn field_pairs(fields: &[StructField]) -> Vec<(String, DatabricksType
         .collect()
 }
 
-/// `TO_JSON(value)` of a struct, array, map or VARIANT: JSON as Databricks writes it, a struct without its NULL fields, a VARIANT with its keys in byte order; a string holding a control character other than tab or line feed raises.
+/// `TO_JSON(value)` of a struct, array, map or VARIANT: JSON as Databricks writes it, a struct without its NULL fields, a VARIANT with its keys in byte order; a string holding a character in [`JSON_UNWRITTEN`] raises.
 fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = args else {
         return Err(refused_function(
@@ -319,17 +328,17 @@ fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<
     }
 }
 
-/// The JSON string of `text`, raising for a control character other than tab or line feed, whose escape no recording shows Databricks writing.
+/// The JSON string of `text`, raising for a character in [`JSON_UNWRITTEN`], whose escape no recording shows Databricks writing.
 fn json_string(text: &str) -> String {
     format!(
         "CASE WHEN regexp_matches({text}, '{JSON_UNWRITTEN}') THEN {} ELSE CAST(to_json({text}) AS VARCHAR) END",
         raised(&format!(
-            "{JSON_FIDELITY}: a string holding a control character other than tab or line feed, whose JSON escape no recording shows Databricks writing"
+            "{JSON_FIDELITY}: a string holding a character whose JSON escape no recording shows Databricks writing"
         ))
     )
 }
 
-/// `SCHEMA_OF_JSON(text)`: NULL for NULL, `STRING` for blank text, and the STRUCT Databricks infers from an object of scalars and arrays of one scalar type, its fields in byte order; text that starts no JSON value raises DuckDB's malformed-JSON error, as Databricks's reader raises. Any other JSON raises, as no recording shows how Databricks widens or names it.
+/// `SCHEMA_OF_JSON(text)`: for constant text [`json_text_schema`] names, that schema; otherwise NULL for NULL, `STRING` for blank text, and the STRUCT Databricks infers from an object of scalars and arrays of one scalar type, its fields in byte order; text that starts no JSON value raises DuckDB's malformed-JSON error, as Databricks's reader raises. Any other JSON raises, as no recording shows how Databricks widens or names it.
 fn schema_of_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [text] = args else {
         return Err(refused_function(
@@ -337,6 +346,13 @@ fn schema_of_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "no rule converts SCHEMA_OF_JSON with options".to_owned(),
         ));
     };
+    if let Folded::Text(json) = folded_text(text)
+        && let Some(schema) = json_text_schema(&json)
+    {
+        site.log
+            .divergence(JSON_FIDELITY, &format!("fn:{SCHEMA_OF_JSON_NAME}"));
+        return Ok(typed(quoted_text(&schema), DatabricksType::String));
+    }
     let text = expression(text, site)?;
     match text.data_type {
         DatabricksType::String => {}

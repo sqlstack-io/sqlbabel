@@ -55,6 +55,22 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::Int, DatabricksType::String],
         },
         ConvertTestCase {
+            description: "SCHEMA_OF_JSON of constant JSON names the schema Databricks infers, merging an array's elements and naming a null STRING",
+            query: "SELECT schema_of_json('[{\"a\":1},{\"b\":\"x\",\"a\":2.5}]') AS a, \
+                    schema_of_json('{\"g\":12345678901234567890,\"e\":null,\"f\":[]}') AS b FROM input",
+            expected_sql: &[
+                "'ARRAY<STRUCT<a: DOUBLE, b: STRING>>'",
+                "'STRUCT<e: STRING, f: ARRAY<STRING>, g: DECIMAL(20,0)>'",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_JSON of constant JSON merged by a rule no recording shows reads it when the query runs",
+            query: "SELECT schema_of_json('[1, true]') AS r FROM input",
+            expected_sql: &["json_type("],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "TO_VARIANT_OBJECT of an array is a VARIANT, and SCHEMA_OF_VARIANT a STRING",
             query: "SELECT to_variant_object(array(x1)) AS v, schema_of_variant(parse_json(s)) AS t FROM input",
             expected_sql: &["CAST(to_json("],

@@ -25,7 +25,8 @@ use crate::databricks::conversion::constants::{
     JSON_STARTABLE, JSON_UNCLOSED_STRING, JSON_WHOLE_WORD, JSON_WORD_START, LAMBDA_DOCUMENT,
     LAMBDA_ELEMENT, PARSE_JSON_NAME, SCHEMA_OF_VARIANT_NAME, TO_VARIANT_OBJECT_NAME,
     TRY_PARSE_JSON_NAME, TRY_VARIANT_GET_NAME, VARIANT_CAST_ERROR, VARIANT_ESCAPE_ERROR,
-    VARIANT_EXPLODE_NAME, VARIANT_EXPLODE_OUTER_NAME, VARIANT_GET_NAME, VARIANT_RULE,
+    VARIANT_EXPLODE_NAME, VARIANT_EXPLODE_OUTER_NAME, VARIANT_GET_NAME, VARIANT_PLAIN_DECIMAL,
+    VARIANT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
@@ -80,7 +81,7 @@ pub(crate) fn variant_call(
     }))
 }
 
-/// `VARIANT_GET(variant, path, type)` or, `trying`, TRY_VARIANT_GET, of a literal path of plain fields and indexes and a literal integer or STRING type: NULL where the path finds nothing or JSON null; an integer read as an integer type, raising for one outside it; a string read as STRING. A string without digits, an object or an array cast to an integer type raises Databricks's invalid-cast error, or is NULL when trying; any other value raises, as no recording shows how Databricks casts it.
+/// `VARIANT_GET(variant, path, type)` or, `trying`, TRY_VARIANT_GET, of a literal path of plain fields and indexes and a literal integer or STRING type: NULL where the path finds nothing or JSON null; an integer read as an integer type, raising for one outside it; a plain decimal, which Databricks holds as a DECIMAL, cast to an integer type by truncating toward zero; a string read as STRING. A string without digits, an object or an array cast to an integer type raises Databricks's invalid-cast error, or is NULL when trying; any other value raises, as no recording shows how Databricks casts it.
 fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, path, target] = args else {
         return Err(refused_function(
@@ -163,6 +164,8 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
         ),
         _ => format!(
             "CASE WHEN {kind} IN ('BIGINT', 'UBIGINT') AND TRY_CAST({text} AS {target}) IS NOT NULL THEN TRY_CAST({text} AS {target}) \
+             WHEN {kind} = 'DOUBLE' AND regexp_full_match({text}, '{VARIANT_PLAIN_DECIMAL}') \
+             AND TRY_CAST(trunc(CAST({text} AS DECIMAL(15,5))) AS {target}) IS NOT NULL THEN TRY_CAST(trunc(CAST({text} AS DECIMAL(15,5))) AS {target}) \
              WHEN {kind} IN ('BIGINT', 'UBIGINT') THEN {} \
              WHEN {kind} = 'VARCHAR' AND regexp_matches({text}, '[0-9]') THEN {} \
              WHEN {kind} IN ('VARCHAR', 'OBJECT', 'ARRAY') THEN {unread} ELSE {} END",

@@ -421,8 +421,10 @@ pub const LAMBDA_KEY: &str = "json_key";
 pub const JSON_BLANK: &str = r"[ \t\n\r]*";
 /// A JSON number Databricks reads as an integer field: a whole number with no exponent or fraction.
 pub const JSON_WHOLE_NUMBER: &str = r"-?[0-9]+";
-/// A control character whose JSON escape no recording shows Databricks writing: any but tab and line feed.
-pub const JSON_UNWRITTEN: &str = r"[\x00-\x08\x0b-\x1f\x7f]";
+/// A character whose JSON escape no recording shows Databricks writing: NUL, DEL, and the control characters Jackson writes as `\b`, `\f` or `\r` or whose `\u00XX` escape holds a hex letter, whose case no recording shows. Tab, line feed and the rest, written `\u0001` and so on, DuckDB's `to_json` writes as Jackson does.
+pub const JSON_UNWRITTEN: &str = r"[\x00\x08\x0b-\x0f\x1a-\x1f\x7f]";
+/// Compact JSON Jackson may write otherwise than DuckDB: a number with a fraction or exponent, or an escape.
+pub const JSON_RESPELLED_TEXT: &str = r"[0-9][.eE]|\\";
 /// A number DuckDB's JSON spells otherwise than its text: a fraction ending in zero, or an exponent.
 pub const JSON_RESPELLED_NUMBER: &str = r"[0-9]\.[0-9]*0([^0-9]|$)|[0-9][eE]";
 /// A decimal as DuckDB writes a double whose text it is exactly: up to nine whole digits, not zero, and one to five fraction digits ending in no zero.

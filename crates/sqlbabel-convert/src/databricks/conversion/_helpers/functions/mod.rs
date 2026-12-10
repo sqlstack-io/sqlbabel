@@ -7,6 +7,7 @@ pub(crate) mod encodings;
 pub(crate) mod formats;
 pub(crate) mod geometries;
 pub(crate) mod indexes;
+pub(crate) mod inferences;
 pub(crate) mod intervals;
 pub(crate) mod ips;
 pub(crate) mod jsons;
