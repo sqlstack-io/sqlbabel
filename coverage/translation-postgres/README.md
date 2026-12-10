@@ -11,8 +11,8 @@ file lists only what differs.
   rows PostgreSQL 18.6 returned for it in a database created with the C collation, the session in
   UTC (`pg-default-v1` in `crates/sqlbabel-policy/policy-postgres.toml`). Each statement was recorded
   twice in shuffled orders; the second pass is under `convert/postgres/repeats/` and agrees with the
-  first, except the 11 cases reading the clock that `nondeterministic.toml` names, which the audit
-  reports as exempt. `sqlbabel verify --evidence crates/sqlbabel-policy/policy-postgres.toml
+  first, except in the clock columns of the 11 cases `nondeterministic.toml` names, which the audit
+  reports as exempt once the rest of their results compare exactly. `sqlbabel verify --evidence crates/sqlbabel-policy/policy-postgres.toml
   --translation-statements FILE` replays them on DuckDB. A statement's constructs come from the
   case's own query, not from the input fixture every case shares (`WITH input AS (SELECT * FROM
   (VALUES …) AS input(ordinal, …))`). A statement the PostgreSQL parser cannot read links to no form.

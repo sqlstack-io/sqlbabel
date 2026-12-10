@@ -29,7 +29,7 @@ pub enum AuditOutcome {
         /// The first difference.
         detail: String,
     },
-    /// A case a list names as changing between recordings, such as one reading the clock; never counted as matched.
+    /// A case a list names as changing between recordings, such as one reading the clock, whose result is otherwise identical; never counted as matched.
     Exempt {
         /// Why the list names the case.
         reason: String,
@@ -51,6 +51,8 @@ pub struct NondeterministicCase {
     pub reference: String,
     /// Why its result changes.
     pub reason: String,
+    /// The result columns whose values change; every other part of the result compares exactly.
+    pub columns: Vec<String>,
 }
 
 /// A list of nondeterministic cases, as `[[case]]` tables.

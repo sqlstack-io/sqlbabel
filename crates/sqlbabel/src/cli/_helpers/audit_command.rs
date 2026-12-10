@@ -166,7 +166,13 @@ fn compare(arguments: &AuditArguments) -> Result<Vec<AuditEntry>, String> {
     )
     .map_err(|error| error.to_string())?;
     match &arguments.nondeterministic {
-        Some(path) => exempt_nondeterministic(entries, path).map_err(|error| error.to_string()),
+        Some(path) => exempt_nondeterministic(
+            entries,
+            &evidence.cases,
+            (&arguments.paths.results, &arguments.audit_results),
+            path,
+        )
+        .map_err(|error| error.to_string()),
         None => Ok(entries),
     }
 }

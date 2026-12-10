@@ -3,21 +3,26 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use crate::audit::_helpers::nondeterministic::listed_reasons;
+use sqlbabel_compare::comparison::models::RowOrder;
+
+use crate::audit::_helpers::nondeterministic::{SetAside, listed_cases, set_aside};
 use crate::audit::models::{AuditEntry, AuditOutcome};
+use crate::cases::models::LoadedCase;
 use crate::errors::EvidenceError;
 
-/// `entries` with every case `list` names exempt, never matched; fails on a listed case not re-recorded.
+/// `entries` with each listed case exempt when its recordings differ only in its columns' values.
 pub fn exempt_nondeterministic(
     mut entries: Vec<AuditEntry>,
+    cases: &[LoadedCase],
+    recordings: (&Path, &Path),
     list: &Path,
 ) -> Result<Vec<AuditEntry>, EvidenceError> {
-    let reasons = listed_reasons(list)?;
+    let listed = listed_cases(list)?;
     let audited: BTreeSet<&str> = entries
         .iter()
         .filter_map(|entry| entry.reference.as_deref())
         .collect();
-    let unaudited: Vec<String> = reasons
+    let mut problems: Vec<String> = listed
         .keys()
         .filter(|reference| !audited.contains(reference.as_str()))
         .map(|reference| {
@@ -27,25 +32,41 @@ pub fn exempt_nondeterministic(
             )
         })
         .collect();
-    if !unaudited.is_empty() {
-        return Err(EvidenceError::InvalidCases(unaudited));
-    }
     for entry in &mut entries {
-        let reason = entry
+        let Some(case) = entry
             .reference
             .as_ref()
-            .and_then(|reference| reasons.get(reference));
+            .and_then(|reference| listed.get(reference))
+        else {
+            continue;
+        };
         let detail = match &entry.outcome {
             AuditOutcome::Matched => "matched this time".to_owned(),
             AuditOutcome::Differed { detail } => detail.clone(),
             AuditOutcome::Exempt { .. } | AuditOutcome::Invalid { .. } => continue,
         };
-        if let Some(reason) = reason {
-            entry.outcome = AuditOutcome::Exempt {
-                reason: reason.clone(),
+        let order = cases
+            .iter()
+            .find(|loaded| loaded.hash == entry.hash)
+            .map_or(RowOrder::Ordered, |loaded| loaded.order);
+        entry.outcome = match set_aside(recordings, &entry.hash, order, &case.columns) {
+            SetAside::Same => AuditOutcome::Exempt {
+                reason: case.reason.clone(),
                 detail,
-            };
-        }
+            },
+            SetAside::Differs(detail) => AuditOutcome::Differed { detail },
+            SetAside::Misnamed(problem) => {
+                problems.push(format!(
+                    "{} lists {}: {problem}",
+                    list.display(),
+                    case.reference
+                ));
+                continue;
+            }
+        };
     }
-    Ok(entries)
+    match problems.is_empty() {
+        true => Ok(entries),
+        false => Err(EvidenceError::InvalidCases(problems)),
+    }
 }
