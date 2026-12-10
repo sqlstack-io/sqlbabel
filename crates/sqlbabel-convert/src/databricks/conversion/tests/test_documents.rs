@@ -61,6 +61,15 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "TO_CSV raises for a first field starting with univocity's comment character, and for any character up to U+0020 at a string's edge, which univocity trims",
+            query: "SELECT to_csv(named_struct('s', s, 't', s)) AS c FROM input",
+            expected_sql: &[
+                r"WHEN regexp_matches(struct_extract(json_document, 's'), '^[\x00-\x20]*#') THEN",
+                r#"regexp_full_match(struct_extract(json_document, 't'), '[^,"\\\x00-\x20]([^,"\\\r\n]*[^,"\\\x00-\x20])?')"#,
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "TO_JSON writes DOUBLE, DECIMAL, DATE and TIMESTAMP fields, a TIMESTAMP to the millisecond with a Z",
             query: "SELECT to_json(named_struct('d', CAST(x1 AS DOUBLE), 'n', CAST(x1 AS DECIMAL(5,2)), \
                     'dt', DATE'2024-02-29', 'ts', TIMESTAMP'2024-02-29 12:34:56')) AS j FROM input",

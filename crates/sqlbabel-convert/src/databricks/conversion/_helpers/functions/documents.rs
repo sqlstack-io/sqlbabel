@@ -25,10 +25,10 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
-    AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_FIELD, CSV_LINE,
-    CSV_PLAIN_FIELD, CSV_PLAIN_NUMBER, CSV_QUOTED_FIELD, CSV_QUOTED_TEXT, CSV_UNREAD_INTEGER,
-    DOCUMENT_RECORDING_ERROR, JAVA_PLAIN_DECIMAL_SCALE, JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME,
-    XML_ESCAPED, XML_INDENT, XML_ROW,
+    AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_COMMENT_START, CSV_FIELD,
+    CSV_LINE, CSV_PLAIN_FIELD, CSV_PLAIN_NUMBER, CSV_QUOTED_FIELD, CSV_QUOTED_TEXT,
+    CSV_UNREAD_INTEGER, CSV_WRITTEN_FIELD, DOCUMENT_RECORDING_ERROR, JAVA_PLAIN_DECIMAL_SCALE,
+    JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
 };
 
 /// The CSV or XML function `name` of `args`; `None` for any other name.
@@ -136,7 +136,7 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     ))
 }
 
-/// `TO_CSV(struct)` of the fields `csv_written` admits: one line, a string with a comma, quote or line break quoted and its quotes escaped `\"`, blanks before a plain string dropped, NULL or empty written `""`, a DOUBLE as `double_text` writes it, and a TIMESTAMP in a session at offset zero to the millisecond with a `Z`; any other NULL, or a string with a backslash, carriage return, or another blank at an edge, raises.
+/// `TO_CSV(struct)` of the fields `csv_written` admits: one line, a string with a comma, quote or line break quoted and its quotes escaped `\"`, blanks before a plain string dropped, NULL or empty written `""`, a DOUBLE as `double_text` writes it, and a TIMESTAMP in a session at offset zero to the millisecond with a `Z`; any other NULL, a string with a backslash, a carriage return, or any other character up to U+0020 at an edge, and a first field starting with univocity's comment character `#`, raise.
 fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = args else {
         return Err(refused_function(
@@ -150,15 +150,22 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let unwritten = raised(DOCUMENT_RECORDING_ERROR);
     let parts: Vec<String> = fields
         .iter()
-        .map(|field| {
+        .enumerate()
+        .map(|(position, field)| {
             let member = format!("struct_extract({row}, {})", quoted_text(field.name));
             match field.data_type {
                 DatabricksType::String => format!(
                     "CASE WHEN {member} IS NULL OR {member} = '' THEN '\"\"' \
-                     WHEN regexp_full_match({member}, '{CSV_PLAIN_FIELD}') THEN {member} \
-                     WHEN regexp_full_match({member}, ' +({CSV_PLAIN_FIELD})') THEN ltrim({member}, ' ') \
+                     {commented}WHEN regexp_full_match({member}, '{CSV_WRITTEN_FIELD}') THEN {member} \
+                     WHEN regexp_full_match({member}, ' +({CSV_WRITTEN_FIELD})') THEN ltrim({member}, ' ') \
                      WHEN regexp_full_match({member}, '{CSV_QUOTED_FIELD}') \
-                     THEN '\"' || replace({member}, '\"', '\\\"') || '\"' ELSE {unwritten} END"
+                     THEN '\"' || replace({member}, '\"', '\\\"') || '\"' ELSE {unwritten} END",
+                    commented = match position {
+                        0 => format!(
+                            "WHEN regexp_matches({member}, '{CSV_COMMENT_START}') THEN {unwritten} "
+                        ),
+                        _ => String::new(),
+                    }
                 ),
                 DatabricksType::Double => format!("coalesce({}, '\"\"')", double_text(&member)),
                 DatabricksType::Timestamp => format!(

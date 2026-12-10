@@ -24,8 +24,12 @@ pub(crate) const CSV_PLAIN_FIELD: &str = r#"[^,"\\\r\n \t]([^,"\\\r\n]*[^,"\\\r\
 pub(crate) const CSV_FIELD: &str = r#""[^"\\\r\n]*"|[^,"\\\r\n]*"#;
 /// A CSV line of fields as `CSV_FIELD` reads them, separated by commas.
 pub(crate) const CSV_LINE: &str = r#"("[^"\\\r\n]*"|[^,"\\\r\n]*)(,("[^"\\\r\n]*"|[^,"\\\r\n]*))*"#;
-/// A CSV field Databricks writes double-quoted, a backslash before each quote: no backslash or carriage return, and no blank or line break at either end.
-pub(crate) const CSV_QUOTED_FIELD: &str = r#"[^\\\r\n \t]([^\\\r]*[^\\\r\n \t])?"#;
+/// A CSV field Databricks writes as it is: no delimiter, quote, backslash or line break, and no character up to U+0020 at either end, all of which univocity trims as whitespace.
+pub(crate) const CSV_WRITTEN_FIELD: &str = r#"[^,"\\\x00-\x20]([^,"\\\r\n]*[^,"\\\x00-\x20])?"#;
+/// A CSV field Databricks writes double-quoted, a backslash before each quote: no backslash or carriage return, and no character up to U+0020 at either end.
+pub(crate) const CSV_QUOTED_FIELD: &str = r#"[^\\\x00-\x20]([^\\\r]*[^\\\x00-\x20])?"#;
+/// The start of a CSV line's first field that univocity quotes as its comment character `#`, after any characters it trims.
+pub(crate) const CSV_COMMENT_START: &str = r"^[\x00-\x20]*#";
 /// The text inside a quoted CSV field that Databricks reads as it is: not empty, and no blank at either end.
 pub(crate) const CSV_QUOTED_TEXT: &str = r#"[^"\\\r\n \t]([^"\\\r\n]*[^"\\\r\n \t])?"#;
 /// A CSV number Databricks reads into DOUBLE as the recordings show: a whole number or a plain decimal.
