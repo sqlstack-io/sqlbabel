@@ -2,16 +2,20 @@
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::macros::constants::JSON_CHECKED_V2;
+use crate::macros::constants::{DATABRICKS_JSON_CHECKED_V1, JSON_CHECKED_V2};
 use crate::semi_structured::_helpers::guarded::guarded_read;
-use crate::semi_structured::models::PathStep;
+use crate::semi_structured::models::{CheckedRead, JsonCheck};
 
-/// Text as DuckDB `JSON`, raising where read differently, a literal the fast check clears read by `json`; only `reads`' paths are checked for repeats.
-pub fn json_guarded(
-    sql: &str,
-    trying: bool,
-    reads: Option<&[Vec<PathStep>]>,
-    log: &ProvenanceLog,
-) -> String {
-    guarded_read(JSON_CHECKED_V2, sql, trying, reads, log)
+/// Text as DuckDB `JSON`, raising where `check`'s reader may read it differently, a literal the fast check clears read by `json`.
+pub fn json_guarded(sql: &str, trying: bool, check: JsonCheck<'_>, log: &ProvenanceLog) -> String {
+    let (checked, reads) = match check {
+        JsonCheck::Snowflake(reads) => (JSON_CHECKED_V2, reads),
+        JsonCheck::Jackson(reads) => (DATABRICKS_JSON_CHECKED_V1, reads),
+    };
+    let read = CheckedRead {
+        checked,
+        sql,
+        trying,
+    };
+    guarded_read(read, reads, log)
 }
