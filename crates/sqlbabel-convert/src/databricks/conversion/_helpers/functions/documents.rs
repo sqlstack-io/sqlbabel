@@ -18,12 +18,15 @@ use crate::databricks::conversion::_helpers::support::typing::{
     Folded, folded_text, schema_struct,
 };
 use crate::databricks::conversion::constants::{
-    AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_PLAIN_FIELD,
-    DOCUMENT_RECORDING_ERROR, FROM_CSV_NAME, JSON_WHOLE_NUMBER, LAMBDA_DOCUMENT, LAMBDA_ELEMENT,
-    LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_AVRO_NAME, SCHEMA_OF_CSV_NAME, SCHEMA_PLAIN_NAME,
-    STRING_FUNCTION_RULE, TO_CSV_NAME, TO_XML_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
+    DOCUMENT_RECORDING_ERROR, FROM_CSV_NAME, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_KEY,
+    LAMBDA_TEXT, SCHEMA_OF_AVRO_NAME, SCHEMA_OF_CSV_NAME, STRING_FUNCTION_RULE, TO_CSV_NAME,
+    TO_XML_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
+use crate::databricks::text_formats::constants::{
+    AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_PLAIN_FIELD,
+    JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
+};
 
 /// The CSV or XML function `name` of `args`; `None` for any other name.
 pub(crate) fn document_call(

@@ -184,6 +184,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
 
 [[comparator.type_equality]]
+snowflake = "STRUCT<a: STRING>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
 snowflake = "STRUCT<a: BIGINT, b: STRING>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."

@@ -393,22 +393,6 @@ pub const TO_CSV_NAME: &str = "TO_CSV";
 pub const SCHEMA_OF_CSV_NAME: &str = "SCHEMA_OF_CSV";
 /// SCHEMA_OF_AVRO, the type Databricks names for a literal Avro schema.
 pub const SCHEMA_OF_AVRO_NAME: &str = "SCHEMA_OF_AVRO";
-/// The Avro record type, which Databricks names as a struct.
-pub const AVRO_RECORD: &str = "record";
-/// The Avro array type, which Databricks names as an array.
-pub const AVRO_ARRAY: &str = "array";
-/// The Avro map type, which Databricks names as a map from STRING.
-pub const AVRO_MAP: &str = "map";
-/// The Avro type that, in a union with one other type, makes a record field nullable.
-pub const AVRO_NULL: &str = "null";
-/// The Avro primitive types a recording shows Databricks naming, and the names it gives them.
-pub const AVRO_PRIMITIVES: &[(&str, &str)] = &[
-    ("int", "INT"),
-    ("long", "BIGINT"),
-    ("double", "DOUBLE"),
-    ("boolean", "BOOLEAN"),
-    ("string", "STRING"),
-];
 /// TO_XML, which writes a struct or VARIANT as XML text.
 pub const TO_XML_NAME: &str = "TO_XML";
 /// The lambda parameter binding a document's text once.
@@ -417,20 +401,6 @@ pub const LAMBDA_TEXT: &str = "document_text";
 pub const LAMBDA_DOCUMENT: &str = "json_document";
 /// The lambda parameter binding a JSON object's key.
 pub const LAMBDA_KEY: &str = "json_key";
-/// Text of only the whitespace Jackson skips, which no JSON reader reads as a value.
-pub const JSON_BLANK: &str = r"[ \t\n\r]*";
-/// A JSON number Databricks reads as an integer field: a whole number with no exponent or fraction.
-pub const JSON_WHOLE_NUMBER: &str = r"-?[0-9]+";
-/// A character whose JSON escape no recording shows Databricks writing: NUL, DEL, and the control characters Jackson writes as `\b`, `\f` or `\r` or whose `\u00XX` escape holds a hex letter, whose case no recording shows. Tab, line feed and the rest, written `\u0001` and so on, DuckDB's `to_json` writes as Jackson does.
-pub const JSON_UNWRITTEN: &str = r"[\x00\x08\x0b-\x0f\x1a-\x1f\x7f]";
-/// Compact JSON Jackson may write otherwise than DuckDB: a number with a fraction or exponent, or an escape.
-pub const JSON_RESPELLED_TEXT: &str = r"[0-9][.eE]|\\";
-/// A number DuckDB's JSON spells otherwise than its text: a fraction ending in zero, or an exponent.
-pub const JSON_RESPELLED_NUMBER: &str = r"[0-9]\.[0-9]*0([^0-9]|$)|[0-9][eE]";
-/// A decimal as DuckDB writes a double whose text it is exactly: up to nine whole digits, not zero, and one to five fraction digits ending in no zero.
-pub const VARIANT_PLAIN_DECIMAL: &str = r"-?[1-9][0-9]{0,8}\.[0-9]{0,4}[1-9]";
-/// A field name Databricks writes in a schema without backquotes.
-pub const SCHEMA_PLAIN_NAME: &str = "[A-Za-z_][A-Za-z0-9_]*";
 /// How the Databricks parser names a type it does not know, which Databricks rejects unless it is one of [`SCHEMA_UNMAPPED_NAMES`].
 pub const UNKNOWN_TYPE_MESSAGE: &str = "unsupported data type";
 /// Type names Databricks reads that the parser does not, so a schema naming one is no rejection.
@@ -439,31 +409,11 @@ pub const SCHEMA_UNMAPPED_NAMES: &[&str] = &["CHAR", "VARCHAR", "CHARACTER", "DE
 pub const SCHEMA_UNJUDGED: &[&str] = &["COMMENT", "NOT NULL", "COLLATE", "DEFAULT", "`"];
 /// The fields of the query block `SELECT CAST(NULL AS t)` may hold besides empty ones.
 pub const SCHEMA_SELECT_FIELDS: &[&str] = &["expressions", "span"];
-/// A quote or backslash in a JSON object's key, which DuckDB's JSON path cannot name as written.
-pub const JSON_KEY_QUOTED: &str = r#"["\\]"#;
 /// The node of a cast.
 pub const CAST_KIND: &str = "cast";
-/// A CSV field Databricks reads and writes as it is: no delimiter, quote, backslash, line break or whitespace at either end, and not empty.
-pub const CSV_PLAIN_FIELD: &str = r#"[^,"\\\r\n \t]([^,"\\\r\n]*[^,"\\\r\n \t])?"#;
 /// What a CSV or XML conversion raises for a value no recording shows Databricks reading or writing.
 pub const DOCUMENT_RECORDING_ERROR: &str =
     "no recording shows how Databricks reads or writes this CSV or XML value";
-/// The element Databricks's XML writer wraps a row in.
-pub const XML_ROW: &str = "ROW";
-/// The indentation of a field inside an XML row.
-pub const XML_INDENT: &str = "    ";
-/// A character XML escapes, or a control character, neither of which a recording shows Databricks writing.
-pub const XML_ESCAPED: &str = r#"[<>&\x27"\x00-\x1f\x7f]"#;
-/// Text whose first character, after whitespace, can open a JSON value.
-pub const JSON_STARTABLE: &str = r#"^\s*[\[{"0-9tfn-]"#;
-/// Text that is one number token touching other characters, which Databricks reads as no JSON value.
-pub const JSON_RUN_ON_NUMBER: &str = r"\s*[-0-9]\S*\s*";
-/// Text that opens a string and never closes it.
-pub const JSON_UNCLOSED_STRING: &str = r#"\s*"([^"\\]|\\.)*"#;
-/// Text that starts with the letter of a JSON word: true, false or null.
-pub const JSON_WORD_START: &str = r"^\s*[tfn]";
-/// Text that starts with a whole JSON word, which Databricks reads before what follows.
-pub const JSON_WHOLE_WORD: &str = r"^\s*(true|false|null)([^A-Za-z0-9_$]|$)";
 /// What a VARIANT result raises when written with an escape no recording shows Databricks writing.
 pub const VARIANT_ESCAPE_ERROR: &str = "json_fidelity: a VARIANT string holding a control character, which no recording shows Databricks writing";
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
@@ -985,16 +935,10 @@ pub const ODD_HEX_TEXT: &str = "[0-9A-Fa-f]([0-9A-Fa-f]{2})*";
 /// What a JSON getter raises for text it may read, which no recording shows Databricks reading.
 pub const JSON_RECORDING_ERROR: &str =
     "no recording shows what Databricks reads from this JSON text or path";
-/// A JSON path Spark's path parser may accept: one starting with `$`, or with whitespace it skips.
-pub const JSON_PATH_READ: &str = r"^[$ \t\n\x0B\f\r]";
 /// The node of `text:path`, a JSON path read of JSON text or a VARIANT.
 pub const JSON_EXTRACT_KIND: &str = "j_s_o_n_extract";
 /// The lambda parameter a JSON path step reads the value it navigates from.
 pub const LAMBDA_JSON: &str = "json_value";
-/// JSON text whose first token, after the whitespace Jackson skips, cannot open an object: none, or a character that is no `{`, comment, byte order mark or control character.
-pub const JSON_OBJECT_UNREAD: &str = r"(?s)[ \t\r\n]*([^{/#\x00-\x1f\x{FEFF} ].*)?";
-/// JSON text whose first token cannot open an array, as [`JSON_OBJECT_UNREAD`] for `[`.
-pub const JSON_ARRAY_UNREAD: &str = r"(?s)[ \t\r\n]*([^\[/#\x00-\x1f\x{FEFF} ].*)?";
 /// Text of hex digits only, which UNHEX reads.
 pub const HEX_TEXT: &str = "[0-9A-Fa-f]*";
 /// A `%` not followed by two hex digits, which Java's URLDecoder rejects.

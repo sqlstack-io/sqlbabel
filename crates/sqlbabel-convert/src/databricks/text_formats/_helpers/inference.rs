@@ -1,45 +1,10 @@
-//! The schema Databricks infers from constant JSON text, as SCHEMA_OF_JSON writes it.
+//! Databricks's JSON schema inference: reading a value's type, merging two values' types, and naming a type.
 
-/// A JSON value's inferred type, before a null type is named STRING.
-#[derive(Clone, PartialEq)]
-enum Inferred {
-    /// A JSON null, or an array holding nothing else.
-    Null,
-    /// A whole number within 64 bits.
-    Bigint,
-    /// A number with a fraction or an exponent.
-    Double,
-    /// A whole number beyond 64 bits, of up to 38 digits: its digit count.
-    Decimal(usize),
-    /// A string.
-    String,
-    /// `true` or `false`.
-    Boolean,
-    /// An array, of its elements' merged type.
-    Array(Box<Inferred>),
-    /// An object, its fields sorted by name.
-    Struct(Vec<(String, Inferred)>),
-}
-
-/// The schema SCHEMA_OF_JSON writes for the JSON `text`; `None` for text that is not one JSON value, or that holds a shape no recording shows Databricks naming: a field name it quotes, two names alike but for case, an empty object inside another value, a whole number of more than 38 digits, or values merged by a rule no recording shows.
-pub(crate) fn json_text_schema(text: &str) -> Option<String> {
-    let mut reader = Reader {
-        bytes: text.as_bytes(),
-        at: 0,
-    };
-    let inferred = reader.value()?;
-    reader.blank();
-    if reader.at != reader.bytes.len() {
-        return None;
-    }
-    match inferred {
-        Inferred::Struct(fields) if fields.is_empty() => Some("STRUCT<>".to_owned()),
-        inferred => named(&inferred),
-    }
-}
+use crate::databricks::text_formats::constants::JSON_DECIMAL_DIGITS;
+use crate::databricks::text_formats::models::{Inferred, Reader};
 
 /// The Databricks name of `inferred`, a null type named STRING; `None` for an empty struct.
-fn named(inferred: &Inferred) -> Option<String> {
+pub(in crate::databricks) fn named(inferred: &Inferred) -> Option<String> {
     Some(match inferred {
         Inferred::Null | Inferred::String => "STRING".to_owned(),
         Inferred::Bigint => "BIGINT".to_owned(),
@@ -113,15 +78,9 @@ fn plain(name: &str) -> bool {
         && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
-/// A reader of one JSON value from `bytes`, from `at`.
-struct Reader<'a> {
-    bytes: &'a [u8],
-    at: usize,
-}
-
 impl Reader<'_> {
     /// Skips the whitespace JSON allows between tokens.
-    fn blank(&mut self) {
+    pub(in crate::databricks) fn blank(&mut self) {
         while matches!(self.bytes.get(self.at), Some(b' ' | b'\t' | b'\n' | b'\r')) {
             self.at += 1;
         }
@@ -136,7 +95,7 @@ impl Reader<'_> {
     }
 
     /// The type of the next value.
-    fn value(&mut self) -> Option<Inferred> {
+    pub(in crate::databricks) fn value(&mut self) -> Option<Inferred> {
         self.blank();
         match *self.bytes.get(self.at)? {
             b'{' => self.object(),
@@ -164,12 +123,12 @@ impl Reader<'_> {
             match *self.bytes.get(at)? {
                 b'"' => break,
                 b'\\' => at += 2,
-                byte if byte < 0x20 => return None,
+                byte if byte < b' ' => return None,
                 _ => at += 1,
             }
         }
         self.at = at + 1;
-        std::str::from_utf8(&self.bytes[start..at]).ok()
+        self.text.get(start..at)
     }
 
     /// The type of a number: BIGINT, a DECIMAL of its digits beyond 64 bits, or DOUBLE for a fraction or an exponent.
@@ -181,14 +140,32 @@ impl Reader<'_> {
         ) {
             self.at += 1;
         }
-        let text = std::str::from_utf8(&self.bytes[start..self.at]).ok()?;
-        serde_json::from_str::<serde_json::Number>(text).ok()?;
-        let digits = text.trim_start_matches('-');
-        match (text.contains(['.', 'e', 'E']), text.parse::<i64>()) {
-            (true, _) => Some(Inferred::Double),
-            (false, Ok(_)) => Some(Inferred::Bigint),
-            (false, Err(_)) if digits.len() <= 38 => Some(Inferred::Decimal(digits.len())),
-            (false, Err(_)) => None,
+        let text = self.text.get(start..self.at)?;
+        let digits = text.strip_prefix('-').unwrap_or(text);
+        let (whole, rest) = digits.split_at(digits.find(['.', 'e', 'E']).unwrap_or(digits.len()));
+        let (fraction, exponent) = rest.split_at(rest.find(['e', 'E']).unwrap_or(rest.len()));
+        let exponent = exponent
+            .get(1..)
+            .map(|exponent| exponent.strip_prefix(['+', '-']).unwrap_or(exponent));
+        let numeral =
+            |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+        let spelled = numeral(whole)
+            && !(whole.len() > 1 && whole.starts_with('0'))
+            && fraction.strip_prefix('.').is_none_or(numeral)
+            && exponent.is_none_or(numeral);
+        let limit = match text.starts_with('-') {
+            true => i64::MIN.unsigned_abs().to_string(),
+            false => i64::MAX.to_string(),
+        };
+        let within = (whole.len(), whole) <= (limit.len(), limit.as_str());
+        match (spelled, rest.is_empty(), within) {
+            (false, _, _) => None,
+            (true, false, _) => Some(Inferred::Double),
+            (true, true, true) => Some(Inferred::Bigint),
+            (true, true, false) if whole.len() <= JSON_DECIMAL_DIGITS => {
+                Some(Inferred::Decimal(whole.len()))
+            }
+            (true, true, false) => None,
         }
     }
 

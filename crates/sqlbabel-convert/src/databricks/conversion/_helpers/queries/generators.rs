@@ -15,11 +15,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
     refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    FUNCTION_KIND, GENERATOR_RULE, JSON_KEY_QUOTED, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_INDEX,
-    RANGE_NAME, SELECT_GENERATOR_NAME, SELECT_GENERATOR_POSITION, SELECT_GENERATORS,
-    VARIANT_EXPLODE_NAME,
+    FUNCTION_KIND, GENERATOR_RULE, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_INDEX, RANGE_NAME,
+    SELECT_GENERATOR_NAME, SELECT_GENERATOR_POSITION, SELECT_GENERATORS, VARIANT_EXPLODE_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
+use crate::databricks::text_formats::constants::JSON_KEY_QUOTED;
 
 /// What a generator returns per row: its columns, named by `aliases` or as Databricks names them, and the DuckDB `SELECT` giving them; `outer` for a `_OUTER` spelling.
 pub(crate) struct Generated {

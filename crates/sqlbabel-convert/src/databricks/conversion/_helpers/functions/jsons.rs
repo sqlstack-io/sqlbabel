@@ -9,7 +9,6 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
-use crate::databricks::conversion::_helpers::functions::inferences::json_text_schema;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::functions::structs::struct_type;
 use crate::databricks::conversion::_helpers::functions::variants::{unstarted, variant_text};
@@ -21,12 +20,15 @@ use crate::databricks::conversion::_helpers::support::typing::{
     Folded, folded_text, schema_struct,
 };
 use crate::databricks::conversion::constants::{
-    FROM_JSON_NAME, JSON_ARRAY_UNREAD, JSON_BLANK, JSON_EXTRACT_KIND, JSON_OBJECT_UNREAD,
-    JSON_PATH_READ, JSON_RECORDING_ERROR, JSON_RESPELLED_TEXT, JSON_UNWRITTEN, JSON_WHOLE_NUMBER,
-    LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_JSON, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_JSON_NAME,
-    SCHEMA_PLAIN_NAME, TO_JSON_NAME, VARIANT_PLAIN_DECIMAL, VARIANT_RULE,
+    FROM_JSON_NAME, JSON_EXTRACT_KIND, JSON_RECORDING_ERROR, LAMBDA_DOCUMENT, LAMBDA_ELEMENT,
+    LAMBDA_JSON, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_JSON_NAME, TO_JSON_NAME, VARIANT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
+use crate::databricks::text_formats::constants::{
+    JSON_ARRAY_UNREAD, JSON_BLANK, JSON_OBJECT_UNREAD, JSON_PATH_READ, JSON_RESPELLED_TEXT,
+    JSON_UNWRITTEN, JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, VARIANT_PLAIN_DECIMAL,
+};
+use crate::databricks::text_formats::main::_json_text_schema::json_text_schema;
 
 /// The rewrite of the JSON function `name`, `None` when none handles it.
 pub(crate) fn json_rewrite(name: &str) -> Option<Rewrite> {
