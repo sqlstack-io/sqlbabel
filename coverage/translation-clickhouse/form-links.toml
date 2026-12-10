@@ -107,20 +107,45 @@ forms = ["ch.expressions.operator.lessorequals-function"]
 
 # A comparison with ALL or ANY and a subquery, by its operator.
 [[link]]
-constructs = ["spelling:all_subquery", "spelling:op_eq"]
+constructs = ["node:all", "spelling:all_subquery", "spelling:op_eq"]
 forms = ["ch.expressions.operator.all"]
 
 [[link]]
-constructs = ["spelling:all_subquery", "spelling:op_bang_eq"]
+constructs = ["node:all", "spelling:all_subquery", "spelling:op_bang_eq"]
 forms = ["ch.expressions.operator.all.notin-subquery-function"]
 
 [[link]]
-constructs = ["spelling:any_subquery", "spelling:op_eq"]
+constructs = ["node:any", "spelling:any_subquery", "spelling:op_eq"]
 forms = ["ch.expressions.operator.any"]
 
 [[link]]
-constructs = ["spelling:any_subquery", "spelling:op_bang_eq"]
+constructs = ["node:any", "spelling:any_subquery", "spelling:op_bang_eq"]
 forms = ["ch.expressions.operator.any.notin-subquery-function"]
+
+# A tuple element read by its index after a dot, `t.1`, which the tree reads as tupleElement.
+[[link]]
+constructs = ["fn:TUPLEELEMENT", "spelling:dot_index"]
+forms = ["ch.expressions.operator.dot"]
+
+# The array() call the Array page documents beside its type.
+[[link]]
+constructs = ["fn:ARRAY"]
+forms = ["ch.expressions.type.array.array"]
+
+# An empty array, whose element type is Nothing.
+[[link]]
+constructs = ["spelling:empty_array"]
+forms = ["ch.expressions.type.special-data-types.nothing"]
+
+# An integer alias with SIGNED or UNSIGNED after its type name, such as INT UNSIGNED.
+[[link]]
+constructs = ["node:cast", "spelling:signed_alias"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+# EXTRACT(part FROM date).
+[[link]]
+constructs = ["node:extract"]
+forms = ["ch.expressions.operator.extract-from"]
 
 # `not(x)` reads as the NOT node, not as a call; the catalogue documents NOT only as this function.
 [[link]]
@@ -279,12 +304,16 @@ forms = ["ch.expressions.syntax.comments"]
 # VARCHAR, TEXT and the BLOB names. TIME is the Time type on 26.1 (`CAST('12:34:56' AS TIME)` is
 # Time), not the integer alias the integer page still lists.
 [[link]]
-constructs = ["node:cast"]
-forms = ["ch.functions.type-conversion.cast-cast-as"]
+constructs = ["node:cast", "spelling:cast_comma"]
+forms = ["ch.functions.type-conversion.cast"]
 
 [[link]]
-constructs = ["syntax:double_colon_cast"]
-forms = ["ch.functions.type-conversion.cast-cast-as"]
+constructs = ["node:cast", "spelling:cast_as"]
+forms = ["ch.functions.type-conversion.cast-as"]
+
+[[link]]
+constructs = ["node:cast", "syntax:double_colon_cast"]
+forms = ["ch.functions.type-conversion.double-colon"]
 
 [[link]]
 constructs = ["cast:AGGREGATEFUNCTION"]
@@ -308,7 +337,7 @@ forms = ["ch.expressions.type.int-uint.integer-aliases"]
 
 [[link]]
 constructs = ["cast:BLOB"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:BOOL"]
@@ -320,15 +349,15 @@ forms = ["ch.expressions.type.int-uint.integer-aliases"]
 
 [[link]]
 constructs = ["cast:BYTEA"]
-forms = ["ch.expressions.type.string"]
+forms = ["ch.expressions.type.string.string"]
 
 [[link]]
 constructs = ["cast:CHAR"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:CHARACTER"]
-forms = ["ch.expressions.type.string"]
+forms = ["ch.expressions.type.string.string"]
 
 [[link]]
 constructs = ["cast:DATE"]
@@ -456,11 +485,11 @@ forms = ["ch.expressions.type.geo"]
 
 [[link]]
 constructs = ["cast:LONGBLOB"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:LONGTEXT"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:LOWCARDINALITY"]
@@ -472,7 +501,7 @@ forms = ["ch.expressions.type.map.map"]
 
 [[link]]
 constructs = ["cast:MEDIUMBLOB"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:MEDIUMINT"]
@@ -480,7 +509,7 @@ forms = ["ch.expressions.type.int-uint.integer-aliases"]
 
 [[link]]
 constructs = ["cast:MEDIUMTEXT"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:MULTILINESTRING"]
@@ -492,7 +521,7 @@ forms = ["ch.expressions.type.geo"]
 
 [[link]]
 constructs = ["cast:NCHAR"]
-forms = ["ch.expressions.type.string"]
+forms = ["ch.expressions.type.string.string"]
 
 [[link]]
 constructs = ["cast:NESTED"]
@@ -504,7 +533,7 @@ forms = ["ch.expressions.type.nullable"]
 
 [[link]]
 constructs = ["cast:NVARCHAR"]
-forms = ["ch.expressions.type.string"]
+forms = ["ch.expressions.type.string.string"]
 
 [[link]]
 constructs = ["cast:POINT"]
@@ -548,11 +577,11 @@ forms = ["ch.expressions.type.int-uint"]
 
 [[link]]
 constructs = ["cast:STRING"]
-forms = ["ch.expressions.type.string"]
+forms = ["ch.expressions.type.string.string"]
 
 [[link]]
 constructs = ["cast:TEXT"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:TIME"]
@@ -564,7 +593,7 @@ forms = ["ch.expressions.type.time64"]
 
 [[link]]
 constructs = ["cast:TINYBLOB"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:TINYINT"]
@@ -572,7 +601,7 @@ forms = ["ch.expressions.type.int-uint"]
 
 [[link]]
 constructs = ["cast:TINYTEXT"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:TUPLE"]
@@ -612,11 +641,11 @@ forms = ["ch.expressions.type.uuid"]
 
 [[link]]
 constructs = ["cast:VARCHAR"]
-forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+forms = ["ch.expressions.type.string.string", "ch.expressions.type.string.string-aliases"]
 
 [[link]]
 constructs = ["cast:VARCHAR2"]
-forms = ["ch.expressions.type.string"]
+forms = ["ch.expressions.type.string.string"]
 
 [[link]]
 constructs = ["cast:VARIANT"]

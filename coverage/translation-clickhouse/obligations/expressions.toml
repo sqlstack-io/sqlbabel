@@ -976,7 +976,7 @@ id = "ch.expressions.type.int-uint.integer-aliases.t004"
 form = "ch.expressions.type.int-uint.integer-aliases"
 kind = "type_combination"
 target = "Int32"
-note = "CAST to TINYINT."
+note = "CAST to TINYINT UNSIGNED."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/expressions/type.int-uint.integer-aliases.toml#t004"]
@@ -1082,25 +1082,25 @@ cases = ["cases/translation/expressions/type.special-data-types.nothing.toml#t00
 required = true
 
 [[obligation]]
-id = "ch.expressions.type.string.t001"
-form = "ch.expressions.type.string"
+id = "ch.expressions.type.string.string.t001"
+form = "ch.expressions.type.string.string"
 kind = "type_combination"
 target = "Int32"
 note = "CAST to String."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/expressions/type.string.toml#t001"]
+cases = ["cases/translation/expressions/type.string.string.toml#t001"]
 required = true
 
 [[obligation]]
-id = "ch.expressions.type.string.t002"
-form = "ch.expressions.type.string"
+id = "ch.expressions.type.string.string.t002"
+form = "ch.expressions.type.string.string"
 kind = "type_combination"
 target = "Float64"
 note = "CAST to VARCHAR."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/expressions/type.string.toml#t002"]
+cases = ["cases/translation/expressions/type.string.string.toml#t002"]
 required = true
 
 [[obligation]]

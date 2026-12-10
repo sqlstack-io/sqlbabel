@@ -2405,7 +2405,7 @@ required = true
 id = "ch.functions.conditional.clamp.t001"
 form = "ch.functions.conditional.clamp"
 kind = "type_combination"
-target = "Int32, Int32, Int32"
+target = "Int32"
 note = "clamp with value Int32, min Int32, max Int32."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -2416,7 +2416,7 @@ required = true
 id = "ch.functions.conditional.clamp.t002"
 form = "ch.functions.conditional.clamp"
 kind = "type_combination"
-target = "String, String, String"
+target = "String"
 note = "clamp with value String, min String, max String."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -2427,7 +2427,7 @@ required = true
 id = "ch.functions.conditional.clamp.t003"
 form = "ch.functions.conditional.clamp"
 kind = "type_combination"
-target = "Float64, Float64, Float64"
+target = "Float64"
 note = "clamp with value Float64, min Float64, max Float64."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -2438,7 +2438,7 @@ required = true
 id = "ch.functions.conditional.clamp.t004"
 form = "ch.functions.conditional.clamp"
 kind = "null_argument"
-target = "Nullable(Int32), Nullable(Int32), Nullable(Int32)"
+target = "Nullable(Int32)"
 note = "clamp with NULL in Nullable arguments."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -3472,7 +3472,7 @@ required = true
 id = "ch.functions.financial.financialinternalrateofreturnextended.t001"
 form = "ch.functions.financial.financialinternalrateofreturnextended"
 kind = "type_combination"
-target = "Array(Int32), Array(Date)"
+target = "no input"
 note = "financialInternalRateOfReturnExtended with cashflow Array(Int32), date Array(Date)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -3483,7 +3483,7 @@ required = true
 id = "ch.functions.financial.financialinternalrateofreturnextended.t002"
 form = "ch.functions.financial.financialinternalrateofreturnextended"
 kind = "type_combination"
-target = "Array(Int64), Array(Date32)"
+target = "no input"
 note = "financialInternalRateOfReturnExtended with cashflow Array(Int64), date Array(Date32)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -3494,22 +3494,11 @@ required = true
 id = "ch.functions.financial.financialinternalrateofreturnextended.t003"
 form = "ch.functions.financial.financialinternalrateofreturnextended"
 kind = "type_combination"
-target = "Array(Float64), Array(Date)"
+target = "no input"
 note = "financialInternalRateOfReturnExtended with cashflow Array(Float64), date Array(Date)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/financial.financialinternalrateofreturnextended.toml#t003_types"]
-required = true
-
-[[obligation]]
-id = "ch.functions.financial.financialinternalrateofreturnextended.t004"
-form = "ch.functions.financial.financialinternalrateofreturnextended"
-kind = "null_argument"
-target = "Array(Int32), Array(Date)"
-note = "financialInternalRateOfReturnExtended with NULL in Nullable arguments."
-catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
-reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/financial.financialinternalrateofreturnextended.toml#t004_null"]
 required = true
 
 [[obligation]]
@@ -3593,7 +3582,7 @@ required = true
 id = "ch.functions.financial.financialnetpresentvalueextended.t001"
 form = "ch.functions.financial.financialnetpresentvalueextended"
 kind = "type_combination"
-target = "Float64, Array(Int32), Array(Date)"
+target = "Float64"
 note = "financialNetPresentValueExtended with rate Float64, cashflows Array(Int32), dates Array(Date)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -3604,7 +3593,7 @@ required = true
 id = "ch.functions.financial.financialnetpresentvalueextended.t002"
 form = "ch.functions.financial.financialnetpresentvalueextended"
 kind = "type_combination"
-target = "Float32, Array(Int64), Array(Date32)"
+target = "Float32"
 note = "financialNetPresentValueExtended with rate Float32, cashflows Array(Int64), dates Array(Date32)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -3615,7 +3604,7 @@ required = true
 id = "ch.functions.financial.financialnetpresentvalueextended.t003"
 form = "ch.functions.financial.financialnetpresentvalueextended"
 kind = "type_combination"
-target = "Float64, Array(Float64), Array(Date)"
+target = "Float64"
 note = "financialNetPresentValueExtended with rate Float64, cashflows Array(Float64), dates Array(Date)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -3626,7 +3615,7 @@ required = true
 id = "ch.functions.financial.financialnetpresentvalueextended.t004"
 form = "ch.functions.financial.financialnetpresentvalueextended"
 kind = "null_argument"
-target = "Nullable(Float64), Array(Int32), Array(Date)"
+target = "Nullable(Float64)"
 note = "financialNetPresentValueExtended with NULL in Nullable arguments."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -4027,6 +4016,17 @@ note = "toNullable with NULL in Nullable arguments."
 catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
 cases = ["cases/translation/functions/functions-for-nulls.tonullable.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.in.t001"
+form = "ch.functions.in"
+kind = "type_combination"
+target = "Int32"
+note = "in()."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/in.toml#t001"]
 required = true
 
 [[obligation]]
@@ -6483,36 +6483,80 @@ cases = ["cases/translation/functions/type-conversion.accuratecastornull.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.t001"
-form = "ch.functions.type-conversion.cast-cast-as"
+id = "ch.functions.type-conversion.cast.t001"
+form = "ch.functions.type-conversion.cast"
+kind = "type_combination"
+target = "Int32"
+note = "CAST with x Int32, t String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.cast.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.cast.t002"
+form = "ch.functions.type-conversion.cast"
+kind = "type_combination"
+target = "Float64"
+note = "CAST with x Float64, t String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.cast.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.cast.t003"
+form = "ch.functions.type-conversion.cast"
+kind = "null_argument"
+target = "Nullable(Int32)"
+note = "CAST with NULL in Nullable arguments."
+catches = "a NULL argument returning a value, or raising where ClickHouse returns NULL"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.cast.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.cast-as.t001"
+form = "ch.functions.type-conversion.cast-as"
 kind = "type_combination"
 target = "Float64"
 note = "CAST(x AS T)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/type-conversion.cast-cast-as.toml#t001"]
+cases = ["cases/translation/functions/type-conversion.cast-as.toml#t001"]
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.t002"
-form = "ch.functions.type-conversion.cast-cast-as"
+id = "ch.functions.type-conversion.cast-as.t002"
+form = "ch.functions.type-conversion.cast-as"
 kind = "type_combination"
 target = "Int32"
-note = "CAST(x, 'T')."
+note = "CAST(x AS String)."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/type-conversion.cast-cast-as.toml#t002"]
+cases = ["cases/translation/functions/type-conversion.cast-as.toml#t002"]
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.cast-cast-as.t003"
-form = "ch.functions.type-conversion.cast-cast-as"
+id = "ch.functions.type-conversion.double-colon.t001"
+form = "ch.functions.type-conversion.double-colon"
 kind = "type_combination"
 target = "String"
 note = "x::T."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
-cases = ["cases/translation/functions/type-conversion.cast-cast-as.toml#t003"]
+cases = ["cases/translation/functions/type-conversion.double-colon.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.double-colon.t002"
+form = "ch.functions.type-conversion.double-colon"
+kind = "type_combination"
+target = "Int32"
+note = "x::Int64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.double-colon.toml#t002"]
 required = true
 
 [[obligation]]

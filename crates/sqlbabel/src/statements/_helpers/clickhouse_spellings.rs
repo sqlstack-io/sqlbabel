@@ -179,7 +179,81 @@ fn tuple_key(tokens: &[&Token], position: usize) -> Option<&'static str> {
     None
 }
 
-/// The spelling keys of `sql`'s tokens: literal spellings, operators written two ways, comments, `[GLOBAL] [NOT] IN` and its kin, `IS NOT DISTINCT FROM`, a quantified comparison and how a tuple is written.
+/// The key of a `CAST(` call at `position`, which the shared tree reads one way however its target is written: `cast_as` for `CAST(x AS T)`, `cast_comma` for `CAST(x, 'T')`.
+fn cast_key(tokens: &[&Token], position: usize) -> Option<&'static str> {
+    let opens = tokens
+        .get(position + 1)
+        .is_some_and(|next| next.kind == TokenKind::OpeningRoundBracket);
+    if !opens || !is_word(tokens.get(position).copied(), "CAST") {
+        return None;
+    }
+    let mut depth: usize = 0;
+    for inner in &tokens[position + 1..] {
+        match inner.kind {
+            TokenKind::OpeningRoundBracket | TokenKind::OpeningSquareBracket => depth += 1,
+            TokenKind::ClosingRoundBracket | TokenKind::ClosingSquareBracket => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    return None;
+                }
+            }
+            TokenKind::Comma if depth == 1 => return Some("cast_comma"),
+            TokenKind::BareWord if depth == 1 && inner.value.eq_ignore_ascii_case("AS") => {
+                return Some("cast_as");
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The key of the token at `position` that only a spelling shows: `dot_index` for a tuple element read by `.N` after an operand, `signed_alias` for `SIGNED` or `UNSIGNED` after a type name, `empty_array` for `[]`.
+fn written_key(tokens: &[&Token], position: usize) -> Option<&'static str> {
+    let token = tokens.get(position)?;
+    let before = position
+        .checked_sub(1)
+        .and_then(|index| tokens.get(index))
+        .copied();
+    let next = tokens.get(position + 1).copied();
+    let after_operand = before.is_some_and(|before| {
+        matches!(
+            before.kind,
+            TokenKind::BareWord
+                | TokenKind::QuotedIdentifier
+                | TokenKind::ClosingRoundBracket
+                | TokenKind::ClosingSquareBracket
+        )
+    });
+    match token.kind {
+        TokenKind::Dot
+            if after_operand
+                && next.is_some_and(|next| {
+                    next.kind == TokenKind::Number
+                        && next.value.bytes().all(|byte| byte.is_ascii_digit())
+                }) =>
+        {
+            Some("dot_index")
+        }
+        TokenKind::BareWord
+            if ["SIGNED", "UNSIGNED"]
+                .iter()
+                .any(|word| token.value.eq_ignore_ascii_case(word))
+                && before.is_some_and(|before| {
+                    before.kind == TokenKind::BareWord && !before.value.eq_ignore_ascii_case("AS")
+                }) =>
+        {
+            Some("signed_alias")
+        }
+        TokenKind::OpeningSquareBracket
+            if next.is_some_and(|next| next.kind == TokenKind::ClosingSquareBracket) =>
+        {
+            Some("empty_array")
+        }
+        _ => None,
+    }
+}
+
+/// The spelling keys of `sql`'s tokens: literal spellings, operators written two ways, comments, `[GLOBAL] [NOT] IN` and its kin, `IS NOT DISTINCT FROM`, a quantified comparison, how a tuple or a `CAST` target is written, a tuple element by index, a signed integer alias and an empty array.
 pub(crate) fn clickhouse_token_spellings(sql: &str) -> BTreeSet<String> {
     let all: Vec<Token> = lex(sql);
     let mut keys: BTreeSet<String> = all
@@ -195,6 +269,8 @@ pub(crate) fn clickhouse_token_spellings(sql: &str) -> BTreeSet<String> {
         keys.extend(negatable_key(&tokens, position));
         keys.extend(quantifier_key(&tokens, position).map(str::to_owned));
         keys.extend(tuple_key(&tokens, position).map(str::to_owned));
+        keys.extend(cast_key(&tokens, position).map(str::to_owned));
+        keys.extend(written_key(&tokens, position).map(str::to_owned));
         let follows =
             |offset: usize, word: &str| is_word(tokens.get(position + offset).copied(), word);
         if follows(0, "IS") && follows(1, "NOT") && follows(2, "DISTINCT") && follows(3, "FROM") {
