@@ -69,7 +69,7 @@ pub(crate) fn json_call(
     Some(convert(args, site))
 }
 
-/// `FROM_JSON(text, schema)` with a literal schema of integer, boolean and string fields: a JSON object's fields by exact name, NULL where absent or null; text that starts no JSON value, or an object whose integer field holds a string without digits and whose other fields are absent, gives a struct of NULLs, as Databricks's permissive reading does. Blank text, JSON other than an object, a field present in another case, any other value a field's type cannot hold, and a bad field beside one Databricks reads raise, as no recording shows how Databricks reads them.
+/// `FROM_JSON(text, schema)` with a literal schema of fields [`json_readable`] admits: a JSON object's fields by exact name, NULL where absent, null or failed as [`json_field`] says, beside the fields that read; text that starts no JSON value gives a struct of NULLs, as Databricks's permissive reading does. Blank text, JSON other than an object, a field present in another case, and any other value a field's type cannot hold raise, as no recording shows how Databricks reads them.
 fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [text, schema] = args else {
         return Err(refused_function(

@@ -397,6 +397,49 @@ fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_a
             sql: "SELECT try_parse_json(s) AS r FROM VALUES ('true]') AS t(s)",
             expected_mention: "json_fidelity",
         },
+        RunErrorTestCase {
+            description: "FROM_JSON raises for a TIMESTAMP field at hour 24, which Databricks reads as malformed",
+            sql: "SELECT from_json(s, 't TIMESTAMP') AS r FROM VALUES ('{\"t\":\"2024-01-01 24:00:00\"}') AS t(s)",
+            expected_mention: "FROM_JSON of a field holding JSON no recording shows",
+        },
+        RunErrorTestCase {
+            description: "FROM_JSON raises for a DATE field in year 0000",
+            sql: "SELECT from_json(s, 'd DATE') AS r FROM VALUES ('{\"d\":\"0000-01-01\"}') AS t(s)",
+            expected_mention: "FROM_JSON of a field holding JSON no recording shows",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_struct_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a DATE field in year 10000 raises rather than writing five digits",
+            sql: "SELECT named_struct('d', date_add(DATE'9999-12-31', 1)) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in year 10000 raises",
+            sql: "SELECT named_struct('t', timestamp_seconds(253402300800)) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in 45 BC raises, though DuckDB's year of it is 45",
+            sql: "SELECT named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0)) AS r",
+            expected_mention: "the year of the time is outside",
+        },
     ];
     for test_case in test_cases {
         let error = databricks_column(test_case.sql).err();

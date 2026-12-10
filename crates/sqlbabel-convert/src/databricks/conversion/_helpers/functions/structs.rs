@@ -18,6 +18,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_SHORT_DOUBLE,
     JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS, TIMESTAMP_TEXT_ERROR,
+    UNFORMATTED_YEAR_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -149,7 +150,7 @@ pub(crate) fn struct_call(name: &str, args: &[Value], site: Site<'_>) -> Result<
     ))
 }
 
-/// A struct as Databricks returns it: a JSON object of each field's text in order, a DOUBLE as `double_text` and a TIMESTAMP as `zulu_timestamp_text` write it, a NULL field as `null`.
+/// A struct as Databricks returns it: a JSON object of each field's text in order, a DOUBLE as `double_text` and a TIMESTAMP as `zulu_timestamp_text` write it, a NULL field as `null`. A DATE or TIMESTAMP outside years 1 to 9999 raises, as no rule shows Databricks writing it.
 pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
     let member =
         |field: &StructField| format!("struct_extract({value}, {})", quoted_text(field.name));
@@ -159,9 +160,16 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
             let name = serde_json::to_string(field.name).unwrap_or_default();
             let text = match field.data_type {
                 DatabricksType::Double => double_text(&member(field)),
-                DatabricksType::Timestamp => {
-                    zulu_timestamp_text(&member(field), &raised(TIMESTAMP_TEXT_ERROR))
-                }
+                DatabricksType::Timestamp => year_written(
+                    &member(field),
+                    &format!("year({} AT TIME ZONE 'UTC')", member(field)),
+                    &zulu_timestamp_text(&member(field), &raised(TIMESTAMP_TEXT_ERROR)),
+                ),
+                DatabricksType::Date => year_written(
+                    &member(field),
+                    &format!("year({})", member(field)),
+                    &format!("CAST({} AS VARCHAR)", member(field)),
+                ),
                 _ => format!("CAST({} AS VARCHAR)", member(field)),
             };
             format!(
@@ -191,6 +199,14 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
             checks.join(" OR ")
         ),
     }
+}
+
+/// `text`, the text of the DATE or TIMESTAMP `value`, for NULL or a `year`, counted astronomically, from 1 to 9999; any other year raises.
+fn year_written(value: &str, year: &str, text: &str) -> String {
+    format!(
+        "CASE WHEN {value} IS NULL OR {year} BETWEEN 1 AND 9999 THEN {text} \
+         ELSE CAST(error('{UNFORMATTED_YEAR_ERROR}') AS VARCHAR) END"
+    )
 }
 
 /// A TIMESTAMP as Spark's CSV and JSON writers write it in a session at offset zero, to the millisecond with a `Z`, NULL for NULL; in a session at another offset it raises `unwritten`, as no recording shows it.

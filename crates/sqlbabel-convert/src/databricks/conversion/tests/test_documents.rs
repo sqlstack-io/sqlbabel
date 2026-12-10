@@ -38,10 +38,11 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[ROW],
         },
         ConvertTestCase {
-            description: "FROM_JSON reads DOUBLE, BOOLEAN, DATE and TIMESTAMP fields, a date of one-digit month or day too",
+            description: "FROM_JSON reads DOUBLE, BOOLEAN, DATE and TIMESTAMP fields, a date of one-digit month or day too, from year 0001 and before hour 24",
             query: "SELECT from_json(s, 'x DOUBLE, y BOOLEAN, z DATE, t TIMESTAMP') AS r FROM input",
             expected_sql: &[
-                "'[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}') THEN TRY_CAST(",
+                "'([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{1,2}-[0-9]{1,2}') THEN TRY_CAST(",
+                "[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]",
                 "sqlbabel.databricks_json_checked_v1(",
             ],
             expected_types: &[DatabricksType::Struct(&[
