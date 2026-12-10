@@ -734,7 +734,14 @@ file is recorded.
    re-recording raised the same errno and SQLSTATE, so stored results stay append-only.
    `sqlbabel audit --sample 10%` writes pending files for a reproducible sample of recorded cases
    into `evidence/audit/pending`; once recorded into `convert/snowflake/repeats`,
-   `sqlbabel audit --compare` checks that the fresh results equal the stored ones exactly.
+   `sqlbabel audit --compare` checks that the fresh results equal the stored ones exactly, effect
+   receipts included. `make verify-recorded` runs it on every dialect's repeats. A case whose
+   result changes between recordings, such as one reading the clock, is named with its reason and
+   its changing columns in `coverage/translation-<dialect>/nondeterministic.toml`
+   (`--nondeterministic`). The audit sets those columns' values aside and compares the rest
+   exactly: the outcome, every column's name and type, the row count and every other column. A
+   case that passes is listed as exempt, counted apart and never as matched; any other difference
+   fails, as does a listed case with no repeat or a column its result lacks.
 
 ### Comparison
 

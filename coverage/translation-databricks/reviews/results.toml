@@ -171,9 +171,9 @@ reviewed_utc = "2026-12-04T11:29:15Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "55a917941729ae2fa1e5e4a6744e53fe576793062a3d94a07ed96ea01beb53ef"
+sha256 = "c201c9fec9b0a339bcfd456da4c1d90268b5feaa6f3c3927a1c08247b9b6e21b"
 scope = "full"
-reviewed_utc = "2026-12-09T15:10:46Z"
+reviewed_utc = "2026-12-10T00:39:39Z"
 
 [[signoff]]
 subject = "function-links"

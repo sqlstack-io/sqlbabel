@@ -3,19 +3,21 @@
 use serde_json::Value;
 
 use crate::databricks::conversion::constants::{
-    CHANGE_KEYWORD, DEFAULT_KEYWORD_NODE, REFRESH_POLICY_OPTION,
+    AUTO_CDC_OPTION, AUTO_CDC_SNAPSHOT_SOURCE, CHANGE_KEYWORD, DEFAULT_KEYWORD_NODE,
+    REFRESH_POLICY_OPTION,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::statement_keys::constants::{
     ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY,
-    ALTER_COLUMN_KEY, ALTER_TABLE_KEYS, BEGIN_ATOMIC_KEY, CHANGE_COLUMN_KEY, COLUMN_CONSTRAINT_KEY,
-    COMPOUND_STATEMENT_KEY, CREATE_TABLE_CLONE_KEY, CREATE_TABLE_KEY, CREATE_TABLE_LIKE_KEY,
-    DROP_COLUMN_KEY, DROP_COLUMNS_KEY, HIVE_FORMAT_KEY, INSERT_BY_NAME_KEY, INSERT_INTO_KEY,
-    INSERT_OVERWRITE_KEY, INSERT_REPLACE_ON_KEY, INSERT_REPLACE_USING_KEY,
-    INSERT_VALUES_DEFAULT_KEY, MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY,
-    PARTITION_PROPERTY_KEYS, PARTITION_SPEC_KEY, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY,
-    REPLACE_TABLE_CLONE_KEY, SET_LIST_KEY, SET_VARIABLE_KEY, SET_VARIABLE_QUERY_KEY,
-    TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
+    ALTER_COLUMN_KEY, ALTER_TABLE_KEYS, AUTO_CDC_KEY, AUTO_CDC_SNAPSHOT_KEY, BEGIN_ATOMIC_KEY,
+    CHANGE_COLUMN_KEY, COLUMN_CONSTRAINT_KEY, COMPOUND_STATEMENT_KEY, CREATE_TABLE_CLONE_KEY,
+    CREATE_TABLE_KEY, CREATE_TABLE_LIKE_KEY, DROP_COLUMN_KEY, DROP_COLUMNS_KEY, HIVE_FORMAT_KEY,
+    INSERT_BY_NAME_KEY, INSERT_INTO_KEY, INSERT_OVERWRITE_KEY, INSERT_REPLACE_ON_KEY,
+    INSERT_REPLACE_USING_KEY, INSERT_VALUES_DEFAULT_KEY, MATERIALIZED_VIEW_KEY,
+    MATERIALIZED_VIEW_POLICY_KEY, PARTITION_LOCATION_KEY, PARTITION_SPEC_KEY, PROPERTY_ACTION_KEYS,
+    QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REPLACE_TABLE_CLONE_KEY, SET_LIST_KEY, SET_VARIABLE_KEY,
+    SET_VARIABLE_QUERY_KEY, STREAMING_TABLE_KEY, TABLE_CONSTRAINT_KEY,
+    TABLE_CONSTRAINT_NOVALIDATE_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
 };
 
 /// The keys of `CREATE TABLE`: `CLONE`, `LIKE` or the table itself, each key constraint, written `ENABLE NOVALIDATE` or not, a column's own constraint, a Hive storage format, and each property that is a form of its own.
@@ -90,10 +92,13 @@ pub(crate) fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
                 body,
                 (ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY),
             )),
+            ("SetLocation", _) if !items(payload, "partition").is_empty() => {
+                Some(PARTITION_LOCATION_KEY)
+            }
             ("SetProperty", _) => items(body, "properties")
                 .iter()
                 .filter_map(|property| property.get(0).and_then(Value::as_str))
-                .find_map(partition_property_key),
+                .find_map(property_action_key),
             (name, _) => ALTER_TABLE_KEYS
                 .iter()
                 .find(|(action, _)| *action == name)
@@ -104,9 +109,9 @@ pub(crate) fn alter_table_keys(payload: &Value) -> Vec<&'static str> {
     keys
 }
 
-/// The key of a partition action an `ALTER TABLE` writes as a property, by the property's words.
-fn partition_property_key(words: &str) -> Option<&'static str> {
-    PARTITION_PROPERTY_KEYS
+/// The key of an action an `ALTER TABLE` writes as a property, by the property's words.
+fn property_action_key(words: &str) -> Option<&'static str> {
+    PROPERTY_ACTION_KEYS
         .iter()
         .find(|(property, _)| *property == words)
         .map(|(_, key)| *key)
@@ -152,14 +157,26 @@ pub(crate) fn utility_key(payload: &Value) -> Option<&'static str> {
         .iter()
         .find(|(utility, _)| *utility == kind)
         .map(|(_, key)| *key)?;
-    let policy = items(payload, "operands").iter().any(|operand| {
-        operand
-            .pointer("/property/this/var/this")
-            .and_then(Value::as_str)
-            .is_some_and(|words| words.starts_with(REFRESH_POLICY_OPTION))
-    });
+    let option = |spelled: fn(&str) -> bool| {
+        items(payload, "operands").iter().any(|operand| {
+            operand
+                .pointer("/property/this/var/this")
+                .and_then(Value::as_str)
+                .is_some_and(spelled)
+        })
+    };
     Some(match key {
-        MATERIALIZED_VIEW_KEY if policy => MATERIALIZED_VIEW_POLICY_KEY,
+        MATERIALIZED_VIEW_KEY if option(|words| words.starts_with(REFRESH_POLICY_OPTION)) => {
+            MATERIALIZED_VIEW_POLICY_KEY
+        }
+        STREAMING_TABLE_KEY
+            if option(|words| {
+                words.starts_with(AUTO_CDC_OPTION) && words.contains(AUTO_CDC_SNAPSHOT_SOURCE)
+            }) =>
+        {
+            AUTO_CDC_SNAPSHOT_KEY
+        }
+        STREAMING_TABLE_KEY if option(|words| words.starts_with(AUTO_CDC_OPTION)) => AUTO_CDC_KEY,
         key => key,
     })
 }

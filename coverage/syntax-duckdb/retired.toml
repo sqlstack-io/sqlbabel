@@ -622,3 +622,23 @@ ids = [
   "dd.expressions.numeric.decimal-type.o011",
   "dd.expressions.numeric.decimal-type.o012",
 ]
+
+[[retired]]
+retired_in = "374735e99684ce18a2c84ab42c1ac29355d473be"
+reason = "the SQL to/from JSON page says json_serialize_sql(varchar) takes optional parameters, so a reading makes each named parameter optional; the obligations derived from the grammar that required all four no longer hold and are issued under new ids"
+ids = [
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o002",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o003",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o004",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o005",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o006",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o007",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o008",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o009",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o010",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o011",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o012",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o013",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o014",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o015",
+]

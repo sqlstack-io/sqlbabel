@@ -8381,3 +8381,20 @@ note = "The earlier concern is resolved: kb37ec096cb37 EXTRACT ( year FROM DATE 
 
 [review.definitions]
 "dd.functions.date.extract" = "cb78ba68fd114150df403da7bafb2a1fb2e394a1cf856c564deca29a200098f3"
+
+[[review]]
+id = "dd-functions-410"
+family = "functions"
+parser_tree = "55e2aa6aa150928bc10763ceee28871e0d1ea1fb"
+reviewed_utc = "2026-12-10T00:21:43Z"
+verdict = "approved"
+forms = [
+  "dd.functions.sql-to-and-from-json.json-serialize-sql",
+]
+note = "Re-read after the optional-parameter reading against the SQL to and from JSON page, whose signature lists four named parameters, whose prose calls the parameters optional and whose examples pass none, two or three of them; all 25 obligations and the 9 new cases agree with their DuckDB 2.0.0 receipts at evidence 01436b43."
+
+[review.fingerprints]
+"dd.functions.sql-to-and-from-json.json-serialize-sql" = "c4418974476daf0c10840a53c15a74f512f9f210e90ce873669e2021c005b336"
+
+[review.definitions]
+"dd.functions.sql-to-and-from-json.json-serialize-sql" = "7d8bf6a8bf2ebaa00da43bb323e33f47737941230713a71810af5e75f53a6a16"

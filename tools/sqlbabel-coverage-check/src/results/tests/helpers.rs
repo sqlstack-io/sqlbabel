@@ -200,6 +200,7 @@ pub(crate) fn statement(
         rejection_siblings: Vec::new(),
         setup_constructs: Vec::new(),
         fixture_constructs: Vec::new(),
+        refused_statement: None,
         column_types: Vec::new(),
         error_sqlstate: None,
         environment_fault: None,
@@ -1183,6 +1184,7 @@ pub(crate) fn reaching(
     RecordedStatement {
         setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
         fixture_constructs: Vec::new(),
+        refused_statement: None,
         column_types: [column_type]
             .into_iter()
             .filter(|keys| !keys.is_empty())
@@ -1314,4 +1316,16 @@ pub(crate) fn unsigned_entry(subject: &str) -> String {
 /// `values` as owned strings.
 pub(crate) fn strings(values: &[&str]) -> Vec<String> {
     values.iter().map(|value| (*value).to_owned()).collect()
+}
+
+/// One GREATEST call taking an argument of each of `types`, the type keys without their `cast:` prefix.
+pub(crate) fn greatest_call(types: &[&str]) -> Vec<RecordedCall> {
+    vec![RecordedCall {
+        name: "GREATEST".to_owned(),
+        arguments: types
+            .iter()
+            .map(|key| key.trim_start_matches("cast:").to_owned())
+            .collect(),
+        parsed: false,
+    }]
 }
