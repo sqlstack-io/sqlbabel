@@ -5,6 +5,281 @@
 # statement of a signed declared-refusal group is a declared refusal. See README.md.
 
 [[obligation]]
+id = "dd.functions.array.array-cosine-distance.t001"
+form = "dd.functions.array.array-cosine-distance"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cosine_distance(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cosine-distance.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-cosine-distance.t002"
+form = "dd.functions.array.array-cosine-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cosine_distance(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cosine-distance.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-cosine-distance.t003"
+form = "dd.functions.array.array-cosine-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cosine_distance(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cosine-distance.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-cosine-similarity.t001"
+form = "dd.functions.array.array-cosine-similarity"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cosine_similarity(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cosine-similarity.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-cosine-similarity.t002"
+form = "dd.functions.array.array-cosine-similarity"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cosine_similarity(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cosine-similarity.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-cosine-similarity.t003"
+form = "dd.functions.array.array-cosine-similarity"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cosine_similarity(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cosine-similarity.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-cross-product.t001"
+form = "dd.functions.array.array-cross-product"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cross_product(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cross-product.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-cross-product.t002"
+form = "dd.functions.array.array-cross-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cross_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cross-product.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-cross-product.t003"
+form = "dd.functions.array.array-cross-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_cross_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cross-product.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-distance.t001"
+form = "dd.functions.array.array-distance"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_distance(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-distance.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-distance.t002"
+form = "dd.functions.array.array-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_distance(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-distance.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-distance.t003"
+form = "dd.functions.array.array-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_distance(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-distance.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-inner-product.t001"
+form = "dd.functions.array.array-inner-product"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_inner_product(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-inner-product.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-inner-product.t002"
+form = "dd.functions.array.array-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_inner_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-inner-product.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-inner-product.t003"
+form = "dd.functions.array.array-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_inner_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-inner-product.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-inner-product.t004"
+form = "dd.functions.array.array-inner-product"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_dot_product(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-inner-product.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-inner-product.t005"
+form = "dd.functions.array.array-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_dot_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-inner-product.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-inner-product.t006"
+form = "dd.functions.array.array-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_dot_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-inner-product.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-negative-inner-product.t001"
+form = "dd.functions.array.array-negative-inner-product"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_negative_inner_product(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-negative-inner-product.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-negative-inner-product.t002"
+form = "dd.functions.array.array-negative-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_negative_inner_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-negative-inner-product.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-negative-inner-product.t003"
+form = "dd.functions.array.array-negative-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "array_negative_inner_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-negative-inner-product.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-value.t001"
+form = "dd.functions.array.array-value"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "array_value(x1, x2, x1) with arguments of type DOUBLE, DOUBLE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-value.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-value.t002"
+form = "dd.functions.array.array-value"
+kind = "type_combination"
+target = "BIGINT, BIGINT"
+note = "array_value(x1, x2, x1) with arguments of type BIGINT, BIGINT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-value.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-value.t003"
+form = "dd.functions.array.array-value"
+kind = "null_argument"
+target = "DOUBLE, DOUBLE"
+note = "array_value(x1, x2, x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-value.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.array.array-value.t004"
+form = "dd.functions.array.array-value"
+kind = "null_argument"
+target = "DOUBLE, DOUBLE"
+note = "array_value(x1, x2, x1) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-value.toml#t004_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.blob.decode.t001"
 form = "dd.functions.blob.decode"
 kind = "type_combination"
@@ -4317,6 +4592,39 @@ cases = ["cases/translation/functions/list.contains.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.flatten.t001"
+form = "dd.functions.list.flatten"
+kind = "type_combination"
+target = "INTEGER[][]"
+note = "flatten(x1) with arguments of type INTEGER[][]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.flatten.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.flatten.t002"
+form = "dd.functions.list.flatten"
+kind = "null_argument"
+target = "INTEGER[][]"
+note = "flatten(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.flatten.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.generate-subscripts.t001"
+form = "dd.functions.list.generate-subscripts"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "SELECT generate_subscripts(x1, 1) AS r FROM input over INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.generate-subscripts.toml#t001_types"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.length.t001"
 form = "dd.functions.list.length"
 kind = "type_combination"
@@ -4446,6 +4754,94 @@ note = "array_length(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.length.toml#t016_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.t001"
+form = "dd.functions.list.list-aggregate"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_aggregate(x1, 'sum') with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-aggregate.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.t002"
+form = "dd.functions.list.list-aggregate"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_aggregate(x1, 'sum') with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-aggregate.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.t003"
+form = "dd.functions.list.list-aggregate"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_aggregate(x1, 'sum') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-aggregate.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.t004"
+form = "dd.functions.list.list-aggregate"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_aggr(x1, 'max') with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-aggregate.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.t005"
+form = "dd.functions.list.list-aggregate"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_aggr(x1, 'max') with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-aggregate.toml#t007_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.t006"
+form = "dd.functions.list.list-aggregate"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_aggr(x1, 'max') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-aggregate.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.t007"
+form = "dd.functions.list.list-aggregate"
+kind = "type_combination"
+target = "VARCHAR[]"
+note = "list_aggregate(x1, 'string_agg', '-') with arguments of type VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-aggregate.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-aggregate.t008"
+form = "dd.functions.list.list-aggregate"
+kind = "null_argument"
+target = "VARCHAR[]"
+note = "list_aggregate(x1, 'string_agg', '-') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-aggregate.toml#t012_null"]
 required = true
 
 [[obligation]]
@@ -4600,6 +4996,149 @@ note = "array_push_back(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.list-append.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-avg.t001"
+form = "dd.functions.list.list-avg"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_avg(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-avg.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-avg.t002"
+form = "dd.functions.list.list-avg"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_avg(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-avg.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-avg.t003"
+form = "dd.functions.list.list-avg"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_avg(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-avg.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bit-and.t001"
+form = "dd.functions.list.list-bit-and"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_bit_and(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bit-and.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bit-and.t002"
+form = "dd.functions.list.list-bit-and"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_bit_and(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bit-and.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bit-or.t001"
+form = "dd.functions.list.list-bit-or"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_bit_or(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bit-or.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bit-or.t002"
+form = "dd.functions.list.list-bit-or"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_bit_or(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bit-or.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bit-xor.t001"
+form = "dd.functions.list.list-bit-xor"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_bit_xor(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bit-xor.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bit-xor.t002"
+form = "dd.functions.list.list-bit-xor"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_bit_xor(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bit-xor.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bool-and.t001"
+form = "dd.functions.list.list-bool-and"
+kind = "type_combination"
+target = "BOOLEAN[]"
+note = "list_bool_and(x1) with arguments of type BOOLEAN[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bool-and.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bool-and.t002"
+form = "dd.functions.list.list-bool-and"
+kind = "null_argument"
+target = "BOOLEAN[]"
+note = "list_bool_and(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bool-and.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bool-or.t001"
+form = "dd.functions.list.list-bool-or"
+kind = "type_combination"
+target = "BOOLEAN[]"
+note = "list_bool_or(x1) with arguments of type BOOLEAN[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bool-or.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-bool-or.t002"
+form = "dd.functions.list.list-bool-or"
+kind = "null_argument"
+target = "BOOLEAN[]"
+note = "list_bool_or(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-bool-or.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -4823,6 +5362,248 @@ cases = ["cases/translation/functions/list.list-contains.toml#t012_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-cosine-distance.t001"
+form = "dd.functions.list.list-cosine-distance"
+kind = "type_combination"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_cosine_distance(x1, x2) with arguments of type DOUBLE[], DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-distance.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-distance.t002"
+form = "dd.functions.list.list-cosine-distance"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_cosine_distance(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-distance.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-distance.t003"
+form = "dd.functions.list.list-cosine-distance"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_cosine_distance(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-distance.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-distance.t004"
+form = "dd.functions.list.list-cosine-distance"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_cosine_distance(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-distance.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-distance.t005"
+form = "dd.functions.list.list-cosine-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_cosine_distance(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-distance.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-distance.t006"
+form = "dd.functions.list.list-cosine-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_cosine_distance(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-distance.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-similarity.t001"
+form = "dd.functions.list.list-cosine-similarity"
+kind = "type_combination"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_cosine_similarity(x1, x2) with arguments of type DOUBLE[], DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-similarity.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-similarity.t002"
+form = "dd.functions.list.list-cosine-similarity"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_cosine_similarity(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-similarity.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-similarity.t003"
+form = "dd.functions.list.list-cosine-similarity"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_cosine_similarity(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-similarity.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-similarity.t004"
+form = "dd.functions.list.list-cosine-similarity"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_cosine_similarity(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-similarity.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-similarity.t005"
+form = "dd.functions.list.list-cosine-similarity"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_cosine_similarity(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-similarity.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-cosine-similarity.t006"
+form = "dd.functions.list.list-cosine-similarity"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_cosine_similarity(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-cosine-similarity.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-count.t001"
+form = "dd.functions.list.list-count"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_count(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-count.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-count.t002"
+form = "dd.functions.list.list-count"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_count(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-count.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-count.t003"
+form = "dd.functions.list.list-count"
+kind = "type_combination"
+target = "VARCHAR[]"
+note = "list_count(x1) with arguments of type VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-count.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-count.t004"
+form = "dd.functions.list.list-count"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_count(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-count.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-distance.t001"
+form = "dd.functions.list.list-distance"
+kind = "type_combination"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_distance(x1, x2) with arguments of type DOUBLE[], DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-distance.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-distance.t002"
+form = "dd.functions.list.list-distance"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_distance(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-distance.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-distance.t003"
+form = "dd.functions.list.list-distance"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_distance(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-distance.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-distance.t004"
+form = "dd.functions.list.list-distance"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_distance(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-distance.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-distance.t005"
+form = "dd.functions.list.list-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_distance(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-distance.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-distance.t006"
+form = "dd.functions.list.list-distance"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_distance(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-distance.toml#t008_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-distinct.t001"
 form = "dd.functions.list.list-distinct"
 kind = "type_combination"
@@ -4952,6 +5733,50 @@ note = "length(list_distinct(x1)) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.list-distinct.toml#t016_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-entropy.t001"
+form = "dd.functions.list.list-entropy"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_entropy(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-entropy.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-entropy.t002"
+form = "dd.functions.list.list-entropy"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_entropy(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-entropy.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-entropy.t003"
+form = "dd.functions.list.list-entropy"
+kind = "type_combination"
+target = "VARCHAR[]"
+note = "list_entropy(x1) with arguments of type VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-entropy.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-entropy.t004"
+form = "dd.functions.list.list-entropy"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_entropy(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-entropy.toml#t004_null"]
 required = true
 
 [[obligation]]
@@ -5340,6 +6165,138 @@ cases = ["cases/translation/functions/list.list-has-any.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-inner-product.t001"
+form = "dd.functions.list.list-inner-product"
+kind = "type_combination"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_inner_product(x1, x2) with arguments of type DOUBLE[], DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t002"
+form = "dd.functions.list.list-inner-product"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_inner_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t003"
+form = "dd.functions.list.list-inner-product"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_inner_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t004"
+form = "dd.functions.list.list-inner-product"
+kind = "type_combination"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_dot_product(x1, x2) with arguments of type DOUBLE[], DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t005"
+form = "dd.functions.list.list-inner-product"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_dot_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t006"
+form = "dd.functions.list.list-inner-product"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_dot_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t007"
+form = "dd.functions.list.list-inner-product"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_inner_product(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t011_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t008"
+form = "dd.functions.list.list-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_inner_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t012_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t009"
+form = "dd.functions.list.list-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_inner_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t013_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t010"
+form = "dd.functions.list.list-inner-product"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_dot_product(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t016_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t011"
+form = "dd.functions.list.list-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_dot_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t017_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-inner-product.t012"
+form = "dd.functions.list.list-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_dot_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-inner-product.toml#t018_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-intersect.t001"
 form = "dd.functions.list.list-intersect"
 kind = "type_combination"
@@ -5450,6 +6407,72 @@ cases = ["cases/translation/functions/list.list-intersect.toml#t012_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-kurtosis.t001"
+form = "dd.functions.list.list-kurtosis"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_kurtosis(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-kurtosis.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-kurtosis.t002"
+form = "dd.functions.list.list-kurtosis"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_kurtosis(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-kurtosis.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-kurtosis.t003"
+form = "dd.functions.list.list-kurtosis"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_kurtosis(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-kurtosis.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-kurtosis-pop.t001"
+form = "dd.functions.list.list-kurtosis-pop"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_kurtosis_pop(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-kurtosis-pop.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-kurtosis-pop.t002"
+form = "dd.functions.list.list-kurtosis-pop"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_kurtosis_pop(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-kurtosis-pop.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-kurtosis-pop.t003"
+form = "dd.functions.list.list-kurtosis-pop"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_kurtosis_pop(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-kurtosis-pop.toml#t003_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-last.t001"
 form = "dd.functions.list.list-last"
 kind = "type_combination"
@@ -5491,6 +6514,270 @@ note = "list_last(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.list-last.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-mad.t001"
+form = "dd.functions.list.list-mad"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_mad(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-mad.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-mad.t002"
+form = "dd.functions.list.list-mad"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_mad(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-mad.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-mad.t003"
+form = "dd.functions.list.list-mad"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_mad(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-mad.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-max.t001"
+form = "dd.functions.list.list-max"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_max(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-max.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-max.t002"
+form = "dd.functions.list.list-max"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_max(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-max.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-max.t003"
+form = "dd.functions.list.list-max"
+kind = "type_combination"
+target = "VARCHAR[]"
+note = "list_max(x1) with arguments of type VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-max.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-max.t004"
+form = "dd.functions.list.list-max"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_max(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-max.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-median.t001"
+form = "dd.functions.list.list-median"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_median(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-median.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-median.t002"
+form = "dd.functions.list.list-median"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_median(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-median.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-median.t003"
+form = "dd.functions.list.list-median"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_median(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-median.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-min.t001"
+form = "dd.functions.list.list-min"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_min(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-min.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-min.t002"
+form = "dd.functions.list.list-min"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_min(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-min.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-min.t003"
+form = "dd.functions.list.list-min"
+kind = "type_combination"
+target = "VARCHAR[]"
+note = "list_min(x1) with arguments of type VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-min.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-min.t004"
+form = "dd.functions.list.list-min"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_min(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-min.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-mode.t001"
+form = "dd.functions.list.list-mode"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_mode(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-mode.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-mode.t002"
+form = "dd.functions.list.list-mode"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_mode(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-mode.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-mode.t003"
+form = "dd.functions.list.list-mode"
+kind = "type_combination"
+target = "VARCHAR[]"
+note = "list_mode(x1) with arguments of type VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-mode.toml#t003_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-mode.t004"
+form = "dd.functions.list.list-mode"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_mode(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-mode.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-negative-inner-product.t001"
+form = "dd.functions.list.list-negative-inner-product"
+kind = "type_combination"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_negative_inner_product(x1, x2) with arguments of type DOUBLE[], DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-negative-inner-product.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-negative-inner-product.t002"
+form = "dd.functions.list.list-negative-inner-product"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_negative_inner_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-negative-inner-product.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-negative-inner-product.t003"
+form = "dd.functions.list.list-negative-inner-product"
+kind = "null_argument"
+target = "DOUBLE[], DOUBLE[]"
+note = "list_negative_inner_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-negative-inner-product.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-negative-inner-product.t004"
+form = "dd.functions.list.list-negative-inner-product"
+kind = "type_combination"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_negative_inner_product(x1, x2) with arguments of type DOUBLE[3], DOUBLE[3]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-negative-inner-product.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-negative-inner-product.t005"
+form = "dd.functions.list.list-negative-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_negative_inner_product(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-negative-inner-product.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-negative-inner-product.t006"
+form = "dd.functions.list.list-negative-inner-product"
+kind = "null_argument"
+target = "DOUBLE[3], DOUBLE[3]"
+note = "list_negative_inner_product(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-negative-inner-product.toml#t008_null"]
 required = true
 
 [[obligation]]
@@ -5656,6 +6943,39 @@ note = "list_prepend(x2, x1) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.list-prepend.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-product.t001"
+form = "dd.functions.list.list-product"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_product(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-product.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-product.t002"
+form = "dd.functions.list.list-product"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_product(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-product.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-product.t003"
+form = "dd.functions.list.list-product"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_product(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-product.toml#t003_null"]
 required = true
 
 [[obligation]]
@@ -5923,6 +7243,72 @@ cases = ["cases/translation/functions/list.list-select.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-sem.t001"
+form = "dd.functions.list.list-sem"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_sem(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-sem.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-sem.t002"
+form = "dd.functions.list.list-sem"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_sem(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-sem.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-sem.t003"
+form = "dd.functions.list.list-sem"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_sem(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-sem.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-skewness.t001"
+form = "dd.functions.list.list-skewness"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_skewness(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-skewness.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-skewness.t002"
+form = "dd.functions.list.list-skewness"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_skewness(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-skewness.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-skewness.t003"
+form = "dd.functions.list.list-skewness"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_skewness(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-skewness.toml#t003_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-slice.t001"
 form = "dd.functions.list.list-slice"
 kind = "type_combination"
@@ -6187,6 +7573,72 @@ cases = ["cases/translation/functions/list.list-sort.toml#t016_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-stddev-pop.t001"
+form = "dd.functions.list.list-stddev-pop"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_stddev_pop(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-stddev-pop.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-stddev-pop.t002"
+form = "dd.functions.list.list-stddev-pop"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_stddev_pop(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-stddev-pop.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-stddev-pop.t003"
+form = "dd.functions.list.list-stddev-pop"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_stddev_pop(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-stddev-pop.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-stddev-samp.t001"
+form = "dd.functions.list.list-stddev-samp"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_stddev_samp(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-stddev-samp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-stddev-samp.t002"
+form = "dd.functions.list.list-stddev-samp"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_stddev_samp(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-stddev-samp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-stddev-samp.t003"
+form = "dd.functions.list.list-stddev-samp"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_stddev_samp(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-stddev-samp.toml#t003_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-string-agg.t001"
 form = "dd.functions.list.list-string-agg"
 kind = "type_combination"
@@ -6206,6 +7658,39 @@ note = "list_string_agg(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.list-string-agg.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-sum.t001"
+form = "dd.functions.list.list-sum"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_sum(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-sum.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-sum.t002"
+form = "dd.functions.list.list-sum"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_sum(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-sum.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-sum.t003"
+form = "dd.functions.list.list-sum"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_sum(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-sum.toml#t003_null"]
 required = true
 
 [[obligation]]
@@ -6440,6 +7925,72 @@ cases = ["cases/translation/functions/list.list-value.toml#t010_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.list.list-var-pop.t001"
+form = "dd.functions.list.list-var-pop"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_var_pop(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-var-pop.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-var-pop.t002"
+form = "dd.functions.list.list-var-pop"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_var_pop(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-var-pop.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-var-pop.t003"
+form = "dd.functions.list.list-var-pop"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_var_pop(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-var-pop.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-var-samp.t001"
+form = "dd.functions.list.list-var-samp"
+kind = "type_combination"
+target = "INTEGER[]"
+note = "list_var_samp(x1) with arguments of type INTEGER[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-var-samp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-var-samp.t002"
+form = "dd.functions.list.list-var-samp"
+kind = "type_combination"
+target = "DOUBLE[]"
+note = "list_var_samp(x1) with arguments of type DOUBLE[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-var-samp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-var-samp.t003"
+form = "dd.functions.list.list-var-samp"
+kind = "null_argument"
+target = "INTEGER[]"
+note = "list_var_samp(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-var-samp.toml#t003_null"]
+required = true
+
+[[obligation]]
 id = "dd.functions.list.list-where.t001"
 form = "dd.functions.list.list-where"
 kind = "type_combination"
@@ -6481,6 +8032,72 @@ note = "list_where(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/list.list-where.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-zip.t001"
+form = "dd.functions.list.list-zip"
+kind = "type_combination"
+target = "INTEGER[], VARCHAR[]"
+note = "list_zip(x1, x2) with arguments of type INTEGER[], VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-zip.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-zip.t002"
+form = "dd.functions.list.list-zip"
+kind = "null_argument"
+target = "INTEGER[], VARCHAR[]"
+note = "list_zip(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-zip.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-zip.t003"
+form = "dd.functions.list.list-zip"
+kind = "null_argument"
+target = "INTEGER[], VARCHAR[]"
+note = "list_zip(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-zip.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-zip.t004"
+form = "dd.functions.list.list-zip"
+kind = "type_combination"
+target = "INTEGER[], VARCHAR[]"
+note = "list_zip(x1, x2, true) with arguments of type INTEGER[], VARCHAR[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-zip.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-zip.t005"
+form = "dd.functions.list.list-zip"
+kind = "null_argument"
+target = "INTEGER[], VARCHAR[]"
+note = "list_zip(x1, x2, true) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-zip.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.list.list-zip.t006"
+form = "dd.functions.list.list-zip"
+kind = "null_argument"
+target = "INTEGER[], VARCHAR[]"
+note = "list_zip(x1, x2, true) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/list.list-zip.toml#t008_null"]
 required = true
 
 [[obligation]]
@@ -9209,6 +10826,347 @@ note = "The literal json_serialize_sql('SELECT 1', skip_null := true)."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/sql-to-and-from-json.json-serialize-sql.toml#t002_literal"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.remap-struct.t001"
+form = "dd.functions.struct.remap-struct"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "remap_struct(x1, NULL::STRUCT(b VARCHAR, a INTEGER), {'a': 'a', 'b': 'b'}, NULL) with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.remap-struct.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.remap-struct.t002"
+form = "dd.functions.struct.remap-struct"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "remap_struct(x1, NULL::STRUCT(b VARCHAR, a INTEGER), {'a': 'a', 'b': 'b'}, NULL) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.remap-struct.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.row.t001"
+form = "dd.functions.struct.row"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "row(x1, x2) with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.row.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.row.t002"
+form = "dd.functions.struct.row"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "row(x1, x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.row.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.row.t003"
+form = "dd.functions.struct.row"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "row(x1, x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.row.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-concat.t001"
+form = "dd.functions.struct.struct-concat"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_concat(x1, {'c': 1.5}) with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-concat.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-concat.t002"
+form = "dd.functions.struct.struct-concat"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_concat(x1, {'c': 1.5}) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-concat.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-contains.t001"
+form = "dd.functions.struct.struct-contains"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "struct_contains(row(x1, x2), 'x') with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-contains.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-contains.t002"
+form = "dd.functions.struct.struct-contains"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "struct_contains(row(x1, x2), 'x') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-contains.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-contains.t003"
+form = "dd.functions.struct.struct-contains"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "struct_contains(row(x1, x2), 'x') with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-contains.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract.t001"
+form = "dd.functions.struct.struct-extract"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_extract(x1, 'a') with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-extract.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract.t002"
+form = "dd.functions.struct.struct-extract"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_extract(x1, 'a') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-extract.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract.t003"
+form = "dd.functions.struct.struct-extract"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "struct_extract(row(x1, x2), 2) with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-extract.toml#t004_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract.t004"
+form = "dd.functions.struct.struct-extract"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "struct_extract(row(x1, x2), 2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-extract.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract.t005"
+form = "dd.functions.struct.struct-extract"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "struct_extract(row(x1, x2), 2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-extract.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract-at.t001"
+form = "dd.functions.struct.struct-extract-at"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_extract_at(x1, 1) with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-extract-at.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-extract-at.t002"
+form = "dd.functions.struct.struct-extract-at"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_extract_at(x1, 1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-extract-at.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-insert.t001"
+form = "dd.functions.struct.struct-insert"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_insert(x1, c := 2.5) with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-insert.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-insert.t002"
+form = "dd.functions.struct.struct-insert"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_insert(x1, c := 2.5) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-insert.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-keys.t001"
+form = "dd.functions.struct.struct-keys"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_keys(x1) with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-keys.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-keys.t002"
+form = "dd.functions.struct.struct-keys"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_keys(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-keys.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-pack.t001"
+form = "dd.functions.struct.struct-pack"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "struct_pack(a := x1, b := x2) with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-pack.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-pack.t002"
+form = "dd.functions.struct.struct-pack"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "struct_pack(a := x1, b := x2) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-pack.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-pack.t003"
+form = "dd.functions.struct.struct-pack"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "struct_pack(a := x1, b := x2) with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-pack.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-position.t001"
+form = "dd.functions.struct.struct-position"
+kind = "type_combination"
+target = "BIGINT, VARCHAR"
+note = "struct_position(row(x1, x2), 'x') with arguments of type BIGINT, VARCHAR."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-position.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-position.t002"
+form = "dd.functions.struct.struct-position"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "struct_position(row(x1, x2), 'x') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-position.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-position.t003"
+form = "dd.functions.struct.struct-position"
+kind = "null_argument"
+target = "BIGINT, VARCHAR"
+note = "struct_position(row(x1, x2), 'x') with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-position.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-update.t001"
+form = "dd.functions.struct.struct-update"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_update(x1, b := 'y') with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-update.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-update.t002"
+form = "dd.functions.struct.struct-update"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_update(x1, b := 'y') with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-update.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-values.t001"
+form = "dd.functions.struct.struct-values"
+kind = "type_combination"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_values(x1) with arguments of type STRUCT(a INTEGER, b VARCHAR)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-values.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.struct.struct-values.t002"
+form = "dd.functions.struct.struct-values"
+kind = "null_argument"
+target = "STRUCT(a INTEGER, b VARCHAR)"
+note = "struct_values(x1) with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/struct.struct-values.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -15435,6 +17393,28 @@ note = "SELECT transaction_timestamp() = now() AS r FROM input ORDER BY ordinal 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/timestamptz.transaction-timestamp.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.unnest.unnest-options.t001"
+form = "dd.functions.unnest.unnest-options"
+kind = "type_combination"
+target = "INTEGER[][]"
+note = "SELECT unnest(x1, recursive := true) AS r FROM input over INTEGER[][]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/unnest.unnest-options.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.unnest.unnest-options.t002"
+form = "dd.functions.unnest.unnest-options"
+kind = "type_combination"
+target = "INTEGER[][]"
+note = "SELECT unnest(x1, max_depth := 2) AS r FROM input over INTEGER[][]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/unnest.unnest-options.toml#t002_types"]
 required = true
 
 [[obligation]]
