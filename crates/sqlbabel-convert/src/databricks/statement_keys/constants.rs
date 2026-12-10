@@ -98,12 +98,13 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
     ("CREATE OR REFRESH STREAMING TABLE", STREAMING_TABLE_KEY),
     ("LIST", "stmt_list"),
     ("SHOW POLICIES ON", "stmt_show_policies"),
+    ("SHOW EFFECTIVE POLICIES ON", "stmt_show_policies"),
 ];
 /// The key of `CREATE STREAMING TABLE` reading a query or a flow other than AUTO CDC.
 pub const STREAMING_TABLE_KEY: &str = "stmt_create_streaming_table";
-/// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC FROM STREAM`, a form apart.
+/// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC FROM` a source, a form apart.
 pub const AUTO_CDC_KEY: &str = "stmt_create_streaming_table_auto_cdc";
-/// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC FROM SNAPSHOT`, a form apart.
+/// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC [ONCE] FROM SNAPSHOT`, a form apart.
 pub const AUTO_CDC_SNAPSHOT_KEY: &str = "stmt_create_streaming_table_auto_cdc_snapshot";
 /// The key of `CREATE MATERIALIZED VIEW`.
 pub const MATERIALIZED_VIEW_KEY: &str = "stmt_create_materialized_view";

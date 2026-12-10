@@ -1205,6 +1205,30 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             ],
         },
         EffectSpellingsTestCase {
+            description: "an AUTO CDC flow from a bare source is the AUTO CDC form, not the plain streaming table",
+            sql: "CREATE OR REFRESH STREAMING TABLE st FLOW AUTO CDC FROM src KEYS (id) SEQUENCE BY ts",
+            expected_keys: &["spelling:stmt_create_streaming_table_auto_cdc"],
+            expected_absent_keys: &[
+                "spelling:stmt_create_streaming_table",
+                "spelling:stmt_create_streaming_table_auto_cdc_snapshot",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "an AUTO CDC flow once from a snapshot is the snapshot form",
+            sql: "CREATE OR REFRESH STREAMING TABLE st FLOW AUTO CDC ONCE FROM SNAPSHOT (SELECT * FROM src) KEYS (id)",
+            expected_keys: &["spelling:stmt_create_streaming_table_auto_cdc_snapshot"],
+            expected_absent_keys: &[
+                "spelling:stmt_create_streaming_table",
+                "spelling:stmt_create_streaming_table_auto_cdc",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "SHOW EFFECTIVE POLICIES is SHOW POLICIES",
+            sql: "SHOW EFFECTIVE POLICIES ON TABLE t",
+            expected_keys: &["spelling:stmt_show_policies"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
             description: "SHOW FUNCTIONS without a kind lists functions",
             sql: "SHOW FUNCTIONS",
             expected_keys: &["spelling:stmt_show_functions"],
