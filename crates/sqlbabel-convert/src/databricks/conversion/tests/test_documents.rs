@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::analysis::main::analyze::analyze;
-use crate::databricks::conversion::models::{DatabricksType, StructField};
+use crate::databricks::conversion::models::{DatabricksType, Element, StructField};
 use crate::databricks::conversion::tests::test_types::{CategoryTestCase, ConvertTestCase};
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -63,6 +63,19 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
                     data_type: DatabricksType::Timestamp,
                 },
             ])],
+        },
+        ConvertTestCase {
+            description: "FROM_JSON reads a top-level ARRAY<INT> and MAP<STRING, INT>, NULL for JSON of the other shape",
+            query: "SELECT from_json(s, 'ARRAY<INT>') AS a, from_json(s, 'MAP<STRING, INT>') AS m FROM input",
+            expected_sql: &[
+                "json_type(json_document) IN ('NULL', 'OBJECT') THEN NULL",
+                "sqlbabel.databricks_json_checked_v2(",
+                "list_position(list_reverse(json_key), json_key[i])",
+            ],
+            expected_types: &[
+                DatabricksType::Array(Element::Int),
+                DatabricksType::Map(Element::String, Element::Int),
+            ],
         },
         ConvertTestCase {
             description: "FROM_JSON reads a schema naming a STRUCT type as that struct",
