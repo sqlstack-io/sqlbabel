@@ -40,6 +40,8 @@ pub const NTZ_CAST_TYPE: &str = "TIMESTAMPNTZ";
 pub const SPELLING: &str = "spelling:";
 /// The prefix of a cast target's construct key, which an input column's type adds.
 pub const CAST_PREFIX: &str = "cast:";
+/// A DuckDB list column's type key, so `[[within]]` splits list forms from their text twins.
+pub const LIST_COLUMN_TYPE: &str = "cast:LIST";
 
 /// The key of a Databricks dot whose base is a MAP, as `map('a', 1).a`: it reads the value for a key, a form of its own, not a STRUCT field.
 pub const MAP_DOT: &str = "node:map_dot";

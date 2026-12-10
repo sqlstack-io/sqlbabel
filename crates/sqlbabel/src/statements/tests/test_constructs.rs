@@ -3,8 +3,9 @@ use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::statements::_helpers::constructs::{column_types, constructs};
+use crate::statements::tests::helpers::cast_keys_of_columns;
 use crate::statements::tests::test_types::{
-    ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase,
+    ColumnTypesTestCase, ConstructsTestCase, ListTypeKeyTestCase, ProbedConstructsTestCase,
 };
 
 /// Keys of the Snowflake numeric and text types whose forms differ only in the type name a cast writes.
@@ -872,6 +873,45 @@ fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_a
                 .any(|keys| timestamptz.iter().all(|key| keys.contains(key))),
             test_case.expected_timestamptz,
             "{}: {types:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_list_and_a_text_column_when_reading_column_types_then_only_duckdb_keys_the_list_apart() {
+    let test_cases = [
+        ListTypeKeyTestCase {
+            description: "DuckDB keys VARCHAR[] as a list, apart from VARCHAR",
+            policy: "policy-duckdb.toml",
+            header: "construct = \"dd.expressions.list.list-type\"\nsession_profile = \"bigquery-default-v1\"",
+            columns: "[{ name = \"x1\", type = \"VARCHAR[]\" }, { name = \"x2\", type = \"VARCHAR\" }]",
+            row: "[\"['a', 'b']\", \"'a'\"]",
+            expected_cast_keys: &[&["cast:LIST"], &["cast:VARCHAR"]],
+        },
+        ListTypeKeyTestCase {
+            description: "PostgreSQL keeps the keys it gave text[] and text before",
+            policy: "policy-postgres.toml",
+            header: "construct = \"pg.expressions.datatype.timestamptz\"\nsession_profile = \"pg-default-v1\"",
+            columns: "[{ name = \"x1\", type = \"text[]\" }, { name = \"x2\", type = \"text\" }]",
+            row: "[\"'{a,b}'\", \"'a'\"]",
+            expected_cast_keys: &[&["cast:ARRAY"], &["cast:VARCHAR"]],
+        },
+    ];
+    for test_case in test_cases {
+        let case_file = format!(
+            "category = \"translation\"\n{}\n\n[[case]]\nid = \"t001\"\ndescription = \"d\"\n\
+             columns = {}\nrows = [{}]\n\
+             query = \"SELECT x1 AS r, x2 AS s FROM input ORDER BY ordinal\"\n\
+             order = \"ordered\"\ntags = [\"type-combination\"]\n",
+            test_case.header, test_case.columns, test_case.row
+        );
+
+        let keys = cast_keys_of_columns(test_case.policy, &case_file);
+
+        assert_eq!(
+            keys, test_case.expected_cast_keys,
+            "{}",
             test_case.description
         );
     }

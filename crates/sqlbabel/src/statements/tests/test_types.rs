@@ -68,6 +68,16 @@ pub(crate) struct ColumnTypesTestCase {
     pub(crate) expected_timestamptz: bool,
 }
 
+/// A case over a list column `x1` and a plain one `x2`, and each column's cast keys, sorted.
+pub(crate) struct ListTypeKeyTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) policy: &'static str,
+    pub(crate) header: &'static str,
+    pub(crate) columns: &'static str,
+    pub(crate) row: &'static str,
+    pub(crate) expected_cast_keys: &'static [&'static [&'static str]],
+}
+
 /// One PostgreSQL statement and the call names it joins only by words, never by commas.
 pub(crate) struct WordJoinedCallsTestCase {
     pub(crate) description: &'static str,

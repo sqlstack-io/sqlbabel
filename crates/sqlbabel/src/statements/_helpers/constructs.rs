@@ -32,7 +32,8 @@ use crate::statements::_helpers::sqlite_spellings::{
     sqlite_token_spellings, sqlite_tree_spellings,
 };
 use crate::statements::constants::{
-    CALL, CAST_PREFIX, MAP_DOT, MAP_FUNCTIONS, NTZ_CAST_TYPE, SPELLING, WRITTEN_CAST_TYPES,
+    CALL, CAST_PREFIX, LIST_COLUMN_TYPE, MAP_DOT, MAP_FUNCTIONS, NTZ_CAST_TYPE, SPELLING,
+    WRITTEN_CAST_TYPES,
 };
 
 /// The upper-case names of the functions the case itself defines.
@@ -111,15 +112,36 @@ pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
         if !referenced {
             continue;
         }
-        let keys: Vec<String> = type_keys(case, &input.column.data_type)
+        let list = is_duckdb_list(case, &input.column.data_type);
+        let mut keys: Vec<String> = type_keys(case, &input.column.data_type)
             .into_iter()
             .filter(|key| key.starts_with(CAST_PREFIX) || !scaffold.contains(key))
+            .filter(|key| !list || !key.starts_with(CAST_PREFIX))
             .collect();
+        if list {
+            keys.push(LIST_COLUMN_TYPE.to_owned());
+        }
         if keys.iter().any(|key| key.starts_with(CAST_PREFIX)) {
             types.insert(keys);
         }
     }
     types.into_iter().collect()
+}
+
+/// Whether `data_type` is a list in a DuckDB case; other dialects key a list by its element type.
+fn is_duckdb_list(case: &LoadedCase, data_type: &str) -> bool {
+    if case.source_dialect != EvidenceDialect::Duckdb {
+        return false;
+    }
+    let sql = format!("SELECT CAST(NULL AS {data_type})");
+    parsed(&sql, case.source_dialect)
+        .unwrap_or_default()
+        .iter()
+        .any(|statement| {
+            statement.contains(|node| {
+                matches!(node, Expression::Cast(cast) if matches!(cast.to, DataType::List { .. }))
+            })
+        })
 }
 
 /// The keys the reader gives `SELECT CAST(NULL AS <data_type>)` in the case's dialect.

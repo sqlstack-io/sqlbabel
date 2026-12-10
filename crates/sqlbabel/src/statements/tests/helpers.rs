@@ -60,3 +60,27 @@ pub(crate) fn aggregate_page_forms(source: &str) -> Vec<String> {
         .collect();
     names.into_iter().collect()
 }
+
+/// The cast keys of each column type a one-case file reads, under the policy file `policy`, sorted.
+pub(crate) fn cast_keys_of_columns(policy: &str, case_file: &str) -> Vec<Vec<String>> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = sqlbabel_policy::policy::main::load_policy::load_policy(
+        &root.join("crates/sqlbabel-policy").join(policy),
+    )
+    .expect("the policy loads");
+    let directory = tempfile::tempdir().expect("a temporary directory");
+    std::fs::write(directory.path().join("typed.toml"), case_file).expect("the case file writes");
+    let cases = sqlbabel_evidence::cases::main::load_cases::load_cases(directory.path(), &policy)
+        .expect("the case loads");
+    let mut keys: Vec<Vec<String>> =
+        crate::statements::_helpers::constructs::column_types(&cases[0])
+            .into_iter()
+            .map(|keys| {
+                keys.into_iter()
+                    .filter(|key| key.starts_with("cast:"))
+                    .collect()
+            })
+            .collect();
+    keys.sort();
+    keys
+}
