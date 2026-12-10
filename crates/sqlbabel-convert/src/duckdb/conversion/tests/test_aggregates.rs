@@ -77,6 +77,16 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "leaves ties",
         },
         RefuseTestCase {
+            description: "list without ORDER BY lists values in arrival order",
+            query: "SELECT list(x) AS r FROM input",
+            expected_reason: "add ORDER BY",
+        },
+        RefuseTestCase {
+            description: "list with FILTER, which BigQuery's ARRAY_AGG cannot drop rows for",
+            query: "SELECT list(x ORDER BY ordinal) FILTER (WHERE x > 0) AS r FROM input",
+            expected_reason: "DISTINCT or FILTER",
+        },
+        RefuseTestCase {
             description: "arg_max with a count returns a list of the top values",
             query: "SELECT arg_max(x, ordinal, 2) AS r FROM input",
             expected_reason: "list of the top n",
@@ -154,6 +164,12 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             query: "SELECT first(x ORDER BY x) AS a, last(x ORDER BY x) AS b FROM input",
             expected_sql: "SELECT ARRAY_AGG(x ORDER BY x IS NULL, x LIMIT 1)[SAFE_OFFSET(0)] AS a, ARRAY_AGG(x ORDER BY x IS NULL DESC, x DESC LIMIT 1)[SAFE_OFFSET(0)] AS b FROM input",
             expected_divergences: &[],
+        },
+        ReliedTestCase {
+            description: "list ordered by its own values keeps NULLs last, and a result column's list raises on a NULL element or a NULL list",
+            query: "SELECT list(x ORDER BY x) AS r FROM input",
+            expected_sql: "SELECT IFNULL(ARRAY_AGG(x ORDER BY x IS NULL, x), ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')) AS r FROM input",
+            expected_divergences: &["null_element_raise", "null_list_raise"],
         },
         ReliedTestCase {
             description: "arg_max skips a NULL value and arg_min_null keeps it, deciding by distinct values with no guard",

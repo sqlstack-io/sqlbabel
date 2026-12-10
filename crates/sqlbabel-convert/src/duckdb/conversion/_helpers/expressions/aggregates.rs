@@ -17,7 +17,7 @@ use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
     ROW_CHOICE_DIVERGENCE,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
 /// The aggregates this module converts, by DuckDB's names.
 pub(crate) const AGGREGATES: &[&str] = &[
@@ -52,6 +52,8 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "arg_min_null",
     "arg_max_nulls_last",
     "arg_min_nulls_last",
+    "list",
+    "array_agg",
 ];
 
 /// The separator DuckDB's `string_agg` joins with when given none.
@@ -152,7 +154,14 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
     if modifiers.order.is_some()
         && !matches!(
             name.as_str(),
-            "string_agg" | "listagg" | "group_concat" | "first" | "arbitrary" | "last"
+            "string_agg"
+                | "listagg"
+                | "group_concat"
+                | "first"
+                | "arbitrary"
+                | "last"
+                | "list"
+                | "array_agg"
         )
     {
         return Err(outside_function(
@@ -166,6 +175,7 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
         "quantile_disc" | "quantile" => quantiled(&name, &args, &modifiers),
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
+        "list" | "array_agg" => collected(&name, &args, &modifiers),
         "any_value" => any_value(&name, &args, &modifiers, site),
         "arg_max" | "arg_min" | "max_by" | "min_by" | "arg_max_null" | "arg_min_null"
         | "arg_max_nulls_last" | "arg_min_nulls_last" => extreme(&name, &args, &modifiers, site),
@@ -383,6 +393,36 @@ fn picked(
         x.sql
     );
     Ok(computed(sql, x.data_type, true))
+}
+
+/// `list(x ORDER BY k)`: the group's values, NULLs among them, in an order ties cannot change; a result column's list raises on a NULL element, as BigQuery's arrays hold none.
+fn collected(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+    let [x] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let element = match x.data_type {
+        DuckdbType::Null => None,
+        data_type => Element::of(data_type),
+    };
+    let Some(element) = element.filter(|_| !modifiers.distinct && modifiers.filter.is_none())
+    else {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} with DISTINCT or FILTER, or of {} values",
+                x.data_type.name()
+            ),
+        ));
+    };
+    let Some(order) = &modifiers.order else {
+        return Err(outside_function(
+            name,
+            "DuckDB lists the values in the order rows arrive, which no rule fixes; add ORDER BY"
+                .to_owned(),
+        ));
+    };
+    let sql = format!("ARRAY_AGG({} ORDER BY {order})", x.sql);
+    Ok(computed(sql, DuckdbType::List(element), true))
 }
 
 /// Whether BigQuery can collect values of `x`'s type in an array: a scalar of a known type.
