@@ -3,10 +3,12 @@
 use serde_json::Value;
 
 use crate::databricks::conversion::_helpers::effects::statement_forms::{
-    alter_table_keys, create_table_keys, insert_keys, keyed, scripting_key, set_keys, utility_key,
+    alter_table_keys, copy_key, create_table_keys, insert_keys, keyed, scripting_key, set_keys,
+    utility_key,
 };
 use crate::databricks::statement_keys::constants::{
-    ALTER_SCHEMA_KEYS, CREATE_SCHEMA_KEYS, DESCRIBE_KEYS, DROP_SCHEMA_KEYS, SHOW_KEYS, USE_KEYS,
+    ALTER_SCHEMA_KEYS, CREATE_FUNCTION_CLASS_KEY, CREATE_SCHEMA_KEYS, DESCRIBE_KEYS,
+    DROP_SCHEMA_KEYS, SHOW_KEYS, UNDROP_KEYS, USE_KEYS,
 };
 
 /// The statement-form keys of one Databricks statement, as its tree serialises: the statement's own key first.
@@ -32,7 +34,12 @@ pub fn statement_keys(tree: &Value) -> Vec<&'static str> {
         "show" => keyed(payload, "this", SHOW_KEYS).into_iter().collect(),
         "describe" => keyed(payload, "kind", DESCRIBE_KEYS).into_iter().collect(),
         "use" => keyed(payload, "kind", USE_KEYS).into_iter().collect(),
+        "undrop" => keyed(payload, "kind", UNDROP_KEYS).into_iter().collect(),
+        "copy" => copy_key(payload).into_iter().collect(),
         "scripting_block" => vec![scripting_key(payload)],
+        "create_function" if payload.get("has_parens") == Some(&Value::Bool(false)) => {
+            vec![CREATE_FUNCTION_CLASS_KEY]
+        }
         _ => Vec::new(),
     }
 }
