@@ -120,7 +120,7 @@ fn from_geojson(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitte
     ))
 }
 
-/// `TO_GEOMETRY(x)`, `TO_GEOGRAPHY(x)` and their TRY_ forms: WKT or GeoJSON text, or WKB bytes, typed `shape_type`; a TRY_ form gives NULL for what no reading takes.
+/// `TO_GEOMETRY(x)`, `TO_GEOGRAPHY(x)` and their TRY_ forms: WKT or GeoJSON text, or WKB bytes, typed `shape_type`; a TRY_ form gives NULL for what no reading takes, such as text that is no GeoJSON and whose parentheses do not balance.
 fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -> Option<Emitted> {
     let [value] = values else { return None };
     let s = SOURCE_BOUND;
@@ -133,8 +133,16 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
     let (rejected_when, message, accepted) = match value.data_type {
         DatabricksType::String => {
             let geojson = format!("TRY(ST_GeomFromGeoJSON({s}))");
+            let unbalanced = match try_read {
+                true => format!(" OR ({} AND {})", unbalanced(s), geojson_rejected(s)),
+                false => String::new(),
+            };
             (
-                format!("({} AND {})", wkt_rejected(s), geojson_rejected(s)),
+                format!(
+                    "(({} AND {}){unbalanced})",
+                    wkt_rejected(s),
+                    geojson_rejected(s)
+                ),
                 WKT_REJECTED,
                 format!(
                     "(CASE WHEN {} THEN {} WHEN {} THEN {} ELSE {} END)",
@@ -287,6 +295,13 @@ fn written(shape: &Emitted, body: &str, guard: &str, data_type: DatabricksType) 
 fn wkt_rejected(s: &str) -> String {
     format!(
         "({s} = '' OR (NOT regexp_matches({s}, '^\\s') AND NOT regexp_matches(upper({s}), '^({WKT_WORDS})')))"
+    )
+}
+
+/// Whether text `s` opens more or fewer parentheses than it closes, which no WKT reading takes.
+fn unbalanced(s: &str) -> String {
+    format!(
+        "(length({s}) - length(replace({s}, '(', '')) <> length({s}) - length(replace({s}, ')', '')))"
     )
 }
 

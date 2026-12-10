@@ -97,10 +97,11 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
             ],
         },
         ConvertTestCase {
-            description: "TRY_TO_GEOMETRY gives NULL for text neither WKT nor GeoJSON reading takes, as a GEOMETRY(ANY)",
+            description: "TRY_TO_GEOMETRY gives NULL for text neither WKT nor GeoJSON reading takes, or whose parentheses do not balance, as a GEOMETRY(ANY)",
             query: "SELECT try_to_geometry(s) AS g FROM input",
             expected_sql: &[
-                "AND (geo_source = '' OR NOT regexp_matches(geo_source, '^[\\s{]'))) THEN CAST(NULL AS GEOMETRY)",
+                "OR ((length(geo_source) - length(replace(geo_source, '(', '')) <> length(geo_source) - length(replace(geo_source, ')', ''))) \
+                 AND (geo_source = '' OR NOT regexp_matches(geo_source, '^[\\s{]')))) THEN CAST(NULL AS GEOMETRY)",
             ],
             expected_types: &[DatabricksType::Geometry(None)],
         },
