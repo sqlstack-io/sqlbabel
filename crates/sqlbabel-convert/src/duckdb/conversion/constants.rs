@@ -428,6 +428,13 @@ pub const LAST_LOOKAHEAD: &str = "9999-12-30 00:00:00+00";
 /// The guard's message for seconds DuckDB's builders reject, read by BigQuery's kinds as an overflow, as DuckDB's is.
 pub const SECONDS_RANGE_ERROR: &str =
     "Out of Range Error: DuckDB holds no time with seconds outside 0 to 60";
+/// DuckDB's error for a bucket width of no months that is not positive, or of negative months.
+pub const BUCKET_PERIOD_ERROR: &str = "Not implemented Error: Period must be greater than 0";
+/// DuckDB's error for a bucket width mixing months with days or time.
+pub const BUCKET_MONTHS_ERROR: &str =
+    "Not implemented Error: Month intervals cannot have day or time component";
+/// The guard's message for a time of day DuckDB's make_time rejects, past 24:00:00 or with a field out of range, read as an overflow, as DuckDB's is.
+pub const TIME_RANGE_ERROR: &str = "Out of Range Error: DuckDB holds no time of day past 24:00:00 or with an hour or minute out of range";
 /// The guard's message for date or time text that fits a format's fields but no calendar day, read as an overflow, as DuckDB's is.
 pub const PARSE_RANGE_ERROR: &str = "Out of Range Error: DuckDB reads no date or time in this text, whose fields fit the format but no calendar day";
 /// The guard's message for text that does not fit the format, as BigQuery words its own rejection.

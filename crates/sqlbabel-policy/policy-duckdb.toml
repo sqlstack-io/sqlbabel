@@ -280,7 +280,7 @@ failure = "value"
 reason = "Allowed, JSON reads convert to BigQuery's JSON_VALUE and JSON_QUERY, which keep each number's text as stored, such as 2.50 where DuckDB gives 2.5 and 1E2 where it gives 100.0. The numbers' values are the same; their text differs. --strict ignores the allowance and writes numbers as DuckDB prints them."
 
 [divergences.temporal_range_raise]
-constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval", "fn:date_add", "fn:ago", "fn:make_date", "fn:make_timestamp", "fn:make_timestamptz", "fn:make_timestamp_ms", "fn:make_timestamp_ns", "fn:to_timestamp", "fn:time_bucket", "fn:timezone", "node:at_time_zone"]
+constructs = ["node:cast", "node:literal", "node:interval", "node:add", "node:sub", "fn:to_years", "fn:to_quarters", "fn:to_months", "fn:to_decades", "fn:to_centuries", "fn:to_millennia", "fn:to_weeks", "fn:to_days", "fn:to_hours", "fn:to_minutes", "fn:to_seconds", "fn:to_milliseconds", "fn:to_microseconds", "fn:normalized_interval", "fn:date_add", "fn:ago", "fn:make_date", "fn:make_timestamp", "fn:make_timestamptz", "fn:make_timestamp_ms", "fn:make_timestamp_ns", "fn:make_time", "fn:to_timestamp", "fn:time_bucket", "fn:timezone", "node:at_time_zone"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -304,7 +304,7 @@ reason = "BigQuery reads a time zone name as DuckDB does when it is UTC or a reg
 native_errors = ["Invalid time zone: *"]
 
 [divergences.duckdb_session_zone_utc]
-constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp", "fn:date_diff", "fn:datediff", "fn:date_sub", "fn:datesub", "fn:date_trunc", "fn:datetrunc", "fn:dayname", "fn:monthname", "fn:last_day", "fn:days_in_month", "fn:strftime", "fn:make_timestamptz", "fn:time_bucket", "fn:today", "fn:current_localtime", "fn:current_localtimestamp"]
+constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp", "fn:date_diff", "fn:datediff", "fn:date_sub", "fn:datesub", "fn:date_trunc", "fn:datetrunc", "fn:dayname", "fn:monthname", "fn:last_day", "fn:days_in_month", "fn:strftime", "fn:make_timestamptz", "fn:time_bucket", "fn:today", "fn:current_localtime", "fn:current_localtimestamp", "fn:age"]
 assumption = true
 replay = "warn"
 default = "allow"
