@@ -73,3 +73,10 @@ pub(crate) const JSON_PATH_READ: &str = r"^[$ \t\n\x0B\f\r]";
 pub(crate) const JSON_OBJECT_UNREAD: &str = r"(?s)[ \t\r\n]*([^{/#\x00-\x1f\x{FEFF} ].*)?";
 /// JSON text whose first token cannot open an array, as [`JSON_OBJECT_UNREAD`] for `[`.
 pub(crate) const JSON_ARRAY_UNREAD: &str = r"(?s)[ \t\r\n]*([^\[/#\x00-\x1f\x{FEFF} ].*)?";
+/// What a CSV or XML conversion raises for a value no recording shows Databricks reading or writing.
+pub(crate) const DOCUMENT_RECORDING_ERROR: &str =
+    "no recording shows how Databricks reads or writes this CSV or XML value";
+/// The DuckDB format of a timestamp as Spark's CSV and JSON writers write it, `yyyy-MM-dd'T'HH:mm:ss.SSS`, before its zone.
+pub(crate) const JAVA_ISO_MILLIS: &str = "%Y-%m-%dT%H:%M:%S.%g";
+/// The largest DECIMAL scale, six, whose Java BigDecimal text is never scientific, so DuckDB's text of it is Java's.
+pub(crate) const JAVA_PLAIN_DECIMAL_SCALE: u8 = 6;

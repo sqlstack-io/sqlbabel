@@ -16,12 +16,13 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_ISO_MILLIS,
-    JAVA_SHORT_DOUBLE, JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS,
+    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_SHORT_DOUBLE,
+    JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
 };
+use crate::databricks::text_formats::constants::JAVA_ISO_MILLIS;
 
 /// The rewrite of the struct function `name`, `None` when no rewrite handles it.
 pub(crate) fn struct_rewrite(name: &str) -> Option<Rewrite> {
