@@ -62,7 +62,8 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             query: "SELECT from_json(s, 'ARRAY<INT>') AS a, from_json(s, 'MAP<STRING, INT>') AS m FROM input",
             expected_sql: &[
                 "json_type(json_document) IN ('NULL', 'OBJECT') THEN NULL",
-                "map(json_keys(json_document), list_transform(json_extract(json_document, '$.*')",
+                "sqlbabel.databricks_json_checked_v2(",
+                "list_position(list_reverse(json_key), json_key[i])",
             ],
             expected_types: &[
                 DatabricksType::Array(Element::Int),
