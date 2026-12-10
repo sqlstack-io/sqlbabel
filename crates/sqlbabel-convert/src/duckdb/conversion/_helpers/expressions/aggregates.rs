@@ -7,13 +7,16 @@ use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
-use crate::duckdb::conversion::_helpers::queries::query::ordering;
+use crate::duckdb::conversion::_helpers::queries::query::aggregate_ordering;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused_function, understood,
 };
-use crate::duckdb::conversion::constants::{AGGREGATE_RULE, INT64_RAISE_DIVERGENCE};
+use crate::duckdb::conversion::constants::{
+    AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
+    ROW_CHOICE_DIVERGENCE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// The aggregates this module converts, by DuckDB's names.
@@ -37,6 +40,18 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "grouping_id",
     "quantile_disc",
     "quantile",
+    "first",
+    "arbitrary",
+    "last",
+    "any_value",
+    "arg_max",
+    "arg_min",
+    "max_by",
+    "min_by",
+    "arg_max_null",
+    "arg_min_null",
+    "arg_max_nulls_last",
+    "arg_min_nulls_last",
 ];
 
 /// The separator DuckDB's `string_agg` joins with when given none.
@@ -119,7 +134,12 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
     };
     let order = match list(node, "order_by") {
         [] => None,
-        keys => Some(sorted(&name, keys, args.first(), inner)?),
+        keys => Some(sorted(
+            &name,
+            (keys, name == LAST_FUNCTION),
+            args.first(),
+            inner,
+        )?),
     };
     let modifiers = Modifiers {
         distinct: matches!(field(node, "set_quantifier").as_str(), Some("distinct")),
@@ -130,7 +150,10 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
         return counted_rows(&name, &modifiers);
     }
     if modifiers.order.is_some()
-        && !matches!(name.as_str(), "string_agg" | "listagg" | "group_concat")
+        && !matches!(
+            name.as_str(),
+            "string_agg" | "listagg" | "group_concat" | "first" | "arbitrary" | "last"
+        )
     {
         return Err(outside_function(
             &name,
@@ -142,6 +165,10 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
         "quantile_disc" | "quantile" => quantiled(&name, &args, &modifiers),
+        "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
+        "any_value" => any_value(&name, &args, &modifiers, site),
+        "arg_max" | "arg_min" | "max_by" | "min_by" | "arg_max_null" | "arg_min_null"
+        | "arg_max_nulls_last" | "arg_min_nulls_last" => extreme(&name, &args, &modifiers, site),
         "regr_count" => match args.as_slice() {
             [y, x] => {
                 let both = format!(
@@ -283,20 +310,7 @@ fn quantiled(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emit
             "no rule converts a quantile other than one known number from 0 to 1, written as a decimal".to_owned(),
         ));
     };
-    let ordered = matches!(
-        x.data_type,
-        DuckdbType::Boolean
-            | DuckdbType::Signed { .. }
-            | DuckdbType::Unsigned { .. }
-            | DuckdbType::Hugeint
-            | DuckdbType::Decimal { .. }
-            | DuckdbType::Varchar
-            | DuckdbType::Date
-            | DuckdbType::Timestamp
-            | DuckdbType::TimestampTz
-            | DuckdbType::Time
-    );
-    if modifiers.distinct || !ordered {
+    if modifiers.distinct || !orders_alike(x.data_type) {
         return Err(outside_function(
             name,
             format!(
@@ -323,6 +337,149 @@ fn quantiled(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emit
     };
     let sql = format!("ARRAY_AGG({value} IGNORE NULLS ORDER BY {value})[ORDINAL({rank})]");
     Ok(computed(sql, x.data_type, true))
+}
+
+/// Whether BigQuery orders and compares values of `data_type` as DuckDB does.
+fn orders_alike(data_type: DuckdbType) -> bool {
+    matches!(
+        data_type,
+        DuckdbType::Boolean
+            | DuckdbType::Signed { .. }
+            | DuckdbType::Unsigned { .. }
+            | DuckdbType::Hugeint
+            | DuckdbType::Decimal { .. }
+            | DuckdbType::Varchar
+            | DuckdbType::Date
+            | DuckdbType::Timestamp
+            | DuckdbType::TimestampTz
+            | DuckdbType::Time
+    )
+}
+
+/// `first(x ORDER BY k)` and `last(x ORDER BY k)`: the value, NULL or not, of the first row by `k`, or by `k` reversed; without ORDER BY, any row's value, relying on row_choice.
+fn picked(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let Some(order) = &modifiers.order else {
+        return any_value(name, args, modifiers, site);
+    };
+    let [x] = args else {
+        return Err(arity(name, args.len()));
+    };
+    if modifiers.distinct || modifiers.filter.is_some() || !picks(x) {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} with ORDER BY of DISTINCT, FILTER or {} values",
+                x.data_type.name()
+            ),
+        ));
+    }
+    let sql = format!(
+        "ARRAY_AGG({} ORDER BY {order} LIMIT 1)[SAFE_OFFSET(0)]",
+        x.sql
+    );
+    Ok(computed(sql, x.data_type, true))
+}
+
+/// Whether BigQuery can collect values of `x`'s type in an array: a scalar of a known type.
+fn picks(x: &Emitted) -> bool {
+    !matches!(x.data_type, DuckdbType::List(_) | DuckdbType::Null)
+}
+
+/// `any_value(x)`, and `first` and `last` without ORDER BY: one of the group's values, relying on row_choice; `ANY_VALUE` returns a non-NULL one where the group holds one.
+fn any_value(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let [x] = args else {
+        return Err(arity(name, args.len()));
+    };
+    if modifiers.distinct || !picks(x) {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} of DISTINCT or of {} values",
+                x.data_type.name()
+            ),
+        ));
+    }
+    site.log.divergence(ROW_CHOICE_DIVERGENCE, name);
+    let sql = format!("ANY_VALUE({})", filtered(x, modifiers));
+    Ok(computed(sql, x.data_type, true))
+}
+
+/// `arg_max(a, v)` and its kin: `a` at the row of greatest or least `v`. Plain calls skip rows where `a` or `v` is NULL, `_null` calls keep a NULL `a`, and `_nulls_last` calls also rank a NULL `v` last. Where `v` may tie, the SQL raises on tied rows of several values, relying on arg_max_ties.
+fn extreme(
+    name: &str,
+    args: &[Emitted],
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let [a, v] = args else {
+        return Err(outside_function(
+            name,
+            "no rule converts arguments other than a value and the value deciding it, as a list of the top n is"
+                .to_owned(),
+        ));
+    };
+    if modifiers.distinct || modifiers.filter.is_some() || !picks(a) || !orders_alike(v.data_type) {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} with DISTINCT or FILTER, of {} values or deciding by {} values",
+                a.data_type.name(),
+                v.data_type.name()
+            ),
+        ));
+    }
+    let names = |columns: &[String]| columns.iter().any(|column| quoted(column) == v.sql);
+    let tie_free = names(&site.scope.distinct);
+    let nullable = !tie_free && !names(&site.scope.never_null);
+    let keeps_null = name.ends_with("_null") || name.ends_with("_nulls_last");
+    let element = match nullable && !name.ends_with("_nulls_last") {
+        true => format!("IF({} IS NULL, NULL, {})", v.operand(), a.sql),
+        false => a.sql.clone(),
+    };
+    let ignore = match keeps_null {
+        true => "",
+        false => " IGNORE NULLS",
+    };
+    let order = match (name.contains("max"), nullable && keeps_null) {
+        (true, _) => format!("{} DESC", v.sql),
+        (false, true) => format!("{} IS NULL, {}", v.operand(), v.sql),
+        (false, false) => v.sql.clone(),
+    };
+    let pick = |tiebreak: &str| {
+        format!("ARRAY_AGG({element}{ignore} ORDER BY {order}{tiebreak} LIMIT 1)[SAFE_OFFSET(0)]")
+    };
+    if tie_free {
+        return Ok(computed(pick(""), a.data_type, true));
+    }
+    if !orders_alike(a.data_type) {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule tells tied rows' {} values apart as DuckDB does",
+                a.data_type.name()
+            ),
+        ));
+    }
+    site.log.divergence(ARG_TIES_DIVERGENCE, name);
+    let (low, high) = (
+        pick(&format!(", {}", a.sql)),
+        pick(&format!(", {} DESC", a.sql)),
+    );
+    let sql = format!(
+        "IF({low} IS DISTINCT FROM {high}, ERROR({}), {low})",
+        string_literal(ARG_TIES_ERROR)
+    );
+    Ok(computed(sql, a.data_type, true))
 }
 
 /// A known quantile from 0 to 1 as a fraction in lowest terms, from its decimal or integer literal.
@@ -397,14 +554,14 @@ fn plain(
     Ok(computed(sql, data_type, true))
 }
 
-/// An aggregate's `ORDER BY`, where ties among its keys cannot change the result: a key is the aggregated value itself or a column whose fixture values are distinct.
+/// An aggregate's `ORDER BY`, in reverse where `reversed`, where ties among its keys cannot change the result: a key is the aggregated value itself or a column whose fixture values are distinct.
 fn sorted(
     name: &str,
-    keys: &[Value],
+    (keys, reversed): (&[Value], bool),
     aggregated: Option<&Emitted>,
     site: Site<'_>,
 ) -> Result<String, Refusal> {
-    let (sql, emitted) = ordering(keys, site)?;
+    let (sql, emitted) = aggregate_ordering(keys, site, reversed)?;
     if !emitted.iter().any(|key| decides(key, aggregated, site)) {
         return Err(outside_function(
             name,

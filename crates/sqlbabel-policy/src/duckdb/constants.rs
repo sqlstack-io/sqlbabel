@@ -270,4 +270,37 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      SQL returns the UTC reading, with no error.",
         failure: DivergenceFailure::Value,
     },
+    KnownDifference {
+        name: "row_choice",
+        title: "first, last and any_value without ORDER BY can return another of the group's values",
+        differs: "DuckDB's first, last and any_value without ORDER BY take a value from the order \
+                  DuckDB reads rows in, and the converted SQL's ANY_VALUE takes one from BigQuery's \
+                  order.",
+        details: Some(
+            "first and last can return NULL where the group holds one. any_value and the \
+             converted SQL return NULL only where the group holds no other value. A call with \
+             ORDER BY on a column of distinct values, or on the value itself, picks the same row \
+             in both engines and relies on nothing.",
+        ),
+        fine_when: "Any value of the group will do, or the group holds one value.",
+        wrong_when: "A query relies on which row's value is picked: the converted SQL can return \
+                     another of the group's values, never a value outside the group.",
+        failure: DivergenceFailure::Member,
+    },
+    KnownDifference {
+        name: "arg_max_ties",
+        title: "arg_max and arg_min raise where tied rows hold several values",
+        differs: "arg_max, arg_min and their kin return the value of any one of the rows tying on \
+                  the value that decides the result, which DuckDB takes from the order it reads \
+                  rows in.",
+        details: Some(
+            "The converted SQL raises \"DuckDB returns the value of any one of the rows tying on \
+             the value deciding arg_max or arg_min, and these rows hold several values\". Rows \
+             tying on one value return it, and a deciding column of distinct values never ties.",
+        ),
+        fine_when: "The rows tying on the deciding value hold one value.",
+        wrong_when: "Tied rows hold several values: the converted SQL raises an error where DuckDB \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
 ];

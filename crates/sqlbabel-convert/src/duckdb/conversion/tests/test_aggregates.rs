@@ -1,6 +1,8 @@
 use crate::duckdb::analysis::main::analyze::analyze;
 use crate::duckdb::conversion::models::DuckdbOptions;
-use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::duckdb::conversion::tests::test_types::{
+    ConvertTestCase, RefuseTestCase, ReliedTestCase,
+};
 
 /// Three rows in two groups of `g`, with a NULL `x` and `d`; `ordinal` is the only column of distinct values.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST(3 AS BIGINT) AS x, CAST(1.5 AS DOUBLE) AS d UNION ALL SELECT 2, CAST('a' AS VARCHAR), CAST(NULL AS BIGINT), CAST(NULL AS DOUBLE) UNION ALL SELECT 3, CAST('b' AS VARCHAR), CAST(-7 AS BIGINT), CAST(0.5 AS DOUBLE)) ";
@@ -70,6 +72,21 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "leaves ties",
         },
         RefuseTestCase {
+            description: "first ordered by a key with ties takes a tied row in arrival order",
+            query: "SELECT first(x ORDER BY g) AS r FROM input",
+            expected_reason: "leaves ties",
+        },
+        RefuseTestCase {
+            description: "arg_max with a count returns a list of the top values",
+            query: "SELECT arg_max(x, ordinal, 2) AS r FROM input",
+            expected_reason: "list of the top n",
+        },
+        RefuseTestCase {
+            description: "arg_max deciding by DOUBLEs, whose NaN DuckDB ranks highest",
+            query: "SELECT arg_max(x, d) AS r FROM input",
+            expected_reason: "deciding by DOUBLE values",
+        },
+        RefuseTestCase {
             description: "string_agg without ORDER BY joins in arrival order",
             query: "SELECT string_agg(g) AS r FROM input",
             expected_reason: "add ORDER BY",
@@ -112,6 +129,73 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             "{}: {}",
             test_case.description,
             refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_unordered_pick_or_a_tie_relies_on_a_divergence()
+ {
+    let test_cases = [
+        ReliedTestCase {
+            description: "first, last and any_value without ORDER BY return one of the group's values",
+            query: "SELECT first(x) AS a, last(x) AS b, any_value(x) FILTER (WHERE x > 0) AS c FROM input",
+            expected_sql: "SELECT ANY_VALUE(x) AS a, ANY_VALUE(x) AS b, ANY_VALUE(IF(x > 0, x, NULL)) AS c FROM input",
+            expected_divergences: &["row_choice"],
+        },
+        ReliedTestCase {
+            description: "first and last ordered by distinct values take the first and last row, NULL or not",
+            query: "SELECT first(x ORDER BY ordinal) AS a, last(x ORDER BY ordinal) AS b FROM input",
+            expected_sql: "SELECT ARRAY_AGG(x ORDER BY ordinal LIMIT 1)[SAFE_OFFSET(0)] AS a, ARRAY_AGG(x ORDER BY ordinal DESC LIMIT 1)[SAFE_OFFSET(0)] AS b FROM input",
+            expected_divergences: &[],
+        },
+        ReliedTestCase {
+            description: "last ordered by a nullable value reverses DuckDB's NULLS LAST to NULLs first",
+            query: "SELECT first(x ORDER BY x) AS a, last(x ORDER BY x) AS b FROM input",
+            expected_sql: "SELECT ARRAY_AGG(x ORDER BY x IS NULL, x LIMIT 1)[SAFE_OFFSET(0)] AS a, ARRAY_AGG(x ORDER BY x IS NULL DESC, x DESC LIMIT 1)[SAFE_OFFSET(0)] AS b FROM input",
+            expected_divergences: &[],
+        },
+        ReliedTestCase {
+            description: "arg_max skips a NULL value and arg_min_null keeps it, deciding by distinct values with no guard",
+            query: "SELECT arg_max(x, ordinal) AS a, arg_min_null(x, ordinal) AS b FROM input",
+            expected_sql: "SELECT ARRAY_AGG(x IGNORE NULLS ORDER BY ordinal DESC LIMIT 1)[SAFE_OFFSET(0)] AS a, ARRAY_AGG(x ORDER BY ordinal LIMIT 1)[SAFE_OFFSET(0)] AS b FROM input",
+            expected_divergences: &[],
+        },
+        ReliedTestCase {
+            description: "arg_max deciding by a nullable value skips rows where it is NULL and raises on tied rows of several values",
+            query: "SELECT arg_max(ordinal, x) AS r FROM input",
+            expected_sql: "SELECT IF(ARRAY_AGG(IF(x IS NULL, NULL, ordinal) IGNORE NULLS ORDER BY x DESC, ordinal LIMIT 1)[SAFE_OFFSET(0)] IS DISTINCT FROM ARRAY_AGG(IF(x IS NULL, NULL, ordinal) IGNORE NULLS ORDER BY x DESC, ordinal DESC LIMIT 1)[SAFE_OFFSET(0)], ERROR('DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values'), ARRAY_AGG(IF(x IS NULL, NULL, ordinal) IGNORE NULLS ORDER BY x DESC, ordinal LIMIT 1)[SAFE_OFFSET(0)]) AS r FROM input",
+            expected_divergences: &["arg_max_ties"],
+        },
+        ReliedTestCase {
+            description: "arg_min_nulls_last ranks a NULL deciding value after every other",
+            query: "SELECT arg_min_nulls_last(ordinal, x) AS r FROM input",
+            expected_sql: "SELECT IF(ARRAY_AGG(ordinal ORDER BY x IS NULL, x, ordinal LIMIT 1)[SAFE_OFFSET(0)] IS DISTINCT FROM ARRAY_AGG(ordinal ORDER BY x IS NULL, x, ordinal DESC LIMIT 1)[SAFE_OFFSET(0)], ERROR('DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values'), ARRAY_AGG(ordinal ORDER BY x IS NULL, x, ordinal LIMIT 1)[SAFE_OFFSET(0)]) AS r FROM input",
+            expected_divergences: &["arg_max_ties"],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+        let relied: Vec<&str> = converted
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            relied, test_case.expected_divergences,
+            "{}",
+            test_case.description
         );
     }
 }

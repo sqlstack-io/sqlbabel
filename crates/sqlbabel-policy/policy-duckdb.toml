@@ -295,6 +295,27 @@ default = "allow"
 failure = "value"
 reason = "Converted SQL is proven only where DuckDB's TimeZone is UTC, as BigQuery's default time zone is. A statement whose result depends on DuckDB's session time zone relies on that: a TIMESTAMPTZ cast to or from a DATE or TIMESTAMP, timestamp text without an offset read as a TIMESTAMPTZ, any part of a TIMESTAMPTZ but its epoch, a TIMESTAMPTZ moved by days or months or subtracted from another, and current_date, localtime and localtimestamp. In any other DuckDB session such a statement gives a wrong value silently. Strict mode refuses it unless the caller confirms DuckDB runs in UTC with --session TIMEZONE=UTC."
 
+# first, last and any_value without ORDER BY return the value of one of the group's rows, which
+# DuckDB takes from the order it reads rows in and BigQuery chooses its own way.
+
+[divergences.row_choice]
+constructs = ["fn:first", "fn:arbitrary", "fn:last", "fn:any_value"]
+replay = "warn"
+default = "allow"
+failure = "member"
+reason = "DuckDB's first and last without ORDER BY return the value of the first or last row in the order DuckDB reads them, NULL among them, and any_value the first value that is not NULL; BigQuery reads rows in its own order. The converted SQL returns BigQuery's ANY_VALUE, a value of the group that is not NULL unless the group holds only NULLs. The converted SQL returns one of the group's values, never a value outside the group."
+
+# arg_max, arg_min and their kin return the value of one of the rows tying on the value that
+# decides the result, which DuckDB takes from the order it reads rows in.
+
+[divergences.arg_max_ties]
+constructs = ["fn:arg_max", "fn:arg_min", "fn:max_by", "fn:min_by", "fn:arg_max_null", "fn:arg_min_null", "fn:arg_max_nulls_last", "fn:arg_min_nulls_last"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "arg_max, arg_min and their kin return the value of one of the rows tying on the value that decides the result, which DuckDB takes from the order it reads rows in. The converted SQL returns the value where the tied rows hold one value, and raises otherwise. A deciding column of distinct values never ties and relies on nothing. The failure is loud, never a wrong value."
+native_errors = ["DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min*"]
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"

@@ -297,6 +297,24 @@ pub(crate) fn ordering(
     ordered_keys: &[Value],
     site: Site<'_>,
 ) -> Result<(String, Vec<Emitted>), Refusal> {
+    keyed(ordered_keys, site, None)
+}
+
+/// Sort keys as an aggregate's `ORDER BY` text, in reverse where `reversed`: BigQuery's aggregates take no `NULLS LAST` ascending or `NULLS FIRST` descending, so such a key sorts by `k IS NULL` first.
+pub(crate) fn aggregate_ordering(
+    ordered_keys: &[Value],
+    site: Site<'_>,
+    reversed: bool,
+) -> Result<(String, Vec<Emitted>), Refusal> {
+    keyed(ordered_keys, site, Some(reversed))
+}
+
+/// Sort keys as `ordering` writes them, or, given `Some(reversed)`, as `aggregate_ordering` does.
+fn keyed(
+    ordered_keys: &[Value],
+    site: Site<'_>,
+    aggregate: Option<bool>,
+) -> Result<(String, Vec<Emitted>), Refusal> {
     let mut keys: Vec<String> = Vec::new();
     let mut emitted: Vec<Emitted> = Vec::new();
     for ordered in ordered_keys {
@@ -318,14 +336,19 @@ pub(crate) fn ordering(
             .never_null
             .iter()
             .any(|name| quoted(name) == key.sql);
-        let mut text = key.sql.clone();
-        if flag(ordered, "desc") {
-            text.push_str(" DESC");
-        }
-        match (never_null, nulls_first, flag(ordered, "desc")) {
-            (true, _, _) | (false, false, true) => {}
-            (false, false, false) => text.push_str(" NULLS LAST"),
-            (false, true, _) => text.push_str(" NULLS FIRST"),
+        let reversed = aggregate == Some(true);
+        let (desc, nulls_first) = (flag(ordered, "desc") != reversed, nulls_first != reversed);
+        let direction = match desc {
+            true => " DESC",
+            false => "",
+        };
+        let mut text = format!("{}{direction}", key.sql);
+        match (never_null, aggregate.is_some(), nulls_first, desc) {
+            (true, _, _, _) | (false, _, false, true) | (false, true, true, false) => {}
+            (false, false, false, false) => text.push_str(" NULLS LAST"),
+            (false, false, true, _) => text.push_str(" NULLS FIRST"),
+            (false, true, false, false) => text = format!("{} IS NULL, {text}", key.operand()),
+            (false, true, true, true) => text = format!("{} IS NULL DESC, {text}", key.operand()),
         }
         keys.push(text);
         emitted.push(key);

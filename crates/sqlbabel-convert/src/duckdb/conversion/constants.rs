@@ -221,6 +221,14 @@ pub const DAYS_PER_MONTH: i64 = 30;
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The divergence of first, last and any_value without an ORDER BY returning the value of one of the group's rows, which DuckDB and BigQuery may choose differently.
+pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
+/// DuckDB's aggregate taking the last row's value, whose ORDER BY the conversion writes in reverse to take the first.
+pub const LAST_FUNCTION: &str = "last";
+/// The divergence of arg_max and arg_min raising where rows of several values tie on the value that decides the result.
+pub const ARG_TIES_DIVERGENCE: &str = "arg_max_ties";
+/// The guard's message where rows of several values tie on the value deciding arg_max or arg_min.
+pub const ARG_TIES_ERROR: &str = "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values";
 /// The characters of one base64 group, and the most `=` that may pad the last.
 pub const BASE64_GROUP: usize = 4;
 pub const BASE64_MAX_PADDING: usize = 2;
