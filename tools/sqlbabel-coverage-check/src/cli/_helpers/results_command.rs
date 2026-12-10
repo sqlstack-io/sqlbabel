@@ -107,7 +107,8 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
         format!(
             "statements (our recorded statements, not a sample of real-world SQL): {} of \
              {} return rows matching the recordings ({}), {} more within 1 unit in the last place; {} \
-             more raise the same kind of error, or are refused by both sides ({}); {} link to no form",
+             more raise the same kind of error, or are refused by both sides ({}); {} link to no form; \
+             {} are refused at a setup statement, which leaves their own statements unproven",
             statements.matching_rows,
             statements.recorded,
             percent(statements.matching_rows, statements.recorded),
@@ -115,6 +116,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             statements.matching_errors,
             percent(statements.matching_errors, statements.recorded),
             statements.unlinked,
+            statements.refused_in_setup,
         ),
         format!(
             "statements by outcome: {}",

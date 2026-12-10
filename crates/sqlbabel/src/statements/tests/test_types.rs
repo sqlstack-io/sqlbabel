@@ -82,3 +82,11 @@ pub(crate) struct AggregatePageTestCase {
     pub(crate) source: &'static str,
     pub(crate) expected_names: &'static [&'static str],
 }
+
+pub(crate) struct RefusedStatementTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    /// Whether the refusal stopped at a setup statement, and a key of that statement's own; `None` when the case converts.
+    pub(crate) expected_stopped: Option<(bool, &'static str)>,
+}
