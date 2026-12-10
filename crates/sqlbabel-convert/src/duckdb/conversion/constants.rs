@@ -141,6 +141,10 @@ pub const UPPER_DIFFERS: &[(u32, u32)] = &[
 ];
 /// The node kind of a function call.
 pub const FUNCTION_KIND: &str = "function";
+/// The node of a `CASE` expression.
+pub const CASE_KIND: &str = "case";
+/// The node of `x IN (...)`.
+pub const IN_KIND: &str = "in";
 /// The node kind of a literal.
 pub const LITERAL_KIND: &str = "literal";
 /// The key an `EXTRACT` part outside the standard ones is written under.

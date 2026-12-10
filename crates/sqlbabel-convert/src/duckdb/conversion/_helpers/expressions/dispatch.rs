@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
+use crate::duckdb::conversion::_helpers::expressions::conditionals::{case, in_list};
 use crate::duckdb::conversion::_helpers::expressions::date_functions::shifted;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, extract_node};
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
@@ -29,7 +30,7 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
 };
-use crate::duckdb::conversion::constants::{FUNCTION_KIND, LITERAL_RULE};
+use crate::duckdb::conversion::constants::{CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
 /// The BigQuery SQL and DuckDB type of an expression node, or the refusal of its first unhandled part.
@@ -78,6 +79,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "not" => not(payload, site),
         "is_null" => null_test(payload, site),
         "between" => between(payload, site),
+        CASE_KIND => case(payload, site),
+        IN_KIND => in_list(payload, site),
         "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),

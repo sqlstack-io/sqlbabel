@@ -4,5 +4,7 @@
 mod test_convert;
 #[path = "tests/test_lists.rs"]
 mod test_lists;
+#[path = "tests/test_queries.rs"]
+mod test_queries;
 #[path = "tests/test_types.rs"]
 mod test_types;
