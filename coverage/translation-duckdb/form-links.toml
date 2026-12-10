@@ -623,6 +623,42 @@ constructs = ["fn:APPLY"]
 forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
 
 [[link]]
+constructs = ["fn:ARRAY_APPLY"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:LIST_APPLY"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:ARRAY_FILTER"]
+forms = ["dd.functions.lambda.list-filter", "dd.functions.list.list-filter"]
+
+[[link]]
+constructs = ["fn:ARRAY_REDUCE"]
+forms = ["dd.functions.lambda.list-reduce", "dd.functions.list.list-reduce"]
+
+[[link]]
+constructs = ["fn:ARRAY_POSITION"]
+forms = ["dd.functions.list.list-position"]
+
+[[link]]
+constructs = ["fn:LIST_INDEXOF"]
+forms = ["dd.functions.list.list-position"]
+
+[[link]]
+constructs = ["fn:ARRAY_APPEND"]
+forms = ["dd.functions.list.list-append"]
+
+[[link]]
+constructs = ["fn:ARRAY_CONTAINS"]
+forms = ["dd.functions.list.list-contains"]
+
+[[link]]
+constructs = ["fn:ARRAY_HAS"]
+forms = ["dd.functions.list.list-contains"]
+
+[[link]]
 constructs = ["fn:ARRAY_TRANSFORM"]
 forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
 
