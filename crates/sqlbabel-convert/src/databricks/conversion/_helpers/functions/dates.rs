@@ -1020,6 +1020,7 @@ pub(crate) fn extract(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         sql: quoted_text(name),
         data_type: DatabricksType::String,
         literal: Some(Literal::Text(name.to_owned())),
+        srid: None,
     };
     date_part(&[unit, value.clone()]).ok_or_else(|| {
         refusal(format!(

@@ -254,7 +254,7 @@ target = "BINARY, BINARY"
 note = "aes-decrypt with arguments of type BINARY, BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aes-decrypt.toml#t001_types_1"]
+cases = ["cases/translation/functions/aes-decrypt.toml#t001_types_1", "cases/translation/functions/aes-decrypt.rows.np.hand.toml#p001", "cases/translation/functions/aes-decrypt.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -298,7 +298,7 @@ target = "BINARY, BINARY"
 note = "aes-encrypt with arguments of type BINARY, BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/aes-encrypt.toml#t001_types_1"]
+cases = ["cases/translation/functions/aes-encrypt.toml#t001_types_1", "cases/translation/functions/aes-encrypt.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -1486,7 +1486,7 @@ target = "ARRAY<INT>, INT, INT"
 note = "array-insert with arguments of type ARRAY<INT>, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/array-insert.toml#t001_types_1"]
+cases = ["cases/translation/functions/array-insert.toml#t001_types_1", "cases/translation/functions/array-insert.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -1519,7 +1519,7 @@ target = "ARRAY<INT>, SMALLINT, INT"
 note = "array-insert with arguments of type ARRAY<INT>, SMALLINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/array-insert.toml#t004_types_4"]
+cases = ["cases/translation/functions/array-insert.toml#t004_types_4", "cases/translation/functions/array-insert.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -2227,6 +2227,50 @@ cases = ["cases/translation/functions/array-size.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.array-sort.t007"
+form = "db.functions.array-sort"
+kind = "type_combination"
+target = "ARRAY<INT>"
+note = "array_sort ascending by the element, NULLs first by the comparator's own arms, with duplicates. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array-sort.comparator.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.array-sort.t008"
+form = "db.functions.array-sort"
+kind = "null_argument"
+target = "ARRAY<STRING>"
+note = "array_sort descending by the element, NULLs last by the comparator's own arms. Hand-written for the trial-end recording."
+catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array-sort.comparator.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.array-sort.t009"
+form = "db.functions.array-sort"
+kind = "null_argument"
+target = "ARRAY<DOUBLE>"
+note = "array_sort ascending over DOUBLEs with NaN, negative and positive zero and NULLs first. Hand-written for the trial-end recording."
+catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array-sort.comparator.np.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.array-sort.t010"
+form = "db.functions.array-sort"
+kind = "null_argument"
+target = "ARRAY<INT>"
+note = "array_sort with a comparator that places no NULL, so a NULL element compares equal to every element: a shape the conversion refuses, recorded for contrast. Hand-written for the trial-end recording."
+catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array-sort.comparator.np.hand.toml#p007"]
+required = true
+
+[[obligation]]
 id = "db.functions.array-sort.t001"
 form = "db.functions.array-sort"
 kind = "type_combination"
@@ -2619,7 +2663,7 @@ target = "INT"
 note = "assert_true of a false and a NULL condition. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/assert-true.fails.np.hand.toml#p001"]
+cases = ["cases/translation/functions/assert-true.fails.np.hand.toml#p001", "cases/translation/functions/assert-true.rows-b.np.hand.toml#p001", "cases/translation/functions/assert-true.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -2630,7 +2674,7 @@ target = "INT"
 note = "assert_true of a false and a NULL condition. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/assert-true.fails.np.hand.toml#p002"]
+cases = ["cases/translation/functions/assert-true.fails.np.hand.toml#p002", "cases/translation/functions/assert-true.rows-b.np.hand.toml#p001", "cases/translation/functions/assert-true.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -2641,7 +2685,7 @@ target = "INT"
 note = "assert_true with its own message. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/assert-true.message.np.hand.toml#p001"]
+cases = ["cases/translation/functions/assert-true.message.np.hand.toml#p001", "cases/translation/functions/assert-true.rows-b.np.hand.toml#p001", "cases/translation/functions/assert-true.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -2663,7 +2707,7 @@ target = "BOOLEAN"
 note = "assert-true with arguments of type BOOLEAN."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/assert-true.toml#t001_types_1"]
+cases = ["cases/translation/functions/assert-true.toml#t001_types_1", "cases/translation/functions/assert-true.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -3092,7 +3136,7 @@ target = "STRING, INT"
 note = "bangeqsign with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bangeqsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/bangeqsign.toml#t002_types_2", "cases/translation/functions/bangeqsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -3103,7 +3147,7 @@ target = "INT, STRING"
 note = "bangeqsign with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bangeqsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/bangeqsign.toml#t003_types_3", "cases/translation/functions/bangeqsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -3246,7 +3290,7 @@ target = "STRING, INT, INT"
 note = "between with arguments of type STRING, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/between.toml#t002_types_2"]
+cases = ["cases/translation/functions/between.toml#t002_types_2", "cases/translation/functions/between.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -3257,7 +3301,7 @@ target = "INT, STRING, INT"
 note = "between with arguments of type INT, STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/between.toml#t003_types_3"]
+cases = ["cases/translation/functions/between.toml#t003_types_3", "cases/translation/functions/between.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -3268,7 +3312,7 @@ target = "INT, INT, STRING"
 note = "between with arguments of type INT, INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/between.toml#t004_types_4"]
+cases = ["cases/translation/functions/between.toml#t004_types_4", "cases/translation/functions/between.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -3345,7 +3389,7 @@ target = "STRING"
 note = "bigint with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bigint.toml#t003_types_3"]
+cases = ["cases/translation/functions/bigint.toml#t003_types_3", "cases/translation/functions/bigint.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -3653,7 +3697,7 @@ target = "INT, INT"
 note = "bit-get with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bit-get.toml#t001_types_1"]
+cases = ["cases/translation/functions/bit-get.toml#t001_types_1", "cases/translation/functions/bit-get.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -3664,7 +3708,7 @@ target = "BIGINT, INT"
 note = "bit-get with arguments of type BIGINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bit-get.toml#t002_types_2"]
+cases = ["cases/translation/functions/bit-get.toml#t002_types_2", "cases/translation/functions/bit-get.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -3675,7 +3719,7 @@ target = "SMALLINT, INT"
 note = "bit-get with arguments of type SMALLINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bit-get.toml#t003_types_3"]
+cases = ["cases/translation/functions/bit-get.toml#t003_types_3", "cases/translation/functions/bit-get.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -3686,7 +3730,7 @@ target = "INT, BIGINT"
 note = "bit-get with arguments of type INT, BIGINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bit-get.toml#t004_types_4"]
+cases = ["cases/translation/functions/bit-get.toml#t004_types_4", "cases/translation/functions/bit-get.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -4115,7 +4159,7 @@ target = "INT"
 note = "bitmap-construct-agg with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitmap-construct-agg.toml#t001_types_1"]
+cases = ["cases/translation/functions/bitmap-construct-agg.toml#t001_types_1", "cases/translation/functions/bitmap-construct-agg.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -4126,7 +4170,7 @@ target = "BIGINT"
 note = "bitmap-construct-agg with arguments of type BIGINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitmap-construct-agg.toml#t002_types_2"]
+cases = ["cases/translation/functions/bitmap-construct-agg.toml#t002_types_2", "cases/translation/functions/bitmap-construct-agg.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -4137,7 +4181,7 @@ target = "SMALLINT"
 note = "bitmap-construct-agg with arguments of type SMALLINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bitmap-construct-agg.toml#t003_types_3"]
+cases = ["cases/translation/functions/bitmap-construct-agg.toml#t003_types_3", "cases/translation/functions/bitmap-construct-agg.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -4313,7 +4357,7 @@ target = "STRING"
 note = "boolean of padded and upper-case text, and of '2'. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/boolean.pb.hand.toml#p002"]
+cases = ["cases/translation/functions/boolean.pb.hand.toml#p002", "cases/translation/functions/boolean.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -4346,7 +4390,7 @@ target = "STRING"
 note = "boolean with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/boolean.toml#t003_types_3"]
+cases = ["cases/translation/functions/boolean.toml#t003_types_3", "cases/translation/functions/boolean.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -4423,7 +4467,7 @@ target = "ARRAY<INT>"
 note = "a negative array subscript. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.negative.pe.hand.toml#p001"]
+cases = ["cases/translation/functions/bracketsign.negative.pe.hand.toml#p001", "cases/translation/functions/bracketsign.rows.np.hand.toml#p001", "cases/translation/functions/bracketsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -4434,7 +4478,7 @@ target = "ARRAY<INT>"
 note = "an array subscript past the end. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/bracketsign.past.pe.hand.toml#p001"]
+cases = ["cases/translation/functions/bracketsign.past.pe.hand.toml#p001", "cases/translation/functions/bracketsign.rows.np.hand.toml#p001", "cases/translation/functions/bracketsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -4775,7 +4819,7 @@ target = "STRING, INT, INT"
 note = "case with arguments of type STRING, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/case.end.toml#t002_types_2"]
+cases = ["cases/translation/functions/case.end.toml#t002_types_2", "cases/translation/functions/case.end.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -4786,7 +4830,7 @@ target = "INT, STRING, INT"
 note = "case with arguments of type INT, STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/case.end.toml#t003_types_3"]
+cases = ["cases/translation/functions/case.end.toml#t003_types_3", "cases/translation/functions/case.end.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -5593,6 +5637,17 @@ cases = ["cases/translation/functions/collect-list.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.collect-set.t006"
+form = "db.functions.collect-set"
+kind = "type_combination"
+target = "STRING, INT"
+note = "collect_set of INTs per group, with duplicates and NULLs, and a group of only NULLs. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collect-set.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.collect-set.t001"
 form = "db.functions.collect-set"
 kind = "type_combination"
@@ -5678,6 +5733,28 @@ note = "a malformed STRING cast to INT with ::. Hand-written."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/coloncolonsign.hand.toml#t003_wrong"]
+required = true
+
+[[obligation]]
+id = "db.functions.colonsign.t002"
+form = "db.functions.colonsign"
+kind = "type_combination"
+target = "VARIANT"
+note = "colon paths on a VARIANT: a quoted key in brackets, a cast of the path, a nested index and a missing key. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/colonsign.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.colonsign.t003"
+form = "db.functions.colonsign"
+kind = "type_combination"
+target = "STRING"
+note = "colon paths on a STRING: a cast to INT, a decimal kept as text and a nested object as text. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/colonsign.more.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -5908,7 +5985,7 @@ target = "STRING"
 note = "conv of a number past unsigned 64 bits. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/conv.pb4.hand.toml#p001"]
+cases = ["cases/translation/functions/conv.pb4.hand.toml#p001", "cases/translation/functions/conv.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -6007,7 +6084,7 @@ target = "TIMESTAMP, TIMESTAMP"
 note = "convert-timezone with arguments of type TIMESTAMP, TIMESTAMP."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/convert-timezone.toml#t001_types_1"]
+cases = ["cases/translation/functions/convert-timezone.toml#t001_types_1", "cases/translation/functions/convert-timezone.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -6018,7 +6095,7 @@ target = "TIMESTAMP_NTZ, TIMESTAMP"
 note = "convert-timezone with arguments of type TIMESTAMP_NTZ, TIMESTAMP."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/convert-timezone.toml#t002_types_2"]
+cases = ["cases/translation/functions/convert-timezone.toml#t002_types_2", "cases/translation/functions/convert-timezone.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -6029,7 +6106,7 @@ target = "TIMESTAMP, TIMESTAMP_NTZ"
 note = "convert-timezone with arguments of type TIMESTAMP, TIMESTAMP_NTZ."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/convert-timezone.toml#t003_types_3"]
+cases = ["cases/translation/functions/convert-timezone.toml#t003_types_3", "cases/translation/functions/convert-timezone.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -7100,6 +7177,171 @@ cases = ["cases/translation/functions/cume-dist.pd.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.curdate.t001"
+form = "db.functions.curdate"
+kind = "type_combination"
+target = "INT"
+note = "curdate keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/curdate.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.curdate.t002"
+form = "db.functions.curdate"
+kind = "type_combination"
+target = "INT"
+note = "curdate gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/curdate.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.curdate.t003"
+form = "db.functions.curdate"
+kind = "type_combination"
+target = "INT"
+note = "curdate lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/curdate.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t001"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t002"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-date.t003"
+form = "db.functions.current-date"
+kind = "type_combination"
+target = "INT"
+note = "current_date lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-date.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-path.t001"
+form = "db.functions.current-path"
+kind = "type_combination"
+target = "INT"
+note = "current-path: current-path in a query over a one-row input. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-path.b.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t001"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t002"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t003"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-time.t004"
+form = "db.functions.current-time"
+kind = "type_combination"
+target = "INT"
+note = "current_time at a seconds precision of 6 reads the same value as current_time within one statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-time.props.hand.toml#q004"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t001"
+form = "db.functions.current-timestamp"
+kind = "type_combination"
+target = "INT"
+note = "current_timestamp keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t002"
+form = "db.functions.current-timestamp"
+kind = "error_parity"
+target = "INT"
+note = "current_timestamp with a seconds precision of 3: Databricks takes a precision only from 7 to 9, so it rejects the statement. Hand-written."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t003"
+form = "db.functions.current-timestamp"
+kind = "type_combination"
+target = "INT"
+note = "current_timestamp lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timestamp.t004"
+form = "db.functions.current-timestamp"
+kind = "type_combination"
+target = "INT"
+note = "current_timestamp at a seconds precision of 6 reads the same instant as current_timestamp within one statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/current-timestamp.props.hand.toml#q004"]
+required = true
+
+[[obligation]]
 id = "db.functions.current-timezone.t001"
 form = "db.functions.current-timezone"
 kind = "type_combination"
@@ -7371,7 +7613,7 @@ target = "STRING, STRING"
 note = "date-format with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/date-format.toml#t001_types_1"]
+cases = ["cases/translation/functions/date-format.toml#t001_types_1", "cases/translation/functions/date-format.rows.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -7382,7 +7624,7 @@ target = "DATE, STRING"
 note = "date-format with arguments of type DATE, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/date-format.toml#t002_types_2"]
+cases = ["cases/translation/functions/date-format.toml#t002_types_2", "cases/translation/functions/date-format.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -7393,7 +7635,7 @@ target = "TIMESTAMP, STRING"
 note = "date-format with arguments of type TIMESTAMP, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/date-format.toml#t003_types_3"]
+cases = ["cases/translation/functions/date-format.toml#t003_types_3", "cases/translation/functions/date-format.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -7404,7 +7646,7 @@ target = "TIMESTAMP_NTZ, STRING"
 note = "date-format with arguments of type TIMESTAMP_NTZ, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/date-format.toml#t004_types_4"]
+cases = ["cases/translation/functions/date-format.toml#t004_types_4", "cases/translation/functions/date-format.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -7603,6 +7845,61 @@ note = "date-part with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/date-part.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t001"
+form = "db.functions.date-part.datepart"
+kind = "type_combination"
+target = "DATE"
+note = "date-part.datepart: datepart with field names over DATE values. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.b.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t002"
+form = "db.functions.date-part.datepart"
+kind = "type_combination"
+target = "DATE"
+note = "datepart of a date column. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.hand.toml#t001_date"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t003"
+form = "db.functions.date-part.datepart"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "datepart of a timestamp column. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.hand.toml#t002_timestamp"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t004"
+form = "db.functions.date-part.datepart"
+kind = "type_combination"
+target = "INTERVAL DAY"
+note = "datepart of a day interval. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.hand.toml#t003_interval"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.datepart.t005"
+form = "db.functions.date-part.datepart"
+kind = "null_argument"
+target = "TIMESTAMP"
+note = "datepart of NULL. Hand-written."
+catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.datepart.hand.toml#t004_null"]
 required = true
 
 [[obligation]]
@@ -8273,7 +8570,7 @@ target = "BINARY, STRING"
 note = "decode-cs with arguments of type BINARY, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/decode-cs.toml#t001_types_1"]
+cases = ["cases/translation/functions/decode-cs.toml#t001_types_1", "cases/translation/functions/decode-cs.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8394,7 +8691,7 @@ target = "INT, INT"
 note = "div with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/div.toml#t001_types_1"]
+cases = ["cases/translation/functions/div.toml#t001_types_1", "cases/translation/functions/div.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8416,7 +8713,7 @@ target = "DECIMAL(10,2), INT"
 note = "div with arguments of type DECIMAL(10,2), INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/div.toml#t003_types_3"]
+cases = ["cases/translation/functions/div.toml#t003_types_3", "cases/translation/functions/div.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8570,7 +8867,7 @@ target = "ARRAY<INT>, INT"
 note = "element-at with arguments of type ARRAY<INT>, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/element-at.toml#t001_types_1"]
+cases = ["cases/translation/functions/element-at.toml#t001_types_1", "cases/translation/functions/element-at.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8581,7 +8878,7 @@ target = "ARRAY<STRING>, INT"
 note = "element-at with arguments of type ARRAY<STRING>, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/element-at.toml#t002_types_2"]
+cases = ["cases/translation/functions/element-at.toml#t002_types_2", "cases/translation/functions/element-at.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8603,7 +8900,7 @@ target = "ARRAY<INT>, SMALLINT"
 note = "element-at with arguments of type ARRAY<INT>, SMALLINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/element-at.toml#t004_types_4"]
+cases = ["cases/translation/functions/element-at.toml#t004_types_4", "cases/translation/functions/element-at.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -8658,7 +8955,7 @@ target = "INT, STRING, STRING"
 note = "elt within and past its arguments. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/elt.p2.hand.toml#p002"]
+cases = ["cases/translation/functions/elt.p2.hand.toml#p002", "cases/translation/functions/elt.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8669,7 +8966,7 @@ target = "INT, INT"
 note = "elt with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/elt.toml#t001_types_1"]
+cases = ["cases/translation/functions/elt.toml#t001_types_1", "cases/translation/functions/elt.rows.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -8680,7 +8977,7 @@ target = "BIGINT, INT"
 note = "elt with arguments of type BIGINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/elt.toml#t002_types_2"]
+cases = ["cases/translation/functions/elt.toml#t002_types_2", "cases/translation/functions/elt.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8691,7 +8988,7 @@ target = "SMALLINT, INT"
 note = "elt with arguments of type SMALLINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/elt.toml#t003_types_3"]
+cases = ["cases/translation/functions/elt.toml#t003_types_3", "cases/translation/functions/elt.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -8702,7 +8999,7 @@ target = "INT, BIGINT"
 note = "elt with arguments of type INT, BIGINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/elt.toml#t004_types_4"]
+cases = ["cases/translation/functions/elt.toml#t004_types_4", "cases/translation/functions/elt.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -8768,7 +9065,7 @@ target = "STRING, STRING"
 note = "encode with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/encode.toml#t001_types_1"]
+cases = ["cases/translation/functions/encode.toml#t001_types_1", "cases/translation/functions/encode.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8900,7 +9197,7 @@ target = "STRING, INT"
 note = "eqeqsign with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqeqsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/eqeqsign.toml#t002_types_2", "cases/translation/functions/eqeqsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8911,7 +9208,7 @@ target = "INT, STRING"
 note = "eqeqsign with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqeqsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/eqeqsign.toml#t003_types_3", "cases/translation/functions/eqeqsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -8988,7 +9285,7 @@ target = "STRING, INT"
 note = "a string compared with an INT, as text Databricks reads as BIGINT. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqsign.p2.hand.toml#p004"]
+cases = ["cases/translation/functions/eqsign.p2.hand.toml#p004", "cases/translation/functions/eqsign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -8999,7 +9296,7 @@ target = "STRING, INT"
 note = "a string compared with an INT, as text Databricks reads as BIGINT. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqsign.p2.hand.toml#p005"]
+cases = ["cases/translation/functions/eqsign.p2.hand.toml#p005", "cases/translation/functions/eqsign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9010,7 +9307,7 @@ target = "STRING, INT"
 note = "a string compared with an INT, as text Databricks reads as BIGINT. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqsign.p2.hand.toml#p006"]
+cases = ["cases/translation/functions/eqsign.p2.hand.toml#p006", "cases/translation/functions/eqsign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9021,7 +9318,7 @@ target = "STRING, INT"
 note = "a string compared with an INT, as text Databricks reads as BIGINT. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqsign.p2.hand.toml#p007"]
+cases = ["cases/translation/functions/eqsign.p2.hand.toml#p007", "cases/translation/functions/eqsign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9032,7 +9329,7 @@ target = "STRING, INT"
 note = "a string compared with an INT, as text Databricks reads as BIGINT. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqsign.p2.hand.toml#p008"]
+cases = ["cases/translation/functions/eqsign.p2.hand.toml#p008", "cases/translation/functions/eqsign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9054,7 +9351,7 @@ target = "STRING, INT"
 note = "eqsign with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/eqsign.toml#t002_types_2", "cases/translation/functions/eqsign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9065,7 +9362,7 @@ target = "INT, STRING"
 note = "eqsign with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/eqsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/eqsign.toml#t003_types_3", "cases/translation/functions/eqsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9120,7 +9417,7 @@ target = "STRING, INT"
 note = "equal-null with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/equal-null.toml#t002_types_2"]
+cases = ["cases/translation/functions/equal-null.toml#t002_types_2", "cases/translation/functions/equal-null.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9131,7 +9428,7 @@ target = "INT, STRING"
 note = "equal-null with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/equal-null.toml#t003_types_3"]
+cases = ["cases/translation/functions/equal-null.toml#t003_types_3", "cases/translation/functions/equal-null.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -9784,6 +10081,17 @@ cases = ["cases/translation/functions/first-value.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
+id = "db.functions.flatten.t005"
+form = "db.functions.flatten"
+kind = "type_combination"
+target = "ARRAY<ARRAY<INT>>"
+note = "flatten of an array of arrays, with an empty inner array, a NULL element and a NULL inner array. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/flatten.nested.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.flatten.t001"
 form = "db.functions.flatten"
 kind = "type_combination"
@@ -10044,7 +10352,7 @@ target = "INT, INT"
 note = "The length of FORMAT_NUMBER with one place more. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/format-number.jvm-limit.hand.toml#t002_above_limit"]
+cases = ["cases/translation/functions/format-number.jvm-limit.hand.toml#t002_above_limit", "cases/translation/functions/format-number.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -10323,6 +10631,28 @@ cases = ["cases/translation/functions/from-csv.lit.toml#t008_wrong_kind_lit"]
 required = true
 
 [[obligation]]
+id = "db.functions.from-csv.t011"
+form = "db.functions.from-csv"
+kind = "type_combination"
+target = "STRING"
+note = "from_csv with a quoted comma, empty fields, too few and too many fields, a bad INT and spaces around a number. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/from-csv.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.from-csv.t012"
+form = "db.functions.from-csv"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "from_csv with a semicolon separator, and of DATE, TIMESTAMP and BOOLEAN fields. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/from-csv.more.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.from-csv.t007"
 form = "db.functions.from-csv"
 kind = "type_combination"
@@ -10430,6 +10760,50 @@ note = "from-json with a ARRAY<INT> value where the page documents STRING. Argum
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/from-json.lit.toml#t008_wrong_kind_lit"]
+required = true
+
+[[obligation]]
+id = "db.functions.from-json.t011"
+form = "db.functions.from-json"
+kind = "type_combination"
+target = "STRING"
+note = "from_json into nested array, map and struct fields, with a key in another case, an extra key, a fraction for an INT, a quoted number, a top-level array and empty text. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/from-json.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.from-json.t012"
+form = "db.functions.from-json"
+kind = "type_combination"
+target = "STRING"
+note = "from_json into DOUBLE, BOOLEAN, DATE and TIMESTAMP fields, with an overflowing exponent, NaN text and negative zero. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/from-json.more.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.from-json.t013"
+form = "db.functions.from-json"
+kind = "type_combination"
+target = "STRING"
+note = "from_json into a top-level ARRAY<INT> and a MAP<STRING, INT>, with NULL elements, an empty array, a repeated key and JSON null. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/from-json.more.np.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.from-json.t014"
+form = "db.functions.from-json"
+kind = "type_combination"
+target = "STRING"
+note = "from_json into a STRING field of an object, an array, a decimal with a trailing zero and a boolean. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/from-json.more.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -10594,7 +10968,7 @@ target = "TIMESTAMP, STRING"
 note = "from-utc-timestamp with arguments of type TIMESTAMP, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/from-utc-timestamp.toml#t001_types_1"]
+cases = ["cases/translation/functions/from-utc-timestamp.toml#t001_types_1", "cases/translation/functions/from-utc-timestamp.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -10605,7 +10979,7 @@ target = "TIMESTAMP_NTZ, STRING"
 note = "from-utc-timestamp with arguments of type TIMESTAMP_NTZ, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/from-utc-timestamp.toml#t002_types_2"]
+cases = ["cases/translation/functions/from-utc-timestamp.toml#t002_types_2", "cases/translation/functions/from-utc-timestamp.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -10880,7 +11254,7 @@ target = "INT, INT"
 note = "getbit with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/getbit.toml#t001_types_1"]
+cases = ["cases/translation/functions/getbit.toml#t001_types_1", "cases/translation/functions/getbit.rows.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -10891,7 +11265,7 @@ target = "BIGINT, INT"
 note = "getbit with arguments of type BIGINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/getbit.toml#t002_types_2"]
+cases = ["cases/translation/functions/getbit.toml#t002_types_2", "cases/translation/functions/getbit.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -10902,7 +11276,7 @@ target = "SMALLINT, INT"
 note = "getbit with arguments of type SMALLINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/getbit.toml#t003_types_3"]
+cases = ["cases/translation/functions/getbit.toml#t003_types_3", "cases/translation/functions/getbit.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -10913,7 +11287,7 @@ target = "INT, BIGINT"
 note = "getbit with arguments of type INT, BIGINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/getbit.toml#t004_types_4"]
+cases = ["cases/translation/functions/getbit.toml#t004_types_4", "cases/translation/functions/getbit.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -10947,6 +11321,39 @@ note = "getbit with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/getbit.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.getdate.t001"
+form = "db.functions.getdate"
+kind = "type_combination"
+target = "INT"
+note = "getdate keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/getdate.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.getdate.t002"
+form = "db.functions.getdate"
+kind = "type_combination"
+target = "INT"
+note = "getdate gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/getdate.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.getdate.t003"
+form = "db.functions.getdate"
+kind = "type_combination"
+target = "INT"
+note = "getdate lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/getdate.props.hand.toml#q003"]
 required = true
 
 [[obligation]]
@@ -11045,7 +11452,7 @@ target = "STRING, INT"
 note = "gteqsign with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/gteqsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/gteqsign.toml#t002_types_2", "cases/translation/functions/gteqsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -11056,7 +11463,7 @@ target = "INT, STRING"
 note = "gteqsign with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/gteqsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/gteqsign.toml#t003_types_3", "cases/translation/functions/gteqsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -11265,7 +11672,7 @@ target = "STRING, INT"
 note = "gtsign with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/gtsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/gtsign.toml#t002_types_2", "cases/translation/functions/gtsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -11276,7 +11683,7 @@ target = "INT, STRING"
 note = "gtsign with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/gtsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/gtsign.toml#t003_types_3", "cases/translation/functions/gtsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -14774,7 +15181,7 @@ target = "BOOLEAN, STRING, BOOLEAN"
 note = "if with arguments of type BOOLEAN, STRING, BOOLEAN."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/if.toml#t002_types_2"]
+cases = ["cases/translation/functions/if.toml#t002_types_2", "cases/translation/functions/if.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -14851,7 +15258,7 @@ target = "BOOLEAN, STRING, BOOLEAN"
 note = "iff with arguments of type BOOLEAN, STRING, BOOLEAN."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/iff.toml#t002_types_2"]
+cases = ["cases/translation/functions/iff.toml#t002_types_2", "cases/translation/functions/iff.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -14917,7 +15324,7 @@ target = "STRING, INT"
 note = "ifnull with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ifnull.toml#t002_types_2"]
+cases = ["cases/translation/functions/ifnull.toml#t002_types_2", "cases/translation/functions/ifnull.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15082,7 +15489,7 @@ target = "STRING, INT"
 note = "in with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/in.in.toml#t002_types_2"]
+cases = ["cases/translation/functions/in.in.toml#t002_types_2", "cases/translation/functions/in.in.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15093,7 +15500,7 @@ target = "INT, STRING"
 note = "in with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/in.in.toml#t003_types_3"]
+cases = ["cases/translation/functions/in.in.toml#t003_types_3", "cases/translation/functions/in.in.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -15203,7 +15610,7 @@ target = "STRING, INT"
 note = "in with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/in.in.syntax.toml#t002_types_2"]
+cases = ["cases/translation/functions/in.in.syntax.toml#t002_types_2", "cases/translation/functions/in.in.syntax.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15214,7 +15621,7 @@ target = "INT, STRING"
 note = "in with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/in.in.syntax.toml#t003_types_3"]
+cases = ["cases/translation/functions/in.in.syntax.toml#t003_types_3", "cases/translation/functions/in.in.syntax.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -15500,7 +15907,7 @@ target = "STRING"
 note = "int with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/int.toml#t003_types_3"]
+cases = ["cases/translation/functions/int.toml#t003_types_3", "cases/translation/functions/int.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15555,7 +15962,7 @@ target = "STRING"
 note = "ip-as-binary with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-as-binary.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-as-binary.toml#t001_types_1", "cases/translation/functions/ip-as-binary.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -15566,7 +15973,7 @@ target = "BINARY"
 note = "ip-as-binary with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-as-binary.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-as-binary.toml#t002_types_2", "cases/translation/functions/ip-as-binary.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15610,7 +16017,7 @@ target = "STRING"
 note = "ip-as-string with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-as-string.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-as-string.toml#t001_types_1", "cases/translation/functions/ip-as-string.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15665,7 +16072,7 @@ target = "STRING"
 note = "ip-cidr with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-cidr.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-cidr.toml#t001_types_1", "cases/translation/functions/ip-cidr.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15676,7 +16083,7 @@ target = "BINARY"
 note = "ip-cidr with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-cidr.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-cidr.toml#t002_types_2", "cases/translation/functions/ip-cidr.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15731,7 +16138,7 @@ target = "STRING, STRING"
 note = "ip-cidr-contains with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-cidr-contains.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-cidr-contains.toml#t001_types_1", "cases/translation/functions/ip-cidr-contains.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15742,7 +16149,7 @@ target = "BINARY, STRING"
 note = "ip-cidr-contains with arguments of type BINARY, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-cidr-contains.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-cidr-contains.toml#t002_types_2", "cases/translation/functions/ip-cidr-contains.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15753,7 +16160,7 @@ target = "STRING, BINARY"
 note = "ip-cidr-contains with arguments of type STRING, BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-cidr-contains.toml#t003_types_3"]
+cases = ["cases/translation/functions/ip-cidr-contains.toml#t003_types_3", "cases/translation/functions/ip-cidr-contains.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -15797,7 +16204,7 @@ target = "STRING"
 note = "ip_host of an invalid address and of a CIDR. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-host.invalid.np.hand.toml#p001"]
+cases = ["cases/translation/functions/ip-host.invalid.np.hand.toml#p001", "cases/translation/functions/ip-host.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15808,7 +16215,7 @@ target = "STRING"
 note = "ip_host of an invalid address and of a CIDR. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-host.invalid.np.hand.toml#p002"]
+cases = ["cases/translation/functions/ip-host.invalid.np.hand.toml#p002", "cases/translation/functions/ip-host.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15830,7 +16237,7 @@ target = "STRING"
 note = "ip-host with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-host.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-host.toml#t001_types_1", "cases/translation/functions/ip-host.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15841,7 +16248,7 @@ target = "BINARY"
 note = "ip-host with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-host.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-host.toml#t002_types_2", "cases/translation/functions/ip-host.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15885,7 +16292,7 @@ target = "STRING"
 note = "ip-network with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-network.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-network.toml#t001_types_1", "cases/translation/functions/ip-network.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15896,7 +16303,7 @@ target = "BINARY"
 note = "ip-network with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-network.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-network.toml#t002_types_2", "cases/translation/functions/ip-network.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15940,7 +16347,7 @@ target = "STRING"
 note = "ip-network-first with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-network-first.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-network-first.toml#t001_types_1", "cases/translation/functions/ip-network-first.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15951,7 +16358,7 @@ target = "BINARY"
 note = "ip-network-first with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-network-first.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-network-first.toml#t002_types_2", "cases/translation/functions/ip-network-first.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -15995,7 +16402,7 @@ target = "STRING"
 note = "ip-network-last with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-network-last.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-network-last.toml#t001_types_1", "cases/translation/functions/ip-network-last.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16006,7 +16413,7 @@ target = "BINARY"
 note = "ip-network-last with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-network-last.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-network-last.toml#t002_types_2", "cases/translation/functions/ip-network-last.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16050,7 +16457,7 @@ target = "STRING"
 note = "ip-prefix-length with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-prefix-length.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-prefix-length.toml#t001_types_1", "cases/translation/functions/ip-prefix-length.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16061,7 +16468,7 @@ target = "BINARY"
 note = "ip-prefix-length with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-prefix-length.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-prefix-length.toml#t002_types_2", "cases/translation/functions/ip-prefix-length.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16105,7 +16512,7 @@ target = "STRING"
 note = "ip-version with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-version.toml#t001_types_1"]
+cases = ["cases/translation/functions/ip-version.toml#t001_types_1", "cases/translation/functions/ip-version.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16116,7 +16523,7 @@ target = "BINARY"
 note = "ip-version with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ip-version.toml#t002_types_2"]
+cases = ["cases/translation/functions/ip-version.toml#t002_types_2", "cases/translation/functions/ip-version.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16292,7 +16699,7 @@ target = "STRING, INT"
 note = "isdistinct with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/isdistinct.toml#t002_types_2"]
+cases = ["cases/translation/functions/isdistinct.toml#t002_types_2", "cases/translation/functions/isdistinct.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16303,7 +16710,7 @@ target = "INT, STRING"
 note = "isdistinct with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/isdistinct.toml#t003_types_3"]
+cases = ["cases/translation/functions/isdistinct.toml#t003_types_3", "cases/translation/functions/isdistinct.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -16391,7 +16798,7 @@ target = "STRING"
 note = "isfalse with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/isfalse.toml#t001_types_1"]
+cases = ["cases/translation/functions/isfalse.toml#t001_types_1", "cases/translation/functions/isfalse.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16633,7 +17040,7 @@ target = "STRING"
 note = "IS TRUE of text that is no boolean. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/istrue.pc2.hand.toml#p001"]
+cases = ["cases/translation/functions/istrue.pc2.hand.toml#p001", "cases/translation/functions/istrue.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -16644,7 +17051,7 @@ target = "STRING"
 note = "istrue with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/istrue.toml#t001_types_1"]
+cases = ["cases/translation/functions/istrue.toml#t001_types_1", "cases/translation/functions/istrue.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -18899,7 +19306,7 @@ target = "STRING, STRING"
 note = "like with column patterns holding escapes, and escapes Databricks may reject. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/like.p2.hand.toml#p002"]
+cases = ["cases/translation/functions/like.p2.hand.toml#p002", "cases/translation/functions/like.like.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -18910,7 +19317,7 @@ target = "STRING, STRING"
 note = "like with column patterns holding escapes, and escapes Databricks may reject. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/like.p2.hand.toml#p003"]
+cases = ["cases/translation/functions/like.p2.hand.toml#p003", "cases/translation/functions/like.like.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19076,6 +19483,83 @@ note = "ln with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/ln.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtime.t001"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtime.t002"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtime.t003"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtime.t004"
+form = "db.functions.localtime"
+kind = "type_combination"
+target = "INT"
+note = "localtime at a seconds precision of 6 reads the same value as localtime within one statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtime.props.hand.toml#q004"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtimestamp.t001"
+form = "db.functions.localtimestamp"
+kind = "type_combination"
+target = "INT"
+note = "localtimestamp keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtimestamp.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtimestamp.t002"
+form = "db.functions.localtimestamp"
+kind = "type_combination"
+target = "INT"
+note = "localtimestamp gives one value for the whole statement, in either spelling. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtimestamp.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.localtimestamp.t003"
+form = "db.functions.localtimestamp"
+kind = "type_combination"
+target = "INT"
+note = "localtimestamp lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/localtimestamp.props.hand.toml#q003"]
 required = true
 
 [[obligation]]
@@ -19405,7 +19889,7 @@ target = "INT"
 note = "The length of LPAD one past the longest string the JVM allocates. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t002_above_limit"]
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t002_above_limit", "cases/translation/functions/lpad.rows-b.np.hand.toml#p001", "cases/translation/functions/lpad.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -19427,7 +19911,7 @@ target = "INT"
 note = "The length of LPAD with a two-byte pad to one character more. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t004_multibyte_above_limit"]
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t004_multibyte_above_limit", "cases/translation/functions/lpad.rows-b.np.hand.toml#p001", "cases/translation/functions/lpad.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -19438,7 +19922,7 @@ target = "INT"
 note = "The length of LPAD with a two-byte pad to more bytes than INT holds but fewer characters. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t005_multibyte_past_int"]
+cases = ["cases/translation/functions/lpad.jvm-limit.hand.toml#t005_multibyte_past_int", "cases/translation/functions/lpad.rows-b.np.hand.toml#p001", "cases/translation/functions/lpad.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -19471,7 +19955,7 @@ target = "STRING, STRING"
 note = "lpad with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lpad.toml#t003_types_3"]
+cases = ["cases/translation/functions/lpad.toml#t003_types_3", "cases/translation/functions/lpad.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19559,7 +20043,7 @@ target = "STRING, INT"
 note = "lteqsign with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lteqsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/lteqsign.toml#t002_types_2", "cases/translation/functions/lteqsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19570,7 +20054,7 @@ target = "INT, STRING"
 note = "lteqsign with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/lteqsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/lteqsign.toml#t003_types_3", "cases/translation/functions/lteqsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -19625,7 +20109,7 @@ target = "STRING, INT"
 note = "ltgtsign with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ltgtsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/ltgtsign.toml#t002_types_2", "cases/translation/functions/ltgtsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19636,7 +20120,7 @@ target = "INT, STRING"
 note = "ltgtsign with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/ltgtsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/ltgtsign.toml#t003_types_3", "cases/translation/functions/ltgtsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -19878,7 +20362,7 @@ target = "INT, INT, INT"
 note = "make_date of valid fields, and of a day its month lacks. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-date.p2.hand.toml#p002"]
+cases = ["cases/translation/functions/make-date.p2.hand.toml#p002", "cases/translation/functions/make-date.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19889,7 +20373,7 @@ target = "INT, INT, INT"
 note = "make_date of valid fields, and of a day its month lacks. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-date.p2.hand.toml#p003"]
+cases = ["cases/translation/functions/make-date.p2.hand.toml#p003", "cases/translation/functions/make-date.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19900,7 +20384,7 @@ target = "BIGINT, INT, INT"
 note = "make_date of a BIGINT year past INT. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-date.pb.hand.toml#p001"]
+cases = ["cases/translation/functions/make-date.pb.hand.toml#p001", "cases/translation/functions/make-date.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19911,7 +20395,7 @@ target = "INT"
 note = "make_date of literal fields with a month past 12. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-date.pc.hand.toml#p001"]
+cases = ["cases/translation/functions/make-date.pc.hand.toml#p001", "cases/translation/functions/make-date.rows.np.hand.toml#p002", "cases/translation/functions/make-date.rows.np.hand.toml#p005"]
 required = true
 
 [[obligation]]
@@ -19922,7 +20406,7 @@ target = "INT, INT, INT"
 note = "make-date with arguments of type INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-date.toml#t001_types_1"]
+cases = ["cases/translation/functions/make-date.toml#t001_types_1", "cases/translation/functions/make-date.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19933,7 +20417,7 @@ target = "BIGINT, INT, INT"
 note = "make-date with arguments of type BIGINT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-date.toml#t002_types_2"]
+cases = ["cases/translation/functions/make-date.toml#t002_types_2", "cases/translation/functions/make-date.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -19944,7 +20428,7 @@ target = "SMALLINT, INT, INT"
 note = "make-date with arguments of type SMALLINT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-date.toml#t003_types_3"]
+cases = ["cases/translation/functions/make-date.toml#t003_types_3", "cases/translation/functions/make-date.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -19955,7 +20439,7 @@ target = "INT, BIGINT, INT"
 note = "make-date with arguments of type INT, BIGINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-date.toml#t004_types_4"]
+cases = ["cases/translation/functions/make-date.toml#t004_types_4", "cases/translation/functions/make-date.rows.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -20098,7 +20582,7 @@ target = "BIGINT, INT, INT"
 note = "make-time with arguments of type BIGINT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-time.toml#t002_types_2"]
+cases = ["cases/translation/functions/make-time.toml#t002_types_2", "cases/translation/functions/make-time.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -20109,7 +20593,7 @@ target = "SMALLINT, INT, INT"
 note = "make-time with arguments of type SMALLINT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-time.toml#t003_types_3"]
+cases = ["cases/translation/functions/make-time.toml#t003_types_3", "cases/translation/functions/make-time.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -20120,7 +20604,7 @@ target = "INT, BIGINT, INT"
 note = "make-time with arguments of type INT, BIGINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-time.toml#t004_types_4"]
+cases = ["cases/translation/functions/make-time.toml#t004_types_4", "cases/translation/functions/make-time.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -20197,7 +20681,7 @@ target = "INT, INT, INT, INT, INT, INT"
 note = "make_timestamp of valid fields, a second of 60, and a day its month lacks. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp.p2.hand.toml#p003"]
+cases = ["cases/translation/functions/make-timestamp.p2.hand.toml#p003", "cases/translation/functions/make-timestamp.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -20208,7 +20692,7 @@ target = "INT, INT, INT, INT, INT, INT"
 note = "make-timestamp with arguments of type INT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp.toml#t001_types_1"]
+cases = ["cases/translation/functions/make-timestamp.toml#t001_types_1", "cases/translation/functions/make-timestamp.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -20219,7 +20703,7 @@ target = "BIGINT, INT, INT, INT, INT, INT"
 note = "make-timestamp with arguments of type BIGINT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp.toml#t002_types_2"]
+cases = ["cases/translation/functions/make-timestamp.toml#t002_types_2", "cases/translation/functions/make-timestamp.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -20230,7 +20714,7 @@ target = "SMALLINT, INT, INT, INT, INT, INT"
 note = "make-timestamp with arguments of type SMALLINT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp.toml#t003_types_3"]
+cases = ["cases/translation/functions/make-timestamp.toml#t003_types_3", "cases/translation/functions/make-timestamp.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -20241,7 +20725,7 @@ target = "INT, BIGINT, INT, INT, INT, INT"
 note = "make-timestamp with arguments of type INT, BIGINT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp.toml#t004_types_4"]
+cases = ["cases/translation/functions/make-timestamp.toml#t004_types_4", "cases/translation/functions/make-timestamp.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -20329,7 +20813,7 @@ target = "INT, INT, INT, INT, INT, INT"
 note = "make-timestamp-ltz with arguments of type INT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp-ltz.toml#t001_types_1"]
+cases = ["cases/translation/functions/make-timestamp-ltz.toml#t001_types_1", "cases/translation/functions/make-timestamp-ltz.rows.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -20340,7 +20824,7 @@ target = "BIGINT, INT, INT, INT, INT, INT"
 note = "make-timestamp-ltz with arguments of type BIGINT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp-ltz.toml#t002_types_2"]
+cases = ["cases/translation/functions/make-timestamp-ltz.toml#t002_types_2", "cases/translation/functions/make-timestamp-ltz.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -20351,7 +20835,7 @@ target = "SMALLINT, INT, INT, INT, INT, INT"
 note = "make-timestamp-ltz with arguments of type SMALLINT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp-ltz.toml#t003_types_3"]
+cases = ["cases/translation/functions/make-timestamp-ltz.toml#t003_types_3", "cases/translation/functions/make-timestamp-ltz.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -20362,7 +20846,7 @@ target = "INT, BIGINT, INT, INT, INT, INT"
 note = "make-timestamp-ltz with arguments of type INT, BIGINT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp-ltz.toml#t004_types_4"]
+cases = ["cases/translation/functions/make-timestamp-ltz.toml#t004_types_4", "cases/translation/functions/make-timestamp-ltz.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -20450,7 +20934,7 @@ target = "INT, INT, INT, INT, INT, INT"
 note = "make-timestamp-ntz with arguments of type INT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp-ntz.toml#t001_types_1"]
+cases = ["cases/translation/functions/make-timestamp-ntz.toml#t001_types_1", "cases/translation/functions/make-timestamp-ntz.rows.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -20461,7 +20945,7 @@ target = "BIGINT, INT, INT, INT, INT, INT"
 note = "make-timestamp-ntz with arguments of type BIGINT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp-ntz.toml#t002_types_2"]
+cases = ["cases/translation/functions/make-timestamp-ntz.toml#t002_types_2", "cases/translation/functions/make-timestamp-ntz.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -20472,7 +20956,7 @@ target = "SMALLINT, INT, INT, INT, INT, INT"
 note = "make-timestamp-ntz with arguments of type SMALLINT, INT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp-ntz.toml#t003_types_3"]
+cases = ["cases/translation/functions/make-timestamp-ntz.toml#t003_types_3", "cases/translation/functions/make-timestamp-ntz.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -20483,7 +20967,7 @@ target = "INT, BIGINT, INT, INT, INT, INT"
 note = "make-timestamp-ntz with arguments of type INT, BIGINT, INT, INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/make-timestamp-ntz.toml#t004_types_4"]
+cases = ["cases/translation/functions/make-timestamp-ntz.toml#t004_types_4", "cases/translation/functions/make-timestamp-ntz.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -20802,7 +21286,7 @@ target = "ARRAY<STRING>, ARRAY<INT>"
 note = "map-from-arrays with arguments of type ARRAY<STRING>, ARRAY<INT>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/map-from-arrays.toml#t002_types_2"]
+cases = ["cases/translation/functions/map-from-arrays.toml#t002_types_2", "cases/translation/functions/map-from-arrays.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -20813,7 +21297,7 @@ target = "ARRAY<INT>, ARRAY<STRING>"
 note = "map-from-arrays with arguments of type ARRAY<INT>, ARRAY<STRING>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/map-from-arrays.toml#t003_types_3"]
+cases = ["cases/translation/functions/map-from-arrays.toml#t003_types_3", "cases/translation/functions/map-from-arrays.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -20847,6 +21331,17 @@ note = "map-from-arrays with a STRING value where the page documents ARRAY<INT>.
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/map-from-arrays.toml#t010_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.map-from-entries.t006"
+form = "db.functions.map-from-entries"
+kind = "type_combination"
+target = "ARRAY<STRUCT<k:STRING,v:INT>>"
+note = "map_from_entries of an array of key-value structs, with a NULL value and an empty array. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/map-from-entries.structs.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -21534,12 +22029,34 @@ required = true
 [[obligation]]
 id = "db.functions.minussign.t004"
 form = "db.functions.minussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "INT, INT"
 note = "INT minus INT past the type's end. Hand-written for the phase-2 recording."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/minussign.overflow.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.minussign.t005"
+form = "db.functions.minussign"
+kind = "type_combination"
+target = "INT, INT"
+note = "INT minus INT inside the type, beside a NULL row, at both ends of its range. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/minussign.overflow.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.minussign.t006"
+form = "db.functions.minussign"
+kind = "type_combination"
+target = "INT, INT"
+note = "minussign with arguments of type INT, INT on values it accepts, so a recorded case returns rows for the INT, INT type obligation. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/minussign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -21616,7 +22133,7 @@ target = "STRING"
 note = "minute with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/minute.toml#t001_types_1"]
+cases = ["cases/translation/functions/minute.toml#t001_types_1", "cases/translation/functions/minute.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -21671,7 +22188,7 @@ target = "INT, INT"
 note = "mod with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mod.toml#t001_types_1"]
+cases = ["cases/translation/functions/mod.toml#t001_types_1", "cases/translation/functions/mod.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -21682,7 +22199,7 @@ target = "DECIMAL(10,2), INT"
 note = "mod with arguments of type DECIMAL(10,2), INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mod.toml#t002_types_2"]
+cases = ["cases/translation/functions/mod.toml#t002_types_2", "cases/translation/functions/mod.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -21693,7 +22210,7 @@ target = "DOUBLE, INT"
 note = "mod with arguments of type DOUBLE, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/mod.toml#t003_types_3"]
+cases = ["cases/translation/functions/mod.toml#t003_types_3", "cases/translation/functions/mod.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -21770,7 +22287,7 @@ target = "STRING"
 note = "month with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/month.toml#t001_types_1"]
+cases = ["cases/translation/functions/month.toml#t001_types_1", "cases/translation/functions/month.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -21825,7 +22342,7 @@ target = "STRING"
 note = "monthname with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/monthname.toml#t001_types_1"]
+cases = ["cases/translation/functions/monthname.toml#t001_types_1", "cases/translation/functions/monthname.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -22210,7 +22727,7 @@ target = "DATE, STRING"
 note = "next-day with arguments of type DATE, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/next-day.toml#t001_types_1"]
+cases = ["cases/translation/functions/next-day.toml#t001_types_1", "cases/translation/functions/next-day.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -22277,6 +22794,50 @@ note = "not with a DATE value where the page documents BOOLEAN."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/not.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t001"
+form = "db.functions.now"
+kind = "type_combination"
+target = "INT"
+note = "now keeps its type: LEAST with an earlier value of that type returns that value. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q001"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t002"
+form = "db.functions.now"
+kind = "error_parity"
+target = "INT"
+note = "now with a seconds precision of 3: Databricks takes a precision only from 7 to 9, so it rejects the statement. Hand-written."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q002"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t003"
+form = "db.functions.now"
+kind = "type_combination"
+target = "INT"
+note = "now lies in a sane range on every row. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q003"]
+required = true
+
+[[obligation]]
+id = "db.functions.now.t004"
+form = "db.functions.now"
+kind = "type_combination"
+target = "INT"
+note = "now at a seconds precision of 6 reads the same instant as now ( ) within one statement. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/now.props.hand.toml#q004"]
 required = true
 
 [[obligation]]
@@ -22386,7 +22947,7 @@ target = "STRING, INT"
 note = "nullif with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/nullif.toml#t002_types_2"]
+cases = ["cases/translation/functions/nullif.toml#t002_types_2", "cases/translation/functions/nullif.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -22397,7 +22958,7 @@ target = "INT, STRING"
 note = "nullif with arguments of type INT, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/nullif.toml#t003_types_3"]
+cases = ["cases/translation/functions/nullif.toml#t003_types_3", "cases/translation/functions/nullif.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -22518,7 +23079,7 @@ target = "STRING, INT"
 note = "nvl with arguments of type STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/nvl.toml#t002_types_2"]
+cases = ["cases/translation/functions/nvl.toml#t002_types_2", "cases/translation/functions/nvl.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -22595,7 +23156,7 @@ target = "INT, STRING, INT"
 note = "nvl2 with arguments of type INT, STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/nvl2.toml#t003_types_3"]
+cases = ["cases/translation/functions/nvl2.toml#t003_types_3", "cases/translation/functions/nvl2.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -22936,7 +23497,7 @@ target = "STRING"
 note = "parse-json with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-json.toml#t001_types_1"]
+cases = ["cases/translation/functions/parse-json.toml#t001_types_1", "cases/translation/functions/parse-json.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -22969,7 +23530,7 @@ target = "INT"
 note = "parse-timestamp with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-timestamp.toml#t001_types_1"]
+cases = ["cases/translation/functions/parse-timestamp.toml#t001_types_1", "cases/translation/functions/parse-timestamp.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -22980,7 +23541,7 @@ target = "STRING"
 note = "parse-timestamp with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-timestamp.toml#t002_types_2"]
+cases = ["cases/translation/functions/parse-timestamp.toml#t002_types_2", "cases/translation/functions/parse-timestamp.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -23002,7 +23563,7 @@ target = "DECIMAL(10,2)"
 note = "parse-timestamp with arguments of type DECIMAL(10,2)."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-timestamp.toml#t004_types_4"]
+cases = ["cases/translation/functions/parse-timestamp.toml#t004_types_4", "cases/translation/functions/parse-timestamp.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -23057,7 +23618,7 @@ target = "STRING, STRING"
 note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-url.pc.hand.toml#p003"]
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p003", "cases/translation/functions/parse-url.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -23068,7 +23629,7 @@ target = "STRING, STRING"
 note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-url.pc.hand.toml#p004"]
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p004", "cases/translation/functions/parse-url.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -23079,7 +23640,7 @@ target = "STRING, STRING"
 note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-url.pc.hand.toml#p005"]
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p005", "cases/translation/functions/parse-url.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -23090,7 +23651,7 @@ target = "STRING, STRING"
 note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-url.pc.hand.toml#p006"]
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p006", "cases/translation/functions/parse-url.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -23123,7 +23684,7 @@ target = "STRING, STRING"
 note = "parse-url with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/parse-url.toml#t001_types_1"]
+cases = ["cases/translation/functions/parse-url.toml#t001_types_1", "cases/translation/functions/parse-url.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -23937,7 +24498,7 @@ target = "INT, INT"
 note = "percentsign with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/percentsign.toml#t001_types_1"]
+cases = ["cases/translation/functions/percentsign.toml#t001_types_1", "cases/translation/functions/percentsign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -23948,7 +24509,7 @@ target = "DECIMAL(10,2), INT"
 note = "percentsign with arguments of type DECIMAL(10,2), INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/percentsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/percentsign.toml#t002_types_2", "cases/translation/functions/percentsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -23959,7 +24520,7 @@ target = "DOUBLE, INT"
 note = "percentsign with arguments of type DOUBLE, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/percentsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/percentsign.toml#t003_types_3", "cases/translation/functions/percentsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -24251,10 +24812,10 @@ required = true
 [[obligation]]
 id = "db.functions.plussign.t016"
 form = "db.functions.plussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "STRING"
 note = "A NULL literal beside a cast that rejects its text, on rows of a join. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand-left-join.hand.toml#t003_join_cast"]
 required = true
@@ -24306,10 +24867,10 @@ required = true
 [[obligation]]
 id = "db.functions.plussign.t001"
 form = "db.functions.plussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "INT"
 note = "An INT sum that overflows, read from the input rows, next to a NULL literal. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n001_overflow_input"]
 required = true
@@ -24317,10 +24878,10 @@ required = true
 [[obligation]]
 id = "db.functions.plussign.t002"
 form = "db.functions.plussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "STRING"
 note = "A cast of text that holds no number, read from the input rows, next to a NULL literal. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n002_malformed_cast_input"]
 required = true
@@ -24328,10 +24889,10 @@ required = true
 [[obligation]]
 id = "db.functions.plussign.t003"
 form = "db.functions.plussign"
-kind = "type_combination"
+kind = "error_parity"
 target = "INT"
 note = "A division by a zero read from the input rows, next to a NULL literal. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n003_divide_by_zero_input"]
 required = true
@@ -24345,6 +24906,50 @@ note = "The same overflowing sum read from a subquery of constants, next to a NU
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n004_overflow_subquery"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t021"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "STRING"
+note = "plussign with arguments of type STRING on values it accepts, so a recorded case returns rows for the STRING type obligation. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.rows.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t022"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "plussign with arguments of type INT on values it accepts, so a recorded case returns rows for the INT type obligation. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.rows.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t023"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "STRING"
+note = "plussign with arguments of type STRING on values it accepts, so a recorded case returns rows for the STRING type obligation. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.rows.np.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t024"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "plussign with arguments of type INT on values it accepts, so a recorded case returns rows for the INT type obligation. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.rows.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -24498,7 +25103,7 @@ target = "INT, INT"
 note = "pmod with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/pmod.toml#t001_types_1"]
+cases = ["cases/translation/functions/pmod.toml#t001_types_1", "cases/translation/functions/pmod.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -24509,7 +25114,7 @@ target = "DECIMAL(10,2), INT"
 note = "pmod with arguments of type DECIMAL(10,2), INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/pmod.toml#t002_types_2"]
+cases = ["cases/translation/functions/pmod.toml#t002_types_2", "cases/translation/functions/pmod.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -24520,7 +25125,7 @@ target = "DOUBLE, INT"
 note = "pmod with arguments of type DOUBLE, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/pmod.toml#t003_types_3"]
+cases = ["cases/translation/functions/pmod.toml#t003_types_3", "cases/translation/functions/pmod.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -25437,6 +26042,39 @@ cases = ["cases/translation/functions/rank.pd2.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.read-files.t001"
+form = "db.functions.read-files"
+kind = "effect"
+target = "no input"
+note = "read_files reads CSV files a query wrote, with the schema given."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/read-files.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.functions.read-files.t002"
+form = "db.functions.read-files"
+kind = "effect"
+target = "no input"
+note = "read_files reads JSON files a query wrote."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/read-files.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.functions.read-files.t003"
+form = "db.functions.read-files"
+kind = "effect"
+target = "no input"
+note = "read_files of a path holding no files fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/read-files.toml#e003"]
+required = true
+
+[[obligation]]
 id = "db.functions.reduce.t001"
 form = "db.functions.reduce"
 kind = "type_combination"
@@ -25664,7 +26302,7 @@ target = "STRING, STRING"
 note = "regexp-extract with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/regexp-extract.toml#t001_types_1"]
+cases = ["cases/translation/functions/regexp-extract.toml#t001_types_1", "cases/translation/functions/regexp-extract.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -25730,7 +26368,7 @@ target = "STRING, STRING"
 note = "regexp-extract-all with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/regexp-extract-all.toml#t001_types_1"]
+cases = ["cases/translation/functions/regexp-extract-all.toml#t001_types_1", "cases/translation/functions/regexp-extract-all.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -26797,7 +27435,7 @@ target = "INT"
 note = "The length of REPEAT of one byte to one more. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t002_above_limit"]
+cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t002_above_limit", "cases/translation/functions/repeat.rows-b.np.hand.toml#p001", "cases/translation/functions/repeat.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -26819,7 +27457,7 @@ target = "INT"
 note = "The length of REPEAT of two bytes to two bytes more. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t004_multibyte_above_limit"]
+cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t004_multibyte_above_limit", "cases/translation/functions/repeat.rows-b.np.hand.toml#p001", "cases/translation/functions/repeat.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -26830,7 +27468,7 @@ target = "INT"
 note = "The length of REPEAT of two bytes to more bytes than INT holds. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t005_multibyte_past_int"]
+cases = ["cases/translation/functions/repeat.jvm-limit.hand.toml#t005_multibyte_past_int", "cases/translation/functions/repeat.rows-b.np.hand.toml#p001", "cases/translation/functions/repeat.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -27347,7 +27985,7 @@ target = "INT"
 note = "The length of RPAD one past the longest string the JVM allocates. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t002_above_limit"]
+cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t002_above_limit", "cases/translation/functions/rpad.rows-b.np.hand.toml#p001", "cases/translation/functions/rpad.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -27369,7 +28007,7 @@ target = "INT"
 note = "The length of RPAD with a two-byte pad to one character more. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t004_multibyte_above_limit"]
+cases = ["cases/translation/functions/rpad.jvm-limit.hand.toml#t004_multibyte_above_limit", "cases/translation/functions/rpad.rows-b.np.hand.toml#p001", "cases/translation/functions/rpad.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -27483,6 +28121,28 @@ cases = ["cases/translation/functions/rtrim.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.schema-of-avro.t004"
+form = "db.functions.schema-of-avro"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_avro of a constant record schema of primitive fields, one of them a nullable union. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-avro.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-avro.t005"
+form = "db.functions.schema-of-avro"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_avro of a constant record schema with an array, a map and a nested record. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-avro.pa.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.schema-of-avro.t001"
 form = "db.functions.schema-of-avro"
 kind = "type_combination"
@@ -27513,6 +28173,61 @@ note = "schema-of-avro with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/schema-of-avro.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-csv.t005"
+form = "db.functions.schema-of-csv"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_csv of numbers, a boolean and text, one call per case. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-csv.c.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-csv.t006"
+form = "db.functions.schema-of-csv"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_csv of an empty record, one call per case. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-csv.c.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-csv.t007"
+form = "db.functions.schema-of-csv"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_csv of a quoted number and a date, one call per case. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-csv.c.np.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-csv.t008"
+form = "db.functions.schema-of-csv"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_csv of an integer past BIGINT and an exponent, one call per case. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-csv.c.np.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-csv.t009"
+form = "db.functions.schema-of-csv"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_csv of a timestamp, an empty field and NaN, one call per case. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-csv.c.np.hand.toml#p005"]
 required = true
 
 [[obligation]]
@@ -27557,6 +28272,39 @@ note = "schema-of-csv with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/schema-of-csv.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-json.t004"
+form = "db.functions.schema-of-json"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_json of an object of every JSON kind, nested. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-json.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-json.t005"
+form = "db.functions.schema-of-json"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_json merging the elements of an array: different keys, an integer beside a fraction, an empty array. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-json.more.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-json.t006"
+form = "db.functions.schema-of-json"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_json of scalars: a large integer, a decimal, an exponent, a date-like string and null. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-json.more.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -27623,6 +28371,17 @@ note = "schema-of-json-agg with a ARRAY<INT> value where the page documents STRI
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/schema-of-json-agg.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.schema-of-variant.t004"
+form = "db.functions.schema-of-variant"
+kind = "type_combination"
+target = "VARIANT"
+note = "schema_of_variant of a decimal, a large integer, an exponent, a boolean, JSON null and a mixed array. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-variant.more.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -27919,7 +28678,7 @@ target = "INT, INT, INT"
 note = "sequence with a step of 0 or the wrong sign. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/sequence.step-errors.np.hand.toml#p001"]
+cases = ["cases/translation/functions/sequence.step-errors.np.hand.toml#p001", "cases/translation/functions/sequence.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -27930,7 +28689,7 @@ target = "INT, INT, INT"
 note = "sequence with a step of 0 or the wrong sign. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/sequence.step-errors.np.hand.toml#p002"]
+cases = ["cases/translation/functions/sequence.step-errors.np.hand.toml#p002", "cases/translation/functions/sequence.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -27941,7 +28700,7 @@ target = "INT, INT, INT"
 note = "sequence with a step of 0 or the wrong sign. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/sequence.step-errors.np.hand.toml#p003"]
+cases = ["cases/translation/functions/sequence.step-errors.np.hand.toml#p003", "cases/translation/functions/sequence.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -27996,7 +28755,7 @@ target = "STRING, INT"
 note = "sequence of a STRING start that reads as a number. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/sequence.text.pa.hand.toml#p003"]
+cases = ["cases/translation/functions/sequence.text.pa.hand.toml#p003", "cases/translation/functions/sequence.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -28074,6 +28833,28 @@ note = "sequence with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/sequence.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.session-window.t006"
+form = "db.functions.session-window"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ"
+note = "session_window of a TIMESTAMP_NTZ column with a literal ten-minute gap in the select list, outside any aggregation, including milliseconds and NULL. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/session-window.select.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.session-window.t007"
+form = "db.functions.session-window"
+kind = "null_argument"
+target = "TIMESTAMP_NTZ, INT"
+note = "session_window grouping: rows closer than the gap share one session, the start of its first row and the end of its last row plus the gap. Hand-written for the trial-end recording."
+catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/session-window.select.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -28315,7 +29096,7 @@ target = "INT, BIGINT"
 note = "shiftleft by a BIGINT past INT. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/shiftleft.pb.hand.toml#p001"]
+cases = ["cases/translation/functions/shiftleft.pb.hand.toml#p001", "cases/translation/functions/shiftleft.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -28931,7 +29712,7 @@ target = "INT, INT"
 note = "slashsign with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slashsign.toml#t001_types_1"]
+cases = ["cases/translation/functions/slashsign.toml#t001_types_1", "cases/translation/functions/slashsign.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -28942,7 +29723,7 @@ target = "INTERVAL DAY, INT"
 note = "slashsign with arguments of type INTERVAL DAY, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slashsign.toml#t002_types_2"]
+cases = ["cases/translation/functions/slashsign.toml#t002_types_2", "cases/translation/functions/slashsign.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -28953,7 +29734,7 @@ target = "DECIMAL(10,2), INT"
 note = "slashsign with arguments of type DECIMAL(10,2), INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slashsign.toml#t003_types_3"]
+cases = ["cases/translation/functions/slashsign.toml#t003_types_3", "cases/translation/functions/slashsign.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -28964,7 +29745,7 @@ target = "INTERVAL YEAR TO MONTH, INT"
 note = "slashsign with arguments of type INTERVAL YEAR TO MONTH, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slashsign.toml#t004_types_4"]
+cases = ["cases/translation/functions/slashsign.toml#t004_types_4", "cases/translation/functions/slashsign.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -29030,7 +29811,7 @@ target = "ARRAY<INT>, INT, INT"
 note = "slice with a length past the end, a negative start, and a start of 0. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slice.p2.hand.toml#p003"]
+cases = ["cases/translation/functions/slice.p2.hand.toml#p003", "cases/translation/functions/slice.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29052,7 +29833,7 @@ target = "ARRAY<INT>, INT, INT"
 note = "slice with arguments of type ARRAY<INT>, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slice.toml#t001_types_1"]
+cases = ["cases/translation/functions/slice.toml#t001_types_1", "cases/translation/functions/slice.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29063,7 +29844,7 @@ target = "ARRAY<STRING>, INT, INT"
 note = "slice with arguments of type ARRAY<STRING>, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slice.toml#t002_types_2"]
+cases = ["cases/translation/functions/slice.toml#t002_types_2", "cases/translation/functions/slice.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29074,7 +29855,7 @@ target = "ARRAY<INT>, BIGINT, INT"
 note = "slice with arguments of type ARRAY<INT>, BIGINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slice.toml#t003_types_3"]
+cases = ["cases/translation/functions/slice.toml#t003_types_3", "cases/translation/functions/slice.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -29085,7 +29866,7 @@ target = "ARRAY<INT>, SMALLINT, INT"
 note = "slice with arguments of type ARRAY<INT>, SMALLINT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/slice.toml#t004_types_4"]
+cases = ["cases/translation/functions/slice.toml#t004_types_4", "cases/translation/functions/slice.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -29162,7 +29943,7 @@ target = "STRING"
 note = "smallint with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/smallint.toml#t003_types_3"]
+cases = ["cases/translation/functions/smallint.toml#t003_types_3", "cases/translation/functions/smallint.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29338,7 +30119,7 @@ target = "INT"
 note = "The length of SPACE one past the longest string the JVM allocates. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/space.jvm-limit.hand.toml#t002_above_limit"]
+cases = ["cases/translation/functions/space.jvm-limit.hand.toml#t002_above_limit", "cases/translation/functions/space.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29503,7 +30284,7 @@ target = "STRING, STRING, INT"
 note = "split-part with arguments of type STRING, STRING, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/split-part.toml#t001_types_1"]
+cases = ["cases/translation/functions/split-part.toml#t001_types_1", "cases/translation/functions/split-part.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29514,7 +30295,7 @@ target = "STRING, STRING, BIGINT"
 note = "split-part with arguments of type STRING, STRING, BIGINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/split-part.toml#t002_types_2"]
+cases = ["cases/translation/functions/split-part.toml#t002_types_2", "cases/translation/functions/split-part.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -29525,7 +30306,7 @@ target = "STRING, STRING, SMALLINT"
 note = "split-part with arguments of type STRING, STRING, SMALLINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/split-part.toml#t003_types_3"]
+cases = ["cases/translation/functions/split-part.toml#t003_types_3", "cases/translation/functions/split-part.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -29900,6 +30681,17 @@ note = "st-asgeojson with a STRING value where the page documents GEOGRAPHY(4326
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/st-asgeojson.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-astext.t005"
+form = "db.functions.st-astext"
+kind = "type_combination"
+target = "STRING"
+note = "st_astext and st_aswkt of coordinates that need many digits, negative zero, large and tiny values. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-astext.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -31087,7 +31879,7 @@ target = "STRING"
 note = "st-geogfromgeojson with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/st-geogfromgeojson.toml#t001_types_1"]
+cases = ["cases/translation/functions/st-geogfromgeojson.toml#t001_types_1", "cases/translation/functions/st-geogfromgeojson.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -31113,6 +31905,39 @@ cases = ["cases/translation/functions/st-geogfromgeojson.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.st-geogfromtext.t004"
+form = "db.functions.st-geogfromtext"
+kind = "error_parity"
+target = "STRING"
+note = "st-geogfromtext: st-geogfromtext of 'POINT(181 0)', at or past longitude 180 or latitude 90. Hand-written for the trial-end recording."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geogfromtext.b.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geogfromtext.t005"
+form = "db.functions.st-geogfromtext"
+kind = "error_parity"
+target = "STRING"
+note = "st-geogfromtext: st-geogfromtext of 'POINT(0 91)', at or past longitude 180 or latitude 90. Hand-written for the trial-end recording."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geogfromtext.b.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geogfromtext.t006"
+form = "db.functions.st-geogfromtext"
+kind = "type_combination"
+target = "STRING"
+note = "st-geogfromtext: st-geogfromtext of 'POINT(-180 -90)', at or past longitude 180 or latitude 90. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geogfromtext.b.np.hand.toml#p003"]
+required = true
+
+[[obligation]]
 id = "db.functions.st-geogfromtext.t001"
 form = "db.functions.st-geogfromtext"
 kind = "type_combination"
@@ -31120,7 +31945,7 @@ target = "STRING"
 note = "st-geogfromtext with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/st-geogfromtext.toml#t001_types_1"]
+cases = ["cases/translation/functions/st-geogfromtext.toml#t001_types_1", "cases/translation/functions/st-geogfromtext.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -31153,7 +31978,7 @@ target = "BINARY"
 note = "st-geogfromwkb with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/st-geogfromwkb.toml#t001_types_1"]
+cases = ["cases/translation/functions/st-geogfromwkb.toml#t001_types_1", "cases/translation/functions/st-geogfromwkb.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -31186,7 +32011,7 @@ target = "STRING"
 note = "st-geogfromwkt with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/st-geogfromwkt.toml#t001_types_1"]
+cases = ["cases/translation/functions/st-geogfromwkt.toml#t001_types_1", "cases/translation/functions/st-geogfromwkt.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -31388,6 +32213,17 @@ cases = ["cases/translation/functions/st-geomfromgeohash.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.st-geomfromgeojson.t004"
+form = "db.functions.st-geomfromgeojson"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromgeojson of a point, a polygon, a fraction, extra members and NULL, read back as text and SRID. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromgeojson.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.st-geomfromgeojson.t001"
 form = "db.functions.st-geomfromgeojson"
 kind = "type_combination"
@@ -31395,7 +32231,7 @@ target = "STRING"
 note = "st-geomfromgeojson with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/st-geomfromgeojson.toml#t001_types_1"]
+cases = ["cases/translation/functions/st-geomfromgeojson.toml#t001_types_1", "cases/translation/functions/st-geomfromgeojson.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -31421,6 +32257,28 @@ cases = ["cases/translation/functions/st-geomfromgeojson.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.st-geomfromtext.t004"
+form = "db.functions.st-geomfromtext"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromtext of valid WKT of each kind, an empty point, a Z point and NULL, read back as text, GeoJSON and SRID. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromtext.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-geomfromtext.t005"
+form = "db.functions.st-geomfromtext"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromtext with an SRID argument, and lower-case WKT with extra spaces. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromtext.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.st-geomfromtext.t001"
 form = "db.functions.st-geomfromtext"
 kind = "type_combination"
@@ -31428,7 +32286,7 @@ target = "STRING"
 note = "st-geomfromtext with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/st-geomfromtext.toml#t001_types_1"]
+cases = ["cases/translation/functions/st-geomfromtext.toml#t001_types_1", "cases/translation/functions/st-geomfromtext.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -31454,6 +32312,17 @@ cases = ["cases/translation/functions/st-geomfromtext.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.st-geomfromwkb.t004"
+form = "db.functions.st-geomfromwkb"
+kind = "type_combination"
+target = "BINARY"
+note = "st_geomfromwkb of little- and big-endian WKB points, a two-point linestring and NULL, read back as text and WKB. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromwkb.c.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.st-geomfromwkb.t001"
 form = "db.functions.st-geomfromwkb"
 kind = "type_combination"
@@ -31461,7 +32330,7 @@ target = "BINARY"
 note = "st-geomfromwkb with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/st-geomfromwkb.toml#t001_types_1"]
+cases = ["cases/translation/functions/st-geomfromwkb.toml#t001_types_1", "cases/translation/functions/st-geomfromwkb.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -31487,6 +32356,17 @@ cases = ["cases/translation/functions/st-geomfromwkb.toml#t004_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.st-geomfromwkt.t004"
+form = "db.functions.st-geomfromwkt"
+kind = "type_combination"
+target = "STRING"
+note = "st_geomfromwkt of valid WKT of each kind, an empty point and NULL, read back as text, GeoJSON and SRID. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-geomfromwkt.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.st-geomfromwkt.t001"
 form = "db.functions.st-geomfromwkt"
 kind = "type_combination"
@@ -31494,7 +32374,7 @@ target = "STRING"
 note = "st-geomfromwkt with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/st-geomfromwkt.toml#t001_types_1"]
+cases = ["cases/translation/functions/st-geomfromwkt.toml#t001_types_1", "cases/translation/functions/st-geomfromwkt.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -32969,6 +33849,17 @@ note = "st-setpoint with a STRING value where the page documents GEOGRAPHY(4326)
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/st-setpoint.toml#t010_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.st-setsrid.t006"
+form = "db.functions.st-setsrid"
+kind = "type_combination"
+target = "STRING, INT"
+note = "st_setsrid of a geometry to 4326, 3857 and 0, and of a NULL geometry or NULL SRID. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/st-setsrid.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -36565,7 +37456,7 @@ target = "STRING, BIGINT"
 note = "substr at a BIGINT position past INT. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/substr.substr.pb.hand.toml#p001"]
+cases = ["cases/translation/functions/substr.substr.pb.hand.toml#p001", "cases/translation/functions/substr.substr.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -37654,7 +38545,7 @@ target = "STRING"
 note = "time with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time.toml#t002_types_2"]
+cases = ["cases/translation/functions/time.toml#t002_types_2", "cases/translation/functions/time.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -37896,7 +38787,7 @@ target = "INT"
 note = "time-from-micros with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-micros.toml#t001_types_1"]
+cases = ["cases/translation/functions/time-from-micros.toml#t001_types_1", "cases/translation/functions/time-from-micros.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -37907,7 +38798,7 @@ target = "BIGINT"
 note = "time-from-micros with arguments of type BIGINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-micros.toml#t002_types_2"]
+cases = ["cases/translation/functions/time-from-micros.toml#t002_types_2", "cases/translation/functions/time-from-micros.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -37918,7 +38809,7 @@ target = "SMALLINT"
 note = "time-from-micros with arguments of type SMALLINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-micros.toml#t003_types_3"]
+cases = ["cases/translation/functions/time-from-micros.toml#t003_types_3", "cases/translation/functions/time-from-micros.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -37951,7 +38842,7 @@ target = "INT"
 note = "time-from-millis with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-millis.toml#t001_types_1"]
+cases = ["cases/translation/functions/time-from-millis.toml#t001_types_1", "cases/translation/functions/time-from-millis.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -37962,7 +38853,7 @@ target = "BIGINT"
 note = "time-from-millis with arguments of type BIGINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-millis.toml#t002_types_2"]
+cases = ["cases/translation/functions/time-from-millis.toml#t002_types_2", "cases/translation/functions/time-from-millis.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -37973,7 +38864,7 @@ target = "SMALLINT"
 note = "time-from-millis with arguments of type SMALLINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-millis.toml#t003_types_3"]
+cases = ["cases/translation/functions/time-from-millis.toml#t003_types_3", "cases/translation/functions/time-from-millis.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -38006,7 +38897,7 @@ target = "INT"
 note = "time-from-seconds with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-seconds.toml#t001_types_1"]
+cases = ["cases/translation/functions/time-from-seconds.toml#t001_types_1", "cases/translation/functions/time-from-seconds.rows.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -38017,7 +38908,7 @@ target = "DECIMAL(10,2)"
 note = "time-from-seconds with arguments of type DECIMAL(10,2)."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-seconds.toml#t002_types_2"]
+cases = ["cases/translation/functions/time-from-seconds.toml#t002_types_2", "cases/translation/functions/time-from-seconds.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -38028,7 +38919,7 @@ target = "DOUBLE"
 note = "time-from-seconds with arguments of type DOUBLE."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-from-seconds.toml#t003_types_3"]
+cases = ["cases/translation/functions/time-from-seconds.toml#t003_types_3", "cases/translation/functions/time-from-seconds.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -38160,7 +39051,7 @@ target = "STRING, TIME"
 note = "time-trunc with arguments of type STRING, TIME."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/time-trunc.toml#t001_types_1"]
+cases = ["cases/translation/functions/time-trunc.toml#t001_types_1", "cases/translation/functions/time-trunc.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -38248,7 +39139,7 @@ target = "STRING"
 note = "timestamp with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/timestamp.toml#t004_types_4"]
+cases = ["cases/translation/functions/timestamp.toml#t004_types_4", "cases/translation/functions/timestamp.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -38633,7 +39524,7 @@ target = "STRING"
 note = "tinyint with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/tinyint.toml#t003_types_3"]
+cases = ["cases/translation/functions/tinyint.toml#t003_types_3", "cases/translation/functions/tinyint.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -38677,7 +39568,7 @@ target = "STRING"
 note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-binary.pc.hand.toml#p001"]
+cases = ["cases/translation/functions/to-binary.pc.hand.toml#p001", "cases/translation/functions/to-binary.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -38688,7 +39579,7 @@ target = "STRING"
 note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-binary.pc.hand.toml#p002"]
+cases = ["cases/translation/functions/to-binary.pc.hand.toml#p002", "cases/translation/functions/to-binary.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -38743,7 +39634,7 @@ target = "STRING"
 note = "to-binary with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-binary.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-binary.toml#t001_types_1", "cases/translation/functions/to-binary.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -38967,6 +39858,28 @@ cases = ["cases/translation/functions/to-char.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.to-csv.t004"
+form = "db.functions.to-csv"
+kind = "type_combination"
+target = "STRING, DOUBLE"
+note = "to_csv of a string needing quotes, a comma, a quote, a newline, empty and NULL, beside DOUBLE values. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-csv.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-csv.t005"
+form = "db.functions.to-csv"
+kind = "type_combination"
+target = "DATE, TIMESTAMP, BOOLEAN, DECIMAL(5,2)"
+note = "to_csv of DATE, TIMESTAMP, BOOLEAN and DECIMAL fields. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-csv.more.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.to-csv.t001"
 form = "db.functions.to-csv"
 kind = "type_combination"
@@ -39007,7 +39920,7 @@ target = "STRING"
 note = "to-date with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-date.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-date.toml#t001_types_1", "cases/translation/functions/to-date.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39073,7 +39986,7 @@ target = "STRING"
 note = "to-geography with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-geography.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-geography.toml#t001_types_1", "cases/translation/functions/to-geography.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39084,7 +39997,7 @@ target = "BINARY"
 note = "to-geography with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-geography.toml#t002_types_2"]
+cases = ["cases/translation/functions/to-geography.toml#t002_types_2", "cases/translation/functions/to-geography.rows-b.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -39110,6 +40023,28 @@ cases = ["cases/translation/functions/to-geography.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.to-geometry.t005"
+form = "db.functions.to-geometry"
+kind = "type_combination"
+target = "STRING"
+note = "to_geometry of WKT, EWKT with an SRID, GeoJSON and NULL, read back as text and SRID. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-geometry.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-geometry.t006"
+form = "db.functions.to-geometry"
+kind = "type_combination"
+target = "BINARY"
+note = "to_geometry of WKB, read back as text. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-geometry.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.to-geometry.t001"
 form = "db.functions.to-geometry"
 kind = "type_combination"
@@ -39117,7 +40052,7 @@ target = "STRING"
 note = "to-geometry with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-geometry.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-geometry.toml#t001_types_1", "cases/translation/functions/to-geometry.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39128,7 +40063,7 @@ target = "BINARY"
 note = "to-geometry with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-geometry.toml#t002_types_2"]
+cases = ["cases/translation/functions/to-geometry.toml#t002_types_2", "cases/translation/functions/to-geometry.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -39151,6 +40086,50 @@ note = "to-geometry with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/to-geometry.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-json.t005"
+form = "db.functions.to-json"
+kind = "type_combination"
+target = "STRING, INT"
+note = "to_json of a struct whose string needs escapes, a quote, a backslash, a newline and a control character, and whose NULL field is left out. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-json.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-json.t006"
+form = "db.functions.to-json"
+kind = "type_combination"
+target = "DOUBLE, DECIMAL(5,2), DATE, TIMESTAMP, BOOLEAN"
+note = "to_json of DOUBLE, DECIMAL, DATE, TIMESTAMP and BOOLEAN fields, with NaN, negative zero and a large double. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-json.more.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-json.t007"
+form = "db.functions.to-json"
+kind = "type_combination"
+target = "ARRAY<INT>, MAP<STRING,INT>"
+note = "to_json of an array with NULL elements, a map with a NULL value and an INT key, and an array of structs. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-json.more.np.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-json.t008"
+form = "db.functions.to-json"
+kind = "type_combination"
+target = "VARIANT"
+note = "to_json of a VARIANT with nested values, a decimal with a trailing zero, a large integer and an escaped string. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-json.more.np.hand.toml#p004"]
 required = true
 
 [[obligation]]
@@ -39370,7 +40349,7 @@ target = "STRING"
 note = "to-time with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-time.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-time.toml#t001_types_1", "cases/translation/functions/to-time.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39414,7 +40393,7 @@ target = "STRING"
 note = "to-timestamp with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-timestamp.toml#t002_types_2"]
+cases = ["cases/translation/functions/to-timestamp.toml#t002_types_2", "cases/translation/functions/to-timestamp.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39491,7 +40470,7 @@ target = "STRING"
 note = "to-timestamp-ltz with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-timestamp-ltz.toml#t002_types_2"]
+cases = ["cases/translation/functions/to-timestamp-ltz.toml#t002_types_2", "cases/translation/functions/to-timestamp-ltz.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39557,7 +40536,7 @@ target = "STRING"
 note = "to-timestamp-ntz with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-timestamp-ntz.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-timestamp-ntz.toml#t001_types_1", "cases/translation/functions/to-timestamp-ntz.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39623,7 +40602,7 @@ target = "STRING"
 note = "to-unix-timestamp with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-unix-timestamp.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-unix-timestamp.toml#t001_types_1", "cases/translation/functions/to-unix-timestamp.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39656,7 +40635,7 @@ target = "TIMESTAMP, STRING"
 note = "to-utc-timestamp with arguments of type TIMESTAMP, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-utc-timestamp.toml#t001_types_1"]
+cases = ["cases/translation/functions/to-utc-timestamp.toml#t001_types_1", "cases/translation/functions/to-utc-timestamp.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -39667,7 +40646,7 @@ target = "TIMESTAMP_NTZ, STRING"
 note = "to-utc-timestamp with arguments of type TIMESTAMP_NTZ, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-utc-timestamp.toml#t002_types_2"]
+cases = ["cases/translation/functions/to-utc-timestamp.toml#t002_types_2", "cases/translation/functions/to-utc-timestamp.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39880,6 +40859,17 @@ cases = ["cases/translation/functions/to-varchar.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.to-variant-object.t007"
+form = "db.functions.to-variant-object"
+kind = "type_combination"
+target = "INT, DOUBLE, DECIMAL(5,2), DATE"
+note = "to_variant_object of a struct with a NULL field, a nested struct, an array, a DOUBLE, a DECIMAL and a DATE. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-variant-object.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.to-variant-object.t001"
 form = "db.functions.to-variant-object"
 kind = "type_combination"
@@ -39943,6 +40933,39 @@ note = "to-variant-object with a ARRAY<INT> value where the page documents STRIN
 catches = "an error where Databricks accepts the value, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/to-variant-object.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-xml.t005"
+form = "db.functions.to-xml"
+kind = "type_combination"
+target = "STRING, DOUBLE"
+note = "to_xml of a struct whose string needs escaping, with a NULL field and a DOUBLE. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-xml.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-xml.t006"
+form = "db.functions.to-xml"
+kind = "type_combination"
+target = "INT"
+note = "to_xml of a nested struct and an array field, and with a rowTag option. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-xml.more.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-xml.t007"
+form = "db.functions.to-xml"
+kind = "type_combination"
+target = "DATE, TIMESTAMP"
+note = "to_xml of a field named with the attribute prefix, a DATE and a TIMESTAMP. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-xml.more.np.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -40778,7 +41801,7 @@ target = "ARRAY<INT>, INT"
 note = "try-element-at with arguments of type ARRAY<INT>, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/try-element-at.toml#t001_types_1"]
+cases = ["cases/translation/functions/try-element-at.toml#t001_types_1", "cases/translation/functions/try-element-at.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -40789,7 +41812,7 @@ target = "ARRAY<STRING>, INT"
 note = "try-element-at with arguments of type ARRAY<STRING>, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/try-element-at.toml#t002_types_2"]
+cases = ["cases/translation/functions/try-element-at.toml#t002_types_2", "cases/translation/functions/try-element-at.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -40811,7 +41834,7 @@ target = "ARRAY<INT>, SMALLINT"
 note = "try-element-at with arguments of type ARRAY<INT>, SMALLINT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/try-element-at.toml#t004_types_4"]
+cases = ["cases/translation/functions/try-element-at.toml#t004_types_4", "cases/translation/functions/try-element-at.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -42102,6 +43125,17 @@ cases = ["cases/translation/functions/try-to-geography.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.try-to-geometry.t005"
+form = "db.functions.try-to-geometry"
+kind = "type_combination"
+target = "STRING"
+note = "try_to_geometry of valid WKT and EWKT beside text that does not parse. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/try-to-geometry.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.try-to-geometry.t001"
 form = "db.functions.try-to-geometry"
 kind = "type_combination"
@@ -42506,6 +43540,17 @@ note = "try-variant-get with a STRING value where the page documents VARIANT. Ar
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/try-variant-get.lit.toml#t009_wrong_kind_lit"]
+required = true
+
+[[obligation]]
+id = "db.functions.try-variant-get.t013"
+form = "db.functions.try-variant-get"
+kind = "type_combination"
+target = "VARIANT"
+note = "try_variant_get where variant_get would raise: a fraction as INT, text as INT, a decimal overflow, plus a nested path and an array. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/try-variant-get.more.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -43704,7 +44749,7 @@ target = "STRING"
 note = "unbase64 without padding, of one character, and with padding inside. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/unbase64.pb.hand.toml#p002"]
+cases = ["cases/translation/functions/unbase64.pb.hand.toml#p002", "cases/translation/functions/unbase64.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -43715,7 +44760,7 @@ target = "STRING"
 note = "unbase64 without padding, of one character, and with padding inside. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/unbase64.pb.hand.toml#p003"]
+cases = ["cases/translation/functions/unbase64.pb.hand.toml#p003", "cases/translation/functions/unbase64.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -44067,7 +45112,7 @@ target = "STRING"
 note = "unix_timestamp of text with a pattern, and text it does not fit. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/unix-timestamp.ptf.hand.toml#p002"]
+cases = ["cases/translation/functions/unix-timestamp.ptf.hand.toml#p002", "cases/translation/functions/unix-timestamp.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -44122,7 +45167,7 @@ target = "STRING"
 note = "url_decode of an invalid escape, a non-UTF-8 byte and a plus. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/url-decode.pb.hand.toml#p001"]
+cases = ["cases/translation/functions/url-decode.pb.hand.toml#p001", "cases/translation/functions/url-decode.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -45864,6 +46909,28 @@ cases = ["cases/translation/functions/variant-explode.hand.toml#t001_array"]
 required = true
 
 [[obligation]]
+id = "db.functions.variant-explode.t005"
+form = "db.functions.variant-explode"
+kind = "type_combination"
+target = "INT"
+note = "variant_explode of an object keeps its keys, with a JSON null value. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant-explode.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.variant-explode.t006"
+form = "db.functions.variant-explode"
+kind = "type_combination"
+target = "VARIANT"
+note = "variant_explode of each row's value through LATERAL: an array, an object, a scalar, an empty array and NULL. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant-explode.more.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.variant-explode.t002"
 form = "db.functions.variant-explode"
 kind = "type_combination"
@@ -45919,6 +46986,17 @@ cases = ["cases/translation/functions/variant-explode-outer.hand.toml#t002_objec
 required = true
 
 [[obligation]]
+id = "db.functions.variant-explode-outer.t006"
+form = "db.functions.variant-explode-outer"
+kind = "type_combination"
+target = "VARIANT"
+note = "variant_explode_outer of each row's value through LATERAL: an array, an empty object, a scalar and NULL. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant-explode-outer.more.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.variant-explode-outer.t003"
 form = "db.functions.variant-explode-outer"
 kind = "type_combination"
@@ -45952,6 +47030,28 @@ cases = ["cases/translation/functions/variant-explode-outer.toml#t004_wrong_kind
 required = true
 
 [[obligation]]
+id = "db.functions.variant-get.t013"
+form = "db.functions.variant-get"
+kind = "type_combination"
+target = "VARIANT"
+note = "variant_get of numbers that fit DECIMAL(5,2), one rounded to its scale. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant-get.c.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.variant-get.t014"
+form = "db.functions.variant-get"
+kind = "error_parity"
+target = "VARIANT"
+note = "variant_get of a number too large for DECIMAL(5,2), which raises. Hand-written for the trial-end recording."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant-get.c.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.variant-get.t001"
 form = "db.functions.variant-get"
 kind = "type_combination"
@@ -45959,7 +47059,7 @@ target = "VARIANT"
 note = "variant_get with a path and type. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/variant-get.hand.toml#t001_path"]
+cases = ["cases/translation/functions/variant-get.hand.toml#t001_path", "cases/translation/functions/variant-get.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -45981,7 +47081,7 @@ target = "VARIANT"
 note = "variant-get with arguments of type VARIANT, STRING, STRING. Arguments 2 onward inlined as constants."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/variant-get.lit.toml#t001_types_1_lit"]
+cases = ["cases/translation/functions/variant-get.lit.toml#t001_types_1_lit", "cases/translation/functions/variant-get.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -46026,6 +47126,39 @@ note = "variant-get with a STRING value where the page documents VARIANT. Argume
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/variant-get.lit.toml#t009_wrong_kind_lit"]
+required = true
+
+[[obligation]]
+id = "db.functions.variant-get.t015"
+form = "db.functions.variant-get"
+kind = "type_combination"
+target = "VARIANT"
+note = "variant_get by key, nested array index, missing path, top-level index and to DOUBLE and BOOLEAN. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant-get.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.variant-get.t016"
+form = "db.functions.variant-get"
+kind = "type_combination"
+target = "VARIANT"
+note = "variant_get of an object and an array as STRING, VARIANT and ARRAY<STRING>, and a quoted number as INT. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant-get.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.variant-get.t017"
+form = "db.functions.variant-get"
+kind = "error_parity"
+target = "VARIANT"
+note = "variant_get of numbers as DECIMAL(5,2), one that fits and one that does not. Hand-written for the trial-end recording."
+catches = "a value returned where Databricks rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variant-get.np.hand.toml#p005"]
 required = true
 
 [[obligation]]
@@ -46135,7 +47268,7 @@ target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
 note = "a cosine similarity of vectors of unequal dimensions, one holding a NULL element. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/vector-cosine-similarity.dimensions.pf.hand.toml#p001"]
+cases = ["cases/translation/functions/vector-cosine-similarity.dimensions.pf.hand.toml#p001", "cases/translation/functions/vector-cosine-similarity.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -46223,7 +47356,7 @@ target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
 note = "an inner product of vectors of unequal dimensions, one holding a NULL element. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/vector-inner-product.dimensions.pf.hand.toml#p001"]
+cases = ["cases/translation/functions/vector-inner-product.dimensions.pf.hand.toml#p001", "cases/translation/functions/vector-inner-product.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -46744,6 +47877,17 @@ cases = ["cases/translation/functions/width-bucket.toml#t013_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.window.t006"
+form = "db.functions.window"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ"
+note = "window of a TIMESTAMP_NTZ column with a literal ten-minute duration, including a boundary instant and NULL. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.literal.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.window.t001"
 form = "db.functions.window"
 kind = "type_combination"
@@ -46751,7 +47895,7 @@ target = "TIMESTAMP, STRING"
 note = "window with arguments of type TIMESTAMP, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/window.toml#t001_types_1"]
+cases = ["cases/translation/functions/window.toml#t001_types_1", "cases/translation/functions/window.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -46762,7 +47906,7 @@ target = "TIMESTAMP_NTZ, STRING"
 note = "window with arguments of type TIMESTAMP_NTZ, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/window.toml#t002_types_2"]
+cases = ["cases/translation/functions/window.toml#t002_types_2", "cases/translation/functions/window.rows.np.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -46796,6 +47940,17 @@ note = "window with a STRING value where the page documents TIMESTAMP."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/window.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.window-time.t002"
+form = "db.functions.window-time"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "window-time: window_time over a tumbling window grouping. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window-time.b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -48038,7 +49193,7 @@ target = "BINARY"
 note = "zstd-decompress with arguments of type BINARY."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/zstd-decompress.toml#t001_types_1"]
+cases = ["cases/translation/functions/zstd-decompress.toml#t001_types_1", "cases/translation/functions/zstd-decompress.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]

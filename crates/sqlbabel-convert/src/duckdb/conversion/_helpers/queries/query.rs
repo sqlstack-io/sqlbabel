@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -87,7 +88,8 @@ fn select(
             outputs: false,
             options,
         };
-        outputs.push(projected(item, site)?);
+        let (name, value) = projected(item, site)?;
+        outputs.push((name, returned(value, site)));
     }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
@@ -336,6 +338,8 @@ fn input_fixture(
         alias: None,
         outputs: Vec::new(),
         never_null,
+        bound: Vec::new(),
+        aliases: Vec::new(),
     };
     Ok((
         format!(

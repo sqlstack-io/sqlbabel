@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_blocks::semi_structured::main::json_output::json_output;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -35,8 +36,8 @@ use crate::databricks::conversion::constants::{
     CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_LEAST_NORMAL, FLOAT_TEXT_DIGITS,
     FLOAT_TEXT_ERROR, FUNCTION_KIND, IDENTIFIER_NAME, JAVA_FLOAT_TEXT_LIMIT, LAMBDA_ELEMENT,
     LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
-    SET_OPERATION_RULE, SHAPE_EQUALITY, SHAPE_RESULT_ERROR, UNION_KIND, VALUES_KIND,
-    VARIANT_ESCAPE_ERROR, WINDOW_KIND,
+    SET_OPERATION_RULE, SHAPE_EQUALITY, SHAPE_RESULT_ERROR, SHAPE_TEXT_DIVERGENCE, UNION_KIND,
+    VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -509,10 +510,13 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
         DatabricksType::Struct(fields) => struct_text(&emitted.sql, fields),
         DatabricksType::Variant => variant_text(&emitted.sql, log),
-        shape if shape.is_shape() => format!(
-            "(CASE WHEN {} IS NULL THEN NULL ELSE CAST(error('{SHAPE_RESULT_ERROR}') AS VARCHAR) END)",
-            emitted.sql
-        ),
+        shape if shape.is_shape() => {
+            log.divergence(SHAPE_TEXT_DIVERGENCE, &shape_key(shape));
+            format!(
+                "(CASE WHEN {} IS NULL THEN NULL ELSE CAST(error('{SHAPE_RESULT_ERROR}') AS VARCHAR) END)",
+                emitted.sql
+            )
+        }
         DatabricksType::Null => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
@@ -1384,6 +1388,7 @@ fn positioned(scope: &Scope, position: usize) -> Result<Emitted, Refusal> {
     Ok(Emitted {
         sql: position.to_string(),
         literal: None,
+        srid: None,
         ..output.clone()
     })
 }
@@ -1527,4 +1532,13 @@ fn relation_columns(scope: &Scope, relation: &str) -> Result<Vec<(String, Emitte
 /// Whether `names` holds `name`, compared without case.
 fn listed(names: &[String], name: &str) -> bool {
     names.iter().any(|listed| listed.eq_ignore_ascii_case(name))
+}
+
+/// The cast key of the shape type `shape`, GEOMETRY or GEOGRAPHY, whose result column raises.
+fn shape_key(shape: DatabricksType) -> String {
+    let name = match shape {
+        DatabricksType::Geography(_) => "GEOGRAPHY",
+        _ => "GEOMETRY",
+    };
+    Construct::new(ConstructFamily::Cast, name).key()
 }

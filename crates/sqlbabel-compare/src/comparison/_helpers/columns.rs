@@ -1,13 +1,16 @@
 //! The column checks and row rules shared by the comparisons with a replay.
 
+use arrow::datatypes::DataType;
 use sqlbabel_policy::policy::main::matching_type_equality::matching_type_equality;
 use sqlbabel_policy::policy::models::{
-    ColumnNameMatching, ComparatorPolicy, TimestampTzComparison,
+    ColumnNameMatching, ComparatorPolicy, TimestampTzComparison, TypeEquality,
 };
 
 use crate::comparison::_helpers::rows::RowRules;
 use crate::comparison::_helpers::type_names::duckdb_type_name;
-use crate::comparison::constants::SEMI_STRUCTURED_TYPES;
+use crate::comparison::constants::{
+    ARRAY_START, SEMI_STRUCTURED_TYPES, STRUCT_START, UNNAMED_DUCKDB_FIELD, UNNAMED_RECORDED_FIELD,
+};
 use crate::comparison::models::{Mismatch, MismatchKind, RecordedResult, RowOrder};
 use crate::values::models::ResultSet;
 
@@ -44,13 +47,11 @@ pub(crate) fn check_columns(
             });
         }
         let duckdb_type = duckdb_type_name(field.data_type());
-        if matching_type_equality(
+        if !admitted(
             &comparator.type_equality,
             &column.snowflake_type,
-            &duckdb_type,
-        )
-        .is_none()
-        {
+            field.data_type(),
+        ) {
             return Err(Mismatch {
                 kind: MismatchKind::ColumnType,
                 detail: format!(
@@ -61,6 +62,66 @@ pub(crate) fn check_columns(
         }
     }
     Ok(())
+}
+
+/// Whether a declared type equality admits the recorded type `recorded` and DuckDB's `data_type`: as written, or, for a recorded `ARRAY<element>` or `STRUCT<name type, ...>` beside a DuckDB list or struct, element by element and field by field, each field of the same name or both unnamed.
+fn admitted(type_equality: &[TypeEquality], recorded: &str, data_type: &DataType) -> bool {
+    if matching_type_equality(type_equality, recorded, &duckdb_type_name(data_type)).is_some() {
+        return true;
+    }
+    let nested = |start: &str| {
+        recorded
+            .strip_prefix(start)
+            .and_then(|rest| rest.strip_suffix('>'))
+    };
+    match (nested(ARRAY_START), nested(STRUCT_START), data_type) {
+        (
+            Some(element),
+            None,
+            DataType::List(field) | DataType::LargeList(field) | DataType::FixedSizeList(field, _),
+        ) => admitted(type_equality, element, field.data_type()),
+        (None, Some(members), DataType::Struct(fields)) => {
+            let members = top_level_parts(members);
+            members.len() == fields.len()
+                && members
+                    .iter()
+                    .zip(fields.iter())
+                    .enumerate()
+                    .all(|(index, (member, field))| {
+                        member.split_once(' ').is_some_and(|(name, member_type)| {
+                            same_field(name, field.name(), index)
+                                && admitted(type_equality, member_type, field.data_type())
+                        })
+                    })
+        }
+        _ => false,
+    }
+}
+
+/// Whether the recorded field `recorded` and DuckDB's field `duckdb` at `index` are one field: the same name, or both unnamed.
+fn same_field(recorded: &str, duckdb: &str, index: usize) -> bool {
+    recorded == duckdb
+        || (recorded == format!("{UNNAMED_RECORDED_FIELD}{}", index + 1)
+            && duckdb == format!("{UNNAMED_DUCKDB_FIELD}{}", index + 1))
+}
+
+/// `text` split at the commas outside angle brackets, each part trimmed.
+fn top_level_parts(text: &str) -> Vec<&str> {
+    let mut parts: Vec<&str> = Vec::new();
+    let (mut depth, mut start) = (0_usize, 0_usize);
+    for (index, character) in text.char_indices() {
+        match character {
+            '<' => depth += 1,
+            '>' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                parts.push(text[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(text[start..].trim());
+    parts
 }
 
 /// The value rules of `comparator` for `recorded`'s columns.

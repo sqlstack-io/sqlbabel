@@ -205,6 +205,16 @@ pub(crate) fn coarse_time_digits(node: &Value) -> Result<Option<u64>, Refusal> {
 
 /// A refusal of the cast type `node` names, as statements name the construct.
 fn cast_refusal(node: &Value, reason: &str) -> Refusal {
+    missing(cast_construct(node), reason.to_owned())
+}
+
+/// The key of the cast type `node` names, as statements name the construct.
+pub(crate) fn cast_key(node: &Value) -> String {
+    cast_construct(node).key()
+}
+
+/// The construct of the cast type `node` names.
+fn cast_construct(node: &Value) -> Construct {
     let cast_name = serde_json::from_value::<DataType>(node.clone()).map_or_else(
         |_| {
             node.get("data_type")
@@ -214,10 +224,7 @@ fn cast_refusal(node: &Value, reason: &str) -> Refusal {
         },
         |parsed| cast_type_name(&parsed),
     );
-    missing(
-        Construct::new(ConstructFamily::Cast, &cast_name),
-        reason.to_owned(),
-    )
+    Construct::new(ConstructFamily::Cast, &cast_name)
 }
 
 /// `DECIMAL(p, s)`, `DECIMAL(p)` meaning scale 0, or plain `DECIMAL(10, 0)`.

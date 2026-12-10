@@ -161,9 +161,59 @@ fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails()
             expected_values: None,
         },
         RecordedCellsTestCase {
-            description: "an array column fails",
+            description: "an array's elements read by its element type, an empty array beside NULL",
             type_name: "ARRAY<INT64>",
-            cells: &[Some("[1]")],
+            cells: &[Some(r#"[{"v": "1"}, {"v": "-7"}]"#), Some("[]"), None],
+            expected_values: Some(&["[1, -7]", "[]", ""]),
+        },
+        RecordedCellsTestCase {
+            description: "FLOAT64 elements read back exactly, the words included",
+            type_name: "ARRAY<FLOAT64>",
+            cells: &[Some(
+                r#"[{"v": "0.30000000000000004"}, {"v": "-Infinity"}]"#,
+            )],
+            expected_values: Some(&["[0.30000000000000004, -inf]"]),
+        },
+        RecordedCellsTestCase {
+            description: "a struct's fields read by name and type, a NULL field kept",
+            type_name: "STRUCT<a INT64, b STRING>",
+            cells: &[
+                Some(r#"{"f": [{"v": "1"}, {"v": "x"}]}"#),
+                Some(r#"{"f": [{"v": null}, {"v": "y"}]}"#),
+                None,
+            ],
+            expected_values: Some(&["{a: 1, b: x}", "{a: , b: y}", ""]),
+        },
+        RecordedCellsTestCase {
+            description: "an array of structs reads each element's fields",
+            type_name: "ARRAY<STRUCT<x INT64, y STRING>>",
+            cells: &[Some(
+                r#"[{"v": {"f": [{"v": "1"}, {"v": "a"}]}}, {"v": {"f": [{"v": "2"}, {"v": "b"}]}}]"#,
+            )],
+            expected_values: Some(&["[{x: 1, y: a}, {x: 2, y: b}]"]),
+        },
+        RecordedCellsTestCase {
+            description: "an array cell that is not the jobs API's JSON fails",
+            type_name: "ARRAY<INT64>",
+            cells: &[Some("[1")],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
+            description: "a scalar where an array belongs fails",
+            type_name: "ARRAY<INT64>",
+            cells: &[Some(r#""1""#)],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
+            description: "a struct cell with a field missing fails",
+            type_name: "STRUCT<a INT64, b STRING>",
+            cells: &[Some(r#"{"f": [{"v": "1"}]}"#)],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
+            description: "an array of a type no DuckDB type equals fails",
+            type_name: "ARRAY<BIGNUMERIC>",
+            cells: &[Some(r#"[{"v": "1"}]"#)],
             expected_values: None,
         },
         RecordedCellsTestCase {

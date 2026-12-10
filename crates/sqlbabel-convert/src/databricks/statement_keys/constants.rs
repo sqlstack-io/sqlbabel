@@ -30,6 +30,7 @@ pub const SETTING_KEYS: &[(&str, &str)] = &[
     ("MAX_PARTITION_BYTES", "stmt_set_max_partition_bytes"),
     ("QUERY_TAGS", QUERY_TAGS_KEY),
     ("USE_CACHED_RESULT", "stmt_set_use_cached_result"),
+    ("PATH", "stmt_set_path"),
     ("STATEMENT_TIMEOUT", "stmt_set_statement_timeout"),
     ("-v", "stmt_set_verbose"),
 ];
@@ -86,14 +87,57 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
         "REFRESH MATERIALIZED VIEW",
         "stmt_refresh_materialized_view",
     ),
-    ("ALTER MATERIALIZED VIEW", "stmt_alter_materialized_view"),
+    ("ALTER MATERIALIZED VIEW", ALTER_MATERIALIZED_VIEW_KEY),
     ("CREATE CATALOG", CREATE_CATALOG_KEY),
     ("DROP CATALOG", "stmt_drop_catalog"),
+    ("CREATE VOLUME", "stmt_create_volume"),
+    ("CREATE EXTERNAL VOLUME", "stmt_create_volume"),
+    ("ALTER VOLUME", "stmt_alter_volume"),
+    ("DROP VOLUME", "stmt_drop_volume"),
+    ("CREATE STREAMING TABLE", STREAMING_TABLE_KEY),
+    ("CREATE OR REFRESH STREAMING TABLE", STREAMING_TABLE_KEY),
+    ("ALTER STREAMING TABLE", ALTER_STREAMING_TABLE_KEY),
+    ("UNDROP VOLUME WITH ID", UNDROP_VOLUME_KEY),
+    ("REFRESH", "stmt_refresh_resource"),
+    ("PUT", "stmt_put_into"),
+    ("GET", "stmt_get"),
+    ("REMOVE", "stmt_remove"),
+    ("SHOW VOLUMES", "stmt_show_volumes"),
+    ("SHOW VOLUMES DROPPED", "stmt_show_volumes_dropped"),
+    ("LIST", "stmt_list"),
+    ("SHOW POLICIES ON", "stmt_show_policies"),
+    ("SHOW EFFECTIVE POLICIES ON", "stmt_show_policies"),
 ];
+/// The key of `CREATE STREAMING TABLE` reading a query or a flow other than AUTO CDC.
+pub const STREAMING_TABLE_KEY: &str = "stmt_create_streaming_table";
+/// The key of `ALTER STREAMING TABLE` of its schedule or other properties.
+pub const ALTER_STREAMING_TABLE_KEY: &str = "stmt_alter_streaming_table";
+/// The key of `ALTER STREAMING TABLE ... ALTER COLUMN`, a column's comment or mask, a form apart.
+pub const ALTER_STREAMING_TABLE_COLUMN_KEY: &str = "stmt_alter_streaming_table_column";
+/// The key of `UNDROP VOLUME`, by its ID or by name.
+pub const UNDROP_VOLUME_KEY: &str = "stmt_undrop_volume";
+/// The `UNDROP` statements by name, by the kind the parser reads: only a volume is told apart, as a table and a materialized view share one form.
+pub const UNDROP_KEYS: &[(Option<&str>, &str)] = &[(Some("VOLUME"), UNDROP_VOLUME_KEY)];
+/// The key of `COPY INTO ... WITH (CREDENTIAL ...)`, a form apart from `COPY INTO`.
+pub const COPY_INTO_CREDENTIAL_KEY: &str = "stmt_copy_into_target_credential";
+/// The key of `INSERT OVERWRITE DIRECTORY ... USING` a file format.
+pub const INSERT_DIRECTORY_KEY: &str = "stmt_insert_overwrite_directory";
+/// The key of `INSERT OVERWRITE DIRECTORY` in the Hive format: `ROW FORMAT` or `STORED AS`, no `USING`.
+pub const INSERT_DIRECTORY_HIVE_KEY: &str = "stmt_insert_overwrite_directory_hive";
+/// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC FROM` a source, a form apart.
+pub const AUTO_CDC_KEY: &str = "stmt_create_streaming_table_auto_cdc";
+/// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC [ONCE] FROM SNAPSHOT`, a form apart.
+pub const AUTO_CDC_SNAPSHOT_KEY: &str = "stmt_create_streaming_table_auto_cdc_snapshot";
 /// The key of `CREATE MATERIALIZED VIEW`.
 pub const MATERIALIZED_VIEW_KEY: &str = "stmt_create_materialized_view";
 /// The key of `CREATE MATERIALIZED VIEW` with a `REFRESH POLICY`, a form apart.
 pub const MATERIALIZED_VIEW_POLICY_KEY: &str = "stmt_create_materialized_view_refresh_policy";
+/// The key of `ALTER MATERIALIZED VIEW` of its schedule or other properties.
+pub const ALTER_MATERIALIZED_VIEW_KEY: &str = "stmt_alter_materialized_view";
+/// The key of `ALTER MATERIALIZED VIEW ... ALTER COLUMN`, a column's comment or mask, a form apart.
+pub const ALTER_MATERIALIZED_VIEW_COLUMN_KEY: &str = "stmt_alter_materialized_view_column";
+/// The key of `CREATE FUNCTION name AS 'class'`, a function a class implements, a form apart from a SQL function.
+pub const CREATE_FUNCTION_CLASS_KEY: &str = "stmt_create_function_class";
 /// The schema statements' keys by the keyword the parser keeps for the schema, none written being `SCHEMA`: `CREATE`, `DROP` and `ALTER`.
 pub const CREATE_SCHEMA_KEYS: &[(Option<&str>, &str)] = &[
     (None, "stmt_create_schema"),
@@ -109,11 +153,15 @@ pub const ALTER_SCHEMA_KEYS: &[(Option<&str>, &str)] = &[
     (Some("SCHEMA"), "stmt_alter_schema"),
     (Some("DATABASE"), "stmt_alter_database"),
 ];
-/// The partition actions an `ALTER TABLE` writes as a property, by the property's words, and their keys.
-pub const PARTITION_PROPERTY_KEYS: &[(&str, &str)] = &[
+/// The partition and column-mask actions an `ALTER TABLE` writes as a property, by the property's words, and their keys.
+pub const PROPERTY_ACTION_KEYS: &[(&str, &str)] = &[
     ("RECOVER PARTITIONS", "stmt_alter_table_recover_partitions"),
     ("RENAME TO PARTITION", "stmt_alter_table_rename_partition"),
+    ("COLUMN SET MASK", "stmt_alter_column_mask"),
+    ("COLUMN DROP MASK", "stmt_alter_column_mask"),
 ];
+/// The key of `ALTER TABLE ... PARTITION (...) SET LOCATION`; a table's own `SET LOCATION` has none.
+pub const PARTITION_LOCATION_KEY: &str = "stmt_alter_table_partition_set_location";
 /// The key of a bare `SET`, which lists the session's settings.
 pub const SET_LIST_KEY: &str = "stmt_set_list";
 /// The key of `SET QUERY_TAGS` without a value, which lists the session's tags.
@@ -141,6 +189,7 @@ pub const SHOW_KEYS: &[(Option<&str>, &str)] = &[
     (Some("FUNCTIONS"), "stmt_show_functions"),
     (Some("USER FUNCTIONS"), "stmt_show_functions"),
     (Some("SCHEMAS"), "stmt_show_schemas"),
+    (Some("TABLE EXTENDED"), "stmt_show_table"),
     (Some("TABLES"), "stmt_show_tables"),
     (Some("VIEWS"), "stmt_show_views"),
 ];
@@ -153,6 +202,7 @@ pub const DESCRIBE_KEYS: &[(Option<&str>, &str)] = &[
     (Some("SCHEMA"), "stmt_describe_schema"),
     (Some("DATABASE"), "stmt_describe_database"),
     (Some("CATALOG"), "stmt_describe_catalog"),
+    (Some("VOLUME"), "stmt_describe_volume"),
 ];
 /// The `USE` statements by the kind the parser reads, and their keys; none written is a schema, and `SET CATALOG` reads as `USE CATALOG`.
 pub const USE_KEYS: &[(Option<&str>, &str)] = &[
@@ -196,7 +246,7 @@ pub const SET_VARIABLE_QUERY_KEY: &str = "stmt_set_variable_query";
 /// The key of `SET VAR name = value`.
 pub const SET_VARIABLE_KEY: &str = "stmt_set_variable";
 /// Every key above that is no table's: the statement keys one constant names.
-pub const OWN_KEYS: [&str; 38] = [
+pub const OWN_KEYS: [&str; 47] = [
     CREATE_CATALOG_KEY,
     CREATE_TABLE_KEY,
     ADD_COLUMN_KEY,
@@ -209,6 +259,11 @@ pub const OWN_KEYS: [&str; 38] = [
     PARTITION_SPEC_KEY,
     MATERIALIZED_VIEW_KEY,
     MATERIALIZED_VIEW_POLICY_KEY,
+    ALTER_MATERIALIZED_VIEW_COLUMN_KEY,
+    CREATE_FUNCTION_CLASS_KEY,
+    AUTO_CDC_KEY,
+    AUTO_CDC_SNAPSHOT_KEY,
+    PARTITION_LOCATION_KEY,
     SET_LIST_KEY,
     QUERY_TAGS_LIST_KEY,
     QUERY_TAGS_KEY,
@@ -235,4 +290,8 @@ pub const OWN_KEYS: [&str; 38] = [
     INSERT_INTO_KEY,
     SET_VARIABLE_QUERY_KEY,
     SET_VARIABLE_KEY,
+    ALTER_STREAMING_TABLE_COLUMN_KEY,
+    COPY_INTO_CREDENTIAL_KEY,
+    INSERT_DIRECTORY_KEY,
+    INSERT_DIRECTORY_HIVE_KEY,
 ];

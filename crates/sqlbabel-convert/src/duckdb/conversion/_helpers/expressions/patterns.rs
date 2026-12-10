@@ -353,7 +353,7 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
 }
 
 /// Whether known options ask to ignore case; `global` when `g` is allowed. Options other than `c`, `i` and that `g` are refused.
-fn options_of(
+pub(crate) fn options_of(
     name: &str,
     options: Option<&Emitted>,
     site: Site<'_>,
@@ -386,7 +386,7 @@ fn options_of(
 }
 
 /// The capture groups of a known pattern whose parentheses balance outside classes and escapes; `None` for any other, or one naming its groups.
-fn regex_groups(pattern: &str) -> Option<usize> {
+pub(crate) fn regex_groups(pattern: &str) -> Option<usize> {
     let mut groups = 0;
     let mut depth: usize = 0;
     let mut characters = pattern.chars().peekable();
@@ -463,7 +463,7 @@ fn shifted_rewrite(replacement: &str, groups: usize, shift: usize) -> Option<Str
 }
 
 /// The pattern ignoring case when `insensitive`.
-fn flagged(pattern: &str, insensitive: bool) -> String {
+pub(crate) fn flagged(pattern: &str, insensitive: bool) -> String {
     match insensitive {
         true => format!("(?i){pattern}"),
         false => pattern.to_owned(),
@@ -471,7 +471,7 @@ fn flagged(pattern: &str, insensitive: bool) -> String {
 }
 
 /// A GoogleSQL literal of a regular expression: raw where it holds a backslash and may be, so its backslashes read as written.
-fn regex_literal(regex: &str) -> String {
+pub(crate) fn regex_literal(regex: &str) -> String {
     let raw = regex.contains('\\')
         && !regex.contains(['\'', '\n', '\r'])
         && regex.chars().rev().take_while(|c| *c == '\\').count() % 2 == 0;
@@ -561,4 +561,206 @@ fn known_text(x: &Emitted) -> Option<&str> {
         Some(Constant::Text(value)) => Some(value),
         _ => None,
     }
+}
+
+/// A known pattern with every capturing group but the `keep`-th made non-capturing, so BigQuery's REGEXP_EXTRACT_ALL returns that group, or the whole match for 0; `None` where the kept group may take no part in a match, which DuckDB reads as NULL and BigQuery as ''.
+pub(crate) fn capturing_only(pattern: &str, keep: usize) -> Option<String> {
+    let characters: Vec<char> = pattern.chars().collect();
+    let mut written = String::with_capacity(pattern.len() + 8);
+    let (mut index, mut group, mut depth, mut in_class) = (0, 0, 0usize, false);
+    let mut kept_at: Option<usize> = None;
+    let mut alternation = false;
+    while index < characters.len() {
+        let character = characters[index];
+        match character {
+            '\\' => {
+                written.push(character);
+                index += 1;
+                if let Some(next) = characters.get(index) {
+                    written.push(*next);
+                }
+            }
+            '[' if !in_class => {
+                in_class = true;
+                written.push(character);
+            }
+            ']' if in_class => {
+                in_class = false;
+                written.push(character);
+            }
+            '(' if !in_class => {
+                depth += 1;
+                if characters.get(index + 1) == Some(&'?') {
+                    written.push(character);
+                } else {
+                    group += 1;
+                    match group == keep {
+                        true if depth == 1 => {
+                            kept_at = Some(written.len());
+                            written.push(character);
+                        }
+                        true => return None,
+                        false => written.push_str("(?:"),
+                    }
+                }
+            }
+            ')' if !in_class => {
+                depth = depth.checked_sub(1)?;
+                written.push(character);
+                if depth == 0
+                    && kept_at.is_some()
+                    && group == keep
+                    && optional_after(&characters[index + 1..])
+                {
+                    return None;
+                }
+            }
+            '|' if !in_class && depth == 0 => {
+                alternation = true;
+                written.push(character);
+            }
+            character => written.push(character),
+        }
+        index += 1;
+    }
+    match (keep, kept_at, alternation) {
+        (0, _, _) => Some(written),
+        (_, Some(_), false) => Some(written),
+        _ => None,
+    }
+}
+
+/// Whether the text after an atom starts with a quantifier that allows none of it: `?`, `*` or `{0`.
+fn optional_after(rest: &[char]) -> bool {
+    match rest {
+        ['?' | '*', ..] => true,
+        ['{', rest @ ..] => {
+            let digits: String = rest.iter().take_while(|c| c.is_ascii_digit()).collect();
+            digits.parse::<u32>().map_or(true, |least| least == 0)
+        }
+        _ => false,
+    }
+}
+
+/// Whether a known pattern may match empty text; true wherever the reading is unsure.
+pub(crate) fn matches_empty(pattern: &str) -> bool {
+    let characters: Vec<char> = pattern.chars().collect();
+    !matches!(
+        nonempty_alternatives(&characters, 0),
+        Some((true, end)) if end == characters.len()
+    )
+}
+
+/// Reads alternatives from `start` up to a closing `)` or the end: whether every one needs a character, and where the reading stopped; `None` when unsure.
+fn nonempty_alternatives(characters: &[char], start: usize) -> Option<(bool, usize)> {
+    let mut index = start;
+    let mut every = true;
+    let mut current = false;
+    while let Some(&character) = characters.get(index) {
+        let atom = match character {
+            ')' => break,
+            '|' => {
+                every &= current;
+                current = false;
+                index += 1;
+                continue;
+            }
+            '^' | '$' => {
+                index += 1;
+                false
+            }
+            '\\' => {
+                let next = *characters.get(index + 1)?;
+                index += 2;
+                match next {
+                    'b' | 'B' | 'A' | 'z' => false,
+                    'Q' | 'E' | 'C' => return None,
+                    'p' | 'P' => {
+                        if characters.get(index) == Some(&'{') {
+                            while characters.get(index)? != &'}' {
+                                index += 1;
+                            }
+                        }
+                        index += 1;
+                        true
+                    }
+                    _ => true,
+                }
+            }
+            '[' => {
+                index += 1;
+                if characters.get(index) == Some(&'^') {
+                    index += 1;
+                }
+                if characters.get(index) == Some(&']') {
+                    index += 1;
+                }
+                loop {
+                    match *characters.get(index)? {
+                        '\\' => index += 2,
+                        '[' if characters.get(index + 1) == Some(&':') => {
+                            index += 2;
+                            while *characters.get(index)? != ']' {
+                                index += 1;
+                            }
+                            index += 1;
+                        }
+                        ']' => break,
+                        _ => index += 1,
+                    }
+                }
+                index += 1;
+                true
+            }
+            '(' => {
+                index += 1;
+                if characters.get(index) == Some(&'?') {
+                    while !matches!(characters.get(index), Some(':' | ')')) {
+                        characters.get(index)?;
+                        index += 1;
+                    }
+                    if characters.get(index) == Some(&')') {
+                        index += 1;
+                        continue;
+                    }
+                    index += 1;
+                }
+                let (inner, after) = nonempty_alternatives(characters, index)?;
+                index = after;
+                if characters.get(index) != Some(&')') {
+                    return None;
+                }
+                index += 1;
+                inner
+            }
+            '*' | '+' | '?' | '{' => return None,
+            _ => {
+                index += 1;
+                true
+            }
+        };
+        let optional = optional_after(&characters[index..]);
+        index = skip_quantifier(characters, index)?;
+        current |= atom && !optional;
+    }
+    Some((every && current, index))
+}
+
+/// The position after the quantifier and its lazy `?` at `start`, if any; `None` where a brace does not close.
+fn skip_quantifier(characters: &[char], start: usize) -> Option<usize> {
+    let mut index = start;
+    match characters.get(index) {
+        Some('?' | '*' | '+') => index += 1,
+        Some('{') => {
+            while *characters.get(index)? != '}' {
+                index += 1;
+            }
+            index += 1;
+        }
+        _ => return Some(index),
+    }
+    if characters.get(index) == Some(&'?') {
+        index += 1;
+    }
+    Some(index)
 }

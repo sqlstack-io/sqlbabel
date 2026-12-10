@@ -608,6 +608,7 @@ fn set_from_query(
             ),
             data_type: *data_type,
             literal: None,
+            srid: None,
         };
         written.push(format!(
             "SET VARIABLE {} = {}",

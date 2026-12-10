@@ -124,6 +124,16 @@ pub(crate) struct FixtureRefusalTestCase {
     pub(crate) expected_iff: ResultState,
 }
 
+pub(crate) struct RefusedStatementTestCase {
+    pub(crate) description: &'static str,
+    /// Whether the refusal stopped at a setup statement, and that statement's own keys; `None` when verify could not tell.
+    pub(crate) stopped: Option<(bool, &'static [&'static str])>,
+    pub(crate) expected_count_if: ResultState,
+    pub(crate) expected_iff: ResultState,
+    pub(crate) expected_select: ResultState,
+    pub(crate) expected_refused_in_setup: usize,
+}
+
 pub(crate) struct RefusedConstructTestCase {
     pub(crate) description: &'static str,
     pub(crate) refused: &'static [&'static str],
@@ -240,6 +250,21 @@ pub(crate) struct TypedRefusalTestCase {
 pub(crate) struct WithinTypesLoadTestCase {
     pub(crate) description: &'static str,
     pub(crate) within: &'static str,
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
+/// The type of a GREATEST statement's one column, the argument types of each GREATEST call it records, and the problem measuring it gives, if any.
+pub(crate) struct CallTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) column_type: &'static str,
+    pub(crate) calls: &'static [&'static [&'static str]],
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
+/// The types of a GREATEST statement's columns, one per column, and the problem measuring it gives, if any.
+pub(crate) struct MixedTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) column_types: &'static [&'static str],
     pub(crate) expected_problem: Option<&'static str>,
 }
 

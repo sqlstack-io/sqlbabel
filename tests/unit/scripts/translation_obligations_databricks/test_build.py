@@ -13,6 +13,7 @@ from tests.unit.scripts.translation_obligations_databricks._test_types import (
     DeclaredTestCase,
     GrammarTestCase,
     LoudIdTestCase,
+    RowsCitationTestCase,
     StableIdTestCase,
     UnfittedTestCase,
 )
@@ -362,6 +363,79 @@ def test_given_an_unfitted_case_when_building_then_it_cites_nothing_and_no_id_mo
     run_build(paths)
     paths += unfitted_list(root=tmp_path, cases=test_case.unfitted)
     paths += retired_list(root=tmp_path, ids=())
+
+    code: int = run_build(paths)
+
+    rows: list[dict[str, str | list[str]]] = tomllib.loads((out / "functions.toml").read_text())[
+        "obligation"
+    ]
+    written: tuple[tuple[object, ...], ...] = tuple(
+        (row["id"], tuple(row["cases"])) for row in rows
+    )
+    assert (code, written, run_build([*paths, "--check"])) == (
+        0,
+        test_case.expected_rows,
+        0,
+    ), test_case.description
+
+
+ROWS_FILE: str = """
+construct = "db.functions.abs"
+
+[[case]]
+id = "p001"
+description = "abs on values it accepts, for the INT type obligation"
+columns = [{ name = "x1", type = "INT" }]
+tags = ["type-combination"]
+
+[[case]]
+id = "p002"
+description = "abs on a type no generated case covers"
+columns = [{ name = "x1", type = "STRING" }]
+tags = ["type-combination"]
+"""
+ROWS_REFERENCE: str = "cases/translation/functions/abs.rows.np.hand.toml"
+ABS_REFERENCE: str = "translation/functions/abs.toml"
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RowsCitationTestCase(
+            description="t001 returns no rows: the INT rows case cites beside it and no id moves",
+            outcome="error",
+            expected_rows=(
+                ("db.functions.abs.t003", (f"{ROWS_REFERENCE}#p002",)),
+                ("db.functions.abs.t001", (f"{ABS_FILE}#t001", f"{ROWS_REFERENCE}#p001")),
+                ("db.functions.abs.t002", (f"{ABS_FILE}#t003",)),
+            ),
+        ),
+        RowsCitationTestCase(
+            description="t001 returns rows: the rows case stands alone, and keeps its obligation after",
+            outcome="rows",
+            expected_rows=(
+                ("db.functions.abs.t003", (f"{ROWS_REFERENCE}#p001",)),
+                ("db.functions.abs.t004", (f"{ROWS_REFERENCE}#p002",)),
+                ("db.functions.abs.t001", (f"{ABS_FILE}#t001",)),
+                ("db.functions.abs.t002", (f"{ABS_FILE}#t003",)),
+            ),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_rows_cases_when_building_then_each_cites_beside_a_types_case_returning_no_rows(
+    tmp_path: Path, test_case: RowsCitationTestCase
+) -> None:
+    catalogue, cases, out = small_root(root=tmp_path)
+    paths: list[str] = ["--cases", str(cases), "--catalogue", str(catalogue), "--out", str(out)]
+    paths += ["--grammar", str(tmp_path / "absent.toml")]
+    run_build(paths)
+    (cases / "translation" / "functions" / "abs.rows.np.hand.toml").write_text(ROWS_FILE)
+    hashes: Path = tmp_path / "hashes.json"
+    hashes.write_text(f'[{{"case_hash": "h1", "case_reference": "{ABS_REFERENCE}#t001"}}]')
+    (tmp_path / "receipts").mkdir()
+    (tmp_path / "receipts" / "h1.json").write_text(f'{{"outcome": "{test_case.outcome}"}}')
+    run_build([*paths, "--hashes", str(hashes), "--receipts", str(tmp_path / "receipts")])
 
     code: int = run_build(paths)
 

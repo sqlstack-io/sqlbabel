@@ -2,6 +2,7 @@
 
 use sqlbabel_convert::bigquery::analysis::main::typed_calls::typed_calls as bigquery_typed_calls;
 use sqlbabel_convert::databricks::analysis::main::typed_calls::typed_calls as databricks_typed_calls;
+use sqlbabel_convert::duckdb::analysis::main::typed_calls::typed_calls as duckdb_typed_calls;
 use sqlbabel_convert::postgres::analysis::main::typed_calls::typed_calls as postgres_typed_calls;
 use sqlbabel_convert::sqlite::analysis::main::typed_calls::typed_calls as sqlite_typed_calls;
 use std::collections::BTreeSet;
@@ -255,6 +256,7 @@ impl CaseConverter for PipelineConverter {
             (EvidenceDialect::Sqlite, None) => sqlite_typed_calls(&case.query_sql),
             (EvidenceDialect::Databricks, None) => databricks_typed_calls(&case.query_sql),
             (EvidenceDialect::Bigquery, None) => bigquery_typed_calls(&case.query_sql),
+            (EvidenceDialect::Duckdb, None) => duckdb_typed_calls(&case.source_sql),
             _ => Vec::new(),
         }
     }
