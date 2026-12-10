@@ -15,6 +15,9 @@ use crate::duckdb::conversion::_helpers::expressions::list_functions::{
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
 };
+use crate::duckdb::conversion::_helpers::expressions::structs::{
+    NAMED_ARGUMENT_FUNCTIONS, named_call, struct_function,
+};
 use crate::duckdb::conversion::_helpers::expressions::text::text_function;
 use crate::duckdb::conversion::_helpers::support::guards::{
     doubled, float_raise, float_raise_unless_known, known_double, ranged,
@@ -96,6 +99,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     {
         return converted;
     }
+    if args.is_empty() && NAMED_ARGUMENT_FUNCTIONS.contains(&name.as_str()) {
+        return named_call(&name, list(node, "args"), site);
+    }
     if let ("strptime" | "try_strptime", [text, formats]) = (name.as_str(), list(node, "args"))
         && let Some(("array", array)) = node_kind(formats)
     {
@@ -131,7 +137,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// The function `name` applied to converted arguments.
 fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, Refusal> {
-    if let Some(converted) = list_function(name, &args, site) {
+    if let Some(converted) = list_function(name, &args, site)
+        .or_else(|| struct_function(name, &args, site))
+    {
         return converted;
     }
     if let Some(converted) = text_function(name, &args, site)

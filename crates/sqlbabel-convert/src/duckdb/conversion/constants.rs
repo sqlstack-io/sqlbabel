@@ -12,6 +12,10 @@ pub const LITERAL_RULE: &str = "duckdb.literal";
 pub const CAST_RULE: &str = "duckdb.cast";
 /// The rule writing DuckDB's lists as BigQuery's arrays.
 pub const LIST_RULE: &str = "duckdb.list";
+/// The rule writing DuckDB's STRUCTs as BigQuery's STRUCTs.
+pub const STRUCT_RULE: &str = "duckdb.struct";
+/// The type name a cast to a STRUCT or TUPLE serialises.
+pub const STRUCT_TYPE: &str = "struct";
 /// The divergence of a NULL list in a result column, which BigQuery returns as an empty array: the converted SQL raises there instead.
 pub const NULL_LIST_DIVERGENCE: &str = "null_list_raise";
 /// The guard's message where a result column's list is NULL, which BigQuery cannot return.

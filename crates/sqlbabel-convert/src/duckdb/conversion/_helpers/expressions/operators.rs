@@ -695,6 +695,7 @@ pub(crate) fn computed(sql: String, data_type: DuckdbType, atomic: bool) -> Emit
         integer_literal: false,
         json_read: None,
         list_null: ListNull::Unknown,
+        fields: Vec::new(),
     }
 }
 

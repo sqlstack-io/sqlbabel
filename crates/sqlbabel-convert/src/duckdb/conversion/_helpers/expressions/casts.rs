@@ -17,6 +17,7 @@ use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, numeric_fits,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::structs::struct_cast;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     temporal_text, unit_cast, unit_type,
 };
@@ -25,7 +26,7 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
-    CAST_RULE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
+    CAST_RULE, STRUCT_TYPE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
     JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
     JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
     TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
@@ -44,6 +45,11 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         let value = expression(field(node, "this"), site)?;
         let _rule = site.log.rule(CAST_RULE);
         return unit_cast(value, unit, site);
+    }
+    if field(node, "to").get("data_type").and_then(Value::as_str) == Some(STRUCT_TYPE) {
+        let value = expression(field(node, "this"), site)?;
+        let _rule = site.log.rule(CAST_RULE);
+        return struct_cast(value, field(node, "to"), kind == TRY_CAST_KIND, site);
     }
     let target = target_type(field(node, "to"))?;
     let value = expression(field(node, "this"), site)?;
