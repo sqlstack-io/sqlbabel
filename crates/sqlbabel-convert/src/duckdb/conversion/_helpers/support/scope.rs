@@ -1,5 +1,6 @@
 //! What an expression can see: the columns of the relation it reads.
 
+use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::conversion::_helpers::support::text::quoted;
@@ -27,6 +28,8 @@ pub(crate) struct Scope {
     pub(crate) bound: Vec<(String, Emitted)>,
     /// The aliases of the converted subqueries the expression sits in, which an inner alias must not repeat.
     pub(crate) aliases: Vec<String>,
+    /// The windows the block's `WINDOW` clause names, each with its parse tree, which `OVER name` writes out in place.
+    pub(crate) windows: Vec<(String, Value)>,
 }
 
 impl Scope {

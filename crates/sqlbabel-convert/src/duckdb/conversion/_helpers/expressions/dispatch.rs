@@ -26,6 +26,7 @@ use crate::duckdb::conversion::_helpers::expressions::patterns::{
 use crate::duckdb::conversion::_helpers::expressions::strings::{
     concatenated, sliced, string_function, subscripted,
 };
+use crate::duckdb::conversion::_helpers::expressions::windows::window;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
@@ -158,6 +159,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         }
         FUNCTION_KIND => call(payload, site),
         "aggregate_function" => aggregate(kind, payload, site),
+        "window_function" => window(payload, site),
         kind => Err(refused(
             kind,
             format!("no rule converts a {kind} expression"),

@@ -12,7 +12,7 @@ use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE};
+use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -51,6 +51,8 @@ fn select(
             "having",
             "order_by",
             "with",
+            "qualify",
+            "windows",
         ],
     )?;
     let _rule = log.rule(QUERY_RULE);
@@ -81,6 +83,7 @@ fn select(
             ));
         }
     };
+    scope.windows = named_windows(select)?;
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut aggregated: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
@@ -174,6 +177,29 @@ fn select(
         }
         sql.push_str(&format!(" HAVING {}", condition.sql));
     }
+    if let Some(qualify) = clause(select, "qualify")? {
+        let _rule = log.rule(WINDOW_RULE);
+        let condition = expression(
+            qualify,
+            Site {
+                aggregates: true,
+                ..row
+            },
+        )?;
+        if !matches!(condition.data_type, DuckdbType::Boolean | DuckdbType::Null) {
+            return Err(outside(
+                "qualify",
+                "QUALIFY reads a BOOLEAN, and DuckDB casts other types first".to_owned(),
+            ));
+        }
+        let filtered = ["where_clause", "group_by", "having"]
+            .iter()
+            .any(|name| !field(select, name).is_null());
+        if !filtered {
+            sql.push_str(" WHERE TRUE");
+        }
+        sql.push_str(&format!(" QUALIFY {}", condition.sql));
+    }
     let columns: Columns = outputs
         .iter()
         .map(|(name, emitted)| (name.clone(), result_type(emitted.data_type)))
@@ -187,8 +213,14 @@ fn select(
             options,
             aggregates: true,
         };
-        let order_by = understood(order_by, "order_by", &["expressions"])?;
-        let (keys, _) = ordering(list(order_by, "expressions"), sorting)?;
+        let order_by = understood(order_by, "order_by", &["expressions", "all"])?;
+        let keys = match field(order_by, "all") {
+            Value::Null => ordering(list(order_by, "expressions"), sorting)?.0,
+            all => {
+                understood(all, "all", &[])?;
+                every_output(&scope)?
+            }
+        };
         sql.push_str(&format!(" ORDER BY {keys}"));
     }
     Ok((sql, columns))
@@ -391,6 +423,7 @@ fn input_fixture(
         distinct,
         bound: Vec::new(),
         aliases: Vec::new(),
+        windows: Vec::new(),
     };
     Ok((
         format!(
@@ -600,8 +633,45 @@ fn group_key(
     grouping_key(expression(key, site)?).map(|key| key.sql)
 }
 
+/// The windows a `WINDOW` clause names, by name.
+fn named_windows(select: &serde_json::Map<String, Value>) -> Result<Vec<(String, Value)>, Refusal> {
+    list(select, "windows")
+        .iter()
+        .map(|named| {
+            let named = understood(named, "window", &["name", "spec"])?;
+            Ok((
+                identifier(field(named, "name"))?,
+                field(named, "spec").clone(),
+            ))
+        })
+        .collect()
+}
+
+/// `ORDER BY ALL`: every output by position, ascending with NULLs last as DuckDB sorts them.
+fn every_output(scope: &Scope) -> Result<String, Refusal> {
+    let mut keys: Vec<String> = Vec::new();
+    for (index, (name, emitted)) in scope.outputs.iter().enumerate() {
+        if emitted.data_type == DuckdbType::Double {
+            return Err(outside(
+                "ordered",
+                "DuckDB sorts NaN above every DOUBLE and BigQuery below, so no rule orders DOUBLEs"
+                    .to_owned(),
+            ));
+        }
+        let never_null = scope
+            .never_null
+            .iter()
+            .any(|column| quoted(column) == emitted.sql && column.eq_ignore_ascii_case(name));
+        keys.push(match never_null {
+            true => (index + 1).to_string(),
+            false => format!("{} NULLS LAST", index + 1),
+        });
+    }
+    Ok(keys.join(", "))
+}
+
 /// A key BigQuery groups as DuckDB does: not a DOUBLE, whose zeros and NaNs DuckDB groups under whichever value comes first.
-fn grouping_key(key: Emitted) -> Result<Emitted, Refusal> {
+pub(crate) fn grouping_key(key: Emitted) -> Result<Emitted, Refusal> {
     match key.data_type {
         DuckdbType::Double => Err(outside(
             "group_by",

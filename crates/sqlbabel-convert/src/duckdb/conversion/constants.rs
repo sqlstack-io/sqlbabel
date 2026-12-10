@@ -10,6 +10,8 @@ pub const QUERY_RULE: &str = "duckdb.query";
 pub const AGGREGATE_RULE: &str = "duckdb.aggregate";
 /// The rule writing `GROUP BY`, its grouping sets and `HAVING`.
 pub const GROUPING_RULE: &str = "duckdb.grouping";
+/// The rule writing a window function over `OVER (...)`, `QUALIFY` and a named window written out in place.
+pub const WINDOW_RULE: &str = "duckdb.window";
 /// The rule writing a literal.
 pub const LITERAL_RULE: &str = "duckdb.literal";
 /// The rule writing `CAST`, `TRY_CAST` and `::`.
