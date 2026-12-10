@@ -96,12 +96,34 @@ pub const UTILITY_KEYS: &[(&str, &str)] = &[
     ("DROP VOLUME", "stmt_drop_volume"),
     ("CREATE STREAMING TABLE", STREAMING_TABLE_KEY),
     ("CREATE OR REFRESH STREAMING TABLE", STREAMING_TABLE_KEY),
+    ("ALTER STREAMING TABLE", ALTER_STREAMING_TABLE_KEY),
+    ("UNDROP VOLUME WITH ID", UNDROP_VOLUME_KEY),
+    ("REFRESH", "stmt_refresh_resource"),
+    ("PUT", "stmt_put_into"),
+    ("GET", "stmt_get"),
+    ("REMOVE", "stmt_remove"),
+    ("SHOW VOLUMES", "stmt_show_volumes"),
+    ("SHOW VOLUMES DROPPED", "stmt_show_volumes_dropped"),
     ("LIST", "stmt_list"),
     ("SHOW POLICIES ON", "stmt_show_policies"),
     ("SHOW EFFECTIVE POLICIES ON", "stmt_show_policies"),
 ];
 /// The key of `CREATE STREAMING TABLE` reading a query or a flow other than AUTO CDC.
 pub const STREAMING_TABLE_KEY: &str = "stmt_create_streaming_table";
+/// The key of `ALTER STREAMING TABLE` of its schedule or other properties.
+pub const ALTER_STREAMING_TABLE_KEY: &str = "stmt_alter_streaming_table";
+/// The key of `ALTER STREAMING TABLE ... ALTER COLUMN`, a column's comment or mask, a form apart.
+pub const ALTER_STREAMING_TABLE_COLUMN_KEY: &str = "stmt_alter_streaming_table_column";
+/// The key of `UNDROP VOLUME`, by its ID or by name.
+pub const UNDROP_VOLUME_KEY: &str = "stmt_undrop_volume";
+/// The `UNDROP` statements by name, by the kind the parser reads: only a volume is told apart, as a table and a materialized view share one form.
+pub const UNDROP_KEYS: &[(Option<&str>, &str)] = &[(Some("VOLUME"), UNDROP_VOLUME_KEY)];
+/// The key of `COPY INTO ... WITH (CREDENTIAL ...)`, a form apart from `COPY INTO`.
+pub const COPY_INTO_CREDENTIAL_KEY: &str = "stmt_copy_into_target_credential";
+/// The key of `INSERT OVERWRITE DIRECTORY ... USING` a file format.
+pub const INSERT_DIRECTORY_KEY: &str = "stmt_insert_overwrite_directory";
+/// The key of `INSERT OVERWRITE DIRECTORY` in the Hive format: `ROW FORMAT` or `STORED AS`, no `USING`.
+pub const INSERT_DIRECTORY_HIVE_KEY: &str = "stmt_insert_overwrite_directory_hive";
 /// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC FROM` a source, a form apart.
 pub const AUTO_CDC_KEY: &str = "stmt_create_streaming_table_auto_cdc";
 /// The key of `CREATE STREAMING TABLE ... FLOW AUTO CDC [ONCE] FROM SNAPSHOT`, a form apart.
@@ -224,7 +246,7 @@ pub const SET_VARIABLE_QUERY_KEY: &str = "stmt_set_variable_query";
 /// The key of `SET VAR name = value`.
 pub const SET_VARIABLE_KEY: &str = "stmt_set_variable";
 /// Every key above that is no table's: the statement keys one constant names.
-pub const OWN_KEYS: [&str; 43] = [
+pub const OWN_KEYS: [&str; 47] = [
     CREATE_CATALOG_KEY,
     CREATE_TABLE_KEY,
     ADD_COLUMN_KEY,
@@ -268,4 +290,8 @@ pub const OWN_KEYS: [&str; 43] = [
     INSERT_INTO_KEY,
     SET_VARIABLE_QUERY_KEY,
     SET_VARIABLE_KEY,
+    ALTER_STREAMING_TABLE_COLUMN_KEY,
+    COPY_INTO_CREDENTIAL_KEY,
+    INSERT_DIRECTORY_KEY,
+    INSERT_DIRECTORY_HIVE_KEY,
 ];

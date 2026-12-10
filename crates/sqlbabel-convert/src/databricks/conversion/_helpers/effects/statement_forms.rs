@@ -10,15 +10,17 @@ use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::statement_keys::constants::{
     ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY,
     ALTER_COLUMN_KEY, ALTER_MATERIALIZED_VIEW_COLUMN_KEY, ALTER_MATERIALIZED_VIEW_KEY,
-    ALTER_TABLE_KEYS, AUTO_CDC_KEY, AUTO_CDC_SNAPSHOT_KEY, BEGIN_ATOMIC_KEY, CHANGE_COLUMN_KEY,
-    COLUMN_CONSTRAINT_KEY, COMPOUND_STATEMENT_KEY, CREATE_TABLE_CLONE_KEY, CREATE_TABLE_KEY,
+    ALTER_STREAMING_TABLE_COLUMN_KEY, ALTER_STREAMING_TABLE_KEY, ALTER_TABLE_KEYS, AUTO_CDC_KEY,
+    AUTO_CDC_SNAPSHOT_KEY, BEGIN_ATOMIC_KEY, CHANGE_COLUMN_KEY, COLUMN_CONSTRAINT_KEY,
+    COMPOUND_STATEMENT_KEY, COPY_INTO_CREDENTIAL_KEY, CREATE_TABLE_CLONE_KEY, CREATE_TABLE_KEY,
     CREATE_TABLE_LIKE_KEY, DROP_COLUMN_KEY, DROP_COLUMNS_KEY, HIVE_FORMAT_KEY, INSERT_BY_NAME_KEY,
-    INSERT_INTO_KEY, INSERT_OVERWRITE_KEY, INSERT_REPLACE_ON_KEY, INSERT_REPLACE_USING_KEY,
-    INSERT_VALUES_DEFAULT_KEY, MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY,
-    PARTITION_LOCATION_KEY, PARTITION_SPEC_KEY, PROPERTY_ACTION_KEYS, QUERY_TAGS_KEY,
-    QUERY_TAGS_LIST_KEY, REPLACE_TABLE_CLONE_KEY, SET_LIST_KEY, SET_VARIABLE_KEY,
-    SET_VARIABLE_QUERY_KEY, STREAMING_TABLE_KEY, TABLE_CONSTRAINT_KEY,
-    TABLE_CONSTRAINT_NOVALIDATE_KEY, TABLE_PROPERTY_KEYS, UTILITY_KEYS,
+    INSERT_DIRECTORY_HIVE_KEY, INSERT_DIRECTORY_KEY, INSERT_INTO_KEY, INSERT_OVERWRITE_KEY,
+    INSERT_REPLACE_ON_KEY, INSERT_REPLACE_USING_KEY, INSERT_VALUES_DEFAULT_KEY,
+    MATERIALIZED_VIEW_KEY, MATERIALIZED_VIEW_POLICY_KEY, PARTITION_LOCATION_KEY,
+    PARTITION_SPEC_KEY, PROPERTY_ACTION_KEYS, QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY,
+    REPLACE_TABLE_CLONE_KEY, SET_LIST_KEY, SET_VARIABLE_KEY, SET_VARIABLE_QUERY_KEY,
+    STREAMING_TABLE_KEY, TABLE_CONSTRAINT_KEY, TABLE_CONSTRAINT_NOVALIDATE_KEY,
+    TABLE_PROPERTY_KEYS, UTILITY_KEYS,
 };
 
 /// The keys of `CREATE TABLE`: `CLONE`, `LIKE` or the table itself, each key constraint, written `ENABLE NOVALIDATE` or not, a column's own constraint, a Hive storage format, and each property that is a form of its own.
@@ -135,8 +137,14 @@ pub(crate) fn insert_keys(payload: &Value) -> Vec<&'static str> {
     keys
 }
 
-/// The key of a plain `INSERT`: `OVERWRITE`, `BY NAME`, `VALUES` with `DEFAULT`, or `INTO`.
+/// The key of a plain `INSERT`: `OVERWRITE DIRECTORY` with `USING` or in the Hive format, `OVERWRITE`, `BY NAME`, `VALUES` with `DEFAULT`, or `INTO`.
 pub(crate) fn insert_key(payload: &Value) -> &'static str {
+    if let Some(directory) = payload.get("directory").filter(|value| !value.is_null()) {
+        return match directory.get("using").is_some_and(|using| !using.is_null()) {
+            true => INSERT_DIRECTORY_KEY,
+            false => INSERT_DIRECTORY_HIVE_KEY,
+        };
+    }
     let set = |name: &str| payload.get(name).and_then(Value::as_bool) == Some(true);
     let defaulted = items(payload, "values")
         .iter()
@@ -173,6 +181,9 @@ pub(crate) fn utility_key(payload: &Value) -> Option<&'static str> {
         ALTER_MATERIALIZED_VIEW_KEY if option(|words| words.starts_with(ALTER_COLUMN_OPTION)) => {
             ALTER_MATERIALIZED_VIEW_COLUMN_KEY
         }
+        ALTER_STREAMING_TABLE_KEY if option(|words| words.starts_with(ALTER_COLUMN_OPTION)) => {
+            ALTER_STREAMING_TABLE_COLUMN_KEY
+        }
         STREAMING_TABLE_KEY
             if option(|words| {
                 words.starts_with(AUTO_CDC_OPTION) && words.contains(AUTO_CDC_SNAPSHOT_SOURCE)
@@ -183,6 +194,14 @@ pub(crate) fn utility_key(payload: &Value) -> Option<&'static str> {
         STREAMING_TABLE_KEY if option(|words| words.starts_with(AUTO_CDC_OPTION)) => AUTO_CDC_KEY,
         key => key,
     })
+}
+
+/// The key of `COPY INTO` written `WITH (CREDENTIAL ...)` on its target; none for a plain `COPY INTO`, which its node links alone.
+pub(crate) fn copy_key(payload: &Value) -> Option<&'static str> {
+    payload
+        .get("target_credentials")
+        .is_some_and(|credentials| !credentials.is_null())
+        .then_some(COPY_INTO_CREDENTIAL_KEY)
 }
 
 /// The key `keys` gives the node's `field`, an absent or null field read as none written.

@@ -846,8 +846,8 @@ forms = ["db.dml.delete-from"]
 constructs = ["node:merge"]
 forms = ["db.dml.merge-into"]
 
-# COPY INTO with a WITH (CREDENTIAL ...) target is the same node, so it links here too and counts only
-# against COPY INTO; its own form waits for a statement key that tells the two apart.
+# COPY INTO with a WITH (CREDENTIAL ...) target is the same node, so it links here too; its statement
+# key links its own form.
 [[link]]
 constructs = ["node:copy"]
 forms = ["db.dml.copy-into"]
@@ -1066,7 +1066,7 @@ reason = "A column MASK clause is part of a column definition in CREATE TABLE an
 
 [[no_form]]
 constructs = ["node:undrop"]
-reason = "UNDROP by name is one node whether it names a table or a volume, so it cannot tell UNDROP TABLE from UNDROP VOLUME by name, which the UNDROP VOLUME page does not document; UNDROP VOLUME WITH ID parses as a statement of its own."
+reason = "UNDROP by name is one node whether it names a table, a materialized view or a volume; so the node links no form; UNDROP VOLUME, by name or WITH ID, links by its statement key."
 
 [[no_form]]
 constructs = ["node:column_def", "node:data_type"]
@@ -1712,6 +1712,54 @@ constructs = ["spelling:stmt_show_policies"]
 forms = ["db.utility.show-policies"]
 
 [[link]]
+constructs = ["spelling:stmt_alter_streaming_table"]
+forms = ["db.ddl.alter-streaming-table.streaming-table-add-alter"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_streaming_table_column"]
+forms = ["db.ddl.alter-streaming-table.column-comment-set-mask"]
+
+[[link]]
+constructs = ["spelling:stmt_undrop_volume"]
+forms = ["db.ddl.undrop-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_copy_into_target_credential"]
+forms = ["db.dml.copy-into.target-credential"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_overwrite_directory"]
+forms = ["db.dml.insert-overwrite-directory"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_overwrite_directory_hive"]
+forms = ["db.dml.insert-overwrite-directory-hive"]
+
+[[link]]
+constructs = ["spelling:stmt_refresh_resource"]
+forms = ["db.utility.cache-refresh"]
+
+[[link]]
+constructs = ["spelling:stmt_put_into"]
+forms = ["db.utility.connector-put-into"]
+
+[[link]]
+constructs = ["spelling:stmt_get"]
+forms = ["db.utility.connector-get"]
+
+[[link]]
+constructs = ["spelling:stmt_remove"]
+forms = ["db.utility.connector-remove"]
+
+[[link]]
+constructs = ["spelling:stmt_show_volumes"]
+forms = ["db.utility.show-volumes"]
+
+[[link]]
+constructs = ["spelling:stmt_show_volumes_dropped"]
+forms = ["db.utility.show-volumes-dropped"]
+
+[[link]]
 constructs = ["spelling:stmt_alter_column_mask"]
 forms = ["db.ddl.alter-table-manage-column.alter-change-set-mask"]
 
@@ -1870,6 +1918,54 @@ forms = ["db.utility.list"]
 [[link]]
 constructs = ["syntax:stmt_show_policies"]
 forms = ["db.utility.show-policies"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_streaming_table"]
+forms = ["db.ddl.alter-streaming-table.streaming-table-add-alter"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_streaming_table_column"]
+forms = ["db.ddl.alter-streaming-table.column-comment-set-mask"]
+
+[[link]]
+constructs = ["syntax:stmt_undrop_volume"]
+forms = ["db.ddl.undrop-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_copy_into_target_credential"]
+forms = ["db.dml.copy-into.target-credential"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_overwrite_directory"]
+forms = ["db.dml.insert-overwrite-directory"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_overwrite_directory_hive"]
+forms = ["db.dml.insert-overwrite-directory-hive"]
+
+[[link]]
+constructs = ["syntax:stmt_refresh_resource"]
+forms = ["db.utility.cache-refresh"]
+
+[[link]]
+constructs = ["syntax:stmt_put_into"]
+forms = ["db.utility.connector-put-into"]
+
+[[link]]
+constructs = ["syntax:stmt_get"]
+forms = ["db.utility.connector-get"]
+
+[[link]]
+constructs = ["syntax:stmt_remove"]
+forms = ["db.utility.connector-remove"]
+
+[[link]]
+constructs = ["syntax:stmt_show_volumes"]
+forms = ["db.utility.show-volumes"]
+
+[[link]]
+constructs = ["syntax:stmt_show_volumes_dropped"]
+forms = ["db.utility.show-volumes-dropped"]
 
 [[link]]
 constructs = ["syntax:stmt_alter_column_mask"]
