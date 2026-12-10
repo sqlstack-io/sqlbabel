@@ -12,7 +12,7 @@ use crate::results::constants::{
     STATEMENT_REFUSAL, SUBFAMILY_PARTS, WINDOW_SUBFAMILIES,
 };
 use crate::results::models::{
-    LinksFile, RecordedCall, RecordedStatement, RefusedStatement, StatementOutcome,
+    LinksFile, RecordedCall, RecordedStatement, RefusedStatement, StatementOutcome, WithinLink,
 };
 
 /// A function form a call links to, and the call-shape key prefix its syntax needs.
@@ -269,11 +269,11 @@ fn count_fits(id: &str, call: &RecordedCall, functions: &FunctionIndex) -> bool 
 /// The forms the function `name` links to in a statement using `used` and making `calls`, by call shape and `[[within]]` clause; then, when the statement records calls of `name`, only those its calls fit: its parsed calls when a parser walk recorded any, which hold every call as written, else its rules' shapes. A parsed call two forms fit is ambiguous: it credits neither, and is returned as `NAME/<count>`; so is a parsed call no linked form fits, which credits none. A rule's shape credits every form it fits.
 fn name_forms(
     name: &str,
-    (used, calls): (&BTreeSet<&str>, &[RecordedCall]),
+    (used, calls, columns): (&BTreeSet<&str>, &[RecordedCall], &[Vec<String>]),
     functions: &FunctionIndex,
     links: &LinksFile,
 ) -> (BTreeSet<String>, Vec<String>, Vec<String>) {
-    let shaped: Vec<&String> = functions
+    let candidates: Vec<&String> = functions
         .forms
         .get(name)
         .into_iter()
@@ -288,6 +288,7 @@ fn name_forms(
         })
         .map(|(id, _)| id)
         .collect();
+    let shaped = typed_forms(candidates, columns, links);
     let named: Vec<&RecordedCall> = calls.iter().filter(|call| call.name == name).collect();
     let parsed = named.iter().any(|call| call.parsed);
     let recorded: Vec<&RecordedCall> = named
@@ -351,11 +352,54 @@ pub(crate) fn arity_findings(
     let mut ambiguous: BTreeSet<String> = BTreeSet::new();
     let mut unfitted: BTreeSet<String> = BTreeSet::new();
     for name in names {
-        let (_, two, none) = name_forms(name, (&used, &statement.calls), functions, links);
+        let (_, two, none) = name_forms(
+            name,
+            (&used, &statement.calls, &statement.column_types),
+            functions,
+            links,
+        );
         ambiguous.extend(two);
         unfitted.extend(none);
     }
     (ambiguous, unfitted)
+}
+
+/// The forms of `shaped` a statement over columns of types `columns` links by name: when one column's type meets a `[[within]]` entry's types for one of them, those whose entries' types it meets and those no entry gives types; otherwise all of them, so a statement without column types links as before.
+fn typed_forms<'a>(
+    shaped: Vec<&'a String>,
+    columns: &[Vec<String>],
+    links: &LinksFile,
+) -> Vec<&'a String> {
+    let held: BTreeSet<&str> = columns.iter().flatten().map(String::as_str).collect();
+    let met = |form: &str| -> Option<bool> {
+        let mut typed = links
+            .within
+            .iter()
+            .filter(|within| types_form(within, form))
+            .peekable();
+        typed.peek()?;
+        Some(typed.all(|within| holds_type(within, &held)))
+    };
+    if !shaped.iter().any(|form| met(form) == Some(true)) {
+        return shaped;
+    }
+    shaped
+        .into_iter()
+        .filter(|form| met(form) != Some(false))
+        .collect()
+}
+
+/// Whether `within` gives `form` column types.
+fn types_form(within: &WithinLink, form: &str) -> bool {
+    !within.column_types.is_empty() && within.forms.iter().any(|named| named == form)
+}
+
+/// Whether a column of the types in `held` meets one of `within`'s column types.
+fn holds_type(within: &WithinLink, held: &BTreeSet<&str>) -> bool {
+    within
+        .column_types
+        .iter()
+        .any(|key| held.contains(key.as_str()))
 }
 
 /// Whether a statement using `used` holds every construct the `[[within]]` entries naming `form` need.
@@ -376,8 +420,8 @@ fn within_met(form: &str, used: &BTreeSet<&str>, links: &LinksFile) -> bool {
 
 /// The forms `construct` links to in a statement using `used` and making `calls`, and whether anything accounts for it. With `typed`, a `[[link]]` form must fit the calls of the link's functions too, as function-name links always must.
 fn construct_forms(
-    construct: &str,
-    (used, calls, typed): (&BTreeSet<&str>, &[RecordedCall], bool),
+    (construct, typed): (&str, bool),
+    (used, calls, columns): (&BTreeSet<&str>, &[RecordedCall], &[Vec<String>]),
     functions: &FunctionIndex,
     links: &LinksFile,
 ) -> (BTreeSet<String>, bool) {
@@ -388,7 +432,7 @@ fn construct_forms(
         .filter(|name| functions.forms.contains_key(*name))
     {
         accounted = true;
-        forms.extend(name_forms(name, (used, calls), functions, links).0);
+        forms.extend(name_forms(name, (used, calls, columns), functions, links).0);
     }
     for link in &links.links {
         if !link.constructs.iter().any(|key| key == construct) {
@@ -427,6 +471,7 @@ pub(crate) fn link_statement(
 ) -> StatementLinks {
     let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
     let calls = statement.calls.as_slice();
+    let columns = statement.column_types.as_slice();
     let typed = matches!(
         statement.outcome,
         StatementOutcome::Refused
@@ -447,10 +492,14 @@ pub(crate) fn link_statement(
             .strip_prefix(FUNCTION_PREFIX)
             .filter(|name| functions.forms.contains_key(*name))
         {
-            called.extend(name_forms(name, (&used, calls), functions, links).0);
+            called.extend(name_forms(name, (&used, calls, columns), functions, links).0);
         }
-        let (linked, accounted) =
-            construct_forms(construct, (&used, calls, typed), functions, links);
+        let (linked, accounted) = construct_forms(
+            (construct, typed),
+            (&used, calls, columns),
+            functions,
+            links,
+        );
         forms.extend(linked);
         if !accounted {
             unaccounted.push(construct.clone());
@@ -463,7 +512,15 @@ pub(crate) fn link_statement(
         let mut met_with_refused = used.clone();
         met_with_refused.extend(statement.fixture_constructs.iter().map(String::as_str));
         met_with_refused.insert(key.as_str());
-        named.extend(construct_forms(key, (&met_with_refused, calls, typed), functions, links).0);
+        named.extend(
+            construct_forms(
+                (key, typed),
+                (&met_with_refused, calls, columns),
+                functions,
+                links,
+            )
+            .0,
+        );
     }
     let shells = shell_forms(links);
     let credited: BTreeSet<String> = forms
@@ -525,7 +582,15 @@ fn own_forms(
     let forms: BTreeSet<String> = stopped
         .keys
         .iter()
-        .flat_map(|key| construct_forms(key, (&used, &statement.calls, typed), functions, links).0)
+        .flat_map(|key| {
+            construct_forms(
+                (key, typed),
+                (&used, &statement.calls, &statement.column_types),
+                functions,
+                links,
+            )
+            .0
+        })
         .collect();
     let credited: BTreeSet<String> = forms
         .iter()
@@ -571,8 +636,8 @@ pub(crate) fn charged_forms<'a>(
             .filter(|construct| tolerance.contains(*construct))
             .flat_map(|construct| {
                 construct_forms(
-                    construct,
-                    (&used, &statement.calls, false),
+                    (construct, false),
+                    (&used, &statement.calls, &statement.column_types),
                     functions,
                     links,
                 )
