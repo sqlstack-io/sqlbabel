@@ -16,6 +16,7 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
     integer, is_null, known_integer, known_text,
 };
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
+use crate::duckdb::conversion::_helpers::expressions::vectors::vector_function;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -184,8 +185,21 @@ pub(crate) fn list_function(
     if let Some(converted) = list_aggregate(name, args, site) {
         return Some(converted);
     }
+    if let Some(converted) = vector_function(name, args, site) {
+        return Some(converted);
+    }
     let converted = match (name, args) {
         ("list_value" | "list_pack" | "unpivot_list", args) => listed(name, args, site),
+        ("array_value", [_, ..]) => listed(name, args, site).map(|list| match list.data_type {
+            DuckdbType::List(element) => Emitted {
+                data_type: DuckdbType::Array {
+                    element,
+                    size: args.len() as u32,
+                },
+                ..list
+            },
+            _ => list,
+        }),
         ("length" | "len" | "array_length", [list]) => length(name, list, site),
         ("list_extract" | "list_element" | "array_extract", [list, index]) => {
             element_at(name, list, index, site)

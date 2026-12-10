@@ -25,6 +25,22 @@ pub const LIST_SIZE_DIVERGENCE: &str = "list_size_raise";
 pub const NUL_TEXT_DIVERGENCE: &str = "nul_text_raise";
 /// The guard's message where text split by a regular expression holds a NUL.
 pub const NUL_TEXT_ERROR: &str = "BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one";
+/// The guard's message where a vector function's list or array holds a NULL element, on which DuckDB raises.
+pub const VECTOR_NULL_ERROR: &str =
+    "Invalid Input Error: a vector function argument can not contain NULL values";
+/// The guard's message where a vector function's two lists differ in length, on which DuckDB raises.
+pub const VECTOR_DIMENSION_ERROR: &str = "Invalid Input Error: list dimensions must be equal";
+/// The guard's message where a vector function's elements are not all exact in every order of addition.
+pub const VECTOR_SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery computes this vector function as DuckDB does only where every element is a whole multiple of 2^-16 and each sum of squares or products stays below 2^20";
+/// The scale, 2^16, that makes every element a vector function sums exactly a whole number.
+pub const EXACT_VECTOR_SCALE: f64 = 65_536.0;
+/// The bound, 2^20, below which every sum of products of whole multiples of 2^-16 is exact.
+pub const EXACT_VECTOR_LIMIT: f64 = 1_048_576.0;
+/// The guard's message where a list cast to an array type has another length, on which DuckDB raises.
+pub const ARRAY_SIZE_ERROR: &str =
+    "Conversion Error: Cannot cast list with length other than the array size";
+/// The most elements a DuckDB array type holds.
+pub const MAX_ARRAY_SIZE: u64 = 100_000;
 /// The most elements BigQuery's GENERATE_ARRAY returns.
 pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.

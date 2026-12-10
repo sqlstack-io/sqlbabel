@@ -13,8 +13,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, outside, outside_function, understood,
 };
 use crate::duckdb::conversion::constants::{
-    LIST_RULE, MAX_DECIMAL_PRECISION, NULL_ELEMENT_DIVERGENCE, NULL_LIST_DIVERGENCE,
-    NULL_LIST_ERROR,
+    ARRAY_SIZE_ERROR, LIST_RULE, MAX_DECIMAL_PRECISION, NULL_ELEMENT_DIVERGENCE,
+    NULL_LIST_DIVERGENCE, NULL_LIST_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
@@ -161,6 +161,59 @@ fn element_type(name: &str, elements: &[Emitted]) -> Result<DuckdbType, Refusal>
     Ok(found)
 }
 
+/// `value`, a list or array, cast to the array type `target`: each element cast as `to_list` casts it, raising where a list's length is not the array's size, as DuckDB raises.
+pub(crate) fn to_array(
+    value: Emitted,
+    target: DuckdbType,
+    try_cast: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let DuckdbType::Array { element, size } = target else {
+        return Err(outside(
+            "cast",
+            format!("{} is no array type", target.name()),
+        ));
+    };
+    let source = value.data_type;
+    let listed = to_list(value, DuckdbType::List(element), try_cast, site)?;
+    let retyped = |listed: Emitted| Emitted {
+        data_type: target,
+        ..listed
+    };
+    if let Some(Constant::List(items)) = &listed.constant {
+        return match items.len() == size as usize {
+            true => Ok(retyped(listed)),
+            false => Err(outside(
+                "cast",
+                format!(
+                    "DuckDB raises casting a list of {} elements to {}",
+                    items.len(),
+                    target.name()
+                ),
+            )),
+        };
+    }
+    match (source, try_cast) {
+        (DuckdbType::Array { size: from, .. }, _) if from == size => Ok(retyped(listed)),
+        (DuckdbType::List(_), false) => {
+            let raise = format!("ERROR({})", string_literal(ARRAY_SIZE_ERROR));
+            let sql = format!(
+                "IF(ARRAY_LENGTH({}) <> {size}, {raise}, {})",
+                listed.sql, listed.sql
+            );
+            Ok(following(computed(sql, target, true), &[&listed], site))
+        }
+        _ => Err(outside(
+            "cast",
+            format!(
+                "no rule converts this cast of a {} to {}",
+                source.name(),
+                target.name()
+            ),
+        )),
+    }
+}
+
 /// `value`, a list, cast to the list type `target`: each element cast as a value of its type is, a NULL list kept NULL.
 pub(crate) fn to_list(
     value: Emitted,
@@ -168,7 +221,11 @@ pub(crate) fn to_list(
     try_cast: bool,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let (Some(from), Some(to)) = (element_of(value.data_type), element_of(target)) else {
+    let from = match value.data_type {
+        DuckdbType::Array { element, .. } => Some(element.get()),
+        other => element_of(other),
+    };
+    let (Some(from), Some(to)) = (from, element_of(target)) else {
         return Err(outside(
             "cast",
             format!(
@@ -316,7 +373,10 @@ pub(crate) fn unless_null(operands: &[&Emitted], value: Emitted, site: Site<'_>)
 /// A result column's value: a list raises where it is NULL, which BigQuery would return as an empty array, and BigQuery itself raises on a NULL element.
 pub(crate) fn returned(value: Emitted, site: Site<'_>) -> Emitted {
     let log = site.log;
-    if !matches!(value.data_type, DuckdbType::List(_)) {
+    if !matches!(
+        value.data_type,
+        DuckdbType::List(_) | DuckdbType::Array { .. }
+    ) {
         return value;
     }
     if !matches!(&value.constant, Some(Constant::List(items)) if !items.contains(&Constant::Null)) {

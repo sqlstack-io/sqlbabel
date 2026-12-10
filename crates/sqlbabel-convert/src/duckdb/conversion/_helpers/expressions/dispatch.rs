@@ -206,7 +206,7 @@ fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             string_function("starts_with", &args, site)
                 .unwrap_or_else(|| Err(refused("operator", "no rule converts `^@`".to_owned())))
         }
-        "&&" | "@>" | "<@" => {
+        "&&" | "@>" | "<@" | "<->" | "<=>" => {
             let args = [
                 expression(field(operator, "this"), site)?,
                 expression(field(operator, "expression"), site)?,

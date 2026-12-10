@@ -77,7 +77,7 @@ pub(crate) fn constant_sql(constant: &Constant, data_type: DuckdbType) -> String
         (Constant::Interval(span), _) => interval_sql(*span),
         (Constant::List(items), data_type) => {
             let element = match data_type {
-                DuckdbType::List(element) => element.get(),
+                DuckdbType::List(element) | DuckdbType::Array { element, .. } => element.get(),
                 _ => DuckdbType::Null,
             };
             let typed = items.iter().any(|item| *item != Constant::Null);

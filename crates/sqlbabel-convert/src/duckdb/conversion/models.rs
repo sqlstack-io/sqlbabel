@@ -50,6 +50,13 @@ pub enum DuckdbType {
     Null,
     /// A list of one scalar element type, which BigQuery holds as an ARRAY; BigQuery holds no array of arrays.
     List(Element),
+    /// A fixed-size array, such as `DOUBLE[3]`: every value holds `size` elements of one scalar type, which BigQuery holds as an ARRAY of that length.
+    Array {
+        /// Its elements' type.
+        element: Element,
+        /// How many elements every value holds.
+        size: u32,
+    },
 }
 
 /// A list's element type: a scalar DuckDB type, packed so that `DuckdbType` stays `Copy`.
@@ -78,7 +85,7 @@ impl Element {
             DuckdbType::Time => (12, 0, 0),
             DuckdbType::Interval => (13, 0, 0),
             DuckdbType::Null => (14, 0, 0),
-            DuckdbType::List(_) => return None,
+            DuckdbType::List(_) | DuckdbType::Array { .. } => return None,
         };
         Some(Self(u32::from_be_bytes([0, tag, a, b])))
     }
@@ -151,6 +158,7 @@ impl DuckdbType {
             Self::Interval => "INTERVAL".to_owned(),
             Self::Null => "NULL".to_owned(),
             Self::List(element) => format!("{}[]", element.get().name()),
+            Self::Array { element, size } => format!("{}[{size}]", element.get().name()),
         }
     }
 
@@ -168,7 +176,7 @@ impl DuckdbType {
             Self::TimestampTz => "TIMESTAMP",
             Self::Time => "TIME",
             Self::Interval => "INTERVAL",
-            Self::List(element) => match element.get() {
+            Self::List(element) | Self::Array { element, .. } => match element.get() {
                 Self::Boolean => "ARRAY<BOOL>",
                 Self::Decimal { .. } => "ARRAY<NUMERIC>",
                 Self::Double => "ARRAY<FLOAT64>",

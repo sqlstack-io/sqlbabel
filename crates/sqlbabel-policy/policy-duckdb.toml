@@ -223,6 +223,14 @@ failure = "loud"
 reason = "BigQuery has no split by a regular expression, so the converted SQL replaces each match with a NUL character and splits at it. Text holding a NUL of its own would split there too, so the converted SQL raises on such text. Every other text splits the same. The failure is loud, never a wrong value."
 native_errors = ["BigQuery splits text by a regular expression here only where the text holds no NUL character*"]
 
+[divergences.float_sum_order]
+constructs = ["fn:list_inner_product", "fn:list_dot_product", "fn:array_inner_product", "fn:array_dot_product", "fn:list_negative_inner_product", "fn:list_negative_dot_product", "fn:array_negative_inner_product", "fn:array_negative_dot_product", "fn:list_distance", "fn:array_distance", "fn:list_cosine_similarity", "fn:array_cosine_similarity", "fn:list_cosine_distance", "fn:array_cosine_distance", "fn:array_cross_product", "node:operator"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's vector functions add their products in list order, and a DuckDB built for a processor with fused multiply-add may fuse each product into the sum, so a value can round by platform and order. The converted SQL computes only where every element is a whole multiple of 2^-16 and each sum of squares or products stays below 2^20, where every product and sum is exact, and raises otherwise. The failure is loud, never a wrong value."
+native_errors = ["float_sum_order: *"]
+
 [divergences.json_syntax_raise]
 constructs = ["node:cast", "fn:json_type", "fn:json_exists", "fn:json_array_length", "fn:json_valid", "node:operator", "fn:json", "fn:json_extract", "fn:json_extract_path", "fn:json_extract_string", "fn:json_extract_path_text", "fn:json_value"]
 replay = "warn"
