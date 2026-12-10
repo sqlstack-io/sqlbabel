@@ -346,7 +346,7 @@ fn counted_rows(name: &str, modifiers: &Modifiers) -> Result<Emitted, Refusal> {
     ))
 }
 
-/// `countif(c)`: the rows where `c` is true; DuckDB types the count HUGEINT, whose values a count of rows keeps within INT64.
+/// `countif(c)`: the rows where `c` is true, NULL where no row's `c` is TRUE or FALSE, as DuckDB returns; DuckDB types the count HUGEINT, whose values a count of rows keeps within INT64. `regr_count` counts like COUNT, 0 for no rows.
 fn counted_if(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
     let [condition] = args else {
         return Err(arity(name, args.len()));
@@ -358,13 +358,18 @@ fn counted_if(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emi
             "no rule converts countif of DISTINCT or of a value other than a BOOLEAN".to_owned(),
         ));
     }
-    let sql = match &modifiers.filter {
-        None => format!("COUNTIF({}){}", condition.sql, modifiers.over),
-        Some(keep) => format!(
-            "COUNTIF({} AND {}){}",
+    let over = &modifiers.over;
+    let sql = match (name, &modifiers.filter) {
+        ("regr_count", None) => format!("COUNTIF({}){over}", condition.sql),
+        ("regr_count", Some(keep)) => format!(
+            "COUNTIF({} AND {}){over}",
             keep.operand(),
-            condition.operand(),
-            modifiers.over
+            condition.operand()
+        ),
+        (_, None) => format!("SUM(CAST({} AS INT64)){over}", condition.sql),
+        (_, Some(keep)) => format!(
+            "SUM(IF({}, CAST({} AS INT64), NULL)){over}",
+            keep.sql, condition.sql
         ),
     };
     let data_type = match name {

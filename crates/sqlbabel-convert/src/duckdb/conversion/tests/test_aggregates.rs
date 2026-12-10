@@ -23,6 +23,16 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
             expected_sql: "SELECT COUNTIF(x > 0) AS a, COUNT(DISTINCT IF(x > 0, x, NULL)) AS b FROM input",
         },
         ConvertTestCase {
+            description: "countif sums its condition as integers, NULL where no row's condition is TRUE or FALSE, as DuckDB returns",
+            query: "SELECT countif(x > 0) AS a, count_if(x > 0) FILTER (WHERE g = 'a') AS b FROM input",
+            expected_sql: "SELECT SUM(CAST(x > 0 AS INT64)) AS a, SUM(IF(g = 'a', CAST(x > 0 AS INT64), NULL)) AS b FROM input",
+        },
+        ConvertTestCase {
+            description: "a grouping set's NULL key sorts last as in DuckDB, though no fixture row holds a NULL g",
+            query: "SELECT g, count(*) AS r FROM input GROUP BY ROLLUP (g) ORDER BY g",
+            expected_sql: "SELECT g, COUNT(*) AS r FROM input GROUP BY ROLLUP (g) ORDER BY g NULLS LAST",
+        },
+        ConvertTestCase {
             description: "GROUP BY ALL keys every select-list item without an aggregate",
             query: "SELECT g, count(x) AS r FROM input GROUP BY ALL",
             expected_sql: "SELECT g, COUNT(x) AS r FROM input GROUP BY g",

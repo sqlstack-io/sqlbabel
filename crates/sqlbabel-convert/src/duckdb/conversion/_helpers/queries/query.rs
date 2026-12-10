@@ -84,6 +84,23 @@ fn select(
         }
     };
     scope.windows = named_windows(select)?;
+    let grouping_sets = field(select, "group_by")
+        .get("expressions")
+        .and_then(Value::as_array)
+        .is_some_and(|keys| {
+            keys.iter().any(|key| {
+                matches!(
+                    node_kind(key),
+                    Some(("rollup" | "cube" | "grouping_sets", _))
+                )
+            })
+        });
+    if grouping_sets {
+        // A grouping set leaves keys out of some result rows, which read NULL there and repeat
+        // across sets, so no column stays never NULL or distinct once grouped.
+        scope.never_null.clear();
+        scope.distinct.clear();
+    }
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut aggregated: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
