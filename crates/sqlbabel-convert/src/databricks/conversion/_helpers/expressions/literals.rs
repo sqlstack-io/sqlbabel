@@ -383,6 +383,7 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
             sql: value.to_owned(),
             data_type: DatabricksType::Double,
             literal,
+            srid: None,
         });
     }
     if !mantissa.contains('.') {
@@ -400,6 +401,7 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
                 sql,
                 data_type,
                 literal,
+                srid: None,
             });
         }
     }
@@ -412,6 +414,7 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
                 sql: format!("CAST({value} AS {})", data_type.duckdb_name()),
                 data_type,
                 literal,
+                srid: None,
             })
         }
         _ => Err(out_of_range(value)),
@@ -433,6 +436,7 @@ fn text(value: &str) -> Emitted {
         sql: quoted_text(value),
         data_type: DatabricksType::String,
         literal: Some(Literal::Text(value.to_owned())),
+        srid: None,
     }
 }
 
@@ -447,6 +451,7 @@ pub(crate) fn typed(sql: String, data_type: DatabricksType) -> Emitted {
         sql,
         data_type,
         literal: None,
+        srid: None,
     }
 }
 

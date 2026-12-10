@@ -189,5 +189,6 @@ pub(crate) fn column_read(table: Option<&str>, name: &str, data_type: Databricks
         sql,
         data_type,
         literal: None,
+        srid: None,
     }
 }
