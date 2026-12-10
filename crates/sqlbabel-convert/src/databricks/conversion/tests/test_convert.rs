@@ -2024,6 +2024,11 @@ fn given_a_runtime_guard_when_converting_then_its_divergence_is_recorded_on_the_
             expected_constructs: &[("timestamp_text", &["cast:TIMESTAMPTZ"])],
         },
         GuardConstructTestCase {
+            description: "TIMESTAMP of a text column, a function named after its type: the guard is the function's",
+            query: "SELECT timestamp(s) AS a FROM input",
+            expected_constructs: &[("timestamp_text", &["fn:TIMESTAMP"])],
+        },
+        GuardConstructTestCase {
             description: "a GEOMETRY result column: its writing is the type's, its reading the function's",
             query: "SELECT st_geomfromtext(s) AS a FROM input",
             expected_constructs: &[("shape_text", &["cast:GEOMETRY", "fn:ST_GEOMFROMTEXT"])],
