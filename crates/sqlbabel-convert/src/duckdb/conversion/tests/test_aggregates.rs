@@ -142,14 +142,9 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "DISTINCT or FILTER",
         },
         RefuseTestCase {
-            description: "arg_max with a count returns a list of the top values",
-            query: "SELECT arg_max(x, ordinal, 2) AS r FROM input",
-            expected_reason: "list of the top n",
-        },
-        RefuseTestCase {
-            description: "arg_max deciding by DOUBLEs, whose NaN DuckDB ranks highest",
-            query: "SELECT arg_max(x, d) AS r FROM input",
-            expected_reason: "deciding by DOUBLE values",
+            description: "arg_max_null with a count, which DuckDB rejects",
+            query: "SELECT arg_max_null(x, ordinal, 2) AS r FROM input",
+            expected_reason: "with 3 arguments",
         },
         RefuseTestCase {
             description: "string_agg without ORDER BY joins in arrival order",
@@ -305,6 +300,18 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             query: "SELECT avg(x) OVER (PARTITION BY g) AS r FROM input",
             expected_sql: "SELECT IF(COUNT(x) OVER (PARTITION BY g) < 2048 AND IFNULL(ABS(SUM(x) OVER (PARTITION BY g)), 0) < 9007199254740992, SUM(x) OVER (PARTITION BY g) / COUNT(x) OVER (PARTITION BY g), ERROR('average_rounding_raise: BigQuery divides a sum by its count as DuckDB does only where the count, times 5 for each decimal place, stays below 2,048 and the unscaled sum below 2^53')) AS r FROM input",
             expected_divergences: &["average_rounding_raise", "int64_raise"],
+        },
+        ReliedTestCase {
+            description: "arg_max and arg_min_null deciding by DOUBLEs rank NaN above every number, after NULLs for arg_min_null, as DuckDB does",
+            query: "SELECT arg_max(x, d) AS a, arg_min_null(x, d) AS b FROM input",
+            expected_sql: "SELECT IF(ARRAY_AGG(IF(d IS NULL, NULL, x) IGNORE NULLS ORDER BY IS_NAN(d) DESC, d DESC, x LIMIT 1)[SAFE_OFFSET(0)] IS DISTINCT FROM ARRAY_AGG(IF(d IS NULL, NULL, x) IGNORE NULLS ORDER BY IS_NAN(d) DESC, d DESC, x DESC LIMIT 1)[SAFE_OFFSET(0)], ERROR('DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values'), ARRAY_AGG(IF(d IS NULL, NULL, x) IGNORE NULLS ORDER BY IS_NAN(d) DESC, d DESC, x LIMIT 1)[SAFE_OFFSET(0)]) AS a, IF(ARRAY_AGG(IF(d IS NULL, NULL, x) ORDER BY d IS NULL, IS_NAN(d), d, x LIMIT 1)[SAFE_OFFSET(0)] IS DISTINCT FROM ARRAY_AGG(IF(d IS NULL, NULL, x) ORDER BY d IS NULL, IS_NAN(d), d, x DESC LIMIT 1)[SAFE_OFFSET(0)], ERROR('DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values'), ARRAY_AGG(IF(d IS NULL, NULL, x) ORDER BY d IS NULL, IS_NAN(d), d, x LIMIT 1)[SAFE_OFFSET(0)]) AS b FROM input",
+            expected_divergences: &["arg_max_ties"],
+        },
+        ReliedTestCase {
+            description: "arg_max_nulls_last with a count lists the top values, raising where breaking ties up or down lists different ones",
+            query: "SELECT arg_max_nulls_last(x, g, 2) AS r FROM input",
+            expected_sql: "SELECT IFNULL(IF(TO_JSON_STRING(ARRAY_AGG(x ORDER BY g DESC, x LIMIT 2)) <> TO_JSON_STRING(ARRAY_AGG(x ORDER BY g DESC, x DESC LIMIT 2)), ERROR('DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values'), ARRAY_AGG(x ORDER BY g DESC, x LIMIT 2)), ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')) AS r FROM input",
+            expected_divergences: &["arg_max_ties", "null_element_raise", "null_list_raise"],
         },
         ReliedTestCase {
             description: "arg_min_nulls_last ranks a NULL deciding value after every other",

@@ -583,21 +583,33 @@ fn any_value(
     Ok(computed(sql, x.data_type, true))
 }
 
-/// `arg_max(a, v)` and its kin: `a` at the row of greatest or least `v`. Plain calls skip rows where `a` or `v` is NULL, `_null` calls keep a NULL `a`, and `_nulls_last` calls also rank a NULL `v` last. Where `v` may tie, the SQL raises on tied rows of several values, relying on arg_max_ties.
+/// `arg_max(a, v)` and its kin: `a` at the row of greatest or least `v`. Plain calls skip rows where `a` or `v` is NULL, `_null` calls keep a NULL `a`, and `_nulls_last` calls also rank a NULL `v` last. A DOUBLE `v` ranks NaN above every number, as DuckDB does, and ties -0.0 with 0.0 in both engines. With a count `n`, the list of `a` at the `n` greatest or least rows, greatest or least first. Where `v` may tie, the SQL raises where breaking ties by `a` up or down picks different values, relying on arg_max_ties: when both agree, every order of the tied rows does.
 fn extreme(
     name: &str,
     args: &[Emitted],
     modifiers: &Modifiers,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let [a, v] = args else {
-        return Err(outside_function(
-            name,
-            "no rule converts arguments other than a value and the value deciding it, as a list of the top n is"
-                .to_owned(),
-        ));
+    let (a, v, count) = match args {
+        [a, v] => (a, v, None),
+        [a, v, n] if !name.ends_with("_null") => match n.constant {
+            Some(Constant::Int(n)) if n > 0 && n <= i128::from(i64::MAX) => (a, v, Some(n)),
+            _ => {
+                return Err(outside_function(
+                    name,
+                    "no rule converts a count of top values other than a known positive integer"
+                        .to_owned(),
+                ));
+            }
+        },
+        _ => return Err(arity(name, args.len())),
     };
-    if modifiers.distinct || modifiers.filter.is_some() || !picks(a) || !orders_alike(v.data_type) {
+    let double = v.data_type == DuckdbType::Double;
+    if modifiers.distinct
+        || modifiers.filter.is_some()
+        || !picks(a)
+        || !(double || orders_alike(v.data_type))
+    {
         return Err(outside_function(
             name,
             format!(
@@ -619,16 +631,35 @@ fn extreme(
         true => "",
         false => " IGNORE NULLS",
     };
-    let order = match (name.contains("max"), nullable && keeps_null) {
-        (true, _) => format!("{} DESC", v.sql),
-        (false, true) => format!("{} IS NULL, {}", v.operand(), v.sql),
-        (false, false) => v.sql.clone(),
+    let nan = |direction: &str| match double {
+        true => format!("IS_NAN({}){direction}, ", v.sql),
+        false => String::new(),
     };
-    let pick = |tiebreak: &str| {
-        format!("ARRAY_AGG({element}{ignore} ORDER BY {order}{tiebreak} LIMIT 1)[SAFE_OFFSET(0)]")
+    let order = match (name.contains("max"), nullable && keeps_null) {
+        (true, _) => format!("{}{} DESC", nan(" DESC"), v.sql),
+        (false, true) => format!("{} IS NULL, {}{}", v.operand(), nan(""), v.sql),
+        (false, false) => format!("{}{}", nan(""), v.sql),
+    };
+    let pick = |tiebreak: &str| match count {
+        None => format!(
+            "ARRAY_AGG({element}{ignore} ORDER BY {order}{tiebreak} LIMIT 1)[SAFE_OFFSET(0)]"
+        ),
+        Some(n) => format!("ARRAY_AGG({element}{ignore} ORDER BY {order}{tiebreak} LIMIT {n})"),
+    };
+    let data_type = match count {
+        None => a.data_type,
+        Some(_) => match Element::of(a.data_type) {
+            Some(element) => DuckdbType::List(element),
+            None => {
+                return Err(outside_function(
+                    name,
+                    format!("no rule lists {} values", a.data_type.name()),
+                ));
+            }
+        },
     };
     if tie_free {
-        return Ok(computed(pick(""), a.data_type, true));
+        return Ok(computed(pick(""), data_type, true));
     }
     if !orders_alike(a.data_type) {
         return Err(outside_function(
@@ -644,11 +675,15 @@ fn extreme(
         pick(&format!(", {}", a.sql)),
         pick(&format!(", {} DESC", a.sql)),
     );
+    let differ = match count {
+        None => format!("{low} IS DISTINCT FROM {high}"),
+        Some(_) => format!("TO_JSON_STRING({low}) <> TO_JSON_STRING({high})"),
+    };
     let sql = format!(
-        "IF({low} IS DISTINCT FROM {high}, ERROR({}), {low})",
+        "IF({differ}, ERROR({}), {low})",
         string_literal(ARG_TIES_ERROR)
     );
-    Ok(computed(sql, a.data_type, true))
+    Ok(computed(sql, data_type, true))
 }
 
 /// `median(x)`: the mean of the two middle values, or the middle one. DuckDB averages integers as DOUBLEs, `lo / 2 + hi / 2` with both halves exact, and decimals by truncating `(lo + hi) / 2` to their scale, exact while they hold at most 15 digits.

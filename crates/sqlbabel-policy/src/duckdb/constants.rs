@@ -332,12 +332,14 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         name: "arg_max_ties",
         title: "arg_max and arg_min raise where tied rows hold several values",
         differs: "arg_max, arg_min and their kin return the value of any one of the rows tying on \
-                  the value that decides the result, which DuckDB takes from the order it reads \
-                  rows in.",
+                  the value that decides the result, and list the top n rows' values with tied \
+                  rows in the order DuckDB reads them.",
         details: Some(
             "The converted SQL raises \"DuckDB returns the value of any one of the rows tying on \
              the value deciding arg_max or arg_min, and these rows hold several values\". Rows \
-             tying on one value return it, and a deciding column of distinct values never ties.",
+             tying on one value return it, a top-n list raises only where breaking ties by the \
+             value up or down lists different values, and a deciding column of distinct values \
+             never ties.",
         ),
         fine_when: "The rows tying on the deciding value hold one value.",
         wrong_when: "Tied rows hold several values: the converted SQL raises an error where DuckDB \
