@@ -40,6 +40,7 @@ use crate::databricks::conversion::_helpers::functions::structs::struct_rewrite;
 use crate::databricks::conversion::_helpers::functions::urls::url_rewrite;
 use crate::databricks::conversion::_helpers::functions::vectors::vector_rewrite;
 use crate::databricks::conversion::_helpers::functions::zones::zone_rewrite;
+use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::databricks::conversion::_helpers::support::typing::{recorded_rejection, wider_integer};
@@ -156,6 +157,8 @@ pub(crate) fn applied(
     {
         site.log.divergence(divergence, &format!("fn:{name}"));
     }
+    let inputs: Vec<&str> = values.iter().map(|value| value.sql.as_str()).collect();
+    log_added_guards(&converted.sql, &inputs, (&format!("fn:{name}"), site.log));
     if EPOCH_FUNCTIONS.contains(&name) && epoch_bounded(values)
         || name == UNIX_DATE_FUNCTION
             && !values.iter().all(|value| {

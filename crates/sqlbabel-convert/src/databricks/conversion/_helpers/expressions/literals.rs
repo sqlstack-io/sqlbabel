@@ -11,12 +11,13 @@ use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::variants::variant_cast;
+use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, outside, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::{
-    coarse_time_digits, databricks_type, rejected_cast, same_cast,
+    cast_key, coarse_time_digits, databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
     BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE,
@@ -130,6 +131,7 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ),
         )
     })?;
+    log_added_guards(&value.sql, &[&source.sql], (&cast_key(to), site.log));
     Ok(match digits {
         Some(digits) => truncated_time(&value, digits),
         None => value,
