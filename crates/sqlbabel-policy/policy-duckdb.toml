@@ -223,6 +223,14 @@ failure = "loud"
 reason = "BigQuery stops a recursive CTE with an error once it reaches 500 iterations, its first term counting as one, where DuckDB runs until a round adds no row. A recursion ending within 500 iterations returns the same rows. The failure is loud, never a wrong value."
 native_errors = ["A recursive CTE has reached the maximum number of iterations: 500*"]
 
+[divergences.update_match_raise]
+constructs = ["node:update"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Where a target row of UPDATE ... FROM matches several source rows, DuckDB writes the value of one of them and BigQuery raises an error. A target row matching at most one source row is updated alike. The failure is loud, never a different value."
+native_errors = ["UPDATE/MERGE must match at most one source row for each target row*"]
+
 [divergences.nul_text_raise]
 constructs = ["fn:string_split_regex", "fn:str_split_regex", "fn:regexp_split_to_array"]
 replay = "warn"

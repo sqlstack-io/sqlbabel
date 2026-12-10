@@ -354,6 +354,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [A list holding NULL in a result raises](#null_element_raise) | `null_element_raise` | allowed | an error |
 | [list_resize and repeat of a list raise past 1,048,576 elements](#list_size_raise) | `list_size_raise` | allowed | an error |
 | [A recursive CTE raises at 500 iterations](#recursion_limit_raise) | `recursion_limit_raise` | allowed | an error |
+| [UPDATE ... FROM raises where a row matches several source rows](#update_match_raise) | `update_match_raise` | allowed | an error |
 | [A split by a regular expression raises on text holding NUL](#nul_text_raise) | `nul_text_raise` | allowed | an error |
 | [DOUBLE sums and vector products raise unless every order gives the same total](#float_sum_order) | `float_sum_order` | allowed | an error |
 | [Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53](#average_rounding_raise) | `average_rounding_raise` | allowed | an error |
@@ -437,6 +438,14 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** Every recursive CTE ends within 500 iterations.
 - **Wrong when:** A recursion runs longer: BigQuery raises an error where DuckDB returns the rows, never a different value.
 - **Details:** The first term counts as one iteration, so a step that runs 499 times returns the same rows in both.
+
+### `update_match_raise`
+
+**UPDATE ... FROM raises where a row matches several source rows.** Allowed by default.
+
+- **What differs:** Where a target row matches several source rows, BigQuery raises an error, where DuckDB writes the value of one of them.
+- **Fine when:** Each target row matches at most one source row.
+- **Wrong when:** A target row matches several: BigQuery raises an error where DuckDB writes one of their values, never a different value.
 
 ### `nul_text_raise`
 
