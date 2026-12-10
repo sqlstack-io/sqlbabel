@@ -359,6 +359,9 @@ failure = "loud"
 reason = "DuckDB's reservoir_quantile keeps every value of a group while the group holds at most its sample size of values, 8192 unless given, and returns the same value as the converted SQL. Past that DuckDB keeps a random sample, so the converted SQL raises where a group holds more values than the sample size. The failure is loud, never a wrong value."
 native_errors = ["DuckDB's reservoir_quantile samples at random past its reservoir*"]
 
+[uncounted_statements]
+"CREATE_TABLE_AS_SELECT" = "BigQuery's jobs API reports no affected rows for CREATE TABLE ... AS a query; DuckDB reports the rows it stored. The table probes compare the rows stored."
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"
