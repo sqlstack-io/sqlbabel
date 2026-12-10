@@ -51,3 +51,10 @@ class UnfittedTestCase:
     description: str
     unfitted: tuple[str, ...]
     expected_rows: tuple[tuple[str, tuple[str, ...]], ...]
+
+
+@dataclass(frozen=True)
+class RowsCitationTestCase:
+    description: str
+    outcome: str
+    expected_rows: tuple[tuple[str, tuple[str, ...]], ...]

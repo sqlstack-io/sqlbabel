@@ -107,3 +107,10 @@ pub(crate) struct KeyConstantsTestCase {
     pub(crate) constants: &'static str,
     pub(crate) expected_missing: &'static [&'static str],
 }
+
+/// A converted query, and each divergence its runtime guards rely on with the constructs it is recorded on.
+pub(crate) struct GuardConstructTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_constructs: &'static [(&'static str, &'static [&'static str])],
+}

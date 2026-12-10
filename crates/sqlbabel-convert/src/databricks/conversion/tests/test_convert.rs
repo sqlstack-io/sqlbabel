@@ -1800,6 +1800,21 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             expected_divergences: &["regex_column_pattern"],
         },
         DivergenceTestCase {
+            description: "a zone function of a zone column relies on the guard for zone names it cannot read",
+            query: "SELECT from_utc_timestamp(CAST('2020-01-01 00:00:00' AS TIMESTAMP), s) AS a FROM input",
+            expected_divergences: &["zone_names"],
+        },
+        DivergenceTestCase {
+            description: "ENCODE of a charset column relies on the guard for charsets DuckDB cannot code",
+            query: "SELECT encode(s, s) AS a FROM input",
+            expected_divergences: &["charset_coding"],
+        },
+        DivergenceTestCase {
+            description: "an IP function of a column relies on the guard for spellings it cannot read",
+            query: "SELECT ip_prefix_length(s) AS a FROM input",
+            expected_divergences: &["ip_text"],
+        },
+        DivergenceTestCase {
             description: "a constant pattern is settled when converted, relying on none",
             query: "SELECT rlike(s, 'a.b') AS a, regexp_extract(s, 'a', 0) AS b FROM input",
             expected_divergences: &[],
