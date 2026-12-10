@@ -18,9 +18,7 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, refused, refused_function, understood,
 };
-use crate::databricks::conversion::_helpers::support::typing::{
-    Folded, folded_text, schema_struct,
-};
+use crate::databricks::conversion::_helpers::support::typing::{Folded, folded_text, schema_type};
 use crate::databricks::conversion::constants::{
     FROM_JSON_NAME, JAVA_PLAIN_DECIMAL_SCALE, JSON_EXTRACT_KIND, JSON_RECORDING_ERROR,
     LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_JSON, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_JSON_NAME,
@@ -77,7 +75,7 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "no rule converts FROM_JSON with options or without a schema".to_owned(),
         ));
     };
-    let fields = schema_struct(FROM_JSON_NAME, schema, json_readable)?;
+    let data_type = schema_type(FROM_JSON_NAME, schema, json_readable, true)?;
     let text = expression(text, site)?;
     if !textual(&text) {
         return Err(outside_function(
@@ -90,6 +88,19 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     }
     site.log
         .divergence(JSON_FIDELITY, &format!("fn:{FROM_JSON_NAME}"));
+    let fields = match data_type {
+        DatabricksType::Struct(fields) => fields,
+        DatabricksType::Array(element) => {
+            return Ok(collection_read(&text, data_type, element, site));
+        }
+        DatabricksType::Map(_, item) => return Ok(collection_read(&text, data_type, item, site)),
+        other => {
+            return Err(refused_function(
+                FROM_JSON_NAME,
+                format!("no rule reads {FROM_JSON_NAME} into {}", other.name()),
+            ));
+        }
+    };
     let data_type = struct_type(&field_pairs(fields));
     let d = LAMBDA_DOCUMENT;
     let reads: Vec<Vec<PathStep>> = fields
@@ -174,6 +185,63 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         ),
         data_type,
     ))
+}
+
+/// FROM_JSON of `text` into a top-level ARRAY or a MAP from STRING, `data_type`, of `item` elements or values: NULL for NULL text, JSON null, or JSON of the other shape, as the recordings show; each element or value read as [`json_field`] reads a field, raising where it reads none; any other text raises, as no recording shows how Databricks reads it.
+fn collection_read(
+    text: &Emitted,
+    data_type: DatabricksType,
+    item: Element,
+    site: Site<'_>,
+) -> Emitted {
+    let (d, t, e) = (LAMBDA_DOCUMENT, LAMBDA_TEXT, LAMBDA_ELEMENT);
+    let map = matches!(data_type, DatabricksType::Map(..));
+    let (shape, other, path) = match map {
+        true => ("OBJECT", "ARRAY", "$.*"),
+        false => ("ARRAY", "OBJECT", "$[*]"),
+    };
+    let exponents = format!("regexp_matches({t}, '{JSON_EXPONENT_TEXT}')");
+    let (value, _, _) = json_field(&format!("json_type({e})"), e, item.scalar(), &exponents);
+    let items = format!("json_extract({d}, '{path}')");
+    let unread = format!(
+        "coalesce(list_bool_or(list_transform({items}, lambda {e}: json_type({e}) <> 'NULL' AND ({value}) IS NULL)), false)"
+    );
+    let values = format!("list_transform({items}, lambda {e}: {value})");
+    let read = match map {
+        true => format!("map(json_keys({d}), {values})"),
+        false => values,
+    };
+    let document = format!(
+        "CASE WHEN json_type({d}) IN ('NULL', '{other}') THEN NULL \
+         WHEN json_type({d}) <> '{shape}' THEN {scalar} \
+         WHEN {unread} THEN {unread_raise} ELSE {read} END",
+        scalar = raised(&format!(
+            "{JSON_FIDELITY}: FROM_JSON of a JSON scalar into an array or map, which no recording shows Databricks reading"
+        )),
+        unread_raise = raised(&format!(
+            "{JSON_FIDELITY}: FROM_JSON of an element holding JSON no recording shows Databricks reading as its type"
+        )),
+    );
+    let body = format!(
+        "CASE WHEN {t} IS NULL THEN NULL \
+         WHEN json_valid({t}) AND NOT regexp_full_match({t}, '{JSON_BLANK}') THEN {document} ELSE {other_text} END",
+        document = bound(
+            &databricks_json_guarded(t, false, None, site.log),
+            d,
+            &document
+        ),
+        other_text = raised(&format!(
+            "{JSON_FIDELITY}: FROM_JSON of text that is no JSON into an array or map, which no recording shows Databricks reading"
+        )),
+    );
+    typed(
+        format!(
+            "CAST({} AS {})",
+            bound(&text.sql, t, &body),
+            data_type.duckdb_name()
+        ),
+        data_type,
+    )
 }
 
 /// Whether FROM_JSON reads a field of `data_type`: an integer, a boolean, a string, a DOUBLE, a DATE or a TIMESTAMP.
