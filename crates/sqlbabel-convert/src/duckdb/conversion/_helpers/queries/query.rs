@@ -10,7 +10,7 @@ use crate::duckdb::conversion::_helpers::expressions::lists::returned;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, node_kind, outside, refused, understood,
+    Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
@@ -67,7 +67,7 @@ fn select(
         (Value::Null, _) => Scope::default(),
         (from, Some(fixture)) => {
             match reads(from, fixture.relation.as_deref().unwrap_or_default())? {
-                Some(alias) => Scope { alias, ..fixture },
+                Some(alias) => grouped_scope(select, Scope { alias, ..fixture }),
                 None => {
                     return Err(refused(
                         "from",
@@ -84,23 +84,6 @@ fn select(
         }
     };
     scope.windows = named_windows(select)?;
-    let grouping_sets = field(select, "group_by")
-        .get("expressions")
-        .and_then(Value::as_array)
-        .is_some_and(|keys| {
-            keys.iter().any(|key| {
-                matches!(
-                    node_kind(key),
-                    Some(("rollup" | "cube" | "grouping_sets", _))
-                )
-            })
-        });
-    if grouping_sets {
-        // A grouping set leaves keys out of some result rows, which read NULL there and repeat
-        // across sets, so no column stays never NULL or distinct once grouped.
-        scope.never_null.clear();
-        scope.distinct.clear();
-    }
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut aggregated: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
@@ -601,6 +584,29 @@ fn group_by(
         .map(|key| group_item(key, outputs, site))
         .collect::<Result<_, _>>()?;
     Ok(items.join(", "))
+}
+
+/// `scope`, with no column never NULL or distinct where `select` groups by `ROLLUP`, `CUBE` or `GROUPING SETS`, which leave keys out of some result rows: those read NULL there and repeat across sets.
+fn grouped_scope(select: &Payload, scope: Scope) -> Scope {
+    let sets = field(select, "group_by")
+        .get("expressions")
+        .and_then(Value::as_array)
+        .is_some_and(|keys| {
+            keys.iter().any(|key| {
+                matches!(
+                    node_kind(key),
+                    Some(("rollup" | "cube" | "grouping_sets", _))
+                )
+            })
+        });
+    match sets {
+        true => Scope {
+            never_null: Vec::new(),
+            distinct: Vec::new(),
+            ..scope
+        },
+        false => scope,
+    }
 }
 
 /// One `GROUP BY` item: a key, `ROLLUP (...)`, `CUBE (...)` or `GROUPING SETS (...)`.

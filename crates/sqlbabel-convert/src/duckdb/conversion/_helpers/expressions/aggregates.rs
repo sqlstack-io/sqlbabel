@@ -259,11 +259,11 @@ fn aggregated(
         "median" => interpolated(&name, args.first(), &modifiers),
         "reservoir_quantile" => sampled(&args, &modifiers, site),
         "avg" | "mean" => match args.as_slice() {
-            [x] => summed(&name, x, &modifiers, site),
+            [x] => summed((&name, true), x, &modifiers, site),
             _ => Err(arity(&name, args.len())),
         },
         "sum" if matches!(args.as_slice(), [x] if x.data_type == DuckdbType::Double) => {
-            summed(&name, &args[0], &modifiers, site)
+            summed((&name, false), &args[0], &modifiers, site)
         }
         "decimal_average" => match args.as_slice() {
             [x] => decimal_averaged(&name, x, &modifiers),
@@ -889,9 +889,9 @@ fn no_modifiers(modifiers: &Modifiers) -> bool {
         && modifiers.over.is_empty()
 }
 
-/// `sum(x)` of DOUBLE values and `avg(x)`. DuckDB adds DOUBLE values in the order it reads them, so the SQL sums only where every order is exact, relying on float_sum_order. It divides an integer or DECIMAL sum, scaled to an integer, by the count, scaled alike, in long double and rounds again, which agrees with BigQuery's one rounding where the count times 5 per decimal place stays below 2,048 and the scaled sum below 2^53, relying on average_rounding_raise.
+/// `sum(x)` of DOUBLE values and, where `average`, `avg(x)`. DuckDB adds DOUBLE values in the order it reads them, so the SQL sums only where every order is exact, relying on float_sum_order. It divides an integer or DECIMAL sum, scaled to an integer, by the count, scaled alike, in long double and rounds again, which agrees with BigQuery's one rounding where the count times 5 per decimal place stays below 2,048 and the scaled sum below 2^53, relying on average_rounding_raise.
 fn summed(
-    name: &str,
+    (name, average): (&str, bool),
     x: &Emitted,
     modifiers: &Modifiers,
     site: Site<'_>,
@@ -918,13 +918,13 @@ fn summed(
             let exact = format!(
                 "COUNTIF({factor} * {EXACT_VECTOR_SCALE} <> TRUNC({factor} * {EXACT_VECTOR_SCALE})){over} = 0 AND IFNULL(SUM(ABS({value})){over}, 0) < {EXACT_SUM_LIMIT}"
             );
-            let result = match name {
-                "sum" => sum,
-                _ => format!("{sum} / {count}"),
+            let result = match average {
+                true => format!("{sum} / {count}"),
+                false => sum,
             };
             return Ok(guarded(exact, result, SUM_ORDER_ERROR));
         }
-        _ if int64 && name != "sum" => {
+        _ if int64 && average => {
             site.log.divergence(INT64_RAISE_DIVERGENCE, name);
             (0, EXACT_DOUBLE_INTEGER.to_owned())
         }
@@ -1017,7 +1017,7 @@ fn paired_average(
         descending: false,
         over: modifiers.over.clone(),
     };
-    summed(name, &doubled(name, averaged)?, &paired, site)
+    summed((name, true), &doubled(name, averaged)?, &paired, site)
 }
 
 /// `weighted_avg(value, weight)`, which DuckDB defines as `sum(value * weight) / sum(CASE WHEN value IS NOT NULL THEN weight ELSE 0 END)`, converted as `sum(value * weight) / sum(weight) FILTER (WHERE value IS NOT NULL)`. The two denominators differ only where the numerator is NULL, or in the sign of a zero over a numerator of zero, where the quotient is NaN either way.
