@@ -51,9 +51,7 @@ pub(crate) fn holds_aggregate(node: &Value) -> bool {
         Value::Object(map) => map.iter().any(|(key, value)| match key.as_str() {
             "window_function" => false,
             "aggregate_function" => true,
-            "function" => {
-                field_name(value).is_some_and(is_aggregate) || holds_aggregate(value)
-            }
+            "function" => field_name(value).is_some_and(is_aggregate) || holds_aggregate(value),
             _ => holds_aggregate(value),
         }),
         Value::Array(items) => items.iter().any(holds_aggregate),
@@ -129,7 +127,9 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
     if star {
         return counted_rows(&name, &modifiers);
     }
-    if modifiers.order.is_some() && !matches!(name.as_str(), "string_agg" | "listagg" | "group_concat") {
+    if modifiers.order.is_some()
+        && !matches!(name.as_str(), "string_agg" | "listagg" | "group_concat")
+    {
         return Err(outside_function(
             &name,
             "no rule converts ORDER BY in this aggregate, whose result it cannot change".to_owned(),
@@ -141,8 +141,16 @@ pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<E
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
         "regr_count" => match args.as_slice() {
             [y, x] => {
-                let both = format!("{} IS NOT NULL AND {} IS NOT NULL", y.operand(), x.operand());
-                counted_if(&name, &[computed(both, DuckdbType::Boolean, false)], &modifiers)
+                let both = format!(
+                    "{} IS NOT NULL AND {} IS NOT NULL",
+                    y.operand(),
+                    x.operand()
+                );
+                counted_if(
+                    &name,
+                    &[computed(both, DuckdbType::Boolean, false)],
+                    &modifiers,
+                )
             }
             _ => Err(arity(&name, args.len())),
         },
@@ -262,7 +270,12 @@ fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted
 }
 
 /// The aggregates BigQuery computes alike under one name, over the argument types where they agree.
-fn plain(name: &str, x: &Emitted, modifiers: &Modifiers, site: Site<'_>) -> Result<Emitted, Refusal> {
+fn plain(
+    name: &str,
+    x: &Emitted,
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let int64 = x
         .data_type
         .integer_range()
@@ -296,7 +309,11 @@ fn plain(name: &str, x: &Emitted, modifiers: &Modifiers, site: Site<'_>) -> Resu
             ));
         }
     };
-    let sql = format!("{bigquery}({}{})", distinct(modifiers), filtered(x, modifiers));
+    let sql = format!(
+        "{bigquery}({}{})",
+        distinct(modifiers),
+        filtered(x, modifiers)
+    );
     Ok(computed(sql, data_type, true))
 }
 
@@ -320,6 +337,11 @@ fn sorted(
 
 /// Whether ties in `key` leave the aggregate's result alone: it is the aggregated value, or a column of distinct values.
 fn decides(key: &Emitted, aggregated: Option<&Emitted>, site: Site<'_>) -> bool {
-    let distinct: Vec<String> = site.scope.distinct.iter().map(|column| quoted(column)).collect();
+    let distinct: Vec<String> = site
+        .scope
+        .distinct
+        .iter()
+        .map(|column| quoted(column))
+        .collect();
     aggregated.is_some_and(|x| x.sql == key.sql) || distinct.contains(&key.sql)
 }

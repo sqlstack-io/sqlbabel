@@ -159,7 +159,13 @@ fn select(
     }
     if let Some(having) = clause(select, "having")? {
         let _rule = log.rule(GROUPING_RULE);
-        let condition = expression(having, Site { aggregates: true, ..row })?;
+        let condition = expression(
+            having,
+            Site {
+                aggregates: true,
+                ..row
+            },
+        )?;
         if !matches!(condition.data_type, DuckdbType::Boolean | DuckdbType::Null) {
             return Err(outside(
                 "having",
@@ -451,7 +457,11 @@ fn not_fixture(name: &str) -> Refusal {
 fn all_distinct(rows: &[Vec<Emitted>], index: usize) -> bool {
     let mut seen: Vec<String> = Vec::new();
     for row in rows {
-        let Some(value) = row[index].constant.as_ref().filter(|value| **value != Constant::Null) else {
+        let Some(value) = row[index]
+            .constant
+            .as_ref()
+            .filter(|value| **value != Constant::Null)
+        else {
             return false;
         };
         let key = format!("{value:?}");
@@ -477,10 +487,7 @@ fn group_by(
             .filter(|(_, aggregate)| !**aggregate)
             .map(|((_, emitted), _)| emitted)
             .collect();
-        let sql: Vec<String> = plain
-            .into_iter()
-            .map(|emitted| grouping_key(emitted.clone()).map(|key| key.sql))
-            .collect::<Result<_, _>>()?;
+        let sql: Vec<String> = plain.into_iter().map(key_sql).collect::<Result<_, _>>()?;
         return Ok(sql.join(", "));
     }
     let items: Vec<String> = list(keys, "expressions")
@@ -491,7 +498,11 @@ fn group_by(
 }
 
 /// One `GROUP BY` item: a key, `ROLLUP (...)`, `CUBE (...)` or `GROUPING SETS (...)`.
-fn group_item(item: &Value, outputs: &[(String, Emitted)], site: Site<'_>) -> Result<String, Refusal> {
+fn group_item(
+    item: &Value,
+    outputs: &[(String, Emitted)],
+    site: Site<'_>,
+) -> Result<String, Refusal> {
     match node_kind(item) {
         Some((kind @ ("rollup" | "cube" | "grouping_sets"), payload)) => {
             let payload = understood(payload, kind, &["expressions"])?;
@@ -509,10 +520,13 @@ fn group_item(item: &Value, outputs: &[(String, Emitted)], site: Site<'_>) -> Re
         Some(("tuple", payload)) => {
             let parts: Vec<String> = match payload.is_null() {
                 true => Vec::new(),
-                false => list(understood(payload, "tuple", &["expressions"])?, "expressions")
-                    .iter()
-                    .map(|part| group_key(part, outputs, site))
-                    .collect::<Result<_, _>>()?,
+                false => list(
+                    understood(payload, "tuple", &["expressions"])?,
+                    "expressions",
+                )
+                .iter()
+                .map(|part| group_key(part, outputs, site))
+                .collect::<Result<_, _>>()?,
             };
             Ok(format!("({})", parts.join(", ")))
         }
@@ -524,29 +538,61 @@ fn group_item(item: &Value, outputs: &[(String, Emitted)], site: Site<'_>) -> Re
     }
 }
 
-/// One grouping key: a select-list position, a column, an output's name where no column has it, or an expression.
-fn group_key(key: &Value, outputs: &[(String, Emitted)], site: Site<'_>) -> Result<String, Refusal> {
-    let position = match node_kind(key) {
-        Some(("literal", literal)) => literal
-            .get("value")
-            .and_then(Value::as_str)
-            .filter(|_| matches!(literal.get("literal_type").and_then(Value::as_str), Some("number")))
-            .and_then(|value| value.parse::<usize>().ok()),
-        _ => None,
+/// The select-list position a number literal key names, none for any other key; a number that is not a position refuses, as DuckDB may read it as one.
+fn position(key: &Value) -> Result<Option<usize>, Refusal> {
+    let Some(("literal", literal)) = node_kind(key) else {
+        return Ok(None);
     };
-    if let Some(position) = position {
+    if literal.get("literal_type").and_then(Value::as_str) != Some("number") {
+        return Ok(None);
+    }
+    let value = literal
+        .get("value")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    match value.parse::<usize>() {
+        Ok(position) => Ok(Some(position)),
+        Err(_) => Err(refused(
+            "group_by",
+            format!("GROUP BY {value} is a number but no select-list position"),
+        )),
+    }
+}
+
+/// A grouping key's BigQuery SQL.
+fn key_sql(emitted: &Emitted) -> Result<String, Refusal> {
+    grouping_key(emitted.clone()).map(|key| key.sql)
+}
+
+/// One grouping key: a select-list position, a column, an output's name where no column has it, or an expression.
+fn group_key(
+    key: &Value,
+    outputs: &[(String, Emitted)],
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    if let Some(position) = position(key)? {
         let (_, emitted) = position
             .checked_sub(1)
             .and_then(|index| outputs.get(index))
-            .ok_or_else(|| refused("group_by", format!("GROUP BY {position} names no select-list item")))?;
-        return grouping_key(emitted.clone()).map(|key| key.sql);
+            .ok_or_else(|| {
+                refused(
+                    "group_by",
+                    format!("GROUP BY {position} names no select-list item"),
+                )
+            })?;
+        return key_sql(emitted);
     }
     if let Some(("column", column)) = node_kind(key)
         && column.get("table").is_none_or(Value::is_null)
     {
-        let name = identifier(field(understood(column, "column", &["name", "table"])?, "name"))?;
+        let name = identifier(field(
+            understood(column, "column", &["name", "table"])?,
+            "name",
+        ))?;
         if site.scope.read(&name).is_err()
-            && let Some((_, emitted)) = outputs.iter().find(|(output, _)| output.eq_ignore_ascii_case(&name))
+            && let Some((_, emitted)) = outputs
+                .iter()
+                .find(|(output, _)| output.eq_ignore_ascii_case(&name))
         {
             return grouping_key(emitted.clone()).map(|key| key.sql);
         }
