@@ -1222,6 +1222,14 @@ pub const JAVA_FLOAT_TEXT_LIMIT: &str = "16777216";
 pub const FLOAT_LEAST_NORMAL: &str = "1.1754943508222875e-38";
 /// The most significant digits a FLOAT's shortest text needs, nine.
 pub const FLOAT_TEXT_DIGITS: usize = 9;
+/// The most significant digits a DOUBLE struct field's text is written with; Java's Double.toString can keep more than the shortest past them.
+pub const DOUBLE_TEXT_DIGITS: usize = 15;
+/// What a DOUBLE struct field whose text no rule writes as Databricks does raises.
+pub const DOUBLE_TEXT_ERROR: &str = "no rule writes a DOUBLE struct field below 10^-3, from 10^7, of more than 15 digits, or -Infinity as Databricks returns it";
+/// The lambda parameter a number's shortest digits are bound to.
+pub const LAMBDA_DIGITS: &str = "shortest_digits";
+/// The lambda parameter a DOUBLE struct field is bound to.
+pub const LAMBDA_DOUBLE: &str = "double_field";
 /// What a FLOAT array element whose text no rule writes as Databricks does raises.
 pub const FLOAT_TEXT_ERROR: &str = "no rule writes a FLOAT array element of 2^24 or more, a subnormal, a power of two below 10^-3, NaN, an infinity or -0.0 as Databricks returns it";
 /// The control characters whose JSON escapes in an array no recording shows Databricks writing.
