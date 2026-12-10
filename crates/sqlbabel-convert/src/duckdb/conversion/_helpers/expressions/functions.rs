@@ -8,6 +8,10 @@ use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_function;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::json::json_function;
+use crate::duckdb::conversion::_helpers::expressions::lambdas::lambda_call;
+use crate::duckdb::conversion::_helpers::expressions::list_functions::{
+    distinct_within, list_function,
+};
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, apply, bitwise_pair, compare, computed, integer_type,
 };
@@ -86,6 +90,12 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             "no rule converts a qualified function name".to_owned(),
         ));
     }
+    if args.is_empty()
+        && let Some(converted) = lambda_call(&name, list(node, "args"), site)
+            .or_else(|| distinct_within(&name, list(node, "args"), site))
+    {
+        return converted;
+    }
     if let ("strptime" | "try_strptime", [text, formats]) = (name.as_str(), list(node, "args"))
         && let Some(("array", array)) = node_kind(formats)
     {
@@ -130,6 +140,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// The function `name` applied to converted arguments.
 fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(converted) = list_function(name, &args, site) {
+        return converted;
+    }
     if let Some(converted) = text_function(name, &args, site)
         .or_else(|| json_function(name, &args, site))
         .or_else(|| temporal_function(name, &args, site))

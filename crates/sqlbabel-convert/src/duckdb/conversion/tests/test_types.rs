@@ -18,3 +18,10 @@ pub(crate) struct SessionZoneTestCase {
     pub(crate) query: &'static str,
     pub(crate) expected_assumed: bool,
 }
+
+/// A query over the shared fixture and whether its conversion may raise where a list outgrows GENERATE_ARRAY.
+pub(crate) struct ListSizeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_raise: bool,
+}

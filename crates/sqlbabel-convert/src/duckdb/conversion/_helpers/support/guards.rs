@@ -9,7 +9,7 @@ use crate::duckdb::conversion::_helpers::support::tree::outside;
 use crate::duckdb::conversion::constants::{
     FLOAT_RAISE_DIVERGENCE, INT64_RAISE_DIVERGENCE, INTEGER_OVERFLOW_ERROR,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
 /// The most digits a DECIMAL may have for both engines to read it as the same FLOAT64.
 const EXACT_DOUBLE_DIGITS: u8 = 15;
@@ -78,6 +78,7 @@ pub(crate) fn bounded(
                 atomic: false,
                 integer_literal: false,
                 json_read: None,
+                list_null: ListNull::Unknown,
             };
         }
     };
@@ -96,6 +97,7 @@ pub(crate) fn bounded(
         atomic: true,
         integer_literal: false,
         json_read: None,
+        list_null: ListNull::Unknown,
     }
 }
 
@@ -108,6 +110,7 @@ pub(crate) fn doubled(kind: &str, operand: &Emitted) -> Result<Emitted, Refusal>
         atomic: true,
         integer_literal: false,
         json_read: None,
+        list_null: ListNull::Unknown,
     };
     match (operand.data_type, &operand.constant) {
         (DuckdbType::Double, _) => Ok(operand.clone()),

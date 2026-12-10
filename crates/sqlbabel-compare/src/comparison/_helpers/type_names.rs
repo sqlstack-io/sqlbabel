@@ -27,6 +27,20 @@ pub(crate) fn duckdb_type_name(data_type: &DataType) -> String {
         DataType::Timestamp(TimeUnit::Microsecond, None) => "TIMESTAMP".to_owned(),
         DataType::Timestamp(TimeUnit::Nanosecond, None) => "TIMESTAMP_NS".to_owned(),
         DataType::Interval(IntervalUnit::MonthDayNano) => "INTERVAL".to_owned(),
+        DataType::List(element) | DataType::LargeList(element) => {
+            format!("{}[]", duckdb_type_name(element.data_type()))
+        }
+        DataType::FixedSizeList(element, size) => {
+            format!("{}[{size}]", duckdb_type_name(element.data_type()))
+        }
+        DataType::Struct(fields) => format!(
+            "STRUCT({})",
+            fields
+                .iter()
+                .map(|field| format!("{} {}", field.name(), duckdb_type_name(field.data_type())))
+                .collect::<Vec<String>>()
+                .join(", ")
+        ),
         other => format!(
             "ARROW_{}",
             other

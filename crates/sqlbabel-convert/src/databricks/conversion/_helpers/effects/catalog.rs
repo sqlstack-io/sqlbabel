@@ -374,6 +374,7 @@ impl Catalog {
                     ),
                     data_type: variable.data_type,
                     literal: None,
+                    srid: None,
                 };
                 (variable.name.clone(), emitted)
             })

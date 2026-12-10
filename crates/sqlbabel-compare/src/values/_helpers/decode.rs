@@ -1,6 +1,6 @@
 //! Arrow arrays to canonical values.
 
-use arrow::array::{Array, AsArray};
+use arrow::array::{Array, ArrayRef, AsArray};
 use arrow::datatypes::{
     ArrowPrimitiveType, DataType, Date32Type, Date64Type, Decimal128Type, Float32Type, Float64Type,
     Int8Type, Int16Type, Int32Type, Int64Type, IntervalMonthDayNanoType, IntervalUnit,
@@ -83,6 +83,10 @@ pub(crate) fn column_values(array: &dyn Array) -> Result<Vec<CanonicalValue>, St
             primitive::<TimestampNanosecondType>(array, |ticks| instant(ticks, 1))
         }
         DataType::Interval(IntervalUnit::MonthDayNano) => intervals(array)?,
+        DataType::List(_) => lists(array.as_list::<i32>().iter(), array.len())?,
+        DataType::LargeList(_) => lists(array.as_list::<i64>().iter(), array.len())?,
+        DataType::FixedSizeList(_, _) => lists(array.as_fixed_size_list().iter(), array.len())?,
+        DataType::Struct(_) => structs(array)?,
         other => {
             return Err(format!(
                 "values of Arrow type {other} have no canonical form"
@@ -120,6 +124,42 @@ fn primitive<T: ArrowPrimitiveType>(
         values.push(value.map_or(CanonicalValue::Null, &convert));
     }
     values
+}
+
+/// Each list of `values` as its elements' canonical values, NULL kept.
+fn lists(
+    values: impl Iterator<Item = Option<ArrayRef>>,
+    len: usize,
+) -> Result<Vec<CanonicalValue>, String> {
+    let mut out: Vec<CanonicalValue> = Vec::with_capacity(len);
+    for list in values {
+        out.push(match list {
+            Some(elements) => CanonicalValue::List(column_values(elements.as_ref())?),
+            None => CanonicalValue::Null,
+        });
+    }
+    Ok(out)
+}
+
+/// Each struct of `array` as its fields' canonical values in field order, NULL kept.
+fn structs(array: &dyn Array) -> Result<Vec<CanonicalValue>, String> {
+    let typed = array.as_struct();
+    let fields: Vec<Vec<CanonicalValue>> = typed
+        .columns()
+        .iter()
+        .map(|field| column_values(field.as_ref()))
+        .collect::<Result<_, _>>()?;
+    Ok((0..typed.len())
+        .map(|row| match typed.is_null(row) {
+            true => CanonicalValue::Null,
+            false => CanonicalValue::Struct(row_fields(&fields, row)),
+        })
+        .collect())
+}
+
+/// Row `row`'s value of each field in `fields`.
+fn row_fields(fields: &[Vec<CanonicalValue>], row: usize) -> Vec<CanonicalValue> {
+    fields.iter().map(|field| field[row].clone()).collect()
 }
 
 fn intervals(array: &dyn Array) -> Result<Vec<CanonicalValue>, String> {

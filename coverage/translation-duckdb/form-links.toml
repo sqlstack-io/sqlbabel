@@ -76,8 +76,11 @@ forms = [
   "dd.expressions.pattern-matching.op-tilde-star",
   "dd.expressions.pattern-matching.op-bang-tilde-star",
   "dd.expressions.text.op-starts-with",
+  "dd.expressions.list.op-and-and",
+  "dd.expressions.list.op-contains",
+  "dd.expressions.list.op-contained-by",
 ]
-reason = "^, **, //, ->>, ~*, !~* and ^@ read as one operator node naming the operator, the negated one under NOT, so no key tells the forms apart; each form's cases must write it."
+reason = "^, **, //, ->>, ~*, !~*, ^@, &&, @> and <@ read as one operator node naming the operator, the negated one under NOT, so no key tells the forms apart; each form's cases must write it."
 constructs = ["node:operator"]
 
 [[no_form]]
@@ -169,6 +172,7 @@ forms = [
   "dd.expressions.data-types.utinyint",
   "dd.expressions.data-types.uuid",
   "dd.expressions.data-types.varchar",
+  "dd.expressions.list.list-type",
   "dd.expressions.numeric.decimal-type",
   "dd.expressions.numeric.integer-aliases",
 ]
@@ -257,17 +261,20 @@ forms = ["dd.functions.creating-json.to-json"]
 constructs = ["fn:BASE64"]
 forms = ["dd.functions.blob.to-base64", "dd.functions.text.to-base64"]
 
-[[link]]
+[[cited_forms]]
+forms = ["dd.functions.list.length", "dd.functions.text.length"]
+reason = "char_length reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
 constructs = ["fn:CHAR_LENGTH"]
-forms = ["dd.functions.list.length", "dd.functions.text.length"]
 
-[[link]]
+[[cited_forms]]
+forms = ["dd.functions.list.length", "dd.functions.text.length"]
+reason = "character_length reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
 constructs = ["fn:CHARACTER_LENGTH"]
-forms = ["dd.functions.list.length", "dd.functions.text.length"]
 
-[[link]]
-constructs = ["fn:LEN"]
+[[cited_forms]]
 forms = ["dd.functions.list.length", "dd.functions.text.length"]
+reason = "len reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
+constructs = ["fn:LEN"]
 
 [[link]]
 constructs = ["fn:EDITDIST3"]
@@ -353,9 +360,15 @@ forms = ["dd.functions.text.string-split-regex"]
 constructs = ["fn:STRPOS"]
 forms = ["dd.functions.text.instr"]
 
-[[link]]
+[[cited_forms]]
+forms = ["dd.functions.list.list-slice", "dd.functions.text.array-slice"]
+reason = "list_slice reads as one call whatever its first argument; the list form's cases must pass a list and the text form's a string."
 constructs = ["fn:LIST_SLICE"]
-forms = ["dd.functions.text.array-slice"]
+
+[[cited_forms]]
+forms = ["dd.functions.list.list-slice", "dd.functions.text.array-slice"]
+reason = "array_slice reads as one call whatever its first argument; the list form's cases must pass a list and the text form's a string."
+constructs = ["fn:ARRAY_SLICE"]
 
 [[link]]
 constructs = ["fn:REGEXP_SPLIT_TO_ARRAY"]
@@ -404,17 +417,27 @@ reason = "GLOB and ~~~ read as one GLOB node; each form's cases must write its s
 constructs = ["node:glob"]
 
 [[cited_forms]]
-forms = ["dd.expressions.blob.op-concat", "dd.expressions.text.op-concat"]
-reason = "|| reads as one concatenation node over text and blobs alike; each form's cases must write its operand type."
+forms = ["dd.expressions.blob.op-concat", "dd.expressions.text.op-concat", "dd.expressions.list.op-concat"]
+reason = "|| reads as one concatenation node over text, blobs and lists alike; each form's cases must write its operand type."
 constructs = ["node:concat"]
 
 [[cited_forms]]
-forms = ["dd.expressions.text.op-colon-subscript", "dd.expressions.text.open-slice"]
-reason = "x[a:b] and x[:b] read as one slice node; each form's cases must write its bounds."
+forms = [
+  "dd.expressions.text.op-colon-subscript",
+  "dd.expressions.text.open-slice",
+  "dd.expressions.list.op-colon-subscript",
+  "dd.expressions.list.open-slice",
+]
+reason = "x[a:b] and x[:b] read as one slice node over text and lists alike, and x[a:b:c] with a step as another; each form's cases must write its bounds and its operand type."
 constructs = ["node:array_slice"]
 
+[[cited_forms]]
+forms = ["dd.expressions.list.op-colon-subscript", "dd.expressions.list.open-slice"]
+reason = "x[a:b:c] reads as a slice node with a step, written only over lists; each form's cases must write its bounds."
+constructs = ["node:slice"]
+
 [[no_form]]
-constructs = ["node:like", "node:i_like", "node:glob", "node:concat", "node:array_slice"]
+constructs = ["node:like", "node:i_like", "node:glob", "node:concat", "node:array_slice", "node:slice"]
 reason = "These operator nodes are read only by their forms' cited cases; the uuid forms' cases also use LIKE to check the shape of a random value."
 
 [[no_form]]
@@ -427,8 +450,8 @@ reason = "SIMILAR TO reads as one node on both pages; each form's cases must wri
 constructs = ["node:similar_to"]
 
 [[cited_forms]]
-forms = ["dd.expressions.text.op-subscript"]
-reason = "x[i] reads as one subscript node over text, lists and maps alike; the form's cases must write it over text."
+forms = ["dd.expressions.text.op-subscript", "dd.expressions.list.op-subscript"]
+reason = "x[i] reads as one subscript node over text, lists and maps alike; each form's cases must write it over its own operand type."
 constructs = ["node:subscript", "spelling:subscript_index"]
 
 [[no_form]]
@@ -593,3 +616,105 @@ forms = ["dd.functions.date.today"]
 [[link]]
 constructs = ["node:at_time_zone"]
 forms = ["dd.expressions.timestamptz.at-time-zone"]
+
+# The list functions' other documented names: only the first name in a form's grammar links by name.
+[[link]]
+constructs = ["fn:APPLY"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:ARRAY_APPLY"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:LIST_APPLY"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:ARRAY_FILTER"]
+forms = ["dd.functions.lambda.list-filter", "dd.functions.list.list-filter"]
+
+[[link]]
+constructs = ["fn:ARRAY_REDUCE"]
+forms = ["dd.functions.lambda.list-reduce", "dd.functions.list.list-reduce"]
+
+[[link]]
+constructs = ["fn:ARRAY_POSITION"]
+forms = ["dd.functions.list.list-position"]
+
+[[link]]
+constructs = ["fn:LIST_INDEXOF"]
+forms = ["dd.functions.list.list-position"]
+
+[[link]]
+constructs = ["fn:ARRAY_APPEND"]
+forms = ["dd.functions.list.list-append"]
+
+[[link]]
+constructs = ["fn:ARRAY_CONTAINS"]
+forms = ["dd.functions.list.list-contains"]
+
+[[link]]
+constructs = ["fn:ARRAY_HAS"]
+forms = ["dd.functions.list.list-contains"]
+
+[[link]]
+constructs = ["fn:ARRAY_TRANSFORM"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:FILTER"]
+forms = ["dd.functions.lambda.list-filter", "dd.functions.list.list-filter"]
+
+[[link]]
+constructs = ["fn:REDUCE"]
+forms = ["dd.functions.lambda.list-reduce", "dd.functions.list.list-reduce"]
+
+[[link]]
+constructs = ["fn:ARRAY_INDEXOF"]
+forms = ["dd.functions.list.list-position"]
+
+[[cited_forms]]
+forms = ["dd.functions.list.length"]
+reason = "array_length is the list length form's last spelling, credited by the form's own cases as its other spellings are."
+constructs = ["fn:ARRAY_LENGTH"]
+
+[[no_form]]
+constructs = ["fn:LEN", "fn:CHAR_LENGTH", "fn:CHARACTER_LENGTH", "fn:ARRAY_LENGTH"]
+reason = "The length forms' other spellings are read only by their forms' cited cases."
+
+[[link]]
+constructs = ["fn:ARRAY_PUSH_BACK"]
+forms = ["dd.functions.list.list-append"]
+
+[[link]]
+constructs = ["fn:LIST_ELEMENT"]
+forms = ["dd.functions.list.list-extract"]
+
+[[link]]
+constructs = ["fn:LIST_HAS"]
+forms = ["dd.functions.list.list-contains"]
+
+[[link]]
+constructs = ["fn:LIST_PACK"]
+forms = ["dd.functions.list.list-value"]
+
+[[link]]
+constructs = ["node:comprehension"]
+forms = ["dd.expressions.list.list-comprehension"]
+
+[[cited_forms]]
+forms = ["dd.expressions.list.list-literal"]
+reason = "A list literal reads as one array node, also an argument in other forms' grammar; the form's own cases must write it."
+constructs = ["node:array"]
+
+# A lambda is part of the grammar of list_transform, list_filter and list_reduce, and a comprehension
+# binding `x, i` reads as a tuple; the lambda form is credited only by its own cases.
+[[cited_forms]]
+forms = ["dd.expressions.lambda.lambda-expression"]
+reason = "A lambda reads as one node inside every list function that takes one; the form's own cases must write it."
+constructs = ["node:lambda"]
+
+[[no_form]]
+constructs = ["node:lambda", "node:tuple"]
+reason = "A lambda is an argument in the list functions' grammar, and the tuple node is a comprehension's `x, i` binding; both are read only by their forms' cited cases."
