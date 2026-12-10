@@ -319,6 +319,11 @@ fn given_duckdb_subqueries_when_converted_to_bigquery_then_they_answer_as_in_duc
             query: "SELECT x < ANY (SELECT ordinal FROM input) AS r FROM input",
             expected_sql: "SELECT (SELECT CASE WHEN COUNT(*) = 0 THEN FALSE WHEN x < MAX(v) THEN TRUE WHEN x IS NULL OR COUNT(v) < COUNT(*) THEN NULL ELSE FALSE END FROM (SELECT ordinal AS v FROM input)) AS r FROM input",
         },
+        ConvertTestCase {
+            description: "ALL beside an outer column named v names the subquery's column v1, which the outer v does not hide",
+            query: "SELECT (SELECT v > ALL (SELECT ordinal FROM input) AS q FROM (SELECT 1 AS z) AS w) AS r FROM (SELECT x AS v FROM input)",
+            expected_sql: "SELECT (SELECT (SELECT CASE WHEN COUNT(*) = 0 THEN TRUE WHEN NOT v > MAX(v1) THEN FALSE WHEN v IS NULL OR COUNT(v1) < COUNT(*) THEN NULL ELSE TRUE END FROM (SELECT ordinal AS v1 FROM input)) AS q FROM (SELECT 1 AS z) AS w) AS r FROM (SELECT x AS v FROM input)",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -352,6 +357,16 @@ fn given_a_subquery_duckdb_compares_differently_when_converted_then_it_is_refuse
             description: "ALL over DOUBLEs, whose NaN DuckDB orders above every number",
             query: "SELECT d > ALL (SELECT d FROM input) AS r FROM input",
             expected_reason: "NaN",
+        },
+        RefuseTestCase {
+            description: "ALL with an aggregate on the left, which would sum the subquery's rows",
+            query: "SELECT g FROM input GROUP BY g HAVING sum(x) > ALL (SELECT ordinal FROM input)",
+            expected_reason: "aggregate or window on the left",
+        },
+        RefuseTestCase {
+            description: "ALL with a window on the left, which would count the subquery's rows",
+            query: "SELECT count(*) OVER () > ALL (SELECT ordinal FROM input) AS r FROM input",
+            expected_reason: "aggregate or window on the left",
         },
         RefuseTestCase {
             description: "<> ANY, which no rule writes",

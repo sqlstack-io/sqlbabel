@@ -179,7 +179,7 @@ fn is_empty(value: &Value) -> bool {
 }
 
 /// Whether any node under `node` is one of `kinds`.
-fn holds_kind(node: &Value, kinds: &[&str]) -> bool {
+pub(crate) fn holds_kind(node: &Value, kinds: &[&str]) -> bool {
     match node {
         Value::Object(map) => map.iter().any(|(key, value)| {
             kinds.contains(&key.as_str()) && !is_empty(value) || holds_kind(value, kinds)

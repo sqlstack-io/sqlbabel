@@ -3,9 +3,11 @@
 use serde_json::{Map, Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::operators::{compare, computed};
 use crate::duckdb::conversion::_helpers::queries::query::query;
+use crate::duckdb::conversion::_helpers::queries::relations::holds_kind;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, node_kind, outside, refused, understood,
@@ -83,6 +85,13 @@ pub(crate) fn quantified(
             ));
         }
     };
+    let this = field(node, "this");
+    if holds_aggregate(this) || holds_kind(this, &["window_function"]) {
+        return Err(outside(
+            kind,
+            "the comparison reads the subquery's extreme inside it, where an aggregate or window on the left would compute over the subquery's rows".to_owned(),
+        ));
+    }
     let value = site.scope.fresh(VALUE_NAME);
     let (sql, columns) = inner(&named_value(body, &value)?, site)?;
     let data_type = one_column(kind, &columns)?;

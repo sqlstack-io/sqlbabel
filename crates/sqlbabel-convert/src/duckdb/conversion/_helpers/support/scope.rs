@@ -182,15 +182,11 @@ impl Scope {
         })
     }
 
-    /// `base`, or `base` with the first number that makes it so, naming no column, parameter or alias in scope: an alias that hides nothing the expression reads.
+    /// `base`, or `base` with the first number that makes it so, naming no column, parameter or alias of this block or one it sits in, whose bare columns a correlated reference writes: an alias that hides nothing the expression reads.
     pub(crate) fn fresh(&self, base: &str) -> String {
         let taken = |name: &str| {
-            self.columns
-                .iter()
-                .map(|(column, _)| column.as_str())
-                .chain(self.bound.iter().map(|(bound, _)| bound.as_str()))
-                .chain(self.aliases.iter().map(String::as_str))
-                .any(|other| other.eq_ignore_ascii_case(name))
+            std::iter::successors(Some(self), |block| block.outer.as_deref())
+                .any(|block| block.names(name))
         };
         (0..)
             .map(|number| match number {
@@ -199,6 +195,16 @@ impl Scope {
             })
             .find(|name| !taken(name))
             .unwrap_or_default()
+    }
+
+    /// Whether `name` names a column, parameter or alias of this block itself.
+    fn names(&self, name: &str) -> bool {
+        self.columns
+            .iter()
+            .map(|(column, _)| column.as_str())
+            .chain(self.bound.iter().map(|(bound, _)| bound.as_str()))
+            .chain(self.aliases.iter().map(String::as_str))
+            .any(|other| other.eq_ignore_ascii_case(name))
     }
 
     /// Column `name` of the relation `qualifier` names in this block, `None` where the block reads no relation of that name.
