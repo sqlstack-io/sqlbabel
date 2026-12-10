@@ -55,6 +55,8 @@ pub(crate) struct Source {
     pub(crate) columns: Vec<(String, DuckdbType, String)>,
     /// The fields of each STRUCT column, by column name, each with no SQL.
     pub(crate) structs: Vec<(String, Vec<Field>)>,
+    /// Columns read under a second name that `*` does not list: a table function's own column name, which its alias replaces.
+    pub(crate) hidden: Vec<(String, DuckdbType, String)>,
 }
 
 /// A column an enclosing block reads under `qualifier`, which a block reading one relation writes bare, so the subquery's reference names the relation.
@@ -79,6 +81,7 @@ impl Source {
         let (column, data_type, sql) = self
             .columns
             .iter()
+            .chain(&self.hidden)
             .find(|(column, _, _)| column.eq_ignore_ascii_case(name))?;
         let layout = self.structs.iter().find(|(named, _)| named == column);
         let fields = layout.map_or_else(Vec::new, |(_, fields)| {

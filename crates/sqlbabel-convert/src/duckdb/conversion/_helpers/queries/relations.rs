@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::queries::query::{constant_relation, fixture_cte, query};
+use crate::duckdb::conversion::_helpers::queries::table_functions::table_function;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -367,6 +368,7 @@ fn source(
     match node_kind(node) {
         Some(("table", table)) => named_relation(table, block),
         Some(("subquery", subquery)) => derived(subquery, block, (log, options)),
+        Some(("function" | "alias" | "lateral", _)) => table_function(node, block, (log, options)),
         Some((kind, _)) => Err(refused(kind, format!("no rule reads a {kind} in FROM"))),
         None => Err(refused("from", "the relation is no single node".to_owned())),
     }
@@ -458,6 +460,7 @@ fn sourced(name: Option<String>, columns: &Columns, structs: Vec<(String, Vec<Fi
         name,
         columns,
         structs,
+        hidden: Vec::new(),
     }
 }
 

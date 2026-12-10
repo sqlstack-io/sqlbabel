@@ -594,3 +594,117 @@ fn given_a_recursive_cte_bigquery_rejects_when_converted_then_it_is_refused() {
         );
     }
 }
+
+#[test]
+fn given_duckdb_table_functions_in_from_when_converted_then_bigquery_unnests_the_same_rows() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "range stops before its end, the last value folded",
+            query: "SELECT * FROM range(5, 0, -2)",
+            expected_sql: "SELECT `range` FROM UNNEST(GENERATE_ARRAY(5, 1, -2)) AS `range`",
+        },
+        ConvertTestCase {
+            description: "generate_series reaches its end; an alias names its column, which keeps its own name",
+            query: "SELECT s, s.generate_series AS r FROM generate_series(1, 6, 2) s",
+            expected_sql: "SELECT s, s AS r FROM UNNEST(GENERATE_ARRAY(1, 5, 2)) AS s",
+        },
+        ConvertTestCase {
+            description: "a range with no value is an empty array",
+            query: "SELECT * FROM range(3, 3)",
+            expected_sql: "SELECT `range` FROM UNNEST(ARRAY<INT64>[]) AS `range`",
+        },
+        ConvertTestCase {
+            description: "unnest reads a list of the relation before it, as BigQuery's correlated UNNEST",
+            query: "SELECT i.g, u.unnest AS r FROM input i, unnest([i.x, 4]) u",
+            expected_sql: "SELECT i.g, u AS r FROM input AS i, UNNEST([i.x, 4]) AS u",
+        },
+        ConvertTestCase {
+            description: "WITH ORDINALITY counts from 1 where WITH OFFSET counts from 0",
+            query: "SELECT * FROM unnest(['a', 'b']) WITH ORDINALITY",
+            expected_sql: "SELECT `unnest`, (n + 1) AS ordinality FROM UNNEST(['a', 'b']) AS `unnest` WITH OFFSET AS n",
+        },
+        ConvertTestCase {
+            description: "a TIMESTAMPTZ range before 1970 across a February of 28 days ends a step before its end",
+            query: "SELECT * FROM range(TIMESTAMPTZ '1900-02-28 12:00:00+00', TIMESTAMPTZ '1900-03-01 12:00:00+00', INTERVAL 12 HOUR)",
+            expected_sql: "SELECT `range` FROM UNNEST(GENERATE_TIMESTAMP_ARRAY(TIMESTAMP '1900-02-28 12:00:00+00:00', TIMESTAMP '1900-03-01 00:00:00+00:00', INTERVAL 12 HOUR)) AS `range`",
+        },
+        ConvertTestCase {
+            description: "an offset moves the instants, the last written in UTC on a leap day",
+            query: "SELECT * FROM generate_series(TIMESTAMPTZ '2024-02-29 01:00:00+02', TIMESTAMPTZ '2024-02-29 02:30:00+02', INTERVAL 1 HOUR)",
+            expected_sql: "SELECT generate_series FROM UNNEST(GENERATE_TIMESTAMP_ARRAY(TIMESTAMP '2024-02-29 01:00:00+02:00', TIMESTAMP '2024-02-29 00:00:00+00:00', INTERVAL 1 HOUR)) AS generate_series",
+        },
+        ConvertTestCase {
+            description: "repeat_row returns its constants num_rows times, columns named column0, column1",
+            query: "SELECT * FROM repeat_row(1, 'a', num_rows := 2)",
+            expected_sql: "SELECT repeat_row.column0, repeat_row.column1 FROM (SELECT 1 AS column0, 'a' AS column1 FROM UNNEST(GENERATE_ARRAY(1, 2))) AS repeat_row",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_table_function_bigquery_reads_differently_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a step of 0, on which DuckDB raises",
+            query: "SELECT * FROM range(1, 5, 0)",
+            expected_reason: "step of 0",
+        },
+        RefuseTestCase {
+            description: "a series longer than BigQuery builds",
+            query: "SELECT * FROM range(2000000)",
+            expected_reason: "no array of 2000000 values",
+        },
+        RefuseTestCase {
+            description: "a range over a column, known only when the query runs",
+            query: "SELECT * FROM input i, range(i.x) r",
+            expected_reason: "BIGINT constants",
+        },
+        RefuseTestCase {
+            description: "a TIMESTAMPTZ literal without an offset, whose instant the session's zone decides",
+            query: "SELECT * FROM range(TIMESTAMPTZ '2016-07-30 00:00:00', TIMESTAMPTZ '2016-08-01 00:00:00+00', INTERVAL 1 HOUR)",
+            expected_reason: "with their offsets",
+        },
+        RefuseTestCase {
+            description: "a step of months, which BigQuery's timestamp arrays take no step of",
+            query: "SELECT * FROM range(TIMESTAMPTZ '2016-07-30 00:00:00+00', TIMESTAMPTZ '2017-08-01 00:00:00+00', INTERVAL 1 MONTH)",
+            expected_reason: "positive step",
+        },
+        RefuseTestCase {
+            description: "an alias that also names a column of a relation before it",
+            query: "SELECT * FROM input i, range(2) x",
+            expected_reason: "names both a relation and a column",
+        },
+        RefuseTestCase {
+            description: "a table function no rule reads",
+            query: "SELECT * FROM read_csv('f.csv')",
+            expected_reason: "no rule reads the table function read_csv",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}

@@ -359,6 +359,58 @@ pub(crate) fn days_in_month(year: i32, month: u32) -> u32 {
     }
 }
 
+/// The instant a TIMESTAMPTZ text with its own offset names, in microseconds since 1970-01-01 UTC, where BigQuery holds it; `None` for other text, as text whose instant the session's zone decides.
+pub(crate) fn zoned_instant(text: &str) -> Option<i64> {
+    let (date, rest) = text.split_once([' ', 'T'])?;
+    if !rest.contains(['+', '-']) || !matches!(timestamp_reading(text, true), Reading::Literal(_)) {
+        return None;
+    }
+    let (clock, offset) = split_offset(rest)?;
+    let (year, month, day) = calendar_date(date)?;
+    let clock = clock_time(clock)?;
+    Some(
+        i64::from(days_from_civil(year, month, day)) * MICROS_PER_DAY + clock.micros()
+            - offset * MICROS_PER_MINUTE,
+    )
+}
+
+/// The BigQuery literal of the instant `micros` microseconds after 1970-01-01 UTC.
+pub(crate) fn instant_literal(micros: i64) -> String {
+    let of_day = micros.rem_euclid(MICROS_PER_DAY);
+    let (year, month, day) = civil_from_days(micros.div_euclid(MICROS_PER_DAY));
+    let clock = Clock {
+        hours: of_day / MICROS_PER_HOUR,
+        minutes: of_day % MICROS_PER_HOUR / MICROS_PER_MINUTE,
+        seconds: of_day % MICROS_PER_MINUTE / MICROS_PER_SECOND,
+        fraction: format!("{:06}", of_day % MICROS_PER_SECOND)
+            .trim_end_matches('0')
+            .to_owned(),
+    };
+    format!(
+        "TIMESTAMP '{year:04}-{month:02}-{day:02} {}{}'",
+        clock.text(),
+        offset_text(0)
+    )
+}
+
+/// The proleptic Gregorian year, month and day `days` after 1970-01-01, as `days_from_civil` counts them.
+fn civil_from_days(days: i64) -> (i64, i64, i64) {
+    let shifted = days + 719_468;
+    let era = shifted.div_euclid(146_097);
+    let day_of_era = shifted - era * 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let march_month = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * march_month + 2) / 5 + 1;
+    let month = (march_month + 2) % 12 + 1;
+    (
+        year_of_era + era * 400 + i64::from(month <= i64::from(FEBRUARY)),
+        month,
+        day,
+    )
+}
+
 /// Days since 1970-01-01 of a proleptic Gregorian date.
 fn days_from_civil(year: i32, month: u32, day: u32) -> i32 {
     let year = if month <= FEBRUARY { year - 1 } else { year };
