@@ -83,6 +83,16 @@ impl DuckdbType {
         }
     }
 
+    /// The type as a recorded call names an argument's family: the name a column of the type adds as a cast key, `cast:<family>`, such as `INT` for INTEGER and `VARIANT` for JSON.
+    pub fn family(self) -> String {
+        match self {
+            Self::Signed { bits: 32 } => "INT".to_owned(),
+            Self::Decimal { .. } => "DECIMAL".to_owned(),
+            Self::Json => "VARIANT".to_owned(),
+            _ => self.name(),
+        }
+    }
+
     /// The BigQuery type holding the type's values; a bare NULL is INT64.
     pub fn bigquery_name(self) -> &'static str {
         match self {

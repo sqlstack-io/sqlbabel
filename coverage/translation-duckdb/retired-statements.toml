@@ -1,0 +1,23 @@
+# Recorded statement keys withdrawn for good. The results diff excuses dropping a key only while a
+# reviewer's `retired-statement:<key>` sign-off of its entry is current, refuses any statement recorded
+# under a retired key, and fails when an entry the target lists is removed. Entries stay.
+
+[[retired]]
+key = "translation/functions/numeric.round.toml#t001_types"
+reason = "The case called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The five one-argument round cases are removed from the evidence and their ids are never reused; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."
+
+[[retired]]
+key = "translation/functions/numeric.round.toml#t002_types"
+reason = "The case called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The five one-argument round cases are removed from the evidence and their ids are never reused; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."
+
+[[retired]]
+key = "translation/functions/numeric.round.toml#t003_null"
+reason = "The case called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The five one-argument round cases are removed from the evidence and their ids are never reused; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."
+
+[[retired]]
+key = "translation/functions/numeric.round.toml#t004_boundary"
+reason = "The case called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The five one-argument round cases are removed from the evidence and their ids are never reused; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."
+
+[[retired]]
+key = "translation/functions/numeric.round.toml#t005_boundary"
+reason = "The case called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The five one-argument round cases are removed from the evidence and their ids are never reused; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."
