@@ -571,6 +571,13 @@ fn given_a_signed_corrected_form_when_diffing_then_it_excuses_only_its_exact_mov
             expected_counts: (0, 1, 0),
         },
         CorrectedFormDiffTestCase {
+            description: "the listed move from matching to unmet obligations, a case of the form now refused: one change",
+            base_state: Matching,
+            head_state: UnmetObligations,
+            listed: (Matching, UnmetObligations),
+            expected_counts: (0, 1, 0),
+        },
+        CorrectedFormDiffTestCase {
             description: "the base records another state than the listed one: inert, and the drop regresses",
             base_state: MatchingWithinUlps,
             head_state: Refused,

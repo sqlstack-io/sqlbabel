@@ -178,7 +178,7 @@ pub(crate) fn statement_diff(
     (declared, diff)
 }
 
-/// The forms the head's signed corrected forms excuse, a line for each entry that is inert, and a regression for each entry whose form the head records in another state than the entry's head state. An entry excuses its form only when the base records exactly the entry's base state and the head exactly its head state, and that head state is fail-closed: refused or not translatable. An entry whose base state the base does not record, as against a baseline already re-recorded, excuses nothing and is reported for deleting. An entry whose form has left its head state, as once a rule makes it match, fails, so the change that moves the form deletes it.
+/// The forms the head's signed corrected forms excuse, a line for each entry that is inert, and a regression for each entry whose form the head records in another state than the entry's head state. An entry excuses its form only when the base records exactly the entry's base state and the head exactly its head state, and that head state is fail-closed: refused, not translatable, or unmet obligations, which credit nothing. An entry whose base state the base does not record, as against a baseline already re-recorded, excuses nothing and is reported for deleting. An entry whose form has left its head state, as once a rule makes it match, fails, so the change that moves the form deletes it.
 pub(crate) fn corrected_moves<'a>(
     base: &ResultsBaseline,
     head: &'a ResultsBaseline,
@@ -204,7 +204,7 @@ pub(crate) fn corrected_moves<'a>(
         }
         let fail_closed = matches!(
             entry.head,
-            ResultState::Refused | ResultState::NotTranslatable
+            ResultState::Refused | ResultState::NotTranslatable | ResultState::UnmetObligations
         );
         if fail_closed && at_head == Some(&entry.head) {
             excused.insert(entry.form.as_str());
