@@ -5,8 +5,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::queries::query::{
-    distinct_columns, input_fixture, order_and_limit, query,
+    distinct_columns, order_and_limit, query,
 };
+use crate::duckdb::conversion::_helpers::queries::relations::with_clause;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -18,7 +19,7 @@ use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType};
 /// The name the row numbering of `EXCEPT ALL` and `INTERSECT ALL` starts from.
 const COPY_NUMBER: &str = "n";
 
-/// A set operation `kind` over two queries, reading the fixture its `WITH` defines or else `fixture`.
+/// A set operation `kind` over two queries, reading the relations its `WITH` defines after those `fixture` holds.
 pub(crate) fn set_operation(
     kind: &str,
     payload: &Value,
@@ -37,8 +38,8 @@ pub(crate) fn set_operation(
     let (prefix, own) = match field(operation, "with") {
         Value::Null => (String::new(), None),
         with => {
-            let (sql, scope) = input_fixture(with, log, options)?;
-            (sql, Some(scope))
+            let (sql, context) = with_clause(with, (log, options), fixture)?;
+            (sql, Some(context))
         }
     };
     let fixture = own.as_ref().or(fixture);

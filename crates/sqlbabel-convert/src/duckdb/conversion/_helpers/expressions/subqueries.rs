@@ -136,7 +136,7 @@ fn subquery_body(node: &Value) -> Result<&Value, Refusal> {
     }
 }
 
-/// A subquery converted in its own block, reading the input fixture and, through correlated references, the blocks around it.
+/// A subquery converted in its own block, reading the relations the query defines and, through correlated references, the blocks around it.
 fn inner(body: &Value, site: Site<'_>) -> Result<(String, Columns), Refusal> {
     if !site.scope.bound.is_empty() {
         return Err(outside(
@@ -145,11 +145,7 @@ fn inner(body: &Value, site: Site<'_>) -> Result<(String, Columns), Refusal> {
         ));
     }
     let scope = Scope {
-        columns: site.scope.columns.clone(),
-        relation: site.scope.relation.clone(),
-        never_null: site.scope.never_null.clone(),
-        distinct: site.scope.distinct.clone(),
-        structs: site.scope.structs.clone(),
+        catalog: site.scope.catalog.clone(),
         outer: Some(Box::new(site.scope.clone())),
         anonymous: true,
         ..Scope::default()

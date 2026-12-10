@@ -379,3 +379,146 @@ fn given_a_subquery_duckdb_compares_differently_when_converted_then_it_is_refuse
         );
     }
 }
+
+#[test]
+fn given_duckdb_joins_ctes_and_values_when_converted_to_bigquery_then_they_read_the_same_rows() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "an inner join reads each relation under its alias",
+            query: "SELECT a.x, b.g FROM input a JOIN input b ON a.x = b.ordinal",
+            expected_sql: "SELECT a.x, b.g FROM input AS a JOIN input AS b ON a.x = b.ordinal",
+        },
+        ConvertTestCase {
+            description: "an unqualified name one relation holds reads it, and * reads every relation in order",
+            query: "SELECT * FROM input a CROSS JOIN (SELECT 3 AS y) s WHERE y > 0",
+            expected_sql: "SELECT a.ordinal, a.g, a.x, a.d, s.y FROM input AS a CROSS JOIN (SELECT 3 AS y) AS s WHERE s.y > 0",
+        },
+        ConvertTestCase {
+            description: "a semi join keeps the rows EXISTS finds a match for, and WHERE joins its filter",
+            query: "SELECT a.x FROM input a SEMI JOIN input b ON a.x = b.x + 1 WHERE a.x > 0",
+            expected_sql: "SELECT a.x FROM input AS a WHERE EXISTS (SELECT 1 FROM input AS b WHERE a.x = (b.x + 1)) AND (a.x > 0)",
+        },
+        ConvertTestCase {
+            description: "an anti join keeps the rows NOT EXISTS finds none for",
+            query: "SELECT a.x FROM input a ANTI JOIN input b ON a.x = b.x",
+            expected_sql: "SELECT a.x FROM input AS a WHERE NOT EXISTS (SELECT 1 FROM input AS b WHERE a.x = b.x)",
+        },
+        ConvertTestCase {
+            description: "JOIN BY (TYPE LEFT) is the plain LEFT JOIN",
+            query: "SELECT a.x FROM input a JOIN BY (TYPE LEFT) input b ON a.x = b.x",
+            expected_sql: "SELECT a.x FROM input AS a LEFT JOIN input AS b ON a.x = b.x",
+        },
+        ConvertTestCase {
+            description: "a column alias list renames the relation's first columns",
+            query: "SELECT o, i.x FROM input AS i (o) JOIN input j ON i.o = j.ordinal",
+            expected_sql: "SELECT i.o, i.x FROM (SELECT ordinal AS o, g, x, d FROM input) AS i JOIN input AS j ON i.o = j.ordinal",
+        },
+        ConvertTestCase {
+            description: "VALUES rows of constants, columns named col0, col1 unless a list names them",
+            query: "SELECT * FROM (VALUES (1, 'a'), (2, NULL)) v (n)",
+            expected_sql: "SELECT v.n, v.col1 FROM (SELECT 1 AS n, 'a' AS col1 UNION ALL SELECT 2, CAST(NULL AS STRING)) AS v",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_ctes_after_the_input_when_converted_to_bigquery_then_each_reads_those_before_it() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "a chain of CTEs, a column list naming an unnamed item, MATERIALIZED changing no rows",
+            query: ", a AS MATERIALIZED (SELECT x FROM input), b (y) AS (SELECT x * 2 FROM a) SELECT y FROM b",
+            expected_sql: ", a AS (SELECT x FROM input), b AS (SELECT x * 2 AS y FROM a) SELECT y FROM b",
+        },
+        ConvertTestCase {
+            description: "a CTE joined with the input under aliases",
+            query: ", c AS (SELECT g, count(*) AS n FROM input GROUP BY g) SELECT i.x, c.n FROM input i JOIN c ON i.g = c.g",
+            expected_sql: ", c AS (SELECT g, COUNT(*) AS n FROM input GROUP BY g) SELECT i.x, c.n FROM input AS i JOIN c ON i.g = c.g",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{}{}", FIXTURE.trim_end(), test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{}{}", BIGQUERY_FIXTURE.trim_end(), test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_relation_duckdb_reads_differently_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "a name two joined relations hold, which DuckDB rejects",
+            query: "SELECT x FROM input a JOIN input b ON a.x = b.x",
+            expected_reason: "several relations",
+        },
+        RefuseTestCase {
+            description: "a relation the query does not define",
+            query: "SELECT x FROM other",
+            expected_reason: "names no relation the query defines",
+        },
+        RefuseTestCase {
+            description: "a semi join a RIGHT join follows, whose added rows the filter would drop",
+            query: "SELECT a.x FROM input a SEMI JOIN input b ON a.x = b.x RIGHT JOIN input c ON a.x = c.x",
+            expected_reason: "RIGHT or FULL join follows",
+        },
+        RefuseTestCase {
+            description: "a subquery in FROM reading another relation, which DuckDB joins laterally",
+            query: "SELECT s.y FROM input a, (SELECT a.x AS y) s",
+            expected_reason: "names no relation",
+        },
+        RefuseTestCase {
+            description: "two relations under one name",
+            query: "SELECT a.x FROM input a JOIN input a ON TRUE",
+            expected_reason: "two relations the query joins are named `a`",
+        },
+        RefuseTestCase {
+            description: "JOIN BY a type no plain join has",
+            query: "SELECT a.x FROM input a JOIN BY (TYPE MARK) input b ON a.x = b.x",
+            expected_reason: "no rule",
+        },
+        RefuseTestCase {
+            description: "VALUES whose column holds two types, which DuckDB widens",
+            query: "SELECT * FROM (VALUES (1), (3000000000)) v (n)",
+            expected_reason: "rows of constants, each column of one type",
+        },
+        RefuseTestCase {
+            description: "a column alias list longer than the relation",
+            query: "SELECT o FROM input AS i (o, gg, xx, dd, ee)",
+            expected_reason: "column alias list names 5 columns",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}

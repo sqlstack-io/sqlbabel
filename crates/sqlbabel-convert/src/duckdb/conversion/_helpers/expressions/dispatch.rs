@@ -260,32 +260,22 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         Value::Null => {}
         table => {
             let qualifier = identifier(table)?;
-            let matches = site
-                .scope
-                .alias
-                .as_ref()
-                .or(site.scope.relation.as_ref())
-                .is_some_and(|relation| relation.eq_ignore_ascii_case(&qualifier));
-            if !matches
-                && let Ok(parent) = site.scope.read(&qualifier)
+            if let Some(read) = site.scope.qualified(&qualifier, &name) {
+                return read.map_err(|reason| unresolved_node("column", reason));
+            }
+            if let Ok(parent) = site.scope.read(&qualifier)
                 && parent.data_type == DuckdbType::Struct
             {
                 let key = constant(Constant::Text(name), DuckdbType::Varchar);
                 return member("column", &parent, &key, site);
             }
-            if !matches {
-                return match site.scope.outer_read(Some(&qualifier), &name) {
-                    Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
-                    None => Err(unresolved_node(
-                        "column",
-                        format!("`{qualifier}` names no relation the query reads"),
-                    )),
-                };
-            }
-            return site
-                .scope
-                .read(&name)
-                .map_err(|reason| unresolved_node("column", reason));
+            return match site.scope.outer_read(Some(&qualifier), &name) {
+                Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
+                None => Err(unresolved_node(
+                    "column",
+                    format!("`{qualifier}` names no relation the query reads"),
+                )),
+            };
         }
     }
     if site.outputs

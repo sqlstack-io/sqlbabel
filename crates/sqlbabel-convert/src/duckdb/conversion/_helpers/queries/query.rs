@@ -11,6 +11,7 @@ use crate::duckdb::conversion::_helpers::expressions::aggregates::{
 };
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::lists::returned;
+use crate::duckdb::conversion::_helpers::queries::relations::{relations, values, with_clause};
 use crate::duckdb::conversion::_helpers::queries::set_operations::set_operation;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Grouping, Scope, Site};
 use crate::duckdb::conversion::_helpers::support::text::{constant_sql, quoted};
@@ -38,9 +39,18 @@ pub(crate) fn query(
 ) -> Result<(String, Columns), Refusal> {
     match node_kind(node) {
         Some(("select", payload)) => select(payload, log, options, fixture),
+        Some((kind @ ("union" | "except" | "intersect"), _))
+            if fixture.is_some_and(|fixture| !fixture.names.is_empty()) =>
+        {
+            Err(outside(
+                kind,
+                "no rule renames the columns of a set operation".to_owned(),
+            ))
+        }
         Some((kind @ ("union" | "except" | "intersect"), payload)) => {
             set_operation(kind, payload, (log, options), fixture)
         }
+        Some(("values", payload)) => values(payload, (log, options), fixture),
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -52,7 +62,7 @@ pub(crate) fn query(
     }
 }
 
-/// One query block: `[WITH input AS (...)] SELECT ... [FROM input] [WHERE ...] [ORDER BY ...]`, reading `inherited` when it has no `WITH` of its own.
+/// One query block: `[WITH ...] SELECT ... [FROM ...] [WHERE ...] [ORDER BY ...]`, reading the relations its `WITH` defines after those `inherited` holds.
 fn select(
     payload: &Value,
     log: &ProvenanceLog,
@@ -76,37 +86,16 @@ fn select(
             "limit",
             "offset",
             "fetch",
+            "joins",
         ],
     )?;
     let _rule = log.rule(QUERY_RULE);
-    let (prefix, fixture) = match field(select, "with") {
-        Value::Null => (String::new(), inherited.cloned()),
-        with => {
-            let (sql, fixture) = input_fixture(with, log, options)?;
-            (sql, Some(fixture))
-        }
+    let (prefix, context) = match field(select, "with") {
+        Value::Null => (String::new(), inherited.cloned().unwrap_or_default()),
+        with => with_clause(with, (log, options), inherited)?,
     };
-    let mut scope = match (field(select, "from"), fixture) {
-        (Value::Null, _) => Scope::default(),
-        (from, Some(fixture)) => {
-            match reads(from, fixture.relation.as_deref().unwrap_or_default())? {
-                Some(alias) => grouped_scope(select, Scope { alias, ..fixture }),
-                None => {
-                    return Err(refused(
-                        "from",
-                        "no rule reads a relation other than the input fixture".to_owned(),
-                    ));
-                }
-            }
-        }
-        _ => {
-            return Err(refused(
-                "from",
-                "no rule reads a relation other than the input fixture".to_owned(),
-            ));
-        }
-    };
-    scope = inherit(scope, inherited);
+    let reading = relations(select, payload, &context, (log, options))?;
+    let mut scope = grouped_scope(select, reading.scope);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
@@ -114,9 +103,8 @@ fn select(
     for item in list(select, "expressions") {
         if let Some(("star", star)) = node_kind(item) {
             understood(star, "star", &[])?;
-            for (name, _) in &scope.columns {
-                let read = scope.read(name).map_err(|reason| refused("star", reason))?;
-                outputs.push((name.clone(), read));
+            for (name, read) in every_column(&scope)? {
+                outputs.push((name, read));
                 keyed.push(Some(true));
             }
             continue;
@@ -128,16 +116,17 @@ fn select(
             options,
             aggregates: true,
         };
-        let (name, value) = projected(item, site)?;
+        let (name, value) = projected(item, site, outputs.len() < scope.names.len())?;
         outputs.push((name, returned(value, site)));
         keyed.push(all_key(item, &scope));
     }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
-    for (index, (name, _)) in outputs.iter().enumerate() {
+    let named = renamed(&outputs, &scope.names)?;
+    for (index, (name, _)) in named.iter().enumerate() {
         if !name.is_empty()
-            && outputs[..index]
+            && named[..index]
                 .iter()
                 .any(|(other, _)| other.eq_ignore_ascii_case(name))
         {
@@ -147,7 +136,7 @@ fn select(
             ));
         }
     }
-    let items: Vec<String> = outputs
+    let items: Vec<String> = named
         .iter()
         .map(|(name, emitted)| output(name, emitted))
         .collect();
@@ -163,7 +152,7 @@ fn select(
         false => "",
     };
     let mut sql = format!("{prefix}SELECT {distinct}{}", items.join(", "));
-    sql.push_str(&from_clause(&scope, payload));
+    sql.push_str(&reading.sql);
     let row = Site {
         log,
         scope: &scope,
@@ -171,12 +160,14 @@ fn select(
         options,
         aggregates: false,
     };
+    let mut filters = reading.filters;
     if let Some(filter) = clause(select, "where_clause")? {
         let condition = expression(filter, row)?;
         match condition.data_type {
-            DuckdbType::Boolean | DuckdbType::Null => {
-                sql.push_str(&format!(" WHERE {}", condition.sql));
+            DuckdbType::Boolean | DuckdbType::Null if filters.is_empty() => {
+                filters.push(condition.sql);
             }
+            DuckdbType::Boolean | DuckdbType::Null => filters.push(condition.operand()),
             data_type => {
                 return Err(outside(
                     "where",
@@ -187,6 +178,9 @@ fn select(
                 ));
             }
         }
+    }
+    if !filters.is_empty() {
+        sql.push_str(&format!(" WHERE {}", filters.join(" AND ")));
     }
     if let Some(keys) = select.get("group_by").filter(|keys| !keys.is_null()) {
         let _rule = log.rule(GROUPING_RULE);
@@ -227,15 +221,16 @@ fn select(
                 "QUALIFY reads a BOOLEAN, and DuckDB casts other types first".to_owned(),
             ));
         }
-        let filtered = ["where_clause", "group_by", "having"]
-            .iter()
-            .any(|name| !field(select, name).is_null());
+        let filtered = !filters.is_empty()
+            || ["group_by", "having"]
+                .iter()
+                .any(|name| !field(select, name).is_null());
         if !filtered {
             sql.push_str(" WHERE TRUE");
         }
         sql.push_str(&format!(" QUALIFY {}", condition.sql));
     }
-    let columns: Columns = outputs
+    let columns: Columns = named
         .iter()
         .map(|(name, emitted)| (name.clone(), result_type(emitted.data_type)))
         .collect();
@@ -368,52 +363,66 @@ fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<
     })
 }
 
-/// The blocks around `inherited`'s subquery and whether it names its items, carried to `scope`, which a block without `FROM` builds afresh.
-fn inherit(scope: Scope, inherited: Option<&Scope>) -> Scope {
-    match inherited {
-        Some(inherited) => Scope {
-            outer: inherited.outer.clone(),
-            anonymous: inherited.anonymous,
-            ..scope
-        },
-        None => scope,
-    }
-}
-
-/// ` FROM relation`, with the alias where a subquery in the block may read the relation under it; empty for a block reading no relation.
-fn from_clause(scope: &Scope, payload: &Value) -> String {
-    match (&scope.relation, &scope.alias) {
-        (None, _) => String::new(),
-        (Some(relation), Some(alias)) if holds_subquery(payload) => {
-            format!(" FROM {} AS {}", quoted(relation), quoted(alias))
-        }
-        (Some(relation), _) => format!(" FROM {}", quoted(relation)),
-    }
-}
-
-/// Whether a block holds a subquery, which may read its columns under the block's alias, so `FROM` keeps the alias.
-fn holds_subquery(node: &Value) -> bool {
-    match node {
-        Value::Object(map) => map.iter().any(|(key, value)| {
-            matches!(key.as_str(), "subquery" | "exists" | "query") && !value.is_null()
-                || holds_subquery(value)
-        }),
-        Value::Array(items) => items.iter().any(holds_subquery),
-        _ => false,
-    }
-}
-
-/// A result column: `expression AS name`, or the column alone when it is read under its own name.
+/// A result column: `expression AS name`, or the column alone when it is read under its own name, bare or as the last name of a path, which BigQuery names it by.
 fn output(name: &str, emitted: &Emitted) -> String {
     if name.is_empty() {
         return emitted.sql.clone();
     }
     let name = quoted(name);
+    let path = emitted
+        .sql
+        .strip_suffix(&name)
+        .and_then(|head| head.strip_suffix('.'))
+        .is_some_and(|head| {
+            !head.is_empty()
+                && head
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '`'))
+        });
     match (&emitted.constant, emitted.data_type) {
         (Some(Constant::Null), DuckdbType::Null) => format!("CAST(NULL AS INT64) AS {name}"),
-        _ if emitted.sql == name => name,
+        _ if emitted.sql == name || path => emitted.sql.clone(),
         _ => format!("{} AS {name}", emitted.sql),
     }
+}
+
+/// The block's outputs with the first ones named as a column alias list names them; refused where the list names more columns than the block returns, which DuckDB rejects.
+fn renamed(
+    outputs: &[(String, Emitted)],
+    names: &[String],
+) -> Result<Vec<(String, Emitted)>, Refusal> {
+    if names.len() > outputs.len() {
+        return Err(outside(
+            "select",
+            format!(
+                "the column alias list names {} columns of a query returning {}",
+                names.len(),
+                outputs.len()
+            ),
+        ));
+    }
+    let mut named = outputs.to_vec();
+    for ((name, _), alias) in named.iter_mut().zip(names) {
+        name.clone_from(alias);
+    }
+    Ok(named)
+}
+
+/// What `*` reads: every column of the relation, or of each relation the block joins in order.
+fn every_column(scope: &Scope) -> Result<Vec<(String, Emitted)>, Refusal> {
+    let mut columns: Vec<(String, Emitted)> = Vec::new();
+    if scope.sources.is_empty() {
+        for (name, _) in &scope.columns {
+            let read = scope.read(name).map_err(|reason| refused("star", reason))?;
+            columns.push((name.clone(), read));
+        }
+    }
+    for source in &scope.sources {
+        for (name, _, _) in &source.columns {
+            columns.extend(source.read(name).map(|read| (name.clone(), read)));
+        }
+    }
+    Ok(columns)
 }
 
 /// The type DuckDB gives a result column: a bare NULL is its own type, which BigQuery returns as INT64.
@@ -432,27 +441,8 @@ fn clause<'a>(
     }
 }
 
-/// The alias `FROM` gives the one relation `name` when it reads it, `Some(None)` when unaliased, `None` when it reads another.
-fn reads(from: &Value, name: &str) -> Result<Option<Option<String>>, Refusal> {
-    let from = understood(from, "from", &["expressions"])?;
-    let [source] = list(from, "expressions") else {
-        return Ok(None);
-    };
-    let Some(("table", table)) = node_kind(source) else {
-        return Ok(None);
-    };
-    let table = understood(table, "table", &["name", "alias", "alias_explicit_as"])?;
-    if !identifier(field(table, "name"))?.eq_ignore_ascii_case(name) {
-        return Ok(None);
-    }
-    match field(table, "alias") {
-        Value::Null => Ok(Some(None)),
-        alias => Ok(Some(Some(identifier(alias)?))),
-    }
-}
-
-/// One select-list item: `expression AS name`, or a column read by its name.
-fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal> {
+/// One select-list item: `expression AS name`, or a column read by its name; an unnamed expression only where nothing shows its name or a column alias list names it (`listed`).
+fn projected(item: &Value, site: Site<'_>, listed: bool) -> Result<(String, Emitted), Refusal> {
     match node_kind(item) {
         Some(("alias", alias)) => {
             let alias = understood(alias, "alias", &["this", "alias"])?;
@@ -465,7 +455,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal>
             let name = identifier(field(understood(column, "column", &["name", "table"])?, "name"))?;
             Ok((name, expression(item, site)?))
         }
-        _ if site.scope.anonymous => Ok((String::new(), expression(item, site)?)),
+        _ if site.scope.anonymous || listed => Ok((String::new(), expression(item, site)?)),
         _ => Err(refused(
             "select",
             "no rule names a select-list expression without an alias, which DuckDB names by its text".to_owned(),
@@ -537,19 +527,12 @@ fn keyed(
     Ok((keys.join(", "), emitted))
 }
 
-/// The input fixture `WITH input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, as BigQuery reads it.
-pub(crate) fn input_fixture(
-    with: &Value,
+/// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, as BigQuery reads it, and the relation it defines.
+pub(crate) fn fixture_cte(
+    cte: &Value,
     log: &ProvenanceLog,
     options: DuckdbOptions,
 ) -> Result<(String, Scope), Refusal> {
-    let with = understood(with, "with", &["ctes", "alias_first"])?;
-    let [cte] = list(with, "ctes") else {
-        return Err(refused(
-            "with",
-            "no rule converts a WITH clause other than the input fixture".to_owned(),
-        ));
-    };
     let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
     let name = identifier(field(cte, "alias"))?;
     let _rule = log.rule(FIXTURE_RULE);
@@ -586,9 +569,25 @@ pub(crate) fn input_fixture(
         }
         rows.push(row);
     }
+    let (selects, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
+    Ok((
+        format!("{} AS ({})", quoted(&name), selects.join(" UNION ALL ")),
+        Scope {
+            relation: Some(name),
+            ..scope
+        },
+    ))
+}
+
+/// Rows of typed constants as BigQuery `SELECT`s, the first naming the columns `names`, and the relation they make, or `refusal` where a column holds two types, no typed value, or no cell in some row.
+pub(crate) fn constant_relation(
+    names: &[String],
+    rows: &[Vec<Emitted>],
+    refusal: &Refusal,
+) -> Result<(Vec<String>, Scope), Refusal> {
     let width = names.len();
     if width == 0 || rows.iter().any(|row| row.len() != width) {
-        return Err(not_fixture(&name));
+        return Err(refusal.clone());
     }
     let mut columns: Columns = Vec::new();
     let mut never_null: Vec<String> = Vec::new();
@@ -599,14 +598,14 @@ pub(crate) fn input_fixture(
             .iter()
             .map(|row| row[index].data_type)
             .filter(|data_type| *data_type != DuckdbType::Null);
-        let data_type = types.next().ok_or_else(|| not_fixture(&name))?;
+        let data_type = types.next().ok_or_else(|| refusal.clone())?;
         if types.any(|other| other != data_type) {
-            return Err(not_fixture(&name));
+            return Err(refusal.clone());
         }
         if data_type == DuckdbType::Struct {
             structs.push((
                 column.clone(),
-                struct_layout(&rows, index).ok_or_else(|| not_fixture(&name))?,
+                struct_layout(rows, index).ok_or_else(|| refusal.clone())?,
             ));
         }
         if rows
@@ -615,7 +614,7 @@ pub(crate) fn input_fixture(
         {
             never_null.push(column.clone());
         }
-        if all_distinct(&rows, index) {
+        if all_distinct(rows, index) {
             distinct.push(column.clone());
         }
         columns.push((column.clone(), data_type));
@@ -627,27 +626,12 @@ pub(crate) fn input_fixture(
         .collect();
     let scope = Scope {
         columns,
-        relation: Some(name.clone()),
-        alias: None,
-        outputs: Vec::new(),
         never_null,
         distinct,
-        bound: Vec::new(),
-        aliases: Vec::new(),
-        windows: Vec::new(),
         structs,
-        grouping: Grouping::Whole,
-        outer: None,
-        anonymous: false,
+        ..Scope::default()
     };
-    Ok((
-        format!(
-            "WITH {} AS ({}) ",
-            quoted(&name),
-            selects.join(" UNION ALL ")
-        ),
-        scope,
-    ))
+    Ok((selects, scope))
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
