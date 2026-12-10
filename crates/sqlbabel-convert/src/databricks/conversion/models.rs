@@ -375,6 +375,8 @@ pub(crate) struct Emitted {
     pub(crate) data_type: DatabricksType,
     /// The literal the expression is, when it is one.
     pub(crate) literal: Option<Literal>,
+    /// For a GEOMETRY(ANY) read by TO_GEOMETRY: the DuckDB SQL of each value's SRID, which DuckDB's GEOMETRY does not keep; `None` wherever it is not known.
+    pub(crate) srid: Option<String>,
 }
 
 /// A literal as written: a number, with its sign, or a string's value.

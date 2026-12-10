@@ -3,7 +3,7 @@
 use crate::duckdb::conversion::constants::{
     DOUBLE_ZERO, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, RESERVED_WORDS,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Span};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Field, Span};
 
 /// A BigQuery identifier for `name`: as written when GoogleSQL reads it so, otherwise quoted in backticks.
 pub(crate) fn quoted(name: &str) -> String {
@@ -77,7 +77,7 @@ pub(crate) fn constant_sql(constant: &Constant, data_type: DuckdbType) -> String
         (Constant::Interval(span), _) => interval_sql(*span),
         (Constant::List(items), data_type) => {
             let element = match data_type {
-                DuckdbType::List(element) => element.get(),
+                DuckdbType::List(element) | DuckdbType::Array { element, .. } => element.get(),
                 _ => DuckdbType::Null,
             };
             let typed = items.iter().any(|item| *item != Constant::Null);
@@ -93,7 +93,34 @@ pub(crate) fn constant_sql(constant: &Constant, data_type: DuckdbType) -> String
                 false => format!("{}[{}]", data_type.bigquery_name(), items.join(", ")),
             }
         }
+        (Constant::Struct(fields), _) => format!(
+            "STRUCT({})",
+            fields
+                .iter()
+                .map(|(name, data_type, value)| match name.is_empty() {
+                    true => constant_sql(value, *data_type),
+                    false => format!("{} AS {}", constant_sql(value, *data_type), quoted(name)),
+                })
+                .collect::<Vec<String>>()
+                .join(", ")
+        ),
     }
+}
+
+/// The BigQuery type of a STRUCT of `fields`, such as `STRUCT<a INT64, b STRING>`.
+pub(crate) fn struct_type_sql(fields: &[Field]) -> String {
+    let types: Vec<String> = fields
+        .iter()
+        .map(|field| match field.name.is_empty() {
+            true => field.data_type.bigquery_name().to_owned(),
+            false => format!(
+                "{} {}",
+                quoted(&field.name),
+                field.data_type.bigquery_name()
+            ),
+        })
+        .collect();
+    format!("STRUCT<{}>", types.join(", "))
 }
 
 /// BigQuery's literal for an interval: `INTERVAL n unit` when one part holds it, else `INTERVAL 'Y-M D H:M:S' YEAR TO SECOND` with each part's own sign.

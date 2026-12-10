@@ -82,10 +82,26 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
             expected_types: &[DatabricksType::Int, DatabricksType::Int],
         },
         ConvertTestCase {
-            description: "TRY_TO_GEOMETRY gives NULL for text neither WKT nor GeoJSON reading takes, as a GEOMETRY(ANY)",
+            description: "ST_SRID of what TO_GEOMETRY reads is the recorded EWKT prefix's SRID, 0 for WKT or WKB and 4326 for GeoJSON; TO_GEOMETRY reads WKT behind that prefix",
+            query: "SELECT st_srid(to_geometry(s)) AS a, st_astext(try_to_geometry(s)) AS t, st_srid(try_to_geometry(b)) AS c FROM input",
+            expected_sql: &[
+                "THEN CAST(regexp_extract(geo_source, '^SRID=(4326|3857);', 1) AS INTEGER) WHEN",
+                "THEN 0 ELSE 4326 END)[1] AS INTEGER) END)",
+                "TRY_CAST(regexp_replace(geo_source, '^SRID=(4326|3857);', '') AS GEOMETRY)",
+                "ELSE CAST(0 AS INTEGER) END)",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::String,
+                DatabricksType::Int,
+            ],
+        },
+        ConvertTestCase {
+            description: "TRY_TO_GEOMETRY gives NULL for text neither WKT nor GeoJSON reading takes, or whose parentheses do not balance, as a GEOMETRY(ANY)",
             query: "SELECT try_to_geometry(s) AS g FROM input",
             expected_sql: &[
-                "AND (geo_source = '' OR NOT regexp_matches(geo_source, '^[\\s{]'))) THEN CAST(NULL AS GEOMETRY)",
+                "OR ((length(geo_source) - length(replace(geo_source, '(', '')) <> length(geo_source) - length(replace(geo_source, ')', ''))) \
+                 AND (geo_source = '' OR NOT regexp_matches(geo_source, '^[\\s{]')))) THEN CAST(NULL AS GEOMETRY)",
             ],
             expected_types: &[DatabricksType::Geometry(None)],
         },
@@ -114,8 +130,8 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
 fn given_a_geometry_no_rule_handles_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
-            description: "ST_SRID of a GEOMETRY(ANY), which keeps an SRID on each value",
-            query: "SELECT st_srid(to_geometry(s)) AS r FROM input",
+            description: "ST_SRID of a GEOMETRY(ANY) no TO_GEOMETRY in reach read, which keeps an SRID on each value",
+            query: "SELECT st_srid(x) AS r FROM (SELECT to_geometry(s) AS x FROM input)",
             expected_reason: "ST_SRID of (GEOMETRY(ANY))",
         },
         RefuseTestCase {

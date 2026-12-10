@@ -28,7 +28,7 @@ const SPECIAL_NUMBERS: &[&str] = &["nan", "inf", "infinity"];
 enum Document {
     Null,
     DuckdbOnly,
-    At(Emitted, String),
+    At(Box<Emitted>, String),
 }
 
 /// How JSON text reads: as standard JSON, as JSON only DuckDB's parser reads, as no JSON, or nested too deep to tell.
@@ -98,7 +98,7 @@ pub(crate) fn json_read(
     };
     let path = path.map(|path| index_path(name, path)).transpose()?;
     let (x, path) = match document_at(name, x, path.as_ref(), site)? {
-        Document::At(x, path) => (x, path),
+        Document::At(x, path) => (*x, path),
         Document::Null => return Ok(constant(Constant::Null, data_type)),
         Document::DuckdbOnly => return Ok(unparsed(data_type)),
     };
@@ -238,7 +238,7 @@ fn typed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusa
         _ => return Err(arity(name, args.len())),
     };
     let (x, path) = match document_at(name, x, path, site)? {
-        Document::At(x, path) => (x, string_literal(&path)),
+        Document::At(x, path) => (*x, string_literal(&path)),
         Document::Null => return Ok(constant(Constant::Null, DuckdbType::Varchar)),
         Document::DuckdbOnly => return Ok(unparsed(DuckdbType::Varchar)),
     };
@@ -262,7 +262,7 @@ fn exists(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
         return Err(arity(name, args.len()));
     };
     let (x, path) = match document_at(name, x, Some(path), site)? {
-        Document::At(x, path) => (x, string_literal(&path)),
+        Document::At(x, path) => (*x, string_literal(&path)),
         Document::Null => return Ok(constant(Constant::Null, DuckdbType::Boolean)),
         Document::DuckdbOnly => return Ok(unparsed(DuckdbType::Boolean)),
     };
@@ -283,7 +283,7 @@ fn array_length(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted,
     };
     let unsigned = DuckdbType::Unsigned { bits: 64 };
     let (x, path) = match document_at(name, x, path, site)? {
-        Document::At(x, path) => (x, string_literal(&path)),
+        Document::At(x, path) => (*x, string_literal(&path)),
         Document::Null => return Ok(constant(Constant::Null, unsigned)),
         Document::DuckdbOnly => return Ok(unparsed(unsigned)),
     };
@@ -370,7 +370,7 @@ fn document_at(
             ));
         }
     };
-    Ok(Document::At(x, path))
+    Ok(Document::At(Box::new(x), path))
 }
 
 /// The BigQuery JSONPath of DuckDB's `path`: `$` with keys and non-negative indexes, or a bare key.

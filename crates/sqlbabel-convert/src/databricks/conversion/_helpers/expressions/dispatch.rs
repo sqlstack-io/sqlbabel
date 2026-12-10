@@ -400,6 +400,7 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         (None, Some(output)) => Ok(Emitted {
             sql: quoted(&name),
             literal: None,
+            srid: None,
             ..output.clone()
         }),
         (Some(_), Some(_)) => Err(refused(

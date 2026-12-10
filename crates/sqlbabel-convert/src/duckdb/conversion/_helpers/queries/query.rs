@@ -13,7 +13,7 @@ use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood,
 };
 use crate::duckdb::conversion::constants::{FIXTURE_RULE, GROUPING_RULE, QUERY_RULE, WINDOW_RULE};
-use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The BigQuery SQL of a statement and its result columns, or the refusal of its first unhandled part.
 pub(crate) fn statement(
@@ -412,6 +412,7 @@ fn input_fixture(
     let mut columns: Columns = Vec::new();
     let mut never_null: Vec<String> = Vec::new();
     let mut distinct: Vec<String> = Vec::new();
+    let mut structs: Vec<(String, Vec<Field>)> = Vec::new();
     for (index, column) in names.iter().enumerate() {
         let mut types = rows
             .iter()
@@ -420,6 +421,12 @@ fn input_fixture(
         let data_type = types.next().ok_or_else(|| not_fixture(&name))?;
         if types.any(|other| other != data_type) {
             return Err(not_fixture(&name));
+        }
+        if data_type == DuckdbType::Struct {
+            structs.push((
+                column.clone(),
+                struct_layout(&rows, index).ok_or_else(|| not_fixture(&name))?,
+            ));
         }
         if rows
             .iter()
@@ -447,6 +454,7 @@ fn input_fixture(
         bound: Vec::new(),
         aliases: Vec::new(),
         windows: Vec::new(),
+        structs,
     };
     Ok((
         format!(
@@ -487,10 +495,13 @@ fn fixture_select(index: usize, row: &[Emitted], columns: &Columns) -> String {
         .iter()
         .zip(columns)
         .map(|(cell, (column, data_type))| {
-            let value = constant_sql(
-                cell.constant.as_ref().unwrap_or(&Constant::Null),
-                *data_type,
-            );
+            let value = match data_type {
+                DuckdbType::Struct => cell.sql.clone(),
+                _ => constant_sql(
+                    cell.constant.as_ref().unwrap_or(&Constant::Null),
+                    *data_type,
+                ),
+            };
             match index {
                 0 => format!("{value} AS {}", quoted(column)),
                 _ => value,
@@ -498,6 +509,28 @@ fn fixture_select(index: usize, row: &[Emitted], columns: &Columns) -> String {
         })
         .collect();
     format!("SELECT {}", cells.join(", "))
+}
+
+/// The fields every STRUCT cell of column `index` has, with no SQL; `None` where two differ or a field holds no type.
+fn struct_layout(rows: &[Vec<Emitted>], index: usize) -> Option<Vec<Field>> {
+    let layouts: Vec<Vec<Field>> = rows.iter().map(|row| layout(&row[index].fields)).collect();
+    let first = layouts.first()?;
+    let typed = !first.is_empty()
+        && first
+            .iter()
+            .all(|member| member.data_type != DuckdbType::Null);
+    (typed && layouts.iter().all(|layout| layout == first)).then(|| first.clone())
+}
+
+/// `fields` with no SQL: their names and types.
+fn layout(fields: &[Field]) -> Vec<Field> {
+    fields
+        .iter()
+        .map(|member| Field {
+            sql: String::new(),
+            ..member.clone()
+        })
+        .collect()
 }
 
 fn not_fixture(name: &str) -> Refusal {
