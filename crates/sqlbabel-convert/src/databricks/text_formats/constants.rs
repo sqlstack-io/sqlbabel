@@ -43,6 +43,14 @@ pub(crate) const XML_ROW: &str = "ROW";
 pub(crate) const XML_INDENT: &str = "    ";
 /// A character XML escapes, or a control character, neither of which a recording shows Databricks writing.
 pub(crate) const XML_ESCAPED: &str = r#"[<>&\x27"\x00-\x1f\x7f]"#;
+/// Element text no recording shows Databricks's XML writer writing: a control character, or `]]>`, which XML writers escape in ways the recordings do not show.
+pub(crate) const XML_UNWRITTEN_TEXT: &str = r"[\x00-\x1f\x7f]|\]\]>";
+/// The prefix of a struct field Databricks's XML writer writes as an attribute of its element.
+pub(crate) const XML_ATTRIBUTE_PREFIX: &str = "_";
+/// The struct field Databricks's XML writer writes as its element's text, which no recording shows.
+pub(crate) const XML_VALUE_TAG: &str = "_VALUE";
+/// The TO_XML option naming the row's element.
+pub(crate) const XML_ROW_TAG_OPTION: &str = "rowTag";
 /// Text whose first character, after whitespace, can open a JSON value.
 pub(crate) const JSON_STARTABLE: &str = r#"^\s*[\[{"0-9tfn-]"#;
 /// Text that is one number token touching other characters, which Databricks reads as no JSON value.
