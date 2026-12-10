@@ -1,4 +1,4 @@
-//! CSV, XML and Avro text: FROM_CSV, TO_CSV and SCHEMA_OF_CSV of one plain line, TO_XML of a struct or VARIANT, and SCHEMA_OF_AVRO of a constant record schema, as Databricks reads and writes them. A value no recording shows Databricks reading or writing raises.
+//! CSV, XML and Avro text: FROM_CSV and TO_CSV of one line, SCHEMA_OF_CSV of one plain line, TO_XML of a struct or VARIANT, and SCHEMA_OF_AVRO of a constant record schema, as Databricks reads and writes them. A value no recording shows Databricks reading or writing raises.
 
 use std::collections::BTreeSet;
 
@@ -11,7 +11,7 @@ use crate::databricks::conversion::_helpers::expressions::literals::{bound, quot
 use crate::databricks::conversion::_helpers::functions::jsons::{
     field_pairs, struct_value, textual,
 };
-use crate::databricks::conversion::_helpers::functions::structs::struct_type;
+use crate::databricks::conversion::_helpers::functions::structs::{double_text, struct_type};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::databricks::conversion::_helpers::support::typing::{
@@ -25,8 +25,8 @@ use crate::databricks::conversion::constants::{
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
     AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_FIELD, CSV_LINE,
-    CSV_PLAIN_FIELD, CSV_PLAIN_NUMBER, CSV_QUOTED_TEXT, CSV_UNREAD_INTEGER, JSON_WHOLE_NUMBER,
-    SCHEMA_PLAIN_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
+    CSV_PLAIN_FIELD, CSV_PLAIN_NUMBER, CSV_QUOTED_FIELD, CSV_QUOTED_TEXT, CSV_UNREAD_INTEGER,
+    JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
 };
 
 /// The CSV or XML function `name` of `args`; `None` for any other name.
@@ -52,7 +52,7 @@ fn plain_type(data_type: DatabricksType) -> bool {
     data_type.is_integral() || data_type == DatabricksType::String
 }
 
-/// The types FROM_CSV reads a field into: integers, DOUBLE and STRING.
+/// The types FROM_CSV reads a field into and TO_CSV writes: integers, DOUBLE and STRING.
 fn csv_readable(data_type: DatabricksType) -> bool {
     plain_type(data_type) || data_type == DatabricksType::Double
 }
@@ -125,7 +125,7 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     ))
 }
 
-/// `TO_CSV(struct)` of integer and string fields: one line, an empty string written `""`; a NULL field, or a string Databricks would quote or that has blanks at an edge, raises.
+/// `TO_CSV(struct)` of integer, DOUBLE and string fields: one line, a string with a comma, quote or line break quoted and its quotes escaped `\"`, blanks before a plain string dropped, NULL or empty written `""`, and a DOUBLE as `double_text` writes it; a NULL integer, or a string with a backslash, carriage return, or another blank at an edge, raises.
 fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = args else {
         return Err(refused_function(
@@ -134,7 +134,7 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         ));
     };
     let value = expression(value, site)?;
-    let fields = written_struct(TO_CSV_NAME, &value, "a struct")?;
+    let fields = written_struct(TO_CSV_NAME, &value, "a struct", csv_readable)?;
     let row = LAMBDA_DOCUMENT;
     let unwritten = raised(DOCUMENT_RECORDING_ERROR);
     let parts: Vec<String> = fields
@@ -143,9 +143,13 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             let member = format!("struct_extract({row}, {})", quoted_text(field.name));
             match field.data_type {
                 DatabricksType::String => format!(
-                    "CASE WHEN {member} = '' THEN '\"\"' WHEN regexp_full_match({member}, '{CSV_PLAIN_FIELD}') \
-                     THEN {member} ELSE {unwritten} END"
+                    "CASE WHEN {member} IS NULL OR {member} = '' THEN '\"\"' \
+                     WHEN regexp_full_match({member}, '{CSV_PLAIN_FIELD}') THEN {member} \
+                     WHEN regexp_full_match({member}, ' +({CSV_PLAIN_FIELD})') THEN ltrim({member}, ' ') \
+                     WHEN regexp_full_match({member}, '{CSV_QUOTED_FIELD}') \
+                     THEN '\"' || replace({member}, '\"', '\\\"') || '\"' ELSE {unwritten} END"
                 ),
+                DatabricksType::Double => format!("coalesce({}, '\"\"')", double_text(&member)),
                 _ => format!(
                     "CASE WHEN {member} IS NULL THEN {unwritten} ELSE CAST({member} AS VARCHAR) END"
                 ),
@@ -159,16 +163,15 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(typed(bound(&value.sql, row, &body), DatabricksType::String))
 }
 
-/// The fields of `value`, a struct of integer and string fields that `name` writes; Databricks rejects anything but `accepted`.
+/// The fields of `value`, a struct of fields whose types `name` `writes`; Databricks rejects anything but `accepted`.
 fn written_struct(
     name: &str,
     value: &Emitted,
     accepted: &str,
+    writes: fn(DatabricksType) -> bool,
 ) -> Result<&'static [StructField], Refusal> {
     match value.data_type {
-        DatabricksType::Struct(fields)
-            if fields.iter().all(|field| plain_type(field.data_type)) =>
-        {
+        DatabricksType::Struct(fields) if fields.iter().all(|field| writes(field.data_type)) => {
             Ok(fields)
         }
         DatabricksType::Struct(_) => Err(refused_function(
@@ -434,7 +437,7 @@ fn to_xml(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             )
         }
         _ => {
-            let fields = written_struct(TO_XML_NAME, &value, "a struct or variant")?;
+            let fields = written_struct(TO_XML_NAME, &value, "a struct or variant", plain_type)?;
             let lines: Vec<String> = fields
                 .iter()
                 .map(|field| {

@@ -1224,8 +1224,12 @@ pub const FLOAT_LEAST_NORMAL: &str = "1.1754943508222875e-38";
 pub const FLOAT_TEXT_DIGITS: usize = 9;
 /// The most significant digits a DOUBLE struct field's text is written with; Java's Double.toString can keep more than the shortest past them.
 pub const DOUBLE_TEXT_DIGITS: usize = 15;
-/// What a DOUBLE struct field whose text no rule writes as Databricks does raises.
-pub const DOUBLE_TEXT_ERROR: &str = "no rule writes a DOUBLE struct field below 10^-3, from 10^7, of more than 15 digits, or -Infinity as Databricks returns it";
+/// What a DOUBLE struct field or CSV value whose text no rule writes as Databricks does raises.
+pub const DOUBLE_TEXT_ERROR: &str = "no rule writes a DOUBLE below 10^-307, from 10^21, of more than 15 digits, of more than 4 digits from 10^16, or -Infinity as Databricks returns it";
+/// The DOUBLE magnitudes, from 10^-307 up to below 10^21, whose Double.toString text JDK 17 writes with the shortest digits that read back, as checked for every value of up to four digits and three million random values of up to fifteen.
+pub const JAVA_SHORTEST_DOUBLE: (&str, &str) = ("1e-307", "1e21");
+/// From what magnitude, 10^16, JDK 17 writes a DOUBLE with the shortest digits only up to four of them.
+pub const JAVA_SHORT_DOUBLE: (&str, usize) = ("1e16", 4);
 /// The lambda parameter a number's shortest digits are bound to.
 pub const LAMBDA_DIGITS: &str = "shortest_digits";
 /// The lambda parameter a DOUBLE struct field is bound to.

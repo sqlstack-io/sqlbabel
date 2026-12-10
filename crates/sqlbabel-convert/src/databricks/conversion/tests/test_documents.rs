@@ -55,6 +55,12 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             ],
         },
         ConvertTestCase {
+            description: "TO_CSV writes a struct of a string and a DOUBLE as STRING, quoting the string where it must and escaping its quotes",
+            query: "SELECT to_csv(named_struct('s', s, 'd', CAST(x1 AS DOUBLE))) AS c FROM input",
+            expected_sql: &["replace(struct_extract(json_document, 's'), '\"', '\\\"')"],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "VARIANT_GET and TRY_VARIANT_GET read the type their literal names",
             query: "SELECT variant_get(parse_json(s), '$.a', 'INT') AS g, try_variant_get(parse_json(s), '$[0].b', 'STRING') AS t FROM input",
             expected_sql: &["json_extract(json_document, '$[0].\"b\"')"],
