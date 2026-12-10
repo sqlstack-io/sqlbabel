@@ -271,6 +271,18 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             expected_divergences: &["average_rounding_raise", "int64_raise"],
         },
         ReliedTestCase {
+            description: "avg of a DECIMAL under GROUP BY ALL over aggregates alone, which DuckDB treats as no grouping, takes the whole-table path",
+            query: "SELECT avg(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input GROUP BY ALL",
+            expected_sql: "SELECT IF(IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / 100 / COUNT(CAST(ordinal AS NUMERIC)), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input",
+            expected_divergences: &["average_rounding_raise"],
+        },
+        ReliedTestCase {
+            description: "avg of a DECIMAL under GROUP BY (), which DuckDB treats as no grouping, takes the whole-table path",
+            query: "SELECT avg(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input GROUP BY ()",
+            expected_sql: "SELECT IF(IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / 100 / COUNT(CAST(ordinal AS NUMERIC)), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input GROUP BY ()",
+            expected_divergences: &["average_rounding_raise"],
+        },
+        ReliedTestCase {
             description: "avg of a DECIMAL as a grouped block's one aggregate, which DuckDB divides once in long double, below 82 values, 2,048 over 5 squared",
             query: "SELECT g, avg(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input GROUP BY g",
             expected_sql: "SELECT g, IF(COUNT(CAST(ordinal AS NUMERIC)) < 82 AND IFNULL(ABS(SUM(CAST(ordinal AS NUMERIC))), 0) < 90071992547409.92, CAST(SUM(CAST(ordinal AS NUMERIC)) * 100 AS FLOAT64) / (COUNT(CAST(ordinal AS NUMERIC)) * 100), ERROR('average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53')) AS r FROM input GROUP BY g",

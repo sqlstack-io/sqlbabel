@@ -39,7 +39,7 @@ pub(crate) struct Scope {
 /// How a block groups its rows, which decides whether DuckDB's optimizer rewrites an `avg` as `sum / count`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Grouping {
-    /// No `GROUP BY`: the optimizer rewrites every plain `avg`.
+    /// No `GROUP BY`, or one leaving no key: the optimizer rewrites every plain `avg`.
     #[default]
     Whole,
     /// `GROUP BY` keys, the block holding this many aggregate calls: the optimizer rewrites an `avg` only beside another aggregate.

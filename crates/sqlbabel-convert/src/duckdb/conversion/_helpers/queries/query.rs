@@ -623,31 +623,50 @@ fn grouped_scope(select: &Payload, scope: Scope) -> Scope {
     }
 }
 
-/// How `select` groups: no `GROUP BY`, plain keys with the number of aggregate calls its select list, `HAVING`, `QUALIFY` and `ORDER BY` hold, or grouping sets.
+/// How `select` groups: no `GROUP BY`, or one that leaves no key, as `GROUP BY ()` or `GROUP BY ALL` over aggregates alone, which DuckDB treats as none; plain keys with the number of aggregate calls its select list, `HAVING`, `QUALIFY` and `ORDER BY` hold; or grouping sets.
 fn grouping(select: &Payload) -> Grouping {
     let keys = field(select, "group_by");
     if keys.is_null() {
         return Grouping::Whole;
     }
-    let items = keys.get("expressions").and_then(Value::as_array);
-    let plain = keys.get("all").and_then(Value::as_bool) == Some(true)
-        || items.is_some_and(|items| {
-            !items.is_empty()
-                && items.iter().all(|key| {
-                    !matches!(
-                        node_kind(key),
-                        Some(("rollup" | "cube" | "grouping_sets", _))
-                    )
-                })
+    let calls = || {
+        ["expressions", "having", "qualify", "order_by"]
+            .iter()
+            .map(|part| aggregate_calls(field(select, part)))
+            .sum()
+    };
+    if keys.get("all").and_then(Value::as_bool) == Some(true) {
+        return match list(select, "expressions")
+            .iter()
+            .any(|item| !holds_aggregate(item))
+        {
+            true => Grouping::Keys(calls()),
+            false => Grouping::Whole,
+        };
+    }
+    let items = keys
+        .get("expressions")
+        .and_then(Value::as_array)
+        .map_or(&[][..], Vec::as_slice);
+    let empty = |key: &Value| match node_kind(key) {
+        Some(("tuple", tuple)) => tuple
+            .as_object()
+            .is_some_and(|tuple| list(tuple, "expressions").is_empty()),
+        _ => false,
+    };
+    if !items.is_empty() && items.iter().all(empty) {
+        return Grouping::Whole;
+    }
+    let sets = items.is_empty()
+        || items.iter().any(|key| {
+            matches!(
+                node_kind(key),
+                Some(("rollup" | "cube" | "grouping_sets", _))
+            )
         });
-    match plain {
-        true => Grouping::Keys(
-            ["expressions", "having", "qualify", "order_by"]
-                .iter()
-                .map(|part| aggregate_calls(field(select, part)))
-                .sum(),
-        ),
-        false => Grouping::Sets,
+    match sets {
+        true => Grouping::Sets,
+        false => Grouping::Keys(calls()),
     }
 }
 
