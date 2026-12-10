@@ -2,9 +2,9 @@
 
 use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
 use crate::bigquery::reverse::constants::RECORDED_DIALECT;
-use crate::bigquery::reverse::tests::helpers::{raised, reverse_verdict, rows, tag};
+use crate::bigquery::reverse::tests::helpers::{picked, raised, reverse_verdict, rows, tag};
 use crate::bigquery::reverse::tests::test_types::FixedConversion;
-use crate::bigquery::reverse::tests::test_types::ReverseTestCase;
+use crate::bigquery::reverse::tests::test_types::{PickTestCase, ReverseTestCase};
 use crate::verify::models::ErrorCheck;
 
 const ADD: &str = "SELECT x1 + 1 AS r FROM input ORDER BY ordinal";
@@ -320,6 +320,67 @@ fn given_a_duckdb_case_and_bigquerys_recording_of_its_conversion_when_verified_t
             reverse_result_key(&verdict.reference, test_case.verified.sql),
             "{}",
             test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_conversion_picking_one_rows_value_when_verified_then_each_engines_pick_must_be_a_value_its_group_holds()
+ {
+    const ROW_CHOICE: FixedConversion = FixedConversion {
+        sql: "SELECT ANY_VALUE(1) AS r",
+        divergences: &["row_choice"],
+    };
+    let test_cases = [
+        PickTestCase {
+            description: "any_value's pick is the group's value that is not NULL",
+            query: "SELECT any_value(x1) AS r FROM input",
+            answer: picked(&[Some("42")]),
+            expected_verdict: "passed",
+        },
+        PickTestCase {
+            description: "a value from outside the group is no member",
+            query: "SELECT any_value(x1) AS r FROM input",
+            answer: picked(&[Some("7")]),
+            expected_verdict: "failed",
+        },
+        PickTestCase {
+            description: "any_value returns NULL only for a group holding nothing else",
+            query: "SELECT any_value(x1) AS r FROM input",
+            answer: picked(&[None]),
+            expected_verdict: "failed",
+        },
+        PickTestCase {
+            description: "first may return the NULL its group holds",
+            query: "SELECT first(x1) AS r FROM input",
+            answer: picked(&[None]),
+            expected_verdict: "passed",
+        },
+        PickTestCase {
+            description: "a column beside the pick still compares exactly",
+            query: "SELECT any_value(x1) AS r, count(*) AS c FROM input",
+            answer: picked(&[Some("42"), Some("2")]),
+            expected_verdict: "passed",
+        },
+        PickTestCase {
+            description: "a wrong value beside a valid pick fails",
+            query: "SELECT any_value(x1) AS r, count(*) AS c FROM input",
+            answer: picked(&[Some("42"), Some("3")]),
+            expected_verdict: "failed",
+        },
+    ];
+    for test_case in test_cases {
+        let (verdict, _, _) = reverse_verdict(
+            (test_case.query, None),
+            (&ROW_CHOICE, Some(test_case.answer.clone())),
+            &ROW_CHOICE,
+        );
+        assert_eq!(
+            tag(&verdict.verdict),
+            test_case.expected_verdict,
+            "{}: {:?}",
+            test_case.description,
+            verdict.verdict
         );
     }
 }
