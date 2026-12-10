@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::conversion::_helpers::support::text::quoted;
-use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted, ListNull};
+use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted, Field, ListNull};
 
 /// A relation's columns: the name as defined, and the DuckDB type.
 pub(crate) type Columns = Vec<(String, DuckdbType)>;
@@ -25,6 +25,8 @@ pub(crate) struct Scope {
     pub(crate) bound: Vec<(String, Emitted)>,
     /// The aliases of the converted subqueries the expression sits in, which an inner alias must not repeat.
     pub(crate) aliases: Vec<String>,
+    /// The fields of each STRUCT column, by column name, each with no SQL.
+    pub(crate) structs: Vec<(String, Vec<Field>)>,
 }
 
 impl Scope {
@@ -51,10 +53,28 @@ impl Scope {
                 integer_literal: false,
                 json_read: None,
                 list_null: ListNull::Unknown,
+                fields: self.struct_fields(column),
             }),
             (None, _) => Err(format!("`{name}` names no column the query reads")),
             (Some(_), Some(_)) => Err(format!("`{name}` names several columns the query reads")),
         }
+    }
+
+    /// The fields of the STRUCT column `column`, each read as `column.field`; an unnamed one with no SQL.
+    fn struct_fields(&self, column: &str) -> Vec<Field> {
+        let layout = self.structs.iter().find(|(name, _)| name == column);
+        layout.map_or_else(Vec::new, |(_, fields)| {
+            fields
+                .iter()
+                .map(|member| Field {
+                    sql: match member.name.is_empty() {
+                        true => String::new(),
+                        false => format!("{}.{}", quoted(column), quoted(&member.name)),
+                    },
+                    ..member.clone()
+                })
+                .collect()
+        })
     }
 
     /// `base`, or `base` with the first number that makes it so, naming no column, parameter or alias in scope: an alias that hides nothing the expression reads.

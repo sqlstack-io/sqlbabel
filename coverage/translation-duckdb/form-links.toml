@@ -79,8 +79,10 @@ forms = [
   "dd.expressions.list.op-and-and",
   "dd.expressions.list.op-contains",
   "dd.expressions.list.op-contained-by",
+  "dd.expressions.list.op-arrow-distance",
+  "dd.expressions.list.op-spaceship",
 ]
-reason = "^, **, //, ->>, ~*, !~*, ^@, &&, @> and <@ read as one operator node naming the operator, the negated one under NOT, so no key tells the forms apart; each form's cases must write it."
+reason = "^, **, //, ->>, ~*, !~*, ^@, &&, @>, <@, <-> and <=> read as one operator node naming the operator, the negated one under NOT, so no key tells the forms apart; each form's cases must write it."
 constructs = ["node:operator"]
 
 [[no_form]]
@@ -172,9 +174,12 @@ forms = [
   "dd.expressions.data-types.utinyint",
   "dd.expressions.data-types.uuid",
   "dd.expressions.data-types.varchar",
+  "dd.expressions.array.array-type",
   "dd.expressions.list.list-type",
   "dd.expressions.numeric.decimal-type",
   "dd.expressions.numeric.integer-aliases",
+  "dd.expressions.struct.struct-type",
+  "dd.expressions.struct.tuple-type",
 ]
 reason = "A cast keys by the type its spelling maps to, which several type forms share; each form's cases must write its own spelling."
 constructs = ["node:cast"]
@@ -240,7 +245,7 @@ constructs = ["node:select"]
 
 [[no_form]]
 constructs = ["fn:X1.ABS", "fn:X1.ROUND", "fn:ROW"]
-reason = "A dot call is read only by the dot-call form's cited cases, and ROW(...) belongs to the TUPLE form's cases, which are credited by their own forms."
+reason = "A dot call is read only by the dot-call form's cited cases, and ROW(...) only by the row forms' cited cases."
 
 # Text, blob, pattern and JSON calls: a function links by name only to the forms whose grammar calls
 # that name first, so each other name a form's grammar calls links here, to every form calling it; a
@@ -450,16 +455,21 @@ reason = "SIMILAR TO reads as one node on both pages; each form's cases must wri
 constructs = ["node:similar_to"]
 
 [[cited_forms]]
-forms = ["dd.expressions.text.op-subscript", "dd.expressions.list.op-subscript"]
-reason = "x[i] reads as one subscript node over text, lists and maps alike; each form's cases must write it over its own operand type."
+forms = ["dd.expressions.text.op-subscript", "dd.expressions.list.op-subscript", "dd.expressions.struct.op-subscript"]
+reason = "x[i] reads as one subscript node over text, lists, structs and maps alike; each form's cases must write it over its own operand type."
 constructs = ["node:subscript", "spelling:subscript_index"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.op-subscript"]
+reason = "x['a'] reads as the subscript node over a STRUCT or a MAP alike, and MAPs are not translatable; the form's cases must read a STRUCT's field."
+constructs = ["node:subscript", "spelling:subscript_key"]
 
 [[no_form]]
 constructs = ["node:add", "node:sub", "node:pos", "node:neg"]
 reason = "+ and -, binary or unary, are read only by the forms their cases cite, whatever the types."
 
 [[no_form]]
-constructs = ["node:similar_to", "node:subscript", "spelling:subscript_index"]
+constructs = ["node:similar_to", "node:subscript", "spelling:subscript_index", "spelling:subscript_key"]
 reason = "SIMILAR TO and a subscript are read only by their forms' cited cases."
 
 [[no_form]]
@@ -475,6 +485,22 @@ forms = ["dd.functions.sql-to-and-from-json.json-serialize-plan"]
 [[link]]
 constructs = ["fn:JSON_SERIALIZE_SQL", "node:named_argument"]
 forms = ["dd.functions.sql-to-and-from-json.json-serialize-sql"]
+
+[[link]]
+constructs = ["fn:STRUCT_INSERT", "node:named_argument"]
+forms = ["dd.functions.struct.struct-insert"]
+
+[[link]]
+constructs = ["fn:STRUCT_PACK", "node:named_argument"]
+forms = ["dd.functions.struct.struct-pack"]
+
+[[link]]
+constructs = ["fn:STRUCT_UPDATE", "node:named_argument"]
+forms = ["dd.functions.struct.struct-update"]
+
+[[link]]
+constructs = ["fn:UNNEST", "node:named_argument"]
+forms = ["dd.functions.unnest.unnest-options"]
 
 # `x ~ y` and `x !~ y` read as calls of regexp_matches, which also credit that form by name.
 [[cited_forms]]
@@ -718,3 +744,35 @@ constructs = ["node:lambda"]
 [[no_form]]
 constructs = ["node:lambda", "node:tuple"]
 reason = "A lambda is an argument in the list functions' grammar, and the tuple node is a comprehension's `x, i` binding; both are read only by their forms' cited cases."
+
+[[link]]
+constructs = ["fn:ARRAY_DOT_PRODUCT"]
+forms = ["dd.functions.array.array-inner-product"]
+
+[[link]]
+constructs = ["fn:LIST_DOT_PRODUCT"]
+forms = ["dd.functions.list.list-inner-product"]
+
+[[link]]
+constructs = ["fn:LIST_AGGR"]
+forms = ["dd.functions.list.list-aggregate"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.op-dot"]
+reason = "x.a reads as a column qualified by the struct's name, the same node as a column qualified by its table; the form's cases must read a STRUCT's field."
+constructs = ["node:column"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.row", "dd.functions.struct.row"]
+reason = "row(...) reads as one call on both pages; each form's cases must write it."
+constructs = ["fn:ROW"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.struct-literal"]
+reason = "{'a': 1} reads as the struct node that row_to_json's grammar also takes; the form's cases must write it."
+constructs = ["node:struct"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.tuple-literal"]
+reason = "(1, 'a') reads as the tuple node a comprehension's `x, i` binding also makes; the form's cases must write it."
+constructs = ["node:tuple"]

@@ -12,11 +12,12 @@ use crate::duckdb::conversion::_helpers::expressions::json::parsed_json;
 use crate::duckdb::conversion::_helpers::expressions::json_numbers::{
     number_condition, number_value_text,
 };
-use crate::duckdb::conversion::_helpers::expressions::lists::to_list;
+use crate::duckdb::conversion::_helpers::expressions::lists::{to_array, to_list};
 use crate::duckdb::conversion::_helpers::expressions::literals::{
     decimal, fits, integer_value, numeric_fits,
 };
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::structs::struct_cast;
 use crate::duckdb::conversion::_helpers::expressions::temporal::{
     temporal_text, unit_cast, unit_type,
 };
@@ -27,10 +28,10 @@ use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused
 use crate::duckdb::conversion::constants::{
     CAST_RULE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
     JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
-    JSON_NUMBER_RAISE_DIVERGENCE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
-    TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
+    JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
+    STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
 };
-use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
 /// The scale DuckDB gives a DECIMAL written without one, and the precision.
 const DEFAULT_DECIMAL: (u8, u8) = (18, 3);
@@ -44,6 +45,11 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         let value = expression(field(node, "this"), site)?;
         let _rule = site.log.rule(CAST_RULE);
         return unit_cast(value, unit, site);
+    }
+    if field(node, "to").get("data_type").and_then(Value::as_str) == Some(STRUCT_TYPE) {
+        let value = expression(field(node, "this"), site)?;
+        let _rule = site.log.rule(CAST_RULE);
+        return struct_cast(value, field(node, "to"), kind == TRY_CAST_KIND, site);
     }
     let target = target_type(field(node, "to"))?;
     let value = expression(field(node, "this"), site)?;
@@ -115,8 +121,37 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
                 "cast",
                 "BigQuery holds no array of arrays, which a list of lists needs".to_owned(),
             )),
-            element => Ok(DuckdbType::list_of(element)),
+            DuckdbType::Array { .. } => Err(outside(
+                "cast",
+                "BigQuery holds no array of arrays, which a list of arrays needs".to_owned(),
+            )),
+            element => Element::of(element).map(DuckdbType::List).ok_or_else(|| {
+                outside(
+                    "cast",
+                    format!("no rule converts a list of {} elements", element.name()),
+                )
+            }),
         },
+        "array" => {
+            let element = target_type(to.get("element_type").unwrap_or(&Value::Null))?;
+            match (Element::of(element), length("dimension")) {
+                (Some(element), Some(size @ 1..=MAX_ARRAY_SIZE)) => Ok(DuckdbType::Array {
+                    element,
+                    size: size as u32,
+                }),
+                (None, _) => Err(outside(
+                    "cast",
+                    "BigQuery holds no array of arrays, which an array of lists or arrays needs"
+                        .to_owned(),
+                )),
+                (Some(_), _) => Err(outside(
+                    "cast",
+                    format!(
+                        "no rule converts an array of other than 1 to {MAX_ARRAY_SIZE} elements"
+                    ),
+                )),
+            }
+        }
         "float" => Err(outside(
             "cast",
             "FLOAT is a 32-bit float, which BigQuery has no type for".to_owned(),
@@ -155,7 +190,12 @@ pub(crate) fn converted(
         return json_number(query, target, try_cast, site);
     }
     match (source, target) {
-        (DuckdbType::List(_), DuckdbType::List(_)) => to_list(value, target, try_cast, site),
+        (DuckdbType::List(_) | DuckdbType::Array { .. }, DuckdbType::List(_)) => {
+            to_list(value, target, try_cast, site)
+        }
+        (DuckdbType::List(_) | DuckdbType::Array { .. }, DuckdbType::Array { .. }) => {
+            to_array(value, target, try_cast, site)
+        }
         (_, target) if target.is_integer() => to_integer(value, target, try_cast, site),
         (_, DuckdbType::Double) => to_double(value, try_cast, site),
         (_, DuckdbType::Decimal { .. }) => to_decimal(value, target, try_cast, site),

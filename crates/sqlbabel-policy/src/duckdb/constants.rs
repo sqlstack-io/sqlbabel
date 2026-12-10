@@ -115,6 +115,41 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "float_sum_order",
+        title: "DOUBLE list sums and vector products raise unless every order gives the same total",
+        differs: "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list \
+                  order, and a DuckDB built with fused multiply-add may fuse each product into the \
+                  sum, where BigQuery adds them in no fixed order, so a total can differ in its \
+                  last digits.",
+        details: Some(
+            "The converted SQL adds only where every order gives the exact total: every element \
+             is a whole multiple of 2^-16, the absolute values of a list's elements sum below \
+             2^37, and a vector function's absolute products, or each side's squares, sum below \
+             2^20. DOUBLE sums and averages of lists, and the vector functions, are affected.",
+        ),
+        fine_when: "Every element is a whole multiple of 2^-16, the absolute values of a list's \
+                    elements sum below 2^37, and a vector function's absolute products, or each \
+                    side's squares, sum below 2^20.",
+        wrong_when: "Any other DOUBLE values: the converted SQL raises an error where DuckDB returns \
+                     a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "average_rounding_raise",
+        title: "Integer list averages raise from 2,048 elements or a sum of magnitude 2^53",
+        differs: "DuckDB divides an integer list's sum by its count in long double and rounds the \
+                  quotient again, which can differ from BigQuery's one rounding.",
+        details: Some(
+            "The two roundings agree for fewer than 2,048 elements whose sum lies between -2^53 \
+             and 2^53, so the converted SQL divides there.",
+        ),
+        fine_when: "Every averaged list has fewer than 2,048 elements and a sum whose magnitude is \
+                    below 2^53.",
+        wrong_when: "A list is longer or its sum larger: the converted SQL raises an error where \
+                     DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "json_syntax_raise",
         title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
         differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \

@@ -12,6 +12,10 @@ pub const LITERAL_RULE: &str = "duckdb.literal";
 pub const CAST_RULE: &str = "duckdb.cast";
 /// The rule writing DuckDB's lists as BigQuery's arrays.
 pub const LIST_RULE: &str = "duckdb.list";
+/// The rule writing DuckDB's STRUCTs as BigQuery's STRUCTs.
+pub const STRUCT_RULE: &str = "duckdb.struct";
+/// The type name a cast to a STRUCT or TUPLE serialises.
+pub const STRUCT_TYPE: &str = "struct";
 /// The divergence of a NULL list in a result column, which BigQuery returns as an empty array: the converted SQL raises there instead.
 pub const NULL_LIST_DIVERGENCE: &str = "null_list_raise";
 /// The guard's message where a result column's list is NULL, which BigQuery cannot return.
@@ -25,6 +29,32 @@ pub const LIST_SIZE_DIVERGENCE: &str = "list_size_raise";
 pub const NUL_TEXT_DIVERGENCE: &str = "nul_text_raise";
 /// The guard's message where text split by a regular expression holds a NUL.
 pub const NUL_TEXT_ERROR: &str = "BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one";
+/// The guard's message where a vector function's list or array holds a NULL element, on which DuckDB raises.
+pub const VECTOR_NULL_ERROR: &str =
+    "Invalid Input Error: a vector function argument can not contain NULL values";
+/// The guard's message where a vector function's two lists differ in length, on which DuckDB raises.
+pub const VECTOR_DIMENSION_ERROR: &str = "Invalid Input Error: list dimensions must be equal";
+/// The guard's message where a vector function's elements are not all exact in every order of addition.
+pub const VECTOR_SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery computes this vector function as DuckDB does only where every element is a whole multiple of 2^-16 and each sum of squares or products stays below 2^20";
+/// The guard's message where a DOUBLE list sum or average is not exact in every order of addition.
+pub const LIST_SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery sums these DOUBLE elements as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37";
+/// The bound, 2^37, below which every sum of whole multiples of 2^-16 is exact.
+pub const EXACT_SUM_LIMIT: f64 = 137_438_953_472.0;
+/// The divergence of an integer list average, which DuckDB divides in long double and rounds again.
+pub const AVERAGE_ROUNDING_DIVERGENCE: &str = "average_rounding_raise";
+/// The guard's message where an integer list average might round twice in DuckDB.
+pub const AVERAGE_ROUNDING_ERROR: &str = "average_rounding_raise: BigQuery divides the sum of an integer list by its count as DuckDB does only for fewer than 2,048 elements summing below 2^53";
+/// The fewest elements whose integer average DuckDB's second rounding can change.
+pub const AVERAGE_COUNT_LIMIT: u32 = 2_048;
+/// The scale, 2^16, that makes every element a vector function sums exactly a whole number.
+pub const EXACT_VECTOR_SCALE: f64 = 65_536.0;
+/// The bound, 2^20, below which every sum of products of whole multiples of 2^-16 is exact.
+pub const EXACT_VECTOR_LIMIT: f64 = 1_048_576.0;
+/// The guard's message where a list cast to an array type has another length, on which DuckDB raises.
+pub const ARRAY_SIZE_ERROR: &str =
+    "Conversion Error: Cannot cast list with length other than the array size";
+/// The most elements a DuckDB array type holds.
+pub const MAX_ARRAY_SIZE: u64 = 100_000;
 /// The most elements BigQuery's GENERATE_ARRAY returns.
 pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
 /// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
@@ -398,6 +428,16 @@ pub const LAST_LOOKAHEAD: &str = "9999-12-30 00:00:00+00";
 /// The guard's message for seconds DuckDB's builders reject, read by BigQuery's kinds as an overflow, as DuckDB's is.
 pub const SECONDS_RANGE_ERROR: &str =
     "Out of Range Error: DuckDB holds no time with seconds outside 0 to 60";
+/// DuckDB's error for a bucket width of no months that is not positive, or of negative months.
+pub const BUCKET_PERIOD_ERROR: &str = "Not implemented Error: Period must be greater than 0";
+/// DuckDB's error for a TIMESTAMPTZ bucket width mixing days with time.
+pub const BUCKET_DAYS_ERROR: &str =
+    "Not implemented Error: Day intervals cannot have time component";
+/// DuckDB's error for a bucket width mixing months with days or time.
+pub const BUCKET_MONTHS_ERROR: &str =
+    "Not implemented Error: Month intervals cannot have day or time component";
+/// The guard's message for a time of day DuckDB's make_time rejects, past 24:00:00 or with a field out of range, read as an overflow, as DuckDB's is.
+pub const TIME_RANGE_ERROR: &str = "Out of Range Error: DuckDB holds no time of day past 24:00:00 or with an hour or minute out of range";
 /// The guard's message for date or time text that fits a format's fields but no calendar day, read as an overflow, as DuckDB's is.
 pub const PARSE_RANGE_ERROR: &str = "Out of Range Error: DuckDB reads no date or time in this text, whose fields fit the format but no calendar day";
 /// The guard's message for text that does not fit the format, as BigQuery words its own rejection.
