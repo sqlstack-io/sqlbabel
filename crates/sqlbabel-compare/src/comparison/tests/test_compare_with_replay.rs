@@ -1,7 +1,8 @@
 use crate::comparison::models::{MismatchKind, RowOrder};
 use crate::comparison::tests::helpers::{
-    column, column_replay_mismatch, databricks_replay_mismatch, date, decimal, float64, int64,
-    interval, postgres_replay_mismatch, replay_mismatch, text, timestamp_ns, timestamp_us,
+    column, column_replay_mismatch, databricks_replay_mismatch, date, decimal,
+    duckdb_replay_mismatch, float64, float64_triples, int64, int64_lists, interval, lists_of,
+    postgres_replay_mismatch, replay_mismatch, structs, text, timestamp_ns, timestamp_us,
 };
 use crate::comparison::tests::test_types::{ColumnToleranceTestCase, ReplayTestCase};
 
@@ -469,6 +470,136 @@ fn given_a_tolerance_for_one_column_when_comparing_then_every_other_float_column
         ];
         assert_eq!(
             column_replay_mismatch(&recorded(), &replayed, test_case.tolerated),
+            test_case.expected_mismatch,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_bigquery_arrays_and_structs_when_compared_with_duckdb_lists_and_structs_then_they_match_element_by_element()
+ {
+    let ints = |lists: &[Option<&[Option<i64>]>]| int64_lists(lists);
+    let pair = |names: [&str; 2]| {
+        structs(&[
+            (names[0], int64(&[Some(1), Some(-7)])),
+            (names[1], text(&[Some("x"), Some("DuckDB")])),
+        ])
+    };
+    let test_cases = [
+        ReplayTestCase {
+            description: "equal lists match",
+            recorded: vec![column(
+                "r",
+                "ARRAY<INT64>",
+                ints(&[Some(&[Some(1), Some(2)]), Some(&[])]),
+            )],
+            replayed: vec![column(
+                "r",
+                "",
+                ints(&[Some(&[Some(1), Some(2)]), Some(&[])]),
+            )],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+        ReplayTestCase {
+            description: "one element apart is a value difference",
+            recorded: vec![column(
+                "r",
+                "ARRAY<INT64>",
+                ints(&[Some(&[Some(1), Some(2)])]),
+            )],
+            replayed: vec![column("r", "", ints(&[Some(&[Some(1), Some(3)])]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "an empty list is not a NULL list",
+            recorded: vec![column("r", "ARRAY<INT64>", ints(&[Some(&[])]))],
+            replayed: vec![column("r", "", ints(&[None]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "the same elements in another order are a value difference",
+            recorded: vec![column(
+                "r",
+                "ARRAY<INT64>",
+                ints(&[Some(&[Some(3), Some(1), Some(2)])]),
+            )],
+            replayed: vec![column("r", "", ints(&[Some(&[Some(2), Some(1), Some(3)])]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "an element type no equality admits is a type difference",
+            recorded: vec![column("r", "ARRAY<STRING>", ints(&[Some(&[Some(1)])]))],
+            replayed: vec![column("r", "", ints(&[Some(&[Some(1)])]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::ColumnType),
+        },
+        ReplayTestCase {
+            description: "a fixed-size DuckDB array matches a BigQuery array of its elements",
+            recorded: vec![column(
+                "r",
+                "ARRAY<FLOAT64>",
+                lists_of(float64(&[Some(1.0), Some(2.0), Some(3.0)]), &[3]),
+            )],
+            replayed: vec![column("r", "", float64_triples(&[[1.0, 2.0, 3.0]]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+        ReplayTestCase {
+            description: "named struct fields match field by field",
+            recorded: vec![column("r", "STRUCT<a INT64, b STRING>", pair(["a", "b"]))],
+            replayed: vec![column("r", "", pair(["a", "b"]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+        ReplayTestCase {
+            description: "unnamed fields pair BigQuery's _field_N with DuckDB's elementN",
+            recorded: vec![column(
+                "r",
+                "STRUCT<_field_1 INT64, _field_2 STRING>",
+                pair(["_field_1", "_field_2"]),
+            )],
+            replayed: vec![column("r", "", pair(["element1", "element2"]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+        ReplayTestCase {
+            description: "fields of other names are a type difference",
+            recorded: vec![column("r", "STRUCT<b INT64, a STRING>", pair(["b", "a"]))],
+            replayed: vec![column("r", "", pair(["a", "b"]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::ColumnType),
+        },
+        ReplayTestCase {
+            description: "a list of structs matches element by element and field by field",
+            recorded: vec![column(
+                "r",
+                "ARRAY<STRUCT<a INT64, b STRING>>",
+                lists_of(pair(["a", "b"]), &[2]),
+            )],
+            replayed: vec![column("r", "", lists_of(pair(["a", "b"]), &[2]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            duckdb_replay_mismatch(&test_case.recorded, &test_case.replayed),
             test_case.expected_mismatch,
             "{}",
             test_case.description

@@ -48,7 +48,18 @@ pub(crate) fn render_value(value: &CanonicalValue, declared_scale: Option<u8>) -
             "{months} months {days} days {} seconds",
             decimal(i128::from(*micros), MICROS_SCALE)
         ),
+        CanonicalValue::List(elements) => format!("[{}]", rendered(elements)),
+        CanonicalValue::Struct(fields) => format!("({})", rendered(fields)),
     }
+}
+
+/// `values` rendered and joined with commas, each at its own scale.
+fn rendered(values: &[CanonicalValue]) -> String {
+    values
+        .iter()
+        .map(|value| render_value(value, None))
+        .collect::<Vec<String>>()
+        .join(", ")
 }
 
 fn decimal(unscaled: i128, scale: i16) -> String {

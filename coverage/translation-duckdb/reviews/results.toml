@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "7548d681415c46b83b88dde14607d8ae39e08c9589ef545e0c2de8be161b8475"
+sha256 = "e2b0aece07edd175425685e0f18e23c7da655f7720065bdc45facc01a21af342"
 scope = "full"
-reviewed_utc = "2026-12-10T00:42:27Z"
+reviewed_utc = "2026-12-10T05:21:40Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -145,3 +145,27 @@ subject = "retired-statement:translation/functions/numeric.round.toml#t005_bound
 sha256 = "45703e71f6e7a36c8d99e821ca9f5649d0286cbaa6d63b17161b1fe75343fbc6"
 scope = "full"
 reviewed_utc = "2026-12-10T00:21:43Z"
+
+[[signoff]]
+subject = "declared-refusal:null-list-raise"
+sha256 = "3cfffbbef3307c7fb41e0fb75a212634f1711f371be4ca2a090a6ae1576a7d41"
+scope = "full"
+reviewed_utc = "2026-12-10T00:58:00Z"
+
+[[signoff]]
+subject = "declared-refusal:null-element-raise"
+sha256 = "f18e62215742c89bc45b52c5bfd3fc0da7235c9b2cd332064192a4b1d35c2e89"
+scope = "full"
+reviewed_utc = "2026-12-10T00:58:00Z"
+
+[[signoff]]
+subject = "declared-refusal:list-size-raise"
+sha256 = "80d856238183f26eabc9cfc1314bd4c553329138a74d99f1e876c895c2717f85"
+scope = "full"
+reviewed_utc = "2026-12-10T00:58:00Z"
+
+[[signoff]]
+subject = "declared-refusal:nul-text-raise"
+sha256 = "fe7d107c0e39b6a5b9e552ca0fef7abe269252088d1a4e393aaf4853c73df222"
+scope = "full"
+reviewed_utc = "2026-12-10T00:58:00Z"
