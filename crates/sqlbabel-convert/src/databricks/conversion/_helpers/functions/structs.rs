@@ -4,17 +4,20 @@ use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
+use crate::databricks::conversion::_helpers::functions::numbers::java_digits_text;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    CONTROL_CHARACTERS, CONTROL_ERROR, RENDERED_ELEMENTS,
+    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_PLAIN_DOUBLE,
+    LAMBDA_DOUBLE, RENDERED_ELEMENTS,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -51,7 +54,7 @@ pub(crate) fn struct_type(fields: &[(String, DatabricksType)]) -> DatabricksType
 
 /// Whether DuckDB writes a field of `data_type` as Databricks writes it inside a struct.
 fn rendered_field(data_type: DatabricksType) -> bool {
-    data_type == DatabricksType::Null
+    matches!(data_type, DatabricksType::Null | DatabricksType::Double)
         || Element::of(data_type).is_some_and(|element| RENDERED_ELEMENTS.contains(&element))
 }
 
@@ -148,10 +151,13 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
         .iter()
         .map(|field| {
             let name = serde_json::to_string(field.name).unwrap_or_default();
+            let text = match field.data_type {
+                DatabricksType::Double => double_text(&member(field)),
+                _ => format!("CAST({} AS VARCHAR)", member(field)),
+            };
             format!(
-                "{} || coalesce(CAST(to_json(CAST({} AS VARCHAR)) AS VARCHAR), 'null')",
-                quoted_text(&format!("{name}:")),
-                member(field)
+                "{} || coalesce(CAST(to_json({text}) AS VARCHAR), 'null')",
+                quoted_text(&format!("{name}:"))
             )
         })
         .collect();
@@ -176,4 +182,23 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
             checks.join(" OR ")
         ),
     }
+}
+
+/// A DOUBLE struct field as Databricks returns it, Java's Double.toString text of NaN, Infinity, a zero, or a value from 10^-3 to 10^7 of at most DOUBLE_TEXT_DIGITS digits; any other raises, as no recording shows it.
+fn double_text(value: &str) -> String {
+    let (low, high) = JAVA_PLAIN_DOUBLE;
+    let d = LAMBDA_DOUBLE;
+    let unwritten = raised(DOUBLE_TEXT_ERROR);
+    let digits = java_digits_text(d, "DOUBLE", DOUBLE_TEXT_DIGITS);
+    bound(
+        value,
+        d,
+        &format!(
+            "CASE WHEN {d} IS NULL THEN NULL WHEN isnan({d}) THEN 'NaN' \
+             WHEN isinf({d}) THEN (CASE WHEN {d} > 0 THEN 'Infinity' ELSE {unwritten} END) \
+             WHEN {d} = 0 THEN (CASE WHEN signbit({d}) THEN '-0.0' ELSE '0.0' END) \
+             WHEN abs({d}) < {low} OR abs({d}) >= {high} THEN {unwritten} \
+             ELSE coalesce((CASE WHEN {d} < 0 THEN '-' ELSE '' END) || ({digits}), {unwritten}) END"
+        ),
+    )
 }
