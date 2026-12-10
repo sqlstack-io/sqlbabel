@@ -55,6 +55,11 @@ fn given_duckdb_lists_when_converted_to_bigquery_then_they_keep_duckdbs_elements
             expected_sql: "SELECT ARRAY_SLICE(l, 1, 2) AS r FROM input",
         },
         ConvertTestCase {
+            description: "array_slice and list_slice of text stay the text page's substring",
+            query: "SELECT array_slice(t, 2, 3) AS r, list_slice(t, 2, 3) AS s FROM input",
+            expected_sql: "SELECT SUBSTR(t, 2, 2) AS r, SUBSTR(t, 2, 2) AS s FROM input",
+        },
+        ConvertTestCase {
             description: "list_append reads a NULL list as empty, as DuckDB does",
             query: "SELECT list_append(n, 3) AS r FROM input",
             expected_sql: "SELECT ARRAY_CONCAT(IFNULL(n, ARRAY<INT64>[]), [3]) AS r FROM input",

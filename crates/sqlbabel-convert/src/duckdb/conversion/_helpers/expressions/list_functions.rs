@@ -34,6 +34,8 @@ const SHARED_NAMES: &[&str] = &[
     "concat",
     "repeat",
     "array_extract",
+    "array_slice",
+    "list_slice",
 ];
 
 /// Shared names converted here when any argument, not only the first, is a list.
