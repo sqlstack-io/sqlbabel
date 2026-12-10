@@ -34,6 +34,10 @@ pub(crate) struct Scope {
     pub(crate) structs: Vec<(String, Vec<Field>)>,
     /// How the block groups its rows.
     pub(crate) grouping: Grouping,
+    /// The scope of the block a subquery sits in, whose columns a correlated reference reads.
+    pub(crate) outer: Option<Box<Scope>>,
+    /// Whether the block is a subquery, whose select-list names show nowhere, so an expression needs none.
+    pub(crate) anonymous: bool,
 }
 
 /// How a block groups its rows, which decides whether DuckDB's optimizer rewrites an `avg` as `sum / count`.
@@ -113,6 +117,36 @@ impl Scope {
             })
             .find(|name| !taken(name))
             .unwrap_or_default()
+    }
+
+    /// Column `name` of the nearest enclosing block that holds one, read by a correlated reference: under `qualifier` where given, the alias or relation that block reads, so BigQuery resolves it there too; `None` where no enclosing block matches.
+    pub(crate) fn outer_read(
+        &self,
+        qualifier: Option<&str>,
+        name: &str,
+    ) -> Option<Result<Emitted, String>> {
+        let mut outer = self.outer.as_deref();
+        while let Some(block) = outer {
+            let named = block.alias.as_ref().or(block.relation.as_ref());
+            let found = match qualifier {
+                Some(qualifier) => named.is_some_and(|named| named.eq_ignore_ascii_case(qualifier)),
+                None => block
+                    .columns
+                    .iter()
+                    .any(|(column, _)| column.eq_ignore_ascii_case(name)),
+            };
+            if found {
+                return Some(block.read(name).map(|read| match qualifier {
+                    Some(qualifier) => Emitted {
+                        sql: format!("{}.{}", quoted(qualifier), read.sql),
+                        ..read
+                    },
+                    None => read,
+                }));
+            }
+            outer = block.outer.as_deref();
+        }
+        None
     }
 
     /// The block's one output called `name`, compared without case.

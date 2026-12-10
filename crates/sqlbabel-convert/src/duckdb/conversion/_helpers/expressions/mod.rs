@@ -20,6 +20,7 @@ pub(crate) mod operators;
 pub(crate) mod patterns;
 pub(crate) mod strings;
 pub(crate) mod structs;
+pub(crate) mod subqueries;
 pub(crate) mod temporal;
 pub(crate) mod text;
 pub(crate) mod vectors;

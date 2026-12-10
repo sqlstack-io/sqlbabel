@@ -106,6 +106,7 @@ fn select(
             ));
         }
     };
+    scope = inherit(scope, inherited);
     scope.windows = named_windows(select)?;
     scope.grouping = grouping(select, &scope);
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
@@ -135,9 +136,10 @@ fn select(
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
     for (index, (name, _)) in outputs.iter().enumerate() {
-        if outputs[..index]
-            .iter()
-            .any(|(other, _)| other.eq_ignore_ascii_case(name))
+        if !name.is_empty()
+            && outputs[..index]
+                .iter()
+                .any(|(other, _)| other.eq_ignore_ascii_case(name))
         {
             return Err(outside(
                 "select",
@@ -161,9 +163,7 @@ fn select(
         false => "",
     };
     let mut sql = format!("{prefix}SELECT {distinct}{}", items.join(", "));
-    if let Some(relation) = &scope.relation {
-        sql.push_str(&format!(" FROM {}", quoted(relation)));
-    }
+    sql.push_str(&from_clause(&scope, payload));
     let row = Site {
         log,
         scope: &scope,
@@ -368,8 +368,46 @@ fn row_limit(select: &Payload, ordered: Option<bool>, site: Site<'_>) -> Result<
     })
 }
 
+/// The blocks around `inherited`'s subquery and whether it names its items, carried to `scope`, which a block without `FROM` builds afresh.
+fn inherit(scope: Scope, inherited: Option<&Scope>) -> Scope {
+    match inherited {
+        Some(inherited) => Scope {
+            outer: inherited.outer.clone(),
+            anonymous: inherited.anonymous,
+            ..scope
+        },
+        None => scope,
+    }
+}
+
+/// ` FROM relation`, with the alias where a subquery in the block may read the relation under it; empty for a block reading no relation.
+fn from_clause(scope: &Scope, payload: &Value) -> String {
+    match (&scope.relation, &scope.alias) {
+        (None, _) => String::new(),
+        (Some(relation), Some(alias)) if holds_subquery(payload) => {
+            format!(" FROM {} AS {}", quoted(relation), quoted(alias))
+        }
+        (Some(relation), _) => format!(" FROM {}", quoted(relation)),
+    }
+}
+
+/// Whether a block holds a subquery, which may read its columns under the block's alias, so `FROM` keeps the alias.
+fn holds_subquery(node: &Value) -> bool {
+    match node {
+        Value::Object(map) => map.iter().any(|(key, value)| {
+            matches!(key.as_str(), "subquery" | "exists" | "query") && !value.is_null()
+                || holds_subquery(value)
+        }),
+        Value::Array(items) => items.iter().any(holds_subquery),
+        _ => false,
+    }
+}
+
 /// A result column: `expression AS name`, or the column alone when it is read under its own name.
 fn output(name: &str, emitted: &Emitted) -> String {
+    if name.is_empty() {
+        return emitted.sql.clone();
+    }
     let name = quoted(name);
     match (&emitted.constant, emitted.data_type) {
         (Some(Constant::Null), DuckdbType::Null) => format!("CAST(NULL AS INT64) AS {name}"),
@@ -427,6 +465,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal>
             let name = identifier(field(understood(column, "column", &["name", "table"])?, "name"))?;
             Ok((name, expression(item, site)?))
         }
+        _ if site.scope.anonymous => Ok((String::new(), expression(item, site)?)),
         _ => Err(refused(
             "select",
             "no rule names a select-list expression without an alias, which DuckDB names by its text".to_owned(),
@@ -598,6 +637,8 @@ pub(crate) fn input_fixture(
         windows: Vec::new(),
         structs,
         grouping: Grouping::Whole,
+        outer: None,
+        anonymous: false,
     };
     Ok((
         format!(

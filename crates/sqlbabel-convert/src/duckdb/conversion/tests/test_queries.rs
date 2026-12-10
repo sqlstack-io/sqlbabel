@@ -270,3 +270,112 @@ fn given_a_set_operation_duckdb_answers_differently_when_converted_then_it_is_re
         );
     }
 }
+
+#[test]
+fn given_duckdb_subqueries_when_converted_to_bigquery_then_they_answer_as_in_duckdb() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "a scalar subquery stays as written, its unnamed item needing no name",
+            query: "SELECT (SELECT max(x) FROM input) AS r FROM input",
+            expected_sql: "SELECT (SELECT MAX(x) FROM input) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a correlated reference reads the outer block under its alias, which FROM keeps",
+            query: "SELECT (SELECT count(*) FROM input i WHERE i.g = o.g) AS r FROM input o",
+            expected_sql: "SELECT (SELECT COUNT(*) FROM input WHERE g = o.g) AS r FROM input AS o",
+        },
+        ConvertTestCase {
+            description: "EXISTS over a correlated subquery",
+            query: "SELECT EXISTS (SELECT 1 FROM input i WHERE i.x > o.x) AS r FROM input o",
+            expected_sql: "SELECT EXISTS (SELECT 1 FROM input WHERE x > o.x) AS r FROM input AS o",
+        },
+        ConvertTestCase {
+            description: "NOT EXISTS in WHERE",
+            query: "SELECT g FROM input o WHERE NOT EXISTS (SELECT 1 FROM input i WHERE i.g = o.g)",
+            expected_sql: "SELECT g FROM input AS o WHERE NOT EXISTS (SELECT 1 FROM input WHERE g = o.g)",
+        },
+        ConvertTestCase {
+            description: "IN over a subquery stays IN, BIGINT beside INTEGER compared plainly",
+            query: "SELECT x IN (SELECT ordinal FROM input) AS r FROM input",
+            expected_sql: "SELECT x IN (SELECT ordinal FROM input) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "= ANY is IN",
+            query: "SELECT x = ANY (SELECT ordinal FROM input) AS r FROM input",
+            expected_sql: "SELECT x IN (SELECT ordinal FROM input) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "<> ALL is NOT IN",
+            query: "SELECT x <> ALL (SELECT ordinal FROM input) AS r FROM input",
+            expected_sql: "SELECT x NOT IN (SELECT ordinal FROM input) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "> ALL is TRUE over no rows, FALSE where the greatest value is not below x, else NULL where x or a value is NULL",
+            query: "SELECT x > ALL (SELECT ordinal FROM input) AS r FROM input",
+            expected_sql: "SELECT (SELECT CASE WHEN COUNT(*) = 0 THEN TRUE WHEN NOT x > MAX(v) THEN FALSE WHEN x IS NULL OR COUNT(v) < COUNT(*) THEN NULL ELSE TRUE END FROM (SELECT ordinal AS v FROM input)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "< ANY is FALSE over no rows, TRUE where x is below the greatest value, else NULL where x or a value is NULL",
+            query: "SELECT x < ANY (SELECT ordinal FROM input) AS r FROM input",
+            expected_sql: "SELECT (SELECT CASE WHEN COUNT(*) = 0 THEN FALSE WHEN x < MAX(v) THEN TRUE WHEN x IS NULL OR COUNT(v) < COUNT(*) THEN NULL ELSE FALSE END FROM (SELECT ordinal AS v FROM input)) AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_subquery_duckdb_compares_differently_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "IN over DOUBLEs, where DuckDB's NaN equals NaN",
+            query: "SELECT d IN (SELECT d FROM input) AS r FROM input",
+            expected_reason: "unlike a plain `=`",
+        },
+        RefuseTestCase {
+            description: "IN over a subquery of two columns",
+            query: "SELECT x IN (SELECT x, ordinal FROM input) AS r FROM input",
+            expected_reason: "other than one column",
+        },
+        RefuseTestCase {
+            description: "ALL over DOUBLEs, whose NaN DuckDB orders above every number",
+            query: "SELECT d > ALL (SELECT d FROM input) AS r FROM input",
+            expected_reason: "NaN",
+        },
+        RefuseTestCase {
+            description: "<> ANY, which no rule writes",
+            query: "SELECT x <> ANY (SELECT ordinal FROM input) AS r FROM input",
+            expected_reason: "no rule converts Neq ANY",
+        },
+        RefuseTestCase {
+            description: "a qualifier naming no block around the subquery",
+            query: "SELECT (SELECT count(*) FROM input i WHERE i.g = z.g) AS r FROM input o",
+            expected_reason: "names no relation",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}

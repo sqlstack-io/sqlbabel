@@ -28,6 +28,9 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
     concatenated, sliced, string_function, subscripted,
 };
 use crate::duckdb::conversion::_helpers::expressions::structs::{member, struct_literal, tuple};
+use crate::duckdb::conversion::_helpers::expressions::subqueries::{
+    exists, quantified, scalar_subquery,
+};
 use crate::duckdb::conversion::_helpers::expressions::windows::window;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
@@ -170,6 +173,10 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "aggregate_function" => aggregate(kind, payload, site),
         WITHIN_GROUP_KIND => within_group(payload, site),
         "window_function" => window(payload, site),
+        "subquery" => scalar_subquery(payload, site),
+        "exists" => exists(payload, site),
+        "any" => quantified(kind, payload, false, site),
+        "all" => quantified(kind, payload, true, site),
         kind => Err(refused(
             kind,
             format!("no rule converts a {kind} expression"),
@@ -267,10 +274,13 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                 return member("column", &parent, &key, site);
             }
             if !matches {
-                return Err(unresolved_node(
-                    "column",
-                    format!("`{qualifier}` names no relation the query reads"),
-                ));
+                return match site.scope.outer_read(Some(&qualifier), &name) {
+                    Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
+                    None => Err(unresolved_node(
+                        "column",
+                        format!("`{qualifier}` names no relation the query reads"),
+                    )),
+                };
             }
             return site
                 .scope
@@ -285,5 +295,8 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
     site.scope
         .read(&name)
-        .or_else(|reason| clock(&name, site).ok_or_else(|| unresolved_node("column", reason)))
+        .or_else(|reason| match site.scope.outer_read(None, &name) {
+            Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
+            None => clock(&name, site).ok_or_else(|| unresolved_node("column", reason)),
+        })
 }

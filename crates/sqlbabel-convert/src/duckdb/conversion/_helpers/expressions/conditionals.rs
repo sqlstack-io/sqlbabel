@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::expressions::functions::shared_type;
 use crate::duckdb::conversion::_helpers::expressions::operators::{boolean, compare, computed};
+use crate::duckdb::conversion::_helpers::expressions::subqueries::in_subquery;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{field, flag, list, refused, understood};
 use crate::duckdb::conversion::constants::{CASE_KIND, CONDITIONAL_RULE, IN_KIND};
@@ -77,10 +78,13 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     ))
 }
 
-/// `x [NOT] IN (a, b, ...)`: BigQuery's `IN` where each comparison is plain `x = a`, else the `OR` of DuckDB's comparisons, which is NULL as `IN` is where none holds and one is NULL.
+/// `x [NOT] IN (a, b, ...)` or `x [NOT] IN (SELECT ...)`: BigQuery's `IN` where each comparison is plain `x = a`, else the `OR` of DuckDB's comparisons, which is NULL as `IN` is where none holds and one is NULL.
 pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let node = understood(payload, IN_KIND, &["this", "expressions", "not"])?;
+    let node = understood(payload, IN_KIND, &["this", "expressions", "not", "query"])?;
     let x = expression(field(node, "this"), site)?;
+    if let Some(body) = node.get("query").filter(|body| !body.is_null()) {
+        return in_subquery(&x, body, flag(node, "not"), site);
+    }
     let values: Vec<Emitted> = list(node, "expressions")
         .iter()
         .map(|value| expression(value, site))
