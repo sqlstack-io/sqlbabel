@@ -16,8 +16,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_SHORT_DOUBLE,
-    JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS,
+    CONTROL_CHARACTERS, CONTROL_ERROR, DOUBLE_TEXT_DIGITS, DOUBLE_TEXT_ERROR, JAVA_ISO_MILLIS,
+    JAVA_SHORT_DOUBLE, JAVA_SHORTEST_DOUBLE, LAMBDA_DOUBLE, RENDERED_ELEMENTS,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, Element, Emitted, Literal, StructField,
@@ -182,6 +182,14 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
             checks.join(" OR ")
         ),
     }
+}
+
+/// A TIMESTAMP as Spark's CSV and JSON writers write it in a session at offset zero, to the millisecond with a `Z`, NULL for NULL; in a session at another offset it raises `unwritten`, as no recording shows it.
+pub(crate) fn zulu_timestamp_text(value: &str, unwritten: &str) -> String {
+    format!(
+        "CASE WHEN timezone_hour({value}) <> 0 OR timezone_minute({value}) <> 0 THEN {unwritten} \
+         ELSE strftime({value}, '{JAVA_ISO_MILLIS}') || 'Z' END"
+    )
 }
 
 /// A DOUBLE as Databricks writes it in a struct field or a CSV line, Java's Double.toString text of NaN, Infinity, a zero, or a value in JAVA_SHORTEST_DOUBLE of at most DOUBLE_TEXT_DIGITS digits, and at most JAVA_SHORT_DOUBLE digits from its bound; any other raises, as JDK 17 may write it with other digits.

@@ -11,16 +11,18 @@ use crate::databricks::conversion::_helpers::expressions::literals::{bound, quot
 use crate::databricks::conversion::_helpers::functions::jsons::{
     field_pairs, struct_value, textual,
 };
-use crate::databricks::conversion::_helpers::functions::structs::{double_text, struct_type};
+use crate::databricks::conversion::_helpers::functions::structs::{
+    double_text, struct_type, zulu_timestamp_text,
+};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::databricks::conversion::_helpers::support::typing::{
     Folded, folded_text, schema_struct,
 };
 use crate::databricks::conversion::constants::{
-    DOCUMENT_RECORDING_ERROR, FROM_CSV_NAME, JAVA_ISO_MILLIS, JAVA_PLAIN_DECIMAL_SCALE,
-    LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_AVRO_NAME,
-    SCHEMA_OF_CSV_NAME, STRING_FUNCTION_RULE, TO_CSV_NAME, TO_XML_NAME,
+    DOCUMENT_RECORDING_ERROR, FROM_CSV_NAME, JAVA_PLAIN_DECIMAL_SCALE, LAMBDA_DOCUMENT,
+    LAMBDA_ELEMENT, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_AVRO_NAME, SCHEMA_OF_CSV_NAME,
+    STRING_FUNCTION_RULE, TO_CSV_NAME, TO_XML_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
@@ -160,8 +162,8 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
                 ),
                 DatabricksType::Double => format!("coalesce({}, '\"\"')", double_text(&member)),
                 DatabricksType::Timestamp => format!(
-                    "CASE WHEN {member} IS NULL OR timezone_hour({member}) <> 0 OR timezone_minute({member}) <> 0 \
-                     THEN {unwritten} ELSE strftime({member}, '{JAVA_ISO_MILLIS}') || 'Z' END"
+                    "CASE WHEN {member} IS NULL THEN {unwritten} ELSE {} END",
+                    zulu_timestamp_text(&member, &unwritten)
                 ),
                 _ => format!(
                     "CASE WHEN {member} IS NULL THEN {unwritten} ELSE CAST({member} AS VARCHAR) END"
