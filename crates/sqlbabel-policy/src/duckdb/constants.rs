@@ -303,4 +303,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
+    KnownDifference {
+        name: "reservoir_raise",
+        title: "reservoir_quantile raises past its sample size",
+        differs: "DuckDB's reservoir_quantile keeps a random sample of a group holding more values \
+                  than its sample size, 8192 unless given, and the converted SQL raises there.",
+        details: Some(
+            "The converted SQL raises \"DuckDB's reservoir_quantile samples at random past its \
+             reservoir of 8192 values, and this group holds more\", naming the sample size. A \
+             group of at most that many values keeps them all and gives the same value in both \
+             engines.",
+        ),
+        fine_when: "Every group holds at most the sample size of values.",
+        wrong_when: "A group holds more values: the converted SQL raises an error where DuckDB \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
 ];

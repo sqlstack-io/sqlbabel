@@ -117,6 +117,11 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             expected_reason: "no rule converts mode WITHIN GROUP",
         },
         RefuseTestCase {
+            description: "reservoir_quantile of a sample size known only when the query runs",
+            query: "SELECT reservoir_quantile(x, 0.5, ordinal) AS r FROM input",
+            expected_reason: "other than a known number",
+        },
+        RefuseTestCase {
             description: "list without ORDER BY lists values in arrival order",
             query: "SELECT list(x) AS r FROM input",
             expected_reason: "add ORDER BY",
@@ -210,6 +215,12 @@ fn given_duckdb_aggregates_picking_one_rows_value_when_converted_then_only_an_un
             query: "SELECT list(x ORDER BY x) AS r FROM input",
             expected_sql: "SELECT IFNULL(ARRAY_AGG(x ORDER BY x IS NULL, x), ERROR('BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned')) AS r FROM input",
             expected_divergences: &["null_element_raise", "null_list_raise"],
+        },
+        ReliedTestCase {
+            description: "reservoir_quantile takes the value at floor((n - 1) * q), in integers for a binary q and in FLOAT64 as DuckDB for another, raising past the reservoir",
+            query: "SELECT reservoir_quantile(x, 0.5) AS a, reservoir_quantile(x, 0.3, 100) AS b FROM input",
+            expected_sql: "SELECT IF(COUNT(x) > 8192, ERROR('DuckDB\\'s reservoir_quantile samples at random past its reservoir of 8192 values, and this group holds more'), ARRAY_AGG(x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(DIV(COUNT(x) - 1, 2))]) AS a, IF(COUNT(x) > 100, ERROR('DuckDB\\'s reservoir_quantile samples at random past its reservoir of 100 values, and this group holds more'), ARRAY_AGG(x IGNORE NULLS ORDER BY x)[SAFE_OFFSET(CAST(FLOOR((COUNT(x) - 1) * 0.3) AS INT64))]) AS b FROM input",
+            expected_divergences: &["reservoir_raise"],
         },
         ReliedTestCase {
             description: "arg_max skips a NULL value and arg_min_null keeps it, deciding by distinct values with no guard",

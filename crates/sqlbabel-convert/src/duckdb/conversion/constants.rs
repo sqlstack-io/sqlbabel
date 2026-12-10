@@ -225,6 +225,17 @@ pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
 /// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
 pub const MEDIAN_DIGITS: u8 = 15;
+/// DuckDB's quantile over a reservoir sample of its input.
+pub const RESERVOIR_FUNCTION: &str = "reservoir_quantile";
+/// How many values reservoir_quantile keeps when given no sample size.
+pub const RESERVOIR_SIZE: i128 = 8192;
+/// The largest denominator of a quantile reservoir_quantile converts: DuckDB reads a decimal of at most 15 digits as a double by one exact division, the double BigQuery reads from its text.
+pub const RESERVOIR_DENOMINATOR: i128 = 1_000_000_000_000_000;
+/// The divergence of reservoir_quantile raising where a group holds more values than its reservoir, which DuckDB samples at random.
+pub const RESERVOIR_DIVERGENCE: &str = "reservoir_raise";
+/// The start of the guard's message where a group outgrows reservoir_quantile's reservoir.
+pub const RESERVOIR_ERROR: &str =
+    "DuckDB's reservoir_quantile samples at random past its reservoir";
 /// The divergence of first, last and any_value without an ORDER BY returning the value of one of the group's rows, which DuckDB and BigQuery may choose differently.
 pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
 /// DuckDB's aggregate taking the last row's value, whose ORDER BY the conversion writes in reverse to take the first.

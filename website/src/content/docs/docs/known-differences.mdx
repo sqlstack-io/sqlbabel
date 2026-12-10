@@ -365,6 +365,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [Local dates, times and parts of a TIMESTAMPTZ read in UTC](#duckdb_session_zone_utc) | `duckdb_session_zone_utc` | allowed | a different value |
 | [first, last and any_value without ORDER BY can return another of the group's values](#row_choice) | `row_choice` | allowed | another of the group's values |
 | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
+| [reservoir_quantile raises past its sample size](#reservoir_raise) | `reservoir_raise` | allowed | an error |
 
 ### `float_raise`
 
@@ -530,5 +531,14 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** The rows tying on the deciding value hold one value.
 - **Wrong when:** Tied rows hold several values: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** The converted SQL raises "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values". Rows tying on one value return it, and a deciding column of distinct values never ties.
+
+### `reservoir_raise`
+
+**reservoir_quantile raises past its sample size.** Allowed by default.
+
+- **What differs:** DuckDB's reservoir_quantile keeps a random sample of a group holding more values than its sample size, 8192 unless given, and the converted SQL raises there.
+- **Fine when:** Every group holds at most the sample size of values.
+- **Wrong when:** A group holds more values: the converted SQL raises an error where DuckDB returns a value, never a different value.
+- **Details:** The converted SQL raises "DuckDB's reservoir_quantile samples at random past its reservoir of 8192 values, and this group holds more", naming the sample size. A group of at most that many values keeps them all and gives the same value in both engines.
 
 {/* End of the generated DuckDB to BigQuery known differences. */}

@@ -15,7 +15,8 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 };
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
-    LAST_FUNCTION, MEDIAN_DIGITS, ROW_CHOICE_DIVERGENCE, WITHIN_GROUP_KIND,
+    LAST_FUNCTION, MEDIAN_DIGITS, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR,
+    RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, WITHIN_GROUP_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 
@@ -56,6 +57,7 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "array_agg",
     "median",
     "quantile_cont",
+    "reservoir_quantile",
 ];
 
 /// The quantile 0.5 as a fraction in lowest terms.
@@ -228,6 +230,7 @@ fn aggregated(
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
         "list" | "array_agg" => collected(&name, &args, &modifiers),
         "median" => interpolated(&name, args.first(), &modifiers),
+        "reservoir_quantile" => sampled(&args, &modifiers, site),
         "quantile_cont" | "percentile_cont" => match args.as_slice() {
             [x, q] if fraction(q) == Some(HALF) => interpolated(&name, Some(x), &modifiers),
             [_, _] => Err(outside_function(
@@ -633,6 +636,80 @@ fn interpolated(
         ),
     };
     Ok(computed(sql, data_type, false))
+}
+
+/// `reservoir_quantile(x, q[, size])`: while the group holds at most `size` values, DuckDB keeps them all and returns the one at offset `floor((n - 1) * q)`, the product taken in doubles; past that it samples at random, so the SQL raises there, relying on reservoir_raise.
+fn sampled(args: &[Emitted], modifiers: &Modifiers, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let name = RESERVOIR_FUNCTION;
+    let (x, q, size) = match args {
+        [x, q] => (x, q, Some(RESERVOIR_SIZE)),
+        [x, q, size] => (
+            x,
+            q,
+            size.constant.as_ref().and_then(|size| match size {
+                Constant::Int(size) if *size > 0 => Some(*size),
+                _ => None,
+            }),
+        ),
+        _ => return Err(arity(name, args.len())),
+    };
+    let int64 = x
+        .data_type
+        .integer_range()
+        .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
+    let known = fraction(q).filter(|(_, denominator)| *denominator <= RESERVOIR_DENOMINATOR);
+    let (Some((numerator, denominator)), Some(size)) = (known, size) else {
+        return Err(outside_function(
+            name,
+            "no rule converts a quantile or sample size other than a known number, the quantile of at most 15 decimal digits".to_owned(),
+        ));
+    };
+    if modifiers.distinct || !(int64 || matches!(x.data_type, DuckdbType::Decimal { .. })) {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} of DISTINCT or of {} values",
+                x.data_type.name()
+            ),
+        ));
+    }
+    let value = filtered(x, modifiers);
+    let count = format!("COUNT({value})");
+    let offset = match (numerator, denominator) {
+        (0, _) => "0".to_owned(),
+        (1, 1) => format!("{count} - 1"),
+        (1, denominator) if denominator.count_ones() == 1 => {
+            format!("DIV({count} - 1, {denominator})")
+        }
+        (numerator, denominator) if denominator.count_ones() == 1 => {
+            format!("DIV(({count} - 1) * {numerator}, {denominator})")
+        }
+        _ => format!(
+            "CAST(FLOOR(({count} - 1) * {}) AS INT64)",
+            decimal_text(numerator, denominator)
+        ),
+    };
+    site.log.divergence(RESERVOIR_DIVERGENCE, name);
+    let message = format!("{RESERVOIR_ERROR} of {size} values, and this group holds more");
+    let sql = format!(
+        "IF({count} > {size}, ERROR({}), ARRAY_AGG({value} IGNORE NULLS ORDER BY {value})[SAFE_OFFSET({offset})])",
+        string_literal(&message)
+    );
+    Ok(computed(sql, x.data_type, true))
+}
+
+/// `numerator / denominator`, a decimal fraction from 0 to 1, as its decimal text, which BigQuery reads as the same FLOAT64 DuckDB reads.
+fn decimal_text(numerator: i128, denominator: i128) -> String {
+    let mut digits = String::from("0.");
+    let mut rest = numerator;
+    while rest != 0 {
+        rest *= 10;
+        digits.push(char::from(
+            b'0' + u8::try_from(rest / denominator).unwrap_or_default(),
+        ));
+        rest %= denominator;
+    }
+    digits
 }
 
 /// A known quantile from 0 to 1 as a fraction in lowest terms, from its decimal or integer literal.
