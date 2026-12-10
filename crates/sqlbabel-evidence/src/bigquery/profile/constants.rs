@@ -154,6 +154,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Invalid codepoint", ErrorKind::InvalidArgument),
+    (
+        "UPDATE/MERGE must match at most one source row for each target row",
+        ErrorKind::InvalidArgument,
+    ),
     ("Bad int64 value", ErrorKind::NumberText),
     ("Bad double value", ErrorKind::NumberText),
     ("Invalid NUMERIC value", ErrorKind::NumberText),
