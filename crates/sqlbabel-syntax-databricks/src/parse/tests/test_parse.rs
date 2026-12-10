@@ -1096,6 +1096,16 @@ fn given_documented_statements_when_parsing_then_the_verdict_is_the_warehouse_re
             expected_verdict: ExpectedVerdict::Rejected { syntax: true },
         },
         VerdictTestCase {
+            description: "a streaming table refuses DEFAULT COLLATION at parse",
+            sql: "CREATE OR REFRESH STREAMING TABLE t1 DEFAULT COLLATION UTF8_BINARY",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "a materialized view parses DEFAULT COLLATION",
+            sql: "CREATE OR REPLACE MATERIALIZED VIEW v1 DEFAULT COLLATION UTF8_BINARY AS SELECT 1",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
             description: "a materialized view's expectation may follow its column without a comma",
             sql: "CREATE OR REPLACE MATERIALIZED VIEW v1 ( c1 INT NOT NULL CONSTRAINT v1 EXPECT ( 1 ) ON VIOLATION FAIL UPDATE ) AS SELECT 1",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },

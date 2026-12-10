@@ -1,4 +1,4 @@
-"""Record Databricks SQL 2026.47 receipts for case files, or compare two runs."""
+"""Record Databricks SQL 2026.48 receipts for case files, or compare two runs."""
 
 from __future__ import annotations
 

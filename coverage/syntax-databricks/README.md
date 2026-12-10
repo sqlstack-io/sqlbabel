@@ -21,8 +21,8 @@ root in `coverage/syntax-postgres` and the DuckDB root in `coverage/syntax-duckd
   Databricks SQL's parser is not published; the Spark grammar it extends is the independent
   check the omission audit reads.
 - Engine: a Databricks SQL serverless warehouse. Every receipt records the `dbsql_version` that
-  `current_version()` reported: 2026.44, 2026.45 or 2026.47. `engine_pin` in `dialect.toml` is
-  2026.47: of a case's receipts, the checker reads those of the newest release in the pin's year,
+  `current_version()` reported: 2026.44, 2026.45, 2026.47 or 2026.48. `engine_pin` in `dialect.toml` is
+  2026.48: of a case's receipts, the checker reads those of the newest release in the pin's year,
   and fails the case when another release of that year gives a different phase.
 
 ## Regenerating

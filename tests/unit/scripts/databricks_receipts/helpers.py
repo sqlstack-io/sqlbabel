@@ -13,6 +13,7 @@ import pytest
 from scripts.databricks_receipts._helpers import judge, sequential
 from scripts.databricks_receipts._helpers.sequential import record_sequential
 from scripts.databricks_receipts.classes.client import Client
+from scripts.databricks_receipts.constants import ENGINE_VERSION
 from scripts.databricks_receipts.exceptions import RefereeError
 from scripts.databricks_receipts.types import Row
 
@@ -225,7 +226,7 @@ class FakeClient(Client):
         return route(sql=sql)
 
     def _version(self, *, sql: str) -> Row:
-        return succeeded([[json.dumps({"dbsql_version": "2026.47"})]])
+        return succeeded([[json.dumps({"dbsql_version": ENGINE_VERSION})]])
 
     def _setup(self, *, sql: str) -> Row:
         return succeeded()
