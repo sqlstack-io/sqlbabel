@@ -353,6 +353,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [A NULL list in a result raises](#null_list_raise) | `null_list_raise` | allowed | an error |
 | [A list holding NULL in a result raises](#null_element_raise) | `null_element_raise` | allowed | an error |
 | [list_resize and repeat of a list raise past 1,048,576 elements](#list_size_raise) | `list_size_raise` | allowed | an error |
+| [A recursive CTE raises at 500 iterations](#recursion_limit_raise) | `recursion_limit_raise` | allowed | an error |
 | [A split by a regular expression raises on text holding NUL](#nul_text_raise) | `nul_text_raise` | allowed | an error |
 | [DOUBLE sums and vector products raise unless every order gives the same total](#float_sum_order) | `float_sum_order` | allowed | an error |
 | [Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53](#average_rounding_raise) | `average_rounding_raise` | allowed | an error |
@@ -427,6 +428,15 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **What differs:** The converted list_resize and repeat of a list raise past 1,048,576 elements, where DuckDB builds longer lists. A size known within that limit converts with no raise.
 - **Fine when:** Every resized or repeated list holds at most 1,048,576 elements.
 - **Wrong when:** A list grows past that: the converted SQL raises an error where DuckDB returns a value, never a different value.
+
+### `recursion_limit_raise`
+
+**A recursive CTE raises at 500 iterations.** Allowed by default.
+
+- **What differs:** BigQuery stops a recursive CTE with an error once it reaches 500 iterations, where DuckDB runs until a round adds no row.
+- **Fine when:** Every recursive CTE ends within 500 iterations.
+- **Wrong when:** A recursion runs longer: BigQuery raises an error where DuckDB returns the rows, never a different value.
+- **Details:** The first term counts as one iteration, so a step that runs 499 times returns the same rows in both.
 
 ### `nul_text_raise`
 

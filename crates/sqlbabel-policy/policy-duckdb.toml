@@ -215,6 +215,14 @@ failure = "loud"
 reason = "The converted list_resize and repeat of a list build their positions with BigQuery's GENERATE_ARRAY, which raises past 1,048,576 elements, where DuckDB builds longer lists. Every shorter list is the same, and a size known within that limit is never logged. The failure is loud, never a wrong value."
 native_errors = ["GENERATE_ARRAY(*) produced too many elements*"]
 
+[divergences.recursion_limit_raise]
+constructs = ["node:with"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery stops a recursive CTE with an error once it reaches 500 iterations, its first term counting as one, where DuckDB runs until a round adds no row. A recursion ending within 500 iterations returns the same rows. The failure is loud, never a wrong value."
+native_errors = ["A recursive CTE has reached the maximum number of iterations: 500*"]
+
 [divergences.nul_text_raise]
 constructs = ["fn:string_split_regex", "fn:str_split_regex", "fn:regexp_split_to_array"]
 replay = "warn"
@@ -304,7 +312,7 @@ reason = "BigQuery reads a time zone name as DuckDB does when it is UTC or a reg
 native_errors = ["Invalid time zone: *"]
 
 [divergences.duckdb_session_zone_utc]
-constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp", "fn:date_diff", "fn:datediff", "fn:date_sub", "fn:datesub", "fn:date_trunc", "fn:datetrunc", "fn:dayname", "fn:monthname", "fn:last_day", "fn:days_in_month", "fn:strftime", "fn:make_timestamptz", "fn:time_bucket", "fn:today", "fn:current_localtime", "fn:current_localtimestamp", "fn:age"]
+constructs = ["node:cast", "node:literal", "node:extract", "node:add", "node:sub", "fn:date_part", "fn:datepart", "fn:year", "fn:month", "fn:day", "fn:dayofmonth", "fn:dayofweek", "fn:weekday", "fn:dayofyear", "fn:decade", "fn:century", "fn:millennium", "fn:era", "fn:hour", "fn:minute", "fn:second", "fn:millisecond", "fn:microsecond", "fn:isodow", "fn:isoyear", "fn:julian", "fn:quarter", "fn:week", "fn:weekofyear", "fn:yearweek", "fn:timezone", "fn:timezone_hour", "fn:timezone_minute", "fn:current_date", "fn:localtime", "fn:localtimestamp", "fn:date_diff", "fn:datediff", "fn:date_sub", "fn:datesub", "fn:date_trunc", "fn:datetrunc", "fn:dayname", "fn:monthname", "fn:last_day", "fn:days_in_month", "fn:strftime", "fn:make_timestamptz", "fn:time_bucket", "fn:today", "fn:current_localtime", "fn:current_localtimestamp", "fn:age", "fn:range", "fn:generate_series"]
 assumption = true
 replay = "warn"
 default = "allow"
