@@ -20,6 +20,9 @@ const POSITION_BOUND: &str = "geo_position";
 /// The words that begin a WKT or EWKT shape; text beginning with none of them is no shape to any reading.
 const WKT_WORDS: &str = "POINT|LINESTRING|POLYGON|MULTI|GEOMETRY|CIRCULARSTRING|COMPOUNDCURVE|CURVE|SURFACE|POLYHEDRALSURFACE|TIN|TRIANGLE|SRID";
 
+/// The EWKT prefix of the SRIDs a GEOMETRY(ANY) read from text is recorded with, capturing the SRID; text with another prefix reads as no recorded shape.
+const EWKT_PREFIX: &str = "^SRID=(4326|3857);";
+
 /// The rewrite of the geometry function `name`, `None` when none handles it.
 pub(crate) fn geometry_rewrite(name: &str) -> Option<Rewrite> {
     let rewrite: Rewrite = match name {
@@ -121,16 +124,21 @@ fn from_geojson(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitte
 fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -> Option<Emitted> {
     let [value] = values else { return None };
     let s = SOURCE_BOUND;
+    let any_geometry = shape_type == DatabricksType::Geometry(None);
+    let text = match any_geometry {
+        true => format!("regexp_replace({s}, '{EWKT_PREFIX}', '')"),
+        false => s.to_owned(),
+    };
+    let wkt = format!("TRY_CAST({text} AS GEOMETRY)");
     let (rejected_when, message, accepted) = match value.data_type {
         DatabricksType::String => {
-            let wkt = format!("TRY_CAST({s} AS GEOMETRY)");
             let geojson = format!("TRY(ST_GeomFromGeoJSON({s}))");
             (
                 format!("({} AND {})", wkt_rejected(s), geojson_rejected(s)),
                 WKT_REJECTED,
                 format!(
                     "(CASE WHEN {} THEN {} WHEN {} THEN {} ELSE {} END)",
-                    wkt_read(s, &wkt),
+                    wkt_read(&text, &wkt),
                     in_range(&wkt, &shape_type),
                     geojson_read(s, &geojson),
                     in_range(&geojson, &shape_type),
@@ -157,12 +165,25 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
         true => "CAST(NULL AS GEOMETRY)".to_owned(),
         false => rejected(message),
     };
-    Some(read(
-        &value.sql,
-        (&rejected_when, &refusal),
-        &accepted,
-        shape_type,
-    ))
+    let srid = match value.data_type {
+        DatabricksType::String => format!(
+            "list_transform([{}], lambda {s}: CASE WHEN regexp_matches({s}, '{EWKT_PREFIX}') \
+             THEN CAST(regexp_extract({s}, '{EWKT_PREFIX}', 1) AS INTEGER) WHEN {} THEN 0 \
+             ELSE {GEOGRAPHY_SRID} END)[1]",
+            value.sql,
+            wkt_read(&text, &wkt)
+        ),
+        _ => "0".to_owned(),
+    };
+    Some(Emitted {
+        srid: any_geometry.then_some(srid),
+        ..read(
+            &value.sql,
+            (&rejected_when, &refusal),
+            &accepted,
+            shape_type,
+        )
+    })
 }
 
 /// `ST_ASTEXT(g)` or `ST_ASWKT(g)`: the shape's WKT as Databricks writes it, without a space before a parenthesis or after a comma, for whole-number coordinates only.
@@ -213,12 +234,13 @@ fn as_geojson(values: &[Emitted]) -> Option<Emitted> {
     })
 }
 
-/// `ST_SRID(g)`: the SRID its GEOMETRY(srid) or GEOGRAPHY type fixes, NULL for NULL; a GEOMETRY(ANY) keeps an SRID on each value, which DuckDB's GEOMETRY does not.
+/// `ST_SRID(g)`: the SRID its GEOMETRY(srid) or GEOGRAPHY type fixes, or a GEOMETRY(ANY)'s own where TO_GEOMETRY read it, NULL for NULL; any other GEOMETRY(ANY) keeps an SRID on each value, which DuckDB's GEOMETRY does not.
 fn srid(values: &[Emitted]) -> Option<Emitted> {
     let [shape] = values else { return None };
-    let srid = match shape.data_type {
-        DatabricksType::Geometry(Some(srid)) => srid,
-        DatabricksType::Geography(Some(srid)) => srid,
+    let srid = match (shape.data_type, &shape.srid) {
+        (DatabricksType::Geometry(Some(srid)), _) => srid.to_string(),
+        (DatabricksType::Geography(Some(srid)), _) => srid.to_string(),
+        (DatabricksType::Geometry(None), Some(srid)) => srid.clone(),
         _ => return None,
     };
     Some(typed(

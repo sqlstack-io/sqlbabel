@@ -1384,6 +1384,7 @@ fn positioned(scope: &Scope, position: usize) -> Result<Emitted, Refusal> {
     Ok(Emitted {
         sql: position.to_string(),
         literal: None,
+        srid: None,
         ..output.clone()
     })
 }
