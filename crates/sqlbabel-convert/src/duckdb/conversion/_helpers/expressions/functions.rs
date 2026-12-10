@@ -146,8 +146,8 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// The function `name` applied to converted arguments.
 fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, Refusal> {
-    if let Some(converted) = list_function(name, &args, site)
-        .or_else(|| struct_function(name, &args, site))
+    if let Some(converted) =
+        list_function(name, &args, site).or_else(|| struct_function(name, &args, site))
     {
         return converted;
     }

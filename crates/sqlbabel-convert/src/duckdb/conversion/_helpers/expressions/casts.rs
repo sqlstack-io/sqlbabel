@@ -26,10 +26,10 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{field, outside, refused, understood};
 use crate::duckdb::conversion::constants::{
-    CAST_RULE, STRUCT_TYPE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
+    CAST_RULE, DOUBLE_TEXT_ERROR, INTEGER_CAST_LIMIT, INTEGER_OVERFLOW_ERROR,
     JSON_DECIMAL_MAX_SCALE, JSON_DECIMAL_RANGE_ERROR, JSON_EXPONENT_DIGITS, JSON_NUMBER_KIND_ERROR,
     JSON_NUMBER_RAISE_DIVERGENCE, MAX_ARRAY_SIZE, MAX_DECIMAL_PRECISION, MAX_INTEGER_TEXT_DIGITS,
-    TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
+    STRUCT_TYPE, TEXT_RAISE_DIVERGENCE, TRY_CAST_KIND,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 

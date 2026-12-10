@@ -100,3 +100,38 @@ fn given_duckdb_structs_duckdb_rejects_when_converted_then_they_are_refused() {
         );
     }
 }
+
+#[test]
+fn given_struct_comparisons_when_converted_then_they_are_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "= of two structs, which DuckDB answers TRUE where both have a NULL field",
+            query: "SELECT s = s AS r FROM input",
+            expected_reason: "no rule compares them",
+        },
+        RefuseTestCase {
+            description: "<> of known structs with a NULL field",
+            query: "SELECT {'a': 1} <> {'a': NULL} AS r FROM input",
+            expected_reason: "no rule compares them",
+        },
+        RefuseTestCase {
+            description: "greatest of structs, which BigQuery cannot order",
+            query: "SELECT greatest(s, s) AS r FROM input",
+            expected_reason: "no rule compares them",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}
