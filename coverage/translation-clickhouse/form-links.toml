@@ -9,7 +9,7 @@
 # before a figure is published.
 
 # The query shell every case runs in: one SELECT from the input fixture, its result columns
-# aliased, ordered by the fixture's ordinal.
+# aliased, ordered by the fixture's ordinal. The alias form is a shell, as the literals below are.
 [[link]]
 constructs = ["node:select"]
 forms = ["ch.query.select.select-join-on-using"]
@@ -25,6 +25,7 @@ forms = ["ch.query.select.order-by"]
 [[link]]
 constructs = ["node:alias"]
 forms = ["ch.expressions.syntax.alias"]
+shell = true
 
 [[link]]
 constructs = ["node:star"]
@@ -241,7 +242,9 @@ constructs = ["node:tuple", "spelling:tuple_call"]
 forms = ["ch.expressions.type.tuple.tuple"]
 
 # Literals. A literal's node names no form; its lexical spelling does. ClickHouse documents x'...'
-# and b'...' with the numeric literals.
+# and b'...' with the numeric literals. Nearly every statement writes a literal, NULL or an alias, so
+# those forms are shells: credited by their own cases, blamed only for refusing them or the whole
+# statement.
 [[no_form]]
 constructs = ["node:literal", "node:boolean", "spelling:number"]
 reason = "A literal's node, TRUE and FALSE, and the tree's number mark are part of every form that takes a value; the literal's spelling key, read from the token, links the lexical form."
@@ -249,10 +252,12 @@ reason = "A literal's node, TRUE and FALSE, and the tree's number mark are part 
 [[link]]
 constructs = ["node:null"]
 forms = ["ch.expressions.syntax.null"]
+shell = true
 
 [[link]]
 constructs = ["spelling:string"]
 forms = ["ch.expressions.syntax.string-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:heredoc"]
@@ -261,34 +266,42 @@ forms = ["ch.expressions.syntax.heredoc"]
 [[link]]
 constructs = ["spelling:integer"]
 forms = ["ch.expressions.syntax.numeric-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:decimal"]
 forms = ["ch.expressions.syntax.numeric-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:exponent"]
 forms = ["ch.expressions.syntax.numeric-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:hex_number"]
 forms = ["ch.expressions.syntax.numeric-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:binary_number"]
 forms = ["ch.expressions.syntax.numeric-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:float_word"]
 forms = ["ch.expressions.syntax.numeric-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:hex_string"]
 forms = ["ch.expressions.syntax.numeric-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:binary_string"]
 forms = ["ch.expressions.syntax.numeric-literal"]
+shell = true
 
 [[link]]
 constructs = ["spelling:quoted_identifier"]

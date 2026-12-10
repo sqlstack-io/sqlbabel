@@ -21,6 +21,8 @@ pub const UTC_ZONE_END: &str = ",'UTC')";
 pub const NOTHING_TYPE: &str = "NOTHING";
 /// The canonical `Int128`, read as a 38-digit decimal.
 pub const INT128_TYPE: &str = "INT128";
+/// The canonical name of `UInt128`, decoded as `Int128` is.
+pub const UINT128_TYPE: &str = "UINT128";
 /// The canonical `DateTime`, whole seconds.
 pub const DATETIME_TYPE: &str = "DATETIME";
 /// How a canonical `DateTime64` starts before its precision.

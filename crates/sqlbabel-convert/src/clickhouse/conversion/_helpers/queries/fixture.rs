@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::clickhouse::conversion::_helpers::queries::query::Table;
 use crate::clickhouse::conversion::_helpers::support::scope::Column;
 use crate::clickhouse::conversion::_helpers::support::tree::{
-    field, list, node_kind, quoted, refused, understood,
+    field, list, node_kind, quoted, refused, refused_type, understood,
 };
 use crate::clickhouse::conversion::_helpers::support::typing::parsed_type;
 use crate::clickhouse::conversion::constants::{
@@ -159,20 +159,24 @@ fn structure_columns(structure: &str) -> Result<Vec<Column>, Refusal> {
                 .bytes()
                 .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
             && !name.as_bytes()[0].is_ascii_digit();
-        let Some((data_type, nullable)) = parsed_type(written).filter(|_| valid_name) else {
+        if !valid_name {
             return Err(refused(
                 "values",
-                format!("no rule holds the input column `{name}` of type {written}"),
+                format!("no rule reads the column name `{name}`"),
             ));
+        }
+        let unheld = || {
+            refused_type(
+                written,
+                format!("no rule holds the input column `{name}` of type {written}"),
+            )
         };
+        let (data_type, nullable) = parsed_type(written).ok_or_else(unheld)?;
         if matches!(
             data_type,
             ClickHouseType::Integer { bits: 128, .. } | ClickHouseType::FixedString { .. }
         ) {
-            return Err(refused(
-                "values",
-                format!("no rule holds the input column `{name}` of type {written}"),
-            ));
+            return Err(unheld());
         }
         if columns
             .iter()

@@ -120,6 +120,25 @@ pub(crate) fn refused_function(name: &str, reason: String) -> Refusal {
     missing(function(name), reason)
 }
 
+/// A missing-rule refusal of the type `written`, keyed as a cast to it is: the name of the type inside any `Nullable` or `LowCardinality`, upper case, such as `FIXEDSTRING` for `Nullable(FixedString(4))`.
+pub(crate) fn refused_type(written: &str, reason: String) -> Refusal {
+    let mut inner = written.trim();
+    while let Some(wrapped) = ["Nullable(", "LowCardinality("]
+        .iter()
+        .find_map(|wrapper| inner.strip_prefix(wrapper)?.strip_suffix(')'))
+    {
+        inner = wrapped.trim();
+    }
+    let name = inner
+        .split(|character: char| character == '(' || character.is_whitespace())
+        .next()
+        .unwrap_or(inner);
+    missing(
+        Construct::new(ConstructFamily::Cast, name.to_ascii_uppercase()),
+        reason,
+    )
+}
+
 /// A refusal of the function `name` whose rule covers it, for arguments outside the rule's types.
 pub(crate) fn outside_function(name: &str, reason: String) -> Refusal {
     outside_conditions(function(name), reason)

@@ -186,10 +186,10 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             expected_decoded: None,
         },
         RecordedCellsTestCase {
-            description: "a Decimal(76, 2) holds values a 38-digit decimal does not",
+            description: "a Decimal(76, 2), wider than a 38-digit decimal, is kept as text under its own name",
             type_name: "Decimal(76, 2)",
             cells: &[Some("1")],
-            expected_decoded: None,
+            expected_decoded: decoded("DECIMAL(76,2)", DataType::Utf8, vec![text("1")]),
         },
         RecordedCellsTestCase {
             description: "a Bool is true or false",
@@ -279,10 +279,14 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
-            description: "a DateTime in another zone, whose text is that zone's wall time, is refused",
+            description: "a DateTime in another zone, whose text is that zone's wall time, is kept as text under its zoned name",
             type_name: "DateTime('Asia/Kolkata')",
             cells: &[Some("2024-01-02 03:04:05")],
-            expected_decoded: None,
+            expected_decoded: decoded(
+                "DATETIME('ASIA/KOLKATA')",
+                DataType::Utf8,
+                vec![text("2024-01-02 03:04:05")],
+            ),
         },
         RecordedCellsTestCase {
             description: "a DateTime64(6) keeps microseconds",
@@ -327,16 +331,24 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             expected_decoded: None,
         },
         RecordedCellsTestCase {
-            description: "a DateTime64(0) in another zone is refused",
+            description: "a DateTime64(0) in another zone is kept as text under its zoned name",
             type_name: "DateTime64(0, 'Asia/Kolkata')",
             cells: &[Some("2024-01-02 03:04:05")],
-            expected_decoded: None,
+            expected_decoded: decoded(
+                "DATETIME64(0,'ASIA/KOLKATA')",
+                DataType::Utf8,
+                vec![text("2024-01-02 03:04:05")],
+            ),
         },
         RecordedCellsTestCase {
-            description: "a DateTime64(9), finer than DuckDB's microseconds, is refused",
+            description: "a DateTime64(9), finer than DuckDB's microseconds, is kept as text under its own name",
             type_name: "DateTime64(9)",
             cells: &[Some("2024-01-02 03:04:05.123456789")],
-            expected_decoded: None,
+            expected_decoded: decoded(
+                "DATETIME64(9)",
+                DataType::Utf8,
+                vec![text("2024-01-02 03:04:05.123456789")],
+            ),
         },
         RecordedCellsTestCase {
             description: "a UUID is its text",
@@ -377,34 +389,42 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             expected_decoded: None,
         },
         RecordedCellsTestCase {
-            description: "an Array is an unknown type",
+            description: "an Array is kept as text under its own name",
             type_name: "Array(UInt8)",
             cells: &[Some("[1,2]")],
-            expected_decoded: None,
+            expected_decoded: decoded("ARRAY(UINT8)", DataType::Utf8, vec![text("[1,2]")]),
         },
         RecordedCellsTestCase {
-            description: "a Tuple is an unknown type",
+            description: "a Tuple is kept as text under its own name",
             type_name: "Tuple(UInt8, String)",
             cells: &[Some("[1, \"a\"]")],
-            expected_decoded: None,
+            expected_decoded: decoded(
+                "TUPLE(UINT8,STRING)",
+                DataType::Utf8,
+                vec![text("[1, \"a\"]")],
+            ),
         },
         RecordedCellsTestCase {
-            description: "a Map is an unknown type",
+            description: "a Map is kept as text under its own name",
             type_name: "Map(String, UInt8)",
             cells: &[Some("{\"a\": 1}")],
-            expected_decoded: None,
+            expected_decoded: decoded(
+                "MAP(STRING,UINT8)",
+                DataType::Utf8,
+                vec![text("{\"a\": 1}")],
+            ),
         },
         RecordedCellsTestCase {
-            description: "a Variant is an unknown type",
+            description: "a Variant is kept as text under its own name",
             type_name: "Variant(String, UInt8)",
             cells: &[Some("a")],
-            expected_decoded: None,
+            expected_decoded: decoded("VARIANT(STRING,UINT8)", DataType::Utf8, vec![text("a")]),
         },
         RecordedCellsTestCase {
-            description: "an Enum is an unknown type",
+            description: "an Enum is kept as text under its own name",
             type_name: "Enum8('a' = 1)",
             cells: &[Some("a")],
-            expected_decoded: None,
+            expected_decoded: decoded("ENUM8('A'=1)", DataType::Utf8, vec![text("a")]),
         },
     ];
     for test_case in test_cases {

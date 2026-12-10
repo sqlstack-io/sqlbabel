@@ -93,14 +93,34 @@ fn given_a_clickhouse_journal_line_when_imported_then_only_case_outcomes_are_rec
             expected_import: pending("holds 1 rows where the server returned Some(2)"),
         },
         ImportTestCase {
-            description: "rows of a type the reader does not know stay pending",
+            description: "rows of a type no other kind reads are recorded as text under its canonical name, which no DuckDB type equals",
             fields: json!({
                 "state": "SUCCEEDED",
                 "columns": [{"name": "r", "type_name": "Array(UInt8)"}],
                 "rows": [["[1, 2]"]],
                 "row_count": 1,
             }),
-            expected_import: pending("unknown ClickHouse type ARRAY(UINT8)"),
+            expected_import: Import {
+                rows: 1,
+                errors: 0,
+                errno: None,
+                read_back: Some((
+                    vec!["ARRAY(UINT8)".to_owned()],
+                    vec![vec![CanonicalValue::Text("[1, 2]".to_owned())]],
+                )),
+                pending_reason: None,
+                already_recorded: 1,
+            },
+        },
+        ImportTestCase {
+            description: "a UInt128 is read as a 38-digit decimal, as an Int128 is",
+            fields: json!({
+                "state": "SUCCEEDED",
+                "columns": [{"name": "r", "type_name": "UInt128"}],
+                "rows": [["340282366920938463463374607431768211455"]],
+                "row_count": 1,
+            }),
+            expected_import: pending("is no Int128 a 38-digit decimal holds"),
         },
     ];
     for test_case in test_cases {

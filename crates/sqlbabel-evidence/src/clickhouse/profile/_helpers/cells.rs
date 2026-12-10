@@ -18,7 +18,7 @@ use crate::clickhouse::profile::constants::{
     DATETIME64_START, DECIMAL_POINT, DECIMAL_START, FALSE_TEXT, FEBRUARY, FIXED_STRING_START,
     FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE, MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND,
     MICROSECOND_DIGITS, MINUTES_PER_HOUR, NOTHING_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
-    TEXT_TYPES, TRUE_TEXT,
+    TEXT_TYPES, TRUE_TEXT, UINT128_TYPE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -28,7 +28,7 @@ use crate::results::models::ResultMetadata;
 enum Cells {
     /// Arrow's strict cast from text: the integers up to 64 bits.
     Cast(DataType),
-    /// `Int128`, as a 38-digit decimal, which every value must fit.
+    /// `Int128` and `UInt128`, as a 38-digit decimal, which every value must fit.
     Int128,
     /// `Float32`, digits as written or `inf`, `-inf` and `nan`.
     Float32,
@@ -45,7 +45,7 @@ enum Cells {
         /// The fraction digits of a second each cell has.
         digits: usize,
     },
-    /// Kept as ClickHouse's text.
+    /// Kept as ClickHouse's text: a string, or a value of a type no other kind reads, such as an `Array`, an `Int256` or a zoned `DateTime`, under its canonical name, which no DuckDB type equals, so it never compares equal.
     Text,
     /// `Nothing`: NULLs alone.
     Nothing,
@@ -77,12 +77,7 @@ pub(crate) fn text_result(
         .iter()
         .map(|column| canonical_type(&column.type_name))
         .collect();
-    let kinds: Vec<Cells> = canonical
-        .iter()
-        .zip(columns)
-        .map(|(name, column)| cells(name).map_err(|_| unknown(&column.type_name)))
-        .collect::<Result<_, _>>()
-        .map_err(invalid)?;
+    let kinds: Vec<Cells> = canonical.iter().map(|name| cells(name)).collect();
     let fields: Vec<Field> = columns
         .iter()
         .zip(&kinds)
@@ -120,12 +115,8 @@ pub(crate) fn text_result(
     })
 }
 
-fn unknown(type_name: &str) -> String {
-    format!("unknown ClickHouse type {type_name}")
-}
-
-/// How cells of the canonical type `canonical` decode, or why they cannot.
-fn cells(canonical: &str) -> Result<Cells, String> {
+/// How cells of the canonical type `canonical` decode.
+fn cells(canonical: &str) -> Cells {
     let cast = match canonical {
         "UINT8" => Some(DataType::UInt8),
         "UINT16" => Some(DataType::UInt16),
@@ -138,43 +129,42 @@ fn cells(canonical: &str) -> Result<Cells, String> {
         _ => None,
     };
     if let Some(cast) = cast {
-        return Ok(Cells::Cast(cast));
+        return Cells::Cast(cast);
     }
     match canonical {
-        INT128_TYPE => return Ok(Cells::Int128),
-        "FLOAT32" => return Ok(Cells::Float32),
-        "FLOAT64" => return Ok(Cells::Float64),
-        "BOOL" => return Ok(Cells::Boolean),
-        DATETIME_TYPE => return Ok(Cells::Timestamp { digits: 0 }),
-        NOTHING_TYPE => return Ok(Cells::Nothing),
+        INT128_TYPE | UINT128_TYPE => return Cells::Int128,
+        "FLOAT32" => return Cells::Float32,
+        "FLOAT64" => return Cells::Float64,
+        "BOOL" => return Cells::Boolean,
+        DATETIME_TYPE => return Cells::Timestamp { digits: 0 },
+        NOTHING_TYPE => return Cells::Nothing,
         _ => {}
     }
     if DATE_TYPES.contains(&canonical) {
-        return Ok(Cells::Date);
+        return Cells::Date;
     }
     if TEXT_TYPES.contains(&canonical) || arguments(canonical, FIXED_STRING_START).is_some() {
-        return Ok(Cells::Text);
+        return Cells::Text;
     }
-    if let Some(digits) = arguments(canonical, DATETIME64_START) {
-        let digits: usize = digits.parse().map_err(|_| unknown(canonical))?;
-        return match digits <= MICROSECOND_DIGITS {
-            true => Ok(Cells::Timestamp { digits }),
-            false => Err(unknown(canonical)),
-        };
-    }
-    let Some((precision, scale)) =
-        arguments(canonical, DECIMAL_START).and_then(|arguments| arguments.split_once(','))
-    else {
-        return Err(unknown(canonical));
-    };
-    let precision: u8 = precision.parse().map_err(|_| unknown(canonical))?;
-    let scale: i8 = scale.parse().map_err(|_| unknown(canonical))?;
-    match (1..=MAX_DECIMAL_DIGITS).contains(&precision)
-        && scale >= 0
-        && scale.unsigned_abs() <= precision
+    if let Some(digits) = arguments(canonical, DATETIME64_START)
+        .and_then(|digits| digits.parse::<usize>().ok())
+        .filter(|digits| *digits <= MICROSECOND_DIGITS)
     {
-        true => Ok(Cells::Decimal(precision, scale)),
-        false => Err(unknown(canonical)),
+        return Cells::Timestamp { digits };
+    }
+    let decimal = arguments(canonical, DECIMAL_START)
+        .and_then(|arguments| arguments.split_once(','))
+        .and_then(|(precision, scale)| {
+            Some((precision.parse::<u8>().ok()?, scale.parse::<i8>().ok()?))
+        })
+        .filter(|(precision, scale)| {
+            (1..=MAX_DECIMAL_DIGITS).contains(precision)
+                && *scale >= 0
+                && scale.unsigned_abs() <= *precision
+        });
+    match decimal {
+        Some((precision, scale)) => Cells::Decimal(precision, scale),
+        None => Cells::Text,
     }
 }
 
