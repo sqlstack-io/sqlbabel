@@ -1,0 +1,259 @@
+//! JSON, CSV, XML and VARIANT functions: their result types, and which calls are Databricks's compile-time rejections and which only lack a rule.
+
+use sqlbabel_diagnostics::refusals::models::RefusalCategory;
+
+use crate::databricks::analysis::main::analyze::analyze;
+use crate::databricks::conversion::models::{DatabricksType, StructField};
+use crate::databricks::conversion::tests::test_types::{CategoryTestCase, ConvertTestCase};
+
+const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
+     (2, CAST(NULL AS INT), CAST(NULL AS STRING)) AS input(ordinal, x1, s)) ";
+
+/// `STRUCT<a: INT, b: STRING>`, the struct the schema `a INT, b STRING` names.
+const ROW: DatabricksType = DatabricksType::Struct(&[
+    StructField {
+        name: "a",
+        data_type: DatabricksType::Int,
+    },
+    StructField {
+        name: "b",
+        data_type: DatabricksType::String,
+    },
+]);
+
+#[test]
+fn given_a_document_function_of_supported_arguments_when_converted_then_it_returns_databricks_types()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "FROM_JSON and FROM_CSV read a schema of fields, a constant string or one cast to STRING, into a struct",
+            query: "SELECT from_json(s, 'a INT' || ', b STRING') AS j, from_csv(s, CAST('a INT, b STRING' AS STRING)) AS c FROM input",
+            expected_sql: &["AS STRUCT(\"a\" INTEGER, \"b\" VARCHAR)"],
+            expected_types: &[ROW, ROW],
+        },
+        ConvertTestCase {
+            description: "FROM_JSON reads a schema naming a STRUCT type as that struct",
+            query: "SELECT from_json(s, 'STRUCT<a: INT, b: STRING>') AS r FROM input",
+            expected_sql: &["json_type(json_document, '$.\"a\"')"],
+            expected_types: &[ROW],
+        },
+        ConvertTestCase {
+            description: "TO_JSON, TO_CSV and TO_XML write a struct as STRING",
+            query: "SELECT to_json(named_struct('a', x1, 'b', s)) AS j, to_csv(named_struct('a', x1, 'b', s)) AS c, \
+                    to_xml(named_struct('a', x1, 'b', s)) AS x FROM input",
+            expected_sql: &["'<ROW>' || chr(10)"],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::String,
+                DatabricksType::String,
+            ],
+        },
+        ConvertTestCase {
+            description: "VARIANT_GET and TRY_VARIANT_GET read the type their literal names",
+            query: "SELECT variant_get(parse_json(s), '$.a', 'INT') AS g, try_variant_get(parse_json(s), '$[0].b', 'STRING') AS t FROM input",
+            expected_sql: &["json_extract(json_document, '$[0].\"b\"')"],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_JSON of constant JSON names the schema Databricks infers, merging an array's elements and naming a null STRING",
+            query: "SELECT schema_of_json('[{\"a\":1},{\"b\":\"x\",\"a\":2.5}]') AS a, \
+                    schema_of_json('{\"g\":12345678901234567890,\"e\":null,\"f\":[]}') AS b FROM input",
+            expected_sql: &[
+                "'ARRAY<STRUCT<a: DOUBLE, b: STRING>>'",
+                "'STRUCT<e: STRING, f: ARRAY<STRING>, g: DECIMAL(20,0)>'",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_JSON of constant JSON merged by a rule no recording shows reads it when the query runs",
+            query: "SELECT schema_of_json('[1, true]') AS r FROM input",
+            expected_sql: &["json_type("],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_JSON of a column raises loudly for text Databricks's lenient defaults may read, before DuckDB's malformed-JSON error",
+            query: "SELECT schema_of_json(s) AS r FROM input",
+            expected_sql: &[
+                r"WHEN regexp_matches(document_text, '^\s*(\x27|\+|-?(NaN|INF|Infinity))') THEN CAST(CAST('json_fidelity#?: text DuckDB does not read as JSON",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "TO_VARIANT_OBJECT of an array is a VARIANT, and SCHEMA_OF_VARIANT a STRING",
+            query: "SELECT to_variant_object(array(x1)) AS v, schema_of_variant(parse_json(s)) AS t FROM input",
+            expected_sql: &["CAST(to_json("],
+            expected_types: &[DatabricksType::Variant, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_CSV of a constant line is inferred while converting",
+            query: "SELECT schema_of_json(s) AS j, schema_of_csv('-1,abc,2.5') AS c FROM input",
+            expected_sql: &["'STRUCT<_c0: INT, _c1: STRING, _c2: DOUBLE>'"],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_AVRO of a record of primitive fields names every field NOT NULL but the nullable union",
+            query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "a", "type": "int"}, {"name": "b", "type": ["null", "string"]}, {"name": "c", "type": "double"}, {"name": "d", "type": "boolean"}]}') AS r FROM input"#,
+            expected_sql: &[
+                "'STRUCT<a: INT NOT NULL, b: STRING, c: DOUBLE NOT NULL, d: BOOLEAN NOT NULL>'",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_AVRO of an array, a map and a nested record leaves array elements and map values unmarked",
+            query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "xs", "type": {"type": "array", "items": "long"}}, {"name": "m", "type": {"type": "map", "values": "string"}}, {"name": "n", "type": {"type": "record", "name": "n", "fields": [{"name": "k", "type": "string"}]}}]}') AS r FROM input"#,
+            expected_sql: &[
+                "'STRUCT<xs: ARRAY<BIGINT> NOT NULL, m: MAP<STRING, STRING> NOT NULL, n: STRUCT<k: STRING NOT NULL> NOT NULL>'",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "VARIANT_EXPLODE in FROM returns an INT position, a STRING key and a VARIANT value",
+            query: "SELECT pos, key, value FROM variant_explode_outer(parse_json('{\"a\":1}'))",
+            expected_sql: &["list_sort(json_keys(json_document))"],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::String,
+                DatabricksType::Variant,
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        for expected in test_case.expected_sql {
+            assert!(
+                converted.sql.contains(expected),
+                "{}: {}",
+                test_case.description,
+                converted.sql
+            );
+        }
+        let types: Vec<DatabricksType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then_its_refusal_says_which()
+ {
+    let test_cases = [
+        CategoryTestCase {
+            description: "FROM_JSON's schema read from a column, which Databricks rejects as no string literal",
+            query: "SELECT from_json(s, s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "FROM_CSV's schema as a NULL cast to STRING, which Databricks rejects",
+            query: "SELECT from_csv(s, CAST(NULL AS STRING)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a schema naming no type, which Databricks's parser rejects",
+            query: "SELECT from_json(s, 'Spark SQL') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "an empty schema, which Databricks rejects as an empty statement",
+            query: "SELECT from_csv(s, '') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a schema naming VARCHAR, which Databricks reads though the parser does not, only lacks a rule",
+            query: "SELECT from_json(s, 'a VARCHAR(3)') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "a DOUBLE field, which Databricks reads but no rule reads as it does",
+            query: "SELECT from_json(s, 'a DOUBLE') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "a schema from a function of a literal, which Databricks may fold, only lacks a rule",
+            query: "SELECT from_json(s, upper('a INT')) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "a schema with a comment, which this reading does not judge",
+            query: "SELECT from_json(s, 'a INT COMMENT ''x''') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "TO_JSON of text, which Databricks rejects as no struct, array, map or variant",
+            query: "SELECT to_json(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "TO_XML of text, which Databricks rejects as no struct",
+            query: "SELECT to_xml(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a column, which Databricks rejects as no constant",
+            query: "SELECT schema_of_csv(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a whole number INT cannot hold, which no recording shows Databricks inferring",
+            query: "SELECT schema_of_csv('2147483648') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_AVRO of a column, which Databricks rejects as no constant",
+            query: "SELECT schema_of_avro(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_AVRO of a union of two non-null types, which no recording shows Databricks naming",
+            query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "a", "type": ["int", "string"]}]}') AS r FROM input"#,
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_AVRO of a record that defines its own name twice, which Avro rejects",
+            query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "n", "type": {"type": "record", "name": "r", "fields": [{"name": "k", "type": "int"}]}}]}') AS r FROM input"#,
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "VARIANT_GET of text, which Databricks rejects as no VARIANT",
+            query: "SELECT variant_get(s, '$.a', 'INT') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "VARIANT_GET into DOUBLE, which no rule casts as Databricks does",
+            query: "SELECT variant_get(parse_json(s), '$.a', 'DOUBLE') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "VARIANT_GET of a wildcard path, which no rule reads",
+            query: "SELECT variant_get(parse_json(s), '$.a[*]', 'INT') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "TO_VARIANT_OBJECT of text, which Databricks rejects as no cast to VARIANT",
+            query: "SELECT to_variant_object(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "VARIANT_EXPLODE in a SELECT list, which Databricks resolves only as a table function",
+            query: "SELECT variant_explode(parse_json(s)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "VARIANT_EXPLODE of text in FROM, which Databricks rejects as no VARIANT",
+            query: "SELECT pos FROM variant_explode('[1]')",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal.category, test_case.expected_category,
+            "{}: {}",
+            test_case.description, refusal.reason
+        );
+    }
+}

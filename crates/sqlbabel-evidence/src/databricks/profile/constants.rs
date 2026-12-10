@@ -80,6 +80,11 @@ pub const TEXT_TARGET_KINDS: &[(&str, ErrorKind)] = &[
     ("FLOAT", ErrorKind::NumberText),
     ("DOUBLE", ErrorKind::NumberText),
 ];
+/// The kinds of the Databricks messages naming no error class that the case's own SQL raises, by how they open: the JSON reader's, which name the text's first unreadable token or byte.
+pub const UNCLASSED_OPENING_KINDS: &[(&str, ErrorKind)] = &[
+    ("Unrecognized token '", ErrorKind::JsonParse),
+    ("Invalid UTF-8 start byte ", ErrorKind::JsonParse),
+];
 /// What precedes the error class in the bracket opening a Unity Catalog message, after its request's id.
 pub const ERROR_CLASS_FIELD: &str = "ErrorClass=";
 /// The kinds of the Databricks error classes a conversion may meet.
@@ -128,6 +133,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("NO_SUCH_CATALOG_EXCEPTION", ErrorKind::ObjectNotFound),
     ("ROUTINE_NOT_FOUND", ErrorKind::ObjectNotFound),
     ("MALFORMED_RECORD_IN_PARSING", ErrorKind::JsonParse),
+    ("INVALID_VARIANT_CAST", ErrorKind::VariantCast),
     ("INVALID_IP_ADDRESS", ErrorKind::InvalidArgument),
     ("WKT_PARSE_ERROR", ErrorKind::InvalidArgument),
     ("EWKT_PARSE_ERROR", ErrorKind::InvalidArgument),

@@ -60,7 +60,7 @@ pub(crate) fn rendered_fields(fields: &[StructField]) -> bool {
     fields.iter().all(|field| rendered_field(field.data_type))
 }
 
-/// `named_struct(name1, value1, ...)`: constant names distinct in any case, and values DuckDB writes as Databricks does.
+/// `named_struct(name1, value1, ...)`: constant names distinct in any case, and values of any type. A field DuckDB does not write as Databricks does is refused where the struct is written, by the result column or the function writing it.
 fn named_struct(values: &[Emitted]) -> Option<Emitted> {
     if values.is_empty() || !values.len().is_multiple_of(2) {
         return None;
@@ -71,10 +71,9 @@ fn named_struct(values: &[Emitted]) -> Option<Emitted> {
         let (Some(Literal::Text(name)), value) = (&pair[0].literal, &pair[1]) else {
             return None;
         };
-        if !rendered_field(value.data_type)
-            || fields
-                .iter()
-                .any(|(seen, _)| seen.eq_ignore_ascii_case(name))
+        if fields
+            .iter()
+            .any(|(seen, _)| seen.eq_ignore_ascii_case(name))
         {
             return None;
         }

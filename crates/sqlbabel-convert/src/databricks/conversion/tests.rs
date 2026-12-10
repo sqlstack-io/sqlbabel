@@ -10,6 +10,8 @@ mod test_column_divergences;
 mod test_convert;
 #[path = "tests/test_convert_effect.rs"]
 mod test_convert_effect;
+#[path = "tests/test_documents.rs"]
+mod test_documents;
 #[path = "tests/test_effect_utilities.rs"]
 mod test_effect_utilities;
 #[path = "tests/test_geometries.rs"]

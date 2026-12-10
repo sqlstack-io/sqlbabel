@@ -32,6 +32,23 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::TimestampText),
         },
         FailureKindTestCase {
+            description: "the JSON reader's unclassed message for a bad first token is a JSON parse error",
+            message: Some(
+                "Unrecognized token 'Spark': was expecting (JSON String, Number, Array, Object or token 'null', 'true' or 'false')",
+            ),
+            expected_kind: Some(ErrorKind::JsonParse),
+        },
+        FailureKindTestCase {
+            description: "the JSON reader's unclassed message for a bad first byte is a JSON parse error",
+            message: Some("Invalid UTF-8 start byte 0xa9"),
+            expected_kind: Some(ErrorKind::JsonParse),
+        },
+        FailureKindTestCase {
+            description: "an unclassed message that opens like no known reader error has no kind",
+            message: Some("Invalid XPath 'a['"),
+            expected_kind: None,
+        },
+        FailureKindTestCase {
             description: "a remainder by zero is a division by zero",
             message: Some("[REMAINDER_BY_ZERO] Remainder by zero. SQLSTATE: 22012"),
             expected_kind: Some(ErrorKind::DivisionByZero),
