@@ -43,6 +43,12 @@ pub(crate) struct SourceSqlTestCase {
     pub(crate) expected_sql: &'static str,
 }
 
+pub(crate) struct WithExpansionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+}
+
 pub(crate) struct RowOrdinalTestCase {
     pub(crate) description: &'static str,
     pub(crate) row: usize,
