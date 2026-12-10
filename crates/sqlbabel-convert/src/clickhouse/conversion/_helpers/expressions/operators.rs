@@ -662,7 +662,8 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
 
 /// `x [NOT] IN (constants)`, each constant one the left operand's type holds exactly; ClickHouse converts the list to that type and never gives NULL for a NULL in it, so neither may appear.
 pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let membership = understood(payload, "in", &["this", "expressions", "not"])?;
+    // GLOBAL only changes how a distributed query sends the set to its shards; on one server it is IN.
+    let membership = understood(payload, "in", &["this", "expressions", "not", "global"])?;
     let value = expression(field(membership, "this"), site)?;
     let mut items: Vec<String> = Vec::new();
     for item in list(membership, "expressions") {

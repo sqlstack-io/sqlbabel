@@ -1,10 +1,14 @@
-//! `toUnixTimestamp64Second`, `Milli`, `Micro` and `Nano`: a `DateTime64`'s ticks since 1970 in the unit, truncated toward zero.
+//! `toUnixTimestamp64Second`, `Milli`, `Micro` and `Nano`: a `DateTime64`'s ticks since 1970 in the unit, truncated toward zero; and `EXTRACT(part FROM date)`.
 
+use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
 use crate::clickhouse::conversion::_helpers::functions::numbers::exactly;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::_helpers::support::tree::outside_function;
+use crate::clickhouse::conversion::_helpers::support::tree::{
+    field, outside, outside_function, understood,
+};
 use crate::clickhouse::conversion::constants::{CONVERSION_RULE, MILLISECOND_DIGITS};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
 
@@ -50,6 +54,48 @@ fn unix_timestamp(
     Ok(Emitted::typed(
         sql,
         ClickHouseType::integer(true, 64),
+        value.nullable,
+    ))
+}
+
+/// `EXTRACT(part FROM x)` of a `Date`, `Date32` or `DateTime`: ClickHouse's `toYear`, a `UInt16`, or `toMonth`, `toDayOfMonth`, `toHour`, `toMinute` and `toSecond`, each a `UInt8`; the clock parts of a `DateTime` only.
+pub(crate) fn extract(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let extract = understood(payload, "extract", &["this", "field"])?;
+    let value = expression(field(extract, "this"), site)?;
+    let clock = matches!(value.data_type, ClickHouseType::DateTime);
+    let dated = clock
+        || matches!(
+            value.data_type,
+            ClickHouseType::Date | ClickHouseType::Date32
+        );
+    let part = match (field(extract, "field").as_str(), clock) {
+        (Some("Year"), _) => ("year", 16),
+        (Some("Month"), _) => ("month", 8),
+        (Some("Day"), _) => ("day", 8),
+        (Some("Hour"), true) => ("hour", 8),
+        (Some("Minute"), true) => ("minute", 8),
+        (Some("Second"), true) => ("second", 8),
+        _ => ("", 0),
+    };
+    if !dated || part.1 == 0 {
+        return Err(outside(
+            "extract",
+            format!(
+                "no rule extracts this part of {}",
+                value.data_type.written()
+            ),
+        ));
+    }
+    let _rule = site.log.rule(CONVERSION_RULE);
+    let data_type = ClickHouseType::integer(false, part.1);
+    Ok(Emitted::typed(
+        format!(
+            "CAST({}({}) AS {})",
+            part.0,
+            value.sql,
+            data_type.duckdb_name()
+        ),
+        data_type,
         value.nullable,
     ))
 }

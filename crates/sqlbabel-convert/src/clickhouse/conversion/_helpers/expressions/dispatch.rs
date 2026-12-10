@@ -13,6 +13,7 @@ use crate::clickhouse::conversion::_helpers::expressions::operators::{
 };
 use crate::clickhouse::conversion::_helpers::expressions::strings::{concat, like};
 use crate::clickhouse::conversion::_helpers::functions::calls::call;
+use crate::clickhouse::conversion::_helpers::functions::dates::extract;
 use crate::clickhouse::conversion::_helpers::functions::numbers::may_be_nan;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
@@ -95,6 +96,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "case" => case(payload, site),
         "like" => like(payload, site),
         "concat" => concat(payload, site),
+        "extract" => extract(payload, site),
         "function" => call(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
