@@ -246,9 +246,34 @@ fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested
             expected_sql: "SELECT (SELECT BIT_XOR(e1) FROM UNNEST(l) AS e1) AS r FROM input",
         },
         ConvertTestCase {
-            description: "list_max of DOUBLEs returns NaN where any is, as BigQuery's MAX does",
+            description: "list_max of DOUBLEs orders NaN above every number and keeps the last of -0.0 and 0.0, as DuckDB does",
             query: "SELECT list_max(d) AS r FROM input",
-            expected_sql: "SELECT (SELECT MAX(e1) FROM UNNEST(d) AS e1) AS r FROM input",
+            expected_sql: "SELECT (SELECT e1 FROM UNNEST(d) AS e1 WITH OFFSET AS o WHERE e1 IS NOT NULL ORDER BY IS_NAN(e1) DESC, e1 DESC, o DESC LIMIT 1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_min of DOUBLEs skips NaN unless every element is NaN, and keeps the last of -0.0 and 0.0",
+            query: "SELECT list_min(d) AS r FROM input",
+            expected_sql: "SELECT (SELECT e1 FROM UNNEST(d) AS e1 WITH OFFSET AS o WHERE e1 IS NOT NULL ORDER BY IS_NAN(e1), e1, o DESC LIMIT 1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_aggregate's string_agg joins the elements as text with its separator, as list_string_agg joins them with a comma",
+            query: "SELECT list_aggregate(l, 'string_agg', '-') AS r, list_aggregate(l, 'string_agg') AS s FROM input",
+            expected_sql: "SELECT (SELECT STRING_AGG(e1, '-' ORDER BY o) FROM UNNEST(ARRAY(SELECT CAST(e1 AS STRING) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o)) AS e1 WITH OFFSET AS o) AS r, (SELECT STRING_AGG(e1, ',' ORDER BY o) FROM UNNEST(ARRAY(SELECT CAST(e1 AS STRING) FROM UNNEST(l) AS e1 WITH OFFSET AS o ORDER BY o)) AS e1 WITH OFFSET AS o) AS s FROM input",
+        },
+        ConvertTestCase {
+            description: "list_sum of DOUBLEs adds only where every order of addition is exact",
+            query: "SELECT list_sum(d) AS r FROM input",
+            expected_sql: "SELECT (SELECT IF(COUNTIF(e1 * 65536 <> TRUNC(e1 * 65536)) = 0 AND IFNULL(SUM(ABS(e1)), 0) < 137438953472, SUM(e1), ERROR('float_sum_order: BigQuery sums these DOUBLE elements as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37')) FROM UNNEST(d) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_avg of DOUBLEs divides that exact sum by the count, as DuckDB does",
+            query: "SELECT list_avg(d) AS r FROM input",
+            expected_sql: "SELECT (SELECT IF(COUNTIF(e1 * 65536 <> TRUNC(e1 * 65536)) = 0 AND IFNULL(SUM(ABS(e1)), 0) < 137438953472, SUM(e1) / COUNT(e1), ERROR('float_sum_order: BigQuery sums these DOUBLE elements as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37')) FROM UNNEST(d) AS e1) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_avg of integers divides once only where DuckDB's second rounding cannot change the quotient",
+            query: "SELECT list_avg(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT IF(COUNT(e1) < 2048 AND IFNULL(ABS(SUM(e1)), 0) < 9007199254740992, SUM(e1) / COUNT(e1), ERROR('average_rounding_raise: BigQuery divides the sum of an integer list by its count as DuckDB does only for fewer than 2,048 elements summing below 2^53')) FROM UNNEST(l) AS e1) AS r FROM input",
         },
     ];
     for test_case in test_cases {
@@ -270,24 +295,19 @@ fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested
 fn given_duckdb_list_aggregates_no_rule_proves_when_converted_then_they_are_refused() {
     let test_cases = [
         RefuseTestCase {
-            description: "list_min of DOUBLEs skips NaN, which BigQuery's MIN returns",
-            query: "SELECT list_min(d) AS r FROM input",
-            expected_reason: "skips NaN",
-        },
-        RefuseTestCase {
-            description: "a sum of DOUBLEs may round otherwise in another order",
-            query: "SELECT list_sum(d) AS r FROM input",
-            expected_reason: "another order",
-        },
-        RefuseTestCase {
             description: "list_aggregate of an aggregate no rule converts",
             query: "SELECT list_aggregate(l, 'median') AS r FROM input",
             expected_reason: "named in known text",
         },
         RefuseTestCase {
-            description: "list_aggregate given the aggregate's own arguments",
-            query: "SELECT list_aggregate(l, 'string_agg', '-') AS r FROM input",
+            description: "list_aggregate given arguments for an aggregate that takes none",
+            query: "SELECT list_aggregate(l, 'max', 1) AS r FROM input",
             expected_reason: "further arguments",
+        },
+        RefuseTestCase {
+            description: "string_agg with a separator from a column",
+            query: "SELECT list_aggregate(l, 'string_agg', t) AS r FROM input",
+            expected_reason: "separator other than known text",
         },
         RefuseTestCase {
             description: "list_bool_and of integers",

@@ -32,6 +32,16 @@ pub const VECTOR_NULL_ERROR: &str =
 pub const VECTOR_DIMENSION_ERROR: &str = "Invalid Input Error: list dimensions must be equal";
 /// The guard's message where a vector function's elements are not all exact in every order of addition.
 pub const VECTOR_SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery computes this vector function as DuckDB does only where every element is a whole multiple of 2^-16 and each sum of squares or products stays below 2^20";
+/// The guard's message where a DOUBLE list sum or average is not exact in every order of addition.
+pub const LIST_SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery sums these DOUBLE elements as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37";
+/// The bound, 2^37, below which every sum of whole multiples of 2^-16 is exact.
+pub const EXACT_SUM_LIMIT: f64 = 137_438_953_472.0;
+/// The divergence of an integer list average, which DuckDB divides in long double and rounds again.
+pub const AVERAGE_ROUNDING_DIVERGENCE: &str = "average_rounding_raise";
+/// The guard's message where an integer list average might round twice in DuckDB.
+pub const AVERAGE_ROUNDING_ERROR: &str = "average_rounding_raise: BigQuery divides the sum of an integer list by its count as DuckDB does only for fewer than 2,048 elements summing below 2^53";
+/// The fewest elements whose integer average DuckDB's second rounding can change.
+pub const AVERAGE_COUNT_LIMIT: u32 = 2_048;
 /// The scale, 2^16, that makes every element a vector function sums exactly a whole number.
 pub const EXACT_VECTOR_SCALE: f64 = 65_536.0;
 /// The bound, 2^20, below which every sum of products of whole multiples of 2^-16 is exact.
