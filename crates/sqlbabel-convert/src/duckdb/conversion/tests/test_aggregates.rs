@@ -1,0 +1,102 @@
+use crate::duckdb::analysis::main::analyze::analyze;
+use crate::duckdb::conversion::models::DuckdbOptions;
+use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+/// Three rows in two groups of `g`, with a NULL `x` and `d`; `ordinal` is the only column of distinct values.
+const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST('a' AS VARCHAR) AS g, CAST(3 AS BIGINT) AS x, CAST(1.5 AS DOUBLE) AS d UNION ALL SELECT 2, CAST('a' AS VARCHAR), CAST(NULL AS BIGINT), CAST(NULL AS DOUBLE) UNION ALL SELECT 3, CAST('b' AS VARCHAR), CAST(-7 AS BIGINT), CAST(0.5 AS DOUBLE)) ";
+/// The fixture as BigQuery SQL.
+const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, 'a' AS g, 3 AS x, 1.5 AS d UNION ALL SELECT 2, 'a', CAST(NULL AS INT64), CAST(NULL AS FLOAT64) UNION ALL SELECT 3, 'b', -7, 0.5) ";
+
+#[test]
+fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_keep_duckdbs_rows() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "GROUP BY, HAVING and ORDER BY over a group key keep their places",
+            query: "SELECT g, sum(x) AS r FROM input GROUP BY g HAVING count(*) > 1 ORDER BY g",
+            expected_sql: "SELECT g, SUM(x) AS r FROM input GROUP BY g HAVING COUNT(*) > 1 ORDER BY g",
+        },
+        ConvertTestCase {
+            description: "FILTER keeps only the rows its condition holds for, NULL where it does not",
+            query: "SELECT count(*) FILTER (WHERE x > 0) AS a, count(DISTINCT x) FILTER (WHERE x > 0) AS b FROM input",
+            expected_sql: "SELECT COUNTIF(x > 0) AS a, COUNT(DISTINCT IF(x > 0, x, NULL)) AS b FROM input",
+        },
+        ConvertTestCase {
+            description: "GROUP BY ALL keys every select-list item without an aggregate",
+            query: "SELECT g, count(x) AS r FROM input GROUP BY ALL",
+            expected_sql: "SELECT g, COUNT(x) AS r FROM input GROUP BY g",
+        },
+        ConvertTestCase {
+            description: "a grouping set naming an output groups by that output's expression",
+            query: "SELECT g, x > 0 AS p, count(*) AS r FROM input GROUP BY GROUPING SETS ((g), (p), ())",
+            expected_sql: "SELECT g, x > 0 AS p, COUNT(*) AS r FROM input GROUP BY GROUPING SETS ((g), (x > 0), ())",
+        },
+        ConvertTestCase {
+            description: "grouping_id sets its first argument's bit highest, as DuckDB does",
+            query: "SELECT grouping_id(g, x) AS r FROM input GROUP BY CUBE (g, x)",
+            expected_sql: "SELECT (GROUPING(g) << 1) | GROUPING(x) AS r FROM input GROUP BY CUBE (g, x)",
+        },
+        ConvertTestCase {
+            description: "string_agg ordered by a column of distinct values joins in that order",
+            query: "SELECT string_agg(g, '-' ORDER BY ordinal DESC) AS r FROM input",
+            expected_sql: "SELECT STRING_AGG(g, '-' ORDER BY ordinal DESC) AS r FROM input",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        assert_eq!(
+            converted.sql,
+            format!("{BIGQUERY_FIXTURE}{}", test_case.expected_sql),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "string_agg ordered by a key with ties joins tied rows in arrival order",
+            query: "SELECT string_agg(CAST(x AS VARCHAR) ORDER BY g) AS r FROM input",
+            expected_reason: "leaves ties",
+        },
+        RefuseTestCase {
+            description: "string_agg without ORDER BY joins in arrival order",
+            query: "SELECT string_agg(g) AS r FROM input",
+            expected_reason: "add ORDER BY",
+        },
+        RefuseTestCase {
+            description: "an aggregate in WHERE computes over no group",
+            query: "SELECT x AS r FROM input WHERE sum(x) > 0",
+            expected_reason: "computes over no group",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE key groups -0.0 and 0.0 under whichever DuckDB meets first",
+            query: "SELECT d, count(*) AS r FROM input GROUP BY d",
+            expected_reason: "no rule groups by a DOUBLE",
+        },
+        RefuseTestCase {
+            description: "min of DOUBLEs: DuckDB orders NaN above every number, BigQuery's MIN returns it",
+            query: "SELECT min(d) AS r FROM input",
+            expected_reason: "no rule orders DOUBLE values",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal = analyze(
+            &format!("{FIXTURE}{}", test_case.query),
+            DuckdbOptions::default(),
+        )
+        .map(|converted| converted.sql)
+        .expect_err(test_case.description);
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
+}

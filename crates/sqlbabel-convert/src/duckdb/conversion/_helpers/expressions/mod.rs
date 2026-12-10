@@ -1,3 +1,4 @@
+pub(crate) mod aggregates;
 pub(crate) mod casts;
 pub(crate) mod date_functions;
 pub(crate) mod datetimes;

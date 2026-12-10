@@ -1,0 +1,325 @@
+//! DuckDB's aggregate functions over a group's rows, written as BigQuery's aggregates; `FILTER (WHERE c)` becomes `IF(c, x, NULL)` inside the call.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
+use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
+use crate::duckdb::conversion::_helpers::expressions::text::arity;
+use crate::duckdb::conversion::_helpers::queries::query::ordering;
+use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::{quoted, string_literal};
+use crate::duckdb::conversion::_helpers::support::tree::{
+    field, list, node_kind, outside_function, refused_function, understood,
+};
+use crate::duckdb::conversion::constants::{AGGREGATE_RULE, INT64_RAISE_DIVERGENCE};
+use crate::duckdb::conversion::models::{DuckdbType, Emitted};
+
+/// The aggregates this module converts, by DuckDB's names.
+pub(crate) const AGGREGATES: &[&str] = &[
+    "count",
+    "countif",
+    "count_if",
+    "min",
+    "max",
+    "bit_and",
+    "bit_or",
+    "bit_xor",
+    "bool_and",
+    "bool_or",
+    "string_agg",
+    "listagg",
+    "group_concat",
+    "regr_count",
+    "sum",
+    "grouping",
+    "grouping_id",
+];
+
+/// The separator DuckDB's `string_agg` joins with when given none.
+const DEFAULT_SEPARATOR: &str = ",";
+
+/// Whether `name` is an aggregate this module converts.
+pub(crate) fn is_aggregate(name: &str) -> bool {
+    AGGREGATES.contains(&name.to_ascii_lowercase().as_str())
+}
+
+/// Whether `node` computes an aggregate of a group outside any window, as `GROUP BY ALL` leaves such items out of the keys.
+pub(crate) fn holds_aggregate(node: &Value) -> bool {
+    match node {
+        Value::Object(map) => map.iter().any(|(key, value)| match key.as_str() {
+            "window_function" => false,
+            "aggregate_function" => true,
+            "function" => {
+                field_name(value).is_some_and(is_aggregate) || holds_aggregate(value)
+            }
+            _ => holds_aggregate(value),
+        }),
+        Value::Array(items) => items.iter().any(holds_aggregate),
+        _ => false,
+    }
+}
+
+fn field_name(payload: &Value) -> Option<&str> {
+    payload.get("name").and_then(Value::as_str)
+}
+
+/// The parts of an aggregate call besides its name and arguments.
+struct Modifiers {
+    distinct: bool,
+    filter: Option<Emitted>,
+    order: Option<String>,
+}
+
+/// An aggregate call: a `function` node naming an aggregate, or an `aggregate_function` node with `FILTER`, `ORDER BY` or `DISTINCT`.
+pub(crate) fn aggregate(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let node = understood(
+        payload,
+        kind,
+        &["name", "args", "set_quantifier", "filter", "order_by"],
+    )?;
+    let name = field(node, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if !site.aggregates {
+        return Err(outside_function(
+            &name,
+            "an aggregate here computes over no group".to_owned(),
+        ));
+    }
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let inner = Site {
+        aggregates: false,
+        outputs: false,
+        ..site
+    };
+    let raw = list(node, "args");
+    let star = matches!(raw, [only] if matches!(node_kind(only), Some(("star", _))));
+    let args: Vec<Emitted> = match star {
+        true => Vec::new(),
+        false => raw
+            .iter()
+            .map(|arg| expression(arg, inner))
+            .collect::<Result<_, _>>()?,
+    };
+    let filter = match field(node, "filter") {
+        Value::Null => None,
+        condition => {
+            let condition = expression(condition, inner)?;
+            if !matches!(condition.data_type, DuckdbType::Boolean | DuckdbType::Null) {
+                return Err(outside_function(
+                    &name,
+                    "FILTER reads a BOOLEAN, and DuckDB casts other types first".to_owned(),
+                ));
+            }
+            Some(condition)
+        }
+    };
+    let order = match list(node, "order_by") {
+        [] => None,
+        keys => Some(sorted(&name, keys, args.first(), inner)?),
+    };
+    let modifiers = Modifiers {
+        distinct: matches!(field(node, "set_quantifier").as_str(), Some("distinct")),
+        filter,
+        order,
+    };
+    if star {
+        return counted_rows(&name, &modifiers);
+    }
+    if modifiers.order.is_some() && !matches!(name.as_str(), "string_agg" | "listagg" | "group_concat") {
+        return Err(outside_function(
+            &name,
+            "no rule converts ORDER BY in this aggregate, whose result it cannot change".to_owned(),
+        ));
+    }
+    match name.as_str() {
+        "grouping" | "grouping_id" => grouping(&name, &args, &modifiers),
+        "countif" | "count_if" => counted_if(&name, &args, &modifiers),
+        "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
+        "regr_count" => match args.as_slice() {
+            [y, x] => {
+                let both = format!("{} IS NOT NULL AND {} IS NOT NULL", y.operand(), x.operand());
+                counted_if(&name, &[computed(both, DuckdbType::Boolean, false)], &modifiers)
+            }
+            _ => Err(arity(&name, args.len())),
+        },
+        _ => match args.as_slice() {
+            [x] => plain(&name, x, &modifiers, site),
+            _ => Err(arity(&name, args.len())),
+        },
+    }
+}
+
+/// `x` where the call's `FILTER` holds, else NULL, which every aggregate here skips.
+fn filtered(x: &Emitted, modifiers: &Modifiers) -> String {
+    match &modifiers.filter {
+        None => x.sql.clone(),
+        Some(condition) => format!("IF({}, {}, NULL)", condition.sql, x.sql),
+    }
+}
+
+fn distinct(modifiers: &Modifiers) -> &'static str {
+    match modifiers.distinct {
+        true => "DISTINCT ",
+        false => "",
+    }
+}
+
+/// `count(*)`: the group's rows, or those `FILTER` keeps.
+fn counted_rows(name: &str, modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+    let only_count = matches!(name, "count") && !modifiers.distinct && modifiers.order.is_none();
+    if !only_count {
+        return Err(refused_function(
+            name,
+            "no rule converts * as an argument other than count(*)'s".to_owned(),
+        ));
+    }
+    let sql = match &modifiers.filter {
+        None => "COUNT(*)".to_owned(),
+        Some(condition) => format!("COUNTIF({})", condition.sql),
+    };
+    Ok(computed(sql, DuckdbType::BIGINT, true))
+}
+
+/// `countif(c)`: the rows where `c` is true; DuckDB types the count HUGEINT, whose values a count of rows keeps within INT64.
+fn counted_if(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+    let [condition] = args else {
+        return Err(arity(name, args.len()));
+    };
+    if modifiers.distinct || !matches!(condition.data_type, DuckdbType::Boolean | DuckdbType::Null)
+    {
+        return Err(outside_function(
+            name,
+            "no rule converts countif of DISTINCT or of a value other than a BOOLEAN".to_owned(),
+        ));
+    }
+    let sql = match &modifiers.filter {
+        None => format!("COUNTIF({})", condition.sql),
+        Some(keep) => format!("COUNTIF({} AND {})", keep.operand(), condition.operand()),
+    };
+    let data_type = match name {
+        "regr_count" => DuckdbType::Unsigned { bits: 32 },
+        _ => DuckdbType::Hugeint,
+    };
+    Ok(computed(sql, data_type, true))
+}
+
+/// `grouping(a, b, ...)` and `grouping_id`: a bit per argument, the first the highest, set where the row's grouping set leaves that key out.
+fn grouping(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+    if args.is_empty() || modifiers.distinct || modifiers.filter.is_some() {
+        return Err(arity(name, args.len()));
+    }
+    let last = args.len() - 1;
+    let bits: Vec<String> = args
+        .iter()
+        .enumerate()
+        .map(|(index, key)| match last - index {
+            0 => format!("GROUPING({})", key.sql),
+            shift => format!("(GROUPING({}) << {shift})", key.sql),
+        })
+        .collect();
+    let atomic = last == 0;
+    Ok(computed(bits.join(" | "), DuckdbType::BIGINT, atomic))
+}
+
+/// `string_agg(x[, separator] ORDER BY ...)`: the text joined in an order ties cannot change.
+fn joined(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+    let (x, separator) = match args {
+        [x] => (x, DEFAULT_SEPARATOR.to_owned()),
+        [x, separator] => match known_text(separator) {
+            Some(text) => (x, text.to_owned()),
+            None => {
+                return Err(outside_function(
+                    name,
+                    "no rule converts a separator other than known text".to_owned(),
+                ));
+            }
+        },
+        _ => return Err(arity(name, args.len())),
+    };
+    if !matches!(x.data_type, DuckdbType::Varchar) || modifiers.distinct {
+        return Err(outside_function(
+            name,
+            "no rule converts string_agg of DISTINCT or of a value other than VARCHAR".to_owned(),
+        ));
+    }
+    let Some(order) = &modifiers.order else {
+        return Err(outside_function(
+            name,
+            "DuckDB joins the text in the order rows arrive, which no rule fixes; add ORDER BY"
+                .to_owned(),
+        ));
+    };
+    let sql = format!(
+        "STRING_AGG({}, {} ORDER BY {order})",
+        filtered(x, modifiers),
+        string_literal(&separator)
+    );
+    Ok(computed(sql, DuckdbType::Varchar, true))
+}
+
+/// The aggregates BigQuery computes alike under one name, over the argument types where they agree.
+fn plain(name: &str, x: &Emitted, modifiers: &Modifiers, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let int64 = x
+        .data_type
+        .integer_range()
+        .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
+    let (bigquery, data_type) = match (name, x.data_type) {
+        ("count", _) => ("COUNT", DuckdbType::BIGINT),
+        ("min" | "max", DuckdbType::Double | DuckdbType::Interval | DuckdbType::Json) => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "no rule orders {} values as DuckDB orders them",
+                    x.data_type.name()
+                ),
+            ));
+        }
+        ("min", data_type) => ("MIN", data_type),
+        ("max", data_type) => ("MAX", data_type),
+        ("bit_and", data_type) if int64 => ("BIT_AND", data_type),
+        ("bit_or", data_type) if int64 => ("BIT_OR", data_type),
+        ("bit_xor", data_type) if int64 => ("BIT_XOR", data_type),
+        ("bool_and", DuckdbType::Boolean) => ("LOGICAL_AND", DuckdbType::Boolean),
+        ("bool_or", DuckdbType::Boolean) => ("LOGICAL_OR", DuckdbType::Boolean),
+        ("sum", _) if int64 => {
+            site.log.divergence(INT64_RAISE_DIVERGENCE, name);
+            ("SUM", DuckdbType::Hugeint)
+        }
+        _ => {
+            return Err(outside_function(
+                name,
+                format!("no rule converts {name} of {}", x.data_type.name()),
+            ));
+        }
+    };
+    let sql = format!("{bigquery}({}{})", distinct(modifiers), filtered(x, modifiers));
+    Ok(computed(sql, data_type, true))
+}
+
+/// An aggregate's `ORDER BY`, where ties among its keys cannot change the result: a key is the aggregated value itself or a column whose fixture values are distinct.
+fn sorted(
+    name: &str,
+    keys: &[Value],
+    aggregated: Option<&Emitted>,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let (sql, emitted) = ordering(keys, site)?;
+    if !emitted.iter().any(|key| decides(key, aggregated, site)) {
+        return Err(outside_function(
+            name,
+            "the ORDER BY leaves ties whose order DuckDB takes from how rows arrive; order by the aggregated value or a column of distinct values"
+                .to_owned(),
+        ));
+    }
+    Ok(sql)
+}
+
+/// Whether ties in `key` leave the aggregate's result alone: it is the aggregated value, or a column of distinct values.
+fn decides(key: &Emitted, aggregated: Option<&Emitted>, site: Site<'_>) -> bool {
+    let distinct: Vec<String> = site.scope.distinct.iter().map(|column| quoted(column)).collect();
+    aggregated.is_some_and(|x| x.sql == key.sql) || distinct.contains(&key.sql)
+}

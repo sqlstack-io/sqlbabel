@@ -21,6 +21,8 @@ pub(crate) struct Scope {
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The columns whose every value is known and none NULL.
     pub(crate) never_null: Vec<String>,
+    /// The columns whose known values are all distinct and none NULL, which order rows with no ties.
+    pub(crate) distinct: Vec<String>,
 }
 
 impl Scope {
@@ -68,4 +70,6 @@ pub(crate) struct Site<'a> {
     pub(crate) outputs: bool,
     /// What the caller lets the conversion rely on.
     pub(crate) options: DuckdbOptions,
+    /// Whether an aggregate may compute over the block's groups here: in the select list, `HAVING` and `ORDER BY`, not in `WHERE` or inside another aggregate.
+    pub(crate) aggregates: bool,
 }

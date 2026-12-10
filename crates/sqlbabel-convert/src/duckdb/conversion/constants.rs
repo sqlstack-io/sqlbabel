@@ -6,6 +6,10 @@ pub const MAX_TREE_DEPTH: usize = 128;
 pub const FIXTURE_RULE: &str = "duckdb.fixture";
 /// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
 pub const QUERY_RULE: &str = "duckdb.query";
+/// The rule writing an aggregate over a group's rows.
+pub const AGGREGATE_RULE: &str = "duckdb.aggregate";
+/// The rule writing `GROUP BY`, its grouping sets and `HAVING`.
+pub const GROUPING_RULE: &str = "duckdb.grouping";
 /// The rule writing a literal.
 pub const LITERAL_RULE: &str = "duckdb.literal";
 /// The rule writing `CAST`, `TRY_CAST` and `::`.

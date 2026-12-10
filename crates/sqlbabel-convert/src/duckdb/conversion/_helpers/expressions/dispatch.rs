@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::aggregates::aggregate;
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
 use crate::duckdb::conversion::_helpers::expressions::date_functions::shifted;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, extract_node};
@@ -121,6 +122,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             json_read("->", (&x, Some(&path)), Read::Json, site)
         }
         FUNCTION_KIND => call(payload, site),
+        "aggregate_function" => aggregate(kind, payload, site),
         kind => Err(refused(
             kind,
             format!("no rule converts a {kind} expression"),

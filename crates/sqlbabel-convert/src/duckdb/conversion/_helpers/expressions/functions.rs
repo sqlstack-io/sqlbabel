@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::duckdb::conversion::_helpers::expressions::aggregates::{aggregate, is_aggregate};
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
 use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_function;
@@ -50,6 +51,9 @@ const RADIANS_PER_DEGREE: f64 = std::f64::consts::PI / 180.0;
 
 /// A function call.
 pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if payload.get("name").and_then(Value::as_str).is_some_and(is_aggregate) {
+        return aggregate(FUNCTION_KIND, payload, site);
+    }
     let node = understood(
         payload,
         FUNCTION_KIND,
