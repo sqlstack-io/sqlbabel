@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use crate::check::tests::helpers::{sha256, write};
 use crate::results::main::load_tolerance::load_tolerance;
 use crate::results::main::results_baseline::results_baseline;
-use crate::results::models::{ResultState, StatementOutcome};
+use crate::results::models::{RefusedStatement, ResultState, StatementOutcome};
 use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
     BY_NAME, COUNT_IF_CASE, LINKS, SHAPE_FORMS, SPELLED, WITHIN_LINKS, absent_list,
@@ -16,7 +16,7 @@ use crate::results::tests::test_types::{
     AbsentFunctionTestCase, ArityTestCase, CallShapeTestCase, CorrectedFormBaselineTestCase,
     EnvironmentFaultTestCase, FixtureRefusalTestCase, FormStateTestCase, LinkTestCase,
     ListedMatchTestCase, NotTranslatableBaselineTestCase, PendingRefusalTestCase,
-    PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase,
+    PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, RefusedStatementTestCase,
     RetiredStatementBaselineTestCase, ToleranceProblemTestCase, ToleranceTestCase,
     TypedCallTestCase, UnfittedCaseTestCase,
 };
@@ -722,6 +722,92 @@ fn given_a_refusal_on_a_key_only_the_input_fixture_uses_when_measuring_then_the_
             test_case.description
         );
         assert_eq!(iff.0, test_case.expected_iff, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_a_refusal_on_a_key_naming_no_form_when_measuring_then_the_statement_it_stopped_at_takes_it()
+ {
+    use ResultState::{NoObligations, Refused, Unmeasured};
+    let test_cases = [
+        RefusedStatementTestCase {
+            description: "stopped at a setup statement of its own form: that form is charged, the statements under test count for nothing",
+            stopped: Some((true, &["call:COUNT_IF", "fn:COUNT_IF", "node:column"])),
+            expected_count_if: Refused,
+            expected_iff: NoObligations,
+            expected_select: NoObligations,
+            expected_refused_in_setup: 1,
+        },
+        RefusedStatementTestCase {
+            description: "stopped at a setup statement of no form of its own: the statements under test are charged",
+            stopped: Some((true, &["node:column"])),
+            expected_count_if: Unmeasured,
+            expected_iff: Refused,
+            expected_select: Refused,
+            expected_refused_in_setup: 1,
+        },
+        RefusedStatementTestCase {
+            description: "stopped at the statement under test: only its own form is charged",
+            stopped: Some((false, &["node:select"])),
+            expected_count_if: Unmeasured,
+            expected_iff: NoObligations,
+            expected_select: Refused,
+            expected_refused_in_setup: 0,
+        },
+        RefusedStatementTestCase {
+            description: "verify could not tell where it stopped: every form the statement links is charged",
+            stopped: None,
+            expected_count_if: Unmeasured,
+            expected_iff: Refused,
+            expected_select: Refused,
+            expected_refused_in_setup: 0,
+        },
+    ];
+    for test_case in test_cases {
+        let mut refused = statement(
+            "f.toml#effect",
+            StatementOutcome::Refused,
+            &["fn:IFF", "node:column", "node:select"],
+        );
+        refused.refused = vec!["node:column".to_owned()];
+        refused.refused_statement = test_case.stopped.map(|(setup, keys)| RefusedStatement {
+            setup,
+            keys: strings(keys),
+        });
+        let statements = vec![
+            refused,
+            statement(
+                "f.toml#iff",
+                StatementOutcome::Matching,
+                &["fn:IFF", "node:select"],
+            ),
+        ];
+
+        let report = measure(statements, (LINKS, "", "")).expect("measures");
+        let state = |id: &str| {
+            report
+                .form_results
+                .iter()
+                .find(|form| form.id == id)
+                .expect("form")
+                .state
+        };
+
+        assert_eq!(
+            (state(COUNT_IF), state(IFF), state(SELECT)),
+            (
+                test_case.expected_count_if,
+                test_case.expected_iff,
+                test_case.expected_select
+            ),
+            "{}",
+            test_case.description
+        );
+        assert_eq!(
+            report.statements.refused_in_setup, test_case.expected_refused_in_setup,
+            "{}",
+            test_case.description
+        );
     }
 }
 

@@ -140,6 +140,13 @@ pub(crate) fn statement_tally(
             StatementOutcome::MatchingError | StatementOutcome::MatchingRejection
         ));
         tally.unlinked += usize::from(!linked.contains(statement.reference.as_str()));
+        tally.refused_in_setup += usize::from(
+            outcome.refused()
+                && statement
+                    .refused_statement
+                    .as_ref()
+                    .is_some_and(|stopped| stopped.setup),
+        );
     }
     tally
 }

@@ -200,6 +200,7 @@ pub(crate) fn statement(
         rejection_siblings: Vec::new(),
         setup_constructs: Vec::new(),
         fixture_constructs: Vec::new(),
+        refused_statement: None,
         column_types: Vec::new(),
         error_sqlstate: None,
         environment_fault: None,
@@ -1183,6 +1184,7 @@ pub(crate) fn reaching(
     RecordedStatement {
         setup_constructs: setup.iter().map(|key| (*key).to_owned()).collect(),
         fixture_constructs: Vec::new(),
+        refused_statement: None,
         column_types: [column_type]
             .into_iter()
             .filter(|keys| !keys.is_empty())
@@ -1228,6 +1230,36 @@ pub(crate) fn measure_no_overload(
     );
     write(&translation, "argument-types.toml", COUNT_IF_TYPES);
     count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements,
+        },
+    )
+}
+
+/// The measure of `statements` under `links`, in the fixture catalogue with a GREATEST form for numbers and one for dates.
+pub(crate) fn measure_greatest(
+    statements: Vec<RecordedStatement>,
+    links: &str,
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let catalogue = root.join("catalogue/functions.toml");
+    let text = std::fs::read_to_string(&catalogue).expect("catalogue");
+    let forms = call_form("sf.functions.greatest", "GREATEST( <x> , <y> )")
+        + &call_form("sf.functions.greatest-date", "GREATEST( <date> , <date> )");
+    std::fs::write(&catalogue, format!("{text}{forms}")).expect("catalogue written");
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", links);
+    write(&translation, "not-translatable.toml", "");
+    write(&translation, "reviews/results.toml", "");
+    write(&translation, "obligations/functions.toml", "");
+    std::fs::create_dir_all(directory.path().join("cases")).expect("cases root");
     let coverage = load_coverage(&root, None).expect("coverage loads");
     let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
     measure_results(

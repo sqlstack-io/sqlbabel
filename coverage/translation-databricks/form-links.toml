@@ -1656,6 +1656,54 @@ constructs = ["spelling:stmt_drop_catalog"]
 forms = ["db.ddl.drop-catalog"]
 
 [[link]]
+constructs = ["spelling:stmt_create_volume"]
+forms = ["db.ddl.create-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_volume"]
+forms = ["db.ddl.alter-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_volume"]
+forms = ["db.ddl.drop-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_create_streaming_table"]
+forms = ["db.ddl.create-streaming-table"]
+
+[[link]]
+constructs = ["spelling:stmt_create_streaming_table_auto_cdc"]
+forms = ["db.ddl.create-streaming-table-auto-cdc"]
+
+[[link]]
+constructs = ["spelling:stmt_create_streaming_table_auto_cdc_snapshot"]
+forms = ["db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot"]
+
+[[link]]
+constructs = ["spelling:stmt_list"]
+forms = ["db.utility.list"]
+
+[[link]]
+constructs = ["spelling:stmt_show_policies"]
+forms = ["db.utility.show-policies"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_column_mask"]
+forms = ["db.ddl.alter-table-manage-column.alter-change-set-mask"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_partition_set_location"]
+forms = ["db.ddl.alter-table-manage-partition.partition-set-location"]
+
+[[link]]
+constructs = ["spelling:stmt_show_table"]
+forms = ["db.utility.show-table"]
+
+[[link]]
+constructs = ["spelling:stmt_set_path"]
+forms = ["db.transaction_session.conf-mgmt-set-path"]
+
+[[link]]
 constructs = ["spelling:stmt_create_schema"]
 forms = ["db.ddl.create-schema"]
 
@@ -1766,6 +1814,54 @@ forms = ["db.ddl.create-catalog.catalog"]
 [[link]]
 constructs = ["syntax:stmt_drop_catalog"]
 forms = ["db.ddl.drop-catalog"]
+
+[[link]]
+constructs = ["syntax:stmt_create_volume"]
+forms = ["db.ddl.create-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_volume"]
+forms = ["db.ddl.alter-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_volume"]
+forms = ["db.ddl.drop-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_create_streaming_table"]
+forms = ["db.ddl.create-streaming-table"]
+
+[[link]]
+constructs = ["syntax:stmt_create_streaming_table_auto_cdc"]
+forms = ["db.ddl.create-streaming-table-auto-cdc"]
+
+[[link]]
+constructs = ["syntax:stmt_create_streaming_table_auto_cdc_snapshot"]
+forms = ["db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot"]
+
+[[link]]
+constructs = ["syntax:stmt_list"]
+forms = ["db.utility.list"]
+
+[[link]]
+constructs = ["syntax:stmt_show_policies"]
+forms = ["db.utility.show-policies"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_column_mask"]
+forms = ["db.ddl.alter-table-manage-column.alter-change-set-mask"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_partition_set_location"]
+forms = ["db.ddl.alter-table-manage-partition.partition-set-location"]
+
+[[link]]
+constructs = ["syntax:stmt_show_table"]
+forms = ["db.utility.show-table"]
+
+[[link]]
+constructs = ["syntax:stmt_set_path"]
+forms = ["db.transaction_session.conf-mgmt-set-path"]
 
 [[link]]
 constructs = ["syntax:stmt_create_schema"]

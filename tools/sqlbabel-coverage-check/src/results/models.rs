@@ -48,6 +48,9 @@ pub struct RecordedStatement {
     /// The constructs only the shared input fixture uses, recorded when a refused key is one of them; a refusal on such a key names its own forms, never the query's.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fixture_constructs: Vec<String>,
+    /// For a refused effect case, the statement its refusal stopped at; absent for a query case or when verify could not tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused_statement: Option<RefusedStatement>,
     /// For each input column the statement or setup references, the keys its type adds as a cast target; these reach only forms other than functions, through links of type keys alone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub column_types: Vec<Vec<String>>,
@@ -57,6 +60,14 @@ pub struct RecordedStatement {
     /// Why the error the warehouse recorded answers its environment rather than the case, as the stored result says; absent when it says none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub environment_fault: Option<String>,
+}
+
+/// The statement an effect case's refusal stopped at: a setup statement or one under test, and its own keys, its statement-form spellings and its root node.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RefusedStatement {
+    pub setup: bool,
+    pub keys: Vec<String>,
 }
 
 /// One function call a statement makes: its upper-case name and its arguments' type families, in order.
@@ -190,12 +201,16 @@ pub struct NoOverload {
     pub reason: String,
 }
 
-/// Function forms a call links to by name only in a statement using every one of `constructs`, such as a function only one clause can call.
+/// Function forms a call links to by name only in a statement using every one of `constructs`, such as a function only one clause can call, and, with `column_types`, only over columns of those types.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WithinLink {
+    #[serde(default)]
     pub constructs: Vec<String>,
     pub forms: Vec<String>,
+    /// Type keys, such as `cast:DATE`: a statement one of whose referenced columns has one of them links the function's name only to the forms entries like this one name for its columns' types, and to forms no such entry names. A statement whose columns meet no such entry of the name's forms, or that records no column types, links the name as without them.
+    #[serde(default)]
+    pub column_types: Vec<String>,
 }
 
 /// Recorded cases that count neither for nor against any form, for a reason the checker knows.
@@ -772,6 +787,8 @@ pub struct StatementTally {
     pub by_outcome: BTreeMap<StatementOutcome, usize>,
     /// Recorded statements that link to no catalogue form.
     pub unlinked: usize,
+    /// Refused recorded statements whose refusal stopped at a setup statement: unproven, as their own statements never ran.
+    pub refused_in_setup: usize,
 }
 
 /// One worklist entry: a gap to close, most urgent first.

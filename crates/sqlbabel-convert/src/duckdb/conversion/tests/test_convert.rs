@@ -368,6 +368,51 @@ fn given_duckdb_sql_when_converted_to_bigquery_then_it_keeps_duckdbs_results() {
             query: "SELECT timezone(TIMESTAMPTZ '2016-07-30 12:34:56+02') AS r FROM input",
             expected_sql: "SELECT UNIX_MICROS(TIMESTAMP '2016-07-30 12:34:56+02:00') * 0 AS r FROM input",
         },
+        ConvertTestCase {
+            description: "a wall time in a named zone reads a repeated time as its later instant, looking 25 hours on to cover the longest repeat",
+            query: "SELECT TIMESTAMP '2016-11-06 01:30:00' AT TIME ZONE 'America/New_York' AS r FROM input",
+            expected_sql: "SELECT WITH(d AS DATETIME '2016-11-06 01:30:00', z AS 'America/New_York', t AS TIMESTAMP(d, z), u AS TIMESTAMP_ADD(LEAST(t, TIMESTAMP '9999-12-30 00:00:00+00'), INTERVAL 25 HOUR), later AS TIMESTAMP_SUB(TIMESTAMP(d), INTERVAL DATETIME_DIFF(DATETIME(u, z), DATETIME(u), SECOND) SECOND), IF(DATETIME(later, z) = d, later, t)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a wall time at the literal zone UTC is plain BigQuery, with no lookup",
+            query: "SELECT timezone('UTC', TIMESTAMP '2016-11-06 01:30:00') AS r FROM input",
+            expected_sql: "SELECT TIMESTAMP(DATETIME '2016-11-06 01:30:00') AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "a zone named at run time raises on any name but UTC and Area/Place",
+            query: "SELECT timezone(CAST(i AS VARCHAR), TIMESTAMPTZ '2016-07-30 12:34:56+00') AS r FROM input",
+            expected_sql: "SELECT DATETIME(TIMESTAMP '2016-07-30 12:34:56+00:00', IF(NOT REGEXP_CONTAINS(CAST(i AS STRING), r'^(UTC|[A-Z][a-z]+(/[A-Z][A-Za-z_]+)+)$'), ERROR('Invalid time zone: BigQuery reads only UTC and Area/Place names as DuckDB does, and DuckDB may read this one otherwise'), CAST(i AS STRING))) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "strptime of literal text folds to the timestamp it reads",
+            query: "SELECT strptime('2016-07-30 12:34:56', '%Y-%m-%d %H:%M:%S') AS r FROM input",
+            expected_sql: "SELECT DATETIME '2016-07-30 12:34:56' AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "strptime of literal text fitting the format but no calendar day folds to DuckDB's raise",
+            query: "SELECT strptime('2024-02-30 00:00:00', '%Y-%m-%d %H:%M:%S') AS r FROM input",
+            expected_sql: "SELECT DATETIME(CAST(ERROR('Out of Range Error: DuckDB reads no date or time in this text, whose fields fit the format but no calendar day') AS TIMESTAMP)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "isinf of a finite literal date folds to false",
+            query: "SELECT isinf(DATE '2016-07-30') AS r FROM input",
+            expected_sql: "SELECT FALSE AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "epoch_ms rounds half away from zero, as DuckDB does, where UNIX_MILLIS floors",
+            query: "SELECT epoch_ms(TIMESTAMP '1969-12-31 23:59:59.9995') AS r FROM input",
+            expected_sql: "SELECT CAST(ROUND(UNIX_MICROS(TIMESTAMP(DATETIME '1969-12-31 23:59:59.9995')) / NUMERIC '1000') AS INT64) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "date_diff counts month boundaries crossed",
+            query: "SELECT date_diff('month', DATE '2016-01-31', DATE '2016-02-29') AS r FROM input",
+            expected_sql: "SELECT DATE_DIFF(DATE '2016-02-29', DATE '2016-01-31', MONTH) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "time_bucket of months from DuckDB's origin of 2000-01-01, moved by a literal offset, is BigQuery's DATE_BUCKET",
+            query: "SELECT time_bucket(INTERVAL 1 MONTH, DATE '2016-07-30', INTERVAL 3 DAY) AS r FROM input",
+            expected_sql: "SELECT DATE_BUCKET(DATE '2016-07-30', INTERVAL 1 MONTH, DATE '2000-01-04') AS r FROM input",
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(
@@ -496,6 +541,31 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             description: "a millisecond timestamp with digits it drops refuses, as DuckDB rounds them",
             query: "SELECT TIMESTAMP_MS '2016-07-30 12:34:56.1234' AS r FROM input",
             expected_reason: "no rule rounds a VARCHAR to 3 digits",
+        },
+        RefuseTestCase {
+            description: "a literal zone outside UTC and Area/Place refuses, though DuckDB reads it",
+            query: "SELECT timezone('EST5EDT', TIMESTAMPTZ '2016-07-30 12:34:56+00') AS r FROM input",
+            expected_reason: "no rule shows BigQuery reads the time zone `EST5EDT`",
+        },
+        RefuseTestCase {
+            description: "the literal zone Etc/Unknown refuses, though it has the Area/Place shape, as BigQuery does not read it",
+            query: "SELECT timezone('Etc/Unknown', TIMESTAMPTZ '2016-07-30 12:34:56+00') AS r FROM input",
+            expected_reason: "no rule shows BigQuery reads the time zone `Etc/Unknown`",
+        },
+        RefuseTestCase {
+            description: "get_current_time refuses, as BigQuery has no TIME WITH TIME ZONE",
+            query: "SELECT get_current_time() AS r FROM input",
+            expected_reason: "TIME WITH TIME ZONE",
+        },
+        RefuseTestCase {
+            description: "a bucket width known only when the query runs refuses",
+            query: "SELECT time_bucket(INTERVAL (i) DAY, DATE '2016-07-30') AS r FROM input",
+            expected_reason: "a width known only when the query runs",
+        },
+        RefuseTestCase {
+            description: "a strftime specifier no rule writes refuses",
+            query: "SELECT strftime(DATE '2016-07-30', '%V') AS r FROM input",
+            expected_reason: "the specifier `%V`",
         },
         RefuseTestCase {
             description: "a part named by a column refuses",

@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::casts::converted;
+use crate::duckdb::conversion::_helpers::expressions::date_functions::parsed;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::temporal_function;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::{constant, expression};
 use crate::duckdb::conversion::_helpers::expressions::json::json_function;
@@ -16,7 +17,7 @@ use crate::duckdb::conversion::_helpers::support::guards::{
 };
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
-    field, identifier, list, outside_function, refused_function, understood,
+    field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::duckdb::conversion::constants::{
     CONDITIONAL_RULE, FUNCTION_KIND, MATH_RULE, POSITION_ARGUMENTS, POSITION_FUNCTION, POSITION_IN,
@@ -84,6 +85,21 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             &name,
             "no rule converts a qualified function name".to_owned(),
         ));
+    }
+    if let ("strptime" | "try_strptime", [text, formats]) = (name.as_str(), list(node, "args"))
+        && let Some(("array", array)) = node_kind(formats)
+    {
+        let formats = list(understood(array, "array", &["expressions"])?, "expressions")
+            .iter()
+            .map(|format| match expression(format, site)?.constant {
+                Some(Constant::Text(format)) => Ok(format),
+                _ => Err(refused_function(
+                    &name,
+                    "no rule reads a format known only when the query runs".to_owned(),
+                )),
+            })
+            .collect::<Result<Vec<String>, Refusal>>()?;
+        return parsed(&name, &expression(text, site)?, &formats, site);
     }
     for argument in list(node, "args") {
         args.push(expression(argument, site)?);

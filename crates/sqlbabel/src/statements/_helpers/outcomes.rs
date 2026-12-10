@@ -11,15 +11,18 @@ use sqlbabel_diagnostics::provenance::models::Shape;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 use sqlbabel_evidence::cases::main::effect_parts::effect_parts;
 use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
-use sqlbabel_evidence::verify::models::{CaseVerdict, Conversion, ErrorCheck, Verdict};
+use sqlbabel_evidence::verify::models::{
+    CaseVerdict, Conversion, EffectConversion, ErrorCheck, Verdict,
+};
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::HASH_DIVERGENCE;
 
 use crate::statements::_helpers::constructs::{
-    column_types, constructs, fixture_constructs, own_functions, project_key, setup_constructs,
+    column_types, constructs, fixture_constructs, own_functions, own_keys, project_key,
+    setup_constructs,
 };
 use crate::statements::constants::{CATEGORIES, FUNCTION_REASON_PREFIX, UNCODED};
-use crate::statements::models::{Call, EffectCitation, Outcome, Statement};
+use crate::statements::models::{Call, EffectCitation, Outcome, RefusedStatement, Statement};
 use crate::statements::types::Judged;
 
 /// One case's statement: its outcome, codes, refused and used constructs, and an effect case's citation.
@@ -42,6 +45,9 @@ pub(crate) fn case_statement(
         outcome,
         codes,
         fixture_constructs: fixture_constructs(case, &own, (&refused, &constructs)),
+        refused_statement: matches!(verdict.verdict, Verdict::Refused { .. })
+            .then(|| refused_statement(case, converter))
+            .flatten(),
         refused,
         constructs,
         microsecond_receipt: verdict.microsecond_receipt.clone(),
@@ -52,6 +58,43 @@ pub(crate) fn case_statement(
         column_types: column_types(case),
         error_sqlstate,
         environment_fault,
+    })
+}
+
+/// For an effect case conversion refuses, the statement the refusal stopped at: the last of the shortest run of its setup statements and statements under test, in order and without probes, whose conversion refuses with the same reasons and keys; `None` for a query case, one that converts, a refusal no run repeats, as one a probe raises, or one the empty run repeats, as a refusal of the whole case.
+pub(crate) fn refused_statement(
+    case: &LoadedCase,
+    converter: &dyn CaseConverter,
+) -> Option<RefusedStatement> {
+    let effect = case.effect.as_ref()?;
+    let EffectConversion::Refused {
+        reasons,
+        constructs,
+    } = converter.convert_effect(case)
+    else {
+        return None;
+    };
+    let every: Vec<&String> = case.setup.iter().chain(&effect.statements).collect();
+    let refuses_alike = |count: usize| {
+        let mut run = case.clone();
+        let setup = case.setup.len().min(count);
+        run.setup.truncate(setup);
+        if let Some(effect) = run.effect.as_mut() {
+            effect.statements.truncate(count - setup);
+            effect.state.clear();
+        }
+        matches!(
+            converter.convert_effect(&run),
+            EffectConversion::Refused { reasons: stopped, constructs: keys }
+                if stopped == reasons && keys == constructs
+        )
+    };
+    let last = (0..=every.len())
+        .find(|count| refuses_alike(*count))?
+        .checked_sub(1)?;
+    Some(RefusedStatement {
+        setup: last < case.setup.len(),
+        keys: own_keys(case, every[last]),
     })
 }
 

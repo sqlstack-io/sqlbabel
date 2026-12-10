@@ -61,6 +61,9 @@ pub struct Statement {
     /// The refused keys only the shared input fixture uses, with the fixture's other keys they need to name a form; a refusal on one is charged to its own forms, never to the query's.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub fixture_constructs: Vec<String>,
+    /// For a refused effect case, the statement its refusal stopped at; absent for a query case or when no run of its statements repeats the refusal.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refused_statement: Option<RefusedStatement>,
     /// For each input column the statement or setup references, the keys its type adds as a cast target; these reach datatype forms only.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub column_types: Vec<Vec<String>>,
@@ -80,6 +83,13 @@ pub struct Call {
     /// Whether a parser walk recorded the call, so `arguments` are the parsed call's: as written for SQLite and Databricks, and for PostgreSQL as the converter normalises them (TRIM read as BTRIM, AT LOCAL as TIMEZONE, operators as their functions); false for a call a rule's shape recorded, whose arguments are the ones that rule converted.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub parsed: bool,
+}
+
+/// The statement an effect case's refusal stopped at: a setup statement or one under test, and its own keys, its statement-form spellings and its root node, which name the forms the refusal is charged to when its refused keys name none.
+#[derive(Debug, Serialize)]
+pub struct RefusedStatement {
+    pub setup: bool,
+    pub keys: Vec<String>,
 }
 
 /// What an effect case's receipt must name: the SHA-256 of each part of the case, and how many statements and probes it has.

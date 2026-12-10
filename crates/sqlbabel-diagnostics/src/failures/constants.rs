@@ -264,6 +264,8 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("'to_base' ", ErrorKind::InvalidArgument),
     ("Invalid UTF8 Codepoint", ErrorKind::InvalidArgument),
     ("Could not decode string", ErrorKind::InvalidArgument),
+    ("Could not parse string", ErrorKind::InvalidArgument),
+    ("Could not convert Timestamp(", ErrorKind::NumericOverflow),
     ("date field value out of range", ErrorKind::DateText),
     ("Overflow", ErrorKind::NumericOverflow),
     ("out of range", ErrorKind::NumericOverflow),
