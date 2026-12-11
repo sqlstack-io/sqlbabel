@@ -1485,19 +1485,9 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "1.7976931348623158e308",
         },
         RefuseTestCase {
-            description: "TAN, whose libm error Table 3 puts above 1 ulp, so its last bit may differ by more",
-            query: "SELECT tan(x1) AS r FROM input",
-            expected_reason: "TAN",
-        },
-        RefuseTestCase {
             description: "two-argument LOG, a quotient of two logarithms whose rounding can add up beyond 1 ulp",
             query: "SELECT log(x1, x1) AS r FROM input",
             expected_reason: "LOG",
-        },
-        RefuseTestCase {
-            description: "EXP, whose last bit Databricks's StrictMath rounds unlike DuckDB",
-            query: "SELECT exp(x1) AS r FROM input",
-            expected_reason: "EXP",
         },
         RefuseTestCase {
             description: "MOD of text and a decimal, which Databricks reads as DOUBLE, not BIGINT",
@@ -1744,6 +1734,11 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             description: "LN and one-argument LOG share one divergence",
             query: "SELECT ln(x1) AS a, log(x1) AS b FROM input",
             expected_divergences: &["ln_last_place"],
+        },
+        DivergenceTestCase {
+            description: "TAN, EXP, LOG1P and HYPOT share the divergence of the other floating-point functions",
+            query: "SELECT tan(x1) AS a, exp(x1) AS b, log1p(x1) AS c, hypot(x1, x1) AS d FROM input",
+            expected_divergences: &["math_last_digits"],
         },
         DivergenceTestCase {
             description: "AVG of integers adds them as DOUBLE, as SUM of DOUBLE does",
