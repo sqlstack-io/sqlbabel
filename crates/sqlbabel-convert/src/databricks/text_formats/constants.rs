@@ -14,6 +14,13 @@ pub(crate) const JSON_RESPELLED_TEXT: &str = r"[0-9][.eE]|\\";
 pub(crate) const JSON_RESPELLED_NUMBER: &str = r"[0-9]\.[0-9]*0([^0-9]|$)|[0-9][eE]";
 /// A decimal as DuckDB writes a double whose text it is exactly: up to nine whole digits, not zero, and one to five fraction digits ending in no zero.
 pub(crate) const VARIANT_PLAIN_DECIMAL: &str = r"-?[1-9][0-9]{0,8}\.[0-9]{0,4}[1-9]";
+/// Text that may hold a number with an exponent, which DuckDB's JSON writes without it.
+pub(crate) const JSON_EXPONENT_TEXT: &str = "[0-9][eE]";
+/// A date FROM_JSON reads as the recordings show: a four-digit year from 0001, and a month and day of one or two digits.
+pub(crate) const JSON_LENIENT_DATE: &str =
+    r"([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{1,2}-[0-9]{1,2}";
+/// A timestamp FROM_JSON reads in the session's zone as the recordings show: a date from year 0001 and a time with an hour below 24, joined by `T` or a space, with up to six fractional digits and no zone.
+pub(crate) const JSON_LOCAL_TIMESTAMP: &str = r"([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?";
 /// A field name Databricks writes in a schema without backquotes.
 pub(crate) const SCHEMA_PLAIN_NAME: &str = "[A-Za-z_][A-Za-z0-9_]*";
 /// A quote or backslash in a JSON object's key, which DuckDB's JSON path cannot name as written.
@@ -37,6 +44,8 @@ pub(crate) const CSV_PLAIN_NUMBER: &str = r"-?[0-9]+(\.[0-9]+)?";
 /// An integer CSV field Databricks reads as NULL alone: ASCII text with no digit, quote or apostrophe, or a whole number with blanks at an edge. Java also reads other scripts' digits, so any other text raises.
 pub(crate) const CSV_UNREAD_INTEGER: &str =
     r#"[\t !#-&(-/:-~]+|[ \t]+-?[0-9]+[ \t]*|[ \t]*-?[0-9]+[ \t]+"#;
+/// The text Databricks's CSV inference reads as a DOUBLE NaN.
+pub(crate) const CSV_NAN: &str = "NaN";
 /// The element Databricks's XML writer wraps a row in.
 pub(crate) const XML_ROW: &str = "ROW";
 /// The indentation of a field inside an XML row.

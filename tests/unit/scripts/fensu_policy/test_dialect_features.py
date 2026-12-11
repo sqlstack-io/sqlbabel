@@ -39,6 +39,14 @@ VOCABULARY: DialectVocabulary = DialectVocabulary(
     crates={"sqlbabel_syntax_duckdb": "duckdb", "sqlbabel_types_snowflake": "snowflake"},
 )
 
+ENGINE_VOCABULARY: DialectVocabulary = DialectVocabulary(
+    dialects=DEFAULT_DIALECTS,
+    variants={},
+    folders=frozenset({"duckdb"}),
+    crates={},
+    external=frozenset({"duckdb"}),
+)
+
 REPOSITORY: Path = Path(__file__).resolve().parents[4]
 WORKSPACE_MANIFEST: str = '[workspace]\nmembers = ["crates/sqlbabel-semantics"]\nresolver = "2"\n'
 CRATE_MANIFEST: str = (
@@ -267,6 +275,46 @@ def test_given_shared_source_when_checking_then_lists_dialect_lines(
 ) -> None:
     found: tuple[SourceLine, ...] = shared_dialect_lines(
         source=test_case.source, vocabulary=VOCABULARY, registry=test_case.registry
+    )
+
+    assert tuple(line.line for line in found) == test_case.expected_lines
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    [
+        SharedLinesTestCase(
+            "a bare path names the external crate of the folder's name, so it passes",
+            "use duckdb::Connection;\nlet c = duckdb::Connection::open_in_memory();\n",
+            False,
+            (),
+        ),
+        SharedLinesTestCase(
+            "crate::, super:: and self:: paths to the folder count",
+            "use crate::duckdb::profile;\nuse super::duckdb::scope;\nuse self::duckdb::name;\n",
+            False,
+            (1, 2, 3),
+        ),
+        SharedLinesTestCase(
+            "a bare path in a file declaring the module names the module, so it counts",
+            '#[cfg(feature = "duckdb")]\npub mod duckdb;\nuse duckdb::profile;\n',
+            False,
+            (3,),
+        ),
+        SharedLinesTestCase(
+            "a bare path in a file importing the module by name counts",
+            "use crate::{duckdb, names};\nlet p = duckdb::profile();\n",
+            False,
+            (2,),
+        ),
+    ],
+    ids=lambda case: case.description,
+)
+def test_given_a_folder_named_like_a_dependency_when_checking_then_only_local_paths_count(
+    test_case: SharedLinesTestCase,
+) -> None:
+    found: tuple[SourceLine, ...] = shared_dialect_lines(
+        source=test_case.source, vocabulary=ENGINE_VOCABULARY, registry=test_case.registry
     )
 
     assert tuple(line.line for line in found) == test_case.expected_lines

@@ -1,0 +1,225 @@
+# Translation obligations of family dml: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_duckdb.py from the
+# published cases' tags; boundary cases are uncited, and an obligation citing only a
+# statement of a signed declared-refusal group is a declared refusal. See README.md.
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.t001"
+form = "dd.dml.delete.delete-from"
+kind = "effect"
+target = "no input"
+note = "DELETE FROM t WHERE a > 1"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.delete-from.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.t002"
+form = "dd.dml.delete.delete-from"
+kind = "effect"
+target = "no input"
+note = "DELETE FROM t"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.delete-from.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.dml.delete.delete-from.t003"
+form = "dd.dml.delete.delete-from"
+kind = "effect"
+target = "no input"
+note = "DELETE FROM t USING u WHERE t.a = u.a"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.delete-from.toml#e003"]
+required = true
+
+[[obligation]]
+id = "dd.dml.delete.truncate.t001"
+form = "dd.dml.delete.truncate"
+kind = "effect"
+target = "no input"
+note = "TRUNCATE t"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.truncate.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.delete.truncate.t002"
+form = "dd.dml.delete.truncate"
+kind = "effect"
+target = "no input"
+note = "TRUNCATE TABLE t"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.truncate.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.dml.insert.t001"
+form = "dd.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO t VALUES (4, 'w')"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.insert.t002"
+form = "dd.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO t (b) VALUES ('v')"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.dml.insert.t003"
+form = "dd.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO t SELECT a + 10, b FROM t"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e003"]
+required = true
+
+[[obligation]]
+id = "dd.dml.insert.t004"
+form = "dd.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO t BY NAME SELECT 'n' AS b, 5 AS a"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e004"]
+required = true
+
+[[obligation]]
+id = "dd.dml.insert.t005"
+form = "dd.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT OR REPLACE INTO k VALUES (1, 'n')"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e005"]
+required = true
+
+[[obligation]]
+id = "dd.dml.insert.t006"
+form = "dd.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO k VALUES (2, 'n') ON CONFLICT DO NOTHING"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e006"]
+required = true
+
+[[obligation]]
+id = "dd.dml.merge-into.t001"
+form = "dd.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.c WHEN NOT MATCHED THEN INSERT VALUES (u.a, u.c)"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.merge-into.t002"
+form = "dd.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.dml.merge-into.t003"
+form = "dd.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET b = u.c, where two rows of u match one row of t"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.toml#e003"]
+required = true
+
+[[obligation]]
+id = "dd.dml.merge-into.using-columns.t001"
+form = "dd.dml.merge-into.using-columns"
+kind = "effect"
+target = "no input"
+note = "MERGE INTO t USING u USING (a) WHEN MATCHED THEN UPDATE SET b = u.c"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.using-columns.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.update.t001"
+form = "dd.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE t SET b = 'q' WHERE a = 2"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.dml.update.t002"
+form = "dd.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE t SET a = a * 10"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.dml.update.t003"
+form = "dd.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE t SET b = u.c FROM u WHERE t.a = u.a"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e003"]
+required = true
+
+[[obligation]]
+id = "dd.dml.update.t004"
+form = "dd.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE t SET b = u.c FROM u WHERE t.a = u.a, where two rows of u match one row of t"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e004"]
+required = true
+
+[[obligation]]
+id = "dd.dml.update.returning.t001"
+form = "dd.dml.update.returning"
+kind = "effect"
+target = "no input"
+note = "UPDATE t SET a = a + 1 RETURNING a, b"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.returning.toml#e001"]
+required = true

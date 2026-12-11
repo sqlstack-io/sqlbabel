@@ -39,7 +39,7 @@ use crate::analysis::_helpers::clickhouse_conversion::{
 use crate::analysis::_helpers::databricks_conversion::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
 };
-use crate::analysis::_helpers::duckdb_conversion::duckdb_conversion;
+use crate::analysis::_helpers::duckdb_conversion::{duckdb_conversion, duckdb_effect_conversion};
 use crate::analysis::_helpers::override_definition::load_override;
 use crate::analysis::_helpers::postgres_conversion::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
@@ -250,6 +250,7 @@ impl CaseConverter for PipelineConverter {
             EvidenceDialect::Postgres => postgres_effect_conversion(case),
             EvidenceDialect::Databricks => databricks_effect_conversion(case),
             EvidenceDialect::Sqlite => sqlite_effect_conversion(case),
+            EvidenceDialect::Duckdb => duckdb_effect_conversion(case),
             _ => EffectConversion::Refused {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],

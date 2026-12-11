@@ -90,3 +90,10 @@ pub(crate) struct RefusedStatementTestCase {
     /// Whether the refusal stopped at a setup statement, and a key of that statement's own; `None` when the case converts.
     pub(crate) expected_stopped: Option<(bool, &'static str)>,
 }
+
+/// A DuckDB effect case's statement under test and the BigQuery statement its citation must name, `None` where conversion refuses and no receipt exists.
+pub(crate) struct ReverseCitationTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statement: &'static str,
+    pub(crate) expected_cited: Option<&'static str>,
+}

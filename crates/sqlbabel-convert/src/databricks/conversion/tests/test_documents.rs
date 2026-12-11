@@ -38,6 +38,33 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[ROW],
         },
         ConvertTestCase {
+            description: "FROM_JSON reads DOUBLE, BOOLEAN, DATE and TIMESTAMP fields, a date of one-digit month or day too, from year 0001 and before hour 24",
+            query: "SELECT from_json(s, 'x DOUBLE, y BOOLEAN, z DATE, t TIMESTAMP') AS r FROM input",
+            expected_sql: &[
+                "'([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{1,2}-[0-9]{1,2}') THEN TRY_CAST(",
+                "[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]",
+                "sqlbabel.databricks_json_checked_v1(",
+            ],
+            expected_types: &[DatabricksType::Struct(&[
+                StructField {
+                    name: "x",
+                    data_type: DatabricksType::Double,
+                },
+                StructField {
+                    name: "y",
+                    data_type: DatabricksType::Boolean,
+                },
+                StructField {
+                    name: "z",
+                    data_type: DatabricksType::Date,
+                },
+                StructField {
+                    name: "t",
+                    data_type: DatabricksType::Timestamp,
+                },
+            ])],
+        },
+        ConvertTestCase {
             description: "FROM_JSON reads a schema naming a STRUCT type as that struct",
             query: "SELECT from_json(s, 'STRUCT<a: INT, b: STRING>') AS r FROM input",
             expected_sql: &["json_type(json_document, '$.\"a\"')"],
@@ -83,6 +110,15 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::Int, DatabricksType::String],
         },
         ConvertTestCase {
+            description: "VARIANT_GET into DECIMAL reads a whole number or plain decimal at the type's scale",
+            query: "SELECT variant_get(parse_json(s), '$', 'DECIMAL(5,2)') AS r FROM input",
+            expected_sql: &["TRY_CAST(json_extract_string(json_document, '$') AS DECIMAL(5, 2))"],
+            expected_types: &[DatabricksType::Decimal {
+                precision: 5,
+                scale: 2,
+            }],
+        },
+        ConvertTestCase {
             description: "SCHEMA_OF_JSON of constant JSON names the schema Databricks infers, merging an array's elements and naming a null STRING",
             query: "SELECT schema_of_json('[{\"a\":1},{\"b\":\"x\",\"a\":2.5}]') AS a, \
                     schema_of_json('{\"g\":12345678901234567890,\"e\":null,\"f\":[]}') AS b FROM input",
@@ -117,6 +153,14 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             query: "SELECT schema_of_json(s) AS j, schema_of_csv('-1,abc,2.5') AS c FROM input",
             expected_sql: &["'STRUCT<_c0: INT, _c1: STRING, _c2: DOUBLE>'"],
             expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SCHEMA_OF_CSV infers a quoted number, BOOLEAN, DATE, TIMESTAMP, DECIMAL past BIGINT, an exponent and NaN as DOUBLE, and an empty field as STRING",
+            query: "SELECT schema_of_csv('\"7\",false,2024-02-29,2000-12-31 23:59:59,-12345678901234567890,1e5,NaN,') AS c FROM input",
+            expected_sql: &[
+                "'STRUCT<_c0: INT, _c1: BOOLEAN, _c2: DATE, _c3: TIMESTAMP, _c4: DECIMAL(20,0), _c5: DOUBLE, _c6: DOUBLE, _c7: STRING>'",
+            ],
+            expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
             description: "SCHEMA_OF_AVRO of a record of primitive fields names every field NOT NULL but the nullable union",
@@ -195,8 +239,8 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
-            description: "a DOUBLE field, which Databricks reads but no rule reads as it does",
-            query: "SELECT from_json(s, 'a DOUBLE') AS r FROM input",
+            description: "a DECIMAL field, which Databricks reads but no rule reads as it does",
+            query: "SELECT from_json(s, 'a DECIMAL(5,2)') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
@@ -227,6 +271,36 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
         CategoryTestCase {
             description: "SCHEMA_OF_CSV of a whole number INT cannot hold, which no recording shows Databricks inferring",
             query: "SELECT schema_of_csv('2147483648') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a day February does not hold, which no recording shows Databricks inferring",
+            query: "SELECT schema_of_csv('2023-02-29') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a time at hour 24, which no recording shows Databricks inferring",
+            query: "SELECT schema_of_csv('2024-01-01 24:00:00') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of an exponent with a fraction, which Spark may infer as DECIMAL",
+            query: "SELECT schema_of_csv('1.5e1') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of an empty line, which Databricks fails on",
+            query: "SELECT schema_of_csv('') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a quoted field holding a comma, which the line's split cannot read",
+            query: "SELECT schema_of_csv('\"a,b\"') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a 39-digit whole number, past the widest DECIMAL",
+            query: "SELECT schema_of_csv('123456789012345678901234567890123456789') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {

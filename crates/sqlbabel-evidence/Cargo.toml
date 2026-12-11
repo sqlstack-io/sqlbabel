@@ -24,6 +24,7 @@ sqlbabel-policy.workspace = true
 sqlbabel-semantics = { workspace = true, optional = true, features = ["postgres"] }
 sqlbabel-syntax.workspace = true
 sqlbabel-syntax-databricks = { workspace = true, optional = true }
+sqlbabel-syntax-duckdb = { workspace = true, optional = true }
 sqlbabel-syntax-postgres = { workspace = true, optional = true }
 sqlbabel-syntax-sqlite = { workspace = true, optional = true }
 tempfile.workspace = true
@@ -38,6 +39,8 @@ bigquery = []
 clickhouse = []
 # Cases recorded on Databricks SQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
 databricks = ["dep:sqlbabel-syntax-databricks"]
+# DuckDB cases recorded on BigQuery: the scope of effect cases, read with DuckDB's own scanner.
+duckdb = ["dep:sqlbabel-syntax-duckdb"]
 # Cases recorded on PostgreSQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
 postgres = ["dep:sqlbabel-syntax-postgres", "dep:sqlbabel-semantics"]
 # Cases recorded on SQLite: their source SQL, results kept with each cell's storage class, journal import, and the scope of effect cases.
@@ -45,7 +48,7 @@ sqlite = ["dep:sqlbabel-syntax-sqlite"]
 
 [dev-dependencies]
 # The tests read every warehouse's evidence.
-sqlbabel-evidence = { workspace = true, features = ["clickhouse", "databricks", "postgres", "sqlite"] }
+sqlbabel-evidence = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "duckdb", "postgres", "sqlite"] }
 
 [lints]
 workspace = true

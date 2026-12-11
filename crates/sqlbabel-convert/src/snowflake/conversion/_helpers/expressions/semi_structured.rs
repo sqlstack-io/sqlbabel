@@ -21,7 +21,7 @@ use sqlbabel_blocks::semi_structured::main::json_scalar::json_scalar;
 use sqlbabel_blocks::semi_structured::main::json_serialized::json_serialized;
 use sqlbabel_blocks::semi_structured::main::json_text::json_text;
 use sqlbabel_blocks::semi_structured::main::json_zoned_wall::json_zoned_wall;
-use sqlbabel_blocks::semi_structured::models::PathStep;
+use sqlbabel_blocks::semi_structured::models::{JsonCheck, PathStep};
 use sqlbabel_blocks::variants::main::json_kind_cast::json_kind_cast;
 use sqlbabel_blocks::variants::main::json_type_name::json_type_name;
 use sqlbabel_diagnostics::classification::models::Construct;
@@ -88,7 +88,7 @@ pub(crate) fn parse_json(
     Ok(semi_structured(json_guarded(
         &text,
         trying,
-        None,
+        JsonCheck::Snowflake(None),
         site.context.log,
     )))
 }
@@ -100,7 +100,12 @@ pub(crate) fn guarded_column(
     context: &Context<'_>,
 ) -> Result<String, Refusal> {
     diverge(context, JSON_FIDELITY, &node_construct("column"))?;
-    Ok(json_guarded(sql, false, reads, context.log))
+    Ok(json_guarded(
+        sql,
+        false,
+        JsonCheck::Snowflake(reads),
+        context.log,
+    ))
 }
 
 /// `v:a.b[0]`: a literal path into a VARIANT.

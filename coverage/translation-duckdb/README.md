@@ -15,7 +15,11 @@ only what differs.
   ran each statement through the jobs API in the US location with GoogleSQL, the time zone UTC
   and `maximumBytesBilled` 0 (`bigquery-default-v1` in `crates/sqlbabel-policy/policy-duckdb.toml`).
   Every case reads its input from a `UNION ALL` of one-row `SELECT`s of typed constants
-  (`WITH input AS (…)`), which scans no table. The session's settings are in
+  (`WITH input AS (…)`), which scans no table. An effect case (DDL and DML) runs alone in a scratch
+  dataset `main`, DuckDB's default schema, which the recorder creates for the case and drops after
+  it; a case whose dataset, or a schema it creates, already exists is not run. Each statement may
+  bill 10 MB for each table BigQuery's dry run says it reads, and each probe 10 MB, within 2 GB a
+  session. The session's settings are in
   `convert/duckdb/session_defaults.json`; a shuffled sample ran again under
   `convert/duckdb/repeats/` and agrees with the first pass. `sqlbabel verify --evidence
   crates/sqlbabel-policy/policy-duckdb.toml --translation-statements FILE` runs the DuckDB side

@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{DivergenceFailure, EvidenceDialect, Policy};
 
 use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
+use crate::bigquery::reverse::_helpers::effect_judge::reverse_effect_judge;
 use crate::bigquery::reverse::_helpers::reverse_result_key::reverse_result_key;
 use crate::bigquery::reverse::_helpers::source_members::source_members;
 use crate::bigquery::reverse::constants::{SETUP_UNRECORDED, STATEMENT_CONSTRUCT, UNREPLAYED_CASE};
@@ -56,6 +57,9 @@ pub(crate) fn reverse_judge(
         key: case.hash.clone(),
         unproven: false,
     };
+    if case.effect.is_some() {
+        return reverse_effect_judge(case, (results, defaults), policy, converter);
+    }
     if !replayable(case) {
         return refused(
             vec![UNREPLAYED_CASE.to_owned()],

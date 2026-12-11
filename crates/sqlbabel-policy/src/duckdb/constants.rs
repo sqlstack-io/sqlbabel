@@ -114,6 +114,17 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "update_match_raise",
+        title: "UPDATE ... FROM raises where a row matches several source rows",
+        differs: "Where a target row matches several source rows, BigQuery raises an error, \
+                  where DuckDB writes the value of one of them.",
+        details: None,
+        fine_when: "Each target row matches at most one source row.",
+        wrong_when: "A target row matches several: BigQuery raises an error where DuckDB writes \
+                     one of their values, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "nul_text_raise",
         title: "A split by a regular expression raises on text holding NUL",
         differs: "string_split_regex and regexp_split_to_array raise on text holding a NUL \
