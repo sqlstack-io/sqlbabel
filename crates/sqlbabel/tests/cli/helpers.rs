@@ -161,6 +161,11 @@ fn after_setup<'a>(connection: &duckdb::Connection, converted: &'a str) -> &'a s
 
 /// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, spelled `Etc/UTC` as a default Databricks session reports it, after the helper macros its report lists, as DuckDB's typed values joined by commas, or DuckDB's error.
 pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
+    databricks_column_with(sql, &[])
+}
+
+/// The first column of every row as [`databricks_column`] gives it, converted with `flags` as well.
+pub(crate) fn databricks_column_with(sql: &str, flags: &[&str]) -> Result<String, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
         .args([
             "convert",
@@ -169,6 +174,7 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
             "--json",
             "--no-config",
         ])
+        .args(flags)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

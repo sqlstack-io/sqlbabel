@@ -69,6 +69,8 @@ use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
+use sqlbabel_convert::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
+use sqlbabel_convert::databricks::zones::main::with_zone_rules::with_zone_rules;
 use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
 use sqlbabel_convert::duckdb::conversion::constants::{
     CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
@@ -961,13 +963,25 @@ fn difference_use(
     }
 }
 
-/// The report of Databricks `sql`: converted by the Databricks rules or refused; the Snowflake project options do not apply.
+/// The report of Databricks `sql`: converted by the Databricks rules or refused, reading a region name by DuckDB's zone rules only where the caller allows `zone_rules`; the Snowflake project options do not apply.
 pub(crate) fn databricks_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
+    let choices = dialect_choices(
+        &arguments.conversion,
+        &arguments.session,
+        (
+            DATABRICKS_REPORTING.dialect,
+            (DATABRICKS_REPORTING.policy)(),
+            DATABRICKS_REPORTING.declared,
+        ),
+    )?;
+    let zone_rules = !choices.refused.contains(ZONE_RULES_DIVERGENCE);
     dialect_report(arguments, sql, &DATABRICKS_REPORTING, || {
-        Ok(script_conversion(sql, &DATABRICKS_SCRIPTS))
+        Ok(with_zone_rules(zone_rules, || {
+            script_conversion(sql, &DATABRICKS_SCRIPTS)
+        }))
     })
 }
 
