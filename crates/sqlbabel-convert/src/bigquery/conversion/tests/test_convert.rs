@@ -14,6 +14,26 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "a pipe's ORDER BY, LIMIT and SELECT fold into one block, since SQL projects rows the same before ordering them",
+            query: "FROM input |> ORDER BY ordinal DESC |> LIMIT 1 |> SELECT x1",
+            expected_select: "SELECT \"x1\" AS \"x1\" FROM \"input\" ORDER BY \"ordinal\" DESC LIMIT 1",
+        },
+        ConvertTestCase {
+            description: "pipe AGGREGATE puts its grouping keys before its aggregates and GROUP AND ORDER BY orders by them",
+            query: "FROM input |> AGGREGATE COUNT(*) AS n GROUP AND ORDER BY x1 DESC",
+            expected_select: "SELECT \"x1\" AS \"x1\", COUNT(*) AS \"n\" FROM \"input\" GROUP BY 1 ORDER BY \"x1\" DESC",
+        },
+        ConvertTestCase {
+            description: "a WHERE after SET reads the column SET wrote, so the SET block becomes a subquery",
+            query: "FROM input |> SET x1 = x1 + 1 |> WHERE x1 > 0",
+            expected_select: "FROM (SELECT \"ordinal\" AS \"ordinal\", (\"x1\" + 1) AS \"x1\", \"f\" AS \"f\" FROM \"input\") WHERE (\"x1\" > 0)",
+        },
+        ConvertTestCase {
+            description: "EXCEPT DISTINCT combines two queries of the same column types",
+            query: "SELECT x1 FROM input EXCEPT DISTINCT SELECT ordinal FROM input",
+            expected_select: "(SELECT \"x1\" AS \"x1\" FROM \"input\") EXCEPT (SELECT \"ordinal\" AS \"ordinal\" FROM \"input\")",
+        },
+        ConvertTestCase {
             description: "GENERATE_ARRAY raises for a step of 0 only when its bounds are not NULL, as BigQuery checks them first",
             query: "SELECT GENERATE_ARRAY(1, x1, x1) AS r FROM input",
             expected_select: "WHEN \"x1\" IS NOT NULL AND \"x1\" = 0 THEN error('argument rejected: GENERATE_ARRAY step cannot be 0') ELSE generate_series(1, \"x1\", \"x1\") END)",
@@ -516,6 +536,24 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a pipe SELECT after ORDER BY whose item takes a name the ORDER BY read as a column",
+            query: "FROM input |> ORDER BY x1 |> SELECT ordinal AS x1",
+            expected_construct: "node:order_by",
+            expected_reason: "the pipe's earlier ORDER BY reads",
+        },
+        RefuseTestCase {
+            description: "a pipe ORDER BY whose order a later block would read as an unordered subquery",
+            query: "FROM input |> ORDER BY ordinal |> SELECT x1 |> WHERE x1 > 0",
+            expected_construct: "node:pipe_operator",
+            expected_reason: "keeps a pipe ORDER BY's order",
+        },
+        RefuseTestCase {
+            description: "a UNION ALL of an INT64 and a FLOAT64 column, which BigQuery widens",
+            query: "SELECT x1 FROM input UNION ALL SELECT f FROM input",
+            expected_construct: "node:union",
+            expected_reason: "differ in number or type",
+        },
         RefuseTestCase {
             description: "ARRAY_TO_STRING of a delimiter read per row, whose NULL BigQuery and DuckDB treat apart",
             query: "SELECT ARRAY_TO_STRING(['a'], CAST(x1 AS STRING)) AS r FROM input",

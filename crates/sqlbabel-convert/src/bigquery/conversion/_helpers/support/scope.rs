@@ -19,6 +19,8 @@ pub(crate) struct Scope {
     pub(crate) variables: Vec<(String, Emitted)>,
     /// The windows the block's WINDOW clause names, as written.
     pub(crate) windows: Vec<(String, serde_json::Value)>,
+    /// The name a qualified column reads the block's relation by.
+    pub(crate) qualifier: Option<String>,
 }
 
 impl Scope {

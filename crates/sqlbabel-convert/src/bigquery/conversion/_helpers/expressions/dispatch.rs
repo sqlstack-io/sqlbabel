@@ -129,13 +129,25 @@ fn field_text<'a>(payload: &'a Value, name: &str) -> Option<&'a str> {
 /// A column or a `WITH(...)` variable, read by name; in `ORDER BY` a name may be an output's.
 fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let column = understood(payload, "column", &["name", "table"])?;
-    if !field(column, "table").is_null() {
-        return Err(refused(
-            "column",
-            "no rule reads a qualified column".to_owned(),
-        ));
-    }
     let name = identifier(field(column, "name"))?;
+    if let table @ Value::Object(_) = field(column, "table") {
+        let table = identifier(table)?;
+        if !site
+            .scope
+            .qualifier
+            .as_ref()
+            .is_some_and(|qualifier| qualifier.eq_ignore_ascii_case(&table))
+        {
+            return Err(refused(
+                "column",
+                "no rule reads a qualified column".to_owned(),
+            ));
+        }
+        return site
+            .scope
+            .read(&name)
+            .map_err(|reason| unresolved_node("column", reason));
+    }
     if site.outputs
         && let Some(output) = site.scope.output(&name)
         && !site
