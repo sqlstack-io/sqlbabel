@@ -14,8 +14,8 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    AGGREGATE_RULE, CORR_ZERO_COVARIANCE_ERROR, FLOAT_AGGREGATE_DIVERGENCE,
-    FLOAT_AGGREGATE_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR,
+    AGGREGATE_RULE, APPROXIMATE_AGGREGATES, CORR_ZERO_COVARIANCE_ERROR, ESTIMATE_REFUSAL,
+    FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -38,6 +38,9 @@ pub(crate) fn plain_aggregate(
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     let name = name.to_ascii_uppercase();
+    if let Some(refusal) = estimated(&name) {
+        return Some(Err(refusal));
+    }
     known(&name).then(|| {
         aggregate(
             &Call {
@@ -84,6 +87,13 @@ pub(crate) fn windowed_aggregate(
     })
 }
 
+/// The refusal of an approximate aggregate, `None` for any other name.
+fn estimated(name: &str) -> Option<Refusal> {
+    APPROXIMATE_AGGREGATES
+        .contains(&name)
+        .then(|| outside_function(name, ESTIMATE_REFUSAL.to_owned()))
+}
+
 /// An `aggregate_function` node, or a `within_group` node holding one with its ORDER BY.
 pub(crate) fn aggregate_node(
     kind: &str,
@@ -111,6 +121,9 @@ pub(crate) fn aggregate_node(
         .as_str()
         .unwrap_or_default()
         .to_ascii_uppercase();
+    if let Some(refusal) = estimated(&name) {
+        return Err(refusal);
+    }
     if !known(&name) {
         return Err(refused_function(
             &name,

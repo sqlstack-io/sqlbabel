@@ -701,6 +701,18 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "without ORDER BY",
         },
         RefuseTestCase {
+            description: "APPROX_COUNT_DISTINCT, whose estimate comes from a sketch BigQuery does not publish",
+            query: "SELECT APPROX_COUNT_DISTINCT(x1) AS r FROM input",
+            expected_construct: "fn:APPROX_COUNT_DISTINCT",
+            expected_reason: "does not publish",
+        },
+        RefuseTestCase {
+            description: "APPROX_QUANTILES with IGNORE NULLS, which the parser reads as an aggregate node",
+            query: "SELECT APPROX_QUANTILES(x1, 2 IGNORE NULLS) AS r FROM input",
+            expected_construct: "fn:APPROX_QUANTILES",
+            expected_reason: "does not publish",
+        },
+        RefuseTestCase {
             description: "a case-insensitive COLLATE a comparison reads, which BigQuery compares ignoring case",
             query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') = 'A' AS r FROM input",
             expected_construct: "fn:COLLATE",

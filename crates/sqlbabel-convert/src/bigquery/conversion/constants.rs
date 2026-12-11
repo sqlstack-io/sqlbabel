@@ -61,6 +61,15 @@ pub const SCALAR_SUBQUERY_ERROR: &str =
 pub const WINDOW_RULE: &str = "bigquery.window";
 /// The parts of a window specification, which a window naming another may add to it.
 pub const WINDOW_PARTS: [&str; 3] = ["partition_by", "order_by", "frame"];
+/// BigQuery's approximate aggregates, whose results are estimates from sketches BigQuery does not publish.
+pub const APPROXIMATE_AGGREGATES: [&str; 4] = [
+    "APPROX_COUNT_DISTINCT",
+    "APPROX_QUANTILES",
+    "APPROX_TOP_COUNT",
+    "APPROX_TOP_SUM",
+];
+/// Why an approximate aggregate is refused: no DuckDB aggregate returns BigQuery's estimate.
+pub const ESTIMATE_REFUSAL: &str = "BigQuery returns an estimate from a sketch whose hash and size it does not publish, which no DuckDB aggregate reproduces: APPROX_COUNT_DISTINCT of 5000 distinct values is 5004";
 /// BigQuery's aggregate functions, which `GROUP BY ALL` leaves out of its keys.
 pub const AGGREGATE_FUNCTIONS: &[&str] = &[
     "ANY_VALUE",
