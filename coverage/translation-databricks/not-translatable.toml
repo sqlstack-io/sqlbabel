@@ -538,3 +538,22 @@ forms = [
   "db.functions.zstd-compress",
   "db.functions.zstd-decompress",
 ]
+
+[[group]]
+id = "volumes-storage-and-access-policies"
+reason = "Volumes are Unity Catalog objects that govern a storage area, with an owner, a storage location and a retention period for dropped volumes; creating, altering, dropping, undropping, describing or listing them reads or writes catalog metadata DuckDB has no object for. The connector commands GET, PUT INTO and REMOVE copy a file between the client and a volume path or delete one there, and DuckDB has no statement that copies or deletes a file. A partition's SET LOCATION repoints one partition of a table at a storage location, and DuckDB tables have neither partitions nor per-partition locations. A column's SET MASK and SHOW POLICIES write or read Unity Catalog access policies applied per querying principal, and DuckDB has neither policies nor principals."
+forms = [
+  "db.ddl.alter-table-manage-column.alter-change-set-mask",
+  "db.ddl.alter-table-manage-partition.partition-set-location",
+  "db.ddl.alter-volume",
+  "db.ddl.create-volume",
+  "db.ddl.drop-volume",
+  "db.ddl.undrop-volume",
+  "db.utility.connector-get",
+  "db.utility.connector-put-into",
+  "db.utility.connector-remove",
+  "db.utility.describe-volume",
+  "db.utility.show-policies",
+  "db.utility.show-volumes",
+  "db.utility.show-volumes-dropped",
+]
