@@ -27,7 +27,7 @@ pub(crate) struct Scope {
     pub(crate) tables: Vec<(String, Columns)>,
     /// The columns a join's USING merges, which an unqualified name reads.
     pub(crate) merged: Vec<(String, Emitted)>,
-    /// The scope of the query block around a subquery in one of its expressions, whose columns the subquery reads by its relation's name.
+    /// In a subquery's WHERE clause only, the scope of the query block around the subquery, whose columns the clause reads by its relation's name. Elsewhere, such as in an aggregate DuckDB would compute over the outer rows, a read of the outer block is refused.
     pub(crate) outer: Option<Box<Scope>>,
 }
 

@@ -30,7 +30,7 @@ pub(crate) type Relation = (String, Columns);
 pub(crate) struct Context<'a> {
     pub(crate) log: &'a ProvenanceLog,
     pub(crate) relations: &'a [Relation],
-    /// The scope of the query block around a subquery in one of its expressions.
+    /// The scope of the query block around a subquery in one of its expressions, which only the subquery's WHERE clause reads.
     pub(crate) outer: Option<&'a Scope>,
     /// Whether the outputs are written as the result, where BigQuery writes a NULL array as an empty one.
     pub(crate) top: bool,
@@ -158,7 +158,6 @@ pub(crate) fn select(
     };
     let mut scope = Scope {
         relations: cx.relations.to_vec(),
-        outer: cx.outer.cloned().map(Box::new),
         ..Scope::default()
     };
     if let Some(source) = &source {
@@ -204,7 +203,17 @@ pub(crate) fn select(
         outputs: false,
     };
     if let Some(filter) = clause(select, "where_clause")? {
-        let condition = expression(filter, row)?;
+        let filtered = Scope {
+            outer: cx.outer.cloned().map(Box::new),
+            ..scope.clone()
+        };
+        let condition = expression(
+            filter,
+            Site {
+                scope: &filtered,
+                ..row
+            },
+        )?;
         match condition.data_type {
             BigqueryType::Bool | BigqueryType::Null => {
                 sql.push_str(&format!(" WHERE {}", condition.sql));
@@ -239,7 +248,7 @@ pub(crate) fn select(
         .iter()
         .map(|(name, emitted)| (name.clone(), result_type(emitted.data_type)))
         .collect();
-    let shadowed = shadowing(&outputs, &scope.columns);
+    let shadowed = shadowing(&outputs, &scope);
     if flag(select, PIPE_ORDERED)
         && let Some(output) = &shadowed
     {
@@ -292,11 +301,28 @@ pub(crate) fn select(
             sql.push_str(&format!(" {keyword} {}", condition.sql));
         }
     }
-    if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
+    let ordered = select.get("order_by").filter(|order| !order.is_null());
+    if let Some(order_by) = ordered {
+        if let Some(output) = &shadowed
+            && reads_name(order_by, output)
+        {
+            return Err(outside(
+                "order_by",
+                format!(
+                    "the select item `{output}` shares its name with a column ORDER BY could read"
+                ),
+            ));
+        }
         sql.push_str(&format!(" ORDER BY {}", order(order_by, named)?));
     }
     for (name, keyword) in [("limit", "LIMIT"), ("offset", "OFFSET")] {
         if let Some(count) = clause(select, name)? {
+            if ordered.is_none() {
+                return Err(outside(
+                    name,
+                    format!("BigQuery's {keyword} without ORDER BY keeps rows in no stated order"),
+                ));
+            }
             sql.push_str(&format!(" {keyword} {}", row_count(count, name)?));
         }
     }
@@ -444,16 +470,34 @@ fn starred(star: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted, bool)>,
     }
 }
 
-/// A select item whose name is also a column's but which is not that column, so a bare name could mean either.
-fn shadowing(outputs: &[(String, Emitted)], columns: &Columns) -> Option<String> {
-    for (name, emitted) in outputs {
-        for (column, _) in columns.iter() {
-            if column.eq_ignore_ascii_case(name) && emitted.sql != quoted(column) {
-                return Some(name.clone());
+/// The first select item named as a column the block reads whose value is not that column's, which a clause reading the name may take for either.
+fn shadowing(outputs: &[(String, Emitted)], scope: &Scope) -> Option<String> {
+    outputs
+        .iter()
+        .find(|(name, emitted)| {
+            scope
+                .read(name)
+                .is_ok_and(|column| column.sql != emitted.sql)
+        })
+        .map(|(name, _)| name.clone())
+}
+
+/// Whether `node` reads the unqualified column `name` outside its subqueries.
+fn reads_name(node: &Value, name: &str) -> bool {
+    match node {
+        Value::Object(map) => map.iter().any(|(kind, payload)| match kind.as_str() {
+            "subquery" | "select" | "exists" => false,
+            "column" => {
+                payload.get("table").is_none_or(Value::is_null)
+                    && payload.get("name").is_some_and(|read| {
+                        identifier(read).is_ok_and(|read| read.eq_ignore_ascii_case(name))
+                    })
             }
-        }
+            _ => reads_name(payload, name),
+        }),
+        Value::Array(items) => items.iter().any(|item| reads_name(item, name)),
+        _ => false,
     }
-    None
 }
 
 /// An aggregate's or a window's ORDER BY keys as [`order`] writes them, refused when one is a constant.
@@ -723,6 +767,13 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
             return Err(outside(
                 "ordered",
                 "no rule orders FLOAT64 values, which may be NaN".to_owned(),
+            ));
+        }
+        if key.data_type.range_element().is_some() {
+            return Err(outside(
+                "ordered",
+                "BigQuery orders a RANGE's NULL bounds first, which DuckDB's struct order does not"
+                    .to_owned(),
             ));
         }
         let direction = ["", " DESC"][usize::from(flag(ordered, "desc"))];

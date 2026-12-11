@@ -590,6 +590,42 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule reads unqualified",
         },
         RefuseTestCase {
+            description: "a subquery's aggregate over a column of the row around it, which DuckDB would compute over the outer rows",
+            query: "SELECT (SELECT COUNT(o.x1) FROM input AS i) AS r FROM input AS o",
+            expected_construct: "node:column",
+            expected_reason: "qualified column",
+        },
+        RefuseTestCase {
+            description: "ORDER BY a select item named as a joined column, which BigQuery reads as the item and DuckDB as the column",
+            query: "SELECT -b.o AS o FROM input AS a JOIN (SELECT ordinal AS o FROM input) AS b ON a.ordinal = b.o ORDER BY o",
+            expected_construct: "node:order_by",
+            expected_reason: "ORDER BY could read",
+        },
+        RefuseTestCase {
+            description: "LIMIT without ORDER BY, whose rows BigQuery keeps in no stated order",
+            query: "SELECT x1 FROM input LIMIT 1",
+            expected_construct: "node:limit",
+            expected_reason: "without ORDER BY",
+        },
+        RefuseTestCase {
+            description: "ARRAY_AGG without ORDER BY, whose elements BigQuery collects in no stated order",
+            query: "SELECT ARRAY_AGG(x1 IGNORE NULLS) AS r FROM input",
+            expected_construct: "fn:ARRAY_AGG",
+            expected_reason: "without ORDER BY",
+        },
+        RefuseTestCase {
+            description: "ROW_NUMBER over a window that orders no rows",
+            query: "SELECT ROW_NUMBER() OVER () AS r FROM input",
+            expected_construct: "fn:ROW_NUMBER",
+            expected_reason: "orders its rows",
+        },
+        RefuseTestCase {
+            description: "DISTINCT INTERVAL values, of which BigQuery keeps whichever spelling the first row has",
+            query: "SELECT DISTINCT MAKE_INTERVAL(day => x1) AS r FROM input",
+            expected_construct: "node:group_by",
+            expected_reason: "INTERVAL key",
+        },
+        RefuseTestCase {
             description: "a pipe SELECT after ORDER BY whose item takes a name the ORDER BY read as a column",
             query: "FROM input |> ORDER BY x1 |> SELECT ordinal AS x1",
             expected_construct: "node:order_by",

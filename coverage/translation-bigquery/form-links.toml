@@ -101,14 +101,11 @@ forms = ["bq.expressions.operators.is-distinct-from-operator", "bq.expressions.o
 constructs = ["node:null_safe_neq"]
 forms = ["bq.expressions.operators.is-distinct-from-operator", "bq.expressions.operators.op-is-not-distinct-from"]
 
-# `[NOT] BETWEEN`, `[NOT] IN` over a list, and `IS [NOT]` NULL, TRUE and FALSE; NOT is part of each form.
+# `[NOT] BETWEEN` and `IS [NOT]` NULL, TRUE and FALSE; NOT is part of each form. `[NOT] IN` is in the
+# IN forms' cited group below.
 [[link]]
 constructs = ["node:between"]
 forms = ["bq.expressions.operators.op-not-between"]
-
-[[link]]
-constructs = ["node:in"]
-forms = ["bq.expressions.operators.op-not-in"]
 
 [[link]]
 constructs = ["node:is_null"]
@@ -296,7 +293,8 @@ reason = "IS over the name UNKNOWN is read only by the IS UNKNOWN forms' cited c
 
 # A row comparison `(a, b) = (c, d)`: a tuple beside an equality. A tuple alone is also a WITH
 # expression's list of bindings, a quantified LIKE's patterns and a pipe operator's list, which belong
-# to those forms' grammar.
+# to those forms' grammar. A pipe statement that also compares with `=` holds both keys; the only
+# recorded one, the JOIN pipe's, is refused, and conversion refuses every tuple.
 [[link]]
 constructs = ["node:tuple", "node:eq"]
 forms = ["bq.expressions.data-types.tuple-syntax"]
@@ -459,10 +457,10 @@ forms = [
   "bq.expressions.format-elements.format-year-part-as-string",
 ]
 
-# JSON literals read as a cast of a string to JSON.
+# An array literal and ARRAY(subquery) read as one call of ARRAY.
 [[cited_forms]]
-forms = ["bq.expressions.lexical.array"]
-reason = "An array literal [a, b] reads as a call of ARRAY, as ARRAY(subquery) does; its cases must write the literal."
+forms = ["bq.expressions.lexical.array", "bq.functions.array.array"]
+reason = "An array literal [a, b] and ARRAY(subquery) read as one call of ARRAY; each form's cases must write its own spelling."
 constructs = ["fn:ARRAY"]
 
 [[cited_forms]]
@@ -506,9 +504,12 @@ constructs = ["fn:MAKE_INTERVAL"]
 constructs = ["clause:where"]
 forms = ["bq.query.where"]
 
-[[link]]
-constructs = ["clause:group_by"]
+# GROUP BY in a query block. The pipe AGGREGATE's GROUP BY reads as the same clause, so the form is
+# credited only by its own cases.
+[[cited_forms]]
 forms = ["bq.query.group-by.by"]
+reason = "A query block's GROUP BY and a pipe AGGREGATE's GROUP BY read as one clause; its cases must write a GROUP BY clause."
+constructs = ["clause:group_by"]
 
 [[link]]
 constructs = ["clause:group_by_all"]
@@ -602,40 +603,48 @@ forms = ["bq.query.select.select-as-struct"]
 constructs = ["node:select", "clause:select_kind"]
 forms = ["bq.query.select.select-as-struct"]
 
-# UNION, INTERSECT and EXCEPT with ALL, DISTINCT or BY NAME, and the pipe operators that run them.
-[[link]]
+# UNION, INTERSECT and EXCEPT with ALL, DISTINCT or BY NAME. The UNION, INTERSECT and EXCEPT pipe
+# operators read as the same nodes, so the form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.query.set-operators"]
+reason = "A set operation between queries and the pipe operator running one read as one node; its cases must write two queries joined by the operator."
 constructs = ["node:union"]
-forms = ["bq.query.set-operators"]
 
-[[link]]
+[[cited_forms]]
+forms = ["bq.query.set-operators"]
+reason = "A set operation between queries and the pipe operator running one read as one node; its cases must write two queries joined by the operator."
 constructs = ["node:intersect"]
-forms = ["bq.query.set-operators"]
 
-[[link]]
-constructs = ["node:except"]
+[[cited_forms]]
 forms = ["bq.query.set-operators"]
+reason = "A set operation between queries and the pipe operator running one read as one node; its cases must write two queries joined by the operator."
+constructs = ["node:except"]
 
 [[no_form]]
-constructs = ["clause:union_all", "clause:union_distinct", "clause:union_by_name", "clause:intersect_distinct", "clause:except_distinct", "spelling:except"]
-reason = "The ALL, DISTINCT and BY NAME of a set operation are part of the set operators' grammar, which links by its node; EXCEPT is also the keyword of SELECT * EXCEPT, part of SELECT's grammar."
+constructs = ["node:union", "node:intersect", "node:except", "clause:union_all", "clause:union_distinct", "clause:union_by_name", "clause:intersect_distinct", "clause:except_distinct", "spelling:except"]
+reason = "A set operation, with its ALL, DISTINCT or BY NAME, is read only by the set operators form's cited cases and by the pipe forms; EXCEPT is also the keyword of SELECT * EXCEPT, part of SELECT's grammar."
 
-# Joins: the ON form documents the join operation and every join type, the USING form its USING list,
-# and a parenthesized join with its conditions after it the consecutive join conditions form.
-[[link]]
+# Joins: the ON form is a join's ON condition, the USING form its USING list, and a parenthesized join
+# with its conditions after it the consecutive join conditions form. No key tells an ON condition from
+# a USING list or no condition, so the ON form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.query.join-operation.on"]
+reason = "A join reads as its join type whatever its condition; the form's cases must write ON."
 constructs = ["join:inner"]
-forms = ["bq.query.join-operation.on"]
 
-[[link]]
+[[cited_forms]]
+forms = ["bq.query.join-operation.on"]
+reason = "A join reads as its join type whatever its condition; the form's cases must write ON."
 constructs = ["join:left"]
-forms = ["bq.query.join-operation.on"]
 
-[[link]]
+[[cited_forms]]
+forms = ["bq.query.join-operation.on"]
+reason = "A join reads as its join type whatever its condition; the form's cases must write ON."
 constructs = ["join:full"]
-forms = ["bq.query.join-operation.on"]
 
-[[link]]
-constructs = ["join:cross"]
-forms = ["bq.query.join-operation.on"]
+[[no_form]]
+constructs = ["join:inner", "join:left", "join:full", "join:cross"]
+reason = "A join type is part of the join operation's grammar, which the ON, USING and consecutive join conditions forms document."
 
 [[link]]
 constructs = ["clause:join_using"]
@@ -719,18 +728,27 @@ reason = "A subquery in an expression and one in FROM read as one subquery node;
 constructs = ["node:subquery"]
 
 [[cited_forms]]
-forms = ["bq.expressions.operators.in-operator", "bq.expressions.subqueries.in-subqueries", "bq.expressions.subqueries.in-subqueries.in-subqueries"]
-reason = "x IN (list), x IN UNNEST(array) and x IN (SELECT ...) read as one IN node; each form's cases must write its own right-hand side."
+forms = ["bq.expressions.operators.op-not-in", "bq.expressions.operators.in-operator", "bq.expressions.subqueries.in-subqueries", "bq.expressions.subqueries.in-subqueries.in-subqueries"]
+reason = "x [NOT] IN (list), x IN UNNEST(array) and x IN (SELECT ...) read as one IN node; each form's cases must write its own right-hand side."
 constructs = ["node:in"]
+
+[[no_form]]
+constructs = ["node:in"]
+reason = "IN is read only by the IN forms' cited cases."
 
 [[no_form]]
 constructs = ["node:subquery"]
 reason = "A subquery is read only by the subquery forms' cited cases and by the EXISTS, PIVOT and UNPIVOT forms that link their own nodes."
 
 # HAVING MAX and HAVING MIN inside an aggregate call read as one node with the bound kept on it.
-[[link]]
-constructs = ["node:having_max"]
+[[cited_forms]]
 forms = ["bq.expressions.aggregate-function-calls.having-max-clause", "bq.expressions.aggregate-function-calls.having-min-clause"]
+reason = "HAVING MAX and HAVING MIN share one tree shape; each form's cases must write its own bound."
+constructs = ["node:having_max"]
+
+[[no_form]]
+constructs = ["node:having_max"]
+reason = "HAVING MAX and HAVING MIN are read only by their forms' cited cases."
 
 [[no_form]]
 constructs = ["node:within_group"]
@@ -745,6 +763,8 @@ forms = ["bq.expressions.data-types.array"]
 constructs = ["cast:OBJECT"]
 forms = ["bq.expressions.data-types.struct"]
 
+# STRUCT constructors. A typed STRUCT<...>(...) holds every key a typeless STRUCT(...) does, so it
+# reaches the typeless form too; conversion refuses every STRUCT, so neither form is credited.
 [[link]]
 constructs = ["fn:STRUCT"]
 forms = ["bq.expressions.data-types.typeless-struct-syntax"]
@@ -753,8 +773,9 @@ forms = ["bq.expressions.data-types.typeless-struct-syntax"]
 constructs = ["fn:STRUCT", "cast:OBJECT"]
 forms = ["bq.expressions.data-types.typed-struct-syntax"]
 
-# A STRUCT input column, whose refusal names its data type. Reading one of its fields as x1.b writes
-# no key of its own, so the refusal counts against the field access operator too.
+# A STRUCT input column refuses at its data type, whatever reads it. A field read as column.field
+# writes no key of its own, so the refusal counts against the field access form too; for the STRUCT
+# subscript cases that also charges field access, which only lowers the measure.
 [[link]]
 constructs = ["node:data_type"]
 forms = ["bq.expressions.data-types.struct", "bq.expressions.operators.field-access-operator"]

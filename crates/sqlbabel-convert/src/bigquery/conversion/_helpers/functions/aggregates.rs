@@ -176,6 +176,12 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
             format!("no rule converts {name} with IGNORE NULLS"),
         ));
     }
+    if call.order.is_none() && (collects || matches!(name, "STRING_AGG")) {
+        return Err(outside_function(
+            name,
+            format!("BigQuery's {name} without ORDER BY collects its values in no stated order"),
+        ));
+    }
     if call.order.is_some() && !collects && !matches!(name, "STRING_AGG") {
         return Err(outside_function(
             name,
