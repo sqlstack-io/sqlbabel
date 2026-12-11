@@ -10789,7 +10789,7 @@ id = "db.functions.from-json.t013"
 form = "db.functions.from-json"
 kind = "type_combination"
 target = "STRING"
-note = "from_json into a top-level ARRAY<INT> and a MAP<STRING, INT>, with NULL elements, an empty array, a repeated key and JSON null. Hand-written for the trial-end recording."
+note = "from_json into a top-level ARRAY<INT> and a MAP<STRING, INT>, with NULL elements, an empty array and JSON null. Hand-written for the trial-end recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/from-json.more.np.hand.toml#p003"]
@@ -10804,6 +10804,28 @@ note = "from_json into a STRING field of an object, an array, a decimal with a t
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/from-json.more.np.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.from-json.t015"
+form = "db.functions.from-json"
+kind = "type_combination"
+target = "STRING"
+note = "from_json into a top-level MAP<STRING, INT> of objects that repeat a key. Hand-written for session 12."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/from-json.more.np.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.from-json.t016"
+form = "db.functions.from-json"
+kind = "type_combination"
+target = "STRING"
+note = "from_json into a top-level ARRAY<INT> of objects that repeat a key. Hand-written for session 12."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/from-json.more.np.hand.toml#p007"]
 required = true
 
 [[obligation]]
@@ -28253,6 +28275,17 @@ cases = ["cases/translation/functions/schema-of-csv.more.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.schema-of-csv.t011"
+form = "db.functions.schema-of-csv"
+kind = "type_combination"
+target = "INT"
+note = "schema_of_csv of numbers, booleans, dates, timestamps, quoted fields, empty fields and NaN, without an empty record. Hand-written for session 12."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/schema-of-csv.more.np.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.schema-of-csv.t002"
 form = "db.functions.schema-of-csv"
 kind = "type_combination"
@@ -45003,6 +45036,17 @@ note = "unix_nanos of microsecond timestamps, which Databricks rejects: it takes
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/unix-nanos.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.unix-nanos.t006"
+form = "db.functions.unix-nanos"
+kind = "type_combination"
+target = "STRING"
+note = "unix_nanos of nanosecond timestamps, which Databricks rejects: TIMESTAMP(9) needs nanosecond timestamp types, which the session does not enable. Hand-written for session 12."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/unix-nanos.s12.hand.toml#p001"]
 required = true
 
 [[obligation]]

@@ -1,12 +1,12 @@
 //! The read check's bodies: the full check, and the fast check falling back to it.
 
 use crate::macros::_helpers::guards::{
-    bound, keys_repeated, long_decimal_pattern, quoted, site_fidelity_error, unreadable,
-    zero_fractions_whole,
+    bound, keys_repeated, keys_repeated_below_root, long_decimal_pattern, quoted,
+    site_fidelity_error, unreadable, zero_fractions_whole,
 };
 use crate::macros::constants::{
-    DATABRICKS_JSON_READ_V1, JSON_READ_V1, JSON_READ_V2, OBJECTS_PARAMETER, SITE_PARAMETER,
-    TEXT_PARAMETER, TRYING_PARAMETER, VALUES_PARAMETER,
+    DATABRICKS_JSON_READ_V1, DATABRICKS_JSON_READ_V2, JSON_READ_V1, JSON_READ_V2,
+    OBJECTS_PARAMETER, SITE_PARAMETER, TEXT_PARAMETER, TRYING_PARAMETER, VALUES_PARAMETER,
 };
 use crate::macros::main::helper_call::helper_call;
 use crate::macros::models::{BracketCount, JsonReader};
@@ -38,6 +38,11 @@ pub(crate) fn databricks_read_body() -> String {
     full_read(BracketCount::InitialValue, JsonReader::Databricks)
 }
 
+/// `databricks_json_read_v2`'s body: `databricks_json_read_v1`'s, but admitting a key the top-level object repeats.
+pub(crate) fn databricks_array_read_body() -> String {
+    full_read(BracketCount::InitialValue, JsonReader::DatabricksArray)
+}
+
 /// `json_checked_v1`'s body, falling back to `json_read_v1`.
 pub(crate) fn checked_body() -> String {
     fast_read(JSON_READ_V1)
@@ -53,6 +58,27 @@ pub(crate) fn databricks_checked_body() -> String {
     fast_read(DATABRICKS_JSON_READ_V1)
 }
 
+/// `databricks_json_checked_v2`'s body: plain JSON whose objects below the top level repeat no key read as it is, anything else through `databricks_json_read_v2`.
+pub(crate) fn databricks_array_checked_body() -> String {
+    let t = "json_text";
+    bound(
+        TEXT_PARAMETER,
+        t,
+        &format!(
+            "(CASE WHEN regexp_full_match({t}, '{pattern}') AND json_valid({t}) \
+             AND NOT {repeated} THEN json({t}) ELSE {full} END)",
+            pattern = quoted(&cleared_pattern()),
+            repeated = keys_repeated_below_root(&format!(
+                "(CASE WHEN json_valid({t}) THEN json({t}) ELSE '[]' END)"
+            )),
+            full = helper_call(
+                DATABRICKS_JSON_READ_V2,
+                &[SITE_PARAMETER, t, TRYING_PARAMETER]
+            ),
+        ),
+    )
+}
+
 /// The full check: the text as DuckDB `JSON`, blank text NULL, raising where `reader` may differ.
 fn full_read(count: BracketCount, reader: JsonReader) -> String {
     let engine = reader.engine();
@@ -61,8 +87,11 @@ fn full_read(count: BracketCount, reader: JsonReader) -> String {
         "regexp_extract_all({}, '{JSON_NUMBER_PATTERN}')",
         outside_strings("CAST(json(r['t']) AS VARCHAR)")
     );
-    let duplicates =
-        keys_repeated("(CASE WHEN json_valid(json_source) THEN json(json_source) ELSE '[]' END)");
+    let document = "(CASE WHEN json_valid(json_source) THEN json(json_source) ELSE '[]' END)";
+    let duplicates = match reader {
+        JsonReader::DatabricksArray => keys_repeated_below_root(document),
+        JsonReader::Snowflake | JsonReader::Databricks => keys_repeated(document),
+    };
     let body = format!(
         "(CASE WHEN r['t'] IS NULL THEN NULL WHEN regexp_full_match(r['t'], ' *') THEN NULL \
          WHEN NOT r['valid'] THEN (CASE WHEN {TRYING_PARAMETER} AND {unreadable} THEN NULL \
@@ -96,7 +125,8 @@ fn full_read(count: BracketCount, reader: JsonReader) -> String {
                  repeated := {duplicates})",
                 match reader {
                     JsonReader::Snowflake => zero_fractions_whole("json_source"),
-                    JsonReader::Databricks => "json_source".to_owned(),
+                    JsonReader::Databricks | JsonReader::DatabricksArray =>
+                        "json_source".to_owned(),
                 }
             ),
             "r",
@@ -116,7 +146,7 @@ fn number_checks(tokens: &str, reader: JsonReader) -> String {
         JsonReader::Snowflake => {
             format!("WHEN regexp_matches({tokens}, '{unsafe_tokens}') THEN {numbers}")
         }
-        JsonReader::Databricks => {
+        JsonReader::Databricks | JsonReader::DatabricksArray => {
             let exponent = quoted(JSON_EXPONENT_NUMBER_PATTERN);
             let admitted = format!(
                 "regexp_replace(regexp_replace({tokens}, '{exponent}', '0', 'g'), '{}', '0\\1', 'g')",
