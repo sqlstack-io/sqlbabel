@@ -9,6 +9,7 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 use crate::databricks::clocks::constants::{CLOCK_DEFAULT_REASON, CLOCK_IN_TRANSACTION_REASON};
 use crate::databricks::clocks::main::_reads_clock::reads_clock;
 use crate::databricks::conversion::_helpers::effects::alter::alter_table;
+use crate::databricks::conversion::_helpers::effects::ansi::without_ansi;
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::functions::{
     create_function, drop_function, inlined,
@@ -36,6 +37,7 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
 use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::settings::constants::ANSI_SETTING;
 use crate::databricks::statement_keys::main::_refusal_keys::refusal_keys;
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -92,6 +94,19 @@ pub(crate) fn effect_node(
         true => lower_case_session(node)?,
         false => node,
     };
+    let session_statement = matches!(
+        node_kind(&node),
+        Some(("set_statement" | "reset_statement", _))
+    );
+    let without_ansi_mode = catalog.ansi_off
+        && catalog
+            .unreset
+            .iter()
+            .all(|(setting, _)| setting == ANSI_SETTING);
+    let node = match (catalog.unreset.first(), session_statement) {
+        (Some((_, key)), false) if without_ansi_mode => without_ansi(node, key)?,
+        _ => node,
+    };
     let Some((kind, payload)) = node_kind(&node) else {
         return Err(refused(
             "statement",
@@ -99,7 +114,8 @@ pub(crate) fn effect_node(
         ));
     };
     if let Some((setting, key)) = catalog.unreset.first()
-        && !matches!(kind, "set_statement" | "reset_statement")
+        && !session_statement
+        && !without_ansi_mode
     {
         return Err(refused_syntax(
             key,

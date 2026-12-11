@@ -16,6 +16,10 @@ pub(crate) const EVALUATION_SETTINGS: &[(&str, Option<&str>)] = &[
     ("ANSI_MODE", Some("true")),
     ("LEGACY_TIME_PARSER_POLICY", None),
 ];
+/// The setting whose SET to FALSE makes Databricks give NULL where ANSI mode raises.
+pub(crate) const ANSI_SETTING: &str = "ANSI_MODE";
+/// The value of ANSI_SETTING under which the rule for statements without ANSI mode applies; any other value but the start value is refused.
+pub(crate) const ANSI_OFF: &str = "false";
 /// The value `SET QUERY_TAGS['key'] = UNSET` gives to remove a tag.
 pub(crate) const UNSET_TAG: &str = "UNSET";
 /// The name a SET item has in `SET -v`, which lists every setting with its meaning.
