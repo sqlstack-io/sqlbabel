@@ -2,7 +2,7 @@ use crate::helpers::databricks_column;
 use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
 
 #[test]
-fn given_a_geometry_given_an_srid_when_running_then_duckdb_returns_what_databricks_returned() {
+fn given_recorded_shapes_and_srids_when_running_then_duckdb_returns_what_databricks_returned() {
     let test_cases = [
         ChainValueTestCase {
             description: "ST_SETSRID of a column SRID keeps each row's SRID, and NULL for a NULL shape or SRID",
@@ -50,11 +50,21 @@ fn given_a_geometry_given_an_srid_when_running_then_duckdb_returns_what_databric
 }
 
 #[test]
-fn given_an_srid_no_recording_shows_when_running_then_duckdb_raises() {
+fn given_a_shape_or_srid_no_recording_shows_when_running_then_duckdb_raises() {
     let test_cases = [
         RunErrorTestCase {
             description: "ST_SETSRID of a column SRID no recording shows raises rather than guessing whether Databricks accepts it",
             sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES ('POINT(1 2)', 1234) AS t(x1, x2)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "ST_SETSRID evaluates its shape before its SRID, so text that is no WKT raises even beside a NULL SRID",
+            sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES ('not wkt', CAST(NULL AS INT)) AS t(x1, x2)",
+            expected_mention: "the text is no WKT shape",
+        },
+        RunErrorTestCase {
+            description: "the GEOGRAPHY readers read only WKT written as its shape is, as no recording shows them reading another letter case",
+            sql: "SELECT st_astext(st_geogfromtext(x1)) AS r FROM VALUES ('point(1 2)') AS t(x1)",
             expected_mention: "no recording shows how Databricks reads this shape",
         },
         RunErrorTestCase {

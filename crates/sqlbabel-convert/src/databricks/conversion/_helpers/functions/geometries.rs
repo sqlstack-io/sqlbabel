@@ -22,6 +22,8 @@ const WKT_WORDS: &str = "POINT|LINESTRING|POLYGON|MULTI|GEOMETRY|CIRCULARSTRING|
 
 /// The EWKT prefix of the SRIDs a GEOMETRY(ANY) read from text is recorded with, capturing the SRID; text with another prefix reads as no recorded shape.
 const EWKT_PREFIX: &str = "^SRID=(4326|3857);";
+/// The lambda parameter ST_SETSRID binds its evaluated shape to.
+const SRID_SHAPE_BOUND: &str = "geo_srid_shape";
 /// The SRIDs the recordings show a GEOMETRY taking from an SRID argument; another SRID raises, as no recording shows whether Databricks accepts it.
 const RECORDED_SRIDS: [u32; 3] = [0, 3857, 4326];
 
@@ -35,6 +37,7 @@ pub(crate) fn geometry_rewrite(name: &str) -> Option<Rewrite> {
                     DatabricksType::Geometry(Some(0)),
                 )?,
                 srid,
+                false,
             ),
             _ => from_wkt(values, DatabricksType::Geometry(Some(0))),
         },
@@ -48,12 +51,13 @@ pub(crate) fn geometry_rewrite(name: &str) -> Option<Rewrite> {
                     DatabricksType::Geometry(Some(0)),
                 )?,
                 srid,
+                false,
             ),
             _ => from_wkb(values, DatabricksType::Geometry(Some(0))),
         },
         "ST_SETSRID" => |values| match values {
             [shape, srid] if matches!(shape.data_type, DatabricksType::Geometry(_)) => {
-                with_srid(shape, srid)
+                with_srid(shape, srid, true)
             }
             _ => None,
         },
@@ -92,7 +96,7 @@ fn from_wkt(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
         (&wkt_rejected(s), &rejected(WKT_REJECTED)),
         &format!(
             "(CASE WHEN {} THEN {} ELSE {} END)",
-            wkt_read(s, &shape),
+            wkt_read(s, &shape, matches!(shape_type, DatabricksType::Geometry(_))),
             wkt_in_range(&shape, &shape_type),
             raise(UNRECORDED_SHAPE_ERROR)
         ),
@@ -115,7 +119,7 @@ fn from_wkb(values: &[Emitted], shape_type: DatabricksType) -> Option<Emitted> {
         (&wkb_rejected(s), &rejected(WKB_REJECTED)),
         &format!(
             "(CASE WHEN {} THEN {} ELSE {} END)",
-            wkb_read(s, &shape),
+            wkb_read(s, &shape, matches!(shape_type, DatabricksType::Geometry(_))),
             in_range(&shape, &shape_type),
             raise(UNRECORDED_SHAPE_ERROR)
         ),
@@ -170,7 +174,7 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
                 WKT_REJECTED,
                 format!(
                     "(CASE WHEN {} THEN {} WHEN {} THEN {} ELSE {} END)",
-                    wkt_read(&text, &wkt),
+                    wkt_read(&text, &wkt, any_geometry),
                     in_range(&wkt, &shape_type),
                     geojson_read(s, &geojson),
                     in_range(&geojson, &shape_type),
@@ -185,7 +189,7 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
                 WKB_REJECTED,
                 format!(
                     "(CASE WHEN {} THEN {} ELSE {} END)",
-                    wkb_read(s, &wkb),
+                    wkb_read(s, &wkb, any_geometry),
                     in_range(&wkb, &shape_type),
                     raise(UNRECORDED_SHAPE_ERROR)
                 ),
@@ -203,7 +207,7 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
              THEN CAST(regexp_extract({s}, '{EWKT_PREFIX}', 1) AS INTEGER) WHEN {} THEN 0 \
              ELSE {GEOGRAPHY_SRID} END)[1]",
             value.sql,
-            wkt_read(&text, &wkt)
+            wkt_read(&text, &wkt, true)
         ),
         _ => "0".to_owned(),
     };
@@ -218,8 +222,8 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
     })
 }
 
-/// The GEOMETRY `shape` with the SRID `srid`, an INT: a GEOMETRY(srid) for a recorded SRID written as a literal, else a GEOMETRY(ANY) holding the SRID, NULL where `srid` is NULL and raising for an SRID no recording shows.
-fn with_srid(shape: &Emitted, srid: &Emitted) -> Option<Emitted> {
+/// The GEOMETRY `shape` with the SRID `srid`, an INT: a GEOMETRY(srid) for a recorded SRID written as a literal, else a GEOMETRY(ANY) holding the SRID, NULL where `srid` is NULL and raising for an SRID no recording shows. Where `shape_first`, as for ST_SETSRID, whose shape argument Databricks evaluates before it, the shape is evaluated even when `srid` is NULL, so a shape that raises still raises.
+fn with_srid(shape: &Emitted, srid: &Emitted, shape_first: bool) -> Option<Emitted> {
     if srid.data_type != DatabricksType::Int {
         return None;
     }
@@ -233,18 +237,28 @@ fn with_srid(shape: &Emitted, srid: &Emitted) -> Option<Emitted> {
         ));
     }
     let recorded = RECORDED_SRIDS.map(|srid| srid.to_string()).join(", ");
-    Some(Emitted {
-        srid: Some(srid.sql.clone()),
-        ..typed(
-            format!(
-                "(CASE WHEN {s} IS NULL THEN CAST(NULL AS GEOMETRY) WHEN {s} NOT IN ({recorded}) \
-                 THEN {} ELSE {} END)",
-                raise(UNRECORDED_SHAPE_ERROR),
-                shape.sql,
-                s = srid.sql
-            ),
-            DatabricksType::Geometry(None),
+    let s = &srid.sql;
+    let checked = |shape: &str| {
+        format!(
+            "CASE WHEN {shape} IS NULL OR {s} IS NULL THEN CAST(NULL AS GEOMETRY) WHEN {s} NOT IN ({recorded}) \
+             THEN {} ELSE {shape} END",
+            raise(UNRECORDED_SHAPE_ERROR)
         )
+    };
+    let sql = match shape_first {
+        true => format!(
+            "list_transform([{}], lambda {SRID_SHAPE_BOUND}: {})[1]",
+            shape.sql,
+            checked(SRID_SHAPE_BOUND)
+        ),
+        false => format!(
+            "(CASE WHEN {s} IS NULL THEN CAST(NULL AS GEOMETRY) ELSE ({}) END)",
+            checked(&shape.sql)
+        ),
+    };
+    Some(Emitted {
+        srid: Some(s.clone()),
+        ..typed(sql, DatabricksType::Geometry(None))
     })
 }
 
@@ -254,15 +268,21 @@ fn as_text(values: &[Emitted]) -> Option<Emitted> {
     shape.data_type.is_shape().then(|| {
         written(
             shape,
-            &format!("replace(replace(ST_AsText({GEOMETRY_BOUND}), ', ', ','), ' (', '(')"),
-            &format!(
-                "({} AND {})",
-                recorded(GEOMETRY_BOUND),
-                whole_coordinates(GEOMETRY_BOUND)
-            ),
+            &databricks_wkt(GEOMETRY_BOUND),
+            &written_alike(GEOMETRY_BOUND),
             DatabricksType::String,
         )
     })
+}
+
+/// The WKT of `shape` as Databricks writes it: without a space before a parenthesis or after a comma.
+fn databricks_wkt(shape: &str) -> String {
+    format!("replace(replace(ST_AsText({shape}), ', ', ','), ' (', '(')")
+}
+
+/// Whether Databricks writes `shape` as DuckDB does once spaced alike: a recorded shape of whole-number coordinates.
+fn written_alike(shape: &str) -> String {
+    format!("({} AND {})", recorded(shape), whole_coordinates(shape))
 }
 
 /// `ST_ASBINARY(g)` or `ST_ASWKB(g)`: the shape's little-endian WKB.
@@ -369,24 +389,35 @@ fn wkb_rejected(b: &str) -> String {
     format!("(octet_length({b}) < 5 OR left(hex({b}), 2) NOT IN ('00', '01'))")
 }
 
-/// Whether the WKT text `s` reads as `shape`, a recorded shape, both written alike: `s` is the shape's own text up to letter case, runs of spaces and spaces around parentheses and commas, as the recordings show Databricks reading `point ( 1   2 )`.
-fn wkt_read(s: &str, shape: &str) -> String {
+/// Whether the WKT text `s` reads as `shape`, a recorded shape, both written alike: `s` is the shape's own text up to spaces around parentheses and commas, and, for a GEOMETRY where `widened`, letter case and runs of spaces, as the recordings show Databricks reading `point ( 1   2 )`.
+fn wkt_read(s: &str, shape: &str, widened: bool) -> String {
+    let text = match widened {
+        true => format!(
+            "upper(regexp_replace(regexp_replace({s}, ' +', ' ', 'g'), ' *([(),]) *', '\\1', 'g'))"
+        ),
+        false => format!("regexp_replace({s}, ' *([(),]) *', '\\1', 'g')"),
+    };
     format!(
-        "coalesce({shape} IS NOT NULL AND {} AND upper(regexp_replace(regexp_replace({s}, ' +', ' ', 'g'), ' *([(),]) *', '\\1', 'g')) \
-         = replace(replace(ST_AsText({shape}), ', ', ','), ' (', '('), FALSE)",
-        recorded(shape)
+        "coalesce({shape} IS NOT NULL AND {} AND {text} = {}, FALSE)",
+        recorded(shape),
+        databricks_wkt(shape)
     )
 }
 
-/// Whether the WKB bytes `b` read as `shape`, a recorded shape whose own little-endian WKB they are, or, for a 2D point, whose own big-endian WKB they are; any other big-endian bytes, such as EWKB whose SRID DuckDB drops, read as no recorded shape.
-fn wkb_read(b: &str, shape: &str) -> String {
+/// Whether the WKB bytes `b` read as `shape`, a recorded shape whose own little-endian WKB they are, or, for a GEOMETRY 2D point where `widened`, whose own big-endian WKB they are; any other big-endian bytes, such as EWKB whose SRID DuckDB drops, read as no recorded shape.
+fn wkb_read(b: &str, shape: &str, widened: bool) -> String {
     let wkb = format!("hex(ST_AsWKB({shape}))");
+    let big_endian_point = match widened {
+        true => format!(
+            " OR (left({wkb}, 10) = '0101000000' AND hex({b}) = ('0000000001' || {} || {}))",
+            big_endian(&format!("substr({wkb}, 11, 16)")),
+            big_endian(&format!("substr({wkb}, 27, 16)"))
+        ),
+        false => String::new(),
+    };
     format!(
-        "coalesce({shape} IS NOT NULL AND {} AND (ST_AsWKB({shape}) = {b} \
-         OR (left({wkb}, 10) = '0101000000' AND hex({b}) = ('0000000001' || {} || {}))), FALSE)",
-        recorded(shape),
-        big_endian(&format!("substr({wkb}, 11, 16)")),
-        big_endian(&format!("substr({wkb}, 27, 16)"))
+        "coalesce({shape} IS NOT NULL AND {} AND (ST_AsWKB({shape}) = {b}{big_endian_point}), FALSE)",
+        recorded(shape)
     )
 }
 
