@@ -119,6 +119,10 @@ pub const SAFE_PREFIX: &str = "SAFE_";
 pub const NUMBER_FORMAT_SYNTAX: &str = "cast_number_format";
 /// The syntax key of any other refused CAST with a FORMAT clause.
 pub const CAST_FORMAT_SYNTAX: &str = "cast_format";
+/// The divergence a CAST of text with a FORMAT clause relies on: BigQuery's parser reads text outside the strict shape the converted SQL reads, where it raises.
+pub const CAST_FORMAT_LENIENT_DIVERGENCE: &str = "cast_format_lenient";
+/// The construct the `cast_format_lenient` divergence names.
+pub const CAST_FORMAT_CONSTRUCT: &str = "syntax:cast_format";
 /// The message of a guard raising BigQuery's FLOAT64 overflow, which DuckDB's kinds read as an overflow.
 pub const FLOAT_OVERFLOW_ERROR: &str = "Overflow: double overflow";
 /// The messages of guards raising BigQuery's errors of EUCLIDEAN_DISTANCE and COSINE_DISTANCE.

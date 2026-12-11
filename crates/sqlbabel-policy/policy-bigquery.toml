@@ -121,6 +121,14 @@ failure = "loud"
 reason = "BigQuery writes JSON as canonical text: keys sorted bytewise with the first of duplicates kept, numbers in their shortest digits with an exponent below 1e-4 and from 1e15, control characters escaped in lower case. It reads the STRING of JSON_QUERY, JSON_VALUE and their legacy forms leniently and keeps its text as written. DuckDB's JSON functions write numbers in those ranges without an exponent, escape six control characters in upper case, keep the last of duplicate keys when they sort, and read text strictly. The converted SQL raises where the JSON DuckDB wrote, or the STRING it read, holds such a part, where PARSE_JSON's text holds duplicate keys or a wide number that may lose digits, and where LAX_INT64 or LAX_FLOAT64 reads number text with an exponent or in hexadecimal; every other JSON is written and read alike. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: json_text_form: *"]
 
+[divergences.cast_format_lenient]
+constructs = ["syntax:cast_format"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery's CAST of STRING AS DATE or DATETIME with a FORMAT clause reads text leniently: a month or day of one digit, leading spaces, and a year of fewer digits than YYYY, as '16-07-30' for the year 16. The converted SQL reads only the strict shape of each element, every part in its full digits, and raises for other text holding a digit, which BigQuery may read or reject. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: cast_format_lenient: *"]
+
 [divergences.edit_distance_alphabet]
 constructs = ["fn:EDIT_DISTANCE"]
 replay = "warn"

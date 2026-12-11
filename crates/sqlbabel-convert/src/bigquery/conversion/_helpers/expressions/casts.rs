@@ -30,9 +30,10 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, node_kind, refused, understood,
 };
 use crate::bigquery::conversion::constants::{
-    BOOLEAN_TEXT_ERROR, CAST_FORMAT_SYNTAX, CAST_RULE, DOUBLE_ZERO, FLOAT_PATTERN,
-    GENERAL_SCIENTIFIC_BELOW, JSON_CAST_KEY, JSON_TYPE_NAME, NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX,
-    NUMBER_TEXT_ERROR, NUMERIC_PATTERN, SPACE_CLASS, TRY_CAST_KIND, UTF8_ERROR,
+    BOOLEAN_TEXT_ERROR, CAST_FORMAT_CONSTRUCT, CAST_FORMAT_LENIENT_DIVERGENCE, CAST_FORMAT_SYNTAX,
+    CAST_RULE, DOUBLE_ZERO, FLOAT_PATTERN, GENERAL_SCIENTIFIC_BELOW, JSON_CAST_KEY, JSON_TYPE_NAME,
+    NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, SPACE_CLASS,
+    TRY_CAST_KIND, UTF8_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -145,12 +146,15 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             let _rule = site
                 .log
                 .rule(crate::bigquery::conversion::constants::TEMPORAL_RULE);
-            return cast_parsed(&value, target, format).map_err(|element| {
+            let parsed = cast_parsed(&value, target, format).map_err(|element| {
                 missing(
                     Construct::new(ConstructFamily::Syntax, CAST_FORMAT_SYNTAX),
                     format!("no rule converts CAST with a FORMAT clause of {element}"),
                 )
-            });
+            })?;
+            site.log
+                .divergence(CAST_FORMAT_LENIENT_DIVERGENCE, CAST_FORMAT_CONSTRUCT);
+            return Ok(parsed);
         }
         if let (Some(format), true, BigqueryType::String) = (literal_format, temporal, target) {
             let _rule = site

@@ -365,7 +365,7 @@ pub(crate) fn cast_parsed(
         "(CASE WHEN regexp_full_match({x}, {}) THEN {read} WHEN NOT regexp_matches({x}, '[0-9]') THEN error({}) ELSE error({}) END)",
         quoted_text(&shape),
         quoted_text(PARSED_TEXT_ERROR),
-        quoted_text(PARSED_TEXT_UNSUPPORTED)
+        quoted_text(PARSED_TEXT_LENIENT)
     );
     Ok(typed(
         format!(
@@ -404,8 +404,11 @@ const PARSED_ELEMENTS: [(&str, CastPart, &str, &str); 6] = [
 ];
 /// Raised where text to read with a CAST format holds no digit, where BigQuery fails to parse it.
 const PARSED_TEXT_ERROR: &str = "argument rejected: Failed to parse input timestamp string";
-/// Raised where such text is outside the strict shape, where BigQuery's lenient parser may read it otherwise than DuckDB's strptime.
-const PARSED_TEXT_UNSUPPORTED: &str = "statement unsupported: text a CAST FORMAT reads outside its strict shape, which BigQuery's lenient parser may read otherwise";
+/// Raised where text in the strict shape is no date DuckDB's strptime reads, such as a 30th of February.
+const PARSED_TEXT_UNSUPPORTED: &str =
+    "statement unsupported: text a CAST FORMAT reads in its strict shape that names no date";
+/// Raised where such text holds a digit but is outside the strict shape: the `cast_format_lenient` divergence, as BigQuery's lenient parser may read it.
+const PARSED_TEXT_LENIENT: &str = "cast_format_lenient: text a CAST FORMAT reads outside its strict shape, which BigQuery's lenient parser may read";
 
 /// Whether a CAST format element reads a date's or a time's part.
 #[derive(PartialEq)]
