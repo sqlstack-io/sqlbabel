@@ -13,7 +13,7 @@ use crate::clickhouse::conversion::_helpers::support::integers::{
 };
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside, refused, understood,
+    field, flag, list, node_kind, outside, outside_function, refused, understood,
 };
 use crate::clickhouse::conversion::_helpers::support::typing::{
     arithmetic_type, coerced, supertype,
@@ -744,13 +744,32 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     conditional(&branches, otherwise, site, "case")
 }
 
-/// `multiIf`, `if` and `CASE`: the first branch whose test is true, else the default or NULL, in the supertype of the values.
+/// `multiIf`, `if` and `CASE`: the first branch whose test is true, else the default or NULL, in the supertype of the values. ClickHouse takes only a `UInt8`, `Bool` or NULL test, `Nullable` or not, and rejects any other before it reads a row.
 pub(crate) fn conditional(
     branches: &[(Emitted, Emitted)],
     otherwise: Option<Emitted>,
     site: Site<'_>,
     kind: &str,
 ) -> Result<Emitted, Refusal> {
+    if let Some((test, _)) = branches.iter().find(|(test, _)| {
+        !matches!(
+            test.data_type,
+            ClickHouseType::Integer {
+                signed: false,
+                bits: 8
+            } | ClickHouseType::Bool
+                | ClickHouseType::Nothing
+        )
+    }) {
+        let reason = format!(
+            "ClickHouse rejects a {} condition here, which must be UInt8",
+            test.data_type.written()
+        );
+        return Err(match kind {
+            "case" => outside(kind, reason),
+            _ => outside_function(kind, reason),
+        });
+    }
     let mut values: Vec<&Emitted> = branches.iter().map(|(_, value)| value).collect();
     if let Some(otherwise) = &otherwise {
         values.push(otherwise);

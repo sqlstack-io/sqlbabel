@@ -18,12 +18,12 @@ use crate::clickhouse::conversion::_helpers::support::typing::{coerced, holds, p
 use crate::clickhouse::conversion::constants::{
     ARGUMENT_ERROR, CLOCK_FIELD_LIMITS, CONVERSION_RULE, DATE_RANGE, DATE_TEXT_ERROR,
     DATE_TEXT_LENGTH, DATE_TIME_TEXT, DATE_TIME64_TEXT, DATE32_RANGE, DATETIME_RANGE,
-    DATETIME64_RANGE, DEFAULT_DATETIME64_PRECISION, DOUBLE_EXACT_DIGITS, EPOCH, FLOAT_WRITE_ERROR,
-    FLOAT32_TEXT, FLOAT64_TEXT, MAX_DATETIME64_PRECISION, MAX_EXPONENT_DIGITS,
-    MAX_FLOAT_TEXT_DIGITS, MAX_INTEGER_BITS, NUMBER_TEXT_ERROR, OVERFLOW_ERROR, PLAIN_FLOAT_TEXT,
-    PLAIN_FLOAT_WHOLE, SESSION_ZONE, SIGNED_TEXT, TIMESTAMP_TEXT_ERROR, UNREAD_TEXT_ERROR,
-    UNSIGNED_TEXT, WHOLE_FLOAT_LIMIT, WRAPPED_TEXT_DIGITS, ZONED_DATETIME_WALLS,
-    ZONED_DATETIME64_WALLS, ZONES,
+    DATETIME64_RANGE, DECIMAL_UNREAD_TEXT, DEFAULT_DATETIME64_PRECISION, DOUBLE_EXACT_DIGITS,
+    EPOCH, FLOAT_UNREAD_TEXT, FLOAT_WRITE_ERROR, FLOAT32_TEXT, FLOAT64_TEXT,
+    MAX_DATETIME64_PRECISION, MAX_EXPONENT_DIGITS, MAX_FLOAT_TEXT_DIGITS, MAX_INTEGER_BITS,
+    NUMBER_TEXT_ERROR, OVERFLOW_ERROR, PLAIN_FLOAT_TEXT, PLAIN_FLOAT_WHOLE, SESSION_ZONE,
+    SIGNED_TEXT, TIMESTAMP_TEXT_ERROR, UNREAD_TEXT_ERROR, UNSIGNED_TEXT, WHOLE_FLOAT_LIMIT,
+    WRAPPED_TEXT_DIGITS, ZONED_DATETIME_WALLS, ZONED_DATETIME64_WALLS, ZONES,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -490,14 +490,14 @@ fn from_text(
     let (pattern, unread) = match target {
         ClickHouseType::Integer { signed, bits } if bits <= MAX_INTEGER_BITS => {
             match (mode, signed) {
-                (Mode::Plain, true) => (format!("[+-]?[0-9]{{1,{WRAPPED_TEXT_DIGITS}}}"), false),
-                (Mode::Plain, false) => (format!("[+]?[0-9]{{1,{WRAPPED_TEXT_DIGITS}}}"), false),
-                (_, true) => (SIGNED_TEXT.to_owned(), false),
-                (_, false) => (UNSIGNED_TEXT.to_owned(), false),
+                (Mode::Plain, true) => (format!("[+-]?[0-9]{{1,{WRAPPED_TEXT_DIGITS}}}"), None),
+                (Mode::Plain, false) => (format!("[+]?[0-9]{{1,{WRAPPED_TEXT_DIGITS}}}"), None),
+                (_, true) => (SIGNED_TEXT.to_owned(), None),
+                (_, false) => (UNSIGNED_TEXT.to_owned(), None),
             }
         }
-        ClickHouseType::Float64 => (FLOAT64_TEXT.to_owned(), true),
-        ClickHouseType::Float32 => (FLOAT32_TEXT.to_owned(), true),
+        ClickHouseType::Float64 => (FLOAT64_TEXT.to_owned(), Some(FLOAT_UNREAD_TEXT)),
+        ClickHouseType::Float32 => (FLOAT32_TEXT.to_owned(), Some(FLOAT_UNREAD_TEXT)),
         ClickHouseType::Decimal { precision, scale } => (
             match scale {
                 0 => format!("[+-]?[0-9]{{1,{precision}}}"),
@@ -506,7 +506,7 @@ fn from_text(
                     precision - scale
                 ),
             },
-            true,
+            Some(DECIMAL_UNREAD_TEXT),
         ),
         _ => {
             return Err(refuse(format!(
@@ -530,11 +530,12 @@ fn from_text(
     }
     let matched = format!("regexp_full_match({x}, {})", quoted_text(&pattern));
     let unread_when = match unread {
-        true => format!(
-            " WHEN regexp_matches({x}, '[0-9]') THEN {}",
+        Some(unread) => format!(
+            " WHEN regexp_matches({x}, {}) THEN {}",
+            quoted_text(unread),
             raise(UNREAD_TEXT_ERROR, target)
         ),
-        false => String::new(),
+        None => String::new(),
     };
     let (sql, nullable) = match mode {
         Mode::Plain => {
@@ -784,12 +785,32 @@ fn datetime64_constant(text: &str, precision: u8) -> Option<String> {
     })
 }
 
-/// A text constant read at convert time: its value when the pattern reads it whole, the fallback when it holds no digit, `None` otherwise.
+/// Whether ClickHouse may read `text`, which the target's pattern does not read whole, as a number of `target`: what [`FLOAT_UNREAD_TEXT`] or [`DECIMAL_UNREAD_TEXT`] match.
+fn may_read(text: &str, target: ClickHouseType) -> bool {
+    match target {
+        ClickHouseType::Float32 | ClickHouseType::Float64 => {
+            let body = text.trim_start_matches(['+', '-']);
+            text.len() - body.len() <= 1
+                && ["inf", "nan"].iter().any(|word| {
+                    body.get(..word.len())
+                        .is_some_and(|start| start.eq_ignore_ascii_case(word))
+                })
+                || text
+                    .bytes()
+                    .any(|byte| byte.is_ascii_digit() || byte == b'.')
+        }
+        _ => text
+            .bytes()
+            .any(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'+' | b'-')),
+    }
+}
+
+/// A text constant read at convert time: its value when the pattern reads it whole, the fallback when ClickHouse reads it as no number, `None` when it may read it as one no rule shows.
 fn folded_text(
     text: &str,
     target: ClickHouseType,
     (mode, fallback): (Mode, &str),
-    (pattern, unread): (&str, bool),
+    (pattern, unread): (&str, Option<&str>),
 ) -> Option<Emitted> {
     let whole = whole_match(text, target, pattern)?;
     let fail = || match mode {
@@ -802,7 +823,7 @@ fn folded_text(
         _ => Some(Emitted::typed(fallback.to_owned(), target, false)),
     };
     if !whole {
-        return match unread && text.bytes().any(|byte| byte.is_ascii_digit()) {
+        return match unread.is_some() && may_read(text, target) {
             true => None,
             false => fail(),
         };
@@ -852,6 +873,13 @@ fn whole_match(text: &str, target: ClickHouseType, pattern: &str) -> Option<bool
         }
         ClickHouseType::Float64 => {
             let body = text.trim_start_matches(['+', '-']);
+            if text.len() - body.len() <= 1
+                && ["inf", "infinity", "nan"]
+                    .iter()
+                    .any(|word| body.eq_ignore_ascii_case(word))
+            {
+                return Some(true);
+            }
             let (mantissa, exponent) = match body.split_once(['e', 'E']) {
                 Some((mantissa, exponent)) => {
                     (mantissa, Some(exponent.trim_start_matches(['+', '-'])))

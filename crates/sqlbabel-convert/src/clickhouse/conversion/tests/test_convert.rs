@@ -164,6 +164,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             }],
         },
         ConvertTestCase {
+            description: "inf, infinity and nan text in any case is read as the float, not as no number",
+            query: "SELECT toFloat64OrZero(s) AS r, toFloat64OrZero('NaN') AS q, toFloat64OrDefault('-Infinity', 7.) AS p FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "[iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN]",
+                "CAST('nan' AS DOUBLE) AS \"q\"",
+                "CAST('-inf' AS DOUBLE) AS \"p\"",
+            ],
+            expected_types: &[
+                ClickHouseType::Float64,
+                ClickHouseType::Float64,
+                ClickHouseType::Float64,
+            ],
+        },
+        ConvertTestCase {
+            description: "a UInt8 or Bool condition chooses a branch",
+            query: "SELECT if(s = 'a', 1, 2) AS r, multiIf(true, 1, 2) AS q FROM input ORDER BY ordinal",
+            expected_sql: &["CASE WHEN "],
+            expected_types: &[UINT8, UINT8],
+        },
+        ConvertTestCase {
             description: "a whole float is written without DuckDB's .0",
             query: "SELECT toString(d) AS r FROM input ORDER BY ordinal",
             expected_sql: &["regexp_replace(CAST(\"d\" AS VARCHAR), '\\.0$', '')"],
@@ -242,6 +262,21 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             description: "a signed bit position in bitTestAll, which ClickHouse rejects",
             query: "SELECT bitTestAll(x1, x1) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:BITTESTALL",
+        },
+        ConstructTestCase {
+            description: "a lone point, which ClickHouse reads as 0 where no rule reads it",
+            query: "SELECT toFloat64OrNull('.') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:TOFLOAT64ORNULL",
+        },
+        ConstructTestCase {
+            description: "an Int32 condition of if, which ClickHouse rejects as not UInt8",
+            query: "SELECT if(x1, 1, 2) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:IF",
+        },
+        ConstructTestCase {
+            description: "a Nullable(Int8) condition of CASE, which ClickHouse rejects as not UInt8",
+            query: "SELECT CASE WHEN n THEN 1 ELSE 2 END AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:case",
         },
         ConstructTestCase {
             description: "a Date compared with a zoned DateTime, which ClickHouse reads in the zone",
