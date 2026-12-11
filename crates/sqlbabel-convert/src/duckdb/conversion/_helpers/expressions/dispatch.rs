@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::aggregates::{aggregate, within_group};
 use crate::duckdb::conversion::_helpers::expressions::casts::cast;
+use crate::duckdb::conversion::_helpers::expressions::conditionals::{case, in_list};
 use crate::duckdb::conversion::_helpers::expressions::date_functions::shifted;
 use crate::duckdb::conversion::_helpers::expressions::datetimes::{clock, extract_node};
 use crate::duckdb::conversion::_helpers::expressions::functions::call;
@@ -27,12 +28,17 @@ use crate::duckdb::conversion::_helpers::expressions::strings::{
     concatenated, sliced, string_function, subscripted,
 };
 use crate::duckdb::conversion::_helpers::expressions::structs::{member, struct_literal, tuple};
+use crate::duckdb::conversion::_helpers::expressions::subqueries::{
+    exists, quantified, scalar_subquery,
+};
 use crate::duckdb::conversion::_helpers::expressions::windows::window;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, outside, refused, understood, unresolved_node,
 };
-use crate::duckdb::conversion::constants::{FUNCTION_KIND, LITERAL_RULE, WITHIN_GROUP_KIND};
+use crate::duckdb::conversion::constants::{
+    CASE_KIND, FUNCTION_KIND, IN_KIND, LITERAL_RULE, WITHIN_GROUP_KIND,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
 /// The BigQuery SQL and DuckDB type of an expression node, or the refusal of its first unhandled part.
@@ -83,6 +89,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "not" => not(payload, site),
         "is_null" => null_test(payload, site),
         "between" => between(payload, site),
+        CASE_KIND => case(payload, site),
+        IN_KIND => in_list(payload, site),
         "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
@@ -165,6 +173,10 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "aggregate_function" => aggregate(kind, payload, site),
         WITHIN_GROUP_KIND => within_group(payload, site),
         "window_function" => window(payload, site),
+        "subquery" => scalar_subquery(payload, site),
+        "exists" => exists(payload, site),
+        "any" => quantified(kind, payload, false, site),
+        "all" => quantified(kind, payload, true, site),
         kind => Err(refused(
             kind,
             format!("no rule converts a {kind} expression"),
@@ -248,29 +260,22 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         Value::Null => {}
         table => {
             let qualifier = identifier(table)?;
-            let matches = site
-                .scope
-                .alias
-                .as_ref()
-                .or(site.scope.relation.as_ref())
-                .is_some_and(|relation| relation.eq_ignore_ascii_case(&qualifier));
-            if !matches
-                && let Ok(parent) = site.scope.read(&qualifier)
+            if let Some(read) = site.scope.qualified(&qualifier, &name) {
+                return read.map_err(|reason| unresolved_node("column", reason));
+            }
+            if let Ok(parent) = site.scope.read(&qualifier)
                 && parent.data_type == DuckdbType::Struct
             {
                 let key = constant(Constant::Text(name), DuckdbType::Varchar);
                 return member("column", &parent, &key, site);
             }
-            if !matches {
-                return Err(unresolved_node(
+            return match site.scope.outer_read(Some(&qualifier), &name) {
+                Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
+                None => Err(unresolved_node(
                     "column",
                     format!("`{qualifier}` names no relation the query reads"),
-                ));
-            }
-            return site
-                .scope
-                .read(&name)
-                .map_err(|reason| unresolved_node("column", reason));
+                )),
+            };
         }
     }
     if site.outputs
@@ -280,5 +285,8 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
     site.scope
         .read(&name)
-        .or_else(|reason| clock(&name, site).ok_or_else(|| unresolved_node("column", reason)))
+        .or_else(|reason| match site.scope.outer_read(None, &name) {
+            Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
+            None => clock(&name, site).ok_or_else(|| unresolved_node("column", reason)),
+        })
 }

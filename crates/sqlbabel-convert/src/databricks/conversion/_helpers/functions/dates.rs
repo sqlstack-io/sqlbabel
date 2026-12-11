@@ -465,6 +465,20 @@ fn formatted_date(text: &Emitted, format: &Emitted, try_read: bool) -> Option<Em
     else {
         return None;
     };
+    if format != ISO_DATE_FORMAT || try_read {
+        return None;
+    }
+    Some(match iso_date_holds(text)? {
+        true => typed(format!("DATE '{text}'"), DatabricksType::Date),
+        false => typed(
+            format!("CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {INVALID_TIMESTAMP_ERROR}') AS DATE)"),
+            DatabricksType::Date,
+        ),
+    })
+}
+
+/// Whether `text`, written `yyyy-MM-dd` as four, two and two digits of a month from 1 to 12, names a day its month holds in the proleptic Gregorian calendar; `None` for other text.
+pub(crate) fn iso_date_holds(text: &str) -> Option<bool> {
     let digits = |part: &str, width: usize| {
         part.len() == width && part.bytes().all(|byte| byte.is_ascii_digit())
     };
@@ -472,10 +486,7 @@ fn formatted_date(text: &Emitted, format: &Emitted, try_read: bool) -> Option<Em
     let [year, month, day] = parts.as_slice() else {
         return None;
     };
-    if format != ISO_DATE_FORMAT
-        || try_read
-        || !(digits(year, 4) && digits(month, 2) && digits(day, 2))
-    {
+    if !(digits(year, 4) && digits(month, 2) && digits(day, 2)) {
         return None;
     }
     let (Ok(year), Ok(month), Ok(day)) = (
@@ -493,13 +504,7 @@ fn formatted_date(text: &Emitted, format: &Emitted, try_read: bool) -> Option<Em
         2 => 28,
         _ => return None,
     };
-    Some(match (1..=last).contains(&day) {
-        true => typed(format!("DATE '{text}'"), DatabricksType::Date),
-        false => typed(
-            format!("CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {INVALID_TIMESTAMP_ERROR}') AS DATE)"),
-            DatabricksType::Date,
-        ),
-    })
+    Some((1..=last).contains(&day))
 }
 
 /// `TO_TIMESTAMP(x)` without a format, an INT as epoch seconds and a date at midnight UTC; with `try_read` NULL for text without a digit or an invalid field.
