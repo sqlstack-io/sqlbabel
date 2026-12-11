@@ -1,8 +1,4 @@
-//! A query block's `GROUP BY` keys, resolved as BigQuery resolves them and written so DuckDB binds the same keys.
-//!
-//! BigQuery reads a bare name as a select-list alias before a column of the same name, where DuckDB reads the
-//! column; an alias or an ordinal is therefore written as the output's ordinal, which DuckDB binds to that output.
-//! `GROUP BY ALL` is spelled out, since DuckDB refuses a select item that mixes a key with an aggregate under it.
+//! A query block's `GROUP BY` keys, an alias or ordinal written as the output's ordinal, `ALL` spelled out.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -54,10 +50,13 @@ pub(crate) fn groups_under_all(item: &Value) -> bool {
 fn key(item: &Value, outputs: &[(String, Emitted)], site: Site<'_>) -> Result<String, Refusal> {
     match node_kind(item) {
         Some(("literal", literal)) if field_text(literal, "literal_type") == Some("number") => {
-            let position = field_text(literal, "value")
-                .and_then(|value| value.parse::<usize>().ok())
-                .ok_or_else(|| refused("group_by", "GROUP BY names no select item".to_owned()))?;
-            ordinal_key(position, outputs)
+            match field_text(literal, "value").map(str::parse::<usize>) {
+                Some(Ok(position)) => ordinal_key(position, outputs),
+                _ => Err(refused(
+                    "group_by",
+                    "GROUP BY names no select item".to_owned(),
+                )),
+            }
         }
         Some(("column", column)) if column.get("table").is_none_or(Value::is_null) => {
             let column = understood(column, "column", &["name", "table"])?;
@@ -180,7 +179,7 @@ fn aggregate_or_window(kind: &str, payload: &Value) -> bool {
 }
 
 fn reads_column(kind: &str, _: &Value) -> bool {
-    kind == "column"
+    matches!(kind, "column")
 }
 
 /// The text of a node payload's field `name`.

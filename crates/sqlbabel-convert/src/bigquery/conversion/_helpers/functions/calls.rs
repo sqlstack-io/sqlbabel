@@ -12,6 +12,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic_of, bytes_bit_count, division_of, may_be_nan, negated, null_of,
 };
+use crate::bigquery::conversion::_helpers::functions::aggregates::plain_aggregate;
 use crate::bigquery::conversion::_helpers::functions::buckets::bucket_call;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::formats::format_call;
@@ -79,6 +80,15 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         ));
     }
     let qualified = list(node, "qualified_name");
+    if qualified.is_empty()
+        && let Some(result) = plain_aggregate(
+            field(node, "name").as_str().unwrap_or_default(),
+            list(node, "args"),
+            site,
+        )
+    {
+        return result;
+    }
     let (name, safe) = match qualified {
         [] => (
             field(node, "name").as_str().unwrap_or_default().to_owned(),

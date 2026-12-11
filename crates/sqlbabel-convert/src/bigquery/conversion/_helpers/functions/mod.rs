@@ -1,3 +1,4 @@
+pub(crate) mod aggregates;
 pub(crate) mod buckets;
 pub(crate) mod calls;
 pub(crate) mod case_sets;
@@ -8,3 +9,4 @@ pub(crate) mod net;
 pub(crate) mod parses;
 pub(crate) mod ranges;
 pub(crate) mod strings;
+pub(crate) mod windows;

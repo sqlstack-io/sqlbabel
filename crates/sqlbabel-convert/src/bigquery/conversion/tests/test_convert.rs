@@ -14,6 +14,36 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "RANK over a partitioned, ordered window keeps the window as written",
+            query: "SELECT x1, RANK() OVER (PARTITION BY x1 ORDER BY ordinal DESC) AS r FROM input",
+            expected_select: "rank() OVER (PARTITION BY \"x1\" ORDER BY \"ordinal\" DESC) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a named window stays named, its WINDOW clause written before QUALIFY",
+            query: "SELECT LAG(x1, 2, 0) OVER w AS r FROM input WINDOW w AS (ORDER BY ordinal) QUALIFY r > 0",
+            expected_select: "lag(\"x1\", 2, 0) OVER \"w\" AS \"r\" FROM \"input\" WINDOW \"w\" AS (ORDER BY \"ordinal\") QUALIFY",
+        },
+        ConvertTestCase {
+            description: "an aggregate over a ROWS frame takes the OVER after its FILTER",
+            query: "SELECT COUNTIF(x1 > 0) OVER (ORDER BY ordinal ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_select: "COUNT(*) FILTER (WHERE (\"x1\" > 0)) OVER (ORDER BY \"ordinal\" ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "INT64 SUM raises when the positive or the negative values alone leave INT64, as BigQuery's sum in input order may",
+            query: "SELECT SUM(x1) AS r FROM input",
+            expected_select: "SELECT CAST((CASE WHEN sum(\"x1\") FILTER (WHERE \"x1\" > 0) > 9223372036854775807 OR sum(\"x1\") FILTER (WHERE \"x1\" < 0) < -9223372036854775808 THEN error('Overflow: int64 overflow') ELSE sum(\"x1\") END) AS BIGINT) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "COUNTIF counts with a filter, which gives 0 over no rows as BigQuery does, not count_if's NULL",
+            query: "SELECT COUNTIF(x1 > 0) AS r, COUNT(DISTINCT x1) AS d, COUNT(*) AS n FROM input",
+            expected_select: "SELECT COUNT(*) FILTER (WHERE (\"x1\" > 0)) AS \"r\", COUNT(DISTINCT \"x1\") AS \"d\", COUNT(*) AS \"n\"",
+        },
+        ConvertTestCase {
+            description: "STRING_AGG keeps its ORDER BY and writes BigQuery's default delimiter",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY ordinal DESC) AS r FROM input",
+            expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "GROUP BY a select alias that shadows a column groups by the alias, as BigQuery reads the name",
             query: "SELECT ordinal AS x1 FROM input GROUP BY x1",
             expected_select: "SELECT \"ordinal\" AS \"x1\" FROM \"input\" GROUP BY 1",
@@ -451,6 +481,42 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a RANGE offset, which measures the order key's values rather than counting rows",
+            query: "SELECT COUNT(x1) OVER (ORDER BY ordinal RANGE 2 PRECEDING) AS r FROM input",
+            expected_construct: "node:frame",
+            expected_reason: "ROWS count",
+        },
+        RefuseTestCase {
+            description: "RANK over a window that orders nothing, which BigQuery rejects",
+            query: "SELECT RANK() OVER (PARTITION BY x1) AS r FROM input",
+            expected_construct: "fn:RANK",
+            expected_reason: "orders its rows",
+        },
+        RefuseTestCase {
+            description: "a FLOAT64 SUM, whose rounding follows the order of its additions",
+            query: "SELECT SUM(f) AS r FROM input",
+            expected_construct: "fn:SUM",
+            expected_reason: "rounds as the engine orders",
+        },
+        RefuseTestCase {
+            description: "MIN of FLOAT64, which BigQuery makes NaN for a NaN input",
+            query: "SELECT MIN(f) AS r FROM input",
+            expected_construct: "fn:MIN",
+            expected_reason: "NaN",
+        },
+        RefuseTestCase {
+            description: "STRING_AGG ordered by a constant, which the engines need not read alike",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY 1) AS r FROM input",
+            expected_construct: "node:ordered",
+            expected_reason: "by a constant",
+        },
+        RefuseTestCase {
+            description: "an aggregate with LIMIT, which DuckDB's has no form of",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING) LIMIT 1) AS r FROM input",
+            expected_construct: "fn:STRING_AGG",
+            expected_reason: "takes no LIMIT",
+        },
         RefuseTestCase {
             description: "a FLOAT64 GROUP BY key, whose group keeps -0.0 or 0.0 differently on DuckDB",
             query: "SELECT f FROM input GROUP BY f",

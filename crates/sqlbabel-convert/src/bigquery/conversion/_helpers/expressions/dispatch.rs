@@ -13,9 +13,11 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
     not, null_test, operands, shift, truth_test,
 };
 use crate::bigquery::conversion::_helpers::expressions::temporal::interval;
+use crate::bigquery::conversion::_helpers::functions::aggregates::aggregate_node;
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
 use crate::bigquery::conversion::_helpers::functions::dates::extract;
 use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
+use crate::bigquery::conversion::_helpers::functions::windows::window_node;
 use crate::bigquery::conversion::_helpers::support::guards::float_value;
 use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
@@ -109,6 +111,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         }
         "extract" => extract(payload, site),
         FUNCTION_KIND => function(payload, site),
+        "aggregate_function" | "within_group" => aggregate_node(kind, payload, site),
+        "window_function" => window_node(payload, site),
         "method_call" => method_call(payload, site),
         "tuple" => with_expression(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
