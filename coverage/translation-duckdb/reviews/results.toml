@@ -40,9 +40,9 @@ reviewed_utc = "2026-12-08T22:33:00Z"
 
 [[signoff]]
 subject = "form-links"
-sha256 = "04f16bf251af455ecdcc94a709d640250f9f6b60339205a038a283ed83a1557e"
+sha256 = "da8c5eb5b56f1bce3e8342ed1f3e40d93dc25c45988beeb6d23d750f89d583a9"
 scope = "full"
-reviewed_utc = "2026-12-10T19:07:18Z"
+reviewed_utc = "2026-12-10T21:58:00Z"
 
 [[signoff]]
 subject = "not-translatable:duckdb-only-types"
@@ -193,3 +193,21 @@ subject = "declared-refusal:recursion-limit-raise"
 sha256 = "363dcd9b8d29e491502983fb94fc24b989cd09f58f867a8e1f9afbf92dff7817"
 scope = "full"
 reviewed_utc = "2026-12-10T19:07:18Z"
+
+[[signoff]]
+subject = "not-translatable:constraint-spellings-duckdb-rejects"
+sha256 = "570a0fa4f500011757dd0bfdfd2d3da3d81e5341a9c4fb730552f6de1ecf6823"
+scope = "full"
+reviewed_utc = "2026-12-10T21:58:00Z"
+
+[[signoff]]
+subject = "not-translatable:enforced-constraints"
+sha256 = "03f1c85060799b567b26212ef4ace4b4b4fd1d42a24b9ccba4a2262185531d10"
+scope = "full"
+reviewed_utc = "2026-12-10T21:58:00Z"
+
+[[signoff]]
+subject = "declared-refusal:update-match-raise"
+sha256 = "8bffbdcbd017176902ee3e7d166645e613e6199a34028523f6df8abfe1ff7a09"
+scope = "full"
+reviewed_utc = "2026-12-10T21:58:00Z"

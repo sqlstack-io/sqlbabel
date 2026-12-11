@@ -13,11 +13,20 @@ use crate::duckdb::conversion::_helpers::support::text::quoted;
 use crate::duckdb::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::duckdb::conversion::constants::RECURSION_DIVERGENCE;
+use crate::duckdb::conversion::constants::{DEFAULT_CATALOG, RECURSION_DIVERGENCE};
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted, Field};
 
 /// The clauses a recursive CTE's first term may not hold, which would bind to the whole union.
 const ORDER_AND_LIMIT: &[&str] = &["order_by", "limit", "offset", "fetch", "with"];
+/// The fields of a table node `FROM` reads.
+const TABLE_FIELDS: &[&str] = &[
+    "name",
+    "schema",
+    "catalog",
+    "alias",
+    "alias_explicit_as",
+    "column_aliases",
+];
 /// The clauses a recursive CTE's step may not hold.
 const STEP_CLAUSES: &[&str] = &[
     "order_by", "limit", "offset", "fetch", "with", "group_by", "having", "qualify", "windows",
@@ -310,18 +319,11 @@ fn one_relation(source: &Value, block: &Scope) -> Result<Option<Scope>, Refusal>
     let Some(("table", table)) = node_kind(source) else {
         return Ok(None);
     };
-    let table = understood(
-        table,
-        "table",
-        &["name", "alias", "alias_explicit_as", "column_aliases"],
-    )?;
+    let table = understood(table, "table", TABLE_FIELDS)?;
     if !list(table, "column_aliases").is_empty() {
         return Ok(None);
     }
-    let name = identifier(field(table, "name"))?;
-    let relation = block
-        .relation_named(&name)
-        .ok_or_else(|| unknown_relation(&name))?;
+    let (relation, _) = table_relation(table, block)?;
     let alias = match field(table, "alias") {
         Value::Null => None,
         alias => Some(identifier(alias)?),
@@ -341,9 +343,9 @@ fn from_clause(scope: &Scope, payload: &Value) -> String {
     match (&scope.relation, &scope.alias) {
         (None, _) => String::new(),
         (Some(relation), Some(alias)) if holds_subquery(payload) => {
-            format!(" FROM {} AS {}", quoted(relation), quoted(alias))
+            format!(" FROM {} AS {}", scope.path(relation), quoted(alias))
         }
-        (Some(relation), _) => format!(" FROM {}", quoted(relation)),
+        (Some(relation), _) => format!(" FROM {}", scope.path(relation)),
     }
 }
 
@@ -376,15 +378,8 @@ fn source(
 
 /// A relation the query defines, under its alias; with a column list, a `SELECT` naming its first columns so.
 fn named_relation(table: &Value, block: &Scope) -> Result<(String, Source), Refusal> {
-    let table = understood(
-        table,
-        "table",
-        &["name", "alias", "alias_explicit_as", "column_aliases"],
-    )?;
-    let name = identifier(field(table, "name"))?;
-    let relation = block
-        .relation_named(&name)
-        .ok_or_else(|| unknown_relation(&name))?;
+    let table = understood(table, "table", TABLE_FIELDS)?;
+    let (relation, name) = table_relation(table, block)?;
     let alias = match field(table, "alias") {
         Value::Null => None,
         alias => Some(identifier(alias)?),
@@ -393,8 +388,8 @@ fn named_relation(table: &Value, block: &Scope) -> Result<(String, Source), Refu
     let names = identifiers(list(table, "column_aliases"))?;
     let columns = aliased(&relation.columns, &names, "table")?;
     let sql = match (names.is_empty(), &alias) {
-        (true, None) => quoted(&name),
-        (true, Some(alias)) => format!("{} AS {}", quoted(&name), quoted(alias)),
+        (true, None) => relation.path(&name),
+        (true, Some(alias)) => format!("{} AS {}", relation.path(&name), quoted(alias)),
         (false, _) => {
             let items: Vec<String> = relation
                 .columns
@@ -408,7 +403,7 @@ fn named_relation(table: &Value, block: &Scope) -> Result<(String, Source), Refu
             format!(
                 "(SELECT {} FROM {}) AS {}",
                 items.join(", "),
-                quoted(&name),
+                relation.path(&name),
                 quoted(&qualifier)
             )
         }
@@ -445,7 +440,11 @@ fn derived(
 }
 
 /// A source named `name` reading `columns`, each under the name where it has one.
-fn sourced(name: Option<String>, columns: &Columns, structs: Vec<(String, Vec<Field>)>) -> Source {
+pub(crate) fn sourced(
+    name: Option<String>,
+    columns: &Columns,
+    structs: Vec<(String, Vec<Field>)>,
+) -> Source {
     let columns: Vec<(String, DuckdbType, String)> = columns
         .iter()
         .map(|(column, data_type)| {
@@ -484,7 +483,7 @@ fn aliased(columns: &Columns, names: &[String], kind: &str) -> Result<Columns, R
 }
 
 /// `source` added to the block, whose columns `*` and an unqualified name then also read; refused where its name repeats another's, which DuckDB rejects.
-fn add_source(mut block: Scope, source: Source) -> Result<Scope, Refusal> {
+pub(crate) fn add_source(mut block: Scope, source: Source) -> Result<Scope, Refusal> {
     if let Some(name) = &source.name
         && block.sources.iter().any(|other| {
             other
@@ -666,6 +665,29 @@ pub(crate) fn values(
 /// The names a list of identifiers gives.
 fn identifiers(nodes: &[Value]) -> Result<Vec<String>, Refusal> {
     nodes.iter().map(identifier).collect()
+}
+
+/// The relation a table node names, and its name: a bare name, `schema.name`, or `memory.schema.name` in the case's own database, where only an effect case's tables have a schema.
+fn table_relation<'a>(table: &Payload, block: &'a Scope) -> Result<(&'a Scope, String), Refusal> {
+    match field(table, "catalog") {
+        Value::Null => {}
+        catalog if identifier(catalog)?.eq_ignore_ascii_case(DEFAULT_CATALOG) => {}
+        _ => {
+            return Err(outside(
+                "table",
+                "the name reaches a catalog other than the case's own database".to_owned(),
+            ));
+        }
+    }
+    let schema = match field(table, "schema") {
+        Value::Null => None,
+        schema => Some(identifier(schema)?),
+    };
+    let name = identifier(field(table, "name"))?;
+    let relation = block
+        .relation_in(schema.as_deref(), &name)
+        .ok_or_else(|| unknown_relation(&name))?;
+    Ok((relation, name))
 }
 
 /// The refusal of a relation the query does not define.

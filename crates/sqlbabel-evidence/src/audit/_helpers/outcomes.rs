@@ -4,6 +4,7 @@ use std::path::Path;
 
 use sqlbabel_compare::comparison::main::compare_recordings::compare_recordings;
 use sqlbabel_compare::comparison::models::RowOrder;
+use sqlbabel_policy::policy::models::EvidenceDialect;
 
 use crate::audit::models::{AuditEntry, AuditOutcome};
 use crate::cases::models::LoadedCase;
@@ -106,16 +107,20 @@ fn error_key(result: &StoredResult) -> Option<(Option<i64>, Option<String>)> {
     Some((error.errno, error.sqlstate.clone()))
 }
 
-/// An effect case's fresh receipt against its stored one: the same statements, setup, probes and parameters, each statement ending alike with the same rows, and each probe's rows the same before and after.
+/// An effect case's fresh receipt against its stored one: the same statements, setup, probes and parameters, each statement ending alike with the same rows, and each probe's rows the same before and after; BigQuery's probes read a table in no order, so their rows compare as a multiset, as its effect judge compares them.
 fn effect_outcome(
     stored: (&Path, &ResultMetadata),
     fresh: (&Path, &ResultMetadata),
 ) -> AuditOutcome {
+    let probe_order = match stored.1.source_dialect {
+        EvidenceDialect::Bigquery => RowOrder::Bag,
+        _ => RowOrder::Ordered,
+    };
     match (
         load_receipt(stored.0, stored.1),
         load_receipt(fresh.0, fresh.1),
     ) {
-        (Ok(stored), Ok(fresh)) => match effect_difference(&stored, &fresh) {
+        (Ok(stored), Ok(fresh)) => match effect_difference(&stored, &fresh, probe_order) {
             None => AuditOutcome::Matched,
             Some(detail) => AuditOutcome::Differed { detail },
         },
@@ -126,7 +131,11 @@ fn effect_outcome(
 }
 
 /// The first way `fresh` differs from `stored`, if any.
-fn effect_difference(stored: &LoadedReceipt, fresh: &LoadedReceipt) -> Option<String> {
+fn effect_difference(
+    stored: &LoadedReceipt,
+    fresh: &LoadedReceipt,
+    probe_order: RowOrder,
+) -> Option<String> {
     let parts = |receipt: &EffectReceipt| {
         (
             receipt.statements_sha256.clone(),
@@ -192,7 +201,7 @@ fn effect_difference(stored: &LoadedReceipt, fresh: &LoadedReceipt) -> Option<St
             ("before", &before.0, &after.0),
             ("after", &before.1, &after.1),
         ] {
-            if let Err(mismatch) = compare_recordings(stored_rows, fresh_rows, RowOrder::Ordered) {
+            if let Err(mismatch) = compare_recordings(stored_rows, fresh_rows, probe_order) {
                 return Some(format!("probe {index} {phase}: {mismatch}"));
             }
         }

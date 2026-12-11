@@ -36,7 +36,7 @@ sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
 sqlbabel-parse = { workspace = true, features = ["bigquery", "databricks", "duckdb", "postgres", "sqlite"] }
 sqlbabel-blocks = { workspace = true, features = ["engine"] }
 sqlbabel-format = { workspace = true, features = ["bigquery", "duckdb"] }
-sqlbabel-evidence = { workspace = true, features = ["bigquery", "databricks", "postgres", "sqlite"] }
+sqlbabel-evidence = { workspace = true, features = ["bigquery", "databricks", "duckdb", "postgres", "sqlite"] }
 sqlbabel-policy = { workspace = true, features = ["bigquery", "databricks", "duckdb", "postgres", "sqlite"] }
 sqlbabel-semantics = { workspace = true, features = ["postgres", "snowflake", "sqlite"] }
 sqlbabel-syntax.workspace = true

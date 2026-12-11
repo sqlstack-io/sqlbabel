@@ -1841,3 +1841,46 @@ fn given_a_duckdb_json_read_when_converting_to_bigquery_then_numbers_print_as_du
         );
     }
 }
+
+#[test]
+fn given_databricks_to_json_or_to_csv_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "TO_JSON of a DATE in 1 BC raises rather than writing a BC year",
+            sql: "SELECT to_json(named_struct('d', make_date(0, 1, 1))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "TO_JSON of a TIMESTAMP in 45 BC raises, though DuckDB's year of it is 45",
+            sql: "SELECT to_json(named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "TO_JSON of a TIMESTAMP in year 10000 raises rather than writing five digits",
+            sql: "SELECT to_json(named_struct('t', timestamp_seconds(253402300800))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "TO_CSV of a DATE in year 10000 raises",
+            sql: "SELECT to_csv(named_struct('d', date_add(DATE'9999-12-31', 1))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "TO_CSV of a TIMESTAMP in 45 BC raises",
+            sql: "SELECT to_csv(named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}

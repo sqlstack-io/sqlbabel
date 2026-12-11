@@ -100,7 +100,9 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             description: "TO_JSON writes DOUBLE, DECIMAL, DATE and TIMESTAMP fields, a TIMESTAMP to the millisecond with a Z",
             query: "SELECT to_json(named_struct('d', CAST(x1 AS DOUBLE), 'n', CAST(x1 AS DECIMAL(5,2)), \
                     'dt', DATE'2024-02-29', 'ts', TIMESTAMP'2024-02-29 12:34:56')) AS j FROM input",
-            expected_sql: &["'%Y-%m-%dT%H:%M:%S.%g') || 'Z' END) || '\"'"],
+            expected_sql: &[
+                "'%Y-%m-%dT%H:%M:%S.%g') || 'Z' END ELSE CAST(error('the year of the time is outside those no rule shows Databricks writing') AS VARCHAR) END) || '\"'",
+            ],
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {

@@ -1,0 +1,39 @@
+//! What a DuckDB effect case may run: the statements it may start with, the objects it may create, alter or drop, and the words that reach outside it.
+
+/// The keywords an effect statement may start with; any other statement is refused.
+pub const EFFECT_STATEMENTS: [&str; 8] = [
+    "CREATE", "INSERT", "UPDATE", "DELETE", "ALTER", "DROP", "TRUNCATE", "MERGE",
+];
+/// The statements that name the kind of object they act on, which must be one of `OBJECT_KINDS`.
+pub const OBJECT_STATEMENTS: [&str; 3] = ["CREATE", "ALTER", "DROP"];
+/// The words that may stand between such a statement's keyword and the kind of object it acts on.
+pub const OBJECT_MODIFIERS: [&str; 6] = ["OR", "REPLACE", "TEMP", "TEMPORARY", "UNIQUE", "SECURE"];
+/// The kinds of object an effect case may create, alter or drop: those of the in-memory database it runs in.
+pub const OBJECT_KINDS: [&str; 6] = ["TABLE", "VIEW", "SCHEMA", "SEQUENCE", "INDEX", "TYPE"];
+/// Words that reach a file, another database, an extension, a secret, the environment or a setting, refused wherever they appear.
+pub const OUTSIDE_WORDS: [&str; 14] = [
+    "attach",
+    "detach",
+    "copy",
+    "install",
+    "load",
+    "export",
+    "import",
+    "pragma",
+    "checkpoint",
+    "secret",
+    "getenv",
+    "glob",
+    "sniff_csv",
+    "current_setting",
+];
+/// The start of DuckDB's file readers, such as `read_csv` and `read_parquet`.
+pub const READER_PREFIX: &str = "read_";
+/// The end of DuckDB's file scans, such as `parquet_scan` and `iceberg_scan`.
+pub const SCAN_SUFFIX: &str = "_scan";
+/// The words after which a string names a file DuckDB reads as a table.
+pub const RELATION_WORDS: [&str; 2] = ["FROM", "JOIN"];
+/// Characters a path holds, which a quoted name read as a table would turn into a file read.
+pub const PATH_CHARACTERS: [char; 4] = ['.', '/', '\\', ':'];
+/// The statement separator, which an effect statement may not hold.
+pub const SEPARATOR: char = ';';

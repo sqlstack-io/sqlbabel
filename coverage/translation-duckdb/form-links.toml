@@ -1059,3 +1059,96 @@ constructs = ["node:lateral"]
 [[no_form]]
 constructs = ["node:lateral"]
 reason = "A lateral table function or subquery is part of the FROM form's table-function and subquery grammar."
+
+# The statement forms of the effect cases: each statement kind's tree node (node:alter_table,
+# node:insert and so on) is shared by several documented forms, so each form counts only for the
+# effect cases its own required obligations cite.
+[[cited_forms]]
+forms = [
+  "dd.ddl.alter-table.add-check",
+  "dd.ddl.alter-table.add-constraint",
+  "dd.ddl.alter-table.add-foreign-key",
+  "dd.ddl.alter-table.add-primary-key",
+  "dd.ddl.alter-table.alter",
+  "dd.ddl.alter-table.drop",
+  "dd.ddl.alter-table.rename-to",
+  "dd.ddl.alter-table.rename-to.syntax",
+  "dd.ddl.alter-table.table-options",
+]
+reason = "Every ALTER TABLE form shares node:alter_table, so a construct key would credit ADD COLUMN for a RENAME."
+constructs = ["node:alter_table"]
+
+[[cited_forms]]
+forms = ["dd.ddl.alter-view"]
+reason = "An effect case's ALTER VIEW."
+constructs = ["node:alter_view"]
+
+[[cited_forms]]
+forms = [
+  "dd.ddl.create-table.as",
+  "dd.ddl.create-table.foreign-key-on-delete-cascade",
+  "dd.ddl.create-table.named-check",
+  "dd.ddl.text.column-compression",
+]
+reason = "CREATE TABLE with constraints, compressed columns or AS a query shares node:create_table, which every effect case's setup also writes."
+constructs = ["node:create_table"]
+
+[[cited_forms]]
+forms = ["dd.ddl.create-schema", "dd.ddl.create-schema.nested"]
+reason = "CREATE SCHEMA with a bare or a catalog-qualified name shares node:create_schema."
+constructs = ["node:create_schema"]
+
+[[cited_forms]]
+forms = ["dd.ddl.create-view.secure", "dd.ddl.create-view.view-as"]
+reason = "CREATE VIEW with and without SECURE shares node:create_view."
+constructs = ["node:create_view"]
+
+[[cited_forms]]
+forms = ["dd.ddl.drop"]
+reason = "An effect case's DROP TABLE."
+constructs = ["node:drop_table"]
+
+[[cited_forms]]
+forms = ["dd.ddl.drop"]
+reason = "An effect case's DROP VIEW."
+constructs = ["node:drop_view"]
+
+[[cited_forms]]
+forms = ["dd.dml.delete.delete-from"]
+reason = "An effect case's DELETE."
+constructs = ["node:delete"]
+
+[[cited_forms]]
+forms = ["dd.dml.delete.truncate"]
+reason = "An effect case's TRUNCATE."
+constructs = ["node:truncate"]
+
+[[cited_forms]]
+forms = ["dd.dml.insert"]
+reason = "An effect case's INSERT, which most effect cases' setup also writes."
+constructs = ["node:insert"]
+
+[[cited_forms]]
+forms = ["dd.dml.merge-into", "dd.dml.merge-into.using-columns"]
+reason = "MERGE with ON and with USING (columns) shares node:merge."
+constructs = ["node:merge"]
+
+[[cited_forms]]
+forms = ["dd.dml.update", "dd.dml.update.returning"]
+reason = "UPDATE with and without RETURNING shares node:update."
+constructs = ["node:update"]
+
+# A PRIMARY KEY, UNIQUE, CHECK or REFERENCES constraint refuses as node:constraint, a key no tree node
+# holds, so such a refusal counts against the constraints form rather than the rest of its statement.
+[[link]]
+constructs = ["node:constraint"]
+forms = ["dd.ddl.constraints"]
+
+# The statement nodes of effect cases, and the parts of them no construct key tells apart.
+[[no_form]]
+constructs = ["node:alter_table", "node:alter_view", "node:create_schema", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view", "node:delete", "node:truncate", "node:insert", "node:on_conflict", "node:merge", "node:update"]
+reason = "Each names a statement whose documented forms are listed under the effect cases' [[cited_forms]], which count only through their own cited cases."
+
+[[no_form]]
+constructs = ["node:merge_action", "node:when", "node:whens", "node:identifier"]
+reason = "A MERGE's WHEN clauses, their actions and the column names of USING (columns) are part of the MERGE forms' grammar, which node:merge's cited cases credit."
