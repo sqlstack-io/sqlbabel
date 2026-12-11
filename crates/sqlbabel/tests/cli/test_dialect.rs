@@ -1239,9 +1239,9 @@ fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_conve
         },
         ConvertTestCase {
             description: "a function no Databricks rule proves is refused by name",
-            sql: "SELECT tan(1.0) AS r",
+            sql: "SELECT randn() AS r",
             flags: &["--dialect", "databricks"],
-            mention: "no rule converts the function TAN",
+            mention: "no rule converts the function RANDN",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
