@@ -11,7 +11,7 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::functions::structs::{
-    double_text, struct_type, zulu_timestamp_text,
+    date_text, double_text, struct_type, zulu_timestamp_text,
 };
 use crate::databricks::conversion::_helpers::functions::variants::{unstarted, variant_text};
 use crate::databricks::conversion::_helpers::support::scope::Site;
@@ -330,7 +330,7 @@ fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<
                 "CASE WHEN isnan({value}) OR isinf({value}) THEN '\"' || {text} || '\"' ELSE {text} END"
             ))
         }
-        DatabricksType::Date => Some(format!("'\"' || CAST({value} AS VARCHAR) || '\"'")),
+        DatabricksType::Date => Some(format!("'\"' || {} || '\"'", date_text(value))),
         DatabricksType::Timestamp => Some(format!(
             "'\"' || ({}) || '\"'",
             zulu_timestamp_text(value, &raised(JSON_RECORDING_ERROR))

@@ -13,7 +13,7 @@ use crate::databricks::conversion::_helpers::functions::jsons::{
     field_pairs, struct_value, textual,
 };
 use crate::databricks::conversion::_helpers::functions::structs::{
-    double_text, struct_type, zulu_timestamp_text,
+    date_text, double_text, struct_type, zulu_timestamp_text,
 };
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
@@ -173,6 +173,10 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
                 DatabricksType::Timestamp => format!(
                     "CASE WHEN {member} IS NULL THEN {unwritten} ELSE {} END",
                     zulu_timestamp_text(&member, &unwritten)
+                ),
+                DatabricksType::Date => format!(
+                    "CASE WHEN {member} IS NULL THEN {unwritten} ELSE {} END",
+                    date_text(&member)
                 ),
                 _ => format!(
                     "CASE WHEN {member} IS NULL THEN {unwritten} ELSE CAST({member} AS VARCHAR) END"
