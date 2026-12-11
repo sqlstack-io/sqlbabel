@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.bigquery_case_sets._helpers.unicode import case_sets, ranges
+from scripts.bigquery_case_sets._helpers.unicode import (
+    case_sets,
+    folded_into_ascii,
+    normalized_since,
+    ranges,
+)
 from scripts.bigquery_case_sets.constants import DUCKDB_UNICODE, HEADER, LATEST_UNICODE
 
 
@@ -30,6 +35,22 @@ def sets_text(ucd: Path) -> str:
                 name="LOWER_SPECIAL",
                 doc="Characters whose BigQuery LOWER differs from DuckDB's lower.",
                 points=lower,
+            ),
+            rust_ranges(
+                name="NFC_ADDED",
+                doc=(
+                    "Characters added since DuckDB's Unicode that BigQuery's NFC may reorder, "
+                    "compose or decompose."
+                ),
+                points=normalized_since(ucd=ucd, base=DUCKDB_UNICODE, latest=LATEST_UNICODE),
+            ),
+            rust_ranges(
+                name="FOLDED_INTO_ASCII",
+                doc=(
+                    "Characters whose NFKC case folding holds ASCII or nothing, or that may "
+                    "compose with the character before them."
+                ),
+                points=folded_into_ascii(ucd=ucd, latest=LATEST_UNICODE),
             ),
         ]
     )

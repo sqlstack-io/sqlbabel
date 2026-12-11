@@ -129,6 +129,14 @@ failure = "loud"
 reason = "BigQuery's CAST of STRING AS DATE or DATETIME with a FORMAT clause reads text leniently: a month or day of one digit, leading spaces, and a year of fewer digits than YYYY, as '16-07-30' for the year 16. The converted SQL reads only the strict shape of each element, every part in its full digits, and raises for other text holding a digit, which BigQuery may read or reject. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: cast_format_lenient: *"]
 
+[divergences.unicode_normalization]
+constructs = ["fn:NORMALIZE", "fn:NORMALIZE_AND_CASEFOLD", "fn:CONTAINS_SUBSTR"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery normalizes STRING to NFC, NFKC, NFD or NFKD by Unicode 18.0 and folds case by its full folding; DuckDB normalizes only to NFC, by Unicode 15.1, and folds no case beyond its lower. The converted SQL normalizes to NFC with DuckDB's nfc_normalize and raises for a character added since 15.1 that NFC may reorder, compose or decompose; every other form, and case folding, it converts for ASCII text, which they leave as it is or lower, and raises for any other character. CONTAINS_SUBSTR compares NFKC case folded text; for ASCII search text the converted SQL compares DuckDB's lower and raises where the value holds a character that folds into ASCII text or nothing, or composes with the one before it. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: unicode_normalization: *"]
+
 [divergences.edit_distance_alphabet]
 constructs = ["fn:EDIT_DISTANCE"]
 replay = "warn"

@@ -21,9 +21,11 @@ use crate::bigquery::conversion::_helpers::functions::formats::format_call;
 use crate::bigquery::conversion::_helpers::functions::intervals::interval_call;
 use crate::bigquery::conversion::_helpers::functions::json::json_call;
 use crate::bigquery::conversion::_helpers::functions::net::net_call;
+use crate::bigquery::conversion::_helpers::functions::normalization::normalize_call;
 use crate::bigquery::conversion::_helpers::functions::parses::parse_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
+use crate::bigquery::conversion::_helpers::functions::strings::utf8_replaced;
 use crate::bigquery::conversion::_helpers::functions::structs::struct_call;
 use crate::bigquery::conversion::_helpers::queries::subqueries::{array_subquery, is_query};
 use crate::bigquery::conversion::_helpers::support::guards::{
@@ -36,7 +38,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 use crate::bigquery::conversion::constants::{
     CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE, MOD_NAME,
     NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, ROUND_EXTRA_ARGUMENTS,
-    SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR,
+    SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR, STRING_RULE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -178,6 +180,9 @@ pub(crate) fn call(
     if let Some(result) = parse_call(&name, arguments, safe, site) {
         return result;
     }
+    if let Some(result) = normalize_call(&name, arguments, safe, site) {
+        return result;
+    }
     if name == "STRUCT" && !safe {
         return struct_call(arguments, site);
     }
@@ -235,6 +240,15 @@ fn safe_function(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("MULTIPLY", [left, right]) => arithmetic_of("mul", left, right, true),
         ("DIVIDE", [left, right]) => division_of(left, right, true),
         ("NEGATE", [value]) => negated(value.clone(), site, true),
+        ("CONVERT_BYTES_TO_STRING", [value])
+            if matches!(value.data_type, BigqueryType::Bytes | BigqueryType::Null) =>
+        {
+            let _rule = site.log.rule(STRING_RULE);
+            Ok(match is_null(value) {
+                true => null_of(BigqueryType::String),
+                false => utf8_replaced(value),
+            })
+        }
         _ => {
             return Err(refused_function(
                 &function,

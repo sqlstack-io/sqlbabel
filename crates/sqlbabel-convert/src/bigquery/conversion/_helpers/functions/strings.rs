@@ -64,6 +64,7 @@ pub(crate) fn string_call(
         ("UPPER" | "LOWER", [Text], [x]) => Ok(case_mapped(name, x, site)),
         ("UPPER" | "LOWER", [Bytes], [x]) => Ok(bytes_case(name, x)),
         ("REVERSE", [Text], [x]) => Ok(text_reverse(x)),
+        ("SOUNDEX", [Text], [x]) => Ok(soundex(x)),
         ("REVERSE", [Bytes], [x]) => Ok(from_pairs(format!("list_reverse({})", pairs(&x.sql)))),
         ("STARTS_WITH" | "ENDS_WITH", [Text, Text], [x, y]) => Ok(typed(
             format!("{}({}, {})", name.to_ascii_lowercase(), x.sql, y.sql),
@@ -291,8 +292,55 @@ fn case_mapped(name: &str, x: &Emitted, site: Site<'_>) -> Emitted {
     guarded(vec![(test, &message)], plain, Text, false)
 }
 
+/// Each ASCII letter's SOUNDEX digit, `a` to `z`: 0 for a vowel, Y, H and W, which BigQuery skips without ending a run of one digit.
+const SOUNDEX_DIGITS: &str = "01230120022455012623010202";
+
+/// `SOUNDEX(x)` as ZetaSQL computes it: of x's ASCII letters alone, the first as written, then the digits of the rest, skipping 0s and any digit equal to the last one written, to three digits padded with 0; empty without a letter.
+fn soundex(x: &Emitted) -> Emitted {
+    if let Some(Constant::Text(text)) = &x.constant {
+        let code = soundex_code(text);
+        return Emitted {
+            constant: Some(Constant::Text(code.clone())),
+            ..typed(quoted_text(&code), Text)
+        };
+    }
+    let letters = format!("regexp_replace({}, '[^A-Za-z]', '', 'g')", x.sql);
+    let digits =
+        format!("translate(lower({letters}), 'abcdefghijklmnopqrstuvwxyz', '{SOUNDEX_DIGITS}')");
+    let runs = format!(
+        "regexp_replace(replace({digits}, '0', ''), '(1)1*|(2)2*|(3)3*|(4)4*|(5)5*|(6)6*', '\\1\\2\\3\\4\\5\\6', 'g')"
+    );
+    typed(
+        format!(
+            "(CASE WHEN {letters} = '' THEN '' ELSE left({letters}, 1) || rpad(left(CASE WHEN left({digits}, 1) = '0' THEN {runs} ELSE {runs}[2:] END, 3), 3, '0') END)"
+        ),
+        Text,
+    )
+}
+
+/// [`soundex`] of known text.
+fn soundex_code(text: &str) -> String {
+    let mut code = String::new();
+    let mut previous = '0';
+    for letter in text.chars().filter(char::is_ascii_alphabetic) {
+        let index = usize::from(letter.to_ascii_lowercase() as u8 - b'a');
+        let digit = char::from(SOUNDEX_DIGITS.as_bytes()[index]);
+        if code.is_empty() {
+            code.push(letter);
+            previous = digit;
+        } else if digit != '0' && digit != previous && code.len() < 4 {
+            code.push(digit);
+            previous = digit;
+        }
+    }
+    match code.is_empty() {
+        true => code,
+        false => format!("{code:0<4}"),
+    }
+}
+
 /// Whether `character` is in one of the inclusive code point `ranges`.
-fn in_ranges(character: char, ranges: &[(u32, u32)]) -> bool {
+pub(crate) fn in_ranges(character: char, ranges: &[(u32, u32)]) -> bool {
     let point = u32::from(character);
     ranges
         .iter()
@@ -300,7 +348,7 @@ fn in_ranges(character: char, ranges: &[(u32, u32)]) -> bool {
 }
 
 /// A regular expression class of the code point `ranges`.
-fn character_class(ranges: &[(u32, u32)]) -> String {
+pub(crate) fn character_class(ranges: &[(u32, u32)]) -> String {
     let mut class = String::from("[");
     for (low, high) in ranges {
         let (Some(low), Some(high)) = (char::from_u32(*low), char::from_u32(*high)) else {
@@ -562,6 +610,42 @@ pub(crate) fn pairs(sql: &str) -> String {
 /// BYTES from a list of hex digit pairs.
 fn from_pairs(list: String) -> Emitted {
     typed(unhexed(format!("array_to_string({list}, '')")), Bytes)
+}
+
+/// Hex digits of one whole UTF-8 sequence, or of any one byte.
+const UTF8_SEQUENCE_OR_BYTE: &str = "[0-7].|C[2-9A-F][89AB].|D.[89AB].|E0[AB].[89AB].|E[1-9A-CEF][89AB].[89AB].|ED[89].[89AB].|F0[9AB].[89AB].[89AB].|F[1-3][89AB].[89AB].[89AB].|F48.[89AB].[89AB].|..";
+
+/// BYTES `x` read as UTF-8, each byte that begins no whole sequence written as U+FFFD, as SAFE_CONVERT_BYTES_TO_STRING writes it.
+pub(crate) fn utf8_replaced(x: &Emitted) -> Emitted {
+    if let Some(Constant::Bytes(bytes)) = &x.constant {
+        let mut text = String::new();
+        let mut rest: &[u8] = bytes;
+        while !rest.is_empty() {
+            match std::str::from_utf8(rest) {
+                Ok(valid) => {
+                    text.push_str(valid);
+                    rest = &[];
+                }
+                Err(error) => {
+                    let (valid, after) = rest.split_at(error.valid_up_to());
+                    text.push_str(std::str::from_utf8(valid).unwrap_or_default());
+                    text.push(char::REPLACEMENT_CHARACTER);
+                    rest = &after[1..];
+                }
+            }
+        }
+        return Emitted {
+            constant: Some(Constant::Text(text.clone())),
+            ..typed(quoted_text(&text), Text)
+        };
+    }
+    typed(
+        format!(
+            "decode(unhex(array_to_string(list_transform(regexp_extract_all(hex({}), '{UTF8_SEQUENCE_OR_BYTE}'), lambda h: CASE WHEN length(h) = 2 AND h >= '80' THEN 'EFBFBD' ELSE h END), '')))",
+            x.sql
+        ),
+        Text,
+    )
 }
 
 /// BYTES from hex digits.

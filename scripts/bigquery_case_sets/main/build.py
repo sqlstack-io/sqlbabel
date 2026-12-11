@@ -10,6 +10,7 @@ from scripts.bigquery_case_sets._helpers.rendering import sets_text
 from scripts.bigquery_case_sets.constants import (
     DUCKDB_UNICODE,
     LATEST_UNICODE,
+    NORMALIZATION_PROPS,
     SPECIAL_CASING,
     TARGET,
     UCD_URL,
@@ -25,6 +26,7 @@ def run_build(argv: list[str] | None = None) -> int:
             (DUCKDB_UNICODE, UNICODE_DATA),
             (LATEST_UNICODE, UNICODE_DATA),
             (LATEST_UNICODE, SPECIAL_CASING),
+            (LATEST_UNICODE, NORMALIZATION_PROPS),
         )
     )
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)

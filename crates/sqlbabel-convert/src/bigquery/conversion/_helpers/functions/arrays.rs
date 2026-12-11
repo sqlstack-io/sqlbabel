@@ -3,7 +3,8 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
+use crate::bigquery::conversion::_helpers::expressions::dispatch::{coerced, expression};
+use crate::bigquery::conversion::_helpers::expressions::literals::float;
 use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::functions::json::json_subscript;
@@ -18,7 +19,8 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 };
 use crate::bigquery::conversion::constants::{
     ARRAY_EMPTY_ERRORS, ARRAY_INDEX_OVERFLOW_ERROR, ARRAY_INDEX_UNDERFLOW_ERROR,
-    ARRAY_NULL_ELEMENT_ERROR, ARRAY_RULE, ASCII_VALUE_ERROR, CODE_POINT_ERROR,
+    ARRAY_NULL_ELEMENT_ERROR, ARRAY_RULE, ASCII_VALUE_ERROR, CODE_POINT_ERROR, FLOAT_SERIES_ERROR,
+    FLOAT_SERIES_LIMIT, GENERATE_ARRAY_INFINITE_ERROR, GENERATE_ARRAY_NAN_ERROR,
     GENERATE_ARRAY_STEP_ERROR, RANGE_BUCKET_NAN_ERROR, RANGE_BUCKET_NULL_ERROR,
     RANGE_BUCKET_ORDER_ERROR, STRUCT_RULE,
 };
@@ -356,6 +358,12 @@ fn position(offset: &Emitted) -> String {
 
 /// `GENERATE_ARRAY` of INT64 bounds and step, raising for a step of 0 as BigQuery does once no argument is NULL.
 fn generated(values: &[Emitted]) -> Option<Emitted> {
+    if values
+        .iter()
+        .any(|value| value.data_type == BigqueryType::Float64)
+    {
+        return float_series(values);
+    }
     if !values
         .iter()
         .all(|value| matches!(value.data_type, BigqueryType::Int64 | BigqueryType::Null))
@@ -388,6 +396,89 @@ fn generated(values: &[Emitted]) -> Option<Emitted> {
         vec![(conditions(parts), GENERATE_ARRAY_STEP_ERROR)],
         series,
         BigqueryType::ArrayInt64,
+        false,
+    ))
+}
+
+/// `GENERATE_ARRAY` of FLOAT64 bounds and step: BigQuery adds the step to each element in turn, as a recursive CTE adds it in DuckDB, until an element passes the end or overflows. It raises BigQuery's errors for a step of 0 or infinite and for NaN, and fails closed beyond a length BigQuery's limit is not known for.
+fn float_series(values: &[Emitted]) -> Option<Emitted> {
+    if !values.iter().all(|value| {
+        matches!(
+            value.data_type,
+            BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::Null
+        )
+    }) {
+        return None;
+    }
+    let one = float(1.0);
+    let (start, end, step) = match values {
+        [start, end] => (start, end, &one),
+        [start, end, step] => (start, end, step),
+        _ => return None,
+    };
+    if values.iter().any(is_null) {
+        return Some(null_of(BigqueryType::ArrayFloat64));
+    }
+    let [x, y, z] = [start, end, step].map(|value| coerced(value, BigqueryType::Float64));
+    let (a, b, c) = (&x.sql, &y.sql, &z.sql);
+    let error = quoted_text(FLOAT_SERIES_ERROR);
+    let series = format!(
+        "(SELECT CASE WHEN count(*) > {FLOAT_SERIES_LIMIT} THEN error({error}) ELSE coalesce(list(v ORDER BY k), CAST([] AS DOUBLE[])) END \
+         FROM (WITH RECURSIVE s(k, v) AS (SELECT 0, {a} WHERE {a} = {b} OR (CASE WHEN {c} > 0 THEN {a} < {b} ELSE {a} > {b} END) \
+         UNION ALL SELECT k + 1, v + {c} FROM s WHERE k < {FLOAT_SERIES_LIMIT} AND isfinite(v + {c}) AND (CASE WHEN {c} > 0 THEN v + {c} <= {b} ELSE v + {c} >= {b} END)) \
+         SELECT k, v FROM s))"
+    );
+    let present: Vec<Option<String>> = [&x, &y, &z]
+        .iter()
+        .map(|value| part(value, |_| true, format!("{} IS NOT NULL", value.sql)))
+        .collect();
+    let known = |value: &Emitted, test: &dyn Fn(f64) -> bool, sql: String| match &value.constant {
+        Some(Constant::Float(number)) => test(*number).then(String::new),
+        Some(Constant::Int(number)) => test(*number as f64).then(String::new),
+        _ => Some(sql),
+    };
+    let zero = known(&z, &|number| number == 0.0, format!("{c} = 0"));
+    let nan: Vec<String> = [&x, &y, &z]
+        .iter()
+        .filter_map(|value| {
+            known(
+                value,
+                &|number| number.is_nan(),
+                format!("isnan({})", value.sql),
+            )
+        })
+        .collect();
+    let nan = match nan.iter().any(String::is_empty) {
+        true => Some(String::new()),
+        false if nan.is_empty() => None,
+        false => Some(format!("({})", nan.join(" OR "))),
+    };
+    let infinite = known(&z, &|number| number.is_infinite(), format!("isinf({c})"));
+    let check = |test: Option<String>| {
+        let mut parts = present.clone();
+        parts.push(test);
+        conditions(parts)
+    };
+    let nulls: Vec<String> = [&x, &y, &z]
+        .iter()
+        .filter(|value| value.constant.is_none())
+        .map(|value| format!("{} IS NULL", value.sql))
+        .collect();
+    let result = match nulls.is_empty() {
+        true => series,
+        false => format!(
+            "(CASE WHEN {} THEN CAST(NULL AS DOUBLE[]) ELSE {series} END)",
+            nulls.join(" OR ")
+        ),
+    };
+    Some(guarded(
+        vec![
+            (check(zero), GENERATE_ARRAY_STEP_ERROR),
+            (check(nan), GENERATE_ARRAY_NAN_ERROR),
+            (check(infinite), GENERATE_ARRAY_INFINITE_ERROR),
+        ],
+        result,
+        BigqueryType::ArrayFloat64,
         false,
     ))
 }

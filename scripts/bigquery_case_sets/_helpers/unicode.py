@@ -6,9 +6,13 @@ import hashlib
 from pathlib import Path
 
 from scripts.bigquery_case_sets.constants import (
+    ASCII_END,
     CAPITAL_SIGMA,
+    COMBINING_FIELD,
+    DECOMPOSITION_FIELD,
     HEX_BASE,
     LOWER_FIELD,
+    NORMALIZATION_PROPS,
     PINNED_SHA256,
     SPECIAL_CASING,
     UNICODE_DATA,
@@ -77,6 +81,55 @@ def case_sets(*, ucd: Path, base: str, latest: str) -> tuple[set[int], set[int]]
     upper |= changed(base=base_upper, latest=simple_mappings(text=latest_text, field=UPPER_FIELD))
     lower |= changed(base=base_lower, latest=simple_mappings(text=latest_text, field=LOWER_FIELD))
     return upper, lower
+
+
+def normalized_since(*, ucd: Path, base: str, latest: str) -> set[int]:
+    """Characters new since `base` that NFC may change or compose.
+
+    Each has a combining class or a canonical decomposition, or is a part of another's after its
+    first.
+    """
+    base_points: set[int] = {
+        int(line.split(";")[0], HEX_BASE)
+        for line in pinned_text(ucd=ucd, version=base, name=UNICODE_DATA).splitlines()
+    }
+    combining: set[int] = set()
+    later_parts: set[int] = set()
+    for line in pinned_text(ucd=ucd, version=latest, name=UNICODE_DATA).splitlines():
+        fields: list[str] = line.split(";")
+        point: int = int(fields[0], HEX_BASE)
+        if fields[DECOMPOSITION_FIELD] and not fields[DECOMPOSITION_FIELD].startswith("<"):
+            combining.add(point)
+            later_parts.update(
+                int(code, HEX_BASE) for code in fields[DECOMPOSITION_FIELD].split()[1:]
+            )
+        if fields[COMBINING_FIELD] != "0":
+            combining.add(point)
+    return (combining | later_parts) - base_points
+
+
+def folded_into_ascii(*, ucd: Path, latest: str) -> set[int]:
+    """Characters above ASCII that NFKC case folding may turn into ASCII text.
+
+    Each folds to text holding ASCII or to nothing, or may compose with the character before it
+    (NFKC_QC Maybe).
+    """
+    points: set[int] = set()
+    for line in pinned_text(ucd=ucd, version=latest, name=NORMALIZATION_PROPS).splitlines():
+        data: str = line.split("#")[0].strip()
+        if not data:
+            continue
+        fields: list[str] = [field.strip() for field in data.split(";")]
+        low, _, high = fields[0].partition("..")
+        span: range = range(int(low, HEX_BASE), int(high or low, HEX_BASE) + 1)
+        if fields[1] == "NFKC_QC" and fields[2] == "M":
+            points.update(span)
+        if fields[1] == "NFKC_CF":
+            mapping: str = fields[2] if len(fields) > 2 else ""
+            folded: list[int] = [int(code, HEX_BASE) for code in mapping.split()]
+            if not folded or any(code < ASCII_END for code in folded):
+                points.update(span)
+    return {point for point in points if point >= ASCII_END}
 
 
 def ranges(points: set[int]) -> list[tuple[int, int]]:

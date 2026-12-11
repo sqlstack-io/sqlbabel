@@ -9,6 +9,8 @@ LATEST_UNICODE: str = "18.0.0"
 UCD_URL: str = "https://www.unicode.org/Public/{version}/ucd/{name}"
 UNICODE_DATA: str = "UnicodeData.txt"
 SPECIAL_CASING: str = "SpecialCasing.txt"
+NORMALIZATION_PROPS: str = "DerivedNormalizationProps.txt"
+ASCII_END: int = 0x80
 PINNED_SHA256: dict[tuple[str, str], str] = {
     (DUCKDB_UNICODE, UNICODE_DATA): (
         "2fc713e6a31a87c4850a37fe2caffa4218180fadb5de86b43a143ddb4581fb86"
@@ -19,8 +21,13 @@ PINNED_SHA256: dict[tuple[str, str], str] = {
     (LATEST_UNICODE, SPECIAL_CASING): (
         "8538dea57c184f1ef3783885ea79677b10f6efa06423717157e63712f14d1ad2"
     ),
+    (LATEST_UNICODE, NORMALIZATION_PROPS): (
+        "98ac7f67d985fe781e317f6182e885e94cabb0c314769e6dd73e48b226931ccd"
+    ),
 }
 CAPITAL_SIGMA: int = 0x03A3
+COMBINING_FIELD: int = 3
+DECOMPOSITION_FIELD: int = 5
 UPPER_FIELD: int = 12
 LOWER_FIELD: int = 13
 HEX_BASE: int = 16
@@ -28,6 +35,7 @@ TARGET: Path = Path(
     "crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/case_sets.rs"
 )
 HEADER: str = (
-    "//! Characters BigQuery cases unlike DuckDB, from scripts/build_bigquery_case_sets.py "
-    "(Unicode {latest} SpecialCasing, simple mappings changed since {base}).\n"
+    "//! Characters BigQuery cases or normalizes unlike DuckDB, from "
+    "scripts/build_bigquery_case_sets.py (Unicode {latest} SpecialCasing and normalization "
+    "properties, simple mappings changed and characters NFC reads added since {base}).\n"
 )

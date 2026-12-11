@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::functions::aggregates::windowed_aggregate;
+use crate::bigquery::conversion::_helpers::functions::percentiles::percentile;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
@@ -90,6 +91,15 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
             ),
         )
     };
+    if matches!(name.as_str(), "PERCENTILE_CONT" | "PERCENTILE_DISC") {
+        if window.ordered || window.framed {
+            return Err(outside_function(
+                &name,
+                format!("BigQuery's {name} takes a window that only partitions"),
+            ));
+        }
+        return percentile(&name, &values, &window.sql);
+    }
     let lower = name.to_ascii_lowercase();
     let (sql, data_type) = match (name.as_str(), values.as_slice(), args) {
         ("ROW_NUMBER" | "RANK" | "DENSE_RANK", [], _) => {

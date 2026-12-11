@@ -28,6 +28,16 @@ pub const ARRAY_EMPTY_ERRORS: [&str; 2] = [
 ];
 /// The message of the guard raising BigQuery's error for GENERATE_ARRAY's step of 0.
 pub const GENERATE_ARRAY_STEP_ERROR: &str = "argument rejected: GENERATE_ARRAY step cannot be 0";
+/// The message of the guard raising BigQuery's error for a NaN bound or step of GENERATE_ARRAY.
+pub const GENERATE_ARRAY_NAN_ERROR: &str =
+    "argument rejected: GENERATE_ARRAY start, end, and step cannot be NaN";
+/// The message of the guard raising BigQuery's error for an infinite step of GENERATE_ARRAY.
+pub const GENERATE_ARRAY_INFINITE_ERROR: &str =
+    "argument rejected: GENERATE_ARRAY step cannot be +/-inf";
+/// The most elements a FLOAT64 GENERATE_ARRAY converts; BigQuery accepts some arrays beyond it and rejects others by a limit it does not publish.
+pub const FLOAT_SERIES_LIMIT: u32 = 100_000;
+/// Raised where a FLOAT64 GENERATE_ARRAY would pass that limit.
+pub const FLOAT_SERIES_ERROR: &str = "statement unsupported: a FLOAT64 GENERATE_ARRAY of more than 100000 elements, beyond which BigQuery's limit is not known";
 /// The messages of the guards raising BigQuery's errors for RANGE_BUCKET's array.
 pub const RANGE_BUCKET_NULL_ERROR: &str =
     "argument rejected: Elements in input array to RANGE_BUCKET cannot be null";
@@ -222,6 +232,7 @@ pub const STRING_RULE: &str = "bigquery.string";
 /// The string and bytes functions the string rule writes, refused by name for other argument types.
 pub const STRING_FUNCTIONS: &[&str] = &[
     "LENGTH",
+    "SOUNDEX",
     "CHAR_LENGTH",
     "CHARACTER_LENGTH",
     "BYTE_LENGTH",
@@ -269,6 +280,8 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "REGEXP_INSTR",
     "REGEXP_EXTRACT_ALL",
 ];
+/// The divergence NORMALIZE and NORMALIZE_AND_CASEFOLD rely on: DuckDB normalizes only to NFC, by an older Unicode, and folds no case beyond its lower.
+pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
 /// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
 /// The divergence the statistical aggregates rely on: FLOAT64 running sums BigQuery orders and rounds in a way it does not publish.
