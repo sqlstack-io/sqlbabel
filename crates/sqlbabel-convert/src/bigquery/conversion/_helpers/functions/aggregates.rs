@@ -337,7 +337,6 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
         ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => Ok(float_aggregate(
             "avg",
             &[(&argument, data_type)],
-            distinct,
             site,
             call,
         )),
@@ -354,7 +353,6 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
             Ok(float_aggregate(
                 &duckdb,
                 &[(&argument, data_type)],
-                distinct,
                 site,
                 call,
             ))
@@ -369,7 +367,7 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 (argument.as_str(), first),
                 (&sql_of(second), second.data_type),
             ];
-            let value = float_aggregate(&name.to_ascii_lowercase(), &pair, "", site, call);
+            let value = float_aggregate(&name.to_ascii_lowercase(), &pair, site, call);
             Ok(match name {
                 "CORR" => correlated(value, &pair, over),
                 _ => value,
@@ -394,10 +392,10 @@ fn statistical(kind: BigqueryType) -> bool {
 fn float_aggregate(
     duckdb: &str,
     arguments: &[(&str, BigqueryType)],
-    distinct: &str,
     site: Site<'_>,
     call: &Call<'_>,
 ) -> Emitted {
+    let distinct = ["", "DISTINCT "][usize::from(call.distinct)];
     site.log
         .divergence(FLOAT_AGGREGATE_DIVERGENCE, &format!("fn:{}", call.name));
     let over = call.over;

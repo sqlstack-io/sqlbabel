@@ -1,7 +1,9 @@
 //! AVG and the statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
 
 use crate::bigquery::analysis::main::analyze::analyze;
-use crate::bigquery::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::bigquery::conversion::tests::test_types::{
+    ColumnDivergenceTestCase, ConvertTestCase, RefuseTestCase,
+};
 
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS x1, CAST(2.5 AS FLOAT64) AS f \
      UNION ALL SELECT 2, CAST(NULL AS INT64), CAST('NaN' AS FLOAT64)) ";
@@ -51,60 +53,62 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
 
 #[test]
 fn given_avg_of_an_exact_type_when_converted_then_it_is_refused() {
-    let test_case = RefuseTestCase {
+    let test_cases = [RefuseTestCase {
         description: "AVG of NUMERIC returns an exact NUMERIC, whose rounding no recording shows",
         query: "SELECT AVG(CAST(x1 AS NUMERIC)) AS r FROM input",
         expected_construct: "fn:AVG",
         expected_reason: "no rule converts AVG of NUMERIC",
-    };
-    let refusal =
-        analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+    }];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
 
-    assert_eq!(
-        refusal
-            .construct
-            .map(|construct| construct.key())
-            .as_deref(),
-        Some(test_case.expected_construct),
-        "{}",
-        test_case.description
-    );
-    assert!(
-        refusal.reason.contains(test_case.expected_reason),
-        "{}: {}",
-        test_case.description,
-        refusal.reason
-    );
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            refusal.reason.contains(test_case.expected_reason),
+            "{}: {}",
+            test_case.description,
+            refusal.reason
+        );
+    }
 }
 
 #[test]
 fn given_a_float_aggregate_in_one_result_column_when_converted_then_only_the_columns_reading_it_may_differ()
  {
-    let test_cases: [(&str, &str, &[usize]); 4] = [
-        (
-            "only the aggregate's own column",
-            "SELECT AVG(x1) AS a, SQRT(MAX(x1)) AS b FROM input",
-            &[0],
-        ),
-        (
-            "an aggregate only in HAVING names no column",
-            "SELECT COUNT(*) AS a FROM input HAVING AVG(x1) < 0",
-            &[],
-        ),
-        (
-            "an aggregate in a subquery read in FROM names every column",
-            "SELECT a, b FROM (SELECT AVG(x1) AS a, 1 AS b FROM input)",
-            &[0, 1],
-        ),
-        (
-            "an aggregate in a branch of a UNION names every column",
-            "SELECT AVG(f) AS a, 1 AS b FROM input UNION ALL SELECT 1.5, 2",
-            &[0, 1],
-        ),
+    let test_cases = [
+        ColumnDivergenceTestCase {
+            description: "only the aggregate's own column",
+            query: "SELECT AVG(x1) AS a, SQRT(MAX(x1)) AS b FROM input",
+            expected_columns: &[0],
+        },
+        ColumnDivergenceTestCase {
+            description: "an aggregate only in HAVING names no column",
+            query: "SELECT COUNT(*) AS a FROM input HAVING AVG(x1) < 0",
+            expected_columns: &[],
+        },
+        ColumnDivergenceTestCase {
+            description: "an aggregate in a subquery read in FROM names every column",
+            query: "SELECT a, b FROM (SELECT AVG(x1) AS a, 1 AS b FROM input)",
+            expected_columns: &[0, 1],
+        },
+        ColumnDivergenceTestCase {
+            description: "an aggregate in a branch of a UNION names every column",
+            query: "SELECT AVG(f) AS a, 1 AS b FROM input UNION ALL SELECT 1.5, 2",
+            expected_columns: &[0, 1],
+        },
     ];
-    for (description, query, expected) in test_cases {
-        let converted = analyze(&format!("{FIXTURE}{query}"))
-            .unwrap_or_else(|refusal| panic!("{description}: {}", refusal.reason));
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
         let columns: Vec<usize> = converted
             .provenance
             .column_divergences
@@ -112,6 +116,10 @@ fn given_a_float_aggregate_in_one_result_column_when_converted_then_only_the_col
             .map(|columns| columns.iter().copied().collect())
             .unwrap_or_default();
 
-        assert_eq!(columns, expected, "{description}");
+        assert_eq!(
+            columns, test_case.expected_columns,
+            "{}",
+            test_case.description
+        );
     }
 }
