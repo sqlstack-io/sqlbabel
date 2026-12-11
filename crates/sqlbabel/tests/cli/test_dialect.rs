@@ -422,6 +422,69 @@ fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_a
 }
 
 #[test]
+fn given_databricks_from_csv_with_a_separator_or_typed_fields_when_running_then_duckdb_reads_what_databricks_reads()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a sep option splits fields at it, leaving a comma inside a field",
+            sql: "SELECT from_csv('1;x,y', 'a INT, b STRING', map('sep', ';')).b AS r",
+            expected_value: "Text(\"x,y\")",
+        },
+        ChainValueTestCase {
+            description: "a BOOLEAN field reads true or false in any case",
+            sql: "SELECT from_csv('FALSE', 'b BOOLEAN').b AS r",
+            expected_value: "Boolean(false)",
+        },
+        ChainValueTestCase {
+            description: "a DATE field reads a one-digit month",
+            sql: "SELECT CAST(from_csv('2024-2-29', 'd DATE').d AS STRING) AS r",
+            expected_value: "Text(\"2024-02-29\")",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+    let raising = [
+        RunErrorTestCase {
+            description: "a BOOLEAN field of other text raises, as no recording shows Databricks reading it",
+            sql: "SELECT from_csv('yes', 'b BOOLEAN') AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV",
+        },
+        RunErrorTestCase {
+            description: "a DATE field of a day the month lacks raises",
+            sql: "SELECT from_csv('2023-02-29', 'd DATE') AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV",
+        },
+        RunErrorTestCase {
+            description: "a DATE field in year 0000 raises",
+            sql: "SELECT from_csv('0000-01-01', 'd DATE') AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field at hour 24 raises",
+            sql: "SELECT from_csv('2024-01-01 24:00:00', 't TIMESTAMP') AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV",
+        },
+    ];
+    for test_case in raising {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_databricks_struct_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
  {
     let test_cases = [
