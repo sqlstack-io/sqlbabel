@@ -84,6 +84,20 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             ])],
         },
         ConvertTestCase {
+            description: "FROM_JSON reads a top-level ARRAY<INT> and MAP<STRING, INT>, NULL for JSON of the other shape, the MAP through the check that raises for a repeated top-level key",
+            query: "SELECT from_json(s, 'ARRAY<INT>') AS a, from_json(s, 'MAP<STRING, INT>') AS m FROM input",
+            expected_sql: &[
+                "json_type(json_document) IN ('NULL', 'OBJECT') THEN NULL",
+                "sqlbabel.databricks_json_checked_v2(",
+                "sqlbabel.databricks_json_checked_v1(",
+                "map(json_keys(json_document), ",
+            ],
+            expected_types: &[
+                DatabricksType::Array(Element::Int),
+                DatabricksType::Map(Element::String, Element::Int),
+            ],
+        },
+        ConvertTestCase {
             description: "FROM_JSON reads a schema naming a STRUCT type as that struct",
             query: "SELECT from_json(s, 'STRUCT<a: INT, b: STRING>') AS r FROM input",
             expected_sql: &["json_type(json_document, '$.\"a\"')"],

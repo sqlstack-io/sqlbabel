@@ -40,6 +40,27 @@ pub(crate) fn guarded_read(
     )
 }
 
+/// Text as DuckDB `JSON` through `read`'s read check macro, which takes no paths, a literal the fast check clears read by `json`.
+pub(crate) fn guarded_whole_read(read: CheckedRead<'_>, log: &ProvenanceLog) -> String {
+    let CheckedRead {
+        checked,
+        sql,
+        trying,
+    } = read;
+    log.building_block(JSON_GUARDED);
+    if literal_text(sql).is_some_and(|text| plain_json(&text)) {
+        return format!("json({sql})");
+    }
+    helper_call(
+        checked,
+        &[
+            UNIDENTIFIED_SITE,
+            &format!("CAST({sql} AS VARCHAR)"),
+            if trying { "true" } else { "false" },
+        ],
+    )
+}
+
 /// The text of the single-quoted literal `sql`, its doubled quotes undone; `None` for other SQL.
 fn literal_text(sql: &str) -> Option<String> {
     let inner = sql.strip_prefix('\'')?.strip_suffix('\'')?;

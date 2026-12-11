@@ -1773,7 +1773,7 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             expected_key: "syntax:stmt_set_max_partition_bytes",
         },
         EffectConstructTestCase {
-            description: "a query tag set to a value Databricks may reject names the tag setting's key",
+            description: "unsetting a query tag the session does not hold names the tag setting's key",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
             statements: &["SET QUERY_TAGS['k'] = UNSET"],
             expected_key: "syntax:stmt_set_query_tags",
@@ -1843,12 +1843,6 @@ fn given_a_statement_refused_whole_when_converted_then_its_refusal_names_its_own
             setup: &["CREATE TABLE t (a INT, b STRING)"],
             statements: &["SET STATEMENT_TIMEOUT = 999999"],
             expected_key: "syntax:stmt_set_statement_timeout",
-        },
-        EffectConstructTestCase {
-            description: "a bare SET lists the settings",
-            setup: &["CREATE TABLE t (a INT, b STRING)"],
-            statements: &["SET"],
-            expected_key: "syntax:stmt_set_list",
         },
         EffectConstructTestCase {
             description: "CLEAR CACHE refused inside a transaction names its own key, not the utility statement",

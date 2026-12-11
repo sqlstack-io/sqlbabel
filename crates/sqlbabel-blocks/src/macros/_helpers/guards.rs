@@ -39,6 +39,16 @@ pub(crate) fn keys_repeated(sql: &str) -> String {
     any_object(sql, "len(json_keys(o)) <> len(list_distinct(json_keys(o)))")
 }
 
+/// Whether some object below the top level of the JSON value `sql` repeats a key; the top-level object's own repeats do not count.
+pub(crate) fn keys_repeated_below_root(sql: &str) -> String {
+    bound(
+        &format!("CAST({sql} AS JSON)"),
+        "json_root",
+        "coalesce(len(list_filter(json_extract(json_root, '$..*'), \
+         lambda o: json_type(o) = 'OBJECT' AND len(json_keys(o)) <> len(list_distinct(json_keys(o))))) > 0, false)",
+    )
+}
+
 /// Whether `test` holds for an object `o` at any depth of `sql`, without a slow subquery.
 fn any_object(sql: &str, test: &str) -> String {
     bound(

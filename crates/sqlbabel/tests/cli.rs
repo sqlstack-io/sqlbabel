@@ -36,6 +36,8 @@ mod test_evidence_commands;
 mod test_explain;
 #[path = "cli/test_function.rs"]
 mod test_function;
+#[path = "cli/test_ip_addresses.rs"]
+mod test_ip_addresses;
 #[path = "cli/test_jaro_winkler.rs"]
 mod test_jaro_winkler;
 #[path = "cli/test_joins.rs"]
