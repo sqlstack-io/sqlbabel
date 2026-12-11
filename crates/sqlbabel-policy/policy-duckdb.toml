@@ -223,6 +223,14 @@ failure = "loud"
 reason = "BigQuery stops a recursive CTE with an error once it reaches 500 iterations, its first term counting as one, where DuckDB runs until a round adds no row. A recursion ending within 500 iterations returns the same rows. The failure is loud, never a wrong value."
 native_errors = ["A recursive CTE has reached the maximum number of iterations: 500*"]
 
+[divergences.update_match_raise]
+constructs = ["node:update"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Where a target row of UPDATE ... FROM matches several source rows, DuckDB writes the value of one of them and BigQuery raises an error. A target row matching at most one source row is updated alike. The failure is loud, never a different value."
+native_errors = ["UPDATE/MERGE must match at most one source row for each target row*"]
+
 [divergences.nul_text_raise]
 constructs = ["fn:string_split_regex", "fn:str_split_regex", "fn:regexp_split_to_array"]
 replay = "warn"
@@ -351,6 +359,9 @@ failure = "loud"
 reason = "DuckDB's reservoir_quantile keeps every value of a group while the group holds at most its sample size of values, 8192 unless given, and returns the same value as the converted SQL. Past that DuckDB keeps a random sample, so the converted SQL raises where a group holds more values than the sample size. The failure is loud, never a wrong value."
 native_errors = ["DuckDB's reservoir_quantile samples at random past its reservoir*"]
 
+[uncounted_statements]
+"CREATE_TABLE_AS_SELECT" = "BigQuery's jobs API reports no affected rows for CREATE TABLE ... AS a query; DuckDB reports the rows it stored. The table probes compare the rows stored."
+
 [session_profiles.bigquery-default-v1]
 description = "BigQuery GoogleSQL in the US multi-region through the jobs.query REST API, each statement run alone with no dataset and no bytes billed."
 duckdb_time_zone = "UTC"
@@ -365,3 +376,7 @@ TIMEZONE = "UTC"
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented DuckDB form's cases, measured against BigQuery's recorded results for their conversion."
 required = ["type-combination"]
+
+[edge_cases.effect]
+description = "Per-form effect obligations: each DDL and DML form's cases, their statements' outcomes and the state their probes read before and after, measured against BigQuery's recorded receipts for their conversion."
+required = ["effect"]

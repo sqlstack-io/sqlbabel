@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::duckdb::conversion::_helpers::support::text::quoted;
+use crate::duckdb::conversion::constants::DEFAULT_DATASET;
 use crate::duckdb::conversion::models::{DuckdbOptions, DuckdbType, Emitted, Field, ListNull};
 
 /// A relation's columns: the name as defined, and the DuckDB type.
@@ -44,6 +45,8 @@ pub(crate) struct Scope {
     pub(crate) sources: Vec<Source>,
     /// The names a column alias list gives the block's first results, in place of its select list's.
     pub(crate) names: Vec<String>,
+    /// The BigQuery dataset holding the relation, for a table or view an effect case made; `None` for the input fixture and a CTE, which the query defines.
+    pub(crate) dataset: Option<String>,
 }
 
 /// One relation a block joins: the name that qualifies its columns, and each column with the SQL that reads it.
@@ -264,13 +267,31 @@ impl Scope {
         None
     }
 
-    /// The relation `name` the block may read: a CTE in scope or the input fixture, the latest of that name.
-    pub(crate) fn relation_named(&self, name: &str) -> Option<&Scope> {
+    /// The BigQuery path that reads relation `name`: its dataset first where it has one, then the name the case created it under, which BigQuery matches by case.
+    pub(crate) fn path(&self, name: &str) -> String {
+        match &self.dataset {
+            Some(dataset) => format!(
+                "{}.{}",
+                quoted(dataset),
+                quoted(self.relation.as_deref().unwrap_or(name))
+            ),
+            None => quoted(name),
+        }
+    }
+
+    /// The relation `name` the block may read, the latest of that name: unqualified, a CTE in scope, the input fixture or a table of the default dataset; in schema `schema`, a table or view an effect case made in that dataset.
+    pub(crate) fn relation_in(&self, schema: Option<&str>, name: &str) -> Option<&Scope> {
         self.catalog.iter().rev().find(|relation| {
-            relation
-                .relation
-                .as_ref()
-                .is_some_and(|named| named.eq_ignore_ascii_case(name))
+            let reachable = match (schema, relation.dataset.as_deref()) {
+                (None, dataset) => dataset.is_none_or(|dataset| dataset == DEFAULT_DATASET),
+                (Some(schema), Some(dataset)) => schema.eq_ignore_ascii_case(dataset),
+                (Some(_), None) => false,
+            };
+            reachable
+                && relation
+                    .relation
+                    .as_ref()
+                    .is_some_and(|named| named.eq_ignore_ascii_case(name))
         })
     }
 

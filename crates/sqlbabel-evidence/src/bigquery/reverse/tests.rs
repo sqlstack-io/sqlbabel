@@ -4,3 +4,5 @@ mod helpers;
 mod test_types;
 #[path = "tests/test_verify_reverse_cases.rs"]
 mod test_verify_reverse_cases;
+#[path = "tests/test_verify_reverse_effects.rs"]
+mod test_verify_reverse_effects;

@@ -129,6 +129,15 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::Int, DatabricksType::String],
         },
         ConvertTestCase {
+            description: "VARIANT_GET into DECIMAL reads a whole number or plain decimal at the type's scale",
+            query: "SELECT variant_get(parse_json(s), '$', 'DECIMAL(5,2)') AS r FROM input",
+            expected_sql: &["TRY_CAST(json_extract_string(json_document, '$') AS DECIMAL(5, 2))"],
+            expected_types: &[DatabricksType::Decimal {
+                precision: 5,
+                scale: 2,
+            }],
+        },
+        ConvertTestCase {
             description: "SCHEMA_OF_JSON of constant JSON names the schema Databricks infers, merging an array's elements and naming a null STRING",
             query: "SELECT schema_of_json('[{\"a\":1},{\"b\":\"x\",\"a\":2.5}]') AS a, \
                     schema_of_json('{\"g\":12345678901234567890,\"e\":null,\"f\":[]}') AS b FROM input",

@@ -1,0 +1,105 @@
+//! `convert_effect`: an effect case's setup, statements and probes as BigQuery SQL over the scratch datasets, or the first refusal.
+
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
+use sqlbabel_parse::bigquery::parse_strict;
+use sqlbabel_syntax::{Expression, ExpressionWalk};
+
+use crate::duckdb::conversion::_helpers::effects::catalog::{Catalog, object_name, path};
+use crate::duckdb::conversion::_helpers::effects::statements::effect_statement;
+use crate::duckdb::conversion::_helpers::support::tree::{outside, refused};
+use crate::duckdb::conversion::constants::{DEFAULT_CATALOG, DEFAULT_DATASET, MAX_TREE_DEPTH};
+use crate::duckdb::conversion::models::{ConvertedEffect, DuckdbOptions};
+
+/// Converts the setup, then the statements under test, each knowing the tables, views and schemas the ones before it made, then each probe: the rows of a table or view that exists both after the setup and after the statements, as the replay reads it before and after them.
+pub(crate) fn convert_effect(
+    (setup, statements): (&[Expression], &[Expression]),
+    probes: &[String],
+    options: DuckdbOptions,
+) -> Result<ConvertedEffect, Refusal> {
+    let log = ProvenanceLog::default();
+    let (setup, prepared) = converted(setup, Catalog::default(), (&log, options))?;
+    let (statements, finished) = converted(statements, prepared.clone(), (&log, options))?;
+    let probes = probes
+        .iter()
+        .map(|probe| probe_sql(probe, (&prepared, &finished)))
+        .collect::<Result<Vec<String>, Refusal>>()?;
+    Ok(ConvertedEffect {
+        setup,
+        statements,
+        probes,
+        provenance: log.finish(),
+    })
+}
+
+/// Each statement of `trees` as BigQuery SQL BigQuery's parser reads whole, and the catalog after them.
+fn converted(
+    trees: &[Expression],
+    mut catalog: Catalog,
+    (log, options): (&ProvenanceLog, DuckdbOptions),
+) -> Result<(Vec<String>, Catalog), Refusal> {
+    let mut written: Vec<String> = Vec::new();
+    for tree in trees {
+        let depth = tree.tree_depth();
+        if depth > MAX_TREE_DEPTH {
+            return Err(Refusal {
+                construct: None,
+                location: None,
+                category: RefusalCategory::ConversionBudget,
+                reason: format!(
+                    "the statement nests {depth} levels deep, beyond the {MAX_TREE_DEPTH} conversion accepts"
+                ),
+            });
+        }
+        let node = serde_json::to_value(tree).map_err(|error| {
+            refused("statement", format!("the tree does not serialise: {error}"))
+        })?;
+        let (sql, next) = effect_statement(&node, &catalog, (log, options))?;
+        match parse_strict(&sql) {
+            Ok(parsed) if parsed.gaps.is_empty() && parsed.statements.len() == 1 => {}
+            _ => {
+                return Err(refused(
+                    "statement",
+                    format!(
+                        "the emitted BigQuery SQL is not one statement BigQuery's parser reads whole: {sql}"
+                    ),
+                ));
+            }
+        }
+        written.push(sql);
+        catalog = next;
+    }
+    Ok((written, catalog))
+}
+
+/// A probe naming `t`, `s.t` or `memory.s.t` as the BigQuery query reading its rows, where it names a table or view in both catalogs.
+fn probe_sql(probe: &str, (before, after): (&Catalog, &Catalog)) -> Result<String, Refusal> {
+    let parts: Vec<serde_json::Value> = probe
+        .split('.')
+        .map(|part| serde_json::json!({ "name": part }))
+        .collect();
+    let names = parts
+        .iter()
+        .map(object_name)
+        .collect::<Result<Vec<String>, Refusal>>()?;
+    let (dataset, name) = match names.as_slice() {
+        [name] => (DEFAULT_DATASET, name.as_str()),
+        [dataset, name] => (dataset.as_str(), name.as_str()),
+        [owner, dataset, name] if owner == DEFAULT_CATALOG => (dataset.as_str(), name.as_str()),
+        _ => {
+            return Err(outside(
+                "probe",
+                format!("the probe `{probe}` names no table of the case's own database"),
+            ));
+        }
+    };
+    match (before.find((dataset, name)), after.find((dataset, name))) {
+        (Some(_), Some(_)) => Ok(format!("SELECT * FROM {}", path((dataset, name)))),
+        _ => Err(refused(
+            "probe",
+            format!(
+                "the probe `{probe}` reads a table that does not exist both before and after the statements, as the replay reads it"
+            ),
+        )),
+    }
+}
