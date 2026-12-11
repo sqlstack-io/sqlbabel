@@ -49272,27 +49272,3 @@ catches = "a value returned where Databricks rejects the arguments, or another e
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/zstd-decompress.toml#t004_wrong_kind"]
 required = true
-
-[[obligation]]
-id = "db.functions.now.t004"
-form = "db.functions.now"
-kind = "grammar_alternative"
-target = "NOW ( <precision> )"
-note = "now with a precision gives the statement's one instant at that precision"
-catches = "a second instant read, or the precision dropped"
-reading = "doc.functions.now / Syntax: NOW ( [ <precision> ] )"
-cases = []
-required = true
-held = "the recorded precision of 3 is rejected, since Databricks takes 6 to 9 (default 6; 7 to 9 need the nanosecond feature, not enabled on the recording warehouse); a case with precision 6 waits for a recording session"
-
-[[obligation]]
-id = "db.functions.current-timestamp.t004"
-form = "db.functions.current-timestamp"
-kind = "grammar_alternative"
-target = "CURRENT_TIMESTAMP ( <precision> )"
-note = "current_timestamp with a precision gives the statement's one instant at that precision"
-catches = "a second instant read, or the precision dropped"
-reading = "doc.functions.current_timestamp / Syntax: CURRENT_TIMESTAMP [ ( [ <precision> ] ) ]"
-cases = []
-required = true
-held = "the recorded precision of 3 is rejected, since Databricks takes 6 to 9 (default 6; 7 to 9 need the nanosecond feature, not enabled on the recording warehouse); a case with precision 6 waits for a recording session"

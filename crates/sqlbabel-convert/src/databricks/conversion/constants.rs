@@ -349,34 +349,6 @@ pub const CREATE_VIEW_CONSTRUCT: &str = "node:create_view";
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
 /// ANY_VALUE, which returns any one of its group's values.
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
-/// CURRENT_TIMEZONE, which reads the session's time zone.
-pub const CURRENT_TIMEZONE_NAME: &str = "CURRENT_TIMEZONE";
-/// The zone DuckDB's session runs in, as it was set.
-pub const DUCKDB_SESSION_ZONE: &str = "current_setting('TimeZone')";
-/// The clock functions Databricks' grammar also reads as bare keywords, without parentheses.
-pub const BARE_CLOCK_NAMES: &[&str] = &[
-    "CURRENT_DATE",
-    "CURRENT_TIME",
-    "CURRENT_TIMESTAMP",
-    "LOCALTIME",
-];
-/// The clock functions, each read once at the statement's start.
-pub const CLOCK_NAMES: &[&str] = &[
-    "NOW",
-    "GETDATE",
-    "CURDATE",
-    "CURRENT_DATE",
-    "CURRENT_TIME",
-    "CURRENT_TIMESTAMP",
-    "LOCALTIME",
-    "LOCALTIMESTAMP",
-];
-/// Why a clock read inside a transaction is refused: Databricks reads the clock per statement, DuckDB once per transaction.
-pub const CLOCK_IN_TRANSACTION_REASON: &str = "no rule converts a clock read inside a transaction, which Databricks reads per statement and DuckDB once per transaction";
-/// Why a column default reading the clock is refused: an insert inside a transaction would read DuckDB's transaction start.
-pub const CLOCK_DEFAULT_REASON: &str = "no rule converts a column default that reads the clock, which Databricks reads per inserting statement and DuckDB once per transaction";
-/// The one precision a timestamp clock keeps as DuckDB reads it: microseconds, Databricks' default.
-pub const CLOCK_PRECISION: &str = "6";
 /// The struct constructor, whose field names come from its arguments' aliases, columns and positions.
 pub const STRUCT_NAME: &str = "STRUCT";
 /// PARSE_JSON, which reads text as a VARIANT and raises for text it cannot start reading.
