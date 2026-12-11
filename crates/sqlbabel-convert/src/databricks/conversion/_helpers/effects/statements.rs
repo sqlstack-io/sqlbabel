@@ -6,6 +6,8 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
+use crate::databricks::clocks::constants::{CLOCK_DEFAULT_REASON, CLOCK_IN_TRANSACTION_REASON};
+use crate::databricks::clocks::main::_reads_clock::reads_clock;
 use crate::databricks::conversion::_helpers::effects::alter::alter_table;
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::functions::{
@@ -57,8 +59,14 @@ pub(crate) fn effect_node(
     node: Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
+    if catalog.in_transaction && reads_clock(&node) {
+        return Err(refused("statement", CLOCK_IN_TRANSACTION_REASON.to_owned()));
+    }
     let node = match node_kind(&node) {
         Some(("create_function", _)) => node,
+        Some((kind @ ("create_table" | "alter_table"), _)) if defaults_read_clock(&node) => {
+            return Err(refused(kind, CLOCK_DEFAULT_REASON.to_owned()));
+        }
         Some((kind @ ("create_view" | "alter_view"), _)) => {
             if !matches!(inlined(&node, (catalog, log)), Ok(same) if same == node) {
                 return Err(refused(
@@ -514,6 +522,18 @@ fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
                 _ => holds_timestamp(value, timed),
             }),
         Value::Array(items) => items.iter().any(|item| holds_timestamp(item, timed)),
+        _ => false,
+    }
+}
+
+/// Whether a column default in `node` reads the clock.
+fn defaults_read_clock(node: &Value) -> bool {
+    match node {
+        Value::Object(fields) => fields.iter().any(|(key, value)| {
+            (matches!(key.as_str(), "default" | "SetDefault") && reads_clock(value))
+                || defaults_read_clock(value)
+        }),
+        Value::Array(items) => items.iter().any(defaults_read_clock),
         _ => false,
     }
 }

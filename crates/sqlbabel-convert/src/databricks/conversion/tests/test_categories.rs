@@ -237,9 +237,9 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             expected_key: "node:dot",
         },
         RefusedConstructTestCase {
-            description: "CURRENT_DATE written without parentheses is fn:CURRENT_DATE, not the call node every function shares",
-            query: "SELECT current_date AS r FROM input",
-            expected_key: "fn:CURRENT_DATE",
+            description: "CURRENT_USER written without parentheses is fn:CURRENT_USER, not the call node every function shares",
+            query: "SELECT current_user AS r FROM input",
+            expected_key: "fn:CURRENT_USER",
         },
         RefusedConstructTestCase {
             description: "a JSON guard DuckDB raises while binding a constant is charged to the function relying on it, not the statement",

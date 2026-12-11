@@ -347,10 +347,6 @@ pub const CREATE_VIEW_CONSTRUCT: &str = "node:create_view";
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
 /// ANY_VALUE, which returns any one of its group's values.
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
-/// CURRENT_TIMEZONE, which reads the session's time zone.
-pub const CURRENT_TIMEZONE_NAME: &str = "CURRENT_TIMEZONE";
-/// The zone DuckDB's session runs in, as it was set.
-pub const DUCKDB_SESSION_ZONE: &str = "current_setting('TimeZone')";
 /// The struct constructor, whose field names come from its arguments' aliases, columns and positions.
 pub const STRUCT_NAME: &str = "STRUCT";
 /// PARSE_JSON, which reads text as a VARIANT and raises for text it cannot start reading.
@@ -1437,13 +1433,16 @@ pub const DATE_TRUNC_UNITS: &[(&str, &[&str])] = &[
 /// Raised for TIME_BUCKET of a time before 1970, whose bucket no recording shows Databricks counting.
 pub const TIME_BUCKET_ORIGIN_ERROR: &str =
     "no rule writes TIME_BUCKET of a time before 1970-01-01, which no recording shows";
+/// The names DATE_PART reads as the day field.
+pub const DATE_PART_DAYS: &[&str] = &["DAY", "D", "DAYS"];
 /// The fields DATE_PART names other than SECOND, as Spark spells them, with the DuckDB SQL of each and whether it needs a time of day.
 pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
     (&["YEAR", "Y", "YEARS", "YR", "YRS"], "year({x})", false),
+    (&["YEAROFWEEK"], "isoyear({x})", false),
     (&["QUARTER", "QTR"], "quarter({x})", false),
     (&["MONTH", "MON", "MONS", "MONTHS"], "month({x})", false),
     (&["WEEK", "W", "WEEKS"], "weekofyear({x})", false),
-    (&["DAY", "D", "DAYS"], "day({x})", false),
+    (DATE_PART_DAYS, "day({x})", false),
     (&["DAYOFWEEK", "DOW"], "dayofweek({x}) + 1", false),
     (&["DAYOFWEEK_ISO", "DOW_ISO"], "isodow({x})", false),
     (&["DOY"], "dayofyear({x})", false),
