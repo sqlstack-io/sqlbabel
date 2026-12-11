@@ -159,3 +159,84 @@ fn given_arithmetic_past_a_signed_literal_type_when_run_then_duckdb_raises_as_da
         );
     }
 }
+
+#[test]
+fn given_a_minus_on_an_integer_expression_at_its_minimum_when_run_then_duckdb_raises_as_databricks_does()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a minus on CAST(-2147483648 AS INT) overflows INT",
+            sql: "SELECT - CAST(-2147483648 AS INT) AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "a minus on an INT expression reaching -2147483648 overflows INT",
+            sql: "SELECT -(CAST(-2147483647 AS INT) - 1) AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "a minus on CAST(-128 AS TINYINT) overflows TINYINT",
+            sql: "SELECT - CAST(-128 AS TINYINT) AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "a minus on CAST(-32768 AS SMALLINT) overflows SMALLINT",
+            sql: "SELECT - CAST(-32768 AS SMALLINT) AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "a minus on CAST(-9223372036854775808 AS BIGINT) overflows BIGINT",
+            sql: "SELECT - CAST(-9223372036854775808 AS BIGINT) AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "NEGATIVE of CAST(-2147483648 AS INT) overflows INT",
+            sql: "SELECT NEGATIVE(CAST(-2147483648 AS INT)) AS r",
+            expected_value: "Out of Range",
+        },
+    ];
+    for test_case in test_cases {
+        let result = databricks_column(test_case.sql);
+        assert!(
+            result
+                .as_ref()
+                .is_err_and(|error| error.contains(test_case.expected_value)),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_minus_on_an_integer_expression_within_its_range_when_run_then_it_keeps_the_type() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a minus on CAST(-2147483647 AS INT) is INT 2147483647",
+            sql: "SELECT - CAST(-2147483647 AS INT) AS r",
+            expected_value: "Int(2147483647)",
+        },
+        ChainValueTestCase {
+            description: "a minus on a TINYINT stays TINYINT",
+            sql: "SELECT typeof(- CAST(-127 AS TINYINT)) AS r",
+            expected_value: "Text(\"tinyint\")",
+        },
+        ChainValueTestCase {
+            description: "a minus on a SMALLINT stays SMALLINT",
+            sql: "SELECT typeof(- CAST(-32767 AS SMALLINT)) AS r",
+            expected_value: "Text(\"smallint\")",
+        },
+        ChainValueTestCase {
+            description: "NEGATIVE of 2147483648 is the BIGINT -2147483648",
+            sql: "SELECT typeof(NEGATIVE(2147483648)) || ' ' || NEGATIVE(2147483648) AS r",
+            expected_value: "Text(\"bigint -2147483648\")",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
