@@ -183,6 +183,8 @@ pub const DATETIME_TEXT_ERROR: &str =
 pub const TIMESTAMP_TEXT_ERROR: &str =
     "invalid timestamp field format: BigQuery reads no TIMESTAMP in the text";
 pub const ZONE_TEXT_ERROR: &str = "argument rejected: Invalid time zone in the text";
+/// The divergence a converted statement relies on where it reads a region's rules, such as America/Havana's, from DuckDB's tz database release, which can differ from BigQuery's with no error.
+pub const ZONE_RULES_DIVERGENCE: &str = "zone_rules";
 /// A zone name as a TIMESTAMP's text may end with one, which BigQuery reads only when it knows the name.
 pub const ZONE_NAME_PATTERN: &str = "[A-Za-z][A-Za-z0-9_/+-]*";
 pub const TIME_TEXT_ERROR: &str = "invalid time text: BigQuery reads no TIME in it to cast to TIME";

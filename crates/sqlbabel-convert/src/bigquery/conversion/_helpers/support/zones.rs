@@ -1,5 +1,9 @@
 //! The time zone names BigQuery reads in a TIMESTAMP and DuckDB's ICU resolves to the same zone, spelled exactly as both spell them.
 
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
+use crate::bigquery::conversion::constants::ZONE_RULES_DIVERGENCE;
+
 /// Every zone name both engines read, in byte order: ICU's other names, such as `PST` or `SystemV/PST8`, BigQuery rejects, and BigQuery's `localtime` DuckDB lacks.
 const ZONE_NAMES: &[&str] = &[
     "Africa/Abidjan",
@@ -738,6 +742,27 @@ const BACKZONE_NAMES: &[&str] = &[
     "Pacific/Yap",
     "WET",
 ];
+/// The names in ZONE_NAMES that every tz database release links to Etc/UTC or Etc/GMT, always at offset zero, so no release reads them differently.
+const UTC_ZONE_NAMES: &[&str] = &[
+    "Etc/GMT",
+    "Etc/GMT+0",
+    "Etc/GMT-0",
+    "Etc/GMT0",
+    "Etc/Greenwich",
+    "Etc/UCT",
+    "Etc/UTC",
+    "Etc/Universal",
+    "Etc/Zulu",
+    "GMT",
+    "GMT+0",
+    "GMT-0",
+    "GMT0",
+    "Greenwich",
+    "UCT",
+    "UTC",
+    "Universal",
+    "Zulu",
+];
 /// ICU's zone names BigQuery rejects, as a regular expression over a whole name; with DuckDB's own list of exact names they leave ZONE_NAMES.
 const ICU_ONLY_ZONES: &str = "SystemV/.*|Canada/East-Saskatchewan|Factory|US/Pacific-New|ACT|AET|AGT|ART|AST|BET|BST|CAT|CNT|CST|CTT|EAT|ECT|IET|IST|JST|MIT|NET|NST|PLT|PNT|PRT|PST|SST|VST";
 /// A fixed offset as BigQuery reads one after `UTC` or alone: a sign, then `H[H][:M[M]]`, `HHM` or `HHMM`, at most 14 hours.
@@ -776,6 +801,16 @@ const DECIMAL_BASE: i64 = 10;
 /// Whether BigQuery reads `name` as a time zone that DuckDB resolves the same way.
 pub(crate) fn known_zone(name: &str) -> bool {
     ZONE_NAMES.contains(&name)
+}
+
+/// Whether `name` is a zone both engines read whose rules come from a tz database release: any but the names always at offset zero.
+pub(crate) fn region_name(name: &str) -> bool {
+    known_zone(name) && !UTC_ZONE_NAMES.contains(&name)
+}
+
+/// Records in `log` that the conversion at `construct` reads a region's rules from DuckDB's tz database release, relying on ZONE_RULES_DIVERGENCE.
+pub(crate) fn relies_on_zone_rules((log, construct): (&ProvenanceLog, &str)) {
+    log.divergence(ZONE_RULES_DIVERGENCE, construct);
 }
 
 /// The minutes east of UTC of a fixed offset as BigQuery reads one, with `UTC` before it or not, such as `-08`, `+5:3` or `UTC+0530`.

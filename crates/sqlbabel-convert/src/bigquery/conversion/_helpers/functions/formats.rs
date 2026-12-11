@@ -1,6 +1,7 @@
 //! `FORMAT_DATE`, `FORMAT_DATETIME`, `FORMAT_TIME`, `FORMAT_TIMESTAMP` and `STRING` of a TIMESTAMP: a known format string, element by element, as DuckDB expressions that write the same text.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::casts::cast_value;
@@ -139,7 +140,12 @@ pub(crate) fn format_call(
         (None, _) => values,
         (Some(_), [value]) if timestamp(value) && !safe => {
             let _rule = site.log.rule(TEMPORAL_RULE);
-            return Some(cast_value(value, BigqueryType::String, false));
+            return Some(cast_value(
+                value,
+                BigqueryType::String,
+                false,
+                (site.log, &format!("fn:{name}")),
+            ));
         }
         (Some(format), [value, ..]) if timestamp(value) => {
             std::iter::once(format).chain(values).collect()
@@ -153,10 +159,14 @@ pub(crate) fn format_call(
             format!("no rule converts SAFE.{name}"),
         )));
     }
-    Some(formatted(function, &values))
+    Some(formatted(function, &values, site.log))
 }
 
-fn formatted(function: &Function, values: &[Emitted]) -> Result<Emitted, Refusal> {
+fn formatted(
+    function: &Function,
+    values: &[Emitted],
+    log: &ProvenanceLog,
+) -> Result<Emitted, Refusal> {
     let &Function {
         name,
         kind,
@@ -202,7 +212,8 @@ fn formatted(function: &Function, values: &[Emitted]) -> Result<Emitted, Refusal
             format!("no rule converts the format element {element} in {name}"),
         )
     };
-    match (kind, zone_value.map(zone)) {
+    let construct = format!("fn:{name}");
+    match (kind, zone_value.map(|value| zone(value, (log, &construct)))) {
         (BigqueryType::Timestamp, Some(Zone::Rejected(message))) => Ok(typed(
             rejected(&message, &value.sql, "VARCHAR"),
             BigqueryType::String,

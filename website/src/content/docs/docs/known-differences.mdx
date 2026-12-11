@@ -27,6 +27,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [Your replacement for a Snowflake function is trusted to match it](#user_override) | `user_override` | allowed |
 | [TIMESTAMP_TZ source columns are trusted to hold their declared offset](#declared_offset) | `declared_offset` | allowed |
 | [Results that depend on the session time zone need UTC](#session_timezone_utc) | `session_timezone_utc` | allowed |
+| [CONVERT_TIMEZONE reads a region name by DuckDB's tz database release](#zone_rules) | `zone_rules` | allowed |
 | [HASH gives a different value in DuckDB](#hash) | `hash` | refused |
 | [CURRENT_DATE and CURRENT_TIMESTAMP read DuckDB's clock](#current_time) | `current_time` | allowed |
 | [ANY_VALUE may return another of the group's values](#any_value_choice) | `any_value_choice` | allowed |
@@ -78,6 +79,14 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 - **What differs:** Converted SQL matches Snowflake only when both sessions use UTC. Some results depend on the session time zone.
 - **Fine when:** Both the Snowflake and the DuckDB session use UTC.
 - **Wrong when:** Either session uses another time zone: such results come out different, with no error.
+
+### `zone_rules`
+
+**CONVERT_TIMEZONE reads a region name by DuckDB's tz database release.** Allowed by default.
+
+- **What differs:** Snowflake reads a region name such as Asia/Tokyo by the rules of its own tz database release, and DuckDB by the release its ICU carries. Releases change a region's rules when its government changes them.
+- **Fine when:** Every zone is UTC or another name always at offset zero, or the region's rules for the instants the query reads are the same in both releases, as they are for most regions.
+- **Wrong when:** A region changed its rules between the two releases, such as America/Havana from 2026-11-01: DuckDB returns a value an hour or more from Snowflake's, with no error.
 
 ### `hash`
 

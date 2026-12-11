@@ -64,10 +64,11 @@ use crate::snowflake::conversion::constants::{
     DATE_PART_RULE, DATE_PARTS, DAY_NAME_RULE, DAY_UNIT, DECIMAL_EPOCH_RULE,
     FRACTIONAL_DATE_AMOUNT, FROM_PARTS, LAST_DAY_RULE, MAX_FRACTION_DIGITS_U8, MICROSECOND_DIGITS,
     MONTH_UNIT, MONTHS_BETWEEN_MONTH_NANOSECONDS, MONTHS_BETWEEN_RULE, MONTHS_BETWEEN_TYPE,
-    NULL_BRANCHES, NUMBER_TEXT_FORMAT, OFFSET_FREE_UNITS, SCALE_DIGITS, TEMPORAL_TEXT_FORMAT,
-    TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC, TIME_ZONE_CONVERSION,
-    TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE, TO_DATE_TEMPORAL,
-    TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, ZONE_COLUMNS, ZONED_PARTS,
+    NULL_BRANCHES, NUMBER_TEXT_FORMAT, OFFSET_FREE_UNITS, OFFSET_ZERO_ZONES, SCALE_DIGITS,
+    TEMPORAL_TEXT_FORMAT, TEXT_TO_TIME_RULE, TEXT_TO_TIMESTAMP_RULE, TIME_ARITHMETIC,
+    TIME_ZONE_CONVERSION, TIMESTAMP_FORMAT_RULE, TIMESTAMP_NTZ_NAME, TIMESTAMP_TIME_RULE,
+    TO_DATE_TEMPORAL, TO_TIMESTAMP_TEMPORAL, UTC_OFFSET_ARITHMETIC, UTC_ZONE, ZONE_COLUMNS,
+    ZONED_PARTS,
 };
 use crate::snowflake::text_formats::main::_clock_format::clock_format;
 use crate::snowflake::text_formats::main::_strftime_pattern::strftime_pattern;
@@ -76,6 +77,7 @@ use sqlbabel_blocks::zones::constants::RECORDED_TIME_ZONES;
 use sqlbabel_blocks::zones::main::recorded_zone::recorded_zone;
 use sqlbabel_policy::policy::constants::{
     CURRENT_TIME, DATE_TEXT_SPELLING, SESSION_TIMEZONE_UTC, TIME_ZONE_SPELLING, TIMESTAMP_RANGE,
+    ZONE_RULES,
 };
 
 /// The canonical Snowflake name of a unit written as a keyword, string or parsed field name.
@@ -1189,7 +1191,7 @@ struct Zone {
     literal: Option<String>,
 }
 
-/// A literal zone name, or a VARCHAR expression naming one per row.
+/// A literal zone name, or a VARCHAR expression naming one per row; a region name relies on DuckDB's zone rules.
 fn zone_operand(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Zone, Refusal> {
     if let Some(zone) = zone_literal(node, site) {
         if !RECORDED_TIME_ZONES.contains(&zone.as_str()) {
@@ -1199,6 +1201,9 @@ fn zone_operand(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Z
                     "the time zone '{zone}', whose spelling no recording shows Snowflake accepting"
                 ),
             ));
+        }
+        if !OFFSET_ZERO_ZONES.contains(&zone.as_str()) {
+            diverge(site.context, ZONE_RULES, construct)?;
         }
         return Ok(Zone {
             sql: string_literal(&zone, site.context.log),
@@ -1211,6 +1216,7 @@ fn zone_operand(node: &Value, construct: &Construct, site: Site<'_>) -> Result<Z
             let log = site.context.log;
             let _column = log.rule(ZONE_COLUMNS);
             diverge(site.context, TIME_ZONE_SPELLING, construct)?;
+            diverge(site.context, ZONE_RULES, construct)?;
             Ok(Zone {
                 sql: recorded_zone(&emitted.sql),
                 literal: None,

@@ -102,7 +102,7 @@ pub(crate) fn struct_cast(
                     data_type.name()
                 ),
             )),
-            false => cast_value(value, *data_type, false),
+            false => cast_value(value, *data_type, false, (site.log, "node:cast")),
         })
         .collect::<Result<Vec<Emitted>, Refusal>>()?;
     Ok(packed(&values, target))

@@ -231,6 +231,24 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "zone_rules",
+        title: "CONVERT_TIMEZONE reads a region name by DuckDB's tz database release",
+        differs: "Snowflake reads a region name such as Asia/Tokyo by the rules of its own tz \
+                  database release, and DuckDB by the release its ICU carries. Releases change a \
+                  region's rules when its government changes them.",
+        details: Some(
+            "CONVERT_TIMEZONE of a region name is affected, given as text or per row. Refusing \
+             this difference, or --strict, refuses it instead.",
+        ),
+        fine_when: "Every zone is UTC or another name always at offset zero, or the region's \
+                    rules for the instants the query reads are the same in both releases, as \
+                    they are for most regions.",
+        wrong_when: "A region changed its rules between the two releases, such as America/Havana \
+                     from 2026-11-01: DuckDB returns a value an hour or more from Snowflake's, \
+                     with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "mode_of_no_rows",
         title: "MODE over no rows raises an error",
         differs: "MODE without GROUP BY over no rows returns zero in some Snowflake plans and \

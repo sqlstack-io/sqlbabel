@@ -45,7 +45,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "column" => column(payload, site),
         "literal" => {
             let _rule = site.log.rule(LITERAL_RULE);
-            literal(payload)
+            literal(payload, site.log)
         }
         "boolean" => {
             let _rule = site.log.rule(LITERAL_RULE);

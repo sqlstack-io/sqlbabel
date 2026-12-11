@@ -97,6 +97,18 @@ TIMEZONE = "UTC"
 description = "Per-form translation obligations: each documented form's cases, measured against BigQuery's recorded results."
 required = ["type-combination"]
 
+# A region name's value comes from a tz database release: BigQuery's from its own, DuckDB's from its
+# ICU's. Releases change a region's rules when its government changes them, so the two can give
+# instants an hour or more apart with no error. Refusing zone_rules, or --strict, refuses a statement
+# that reads a region name or a zone from the data; UTC and fixed offsets still convert.
+
+[divergences.zone_rules]
+constructs = ["fn:TIMESTAMP", "fn:DATETIME", "fn:DATE", "fn:TIME", "fn:STRING", "fn:FORMAT_TIMESTAMP", "fn:PARSE_TIMESTAMP", "fn:TIMESTAMP_TRUNC", "fn:DATE_TRUNC", "node:extract", "node:cast", "node:literal"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "A time zone name such as America/Havana is read by the rules of the tz database release DuckDB's ICU carries, where BigQuery reads it by the release it carries, which no recording names. Where a region's rules changed between the two releases, the converted SQL returns a value from DuckDB's rules, with no error: DuckDB 2.0.0's ICU and tz database release 2026f, for example, place America/Havana an hour apart from 2026-11-01. UTC, the names always at offset zero and fixed offsets read no region's rules."
+
 [divergences.special_casing]
 constructs = ["fn:UPPER", "fn:LOWER", "fn:INITCAP"]
 replay = "warn"

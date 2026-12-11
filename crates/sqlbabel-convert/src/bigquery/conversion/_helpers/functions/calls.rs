@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::casts::cast_value;
@@ -229,7 +230,7 @@ pub(crate) fn call(
             if let Some(result) = distance_call(&name, &values) {
                 return result;
             }
-            maths(&name, &values, safe)
+            maths(&name, &values, safe, site.log)
         }
     }
 }
@@ -317,7 +318,12 @@ fn finite_result(result: String, inputs: &[&Emitted], message: &str, safe: bool)
 }
 
 /// The mathematical functions, `BIT_COUNT` and `PARSE_NUMERIC`.
-fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal> {
+fn maths(
+    name: &str,
+    values: &[Emitted],
+    safe: bool,
+    log: &ProvenanceLog,
+) -> Result<Emitted, Refusal> {
     let unknown = || refused_function(name, format!("no rule converts {name}"));
     let arity = || {
         outside_function(
@@ -411,7 +417,7 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
         }
         ("LOG", [x]) => {
             float_argument(name, x)?;
-            maths("LN", values, safe)
+            maths("LN", values, safe, log)
         }
         ("LOG", [x, base]) => {
             let (a, b) = (float_argument(name, x)?, float_argument(name, base)?);
@@ -492,7 +498,9 @@ fn maths(name: &str, values: &[Emitted], safe: bool) -> Result<Emitted, Refusal>
         },
         ("PARSE_NUMERIC", [text]) if text.data_type == BigqueryType::String => {
             match &text.constant {
-                Some(Constant::Text(_)) => cast_value(text, BigqueryType::Numeric, safe),
+                Some(Constant::Text(_)) => {
+                    cast_value(text, BigqueryType::Numeric, safe, (log, "fn:PARSE_NUMERIC"))
+                }
                 _ => Ok(guarded(
                     vec![(
                         conditions(vec![Some(format!(
