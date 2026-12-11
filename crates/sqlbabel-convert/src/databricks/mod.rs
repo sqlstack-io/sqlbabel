@@ -2,5 +2,6 @@
 
 pub mod analysis;
 pub mod conversion;
+pub(crate) mod maths;
 pub mod statement_keys;
 pub(crate) mod text_formats;

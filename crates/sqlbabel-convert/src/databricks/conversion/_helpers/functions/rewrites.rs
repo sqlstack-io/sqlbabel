@@ -53,6 +53,7 @@ use crate::databricks::conversion::constants::{
     STRING_FUNCTION_RULE, STRUCT_RULE, UNIX_DATE_FUNCTION,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::maths::constants::LAST_PLACE_DIVERGENCES;
 
 /// A rewrite: the DuckDB expression for the converted arguments, `None` when they are outside it.
 pub(crate) type Rewrite = fn(&[Emitted]) -> Option<Emitted>;
@@ -153,6 +154,7 @@ pub(crate) fn applied(
     })?;
     if let Some((_, divergence)) = FUNCTION_DIVERGENCES
         .iter()
+        .chain(LAST_PLACE_DIVERGENCES)
         .find(|(function, _)| *function == name)
     {
         site.log.divergence(divergence, &format!("fn:{name}"));
