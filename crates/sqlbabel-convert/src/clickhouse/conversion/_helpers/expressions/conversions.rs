@@ -790,14 +790,12 @@ fn may_read(text: &str, target: ClickHouseType) -> bool {
     match target {
         ClickHouseType::Float32 | ClickHouseType::Float64 => {
             let body = text.trim_start_matches(['+', '-']);
-            text.len() - body.len() <= 1
-                && ["inf", "nan"].iter().any(|word| {
-                    body.get(..word.len())
-                        .is_some_and(|start| start.eq_ignore_ascii_case(word))
-                })
-                || text
-                    .bytes()
-                    .any(|byte| byte.is_ascii_digit() || byte == b'.')
+            ["inf", "nan"].iter().any(|word| {
+                body.get(..word.len())
+                    .is_some_and(|start| start.eq_ignore_ascii_case(word))
+            }) || text
+                .bytes()
+                .any(|byte| byte.is_ascii_digit() || byte == b'.')
         }
         _ => text
             .bytes()

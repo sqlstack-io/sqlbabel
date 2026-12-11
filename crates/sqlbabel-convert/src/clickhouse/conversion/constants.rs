@@ -160,8 +160,8 @@ pub const UNSIGNED_TEXT: &str = "[+]?[0-9]+";
 pub const FLOAT64_TEXT: &str = "[+-]?(([0-9]{1,20}[.]?[0-9]{0,20}|[.][0-9]{1,20})([eE][+-]?[0-9]{1,2})?|[iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN])";
 /// Text both engines read as the same `Float32`, as [`FLOAT64_TEXT`] with fewer digits.
 pub const FLOAT32_TEXT: &str = "[+-]?(([0-9]{1,20}[.]?[0-9]{0,15}|[.][0-9]{1,15})([eE][+-]?[0-9])?|[iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN])";
-/// Text a float pattern does not read whole that ClickHouse may still read as a float: with a digit or a point, which it reads as 0 alone, or starting as `inf` or `nan` does.
-pub const FLOAT_UNREAD_TEXT: &str = "[0-9.]|^[+-]?([iI][nN][fF]|[nN][aA][nN])";
+/// Text a float pattern does not read whole that ClickHouse may still read as a float: with a digit or a point, which it reads as 0 alone, or starting as `inf` or `nan` does after any signs, as `++nan` does.
+pub const FLOAT_UNREAD_TEXT: &str = "[0-9.]|^[+-]*([iI][nN][fF]|[nN][aA][nN])";
 /// Text a `Decimal` pattern does not read whole that ClickHouse may still read: with a digit, a point or a sign, which it reads as 0 alone.
 pub const DECIMAL_UNREAD_TEXT: &str = "[0-9.+-]";
 /// The error a value its target type cannot hold raises.

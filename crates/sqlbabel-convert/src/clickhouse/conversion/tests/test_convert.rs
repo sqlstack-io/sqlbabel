@@ -168,6 +168,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             query: "SELECT toFloat64OrZero(s) AS r, toFloat64OrZero('NaN') AS q, toFloat64OrDefault('-Infinity', 7.) AS p FROM input ORDER BY ordinal",
             expected_sql: &[
                 "[iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN]",
+                "regexp_matches(\"s\", '[0-9.]|^[+-]*([iI][nN][fF]|[nN][aA][nN])')",
                 "CAST('nan' AS DOUBLE) AS \"q\"",
                 "CAST('-inf' AS DOUBLE) AS \"p\"",
             ],
@@ -266,6 +267,11 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
         ConstructTestCase {
             description: "a lone point, which ClickHouse reads as 0 where no rule reads it",
             query: "SELECT toFloat64OrNull('.') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:TOFLOAT64ORNULL",
+        },
+        ConstructTestCase {
+            description: "nan after two plus signs, which ClickHouse reads as nan where no rule reads it",
+            query: "SELECT toFloat64OrNull('++nan') AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:TOFLOAT64ORNULL",
         },
         ConstructTestCase {
