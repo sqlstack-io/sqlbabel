@@ -68,6 +68,18 @@ pub(crate) struct ColumnTypesTestCase {
     pub(crate) expected_timestamptz: bool,
 }
 
+/// A case over one STRUCT input column `x1`, in a dialect's policy and with its type and value spellings, and whether its column types count `x1`.
+pub(crate) struct StructColumnTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) policy: &'static str,
+    pub(crate) construct: &'static str,
+    pub(crate) session_profile: &'static str,
+    pub(crate) struct_type: &'static str,
+    pub(crate) row: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_counted: bool,
+}
+
 /// One PostgreSQL statement and the call names it joins only by words, never by commas.
 pub(crate) struct WordJoinedCallsTestCase {
     pub(crate) description: &'static str,

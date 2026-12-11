@@ -171,14 +171,29 @@ fn names_relation(tree: &serde_json::Value, name: &str) -> bool {
     };
     match tree {
         serde_json::Value::Object(object) => {
-            object.get("alias").is_some_and(named)
-                || object
-                    .get("table")
-                    .and_then(|table| table.get("name"))
-                    .is_some_and(named)
+            object.iter().any(|(key, alias)| {
+                (matches!(key.as_str(), "alias" | "aliases" | "alias_expr")
+                    || key.ends_with("_alias"))
+                    && mentions(alias, name)
+            }) || object
+                .get("table")
+                .and_then(|table| table.get("name"))
+                .is_some_and(named)
                 || object.values().any(|child| names_relation(child, name))
         }
         serde_json::Value::Array(items) => items.iter().any(|child| names_relation(child, name)),
+        _ => false,
+    }
+}
+
+/// Whether `name` is any text within an alias: an identifier, a bare string, or an expression such as ROWS FROM's, never the expression an alias node renames.
+fn mentions(alias: &serde_json::Value, name: &str) -> bool {
+    match alias {
+        serde_json::Value::String(text) => text.eq_ignore_ascii_case(name),
+        serde_json::Value::Object(object) => object
+            .iter()
+            .any(|(key, child)| key != "this" && mentions(child, name)),
+        serde_json::Value::Array(items) => items.iter().any(|child| mentions(child, name)),
         _ => false,
     }
 }
