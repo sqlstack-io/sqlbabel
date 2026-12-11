@@ -1,7 +1,9 @@
 //! Converting BigQuery statements: what each rule writes and what it refuses.
 
 use crate::bigquery::analysis::main::analyze::analyze;
-use crate::bigquery::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+use crate::bigquery::conversion::tests::test_types::{
+    ConvertTestCase, RefuseTestCase, ZoneRulesTestCase,
+};
 
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS x1, CAST(2.5 AS FLOAT64) AS f \
      UNION ALL SELECT 2, CAST(NULL AS INT64), CAST('NaN' AS FLOAT64)) ";
@@ -895,6 +897,59 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             "{}: {}",
             test_case.description,
             refusal.reason
+        );
+    }
+}
+
+#[test]
+fn given_a_zone_when_converted_then_only_reading_a_regions_rules_relies_on_zone_rules() {
+    let test_cases = [
+        ZoneRulesTestCase {
+            description: "a region name in a TIMESTAMP literal reads that region's rules",
+            query: "SELECT TIMESTAMP '2026-11-02 00:00:00 America/Havana' AS r FROM input",
+            expected_relies: true,
+        },
+        ZoneRulesTestCase {
+            description: "a region name as a function's zone reads that region's rules",
+            query: "SELECT DATETIME(TIMESTAMP '2026-11-02 00:00:00+00', 'America/Havana') AS r FROM input",
+            expected_relies: true,
+        },
+        ZoneRulesTestCase {
+            description: "a zone read from the data may be a region name",
+            query: "SELECT FORMAT_TIMESTAMP('%H', TIMESTAMP '2026-11-02 00:00:00+00', CAST(x1 AS STRING)) AS r FROM input",
+            expected_relies: true,
+        },
+        ZoneRulesTestCase {
+            description: "text read from the data as a TIMESTAMP may end with a region name",
+            query: "SELECT CAST(CAST(x1 AS STRING) AS TIMESTAMP) AS r FROM input",
+            expected_relies: true,
+        },
+        ZoneRulesTestCase {
+            description: "UTC, and the names linked to it, are always at offset zero",
+            query: "SELECT DATETIME(TIMESTAMP '2026-11-02 00:00:00+00', 'UTC') AS r, TIMESTAMP('2026-11-02 00:00:00', 'Etc/GMT') AS s FROM input",
+            expected_relies: false,
+        },
+        ZoneRulesTestCase {
+            description: "a fixed offset reads no region's rules",
+            query: "SELECT DATETIME(TIMESTAMP '2026-11-02 00:00:00+00', '-05:00') AS r FROM input",
+            expected_relies: false,
+        },
+        ZoneRulesTestCase {
+            description: "text that only looks like a call reading a region is no zone",
+            query: "SELECT \"timezone('America/Havana', t)\" AS r FROM input",
+            expected_relies: false,
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+
+        assert_eq!(
+            converted.provenance.divergences.contains_key("zone_rules"),
+            test_case.expected_relies,
+            "{}: {}",
+            test_case.description,
+            converted.sql
         );
     }
 }
