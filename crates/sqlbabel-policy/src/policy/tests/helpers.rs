@@ -1,7 +1,7 @@
 use crate::policy::_helpers::parsing::parse_policy;
 use crate::policy::main::load_policy::load_policy;
 use crate::policy::main::matching_type_equality::matching_type_equality;
-use crate::policy::models::Policy;
+use crate::policy::models::{Policy, TypeEquality};
 
 pub(crate) const VALID_POLICY: &str = r#"
 schema_version = 2
@@ -90,4 +90,15 @@ pub(crate) fn equality_reason(snowflake: &str, duckdb: &str) -> Option<String> {
     let policy = valid_policy();
     matching_type_equality(&policy.comparator.type_equality, snowflake, duckdb)
         .map(|equality| equality.reason.clone())
+}
+
+/// An equality of `pattern` with DuckDB's TIMESTAMPTZ, for tests of quoted arguments.
+pub(crate) fn quoted_equality(pattern: &str) -> TypeEquality {
+    TypeEquality {
+        snowflake: pattern.to_owned(),
+        duckdb: "TIMESTAMPTZ".to_owned(),
+        reason: "one instant".to_owned(),
+        wider: Vec::new(),
+        free: std::collections::BTreeMap::new(),
+    }
 }

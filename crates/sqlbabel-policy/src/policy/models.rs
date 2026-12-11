@@ -333,7 +333,7 @@ pub enum PatternArgument {
     Literal(i64),
     /// A lower-case name bound by the first match.
     Variable(String),
-    /// An upper-case keyword, such as the `ANY` of `GEOMETRY(ANY)`, matching only itself.
+    /// An upper-case keyword, such as the `ANY` of `GEOMETRY(ANY)`, or a quoted one, such as the `'ASIA/KOLKATA'` of `DATETIME64(3,'ASIA/KOLKATA')`, quotes kept, matching only itself.
     Keyword(String),
 }
 
