@@ -17,6 +17,7 @@ rust-version.workspace = true
 # `postgres`: the PostgreSQL-to-DuckDB rules and pipeline.
 # `bigquery`: the BigQuery-to-DuckDB rules and pipeline.
 # `duckdb`: the DuckDB-to-BigQuery rules and pipeline, the one conversion with another target.
+# `clickhouse`: the ClickHouse-to-DuckDB rules and pipeline.
 [features]
 default = []
 bigquery = ["sqlbabel-parse/bigquery"]
@@ -29,6 +30,7 @@ postgres = [
   "sqlbabel-semantics/duckdb",
   "sqlbabel-semantics/postgres",
 ]
+clickhouse = ["sqlbabel-parse/clickhouse"]
 sqlite = ["sqlbabel-parse/sqlite"]
 engine = ["sqlbabel-blocks/engine"]
 snowflake = [
@@ -49,9 +51,9 @@ sqlbabel-syntax.workspace = true
 sqlbabel-tokenize.workspace = true
 
 [dev-dependencies]
-# The tests run the Snowflake, Databricks, PostgreSQL, SQLite and BigQuery rules and pipelines, and bind what
+# The tests run the Snowflake, Databricks, PostgreSQL, SQLite, BigQuery and ClickHouse rules and pipelines, and bind what
 # they emit, as the workspace's other crates make every build of them do.
-sqlbabel-convert = { workspace = true, features = ["bigquery", "databricks", "engine", "postgres", "snowflake", "sqlite"] }
+sqlbabel-convert = { workspace = true, features = ["bigquery", "clickhouse", "databricks", "engine", "postgres", "snowflake", "sqlite"] }
 
 [lints]
 workspace = true

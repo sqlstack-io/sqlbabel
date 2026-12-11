@@ -1,3 +1,4 @@
+pub(crate) mod clickhouse_spellings;
 pub(crate) mod constructs;
 pub(crate) mod databricks_effect_spellings;
 pub(crate) mod outcomes;

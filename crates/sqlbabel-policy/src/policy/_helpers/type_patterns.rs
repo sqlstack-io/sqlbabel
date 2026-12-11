@@ -1,4 +1,4 @@
-//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>`, `MAP<STRING, INT>` and `STRUCT<a: INT>`, whose field names may be lower-case.
+//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>`, `MAP<STRING, INT>` and `STRUCT<a: INT>`, whose field names may be lower-case, and `DATETIME64(p,'ASIA/KOLKATA')`, whose quoted argument, such as a time zone, matches only the same quoted text.
 
 use std::collections::BTreeMap;
 
@@ -58,6 +58,18 @@ fn parse_argument(argument: &str, text: &str) -> Result<PatternArgument, String>
         && argument
             .chars()
             .all(|character| character.is_ascii_uppercase())
+    {
+        return Ok(PatternArgument::Keyword(argument.to_owned()));
+    }
+    if let Some(quoted) = argument
+        .strip_prefix('\'')
+        .and_then(|rest| rest.strip_suffix('\''))
+        && !quoted.is_empty()
+        && quoted.chars().all(|character| {
+            character.is_ascii_uppercase()
+                || character.is_ascii_digit()
+                || matches!(character, '/' | '_' | '+' | '-')
+        })
     {
         return Ok(PatternArgument::Keyword(argument.to_owned()));
     }
