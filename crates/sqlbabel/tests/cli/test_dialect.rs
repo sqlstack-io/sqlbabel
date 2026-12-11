@@ -568,6 +568,95 @@ fn given_a_databricks_struct_of_a_date_or_timestamp_outside_years_1_to_9999_when
 }
 
 #[test]
+fn given_databricks_to_xml_of_text_woodstox_escapes_when_running_then_duckdb_raises_and_writes_other_text_as_it_is()
+ {
+    let test_cases = [ChainValueTestCase {
+        description: "a `>` inside the text, after no `]`, is written as it is, as the recordings show",
+        sql: "SELECT contains(to_xml(named_struct('a', 'a>b')), '<a>a>b</a>') AS r",
+        expected_value: "Boolean(true)",
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+    let raising = [
+        RunErrorTestCase {
+            description: "a `>` that starts the text, which Woodstox writes `&gt;`",
+            sql: "SELECT to_xml(named_struct('a', '>a')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a `>` after `]`, which Woodstox writes `&gt;`",
+            sql: "SELECT to_xml(named_struct('a', 'a]>b')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "an array element starting with `>`",
+            sql: "SELECT to_xml(named_struct('a', array('x', '>y'))) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a C1 control in element text, which Woodstox writes as a character reference",
+            sql: "SELECT to_xml(named_struct('a', 'a\u{85}b')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a noncharacter in an attribute, which Woodstox writes as a character reference",
+            sql: "SELECT to_xml(named_struct('_id', 'a\u{ffff}b', 'b', 1)) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+    ];
+    for test_case in raising {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_to_xml_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a DATE field in 1 BC raises rather than writing a BC year",
+            sql: "SELECT to_xml(named_struct('d', make_date(0, 1, 1))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in 45 BC raises, though DuckDB's year of it is 45",
+            sql: "SELECT to_xml(named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in year 10000 raises rather than writing five digits",
+            sql: "SELECT to_xml(named_struct('t', timestamp_seconds(253402300800))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_raises_as_databricks_does()
  {
     let test_cases = [
@@ -1374,6 +1463,16 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             sql: "SELECT try_variant_get(parse_json(s), '$', 'DECIMAL(5,2)') AS r FROM VALUES ('12.345'), ('-12.345'), ('1.5'), ('7'), ('999.995'), ('null') AS t(s)",
             expected_value: "Decimal(Decimal { width: 5, scale: 2, value: 1235 }), Decimal(Decimal { width: 5, scale: 2, value: -1235 }), Decimal(Decimal { width: 5, scale: 2, value: 150 }), Decimal(Decimal { width: 5, scale: 2, value: 700 }), Null, Null",
         },
+        ChainValueTestCase {
+            description: "VARIANT_GET into DOUBLE reads a whole number or plain decimal, NULL for JSON null",
+            sql: "SELECT variant_get(parse_json(s), '$', 'DOUBLE') AS r FROM VALUES ('1.5'), ('-7'), ('12.25'), ('null') AS t(s)",
+            expected_value: "Double(1.5), Double(-7.0), Double(12.25), Null",
+        },
+        ChainValueTestCase {
+            description: "VARIANT_GET into BOOLEAN reads a boolean, NULL where the path finds nothing",
+            sql: r#"SELECT variant_get(parse_json(s), '$.t', 'BOOLEAN') AS r FROM VALUES ('{"t":true}'), ('{"t":false}'), ('{}') AS t(s)"#,
+            expected_value: "Boolean(true), Boolean(false), Null",
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -1386,13 +1485,27 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
 }
 
 #[test]
-fn given_databricks_variant_get_into_decimal_of_a_value_it_cannot_read_when_running_then_duckdb_raises()
- {
+fn given_databricks_variant_get_of_a_value_it_cannot_read_when_running_then_duckdb_raises() {
     let test_cases = [
         RunErrorTestCase {
             description: "VARIANT_GET into DECIMAL(5,2) of a number past its precision raises Databricks's invalid-cast error",
             sql: "SELECT variant_get(parse_json('123456.7'), '$', 'DECIMAL(5,2)') AS r",
             expected_mention: "the variant value cannot be cast to the type asked for",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into DOUBLE of a string raises, as no recording shows Databricks casting it",
+            sql: "SELECT variant_get(parse_json('\"1.5\"'), '$', 'DOUBLE') AS r",
+            expected_mention: "no recording shows Databricks casting to DOUBLE",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into DOUBLE of an array raises, as no recording shows Databricks casting it",
+            sql: "SELECT variant_get(parse_json('[1]'), '$', 'DOUBLE') AS r",
+            expected_mention: "no recording shows Databricks casting to DOUBLE",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into BOOLEAN of a number raises, as no recording shows Databricks casting it",
+            sql: "SELECT variant_get(parse_json('1'), '$', 'BOOLEAN') AS r",
+            expected_mention: "no recording shows Databricks casting to BOOLEAN",
         },
         RunErrorTestCase {
             description: "VARIANT_GET into DECIMAL of a string raises, as no recording shows Databricks casting it",

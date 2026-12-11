@@ -52,8 +52,16 @@ pub(crate) const CSV_NAN: &str = "NaN";
 pub(crate) const XML_ROW: &str = "ROW";
 /// The indentation of a field inside an XML row.
 pub(crate) const XML_INDENT: &str = "    ";
-/// A character XML escapes, or a control character, neither of which a recording shows Databricks writing.
-pub(crate) const XML_ESCAPED: &str = r#"[<>&\x27"\x00-\x1f\x7f]"#;
+/// A character XML escapes, a control character, or a noncharacter Woodstox writes as a character reference, none of which a recording shows Databricks writing.
+pub(crate) const XML_ESCAPED: &str = r#"[<>&\x27"\x00-\x1f\x7f\x{80}-\x{9f}\x{fffe}\x{ffff}]"#;
+/// Element text Databricks's XML writer, Woodstox, escapes in ways no recording shows: a control character, a C1 control or noncharacter it writes as a character reference, and a `>` at the start of the text or after `]`, which it writes `&gt;`. A `>` anywhere else is written as it is.
+pub(crate) const XML_UNWRITTEN_TEXT: &str = r"[\x00-\x1f\x7f\x{80}-\x{9f}\x{fffe}\x{ffff}]|^>|\]>";
+/// The prefix of a struct field Databricks's XML writer writes as an attribute of its element.
+pub(crate) const XML_ATTRIBUTE_PREFIX: &str = "_";
+/// The struct field Databricks's XML writer writes as its element's text, which no recording shows.
+pub(crate) const XML_VALUE_TAG: &str = "_VALUE";
+/// The TO_XML option naming the row's element.
+pub(crate) const XML_ROW_TAG_OPTION: &str = "rowTag";
 /// Text whose first character, after whitespace, can open a JSON value.
 pub(crate) const JSON_STARTABLE: &str = r#"^\s*[\[{"0-9tfn-]"#;
 /// Text that is one number token touching other characters, which Databricks reads as no JSON value.

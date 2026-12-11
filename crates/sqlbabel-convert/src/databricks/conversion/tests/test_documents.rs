@@ -93,7 +93,7 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             description: "TO_JSON, TO_CSV and TO_XML write a struct as STRING",
             query: "SELECT to_json(named_struct('a', x1, 'b', s)) AS j, to_csv(named_struct('a', x1, 'b', s)) AS c, \
                     to_xml(named_struct('a', x1, 'b', s)) AS x FROM input",
-            expected_sql: &["'<ROW>' || chr(10)"],
+            expected_sql: &["'<ROW' || '>' || document_text0 || chr(10) || '</ROW>'"],
             expected_types: &[
                 DatabricksType::String,
                 DatabricksType::String,
@@ -125,10 +125,31 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "TO_XML writes a nested struct, an array's elements each on a line, a field named _id as an attribute, and a rowTag's element",
+            query: "SELECT to_xml(named_struct('_id', x1, 'arr', array(x1, 2), 'n', named_struct('d', CAST(x1 AS DOUBLE), 'dt', DATE'2024-02-29'))) AS r, \
+                    to_xml(named_struct('a', x1), map('rowTag', 'item')) AS t FROM input",
+            expected_sql: &[
+                "' id=\"' || CASE WHEN struct_extract(json_document, '_id') IS NULL THEN",
+                "lambda element0: element0 IS NOT NULL), lambda element0: chr(10) || '    <arr>'",
+                "chr(10) || '        <d>' ||",
+                "WHEN document_text0 = '' THEN '<item/>'",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "VARIANT_GET and TRY_VARIANT_GET read the type their literal names",
             query: "SELECT variant_get(parse_json(s), '$.a', 'INT') AS g, try_variant_get(parse_json(s), '$[0].b', 'STRING') AS t FROM input",
             expected_sql: &["json_extract(json_document, '$[0].\"b\"')"],
             expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "VARIANT_GET into DOUBLE reads a whole number or plain decimal, and into BOOLEAN a boolean",
+            query: "SELECT variant_get(parse_json(s), '$.d', 'DOUBLE') AS d, try_variant_get(parse_json(s), '$.t', 'BOOLEAN') AS t FROM input",
+            expected_sql: &[
+                "AS DOUBLE)",
+                "json_type(json_extract(json_document, '$.\"t\"')) = 'BOOLEAN'",
+            ],
+            expected_types: &[DatabricksType::Double, DatabricksType::Boolean],
         },
         ConvertTestCase {
             description: "VARIANT_GET into DECIMAL reads a whole number or plain decimal at the type's scale",
@@ -355,8 +376,8 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "VARIANT_GET into DOUBLE, which no rule casts as Databricks does",
-            query: "SELECT variant_get(parse_json(s), '$.a', 'DOUBLE') AS r FROM input",
+            description: "VARIANT_GET into DATE, which no rule casts as Databricks does",
+            query: "SELECT variant_get(parse_json(s), '$.a', 'DATE') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
