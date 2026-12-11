@@ -14,6 +14,41 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "GROUP BY a select alias that shadows a column groups by the alias, as BigQuery reads the name",
+            query: "SELECT ordinal AS x1 FROM input GROUP BY x1",
+            expected_select: "SELECT \"ordinal\" AS \"x1\" FROM \"input\" GROUP BY 1",
+        },
+        ConvertTestCase {
+            description: "GROUP BY ALL keys the items that read a column, not a constant",
+            query: "SELECT 'k' AS k, x1 + 1 AS a FROM input GROUP BY ALL",
+            expected_select: "FROM \"input\" GROUP BY 2",
+        },
+        ConvertTestCase {
+            description: "GROUPING SETS of select items and the empty set keep their shape, each item by ordinal",
+            query: "SELECT x1, ordinal FROM input GROUP BY GROUPING SETS((x1), (ordinal), ())",
+            expected_select: "GROUP BY GROUPING SETS((1), (2), ())",
+        },
+        ConvertTestCase {
+            description: "ROLLUP of an ordinal and a column",
+            query: "SELECT x1, ordinal FROM input GROUP BY ROLLUP(2, x1)",
+            expected_select: "GROUP BY ROLLUP(2, 1)",
+        },
+        ConvertTestCase {
+            description: "GROUP BY an expression of columns that no item names",
+            query: "SELECT x1 + 1 AS a FROM input GROUP BY x1 + 1",
+            expected_select: "SELECT (\"x1\" + 1) AS \"a\" FROM \"input\" GROUP BY (\"x1\" + 1)",
+        },
+        ConvertTestCase {
+            description: "HAVING reads a select alias as its expression",
+            query: "SELECT x1 AS k FROM input GROUP BY k HAVING k > 0",
+            expected_select: "SELECT \"x1\" AS \"k\" FROM \"input\" GROUP BY 1 HAVING (\"x1\" > 0)",
+        },
+        ConvertTestCase {
+            description: "DISTINCT, NULLS FIRST on a descending key, LIMIT and OFFSET",
+            query: "SELECT DISTINCT x1 FROM input ORDER BY x1 DESC NULLS FIRST LIMIT 2 OFFSET 1",
+            expected_select: "SELECT DISTINCT \"x1\" AS \"x1\" FROM \"input\" ORDER BY \"x1\" DESC NULLS FIRST LIMIT 2 OFFSET 1",
+        },
+        ConvertTestCase {
             description: "the fixture becomes VALUES typed by its first row, and the query reads it",
             query: "SELECT x1 AS r FROM input ORDER BY ordinal",
             expected_select: "WITH \"input\"(\"ordinal\", \"x1\", \"f\") AS (VALUES (CAST(1 AS BIGINT), CAST(-7 AS BIGINT), CAST(2.5 AS DOUBLE)), (2, CAST(NULL AS BIGINT), CAST('NaN' AS DOUBLE))) SELECT \"x1\" AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",
@@ -416,6 +451,42 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a FLOAT64 GROUP BY key, whose group keeps -0.0 or 0.0 differently on DuckDB",
+            query: "SELECT f FROM input GROUP BY f",
+            expected_construct: "node:group_by",
+            expected_reason: "FLOAT64 key",
+        },
+        RefuseTestCase {
+            description: "DISTINCT over a FLOAT64 item, for the same reason",
+            query: "SELECT DISTINCT f FROM input",
+            expected_construct: "node:group_by",
+            expected_reason: "FLOAT64 key",
+        },
+        RefuseTestCase {
+            description: "GROUP BY ALL over items that read no column",
+            query: "SELECT 'k' AS k FROM input GROUP BY ALL",
+            expected_construct: "node:group_by",
+            expected_reason: "groups by no select item",
+        },
+        RefuseTestCase {
+            description: "HAVING when a select alias shadows a column, so a bare name in it could mean either",
+            query: "SELECT ordinal AS x1 FROM input GROUP BY x1 HAVING x1 > 0",
+            expected_construct: "node:having",
+            expected_reason: "shares its name with a column",
+        },
+        RefuseTestCase {
+            description: "a GROUP BY ordinal past the select list",
+            query: "SELECT x1 FROM input GROUP BY 2",
+            expected_construct: "node:group_by",
+            expected_reason: "names no select item",
+        },
+        RefuseTestCase {
+            description: "a parenthesized list of keys outside GROUPING SETS",
+            query: "SELECT x1, ordinal FROM input GROUP BY (x1, ordinal)",
+            expected_construct: "node:group_by",
+            expected_reason: "parenthesized list",
+        },
         RefuseTestCase {
             description: "an interval with a nonzero digit below a microsecond, which DuckDB cannot hold",
             query: "SELECT INTERVAL '0:0:0.0000001' HOUR TO SECOND AS r FROM input ORDER BY ordinal",
