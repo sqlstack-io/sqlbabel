@@ -12,6 +12,8 @@ pub mod coverage;
 #[cfg(feature = "databricks")]
 pub mod databricks;
 pub mod dialects;
+#[cfg(feature = "duckdb")]
+pub mod duckdb;
 pub mod errors;
 pub mod pending;
 #[cfg(feature = "postgres")]

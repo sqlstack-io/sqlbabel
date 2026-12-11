@@ -32,17 +32,19 @@ class SourceLine:
 
 @dataclass(frozen=True)
 class CrateFeatures:
-    """The features a crate manifest declares, and the dependencies it marks optional."""
+    """The features a crate manifest declares, its dependencies, and those it marks optional."""
 
     features: dict[str, tuple[str, ...]]
     optional_dependencies: frozenset[str]
+    dependencies: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
 class DialectVocabulary:
-    """The ways Rust code in one crate can name a dialect, each mapped to that dialect."""
+    """How one crate's code can name a dialect; `external` folders share a dependency's name."""
 
     dialects: tuple[str, ...]
     variants: dict[str, str]
     folders: frozenset[str]
     crates: dict[str, str]
+    external: frozenset[str] = frozenset()

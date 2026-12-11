@@ -15,6 +15,8 @@ use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::dialects::constants::NOT_COMPILED;
 use crate::dialects::constants::SHARED_EVIDENCE;
 use crate::dialects::types::EvidenceProfile;
+#[cfg(feature = "duckdb")]
+use crate::duckdb::profile::main::duckdb_evidence::duckdb_evidence;
 #[cfg(feature = "postgres")]
 use crate::postgres::profile::main::postgres_evidence::postgres_evidence;
 #[cfg(feature = "sqlite")]
@@ -39,6 +41,8 @@ pub fn evidence_profile(dialect: EvidenceDialect) -> Result<&'static dyn Evidenc
         EvidenceDialect::Sqlite => Ok(sqlite_evidence()),
         #[cfg(not(feature = "sqlite"))]
         EvidenceDialect::Sqlite => Err(format!("{NOT_COMPILED} {}", dialect.name())),
+        #[cfg(feature = "duckdb")]
+        EvidenceDialect::Duckdb => Ok(duckdb_evidence()),
         _ => Ok(&SHARED_EVIDENCE),
     }
 }

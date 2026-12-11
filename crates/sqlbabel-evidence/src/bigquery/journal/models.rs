@@ -14,7 +14,7 @@ pub struct JournalRow {
     pub recorded_at: String,
     /// `SUCCEEDED` or `FAILED`.
     pub state: String,
-    /// Bytes the job billed, which the recorder caps at zero.
+    /// Bytes the job billed, which the recorder caps at zero; for an effect case, what its setup billed, capped per setup statement.
     pub bytes_billed: u64,
     /// The result columns, for succeeded statements.
     #[serde(default)]
@@ -28,6 +28,59 @@ pub struct JournalRow {
     /// The error, for failed statements.
     #[serde(default)]
     pub error: Option<JournalFailure>,
+    /// For an effect case whose setup and probes succeeded: each statement's outcome and each probe's rows before and after them.
+    #[serde(default)]
+    pub effect: Option<JournalEffect>,
+}
+
+/// What an effect case's statements did and the state its probes read, as BigQuery answered.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalEffect {
+    /// The hash of the pending case the recorder ran, which covers its setup, statements and probes.
+    pub case_hash: String,
+    /// Each statement's outcome, in order.
+    pub statements: Vec<JournalStatement>,
+    /// Each probe's rows after the setup, in the case's order.
+    pub before: Vec<JournalProbe>,
+    /// Each probe's rows after the statements, in the case's order.
+    pub after: Vec<JournalProbe>,
+}
+
+/// One effect statement as the jobs API answered it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalStatement {
+    /// `SUCCEEDED` or `FAILED`.
+    pub state: String,
+    /// The job's statement type, such as `INSERT` or `CREATE_TABLE`, for succeeded statements.
+    #[serde(default)]
+    pub command: Option<String>,
+    /// `numDmlAffectedRows`, which the API reports for DML statements only.
+    #[serde(default)]
+    pub affected_rows: Option<u64>,
+    /// Bytes the statement billed, which the recorder caps at 10 MB for each table it reads.
+    pub bytes_billed: u64,
+    /// How many tables BigQuery's dry run says the statement reads; a statement reading none is capped as one reading a table.
+    #[serde(default)]
+    pub tables_read: u64,
+    /// The error, for failed statements.
+    #[serde(default)]
+    pub error: Option<JournalFailure>,
+}
+
+/// One probe's rows as the jobs API returned them, cells as in [`JournalRow::rows`].
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalProbe {
+    /// The result columns.
+    pub columns: Vec<JournalColumn>,
+    /// The rows: text cells, NULL as null.
+    pub rows: Vec<Vec<Option<String>>>,
+    /// How many rows the API reported.
+    pub row_count: usize,
+    /// Bytes the probe billed, which the recorder caps per statement.
+    pub bytes_billed: u64,
 }
 
 /// One result column: its name and its type as the result schema writes it.
@@ -58,6 +111,8 @@ pub struct ImportSummary {
     pub rows: usize,
     /// Results with an error written.
     pub errors: usize,
+    /// Effect receipts written.
+    pub effects: usize,
     /// Cases already recorded, left as they are.
     pub already_recorded: usize,
     /// Journal lines no pending case's SQL matches.
@@ -73,6 +128,8 @@ pub(crate) enum RowImport {
     Rows,
     /// A result with an error was written.
     Error,
+    /// An effect receipt was written.
+    Effect,
     /// The case already had a result.
     AlreadyRecorded,
     /// The line records no outcome, for this reason.
