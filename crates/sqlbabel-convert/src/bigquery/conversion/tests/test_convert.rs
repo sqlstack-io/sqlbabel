@@ -597,7 +597,7 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         },
         RefuseTestCase {
             description: "ORDER BY a select item named as a joined column, which BigQuery reads as the item and DuckDB as the column",
-            query: "SELECT -b.o AS o FROM input AS a JOIN (SELECT ordinal AS o FROM input) AS b ON a.ordinal = b.o ORDER BY o",
+            query: "SELECT -b.o AS o, -b.p AS p FROM input AS a JOIN (SELECT ordinal AS o, x1 AS p FROM input) AS b ON a.ordinal = b.o ORDER BY p",
             expected_construct: "node:order_by",
             expected_reason: "ORDER BY could read",
         },

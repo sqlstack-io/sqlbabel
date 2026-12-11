@@ -250,7 +250,7 @@ pub(crate) fn select(
         .collect();
     let shadowed = shadowing(&outputs, &scope);
     if flag(select, PIPE_ORDERED)
-        && let Some(output) = &shadowed
+        && let Some(output) = shadowed.first()
     {
         return Err(outside(
             "order_by",
@@ -283,7 +283,7 @@ pub(crate) fn select(
             sql.push_str(&format!(" WINDOW {}", windows.join(", ")));
         }
         if let Some(filter) = clause(select, name)? {
-            if let Some(output) = &shadowed {
+            if let Some(output) = shadowed.first() {
                 return Err(outside(
                     name,
                     format!(
@@ -301,11 +301,16 @@ pub(crate) fn select(
             sql.push_str(&format!(" {keyword} {}", condition.sql));
         }
     }
+    sql.push_str(&row_clauses(select, named, &shadowed)?);
+    Ok((sql, columns))
+}
+
+/// The block's ORDER BY, refused when it reads a name a select item shadows, and its LIMIT and OFFSET, refused without an ORDER BY.
+fn row_clauses(select: &Payload, named: Site<'_>, shadowed: &[String]) -> Result<String, Refusal> {
+    let mut tail = String::new();
     let ordered = select.get("order_by").filter(|order| !order.is_null());
     if let Some(order_by) = ordered {
-        if let Some(output) = &shadowed
-            && reads_name(order_by, output)
-        {
+        if let Some(output) = shadowed.iter().find(|name| reads_name(order_by, name)) {
             return Err(outside(
                 "order_by",
                 format!(
@@ -313,7 +318,7 @@ pub(crate) fn select(
                 ),
             ));
         }
-        sql.push_str(&format!(" ORDER BY {}", order(order_by, named)?));
+        tail.push_str(&format!(" ORDER BY {}", order(order_by, named)?));
     }
     for (name, keyword) in [("limit", "LIMIT"), ("offset", "OFFSET")] {
         if let Some(count) = clause(select, name)? {
@@ -323,10 +328,10 @@ pub(crate) fn select(
                     format!("BigQuery's {keyword} without ORDER BY keeps rows in no stated order"),
                 ));
             }
-            sql.push_str(&format!(" {keyword} {}", row_count(count, name)?));
+            tail.push_str(&format!(" {keyword} {}", row_count(count, name)?));
         }
     }
-    Ok((sql, columns))
+    Ok(tail)
 }
 
 /// The block's select items and, for each, whether GROUP BY ALL keys it; below the result an unnamed item takes BigQuery's name `f<n>_`.
@@ -470,16 +475,17 @@ fn starred(star: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted, bool)>,
     }
 }
 
-/// The first select item named as a column the block reads whose value is not that column's, which a clause reading the name may take for either.
-fn shadowing(outputs: &[(String, Emitted)], scope: &Scope) -> Option<String> {
+/// The select items named as a column the block reads whose value is not that column's, which a clause reading the name may take for either.
+fn shadowing(outputs: &[(String, Emitted)], scope: &Scope) -> Vec<String> {
     outputs
         .iter()
-        .find(|(name, emitted)| {
+        .filter(|(name, emitted)| {
             scope
                 .read(name)
                 .is_ok_and(|column| column.sql != emitted.sql)
         })
         .map(|(name, _)| name.clone())
+        .collect()
 }
 
 /// Whether `node` reads the unqualified column `name` outside its subqueries.
