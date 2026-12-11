@@ -8,6 +8,8 @@ pub const MAX_TREE_DEPTH: usize = 128;
 pub const FIXTURE_RULE: &str = "bigquery.fixture";
 /// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
 pub const QUERY_RULE: &str = "bigquery.query";
+/// The field a pipe's query block carries when its ORDER BY came before its select items, so a select item may not shadow a column.
+pub const PIPE_ORDERED: &str = "pipe_ordered";
 /// The rule writing an aggregate call.
 pub const AGGREGATE_RULE: &str = "bigquery.aggregate";
 /// The rule writing an ARRAY literal, subscript, function or result column.

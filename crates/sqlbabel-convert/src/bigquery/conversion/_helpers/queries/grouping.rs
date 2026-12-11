@@ -41,6 +41,11 @@ pub(crate) fn group_by(
     Ok(keys.join(", "))
 }
 
+/// Whether a select item may hold an aggregate or window call, which SQL computes before ORDER BY and LIMIT.
+pub(crate) fn aggregates_or_windows(item: &Value) -> bool {
+    holds(item, &aggregate_or_window) != Some(false)
+}
+
 /// Whether `GROUP BY ALL` groups by a select item: it reads a column of the block and holds no aggregate or window call.
 pub(crate) fn groups_under_all(item: &Value) -> bool {
     holds(item, &aggregate_or_window) == Some(false) && holds(item, &reads_column) == Some(true)
