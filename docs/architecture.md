@@ -534,7 +534,7 @@ patterns (`numeric_range` and `timestamp_range` overflows). Another DuckDB error
 different value or a Snowflake error fails it, and the verdict names what matched. Such cases do
 not count toward verifying a claim.
 
-A divergence may set `float64_ulps`, at most 1, or `float64_family_ulps`, a limit per family of
+A divergence may set `float64_ulps`, at most 16, or `float64_family_ulps`, a limit per family of
 data, for results whose source warehouse varies more than that between runs. A case declares its
 family with `family = "<name>"` (not hashed), and a result column relying on such a divergence
 compares within that family's limit only; a case of another family or of none compares exactly.

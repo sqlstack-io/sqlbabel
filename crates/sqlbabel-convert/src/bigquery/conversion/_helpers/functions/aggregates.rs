@@ -13,10 +13,10 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    AGGREGATE_RULE, CORR_ZERO_COVARIANCE_ERROR, FLOAT_AGGREGATE_DIVERGENCE,
+    AGGREGATE_RULE, AVG_CONSTANT_BOUND, CORR_ZERO_COVARIANCE_ERROR, FLOAT_AGGREGATE_DIVERGENCE,
     FLOAT_AGGREGATE_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR,
 };
-use crate::bigquery::conversion::models::{BigqueryType, Emitted};
+use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// One aggregate call as the parser writes it, its modifiers gathered from the nodes around it.
 struct Call<'a> {
@@ -334,15 +334,12 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 array,
             ))
         }
-        ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => Ok(float_aggregate(
-            "avg",
-            &[(&argument, data_type)],
-            site,
-            call,
-        )),
+        ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => {
+            Ok(float_aggregate("avg", &[value], site, call))
+        }
         (
             "VARIANCE" | "VAR_POP" | "VAR_SAMP" | "STDDEV" | "STDDEV_POP" | "STDDEV_SAMP",
-            BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::Numeric,
+            BigqueryType::Int64 | BigqueryType::Float64,
             [],
         ) => {
             let duckdb = match name {
@@ -350,12 +347,7 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 "STDDEV" => "stddev_samp".to_owned(),
                 other => other.to_ascii_lowercase(),
             };
-            Ok(float_aggregate(
-                &duckdb,
-                &[(&argument, data_type)],
-                site,
-                call,
-            ))
+            Ok(float_aggregate(&duckdb, &[value], site, call))
         }
         ("COVAR_POP" | "COVAR_SAMP" | "CORR", first, [second])
             if !call.distinct
@@ -363,14 +355,12 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                     .iter()
                     .all(|kind| statistical(*kind)) =>
         {
-            let pair = [
-                (argument.as_str(), first),
-                (&sql_of(second), second.data_type),
-            ];
-            let value = float_aggregate(&name.to_ascii_lowercase(), &pair, site, call);
+            let pair = [argument.clone(), sql_of(second)];
+            let aggregated =
+                float_aggregate(&name.to_ascii_lowercase(), &[value, second], site, call);
             Ok(match name {
-                "CORR" => correlated(value, &pair, over),
-                _ => value,
+                "CORR" => correlated(aggregated, &pair, over),
+                _ => aggregated,
             })
         }
         ("GROUPING", _, []) if !call.distinct => {
@@ -380,18 +370,15 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
 }
 
-/// Whether BigQuery's statistical aggregates read `kind`, as a FLOAT64.
+/// Whether BigQuery's statistical aggregates read `kind` as a FLOAT64 computed from FLOAT64 sums; NUMERIC, which BigQuery sums exactly, is left out.
 fn statistical(kind: BigqueryType) -> bool {
-    matches!(
-        kind,
-        BigqueryType::Int64 | BigqueryType::Float64 | BigqueryType::Numeric
-    )
+    matches!(kind, BigqueryType::Int64 | BigqueryType::Float64)
 }
 
-/// A FLOAT64 aggregate DuckDB computes from running sums in its own order, relying on the divergence that lets its last bits differ; over FLOAT64 values, raising where finite values give no finite result.
+/// A FLOAT64 aggregate DuckDB computes from running sums in its own order, relying on the divergence that lets its last bits differ. Over FLOAT64 values that may be infinite or NaN it is NaN where any is, as BigQuery documents for every aggregate but AVG, and raises where finite values give no finite result.
 fn float_aggregate(
     duckdb: &str,
-    arguments: &[(&str, BigqueryType)],
+    arguments: &[&Emitted],
     site: Site<'_>,
     call: &Call<'_>,
 ) -> Emitted {
@@ -399,15 +386,18 @@ fn float_aggregate(
     site.log
         .divergence(FLOAT_AGGREGATE_DIVERGENCE, &format!("fn:{}", call.name));
     let over = call.over;
-    let values: Vec<&str> = arguments.iter().map(|(sql, _)| *sql).collect();
+    let values: Vec<String> = arguments.iter().map(|argument| sql_of(argument)).collect();
     let value = format!("{duckdb}({distinct}{}){over}", values.join(", "));
-    if !arguments
+    let checked: Vec<&String> = arguments
         .iter()
-        .any(|(_, kind)| *kind == BigqueryType::Float64)
-    {
+        .zip(&values)
+        .filter(|(argument, _)| unbounded(argument, matches!(duckdb, "avg")))
+        .map(|(_, sql)| sql)
+        .collect();
+    if checked.is_empty() {
         return typed(value, BigqueryType::Float64);
     }
-    let finite = values
+    let finite = checked
         .iter()
         .map(|sql| format!("isfinite({sql})"))
         .collect::<Vec<_>>()
@@ -423,25 +413,39 @@ fn float_aggregate(
                 .join(" AND ")
         ),
     };
+    let all_finite = format!("bool_and({finite}){pairs}{over}");
+    let overflow = format!("error({})", quoted_text(FLOAT_AGGREGATE_OVERFLOW_ERROR));
     typed(
-        format!(
-            "(CASE WHEN NOT isfinite({value}) AND bool_and({finite}){pairs}{over} THEN error({}) ELSE {value} END)",
-            quoted_text(FLOAT_AGGREGATE_OVERFLOW_ERROR)
-        ),
+        match duckdb {
+            "avg" => format!(
+                "(CASE WHEN NOT isfinite({value}) AND {all_finite} THEN {overflow} ELSE {value} END)"
+            ),
+            _ => format!(
+                "(CASE WHEN NOT {all_finite} THEN {value} + CAST('NaN' AS DOUBLE) WHEN NOT isfinite({value}) THEN {overflow} ELSE {value} END)"
+            ),
+        },
         BigqueryType::Float64,
     )
 }
 
-/// CORR as BigQuery returns it: NULL over fewer than two pairs, and raising at a zero covariance, where BigQuery documents NaN.
-fn correlated(value: Emitted, pair: &[(&str, BigqueryType)], over: &str) -> Emitted {
-    let pair = pair
-        .iter()
-        .map(|(sql, _)| *sql)
-        .collect::<Vec<_>>()
-        .join(", ");
+/// Whether `argument` is a FLOAT64 that may be infinite or NaN, or whose sums may overflow: a column or expression, or a known non-finite value; for AVG, also a known value so large that adding a row's copies of it may overflow.
+fn unbounded(argument: &Emitted, average: bool) -> bool {
+    match (&argument.constant, argument.data_type) {
+        (_, kind) if kind != BigqueryType::Float64 => false,
+        (Some(Constant::Null), _) => false,
+        (Some(Constant::Float(value)), _) => {
+            !value.is_finite() || (average && value.abs() > AVG_CONSTANT_BOUND)
+        }
+        _ => true,
+    }
+}
+
+/// CORR as BigQuery returns it: NULL over fewer than two pairs, where DuckDB's covar_samp is NULL too, and raising at a zero covariance, where BigQuery documents NaN that no recording shows.
+fn correlated(value: Emitted, pair: &[String; 2], over: &str) -> Emitted {
+    let covariance = format!("covar_samp({}, {}){over}", pair[0], pair[1]);
     typed(
         format!(
-            "(CASE WHEN regr_count({pair}){over} < 2 THEN NULL WHEN covar_pop({pair}){over} = 0 THEN error({}) ELSE {} END)",
+            "(CASE WHEN {covariance} = 0 THEN error({}) WHEN {covariance} IS NOT NULL THEN {} END)",
             quoted_text(CORR_ZERO_COVARIANCE_ERROR),
             value.sql
         ),

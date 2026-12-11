@@ -23,14 +23,19 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
             expected_select: "SELECT var_samp(\"x1\") AS \"v\", stddev_samp(\"x1\") AS \"s\" FROM",
         },
         ConvertTestCase {
-            description: "an aggregate of FLOAT64 raises where finite values give no finite result, as DuckDB's var_pop gives -inf for 1e308 and -1e308",
+            description: "an aggregate of FLOAT64 is NaN where a value is infinite or NaN, as BigQuery documents and DuckDB's var_pop of one NaN is not, and raises where finite values give no finite result",
             query: "SELECT VAR_POP(f) AS r FROM input",
-            expected_select: "(CASE WHEN NOT isfinite(var_pop(\"f\")) AND bool_and(isfinite(\"f\")) THEN error(",
+            expected_select: "(CASE WHEN NOT bool_and(isfinite(\"f\")) THEN var_pop(\"f\") + CAST('NaN' AS DOUBLE) WHEN NOT isfinite(var_pop(\"f\")) THEN error(",
+        },
+        ConvertTestCase {
+            description: "a finite literal can be neither infinite nor NaN, so its aggregate is unguarded",
+            query: "SELECT AVG(2.5) AS a, STDDEV_POP(2.5) AS s FROM input",
+            expected_select: "SELECT avg(CAST(2.5 AS DOUBLE)) AS \"a\", stddev_pop(CAST(2.5 AS DOUBLE)) AS \"s\" FROM",
         },
         ConvertTestCase {
             description: "CORR is NULL over fewer than two pairs, where DuckDB's corr is NaN, and raises at a zero covariance",
             query: "SELECT CORR(x1, x1) AS r FROM input",
-            expected_select: "(CASE WHEN regr_count(\"x1\", \"x1\") < 2 THEN NULL WHEN covar_pop(\"x1\", \"x1\") = 0 THEN error(",
+            expected_select: "(CASE WHEN covar_samp(\"x1\", \"x1\") = 0 THEN error(",
         },
         ConvertTestCase {
             description: "a window keeps its OVER on every aggregate of the guard",
@@ -52,13 +57,21 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
 }
 
 #[test]
-fn given_avg_of_an_exact_type_when_converted_then_it_is_refused() {
-    let test_cases = [RefuseTestCase {
-        description: "AVG of NUMERIC returns an exact NUMERIC, whose rounding no recording shows",
-        query: "SELECT AVG(CAST(x1 AS NUMERIC)) AS r FROM input",
-        expected_construct: "fn:AVG",
-        expected_reason: "no rule converts AVG of NUMERIC",
-    }];
+fn given_an_aggregate_of_numeric_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "AVG of NUMERIC returns an exact NUMERIC, whose rounding no recording shows",
+            query: "SELECT AVG(CAST(x1 AS NUMERIC)) AS r FROM input",
+            expected_construct: "fn:AVG",
+            expected_reason: "no rule converts AVG of NUMERIC",
+        },
+        RefuseTestCase {
+            description: "VAR_POP of NUMERIC, which BigQuery sums exactly and DuckDB as doubles",
+            query: "SELECT VAR_POP(CAST(x1 AS NUMERIC)) AS r FROM input",
+            expected_construct: "fn:VAR_POP",
+            expected_reason: "no rule converts VAR_POP of NUMERIC",
+        },
+    ];
     for test_case in test_cases {
         let refusal =
             analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
@@ -99,6 +112,11 @@ fn given_a_float_aggregate_in_one_result_column_when_converted_then_only_the_col
             description: "an aggregate in a subquery read in FROM names every column",
             query: "SELECT a, b FROM (SELECT AVG(x1) AS a, 1 AS b FROM input)",
             expected_columns: &[0, 1],
+        },
+        ColumnDivergenceTestCase {
+            description: "a star's replaced column names only itself",
+            query: "SELECT * REPLACE (AVG(x1) AS x1) FROM (SELECT 1 AS ordinal, x1, 'a' AS s FROM input) GROUP BY ordinal, s",
+            expected_columns: &[1],
         },
         ColumnDivergenceTestCase {
             description: "an aggregate in a branch of a UNION names every column",

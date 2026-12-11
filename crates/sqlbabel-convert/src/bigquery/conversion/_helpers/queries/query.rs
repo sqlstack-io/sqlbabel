@@ -343,12 +343,13 @@ fn select_items(items: &[Value], site: Site<'_>, top: bool) -> Result<SelectItem
     let mut keyed: Vec<bool> = Vec::new();
     let sources = 0..site.log.divergence_mark();
     for item in items {
-        let (mark, first) = (site.log.divergence_mark(), outputs.len());
+        let (mut mark, first) = (site.log.divergence_mark(), outputs.len());
         if let Some(("star", star)) = node_kind(item) {
-            for (name, emitted, key) in starred(star, site)? {
+            for (name, emitted, key) in starred(star, site, top.then_some(first))? {
                 outputs.push((name, emitted));
                 keyed.push(key);
             }
+            mark = usize::MAX;
         } else {
             keyed.push(groups_under_all(item));
             let unnamed = !matches!(node_kind(item), Some(("alias" | "column", _)));
@@ -400,8 +401,12 @@ fn named_windows(defined: &[Value]) -> Result<Vec<(String, Value)>, Refusal> {
     Ok(windows)
 }
 
-/// `[t.]* [EXCEPT (columns)] [REPLACE (expression AS column, ...)]`: the relation's columns in order, less those excepted, some replaced.
-fn starred(star: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted, bool)>, Refusal> {
+/// `[t.]* [EXCEPT (columns)] [REPLACE (expression AS column, ...)]`: the relation's columns in order, less those excepted, some replaced; in the result, whose columns start at `first`, a replaced column relies on the divergences its own expression used.
+fn starred(
+    star: &Value,
+    site: Site<'_>,
+    first: Option<usize>,
+) -> Result<Vec<(String, Emitted, bool)>, Refusal> {
     let star = understood(star, "star", &["table", "except", "replace"])?;
     let scope = site.scope;
     let columns: Vec<(String, Emitted)> = match field(star, "table") {
@@ -470,7 +475,15 @@ fn starred(star: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted, bool)>,
             .iter()
             .find(|(other, _)| other.eq_ignore_ascii_case(&name))
         {
-            Some((_, this)) => items.push((name, expression(this, site)?, groups_under_all(this))),
+            Some((_, this)) => {
+                let mark = site.log.divergence_mark();
+                let replacement = expression(this, site)?;
+                if let Some(first) = first {
+                    site.log
+                        .column_divergences(mark..usize::MAX, first + items.len());
+                }
+                items.push((name, replacement, groups_under_all(this)));
+            }
             None => items.push((name, column, true)),
         }
     }

@@ -245,6 +245,8 @@ pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
 pub const FLOAT_AGGREGATE_DIVERGENCE: &str = "float_aggregate_order";
 /// Raised where such an aggregate of finite FLOAT64 values is not finite: its sums overflowed, which DuckDB and BigQuery resolve apart.
 pub const FLOAT_AGGREGATE_OVERFLOW_ERROR: &str = "statement unsupported: no recording shows what BigQuery returns where this aggregate's FLOAT64 sums overflow";
+/// The largest known FLOAT64 whose AVG over any count of rows DuckDB sums without overflow: below DBL_MAX / 2^63.
+pub const AVG_CONSTANT_BOUND: f64 = 1e289;
 /// Raised where CORR's covariance is zero, where BigQuery documents NaN that no recording shows.
 pub const CORR_ZERO_COVARIANCE_ERROR: &str = "statement unsupported: no recording shows what BigQuery's CORR returns where the covariance is zero";
 /// The divergence a BYTES regular expression raises where Latin-1 and UTF-8 RE2 fold case apart.
