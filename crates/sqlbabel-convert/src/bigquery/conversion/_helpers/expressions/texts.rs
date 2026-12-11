@@ -1,10 +1,13 @@
 //! `CAST` of STRING to DATE, DATETIME and TIME, reading the text as BigQuery does and raising, or giving NULL, for text it rejects.
 
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text,
 };
 use crate::bigquery::conversion::_helpers::support::zones::{
-    OFFSET_PATTERN, SERVER_ZONE, SERVER_ZONE_ERROR, known_zone_sql, offset_sql, zoned_instant,
+    OFFSET_PATTERN, SERVER_ZONE, SERVER_ZONE_ERROR, known_zone_sql, offset_sql,
+    relies_on_zone_rules, zoned_instant,
 };
 use crate::bigquery::conversion::constants::{
     DATE_TEXT_ERROR, DATE_TEXT_PATTERN, DATETIME_SEPARATOR, DATETIME_TEXT_ERROR, LAST_MICROSECOND,
@@ -18,6 +21,7 @@ pub(crate) fn temporal_from_text(
     text: &Emitted,
     target: BigqueryType,
     safe: bool,
+    at: (&ProvenanceLog, &str),
 ) -> Option<Emitted> {
     let x = &text.sql;
     let leap = format!("to_microseconds(CAST(contains({x}, ':60') AS BIGINT))");
@@ -45,7 +49,7 @@ pub(crate) fn temporal_from_text(
                 DATETIME_TEXT_ERROR,
             )
         }
-        BigqueryType::Timestamp => return Some(timestamp_from_text(text, safe)),
+        BigqueryType::Timestamp => return Some(timestamp_from_text(text, safe, at)),
         BigqueryType::Time => (
             TIME_TEXT_PATTERN.to_owned(),
             String::new(),
@@ -74,8 +78,13 @@ fn wall_clock(cast: &str, text: &str) -> String {
     )
 }
 
-/// `CAST(text AS TIMESTAMP)`: a datetime and its zone as BigQuery spells them, `Z` or an offset after the time, or a space and `UTC`, `UTC` and an offset, or a zone name; UTC when it has none.
-pub(crate) fn timestamp_from_text(text: &Emitted, safe: bool) -> Emitted {
+/// `CAST(text AS TIMESTAMP)`: a datetime and its zone as BigQuery spells them, `Z` or an offset after the time, or a space and `UTC`, `UTC` and an offset, or a zone name; UTC when it has none. Text read from the data may end with a region name, so the read relies on `zone_rules` at `at`.
+pub(crate) fn timestamp_from_text(
+    text: &Emitted,
+    safe: bool,
+    at: (&ProvenanceLog, &str),
+) -> Emitted {
+    relies_on_zone_rules(at);
     let x = &text.sql;
     let datetime = format!("{DATE_TEXT_PATTERN}({DATETIME_SEPARATOR}{TIME_TEXT_PATTERN})?");
     let local = format!("regexp_extract({x}, '^{datetime}')");

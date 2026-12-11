@@ -1,5 +1,9 @@
 //! The time zone names BigQuery reads in a TIMESTAMP and DuckDB's ICU resolves to the same zone, spelled exactly as both spell them.
 
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+
+use crate::bigquery::conversion::constants::ZONE_RULES_DIVERGENCE;
+
 /// Every zone name both engines read, in byte order: ICU's other names, such as `PST` or `SystemV/PST8`, BigQuery rejects, and BigQuery's `localtime` DuckDB lacks.
 const ZONE_NAMES: &[&str] = &[
     "Africa/Abidjan",
@@ -759,9 +763,6 @@ const UTC_ZONE_NAMES: &[&str] = &[
     "Universal",
     "Zulu",
 ];
-/// The lookup that admits a zone read from the data by ICU's names, and the call that reads a named zone's rules.
-const REGION_LOOKUP: &str = "SELECT name FROM pg_timezone_names()";
-const NAMED_ZONE_CALL: &str = "timezone('";
 /// ICU's zone names BigQuery rejects, as a regular expression over a whole name; with DuckDB's own list of exact names they leave ZONE_NAMES.
 const ICU_ONLY_ZONES: &str = "SystemV/.*|Canada/East-Saskatchewan|Factory|US/Pacific-New|ACT|AET|AGT|ART|AST|BET|BST|CAT|CNT|CST|CTT|EAT|ECT|IET|IST|JST|MIT|NET|NST|PLT|PNT|PRT|PST|SST|VST";
 /// A fixed offset as BigQuery reads one after `UTC` or alone: a sign, then `H[H][:M[M]]`, `HHM` or `HHMM`, at most 14 hours.
@@ -802,13 +803,14 @@ pub(crate) fn known_zone(name: &str) -> bool {
     ZONE_NAMES.contains(&name)
 }
 
-/// Whether converted `sql` reads a region's rules from DuckDB's tz database release: it looks a zone read from the data up among ICU's names, as every check of such a zone does, or reads a named zone in `timezone`, other than a name always at offset zero.
-pub(crate) fn reads_region_rules(sql: &str) -> bool {
-    sql.contains(REGION_LOOKUP)
-        || sql.split(NAMED_ZONE_CALL).skip(1).any(|rest| {
-            rest.split_once('\'')
-                .is_some_and(|(name, _)| known_zone(name) && !UTC_ZONE_NAMES.contains(&name))
-        })
+/// Whether `name` is a zone both engines read whose rules come from a tz database release: any but the names always at offset zero.
+pub(crate) fn region_name(name: &str) -> bool {
+    known_zone(name) && !UTC_ZONE_NAMES.contains(&name)
+}
+
+/// Records in `log` that the conversion at `construct` reads a region's rules from DuckDB's tz database release, relying on ZONE_RULES_DIVERGENCE.
+pub(crate) fn relies_on_zone_rules((log, construct): (&ProvenanceLog, &str)) {
+    log.divergence(ZONE_RULES_DIVERGENCE, construct);
 }
 
 /// The minutes east of UTC of a fixed offset as BigQuery reads one, with `UTC` before it or not, such as `-08`, `+5:3` or `UTC+0530`.
@@ -844,7 +846,9 @@ fn digits(text: &str) -> Option<i64> {
 
 /// SQL that holds where a zone name read from the data is one BigQuery and DuckDB both read.
 pub(crate) fn known_zone_sql(zone: &str) -> String {
-    format!("({zone} IN ({REGION_LOOKUP}) AND NOT regexp_full_match({zone}, '{ICU_ONLY_ZONES}'))")
+    format!(
+        "({zone} IN (SELECT name FROM pg_timezone_names()) AND NOT regexp_full_match({zone}, '{ICU_ONLY_ZONES}'))"
+    )
 }
 
 /// The minutes east of UTC of a zone read from the data that matches OFFSET_PATTERN, after `UTC` or not.

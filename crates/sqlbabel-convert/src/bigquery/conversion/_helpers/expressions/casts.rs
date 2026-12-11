@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -129,7 +130,12 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         ));
     }
     let _rule = site.log.rule(CAST_RULE);
-    cast_value(&value, target, kind == TRY_CAST_KIND)
+    cast_value(
+        &value,
+        target,
+        kind == TRY_CAST_KIND,
+        (site.log, "node:cast"),
+    )
 }
 
 /// The BigQuery type a cast names; a parameterized or other type is refused.
@@ -185,11 +191,12 @@ fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
     }
 }
 
-/// `value` cast to `target`; with `safe`, NULL where BigQuery raises.
+/// `value` cast to `target`; with `safe`, NULL where BigQuery raises; a read of a region's rules relies on `zone_rules` at `at`.
 pub(crate) fn cast_value(
     value: &Emitted,
     target: BigqueryType,
     safe: bool,
+    at: (&ProvenanceLog, &str),
 ) -> Result<Emitted, Refusal> {
     use BigqueryType::{
         Bool, Bytes, Date, Datetime, Float64, Int64, Null, Numeric, String, Time, Timestamp,
@@ -214,8 +221,8 @@ pub(crate) fn cast_value(
     }
     if let (Some(Constant::Text(text)), Some(kind)) = (&value.constant, temporal_kind(target)) {
         return match target.range_element() {
-            Some(_) => range_literal(text, target),
-            None => temporal_literal(kind, text),
+            Some(_) => range_literal(text, target, at),
+            None => temporal_literal(kind, text, at),
         };
     }
     if let Some(folded) = folded(value, target, safe) {
@@ -326,7 +333,7 @@ pub(crate) fn cast_value(
         (Datetime, Timestamp) => typed(format!("timezone('UTC', {x})"), target),
         (Date, String) => plain("VARCHAR"),
         (Datetime | Time | Timestamp, String) => temporal_text(value),
-        (String, to) if let Some(read) = temporal_from_text(value, to, safe) => read,
+        (String, to) if let Some(read) = temporal_from_text(value, to, safe, at) => read,
         (from, to) => {
             return Err(outside_conditions(
                 Construct::new(ConstructFamily::Cast, to.cast_key()),

@@ -907,49 +907,58 @@ fn given_a_zone_when_converted_then_only_reading_a_regions_rules_relies_on_zone_
         ZoneRulesTestCase {
             description: "a region name in a TIMESTAMP literal reads that region's rules",
             query: "SELECT TIMESTAMP '2026-11-02 00:00:00 America/Havana' AS r FROM input",
-            expected_relies: true,
+            expected_constructs: &["node:literal"],
         },
         ZoneRulesTestCase {
             description: "a region name as a function's zone reads that region's rules",
             query: "SELECT DATETIME(TIMESTAMP '2026-11-02 00:00:00+00', 'America/Havana') AS r FROM input",
-            expected_relies: true,
+            expected_constructs: &["fn:DATETIME"],
         },
         ZoneRulesTestCase {
             description: "a zone read from the data may be a region name",
             query: "SELECT FORMAT_TIMESTAMP('%H', TIMESTAMP '2026-11-02 00:00:00+00', CAST(x1 AS STRING)) AS r FROM input",
-            expected_relies: true,
+            expected_constructs: &["fn:FORMAT_TIMESTAMP"],
         },
         ZoneRulesTestCase {
             description: "text read from the data as a TIMESTAMP may end with a region name",
             query: "SELECT CAST(CAST(x1 AS STRING) AS TIMESTAMP) AS r FROM input",
-            expected_relies: true,
+            expected_constructs: &["node:cast"],
         },
         ZoneRulesTestCase {
             description: "UTC, and the names linked to it, are always at offset zero",
             query: "SELECT DATETIME(TIMESTAMP '2026-11-02 00:00:00+00', 'UTC') AS r, TIMESTAMP('2026-11-02 00:00:00', 'Etc/GMT') AS s FROM input",
-            expected_relies: false,
+            expected_constructs: &[],
         },
         ZoneRulesTestCase {
             description: "a fixed offset reads no region's rules",
             query: "SELECT DATETIME(TIMESTAMP '2026-11-02 00:00:00+00', '-05:00') AS r FROM input",
-            expected_relies: false,
+            expected_constructs: &[],
         },
         ZoneRulesTestCase {
-            description: "text that only looks like a call reading a region is no zone",
-            query: "SELECT \"timezone('America/Havana', t)\" AS r FROM input",
-            expected_relies: false,
+            description: "a quoted name that spells a call reading a region is no zone",
+            query: "SELECT 1 AS `timezone('America/Havana'` FROM input",
+            expected_constructs: &[],
+        },
+        ZoneRulesTestCase {
+            description: "a string that spells the lookup of zone names is no zone",
+            query: "SELECT 'SELECT name FROM pg_timezone_names()' AS s FROM input",
+            expected_constructs: &[],
         },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
             .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        let constructs: Vec<&str> = converted
+            .provenance
+            .divergences
+            .get("zone_rules")
+            .map(|constructs| constructs.iter().map(String::as_str).collect())
+            .unwrap_or_default();
 
         assert_eq!(
-            converted.provenance.divergences.contains_key("zone_rules"),
-            test_case.expected_relies,
+            constructs, test_case.expected_constructs,
             "{}: {}",
-            test_case.description,
-            converted.sql
+            test_case.description, converted.sql
         );
     }
 }
