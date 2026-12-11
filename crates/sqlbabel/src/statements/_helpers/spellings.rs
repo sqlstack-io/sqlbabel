@@ -22,7 +22,7 @@ use sqlbabel_tokenize::TokenKind;
 use crate::statements::constants::{
     AS_KEYWORD, BLOCK_COMMENT_OPEN, CALL, CALL_BARE, CALL_NAMED, CALL_ORDERED, CALL_OVER,
     CALL_WITHIN_GROUP, CAST_CALLS, CAST_PREFIX, JOIN_HINTS, LCASE_COLLATION, NTZ_LITERAL_TYPE,
-    OBJECT_TYPE_WORD, SPELLING, TYPE_INTRODUCERS,
+    OBJECT_TYPE_WORD, SPELLING, TYPE_INTRODUCERS, TYPE_STRING_ARGUMENTS,
 };
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
@@ -115,7 +115,7 @@ pub(crate) fn snowflake_cast_spellings(sql: &str) -> BTreeSet<String> {
     keys
 }
 
-/// Databricks: the spelling keys of the tokens in `sql` the tree does not keep: typed number suffixes, raw strings, `|>`, backquoted names, a block comment between tokens, and an `OBJECT < ... >` type, which Databricks rejects and the parser does not read.
+/// Databricks: the spelling keys of the tokens in `sql` the tree does not keep: typed number suffixes, raw strings, `|>`, backquoted names, a block comment between tokens, and an `OBJECT < ... >` type, written in the SQL or in a function's constant type string, which Databricks rejects and the parser does not read.
 pub(crate) fn databricks_token_spellings(sql: &str) -> BTreeSet<String> {
     let tokens = scan(sql);
     let mut keys: BTreeSet<String> = tokens
@@ -147,10 +147,78 @@ pub(crate) fn databricks_token_spellings(sql: &str) -> BTreeSet<String> {
     }) {
         keys.insert(format!("{SPELLING}block_comment"));
     }
-    if tokens.windows(3).any(object_type) {
+    if tokens.windows(3).any(object_type) || type_strings(&tokens).into_iter().any(names_object) {
         keys.insert(format!("{SPELLING}object_type"));
     }
     keys
+}
+
+/// The text of each constant string a function of [`TYPE_STRING_ARGUMENTS`] reads its type from, such as `variant_get ( v , '$' , 'INT' )`'s `INT`; an argument other than one string literal gives none.
+fn type_strings(tokens: &[ScannedToken]) -> Vec<&str> {
+    let mut texts: Vec<&str> = Vec::new();
+    for (position, pair) in tokens.windows(2).enumerate() {
+        let [name, open] = pair else {
+            continue;
+        };
+        let wanted = match (&name.kind, &open.kind) {
+            (ScannedKind::Word, ScannedKind::Char('(')) => type_argument_position(&name.value),
+            _ => None,
+        };
+        if let Some(text) =
+            wanted.and_then(|wanted| string_argument(&tokens[position + 2..], wanted))
+        {
+            texts.push(text);
+        }
+    }
+    texts
+}
+
+/// The position of the type argument of the function called `name`, `None` for a function [`TYPE_STRING_ARGUMENTS`] does not list.
+fn type_argument_position(name: &str) -> Option<usize> {
+    TYPE_STRING_ARGUMENTS
+        .iter()
+        .find(|(function, _)| name.eq_ignore_ascii_case(function))
+        .map(|(_, position)| *position)
+}
+
+/// The text of the argument at `wanted` among the call arguments `tokens` start with, when that argument is one string literal; `None` otherwise.
+fn string_argument(tokens: &[ScannedToken], wanted: usize) -> Option<&str> {
+    let (mut depth, mut argument, mut start) = (0usize, 0usize, 0usize);
+    for (index, token) in tokens.iter().enumerate() {
+        match token.kind {
+            ScannedKind::Char('(' | '[' | '{') => depth += 1,
+            ScannedKind::Char(')' | ']' | '}') if depth > 0 => depth -= 1,
+            ScannedKind::Char(',' | ')') if depth == 0 => {
+                if argument == wanted {
+                    return match &tokens[start..index] {
+                        [literal] if matches!(literal.kind, ScannedKind::String { .. }) => {
+                            Some(literal.value.as_str())
+                        }
+                        _ => None,
+                    };
+                }
+                if token.kind == ScannedKind::Char(')') {
+                    return None;
+                }
+                argument += 1;
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Whether the type string `text` names the OBJECT type, `OBJECT <`, at any depth.
+fn names_object(text: &str) -> bool {
+    scan(text).windows(2).any(|pair| {
+        let [word, open] = pair else {
+            return false;
+        };
+        word.kind == ScannedKind::Word
+            && word.value.eq_ignore_ascii_case(OBJECT_TYPE_WORD)
+            && open.kind == ScannedKind::Char('<')
+    })
 }
 
 /// Whether three tokens are a type `OBJECT <` after `AS` or `::`, as `CAST ( x AS OBJECT < ... > )` writes.

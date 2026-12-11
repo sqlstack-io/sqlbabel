@@ -518,6 +518,95 @@ fn given_a_databricks_struct_of_a_date_or_timestamp_outside_years_1_to_9999_when
 }
 
 #[test]
+fn given_databricks_to_xml_of_text_woodstox_escapes_when_running_then_duckdb_raises_and_writes_other_text_as_it_is()
+ {
+    let test_cases = [ChainValueTestCase {
+        description: "a `>` inside the text, after no `]`, is written as it is, as the recordings show",
+        sql: "SELECT contains(to_xml(named_struct('a', 'a>b')), '<a>a>b</a>') AS r",
+        expected_value: "Boolean(true)",
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+    let raising = [
+        RunErrorTestCase {
+            description: "a `>` that starts the text, which Woodstox writes `&gt;`",
+            sql: "SELECT to_xml(named_struct('a', '>a')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a `>` after `]`, which Woodstox writes `&gt;`",
+            sql: "SELECT to_xml(named_struct('a', 'a]>b')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "an array element starting with `>`",
+            sql: "SELECT to_xml(named_struct('a', array('x', '>y'))) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a C1 control in element text, which Woodstox writes as a character reference",
+            sql: "SELECT to_xml(named_struct('a', 'a\u{85}b')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a noncharacter in an attribute, which Woodstox writes as a character reference",
+            sql: "SELECT to_xml(named_struct('_id', 'a\u{ffff}b', 'b', 1)) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+    ];
+    for test_case in raising {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_to_xml_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a DATE field in 1 BC raises rather than writing a BC year",
+            sql: "SELECT to_xml(named_struct('d', make_date(0, 1, 1))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in 45 BC raises, though DuckDB's year of it is 45",
+            sql: "SELECT to_xml(named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in year 10000 raises rather than writing five digits",
+            sql: "SELECT to_xml(named_struct('t', timestamp_seconds(253402300800))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_raises_as_databricks_does()
  {
     let test_cases = [
