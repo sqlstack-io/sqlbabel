@@ -354,6 +354,56 @@ fn given_databricks_decode_collations_positions_and_pipelines_when_running_then_
 }
 
 #[test]
+fn given_ip_blocks_and_addresses_as_bytes_when_running_then_duckdb_returns_what_databricks_returned()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "IP_CIDR of a block's bytes, its address then one byte of prefix length, gives the network's bytes",
+            sql: "SELECT hex(ip_cidr(x)) AS r FROM VALUES (X'C0A8016418'), (X'20010DB800000000000000000000000140') AS t(x)",
+            expected_value: r#"Text("C0A8010018"), Text("20010DB800000000000000000000000040")"#,
+        },
+        ChainValueTestCase {
+            description: "IP_NETWORK_FIRST and IP_NETWORK_LAST of a block's bytes give the first and last address's bytes",
+            sql: "SELECT hex(ip_network_first(x)) || '-' || hex(ip_network_last(x)) AS r FROM VALUES (X'0A01020308') AS t(x)",
+            expected_value: r#"Text("0A000000-0AFFFFFF")"#,
+        },
+        ChainValueTestCase {
+            description: "IP_PREFIX_LENGTH of a block's bytes reads its last byte",
+            sql: "SELECT ip_prefix_length(x) AS r FROM VALUES (X'C0A8016418'), (X'20010DB800000000000000000000000140') AS t(x)",
+            expected_value: "Int(24), Int(64)",
+        },
+        ChainValueTestCase {
+            description: "IP_CIDR_CONTAINS of a block's bytes and an address's text, and of a block's text and an address's bytes",
+            sql: "SELECT ip_cidr_contains(X'C0A8010018', '192.168.1.77') AND ip_cidr_contains('10.0.0.0/8', X'0A000001') AND NOT ip_cidr_contains('10.0.0.0/8', X'C0A80101') AS r",
+            expected_value: "Boolean(true)",
+        },
+        ChainValueTestCase {
+            description: "IP_AS_BINARY of a network block's text gives its address and prefix bytes, and of address bytes gives them back",
+            sql: "SELECT hex(ip_as_binary('10.0.0.0/8')) || '-' || hex(ip_as_binary(X'C0A80105')) AS r",
+            expected_value: r#"Text("0A00000008-C0A80105")"#,
+        },
+        ChainValueTestCase {
+            description: "IP_AS_STRING of an address's text gives its canonical text",
+            sql: "SELECT ip_as_string(x) AS r FROM VALUES ('192.168.1.5'), ('2001:DB8:0:0:0:0:0:1') AS t(x)",
+            expected_value: r#"Text("192.168.1.5"), Text("2001:db8::1")"#,
+        },
+        ChainValueTestCase {
+            description: "the TRY_ functions are NULL for five bytes whose last byte is past IPv4's bits, as Databricks reads them",
+            sql: "SELECT coalesce(try_ip_cidr(x), try_ip_host(x), try_ip_as_binary(x), CAST(try_ip_as_string(x) AS BINARY)) IS NULL AS r FROM VALUES (X'537061726B') AS t(x)",
+            expected_value: "Boolean(true)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_ip_functions_over_columns_named_like_their_lambda_parameters_when_running_then_duckdb_reads_the_columns()
  {
     let test_cases = [
@@ -574,6 +624,21 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
         RunErrorTestCase {
             description: "IP_CIDR of a block with a second slash raises rather than reading the text before it",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('10.1.2.3/8/9' AS STRING)) AS input(s)) SELECT ip_cidr(s) AS r FROM input",
+            expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
+        },
+        RunErrorTestCase {
+            description: "IP_PREFIX_LENGTH of block bytes whose prefix byte is past the address's bits rejects them as no block",
+            sql: "SELECT ip_prefix_length(X'0A01020321') AS r",
+            expected_mention: "the value is no IP address or CIDR block",
+        },
+        RunErrorTestCase {
+            description: "IP_AS_BINARY of a block's text with host bits set raises, as no recording shows its bytes",
+            sql: "SELECT ip_as_binary('10.1.0.0/8') AS r",
+            expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
+        },
+        RunErrorTestCase {
+            description: "IP_AS_STRING of a block's text raises, as no recording shows its text",
+            sql: "SELECT ip_as_string('10.0.0.0/8') AS r",
             expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
         },
         RunErrorTestCase {
