@@ -244,6 +244,94 @@ fn formatted(function: &Function, values: &[Emitted]) -> Result<Emitted, Refusal
     }
 }
 
+/// `CAST(value AS STRING FORMAT format)` of a DATE, DATETIME, TIME or TIMESTAMP, a TIMESTAMP read in UTC: each element of `format` as a piece; an element this rule does not write, or one the type does not hold, is refused by name.
+pub(crate) fn cast_formatted(value: &Emitted, format: &str) -> Result<Emitted, String> {
+    let kind = value.data_type;
+    let dated = matches!(
+        kind,
+        BigqueryType::Date | BigqueryType::Datetime | BigqueryType::Timestamp
+    );
+    let timed = matches!(
+        kind,
+        BigqueryType::Time | BigqueryType::Datetime | BigqueryType::Timestamp
+    );
+    if !dated && !timed {
+        return Err(format!("FORMAT of {}", kind.name()));
+    }
+    let clock = plain_clock(kind, &value.sql, 0);
+    let wall = &clock.wall;
+    let mut pieces: Vec<Piece> = Vec::new();
+    let mut rest = format;
+    while let Some(first) = rest.chars().next() {
+        if first == '"' {
+            let Some(end) = rest[1..].find('"') else {
+                return Err("an unclosed quoted text".to_owned());
+            };
+            let text = &rest[1..=end];
+            if text.contains('\\') {
+                return Err("a quoted text with a backslash".to_owned());
+            }
+            pieces.push(Piece::Text(text.to_owned()));
+            rest = &rest[end + 2..];
+            continue;
+        }
+        if CAST_SEPARATORS.contains(first) {
+            pieces.push(Piece::Text(first.to_string()));
+            rest = &rest[first.len_utf8()..];
+            continue;
+        }
+        let Some((element, holds, piece)) = CAST_ELEMENTS
+            .iter()
+            .find(|(element, _, _)| rest.starts_with(element))
+        else {
+            return Err(format!("the format element at {rest}"));
+        };
+        if (*holds == CastPart::Date && !dated) || (*holds == CastPart::Time && !timed) {
+            return Err(format!("{element} of {}", kind.name()));
+        }
+        pieces.push(match piece {
+            CastPiece::Strftime(element) => Piece::Strftime((*element).to_owned()),
+            CastPiece::Upper(element) => {
+                Piece::Sql(format!("upper(strftime({wall}, '{element}'))"))
+            }
+            CastPiece::Year => Piece::Sql(format!(
+                "lpad(CAST(year({wall}) AS VARCHAR), {PADDED_YEAR_DIGITS}, '0')"
+            )),
+        });
+        rest = &rest[element.len()..];
+    }
+    Ok(typed(assembled(pieces, wall), BigqueryType::String))
+}
+
+/// Whether a CAST format element reads a date's or a time's part.
+#[derive(PartialEq)]
+enum CastPart {
+    Date,
+    Time,
+}
+
+/// How a CAST format element is written: one strftime element, one in capitals, or the year in four digits.
+enum CastPiece {
+    Strftime(&'static str),
+    Upper(&'static str),
+    Year,
+}
+
+/// The CAST format elements this rule writes, longest first where one starts another, as BigQuery writes each: `DAY` and `MONTH` in capitals without padding, as recorded.
+const CAST_ELEMENTS: [(&str, CastPart, CastPiece); 9] = [
+    ("YYYY", CastPart::Date, CastPiece::Year),
+    ("MONTH", CastPart::Date, CastPiece::Upper("%B")),
+    ("MM", CastPart::Date, CastPiece::Strftime("%m")),
+    ("DAY", CastPart::Date, CastPiece::Upper("%A")),
+    ("DD", CastPart::Date, CastPiece::Strftime("%d")),
+    ("HH24", CastPart::Time, CastPiece::Strftime("%H")),
+    ("MI", CastPart::Time, CastPiece::Strftime("%M")),
+    ("SS", CastPart::Time, CastPiece::Strftime("%S")),
+    ("FF6", CastPart::Time, CastPiece::Strftime("%f")),
+];
+/// The characters a CAST format writes as they stand.
+const CAST_SEPARATORS: &str = "-.,/;: ";
+
 /// The clock of a value with no zone, or of a TIMESTAMP at a fixed offset of `minutes`.
 fn plain_clock(kind: BigqueryType, sql: &str, minutes: i64) -> Clock {
     let utc = format!("timezone('UTC', {sql})");

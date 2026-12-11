@@ -16,6 +16,7 @@ use crate::bigquery::conversion::_helpers::expressions::temporal::{
 };
 use crate::bigquery::conversion::_helpers::expressions::texts::temporal_from_text;
 use crate::bigquery::conversion::_helpers::functions::arrays::retyped;
+use crate::bigquery::conversion::_helpers::functions::formats::cast_formatted;
 use crate::bigquery::conversion::_helpers::functions::json::json_literal;
 use crate::bigquery::conversion::_helpers::functions::strings::formatted;
 use crate::bigquery::conversion::_helpers::support::guards::{
@@ -125,6 +126,28 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         if let Some(converted) = bytes_format {
             let _rule = site.log.rule(CAST_RULE);
             return Ok(converted);
+        }
+        let literal_format = match node_kind(field(node, "format")) {
+            Some(("literal", literal)) => literal.get("value").and_then(Value::as_str),
+            _ => None,
+        };
+        let temporal = matches!(
+            value.data_type,
+            BigqueryType::Date
+                | BigqueryType::Datetime
+                | BigqueryType::Time
+                | BigqueryType::Timestamp
+        );
+        if let (Some(format), true, BigqueryType::String) = (literal_format, temporal, target) {
+            let _rule = site
+                .log
+                .rule(crate::bigquery::conversion::constants::TEMPORAL_RULE);
+            return cast_formatted(&value, format).map_err(|element| {
+                missing(
+                    Construct::new(ConstructFamily::Syntax, CAST_FORMAT_SYNTAX),
+                    format!("no rule converts CAST with a FORMAT clause of {element}"),
+                )
+            });
         }
         let numeric = matches!(
             value.data_type,
