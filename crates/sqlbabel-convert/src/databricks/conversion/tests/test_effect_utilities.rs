@@ -421,6 +421,42 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
             expected_refusal: "overflows INT",
         },
         EffectTestCase {
+            description: "without ANSI mode, a minus written on a literal is part of it, so -2147483648 is an INT and -2147483648 + 1 fits",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -2147483648 + 1, 'low'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT (CAST(-2147483648 AS BIGINT) + CAST(1 AS BIGINT)) AS \"sqlbabel_column_0\", 'low' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, -2147483648 - 1 overflows INT, which Databricks wraps before a BIGINT column stores it, so it is refused",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -2147483648 - 1, 'low'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "result -2147483649 overflows INT",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a minus on a parenthesised literal negates a BIGINT, so -(2147483648) - 1 fits",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -(2147483648) - 1, 'wide'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT (CAST(-2147483648 AS BIGINT) - CAST(1 AS BIGINT)) AS \"sqlbabel_column_0\", 'wide' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "without ANSI mode, arithmetic of a column is refused, as nothing shows it cannot overflow",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
             statements: &["SET ANSI_MODE = FALSE", "UPDATE t SET a = a + 1"],

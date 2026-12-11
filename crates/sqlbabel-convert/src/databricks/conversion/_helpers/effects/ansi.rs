@@ -108,7 +108,7 @@ fn cast(node: &Value, payload: &Value) -> Result<Value, String> {
     }
 }
 
-/// The value and whether it is a BIGINT of an integer literal, or of `+`, `-` and `*` over them; `None` for any other node, `Err` where the result overflows its type, which Databricks wraps without ANSI mode while DuckDB raises.
+/// The value and whether it is a BIGINT of an integer literal, or of `+`, `-` and `*` over them; `None` for any other node, `Err` where the result overflows its type, which Databricks wraps without ANSI mode while DuckDB raises. A minus written on a number literal is part of the literal, as Spark's grammar reads it (`MINUS? INTEGER_VALUE`), so `-2147483648` is an INT; a minus on any other operand, `-(2147483648)` included, keeps the operand's width.
 fn integer(node: &Value) -> Result<Option<(i128, bool)>, String> {
     let Some((kind, payload)) = node_kind(node) else {
         return Ok(None);
@@ -135,10 +135,15 @@ fn integer(node: &Value) -> Result<Option<(i128, bool)>, String> {
                 .map(|value| (value, !fits(value, false))))
         }
         "paren" => integer(field_of(payload, "this")),
-        "neg" => match integer(field_of(payload, "this"))? {
-            Some((value, wide)) => checked(-value, wide),
-            None => Ok(None),
-        },
+        "neg" => {
+            let operand = field_of(payload, "this");
+            let signed = matches!(node_kind(operand), Some(("literal", _)));
+            match integer(operand)? {
+                Some((value, _)) if signed => checked(-value, !fits(-value, false)),
+                Some((value, wide)) => checked(-value, wide),
+                None => Ok(None),
+            }
+        }
         "add" | "sub" | "mul" => {
             let (Some((left, left_wide)), Some((right, right_wide))) = (
                 integer(field_of(payload, "left"))?,
