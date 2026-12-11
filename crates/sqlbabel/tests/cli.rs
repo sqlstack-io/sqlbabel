@@ -38,6 +38,8 @@ mod test_evidence_commands;
 mod test_explain;
 #[path = "cli/test_function.rs"]
 mod test_function;
+#[path = "cli/test_geometry_srids.rs"]
+mod test_geometry_srids;
 #[path = "cli/test_ip_addresses.rs"]
 mod test_ip_addresses;
 #[path = "cli/test_jaro_winkler.rs"]

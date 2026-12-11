@@ -1,0 +1,59 @@
+use crate::helpers::databricks_column;
+use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+
+#[test]
+fn given_a_geometry_given_an_srid_when_running_then_duckdb_returns_what_databricks_returned() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "ST_SETSRID of a column SRID keeps each row's SRID, and NULL for a NULL shape or SRID",
+            sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES \
+                  ('POINT(1 2)', 4326), ('LINESTRING(0 0, 1 1)', 3857), ('POINT(1 2)', 0), \
+                  (CAST(NULL AS STRING), 4326), ('POINT(1 2)', CAST(NULL AS INT)) AS t(x1, x2)",
+            expected_value: "Int(4326), Int(3857), Int(0), Null, Null",
+        },
+        ChainValueTestCase {
+            description: "ST_SETSRID keeps the shape, written back as WKT",
+            sql: "SELECT st_astext(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES \
+                  ('POINT(1 2)', 4326), ('LINESTRING(0 0, 1 1)', 3857), ('POINT(1 2)', CAST(NULL AS INT)) AS t(x1, x2)",
+            expected_value: r#"Text("POINT(1 2)"), Text("LINESTRING(0 0,1 1)"), Null"#,
+        },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMTEXT with a literal SRID types the shape with that SRID",
+            sql: "SELECT st_srid(st_geomfromtext(x1, 4326)) AS r FROM VALUES ('POINT(1 2)'), ('LINESTRING(0 0,1 1)') AS t(x1)",
+            expected_value: "Int(4326), Int(4326)",
+        },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMWKB with a literal SRID types the shape with that SRID, NULL for NULL bytes",
+            sql: "SELECT st_srid(st_geomfromwkb(x1, 3857)) AS r FROM VALUES \
+                  (X'0101000000000000000000F03F0000000000000040'), (CAST(NULL AS BINARY)) AS t(x1)",
+            expected_value: "Int(3857), Null",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_srid_no_recording_shows_when_running_then_duckdb_raises() {
+    let test_cases = [RunErrorTestCase {
+        description: "ST_SETSRID of a column SRID no recording shows raises rather than guessing whether Databricks accepts it",
+        sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES ('POINT(1 2)', 1234) AS t(x1, x2)",
+        expected_mention: "no recording shows how Databricks reads this shape",
+    }];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}

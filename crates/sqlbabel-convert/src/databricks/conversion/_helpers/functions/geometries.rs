@@ -9,7 +9,7 @@ use crate::databricks::conversion::constants::{
     GEOJSON_REJECTED, GEOMETRY_BOUND, UNRECORDED_COORDINATE, UNRECORDED_SHAPE_ERROR, WKB_REJECTED,
     WKT_REJECTED,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
 /// The lambda parameter a conversion binds the text or bytes it reads to.
 const SOURCE_BOUND: &str = "geo_source";
@@ -22,17 +22,41 @@ const WKT_WORDS: &str = "POINT|LINESTRING|POLYGON|MULTI|GEOMETRY|CIRCULARSTRING|
 
 /// The EWKT prefix of the SRIDs a GEOMETRY(ANY) read from text is recorded with, capturing the SRID; text with another prefix reads as no recorded shape.
 const EWKT_PREFIX: &str = "^SRID=(4326|3857);";
+/// The SRIDs the recordings show a GEOMETRY taking from an SRID argument; another SRID raises, as no recording shows whether Databricks accepts it.
+const RECORDED_SRIDS: [u32; 3] = [0, 3857, 4326];
 
 /// The rewrite of the geometry function `name`, `None` when none handles it.
 pub(crate) fn geometry_rewrite(name: &str) -> Option<Rewrite> {
     let rewrite: Rewrite = match name {
-        "ST_GEOMFROMTEXT" | "ST_GEOMFROMWKT" => {
-            |values| from_wkt(values, DatabricksType::Geometry(Some(0)))
-        }
+        "ST_GEOMFROMTEXT" | "ST_GEOMFROMWKT" => |values| match values {
+            [text, srid] => with_srid(
+                &from_wkt(
+                    std::slice::from_ref(text),
+                    DatabricksType::Geometry(Some(0)),
+                )?,
+                srid,
+            ),
+            _ => from_wkt(values, DatabricksType::Geometry(Some(0))),
+        },
         "ST_GEOGFROMTEXT" | "ST_GEOGFROMWKT" => {
             |values| from_wkt(values, DatabricksType::Geography(Some(GEOGRAPHY_SRID)))
         }
-        "ST_GEOMFROMWKB" => |values| from_wkb(values, DatabricksType::Geometry(Some(0))),
+        "ST_GEOMFROMWKB" => |values| match values {
+            [bytes, srid] => with_srid(
+                &from_wkb(
+                    std::slice::from_ref(bytes),
+                    DatabricksType::Geometry(Some(0)),
+                )?,
+                srid,
+            ),
+            _ => from_wkb(values, DatabricksType::Geometry(Some(0))),
+        },
+        "ST_SETSRID" => |values| match values {
+            [shape, srid] if matches!(shape.data_type, DatabricksType::Geometry(_)) => {
+                with_srid(shape, srid)
+            }
+            _ => None,
+        },
         "ST_GEOGFROMWKB" => {
             |values| from_wkb(values, DatabricksType::Geography(Some(GEOGRAPHY_SRID)))
         }
@@ -190,6 +214,36 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
             (&rejected_when, &refusal),
             &accepted,
             shape_type,
+        )
+    })
+}
+
+/// The GEOMETRY `shape` with the SRID `srid`, an INT: a GEOMETRY(srid) for a recorded SRID written as a literal, else a GEOMETRY(ANY) holding the SRID, NULL where `srid` is NULL and raising for an SRID no recording shows.
+fn with_srid(shape: &Emitted, srid: &Emitted) -> Option<Emitted> {
+    if srid.data_type != DatabricksType::Int {
+        return None;
+    }
+    if let Some(Literal::Number(digits)) = &srid.literal {
+        let srid = RECORDED_SRIDS
+            .into_iter()
+            .find(|srid| srid.to_string() == *digits)?;
+        return Some(typed(
+            shape.sql.clone(),
+            DatabricksType::Geometry(Some(srid)),
+        ));
+    }
+    let recorded = RECORDED_SRIDS.map(|srid| srid.to_string()).join(", ");
+    Some(Emitted {
+        srid: Some(srid.sql.clone()),
+        ..typed(
+            format!(
+                "(CASE WHEN {s} IS NULL THEN CAST(NULL AS GEOMETRY) WHEN {s} NOT IN ({recorded}) \
+                 THEN {} ELSE {} END)",
+                raise(UNRECORDED_SHAPE_ERROR),
+                shape.sql,
+                s = srid.sql
+            ),
+            DatabricksType::Geometry(None),
         )
     })
 }
