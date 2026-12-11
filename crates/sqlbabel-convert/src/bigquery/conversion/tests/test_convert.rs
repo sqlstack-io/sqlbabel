@@ -593,6 +593,36 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             query: "SELECT DATETIME(TIMESTAMP '1960-01-01 00:00:00+00', 'Europe/Amsterdam') AS r FROM input ORDER BY ordinal",
             expected_select: "error('statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970')",
         },
+        ConvertTestCase {
+            description: "NORMALIZE NFD of a precomposed letter, which BigQuery decomposes and DuckDB cannot, raises",
+            query: "SELECT NORMALIZE('é', NFD) AS r FROM input ORDER BY ordinal",
+            expected_select: "CAST(error('unicode_normalization: NORMALIZE NFD of a character DuckDB does not normalize alike') AS VARCHAR) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE NFD of a lone combining mark, which its quick check marks, raises",
+            query: "SELECT NORMALIZE('\u{301}', NFD) AS r FROM input ORDER BY ordinal",
+            expected_select: "CAST(error('unicode_normalization: NORMALIZE NFD of a character DuckDB does not normalize alike') AS VARCHAR) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE NFKD of an emoji and CJK text, which its quick check accepts, is the text unchanged",
+            query: "SELECT NORMALIZE('😀漢字', NFKD) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '😀漢字' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE NFD of a column raises only for text holding a character its quick check marks",
+            query: "SELECT NORMALIZE(CAST(x1 AS STRING), NFD) AS r FROM input ORDER BY ordinal",
+            expected_select: "THEN error('unicode_normalization: NORMALIZE NFD of a character DuckDB does not normalize alike') ELSE CAST(\"x1\" AS VARCHAR) END",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE_AND_CASEFOLD of accented capitals the quick check accepts is DuckDB's lower",
+            query: "SELECT NORMALIZE_AND_CASEFOLD('É😀 Ü') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT lower('É😀 Ü') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE_AND_CASEFOLD of a sharp s, which folds to ss where DuckDB's lower keeps it, raises",
+            query: "SELECT NORMALIZE_AND_CASEFOLD('ß') AS r FROM input ORDER BY ordinal",
+            expected_select: "CAST(error('unicode_normalization: NORMALIZE_AND_CASEFOLD NFC of a character DuckDB does not normalize alike') AS VARCHAR) AS \"r\"",
+        },
     ];
     for test_case in test_cases {
         let sql = format!("{FIXTURE}{}", test_case.query);
