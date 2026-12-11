@@ -452,25 +452,6 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
         },
         ConvertTestCase {
-            description: "FROM_UTC_TIMESTAMP keeps the instant only for a zone at offset zero; text no zone ID can be raises, other zones loudly",
-            query: "SELECT from_utc_timestamp(CAST(s AS TIMESTAMP), s) AS t FROM input",
-            expected_sql: &[
-                "NOT IN ('UTC', 'GMT', 'UT', 'Z', 'Etc/UTC', 'Etc/GMT') THEN CASE WHEN NOT regexp_full_match(\"s\", '[\\x00-\\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\\x00-\\x20]*')",
-                "THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMPTZ)",
-                "ELSE CAST(error('no rule reads this zone name as Databricks reads a zone') AS TIMESTAMPTZ) END",
-            ],
-            expected_types: &[DatabricksType::Timestamp],
-        },
-        ConvertTestCase {
-            description: "CONVERT_TIMEZONE of a timestamp is its UTC wall clock, and a timestamp as the zone is never one",
-            query: "SELECT convert_timezone(CAST(s AS TIMESTAMP), CAST(s AS TIMESTAMP)) AS t FROM input",
-            expected_sql: &[
-                "WHEN TRUE THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMP)",
-                "AS TIMESTAMP) END) AS \"t\"",
-            ],
-            expected_types: &[DatabricksType::TimestampNtz],
-        },
-        ConvertTestCase {
             description: "PARSE_TIMESTAMP of a number reads seconds from the epoch and raises timestamp text for a negative count",
             query: "SELECT parse_timestamp(x1) AS t FROM input",
             expected_sql: &[

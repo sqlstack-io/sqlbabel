@@ -622,8 +622,8 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 kept_under_strict = true
-reason = "Databricks reads a zone name through Java's zone rules, which accept region names, abbreviations and offsets that DuckDB reads otherwise or not at all. The zone functions convert a zone always at offset zero; the converted SQL raises for any other text shaped like a zone name. The failure is loud, never a wrong value."
-native_errors = ["Invalid Input Error: no rule reads this zone name as Databricks reads a zone*"]
+reason = "Databricks reads a zone name through Java's zone rules, which accept abbreviations and offsets that DuckDB reads otherwise or not at all. The zone functions convert a zone always at offset zero and a region name such as Asia/Tokyo that DuckDB's ICU also holds, from 1970 on, where tz database releases agree on its rules; the converted SQL raises for any other text shaped like a zone name and for a region name before 1970. A region whose rules changed between the tz database release Databricks's JVM carries and DuckDB's ICU converts with DuckDB's rules; otherwise the failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no rule reads this zone name as Databricks reads a zone*", "Invalid Input Error: no rule reads this region name before 1970 as Databricks reads it*"]
 
 [divergences.timestamp_text]
 constructs = ["fn:TO_TIMESTAMP", "fn:TIMESTAMP", "fn:MINUTE", "fn:HOUR", "fn:SECOND", "node:cast"]
@@ -698,15 +698,10 @@ reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]
 "translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
-"translation/functions/convert-timezone.rows.np.hand.toml#p001" = "zone_names"
-"translation/functions/convert-timezone.rows.np.hand.toml#p002" = "zone_names"
-"translation/functions/convert-timezone.rows.np.hand.toml#p003" = "zone_names"
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
 "translation/functions/decode-cs.rows.np.hand.toml#p001" = "charset_coding"
 "translation/functions/encode.rows.np.hand.toml#p001" = "charset_coding"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
-"translation/functions/from-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
-"translation/functions/from-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
 "translation/functions/ip-as-binary.rows.np.hand.toml#p001" = "ip_text"
 "translation/functions/ip-as-binary.rows.np.hand.toml#p002" = "ip_text"
 "translation/functions/ip-as-string.rows.np.hand.toml#p001" = "ip_text"
@@ -717,8 +712,6 @@ reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table
 "translation/functions/ip-network-last.rows.np.hand.toml#p001" = "ip_text"
 "translation/functions/ip-network.rows.np.hand.toml#p001" = "ip_text"
 "translation/functions/ip-prefix-length.rows.np.hand.toml#p001" = "ip_text"
-"translation/functions/minute.rows.np.hand.toml#p001" = "timestamp_text"
-"translation/functions/parse-timestamp.rows.np.hand.toml#p001" = "timestamp_text"
 "translation/functions/regexp-extract-all.rows-b.np.hand.toml#p001" = "regex_column_pattern"
 "translation/functions/regexp-extract.rows-b.np.hand.toml#p001" = "regex_column_pattern"
 "translation/functions/st-astext.np.hand.toml#p001" = "shape_text"
@@ -729,10 +722,6 @@ reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table
 "translation/functions/st-geomfromgeojson.np.hand.toml#p001" = "shape_text"
 "translation/functions/st-geomfromtext.np.hand.toml#p001" = "shape_text"
 "translation/functions/st-geomfromwkt.np.hand.toml#p001" = "shape_text"
-"translation/functions/timestamp.rows.np.hand.toml#p001" = "timestamp_text"
 "translation/functions/to-geography.rows-b.np.hand.toml#p001" = "shape_text"
 "translation/functions/to-geography.rows-b.np.hand.toml#p002" = "shape_text"
-"translation/functions/to-timestamp.rows.np.hand.toml#p001" = "timestamp_text"
-"translation/functions/to-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
-"translation/functions/to-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
 "translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"

@@ -1,4 +1,4 @@
-//! Zone functions: FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE, for zones always at offset zero.
+//! Zone functions: FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE, for zones always at offset zero and region names ICU reads as Java does.
 
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
@@ -6,34 +6,73 @@ use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
-    INVALID_ZONE_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE_NAMES, ZONE_SHAPED_TEXT,
+    UNREAD_ZONE_ERROR, UTC_ZONE_NAMES, ZONE_HISTORY_ERROR,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+
+/// Text that might name a zone to Java's `ZoneId.of` once control characters and spaces at its ends are trimmed: a region ID, an offset with or without a `UTC`, `GMT` or `UT` prefix, or `Z`; other text is no zone.
+const ZONE_SHAPED_TEXT: &str =
+    r"[\x00-\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\x00-\x20]*";
+/// What a raise for text that names no zone says after the rejected-argument fragment; Databricks raises INVALID_TIMEZONE.
+const INVALID_ZONE_ERROR: &str = "the text names no time zone";
+/// ICU's region names that no tz database Java reads holds any longer, as a regular expression over a whole name.
+const ICU_ONLY_REGION_NAMES: &str = "SystemV/.*|Canada/East-Saskatchewan|US/Pacific-New";
+/// The first instant a region name converts at: tz database releases agree on each region's rules from 1970 on, and earlier differ for regions that later became links.
+const ZONE_HISTORY_START: &str = "TIMESTAMPTZ '1970-01-01 00:00:00+00'";
+/// The hours a wall-clock time is moved back to read it before any shift of a zone's clocks, more than any shift.
+const SHIFT_HOURS: u8 = 3;
 
 /// The rewrite of the zone function `name`.
 pub(crate) fn zone_rewrite(name: &str) -> Option<Rewrite> {
     let rewrite: Rewrite = match name {
-        "FROM_UTC_TIMESTAMP" | "TO_UTC_TIMESTAMP" => shifted,
+        "FROM_UTC_TIMESTAMP" => from_utc,
+        "TO_UTC_TIMESTAMP" => to_utc,
         "CONVERT_TIMEZONE" => converted,
         _ => return None,
     };
     Some(rewrite)
 }
 
-/// The `WHEN` clause that raises unless `zone` is a zone at offset zero, `None` for a type Databricks reads as no zone text: text no zone ID can be raises as Databricks does, other text loudly; a timestamp's text always holds a space, so it is never a zone.
-fn zone_check(zone: &Emitted, result: &str) -> Option<String> {
+/// The SQL of `zone` as ICU names it: `'UTC'` for a zone always at offset zero, else the region name itself; `None` for a literal zone always at offset zero, which shifts nothing, and for a zone that is no text, which `zone_check` always raises for.
+fn icu_zone(zone: &Emitted) -> Option<String> {
+    let z = &zone.sql;
+    if zone.data_type != DatabricksType::String {
+        return None;
+    }
+    match &zone.literal {
+        Some(Literal::Text(name)) if UTC_ZONE_NAMES.contains(&name.as_str()) => None,
+        Some(Literal::Text(_)) => Some(z.clone()),
+        _ => Some(format!(
+            "(CASE WHEN {z} IN ({}) THEN 'UTC' ELSE {z} END)",
+            utc_names()
+        )),
+    }
+}
+
+/// The zone names always at offset zero, as a list of DuckDB string literals.
+fn utc_names() -> String {
+    UTC_ZONE_NAMES
+        .iter()
+        .map(|name| format!("'{name}'"))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The `WHEN` clauses that raise unless `zone` is a zone at offset zero or a region name ICU reads as Java does, and for a region name before ZONE_HISTORY_START, read at `instant`; `None` for a type Databricks reads as no zone text: text no zone ID can be raises as Databricks does, other text loudly; a timestamp's text always holds a space, so it is never a zone.
+fn zone_check(zone: &Emitted, instant: &str, result: &str) -> Option<String> {
     let z = &zone.sql;
     let invalid = format!("CAST(error('{ARGUMENT_REJECTED}: {INVALID_ZONE_ERROR}') AS {result})");
     match zone.data_type {
         DatabricksType::String => {
-            let names = UTC_ZONE_NAMES
-                .iter()
-                .map(|name| format!("'{name}'"))
-                .collect::<Vec<_>>()
-                .join(", ");
+            let names = utc_names();
             Some(format!(
-                "WHEN {z} NOT IN ({names}) THEN CASE WHEN NOT regexp_full_match({z}, '{ZONE_SHAPED_TEXT}') \
-                 THEN {invalid} ELSE CAST(error('{UNREAD_ZONE_ERROR}') AS {result}) END"
+                "WHEN {z} NOT IN ({names}) AND NOT (strpos({z}, '/') > 0 \
+                 AND {z} IN (SELECT name FROM pg_timezone_names()) \
+                 AND NOT regexp_full_match({z}, '{ICU_ONLY_REGION_NAMES}')) \
+                 THEN CASE WHEN NOT regexp_full_match({z}, '{ZONE_SHAPED_TEXT}') \
+                 THEN {invalid} ELSE CAST(error('{UNREAD_ZONE_ERROR}') AS {result}) END \
+                 WHEN {z} NOT IN ({names}) AND {instant} < {ZONE_HISTORY_START} \
+                 THEN CAST(error('{ZONE_HISTORY_ERROR}') AS {result})"
             ))
         }
         DatabricksType::Timestamp | DatabricksType::TimestampNtz => {
@@ -43,17 +82,17 @@ fn zone_check(zone: &Emitted, result: &str) -> Option<String> {
     }
 }
 
-/// `value` as `result`, NULL when any of `values` is NULL, after each zone of `zones` is checked in order.
+/// `value` as `result`, NULL when any of `values` is NULL, after each zone of `zones` is checked in order, a region name at the instant it is read at.
 fn zoned(
     values: &[&Emitted],
-    zones: &[&Emitted],
+    zones: &[(&Emitted, String)],
     value: String,
     result: DatabricksType,
 ) -> Option<Emitted> {
     let name = result.duckdb_name();
     let mut checks: Vec<String> = Vec::with_capacity(zones.len());
-    for zone in zones {
-        checks.push(zone_check(zone, &name)?);
+    for (zone, instant) in zones {
+        checks.push(zone_check(zone, instant, &name)?);
     }
     let nulls = values
         .iter()
@@ -78,32 +117,77 @@ fn timestamp(value: &Emitted) -> Option<&Emitted> {
     .then_some(value)
 }
 
-/// `FROM_UTC_TIMESTAMP(ts, zone)` or `TO_UTC_TIMESTAMP(ts, zone)`: the same instant for a zone at offset zero.
-fn shifted(values: &[Emitted]) -> Option<Emitted> {
+/// The instant the wall-clock `local` names in the ICU zone `zone`, as Java's `atZone` reads it: a time repeated when clocks go back is its earlier instant, and a time skipped when they go forward is moved later by the shift, as ICU reads it.
+fn zoned_instant(zone: &str, local: &str) -> String {
+    let earlier = format!(
+        "timezone({zone}, {local} - INTERVAL {SHIFT_HOURS} HOUR) + INTERVAL {SHIFT_HOURS} HOUR"
+    );
+    format!(
+        "least(timezone({zone}, {local}), CASE WHEN timezone({zone}, {earlier}) = {local} THEN {earlier} END)"
+    )
+}
+
+/// `FROM_UTC_TIMESTAMP(ts, zone)`: the instant whose UTC wall clock is the wall clock of `ts` in `zone`.
+fn from_utc(values: &[Emitted]) -> Option<Emitted> {
     let [ts, zone] = values else { return None };
     let ts = timestamp(ts)?;
+    let instant = as_type(ts, DatabricksType::Timestamp);
+    let value = match icu_zone(zone) {
+        Some(z) => format!("timezone('UTC', timezone({z}, {instant}))"),
+        None => instant.clone(),
+    };
     zoned(
         &[ts, zone],
-        &[zone],
-        as_type(ts, DatabricksType::Timestamp),
+        &[(zone, instant)],
+        value,
         DatabricksType::Timestamp,
     )
 }
 
-/// `CONVERT_TIMEZONE([source,] target, ts)`: the wall-clock time in the UTC session's zone, as both zones are at offset zero.
+/// `TO_UTC_TIMESTAMP(ts, zone)`: the instant the UTC wall clock of `ts` names in `zone`.
+fn to_utc(values: &[Emitted]) -> Option<Emitted> {
+    let [ts, zone] = values else { return None };
+    let ts = timestamp(ts)?;
+    let instant = as_type(ts, DatabricksType::Timestamp);
+    let value = match icu_zone(zone) {
+        Some(z) => zoned_instant(&z, &format!("timezone('UTC', {instant})")),
+        None => instant.clone(),
+    };
+    zoned(
+        &[ts, zone],
+        &[(zone, format!("({instant} - INTERVAL 1 DAY)"))],
+        value,
+        DatabricksType::Timestamp,
+    )
+}
+
+/// `CONVERT_TIMEZONE([source,] target, ts)`: the wall clock in `target` of the instant `ts`'s wall clock names in `source`, the UTC session's zone when it is omitted.
 fn converted(values: &[Emitted]) -> Option<Emitted> {
-    let (zones, ts): (Vec<&Emitted>, &Emitted) = match values {
-        [target, ts] => (vec![target], ts),
-        [source, target, ts] => (vec![source, target], ts),
+    let (source, target, ts) = match values {
+        [target, ts] => (None, target, ts),
+        [source, target, ts] => (Some(source), target, ts),
         _ => return None,
     };
     let ts = timestamp(ts)?;
-    let mut all: Vec<&Emitted> = zones.clone();
-    all.push(ts);
-    zoned(
-        &all,
-        &zones,
-        as_type(ts, DatabricksType::TimestampNtz),
-        DatabricksType::TimestampNtz,
-    )
+    let local = as_type(ts, DatabricksType::TimestampNtz);
+    let near = format!("(timezone('UTC', {local}) - INTERVAL 1 DAY)");
+    let value = match (source.and_then(icu_zone), icu_zone(target)) {
+        (None, None) => local,
+        (source_zone, target_zone) => {
+            let instant = match source_zone {
+                Some(z) => zoned_instant(&z, &local),
+                None => format!("timezone('UTC', {local})"),
+            };
+            let z = target_zone.unwrap_or_else(|| "'UTC'".to_string());
+            format!("timezone({z}, {instant})")
+        }
+    };
+    let mut all: Vec<&Emitted> = source.into_iter().collect();
+    all.extend([target, ts]);
+    let zones: Vec<(&Emitted, String)> = source
+        .into_iter()
+        .chain([target])
+        .map(|zone| (zone, near.clone()))
+        .collect();
+    zoned(&all, &zones, value, DatabricksType::TimestampNtz)
 }

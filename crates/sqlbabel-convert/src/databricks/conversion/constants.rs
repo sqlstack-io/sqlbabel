@@ -559,6 +559,7 @@ pub const SHAPE_TEXT_DIVERGENCE: &str = "shape_text";
 /// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence.
 pub const GUARD_DIVERGENCES: &[(&str, &str)] = &[
     (UNREAD_ZONE_ERROR, "zone_names"),
+    (ZONE_HISTORY_ERROR, "zone_names"),
     (TIMESTAMP_READING_ERROR, "timestamp_text"),
     (UNCODED_CHARSET_ERROR, "charset_coding"),
     (IP_SHAPE_ERROR, "ip_text"),
@@ -1052,15 +1053,13 @@ pub const INEXACT_INTERVAL_SUM_ERROR: &str = "the partial sums of the intervals 
 pub const INTERVAL_SECONDS_SCALE: u8 = 6;
 /// The whole digits of an interval's seconds argument, DECIMAL(18,6).
 pub const INTERVAL_WHOLE_SECONDS_DIGITS: u8 = 12;
-/// Zone names Java reads as a zone always at offset zero; only these convert, matched exactly.
+/// Zone names Java reads as a zone always at offset zero, matched exactly.
 pub const UTC_ZONE_NAMES: &[&str] = &["UTC", "GMT", "UT", "Z", "Etc/UTC", "Etc/GMT"];
-/// Text that might name a zone to Java's `ZoneId.of` once control characters and spaces at its ends are trimmed: a region ID, an offset with or without a `UTC`, `GMT` or `UT` prefix, or `Z`; other text is no zone.
-pub const ZONE_SHAPED_TEXT: &str =
-    r"[\x00-\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\x00-\x20]*";
-/// What a raise for text that names no zone says after the rejected-argument fragment; Databricks raises INVALID_TIMEZONE.
-pub const INVALID_ZONE_ERROR: &str = "the text names no time zone";
 /// The error a zone name raises when no rule shows Databricks reads it as a zone at offset zero.
 pub const UNREAD_ZONE_ERROR: &str = "no rule reads this zone name as Databricks reads a zone";
+/// The error a region name raises at an instant before 1970, where tz database releases differ for regions that later became links.
+pub const ZONE_HISTORY_ERROR: &str =
+    "no rule reads this region name before 1970 as Databricks reads it";
 /// Why grouping or DISTINCT refuses an INTERVAL of months, days and microseconds: DuckDB counts 30 days as a month when comparing, Databricks compares each field.
 pub const CALENDAR_EQUALITY: &str =
     "no rule groups INTERVAL values as Databricks does: DuckDB counts 30 days equal to a month";

@@ -14,6 +14,27 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), 
 fn given_a_function_that_raises_when_converted_then_duckdb_raises_as_databricks_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "FROM_UTC_TIMESTAMP shifts by a region name ICU holds from 1970 on, keeps the instant for a zone at offset zero; text no zone ID can be raises, other zones loudly",
+            query: "SELECT from_utc_timestamp(CAST(s AS TIMESTAMP), s) AS t FROM input",
+            expected_sql: &[
+                "AND NOT (strpos(\"s\", '/') > 0 AND \"s\" IN (SELECT name FROM pg_timezone_names()) AND NOT regexp_full_match(\"s\", 'SystemV/.*|Canada/East-Saskatchewan|US/Pacific-New')) THEN CASE WHEN NOT regexp_full_match(\"s\", '[\\x00-\\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\\x00-\\x20]*')",
+                "< TIMESTAMPTZ '1970-01-01 00:00:00+00' THEN CAST(error('no rule reads this region name before 1970 as Databricks reads it') AS TIMESTAMPTZ)",
+                "timezone('UTC', timezone((CASE WHEN \"s\" IN ('UTC', 'GMT', 'UT', 'Z', 'Etc/UTC', 'Etc/GMT') THEN 'UTC' ELSE \"s\" END),",
+                "THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMPTZ)",
+                "ELSE CAST(error('no rule reads this zone name as Databricks reads a zone') AS TIMESTAMPTZ) END",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "CONVERT_TIMEZONE of a timestamp is its UTC wall clock, and a timestamp as the zone is never one",
+            query: "SELECT convert_timezone(CAST(s AS TIMESTAMP), CAST(s AS TIMESTAMP)) AS t FROM input",
+            expected_sql: &[
+                "WHEN TRUE THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMP)",
+                "AS TIMESTAMP) END) AS \"t\"",
+            ],
+            expected_types: &[DatabricksType::TimestampNtz],
+        },
+        ConvertTestCase {
             description: "IP_HOST of text rejects what is no address and raises loudly for shapes no recording shows",
             query: "SELECT ip_host(s) AS h, try_ip_host(s) AS t, ip_cidr_contains(s, s) AS c FROM input",
             expected_sql: &[
