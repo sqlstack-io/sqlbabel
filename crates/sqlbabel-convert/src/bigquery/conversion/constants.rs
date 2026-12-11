@@ -438,12 +438,18 @@ const TIME_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::TimeText,
     snowflake: &[],
 };
+/// Text that is not JSON.
+const JSON_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::JsonParse,
+    snowflake: &[],
+};
 /// The errors each rule raises where BigQuery raises the same kind.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (AGGREGATE_RULE, &[OVERFLOW]),
     (ARRAY_RULE, &[INVALID_ARGUMENT]),
     (ARITHMETIC_RULE, &[OVERFLOW, DIVISION_BY_ZERO]),
     (BITWISE_RULE, &[INVALID_ARGUMENT]),
+    (JSON_RULE, &[JSON_TEXT]),
     (
         CAST_RULE,
         &[
