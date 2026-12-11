@@ -40,6 +40,8 @@ mod test_function;
 mod test_jaro_winkler;
 #[path = "cli/test_joins.rs"]
 mod test_joins;
+#[path = "cli/test_json_variant.rs"]
+mod test_json_variant;
 #[path = "cli/test_output_names.rs"]
 mod test_output_names;
 #[path = "cli/test_project.rs"]
