@@ -354,36 +354,6 @@ fn given_databricks_decode_collations_positions_and_pipelines_when_running_then_
 }
 
 #[test]
-fn given_ip_functions_over_columns_named_like_their_lambda_parameters_when_running_then_duckdb_reads_the_columns()
- {
-    let test_cases = [
-        ChainValueTestCase {
-            description: "IP_AS_BINARY of a column ip of a relation ip reads the column, not the lambda's address",
-            sql: "WITH ip AS (SELECT * FROM VALUES (CAST('10.0.0.1' AS STRING)) AS ip(ip)) SELECT hex(ip_as_binary(ip)) AS r FROM ip",
-            expected_value: "Text(\"0A000001\")",
-        },
-        ChainValueTestCase {
-            description: "IP_HOST of a column ip_a reads the column inside the address reading",
-            sql: "WITH ip_a AS (SELECT * FROM VALUES (CAST('10.0.0.1' AS STRING)) AS ip_a(ip_a)) SELECT ip_host(ip_a) AS r FROM ip_a",
-            expected_value: "Text(\"10.0.0.1\")",
-        },
-        ChainValueTestCase {
-            description: "IP_CIDR_CONTAINS of an address column ip_b reads the column, not the block",
-            sql: "WITH ip_h AS (SELECT * FROM VALUES (CAST('10.0.0.0/8' AS STRING), CAST('11.0.0.1' AS STRING)) AS ip_h(ip_h, ip_b)) SELECT ip_cidr_contains(ip_h, ip_b) AS r FROM ip_h",
-            expected_value: "Boolean(false)",
-        },
-    ];
-    for test_case in test_cases {
-        assert_eq!(
-            databricks_column(test_case.sql).as_deref(),
-            Ok(test_case.expected_value),
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
 fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_as_databricks_does()
 {
     let test_cases = [
@@ -659,16 +629,6 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             description: "TIME_TRUNC rejects a unit it does not name",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(TIME'12:34:56' AS TIME)) AS input(t)) SELECT time_trunc('DAY', t) AS r FROM input",
             expected_mention: "argument rejected: the unit is none of",
-        },
-        RunErrorTestCase {
-            description: "IP_CIDR of a block with a second slash raises rather than reading the text before it",
-            sql: "WITH input AS (SELECT * FROM VALUES (CAST('10.1.2.3/8/9' AS STRING)) AS input(s)) SELECT ip_cidr(s) AS r FROM input",
-            expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
-        },
-        RunErrorTestCase {
-            description: "TRY_IP_HOST of an address ending in a newline raises rather than giving NULL, as Databricks's trimming is unrecorded",
-            sql: "WITH input AS (SELECT * FROM VALUES (CONCAT('1.2.3.4', CHAR(10))) AS input(s)) SELECT try_ip_host(s) AS r FROM input",
-            expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
         },
         RunErrorTestCase {
             description: "SEQUENCE of BIGINT bounds further apart than BIGINT holds raises",

@@ -25,13 +25,17 @@ use crate::databricks::conversion::_helpers::support::tree::{
     string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    ANALYZE_TABLES_COMPUTED, BINARY_COLLATION, BYTE_SIZE_UNITS, EVALUATION_SETTINGS,
-    INERT_SETTINGS, INERT_STATEMENT, LOWER_CASE_COLLATION, MATERIALIZED_VIEW_UTILITIES,
-    QUERY_ROW_NAME, SESSION_RULE, SESSION_START, STATEMENT_TIMEOUT_MAX, TIME_ZONE_NAMES,
-    TIME_ZONE_RESETS, UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
+    ANALYZE_TABLES_COMPUTED, BINARY_COLLATION, INERT_STATEMENT, LOWER_CASE_COLLATION,
+    MATERIALIZED_VIEW_UTILITIES, QUERY_ROW_NAME, SESSION_RULE, SESSION_START, TIME_ZONE_NAMES,
+    UNKNOWN_ICU_ZONE, UTC_ZONE, WAREHOUSE_REJECTED,
 };
 use crate::databricks::conversion::main::_setting_key::setting_key;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, InertValue};
+use crate::databricks::settings::constants::{
+    BYTE_SIZE_UNITS, EVALUATION_SETTINGS, STATEMENT_TIMEOUT_MAX, TIME_ZONE_RESETS, UNSET_TAG,
+    VERBOSE_SETTING,
+};
+use crate::databricks::settings::main::_inert_kind::inert_kind;
 use crate::databricks::statement_keys::constants::{
     QUERY_TAGS_KEY, QUERY_TAGS_LIST_KEY, REFRESH_FUNCTION_KEY,
 };
@@ -298,8 +302,8 @@ pub(crate) fn set(
     let _rule = log.rule(SESSION_RULE);
     catalog.outside_transaction("set_statement")?;
     let items = list(set, "items");
-    if items.is_empty() {
-        return Err(refused("set_statement", "the SET sets nothing".to_owned()));
+    if let Some(listing) = listed_settings(items, catalog)? {
+        return Ok(listing);
     }
     if set_keys(payload).contains(&QUERY_TAGS_LIST_KEY) {
         return listed_tags(catalog, QUERY_TAGS_LIST_KEY);
@@ -308,18 +312,23 @@ pub(crate) fn set(
     for item in items {
         let item = understood(item, "set_item", &["kind", "name", "value"])?;
         if field(item, "kind").is_null()
-            && let Some((setting, key)) = evaluation_setting(item)
+            && let Some((setting, key, default)) = evaluation_setting(item)
         {
-            if !catalog.unreset.iter().any(|(set, _)| *set == setting) {
+            catalog.unreset.retain(|(set, _)| *set != setting);
+            if !default {
                 catalog.unreset.push((setting, key));
             }
             continue;
         }
         if field(item, "kind").is_null() && inert_setting(item)? {
-            if let Some(tag) = query_tag(item) {
-                catalog.query_tags.retain(|(key, _)| *key != tag.0);
-                catalog.query_tags.push(tag);
-                tagged = true;
+            match query_tag(item) {
+                Some((tag, Some(value))) => {
+                    catalog.query_tags.retain(|(key, _)| *key != tag);
+                    catalog.query_tags.push((tag, value));
+                    tagged = true;
+                }
+                Some((tag, None)) => catalog.query_tags = unset_tag(&tag, catalog)?,
+                None => {}
             }
             continue;
         }
@@ -360,22 +369,89 @@ fn listed_tags(catalog: &Catalog, key: &'static str) -> Result<String, Refusal> 
     }
 }
 
-/// The key and value one `SET QUERY_TAGS['key'] = 'value'` item sets.
-fn query_tag(item: &serde_json::Map<String, Value>) -> Option<(String, String)> {
-    let subscript = field(item, "name").get("subscript")?;
-    let key = subscript.get("index").and_then(string_literal)?;
-    let value = string_literal(field(item, "value"))?;
-    Some((key.to_owned(), value.to_owned()))
+/// `SET` and `SET -v`, which list the session's settings and change nothing: nothing on DuckDB where the case does not read what they return, and refused where it does, as no rule lists Databricks's settings; `None` for any other SET.
+fn listed_settings(items: &[Value], catalog: &Catalog) -> Result<Option<String>, Refusal> {
+    let verbose = match items {
+        [] => false,
+        [item]
+            if item
+                .get("value")
+                .is_some_and(|value| value.is_null() || value.get("null").is_some())
+                && item
+                    .get("name")
+                    .is_some_and(|name| names(name, VERBOSE_SETTING)) =>
+        {
+            true
+        }
+        _ => return Ok(None),
+    };
+    if !catalog.returning {
+        return Ok(Some(INERT_STATEMENT.to_owned()));
+    }
+    let reason = "no rule lists the settings of a Databricks session".to_owned();
+    Err(match verbose {
+        true => refused_setting(items[0].get("name").unwrap_or(&Value::Null), reason),
+        false => refused("set_statement", reason),
+    })
 }
 
-/// The setting one SET item sets, with the key of its SET, when it changes how Databricks evaluates later statements, such as `ANSI_MODE`: it converts to nothing, and no later statement converts until a RESET restores it.
-fn evaluation_setting(item: &serde_json::Map<String, Value>) -> Option<(String, &'static str)> {
+/// Whether the name node `name` of a SET item names the setting `setting`, compared without case.
+fn names(name: &Value, setting: &str) -> bool {
+    name.pointer("/identifier/name")
+        .and_then(Value::as_str)
+        .is_some_and(|named| named.eq_ignore_ascii_case(setting))
+}
+
+/// The session's query tags after `SET QUERY_TAGS['key'] = UNSET` removes the tag `key`. Unsetting a tag the session does not hold is refused, as is one where the case reads what the SET returns: no recording shows either.
+fn unset_tag(tag: &str, catalog: &Catalog) -> Result<Vec<(String, String)>, Refusal> {
+    let held = catalog.query_tags.iter().any(|(key, _)| key == tag);
+    if !held || catalog.returning {
+        return Err(refused_syntax(
+            QUERY_TAGS_KEY,
+            "no recording shows SET QUERY_TAGS of UNSET for a tag the session does not hold, or what it returns".to_owned(),
+        ));
+    }
+    Ok(catalog
+        .query_tags
+        .iter()
+        .filter(|(key, _)| key != tag)
+        .cloned()
+        .collect())
+}
+
+/// The key one `SET QUERY_TAGS['key'] = ...` item sets, with its value, `None` for `UNSET`.
+fn query_tag(item: &serde_json::Map<String, Value>) -> Option<(String, Option<String>)> {
+    let subscript = field(item, "name").get("subscript")?;
+    let key = subscript.get("index").and_then(string_literal)?;
+    let value = field(item, "value");
+    if unset(value) {
+        return Some((key.to_owned(), None));
+    }
+    Some((key.to_owned(), Some(string_literal(value)?.to_owned())))
+}
+
+/// Whether a SET item's value is the word `UNSET`.
+fn unset(value: &Value) -> bool {
+    value
+        .pointer("/var/this")
+        .and_then(Value::as_str)
+        .is_some_and(|word| word.eq_ignore_ascii_case(UNSET_TAG))
+}
+
+/// The setting one SET item sets, with the key of its SET and whether it sets the value a session starts with, when it changes how Databricks evaluates later statements, such as `ANSI_MODE`: it converts to nothing; to any other value, no later statement converts until a RESET or a SET restores it.
+fn evaluation_setting(
+    item: &serde_json::Map<String, Value>,
+) -> Option<(String, &'static str, bool)> {
     let name = field(item, "name");
     let named = name.pointer("/identifier/name").and_then(Value::as_str)?;
-    let setting = EVALUATION_SETTINGS
+    let (setting, start) = EVALUATION_SETTINGS
         .iter()
-        .find(|setting| setting.eq_ignore_ascii_case(named))?;
-    Some(((*setting).to_owned(), setting_key(name)?))
+        .find(|(setting, _)| setting.eq_ignore_ascii_case(named))?;
+    let default = field(item, "value")
+        .pointer("/var/this")
+        .and_then(Value::as_str)
+        .is_some_and(|value| start.is_some_and(|start| value.eq_ignore_ascii_case(start)));
+    Some(((*setting).to_owned(), setting_key(name)?, default))
 }
 
 /// `RESET` of a setting that changes nothing on DuckDB, which converts to nothing; of a setting that changes how Databricks evaluates later statements, which restores it; or of the time zone, which DuckDB sets back to the zone a Databricks session starts in. Resetting any other setting is refused.
@@ -415,14 +491,6 @@ pub(crate) fn reset(
     }
 }
 
-/// What value the setting `named` takes, if it is one that changes nothing on DuckDB.
-fn inert_kind(named: &str) -> Option<InertValue> {
-    INERT_SETTINGS
-        .iter()
-        .find(|(setting, _)| setting.eq_ignore_ascii_case(named))
-        .map(|(_, kind)| *kind)
-}
-
 /// Whether one SET item sets a setting that changes nothing on DuckDB to a value Databricks accepts; refused when it gives such a setting a value Databricks may reject.
 fn inert_setting(item: &serde_json::Map<String, Value>) -> Result<bool, Refusal> {
     let name = field(item, "name");
@@ -443,7 +511,7 @@ fn inert_setting(item: &serde_json::Map<String, Value>) -> Result<bool, Refusal>
             text.eq_ignore_ascii_case("true") || text.eq_ignore_ascii_case("false")
         }),
         InertValue::ByteSize => written.is_some_and(byte_size),
-        InertValue::Tag => key.is_some() && string_literal(value).is_some(),
+        InertValue::Tag => key.is_some() && (string_literal(value).is_some() || unset(value)),
         InertValue::Seconds => written
             .and_then(digits_value)
             .is_some_and(|seconds| seconds <= STATEMENT_TIMEOUT_MAX),
