@@ -30,6 +30,13 @@ pub const TYPE_INTRODUCERS: [&str; 2] = ["AS", "::"];
 pub const LCASE_COLLATION: &str = "UTF8_LCASE";
 /// The Databricks type word of the OBJECT type, which Databricks rejects as a cast's target.
 pub const OBJECT_TYPE_WORD: &str = "OBJECT";
+/// The Databricks functions that read a type from a constant string argument, with that argument's zero-based position: VARIANT_GET's and TRY_VARIANT_GET's third, FROM_JSON's and FROM_CSV's second.
+pub const TYPE_STRING_ARGUMENTS: [(&str, usize); 4] = [
+    ("VARIANT_GET", 2),
+    ("TRY_VARIANT_GET", 2),
+    ("FROM_JSON", 1),
+    ("FROM_CSV", 1),
+];
 /// What opens a block comment, which the Databricks scanner leaves between tokens.
 pub const BLOCK_COMMENT_OPEN: &str = "/*";
 /// The type name the Databricks parser gives a `TIMESTAMP_NTZ '...'` literal, a cast of its string to the name.
