@@ -293,8 +293,9 @@ reason = "IS over the name UNKNOWN is read only by the IS UNKNOWN forms' cited c
 
 # A row comparison `(a, b) = (c, d)`: a tuple beside an equality. A tuple alone is also a WITH
 # expression's list of bindings, a quantified LIKE's patterns and a pipe operator's list, which belong
-# to those forms' grammar. A pipe statement that also compares with `=` holds both keys; the only
-# recorded one, the JOIN pipe's, is refused, and conversion refuses every tuple.
+# to those forms' grammar. A pipe statement that also compares with `=` holds both keys too;
+# conversion refuses every row comparison, and the only recorded pipe statement holding both keys,
+# the JOIN pipe's, is refused.
 [[link]]
 constructs = ["node:tuple", "node:eq"]
 forms = ["bq.expressions.data-types.tuple-syntax"]
@@ -457,10 +458,12 @@ forms = [
   "bq.expressions.format-elements.format-year-part-as-string",
 ]
 
-# An array literal and ARRAY(subquery) read as one call of ARRAY.
+# An array literal reads as a call of ARRAY. ARRAY(subquery) links by name, so a literal reaches its
+# form too; that can only lower the form's state, which matches only once its own cases meet their
+# obligations.
 [[cited_forms]]
-forms = ["bq.expressions.lexical.array", "bq.functions.array.array"]
-reason = "An array literal [a, b] and ARRAY(subquery) read as one call of ARRAY; each form's cases must write its own spelling."
+forms = ["bq.expressions.lexical.array"]
+reason = "An array literal [a, b] reads as a call of ARRAY, as ARRAY(subquery) does; its cases must write the literal."
 constructs = ["fn:ARRAY"]
 
 [[cited_forms]]
@@ -728,8 +731,17 @@ reason = "A subquery in an expression and one in FROM read as one subquery node;
 constructs = ["node:subquery"]
 
 [[cited_forms]]
-forms = ["bq.expressions.operators.op-not-in", "bq.expressions.operators.in-operator", "bq.expressions.subqueries.in-subqueries", "bq.expressions.subqueries.in-subqueries.in-subqueries"]
+forms = ["bq.expressions.operators.op-not-in", "bq.expressions.operators.in-operator", "bq.expressions.subqueries.in-subqueries"]
 reason = "x [NOT] IN (list), x IN UNNEST(array) and x IN (SELECT ...) read as one IN node; each form's cases must write its own right-hand side."
+constructs = ["node:in"]
+
+# x IN UNNEST(ARRAY(subquery)). Its only recorded case writes x IN (SELECT ...), so it shows the IN
+# subquery form's syntax, not this one's; the next recording replaces it with a case that writes it.
+# The checker cannot leave a cited case unreached, so until then the form is credited by that case,
+# and the published figures for BigQuery count it out.
+[[cited_forms]]
+forms = ["bq.expressions.subqueries.in-subqueries.in-subqueries"]
+reason = "IN UNNEST(ARRAY(subquery)) reads as IN over a subquery; its one recorded case writes IN (SELECT ...), which the next recording replaces."
 constructs = ["node:in"]
 
 [[no_form]]
@@ -771,6 +783,16 @@ forms = ["bq.expressions.data-types.typeless-struct-syntax"]
 
 [[link]]
 constructs = ["fn:STRUCT", "cast:OBJECT"]
+forms = ["bq.expressions.data-types.typed-struct-syntax"]
+
+# A STRUCT constructor whose field is then read refuses at the dot, which counts against the
+# constructor's form as well as field access.
+[[link]]
+constructs = ["fn:STRUCT", "node:dot"]
+forms = ["bq.expressions.data-types.typeless-struct-syntax"]
+
+[[link]]
+constructs = ["fn:STRUCT", "cast:OBJECT", "node:dot"]
 forms = ["bq.expressions.data-types.typed-struct-syntax"]
 
 # A STRUCT input column refuses at its data type, whatever reads it. A field read as column.field
