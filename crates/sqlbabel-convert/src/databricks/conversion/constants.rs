@@ -683,6 +683,8 @@ pub const PIVOT_RULE: &str = "rule.databricks.pivot";
 pub const COLUMN_KIND: &str = "column";
 /// The node kind of a literal.
 pub const LITERAL_KIND: &str = "literal";
+/// The field marking a cast that binds a column to a SQL function's parameter, which converts only when the column has the parameter's type.
+pub const BOUND_COLUMN: &str = "bound_column";
 /// The clause naming a column or table by a string, `IDENTIFIER('...')`.
 pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
 /// The word `LIMIT ALL` reads as a variable, keeping every row.
