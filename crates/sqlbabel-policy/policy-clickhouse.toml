@@ -118,6 +118,11 @@ duckdb = "TIMESTAMP"
 reason = "A DateTime in the UTC session is its wall time in UTC, read in whole seconds as a timestamp without a zone."
 
 [[comparator.type_equality]]
+snowflake = "DATETIME64(p)"
+duckdb = "TIMESTAMP"
+reason = "A DateTime64 in the UTC session is its wall time in UTC to p digits after the second. The conversion holds at most six, which a TIMESTAMP keeps; a recorded DateTime64 of more digits is read as text, which equals no timestamp."
+
+[[comparator.type_equality]]
 snowflake = "UUID"
 duckdb = "VARCHAR"
 reason = "Compared by ClickHouse's text, the lower-case hyphenated form DuckDB also writes."

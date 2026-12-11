@@ -16,11 +16,13 @@ use crate::clickhouse::conversion::_helpers::support::tree::{
 };
 use crate::clickhouse::conversion::_helpers::support::typing::{coerced, holds, parsed_type};
 use crate::clickhouse::conversion::constants::{
-    ARGUMENT_ERROR, CONVERSION_RULE, DATE_RANGE, DATE_TEXT_ERROR, DATE_TIME_TEXT, DATE32_RANGE,
-    DATETIME_RANGE, DOUBLE_EXACT_DIGITS, FLOAT_WRITE_ERROR, FLOAT32_TEXT, FLOAT64_TEXT,
-    MAX_EXPONENT_DIGITS, MAX_FLOAT_TEXT_DIGITS, MAX_INTEGER_BITS, NUMBER_TEXT_ERROR,
-    OVERFLOW_ERROR, PLAIN_FLOAT_TEXT, PLAIN_FLOAT_WHOLE, SESSION_ZONE, SIGNED_TEXT,
-    TIMESTAMP_TEXT_ERROR, UNREAD_TEXT_ERROR, UNSIGNED_TEXT, WHOLE_FLOAT_LIMIT, WRAPPED_TEXT_DIGITS,
+    ARGUMENT_ERROR, CLOCK_FIELD_LIMITS, CONVERSION_RULE, DATE_RANGE, DATE_TEXT_ERROR,
+    DATE_TEXT_LENGTH, DATE_TIME_TEXT, DATE_TIME64_TEXT, DATE32_RANGE, DATETIME_RANGE,
+    DATETIME64_RANGE, DEFAULT_DATETIME64_PRECISION, DOUBLE_EXACT_DIGITS, EPOCH, FLOAT_WRITE_ERROR,
+    FLOAT32_TEXT, FLOAT64_TEXT, MAX_DATETIME64_PRECISION, MAX_EXPONENT_DIGITS,
+    MAX_FLOAT_TEXT_DIGITS, MAX_INTEGER_BITS, NUMBER_TEXT_ERROR, OVERFLOW_ERROR, PLAIN_FLOAT_TEXT,
+    PLAIN_FLOAT_WHOLE, SESSION_ZONE, SIGNED_TEXT, TIMESTAMP_TEXT_ERROR, UNREAD_TEXT_ERROR,
+    UNSIGNED_TEXT, WHOLE_FLOAT_LIMIT, WRAPPED_TEXT_DIGITS,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -188,6 +190,7 @@ fn zero_sql(target: ClickHouseType) -> Option<String> {
         ClickHouseType::Date => Some(format!("DATE '{}'", DATE_RANGE.0)),
         ClickHouseType::Date32 => Some(format!("DATE '{}'", DATE32_RANGE.0)),
         ClickHouseType::DateTime => Some(format!("TIMESTAMP '{}'", DATETIME_RANGE.0)),
+        ClickHouseType::DateTime64 { .. } => Some(format!("TIMESTAMP '{EPOCH}'")),
         ClickHouseType::Bool => Some("false".to_owned()),
         data_type if data_type.is_number() => {
             Some(format!("CAST(0 AS {})", data_type.duckdb_name()))
@@ -461,6 +464,9 @@ fn from_text(
             ))),
         };
     }
+    if let ClickHouseType::DateTime64 { precision } = target {
+        return Ok(datetime64_from_text(value, precision, (mode, fallback)));
+    }
     if matches!(
         target,
         ClickHouseType::Date | ClickHouseType::Date32 | ClickHouseType::DateTime
@@ -594,6 +600,113 @@ fn date_from_text(
         target,
         nullable,
     )
+}
+
+/// Text read as a `DateTime64(precision)`: a date between 1900 and 2299, with an optional time and at most six digits after the second, which ClickHouse truncates to `precision`; empty text the epoch in every mode, other text without digits as `mode` says, and text with digits no rule reads raising.
+fn datetime64_from_text(value: &Emitted, precision: u8, (mode, fallback): (Mode, &str)) -> Emitted {
+    let target = ClickHouseType::DateTime64 { precision };
+    if let Some(Literal::Text(text)) = &value.literal
+        && let Some(read) = datetime64_constant(text, precision)
+    {
+        return Emitted::typed(format!("TIMESTAMP '{read}'"), target, false);
+    }
+    let x = &value.sql;
+    let (low, high) = (
+        &DATETIME64_RANGE.0[..DATE_TEXT_LENGTH],
+        &DATETIME64_RANGE.1[..DATE_TEXT_LENGTH],
+    );
+    let cut = match precision {
+        0 => format!("regexp_replace({x}, '[.][0-9]+$', '')"),
+        6 => x.clone(),
+        _ => format!("regexp_replace({x}, '([.][0-9]{{{precision}}})[0-9]+$', '\\1')"),
+    };
+    let mut whens: Vec<String> = Vec::new();
+    if value.nullable && matches!(mode, Mode::Plain | Mode::Zero) {
+        whens.push(format!("WHEN {x} IS NULL THEN NULL"));
+    }
+    whens.push(format!("WHEN {x} = '' THEN TIMESTAMP '{EPOCH}'"));
+    whens.push(format!(
+        "WHEN regexp_full_match({x}, {}) AND left({x}, {DATE_TEXT_LENGTH}) BETWEEN '{low}' AND '{high}' AND TRY_CAST({x} AS TIMESTAMP) IS NOT NULL THEN CAST({cut} AS TIMESTAMP)",
+        quoted_text(DATE_TIME64_TEXT)
+    ));
+    whens.push(format!(
+        "WHEN regexp_matches({x}, '[0-9]') THEN {}",
+        raise(UNREAD_TEXT_ERROR, target)
+    ));
+    let (otherwise, nullable) = match mode {
+        Mode::Plain => (
+            format!(" ELSE {}", raise(TIMESTAMP_TEXT_ERROR, target)),
+            value.nullable,
+        ),
+        Mode::Null | Mode::AccurateNull => (String::new(), true),
+        Mode::Zero => (format!(" ELSE {fallback}"), value.nullable),
+        _ => (format!(" ELSE {fallback}"), false),
+    };
+    Emitted::typed(
+        format!("CASE {}{otherwise} END", whens.join(" ")),
+        target,
+        nullable,
+    )
+}
+
+/// A `DateTime64(precision)` constant's text as DuckDB reads it, its digits after the second cut to `precision`; `None` unless it is a real date between 1900 and 2299 with an optional plain time of at most six digits after the second.
+fn datetime64_constant(text: &str, precision: u8) -> Option<String> {
+    let (day, clock) = match text.split_once(' ') {
+        Some((day, clock)) => (day, clock),
+        None => (text, "00:00:00"),
+    };
+    let numbers = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let [year, month, day_of_month] = day.splitn(3, '-').collect::<Vec<_>>()[..] else {
+        return None;
+    };
+    let [hour, minute, second] = clock.splitn(3, ':').collect::<Vec<_>>()[..] else {
+        return None;
+    };
+    let (second, digits) = second.split_once('.').unwrap_or((second, "0"));
+    let widths = [
+        (year, 4),
+        (month, 2),
+        (day_of_month, 2),
+        (hour, 2),
+        (minute, 2),
+        (second, 2),
+    ];
+    if !widths
+        .iter()
+        .all(|(field, width)| field.len() == *width && numbers(field))
+        || !numbers(digits)
+        || digits.len() > MAX_DATETIME64_PRECISION as usize
+    {
+        return None;
+    }
+    let value = |field: &str| {
+        field
+            .bytes()
+            .fold(0u32, |number, byte| number * 10 + u32::from(byte - b'0'))
+    };
+    let leap = value(year) % 4 == 0 && (value(year) % 100 != 0 || value(year) % 400 == 0);
+    let days = match value(month) {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return None,
+    };
+    let (low, high) = (
+        &DATETIME64_RANGE.0[..DATE_TEXT_LENGTH],
+        &DATETIME64_RANGE.1[..DATE_TEXT_LENGTH],
+    );
+    let (hours, minutes, seconds) = CLOCK_FIELD_LIMITS;
+    let real = (1..=days).contains(&value(day_of_month))
+        && (low..=high).contains(&day)
+        && value(hour) < hours
+        && value(minute) < minutes
+        && value(second) < seconds;
+    let kept = digits[..digits.len().min(usize::from(precision))].trim_end_matches('0');
+    real.then(|| match kept {
+        "" => format!("{day} {hour}:{minute}:{second}"),
+        _ => format!("{day} {hour}:{minute}:{second}.{kept}"),
+    })
 }
 
 /// A text constant read at convert time: its value when the pattern reads it whole, the fallback when it holds no digit, `None` otherwise.
@@ -732,6 +845,13 @@ pub(crate) fn conversion_function(name: &str) -> Option<(ClickHouseType, Mode, b
         "toDate" => Some((ClickHouseType::Date, mode, false)),
         "toDate32" => Some((ClickHouseType::Date32, mode, false)),
         "toDateTime" | "toDateTime32" => Some((ClickHouseType::DateTime, mode, false)),
+        "toDateTime64" => Some((
+            ClickHouseType::DateTime64 {
+                precision: DEFAULT_DATETIME64_PRECISION,
+            },
+            mode,
+            true,
+        )),
         "toString" if mode == Mode::Plain => Some((ClickHouseType::String, mode, false)),
         "toBool" if mode == Mode::Plain => Some((ClickHouseType::Bool, mode, false)),
         _ => None,
@@ -764,18 +884,32 @@ pub(crate) fn conversion_call(
                 rest,
             )
         }
-        (ClickHouseType::DateTime, _) => match rest.split_first() {
-            Some((zone, rest)) if zone.data_type == ClickHouseType::String => match &zone.literal {
-                Some(Literal::Text(zone)) if zone == SESSION_ZONE => (target, rest),
-                _ => {
-                    return Err(outside_function(
-                        name,
-                        "no rule reads a time zone other than UTC".to_owned(),
-                    ));
-                }
-            },
-            _ => (target, rest),
-        },
+        (ClickHouseType::DateTime, _) => (target, session_zone(name, rest)?),
+        (ClickHouseType::DateTime64 { .. }, _) => {
+            let (precision, rest) = match (rest.split_first(), mode) {
+                (Some((precision, rest)), _) => (
+                    integer_literal(precision)
+                        .filter(|precision| {
+                            (0..=i128::from(MAX_DATETIME64_PRECISION)).contains(precision)
+                        })
+                        .ok_or_else(|| {
+                            outside_function(
+                                name,
+                                "the precision is no constant of at most microseconds".to_owned(),
+                            )
+                        })?,
+                    rest,
+                ),
+                (None, Mode::Plain) => return Err(refused_arguments(name)),
+                (None, _) => (i128::from(DEFAULT_DATETIME64_PRECISION), rest),
+            };
+            (
+                ClickHouseType::DateTime64 {
+                    precision: precision as u8,
+                },
+                session_zone(name, rest)?,
+            )
+        }
         _ => (target, rest),
     };
     let default = match (rest, mode) {
@@ -784,6 +918,20 @@ pub(crate) fn conversion_call(
         _ => return Err(refused_arguments(name)),
     };
     converted(value, target, (mode, default), (name, site))
+}
+
+/// The arguments after an optional time zone, which must be the session's UTC.
+fn session_zone<'a>(name: &str, rest: &'a [Emitted]) -> Result<&'a [Emitted], Refusal> {
+    match rest.split_first() {
+        Some((zone, rest)) if zone.data_type == ClickHouseType::String => match &zone.literal {
+            Some(Literal::Text(zone)) if zone == SESSION_ZONE => Ok(rest),
+            _ => Err(outside_function(
+                name,
+                "no rule reads a time zone other than UTC".to_owned(),
+            )),
+        },
+        _ => Ok(rest),
+    }
 }
 
 /// `accurateCast(x, 'T')`, `accurateCastOrNull(x, 'T')` or `accurateCastOrDefault(x, 'T'[, default])`; `accurateCast` raises for each NULL that reaches it, its type not `Nullable`.

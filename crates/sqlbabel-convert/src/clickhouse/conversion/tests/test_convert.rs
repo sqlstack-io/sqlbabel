@@ -127,6 +127,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             ],
         },
         ConvertTestCase {
+            description: "a DateTime64 constant keeps only its precision's digits, truncated rather than rounded",
+            query: "SELECT CAST('2024-03-05 12:34:56.789' AS DateTime64(2)) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["SELECT TIMESTAMP '2024-03-05 12:34:56.78' AS \"r\""],
+            expected_types: &[ClickHouseType::DateTime64 { precision: 2 }],
+        },
+        ConvertTestCase {
+            description: "text read as a DateTime64 is cut to its precision, and empty text is the epoch even in OrNull",
+            query: "SELECT toDateTime64OrNull(s) AS r FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "WHEN \"s\" = '' THEN TIMESTAMP '1970-01-01 00:00:00'",
+                "CAST(regexp_replace(\"s\", '([.][0-9]{3})[0-9]+$', '\\1') AS TIMESTAMP)",
+            ],
+            expected_types: &[ClickHouseType::DateTime64 { precision: 3 }],
+        },
+        ConvertTestCase {
             description: "a whole float is written without DuckDB's .0",
             query: "SELECT toString(d) AS r FROM input ORDER BY ordinal",
             expected_sql: &["regexp_replace(CAST(\"d\" AS VARCHAR), '\\.0$', '')"],
@@ -195,6 +210,11 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             description: "a FixedString read as a Decimal, which ClickHouse does not read as it reads a String",
             query: "SELECT toDecimal32OrZero(f, 2) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:TODECIMAL32ORZERO",
+        },
+        ConstructTestCase {
+            description: "a DateTime64 of nanoseconds, which DuckDB's TIMESTAMP does not hold",
+            query: "SELECT toDateTime64(s, 9) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:TODATETIME64",
         },
         ConstructTestCase {
             description: "a signed bit position in bitTestAll, which ClickHouse rejects",

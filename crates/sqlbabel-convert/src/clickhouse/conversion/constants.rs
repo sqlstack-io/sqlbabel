@@ -132,6 +132,14 @@ pub const TIMESTAMP_TEXT_ERROR: &str =
 /// Text both engines read as the same date, with an optional time of day ClickHouse reads without rolling it over.
 pub const DATE_TIME_TEXT: &str =
     "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])( ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])?";
+/// Text both engines read as the same `DateTime64`: a date, with an optional time of day and at most six digits after the second.
+pub const DATE_TIME64_TEXT: &str = "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])( ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,6})?)?";
+/// The hours of a day, the minutes of an hour and the seconds of a minute, each the bound a time of day's field stays below.
+pub const CLOCK_FIELD_LIMITS: (u32, u32, u32) = (24, 60, 60);
+/// The epoch, a `DateTime64`'s zero, which ClickHouse also reads from empty text in every conversion.
+pub const EPOCH: &str = "1970-01-01 00:00:00";
+/// The `DateTime64` precision a conversion function takes when it names none.
+pub const DEFAULT_DATETIME64_PRECISION: u8 = 3;
 /// The error a float raises where no rule shows how ClickHouse writes it as text; it names no failure kind.
 pub const FLOAT_WRITE_ERROR: &str = "no rule writes this float as ClickHouse does";
 /// The magnitudes, from the least to below the greatest, both engines write a `Float64` in alike as plain digits, DuckDB adding `.0` to a whole one.
