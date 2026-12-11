@@ -251,7 +251,8 @@ fn parsed_call(
             format!("no rule converts {name} with a format read from the data"),
         ));
     };
-    let zone = zone_value.map(zone);
+    let construct = format!("fn:{name}");
+    let zone = zone_value.map(|value| zone(value, (site.log, &construct)));
     if safe && matches!(zone, Some(Zone::Rejected(_) | Zone::Read(_))) {
         return Err(refused_function(
             name,

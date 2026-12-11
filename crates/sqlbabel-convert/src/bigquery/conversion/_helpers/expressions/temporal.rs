@@ -1,6 +1,7 @@
 //! Date, datetime, time, timestamp, interval and range literals, each written as DuckDB's literal of the same value.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, is_null};
@@ -9,7 +10,7 @@ use crate::bigquery::conversion::_helpers::support::guards::{guarded, quoted_tex
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::bigquery::conversion::_helpers::support::zones::{
-    known_zone, offset_minutes, zoned_instant,
+    known_zone, offset_minutes, region_name, relies_on_zone_rules, zoned_instant,
 };
 use crate::bigquery::conversion::constants::{
     DAY_LIMIT, DAY_PART, DAYS_PER_WEEK, FEBRUARY, HOUR_PART, INTEGER_OVERFLOW_ERROR,
@@ -28,8 +29,12 @@ const FIRST_DAY: &str = "0001-01-01";
 const LAST_DAY: &str = "9999-12-31";
 const YEAR_DIGITS: usize = 4;
 
-/// A `DATE`, `DATETIME`, `TIME` or `TIMESTAMP` literal's text, as DuckDB's literal of the same value.
-pub(crate) fn temporal_literal(kind: &str, text: &str) -> Result<Emitted, Refusal> {
+/// A `DATE`, `DATETIME`, `TIME` or `TIMESTAMP` literal's text, as DuckDB's literal of the same value; one naming a region relies on `zone_rules` at `at`.
+pub(crate) fn temporal_literal(
+    kind: &str,
+    text: &str,
+    at: (&ProvenanceLog, &str),
+) -> Result<Emitted, Refusal> {
     let canonical = match kind {
         "date" => civil_date(text).map(|value| (BigqueryType::Date, value)),
         "datetime" => civil_datetime(text).map(|value| (BigqueryType::Datetime, value)),
@@ -46,14 +51,19 @@ pub(crate) fn temporal_literal(kind: &str, text: &str) -> Result<Emitted, Refusa
         )
     })?;
     match (data_type, canonical.rsplit_once(' ')) {
-        (BigqueryType::Timestamp, Some((local, name))) if local.contains(' ') => Ok(Emitted {
-            sql: zoned_instant(
-                &quoted_text(name),
-                &format!("TIMESTAMP {}", quoted_text(local)),
-            ),
-            data_type,
-            constant: None,
-        }),
+        (BigqueryType::Timestamp, Some((local, name))) if local.contains(' ') => {
+            if region_name(name) {
+                relies_on_zone_rules(at);
+            }
+            Ok(Emitted {
+                sql: zoned_instant(
+                    &quoted_text(name),
+                    &format!("TIMESTAMP {}", quoted_text(local)),
+                ),
+                data_type,
+                constant: None,
+            })
+        }
         _ => Ok(temporal(data_type, canonical)),
     }
 }
@@ -474,7 +484,11 @@ pub(crate) fn interval_value(months: i64, days: i64, micros: i64) -> Emitted {
 }
 
 /// `'[lo, hi)'` cast to a range of `element`, as a DuckDB struct of its bounds, an `UNBOUNDED` bound NULL.
-pub(crate) fn range_literal(text: &str, data_type: BigqueryType) -> Result<Emitted, Refusal> {
+pub(crate) fn range_literal(
+    text: &str,
+    data_type: BigqueryType,
+    at: (&ProvenanceLog, &str),
+) -> Result<Emitted, Refusal> {
     let element = data_type
         .range_element()
         .ok_or_else(|| refused("cast", "not a range type".to_owned()))?;
@@ -499,7 +513,7 @@ pub(crate) fn range_literal(text: &str, data_type: BigqueryType) -> Result<Emitt
             BigqueryType::Datetime => "datetime",
             _ => "timestamp",
         };
-        match temporal_literal(kind, part)?.constant {
+        match temporal_literal(kind, part, at)?.constant {
             Some(Constant::Temporal(value)) => Ok(Some(value)),
             _ => Err(refused(
                 "cast",
