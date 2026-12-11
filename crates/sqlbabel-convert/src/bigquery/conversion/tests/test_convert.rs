@@ -594,6 +594,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "error('statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970')",
         },
         ConvertTestCase {
+            description: "PERCENTILE_DISC at 1 is the partition's largest value, at index ceil(n * p) - 1",
+            query: "SELECT PERCENTILE_DISC(x1, 1) OVER () AS r FROM input ORDER BY ordinal",
+            expected_select: "CASE WHEN len(s) = 0 THEN NULL ELSE s[len(s)] END",
+        },
+        ConvertTestCase {
             description: "a case-insensitive COLLATE result column no clause reads is its value, which a collation leaves alone",
             query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(\"x1\" AS VARCHAR) AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",

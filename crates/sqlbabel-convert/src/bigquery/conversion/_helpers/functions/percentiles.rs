@@ -83,7 +83,8 @@ pub(crate) fn percentile(name: &str, values: &[Emitted], window: &str) -> Result
     };
     let mask = (1u128 << bits) - 1;
     let picked = match (continuous, bits) {
-        (_, 0) => format!("s[{product} + 1]"),
+        (_, 0) if mantissa == 0 => "s[1]".to_owned(),
+        (_, 0) => "s[len(s)]".to_owned(),
         (false, _) => format!(
             "s[{} + 1]",
             position(format!("greatest((({product} + {mask}) >> {bits}) - 1, 0)"))
