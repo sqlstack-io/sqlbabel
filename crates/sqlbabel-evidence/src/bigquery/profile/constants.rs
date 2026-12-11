@@ -194,6 +194,8 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ),
     ("The provided JSON ", ErrorKind::InvalidArgument),
     ("A key cannot be NULL", ErrorKind::InvalidArgument),
+    ("Too many arguments to FORMAT", ErrorKind::InvalidArgument),
+    ("Too few arguments to FORMAT", ErrorKind::InvalidArgument),
     (
         "Array inputs are not equal in length",
         ErrorKind::InvalidArgument,

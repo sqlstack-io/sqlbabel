@@ -355,6 +355,20 @@ pub const REGEXP_INSTR_GROUP_ERROR: &str = "statement unsupported: REGEXP_INSTR 
 pub const POSITION_PARAMETER: &str = "i";
 /// The lambda parameter naming a character where FORMAT's `%T` writes a STRING as a literal, with POSITION_PARAMETER its position, renamed when an argument's SQL holds it.
 pub const FORMAT_CHARACTER_PARAMETER: &str = "c";
+/// A run of a FORMAT pattern's text: characters other than `%`, and `%%`.
+pub const FORMAT_TEXT_RUN: &str = "(?:[^%]|%%)*";
+/// The conversions of an INT64 that DuckDB's printf writes as BigQuery's FORMAT does, as a capturing group: `%d` or `%i` with one flag and a width, or `%x`, `%X` or `%o` with `#`, `-` or `0` and a width, whose value must not be negative.
+pub const FORMAT_INTEGER_CONVERSION: &str =
+    "(%(?:[-+ 0]?(?:[1-9][0-9]*)?[di]|#?[-0]?(?:[1-9][0-9]*)?[xXo]))";
+/// The conversion of a STRING that DuckDB's printf writes as BigQuery's FORMAT does, as a capturing group: `%s` left-justified or not, with a width and a precision.
+pub const FORMAT_STRING_CONVERSION: &str = r"(%-?(?:[1-9][0-9]*)?(?:\.[0-9]+)?s)";
+/// The messages of guards raising BigQuery's errors for a FORMAT pattern with more or fewer conversions than arguments.
+pub const FORMAT_TOO_FEW_ERROR: &str = "argument rejected: Too few arguments to FORMAT";
+pub const FORMAT_TOO_MANY_ERROR: &str = "argument rejected: Too many arguments to FORMAT";
+/// Raised where a FORMAT pattern known only as the query runs holds a conversion DuckDB's printf may write otherwise than BigQuery.
+pub const FORMAT_PATTERN_ERROR: &str = "statement unsupported: a FORMAT pattern known only as the query runs, with a conversion DuckDB's printf may write otherwise than BigQuery";
+/// Raised where such a pattern's %x, %X or %o writes a negative INT64, which BigQuery writes as a sign and the magnitude's digits.
+pub const FORMAT_NEGATIVE_ERROR: &str = "statement unsupported: %x, %X or %o of a negative INT64 in a FORMAT pattern known only as the query runs";
 /// The lambda parameter naming the escaped STRING `%T` then quotes.
 pub const FORMAT_TEXT_PARAMETER: &str = "e";
 /// Why FORMAT's `%f`, `%e` and `%g` are refused.

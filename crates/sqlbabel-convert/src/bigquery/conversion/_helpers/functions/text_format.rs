@@ -3,10 +3,12 @@
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
-use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
+use crate::bigquery::conversion::_helpers::support::guards::{guarded, quoted_text, typed};
 use crate::bigquery::conversion::_helpers::support::tree::outside_function;
 use crate::bigquery::conversion::constants::{
-    FORMAT_CHARACTER_PARAMETER, FORMAT_FLOAT_REASON, FORMAT_TEXT_PARAMETER, POSITION_PARAMETER,
+    FORMAT_CHARACTER_PARAMETER, FORMAT_FLOAT_REASON, FORMAT_INTEGER_CONVERSION,
+    FORMAT_NEGATIVE_ERROR, FORMAT_PATTERN_ERROR, FORMAT_STRING_CONVERSION, FORMAT_TEXT_PARAMETER,
+    FORMAT_TEXT_RUN, FORMAT_TOO_FEW_ERROR, FORMAT_TOO_MANY_ERROR, POSITION_PARAMETER,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -41,11 +43,7 @@ pub(crate) fn text_format(values: &[Emitted]) -> Result<Emitted, Refusal> {
     let pattern = match &pattern.constant {
         Some(Constant::Null) => return Ok(null_of(Text)),
         Some(Constant::Text(pattern)) => pattern,
-        _ => {
-            return Err(refused(
-                "a pattern known only as BigQuery runs, whose arguments it checks against the pattern as it runs",
-            ));
-        }
+        _ => return run_time_format(&pattern.sql, arguments),
     };
     let parts = parsed(pattern)?;
     let conversions = parts
@@ -84,6 +82,64 @@ pub(crate) fn text_format(values: &[Emitted]) -> Result<Emitted, Refusal> {
             Text,
         )),
     }
+}
+
+/// `FORMAT` of a pattern known only as the query runs: BigQuery's count of conversions checked against the arguments, then DuckDB's `printf` where every conversion is one it writes as BigQuery does, a short signed `%d` or `%i`, a non-negative `%x`, `%X` or `%o`, or a `%s` with width and precision; any other pattern raises.
+fn run_time_format(pattern: &str, arguments: &[Emitted]) -> Result<Emitted, Refusal> {
+    let mut regex = String::from(FORMAT_TEXT_RUN);
+    for argument in arguments {
+        let conversion = match argument.data_type {
+            Int64 => FORMAT_INTEGER_CONVERSION,
+            Text => FORMAT_STRING_CONVERSION,
+            other => {
+                return Err(refused(&format!(
+                    "{} in a pattern known only as the query runs",
+                    other.name()
+                )));
+            }
+        };
+        regex.push_str(conversion);
+        regex.push_str(FORMAT_TEXT_RUN);
+    }
+    let regex = quoted_text(&format!("^{regex}$"));
+    let count = format!(
+        "len(regexp_extract_all(regexp_replace({pattern}, '%[-+ #0-9.]*%', '', 'g'), '%'))"
+    );
+    let counted = |comparison: &str| {
+        Some(vec![format!(
+            "NOT contains({pattern}, '*') AND {count} {comparison} {}",
+            arguments.len()
+        )])
+    };
+    let mut checks = vec![
+        (counted(">"), FORMAT_TOO_FEW_ERROR),
+        (counted("<"), FORMAT_TOO_MANY_ERROR),
+        (
+            Some(vec![format!("NOT regexp_full_match({pattern}, {regex})")]),
+            FORMAT_PATTERN_ERROR,
+        ),
+    ];
+    for (index, argument) in arguments.iter().enumerate() {
+        let non_negative = matches!(argument.constant, Some(Constant::Int(value)) if value >= 0);
+        if argument.data_type == Int64 && !non_negative {
+            checks.push((
+                Some(vec![format!(
+                    "{} < 0 AND regexp_matches(regexp_extract({pattern}, {regex}, {}), '[xXo]$')",
+                    argument.sql,
+                    index + 1
+                )]),
+                FORMAT_NEGATIVE_ERROR,
+            ));
+        }
+    }
+    let mut passed = vec![pattern.to_owned()];
+    passed.extend(arguments.iter().map(|argument| argument.sql.clone()));
+    Ok(guarded(
+        checks,
+        format!("printf({})", passed.join(", ")),
+        Text,
+        false,
+    ))
 }
 
 /// The refusal of a FORMAT call for `reason`.

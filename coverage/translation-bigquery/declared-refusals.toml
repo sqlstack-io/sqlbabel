@@ -209,7 +209,7 @@ statements = [
 id = "format-float"
 refusal = "SBL0003"
 construct = "fn:FORMAT"
-reason = "FORMAT's %f, %e and %g of a FLOAT64. BigQuery rounds the last digit it writes in a way DuckDB's printf, which rounds the exact binary value half to even, does not reproduce: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 from DuckDB. Nor does BigQuery round the decimal value half up, since FORMAT('%.2f', 2.675) is 2.67 there. Convert refuses these specifiers; FORMAT's %d, %i, %x, %X, %o, %s, %t and %T convert."
+reason = "FORMAT's %f, %F, %e, %E, %g and %G. BigQuery rounds the last digit it writes in a way DuckDB's printf, which rounds the exact binary value half to even, does not reproduce: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 from DuckDB. Nor does BigQuery round the exact value half up: FORMAT('%f', 5e-7) is 0.000001 there, and FORMAT('%g', 1234565.0) is 1.23456e+06 while FORMAT('%g', 12345650000.0) is 1.23457e+10, two exact ties with the same digits rounded apart. Convert refuses these specifiers; FORMAT's %d, %i, %x, %X, %o, %s, and %t and %T of STRING, INT64 and BOOL convert."
 receipts = [
   "translation/expressions/string.supported-format-specifiers.toml#t005_types",
 ]
@@ -218,22 +218,6 @@ statements = [
   "translation/expressions/string.supported-format-specifiers.toml#t006_null",
   "translation/expressions/string.supported-format-specifiers.toml#t007_boundary",
   "translation/expressions/string.supported-format-specifiers.toml#t008_boundary",
-]
-
-[[refused]]
-id = "format-run-time-pattern"
-refusal = "SBL0003"
-construct = "fn:FORMAT"
-reason = "FORMAT of a pattern known only at run time. BigQuery checks such a pattern against its arguments as it runs and raises where they disagree, where DuckDB's printf ignores an extra argument: FORMAT(x, -7) of the pattern '' raises Too many arguments to FORMAT in BigQuery and returns '' from DuckDB. The flags of a pattern also read otherwise in DuckDB, which pads %-05d with zeros where BigQuery pads it with spaces, so convert writes FORMAT only of a pattern known when converting."
-receipts = [
-  "translation/functions/string.format.toml#t004_boundary",
-]
-statements = [
-  "translation/functions/string.format.toml#t001_types",
-  "translation/functions/string.format.toml#t002_null",
-  "translation/functions/string.format.toml#t003_null",
-  "translation/functions/string.format.toml#t004_boundary",
-  "translation/functions/string.format.toml#t005_boundary",
 ]
 
 [[declared]]
