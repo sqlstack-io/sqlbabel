@@ -6442,6 +6442,17 @@ required = true
 id = "ch.functions.type-conversion.accuratecastornull.t001"
 form = "ch.functions.type-conversion.accuratecastornull"
 kind = "type_combination"
+target = "String"
+note = "accurateCastOrNull reads inf, infinity and nan text in any case, with a sign, as the float."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.accuratecastornull.toml#h001_inf_nan_text"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.accuratecastornull.t002"
+form = "ch.functions.type-conversion.accuratecastornull"
+kind = "type_combination"
 target = "Int32"
 note = "accurateCastOrNull with x Int32, t String."
 catches = "the arguments' types read another way, or the result computed in another type"
@@ -6450,7 +6461,7 @@ cases = ["cases/translation/functions/type-conversion.accuratecastornull.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.accuratecastornull.t002"
+id = "ch.functions.type-conversion.accuratecastornull.t003"
 form = "ch.functions.type-conversion.accuratecastornull"
 kind = "type_combination"
 target = "String"
@@ -6461,7 +6472,7 @@ cases = ["cases/translation/functions/type-conversion.accuratecastornull.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.accuratecastornull.t003"
+id = "ch.functions.type-conversion.accuratecastornull.t004"
 form = "ch.functions.type-conversion.accuratecastornull"
 kind = "type_combination"
 target = "Float64"
@@ -6472,7 +6483,7 @@ cases = ["cases/translation/functions/type-conversion.accuratecastornull.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.accuratecastornull.t004"
+id = "ch.functions.type-conversion.accuratecastornull.t005"
 form = "ch.functions.type-conversion.accuratecastornull"
 kind = "null_argument"
 target = "Nullable(Int32)"
@@ -10040,6 +10051,17 @@ id = "ch.functions.type-conversion.tofloat32ornull.t001"
 form = "ch.functions.type-conversion.tofloat32ornull"
 kind = "type_combination"
 target = "String"
+note = "toFloat32OrNull reads inf, infinity and nan text in any case, with a sign, as the float."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.tofloat32ornull.toml#h001_inf_nan_text"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.tofloat32ornull.t002"
+form = "ch.functions.type-conversion.tofloat32ornull"
+kind = "type_combination"
+target = "String"
 note = "toFloat32OrNull with x String."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -10047,7 +10069,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat32ornull.toml#t001_
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat32ornull.t002"
+id = "ch.functions.type-conversion.tofloat32ornull.t003"
 form = "ch.functions.type-conversion.tofloat32ornull"
 kind = "null_argument"
 target = "Nullable(String)"
@@ -10117,6 +10139,17 @@ id = "ch.functions.type-conversion.tofloat64ordefault.t001"
 form = "ch.functions.type-conversion.tofloat64ordefault"
 kind = "type_combination"
 target = "String"
+note = "toFloat64OrDefault reads inf, infinity and nan text in any case, with a sign, as the float."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.tofloat64ordefault.toml#h001_inf_nan_text"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.tofloat64ordefault.t002"
+form = "ch.functions.type-conversion.tofloat64ordefault"
+kind = "type_combination"
+target = "String"
 note = "toFloat64OrDefault with expr String."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -10124,7 +10157,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat64ordefault.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat64ordefault.t002"
+id = "ch.functions.type-conversion.tofloat64ordefault.t003"
 form = "ch.functions.type-conversion.tofloat64ordefault"
 kind = "type_combination"
 target = "Int32"
@@ -10135,7 +10168,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat64ordefault.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat64ordefault.t003"
+id = "ch.functions.type-conversion.tofloat64ordefault.t004"
 form = "ch.functions.type-conversion.tofloat64ordefault"
 kind = "type_combination"
 target = "UInt64"
@@ -10146,7 +10179,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat64ordefault.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat64ordefault.t004"
+id = "ch.functions.type-conversion.tofloat64ordefault.t005"
 form = "ch.functions.type-conversion.tofloat64ordefault"
 kind = "type_combination"
 target = "String, Float64"
@@ -10157,7 +10190,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat64ordefault.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat64ordefault.t005"
+id = "ch.functions.type-conversion.tofloat64ordefault.t006"
 form = "ch.functions.type-conversion.tofloat64ordefault"
 kind = "type_combination"
 target = "Int32, Float64"
@@ -10168,7 +10201,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat64ordefault.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat64ordefault.t006"
+id = "ch.functions.type-conversion.tofloat64ordefault.t007"
 form = "ch.functions.type-conversion.tofloat64ordefault"
 kind = "null_argument"
 target = "Nullable(String)"
@@ -10179,7 +10212,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat64ordefault.toml#t0
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat64ordefault.t007"
+id = "ch.functions.type-conversion.tofloat64ordefault.t008"
 form = "ch.functions.type-conversion.tofloat64ordefault"
 kind = "null_argument"
 target = "Nullable(String), Nullable(Float64)"
@@ -10194,6 +10227,17 @@ id = "ch.functions.type-conversion.tofloat64ornull.t001"
 form = "ch.functions.type-conversion.tofloat64ornull"
 kind = "type_combination"
 target = "String"
+note = "toFloat64OrNull reads inf, infinity and nan text in any case, with a sign, as the float."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.tofloat64ornull.toml#h001_inf_nan_text"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.tofloat64ornull.t002"
+form = "ch.functions.type-conversion.tofloat64ornull"
+kind = "type_combination"
+target = "String"
 note = "toFloat64OrNull with x String."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -10201,7 +10245,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat64ornull.toml#t001_
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat64ornull.t002"
+id = "ch.functions.type-conversion.tofloat64ornull.t003"
 form = "ch.functions.type-conversion.tofloat64ornull"
 kind = "null_argument"
 target = "Nullable(String)"
@@ -10216,6 +10260,17 @@ id = "ch.functions.type-conversion.tofloat64orzero.t001"
 form = "ch.functions.type-conversion.tofloat64orzero"
 kind = "type_combination"
 target = "String"
+note = "toFloat64OrZero reads inf, infinity and nan text in any case, with a sign, as the float."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.tofloat64orzero.toml#h001_inf_nan_text"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.tofloat64orzero.t002"
+form = "ch.functions.type-conversion.tofloat64orzero"
+kind = "type_combination"
+target = "String"
 note = "toFloat64OrZero with x String."
 catches = "the arguments' types read another way, or the result computed in another type"
 reading = "the argument types the function's page documents, as ClickHouse accepted them"
@@ -10223,7 +10278,7 @@ cases = ["cases/translation/functions/type-conversion.tofloat64orzero.toml#t001_
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.tofloat64orzero.t002"
+id = "ch.functions.type-conversion.tofloat64orzero.t003"
 form = "ch.functions.type-conversion.tofloat64orzero"
 kind = "null_argument"
 target = "Nullable(String)"
