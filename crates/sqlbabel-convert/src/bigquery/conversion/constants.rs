@@ -8,6 +8,10 @@ pub const MAX_TREE_DEPTH: usize = 128;
 pub const FIXTURE_RULE: &str = "bigquery.fixture";
 /// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
 pub const QUERY_RULE: &str = "bigquery.query";
+/// The rule writing an aggregate call.
+pub const AGGREGATE_RULE: &str = "bigquery.aggregate";
+/// The rule writing a numbering or navigation call over a window.
+pub const WINDOW_RULE: &str = "bigquery.window";
 /// BigQuery's aggregate functions, which `GROUP BY ALL` leaves out of its keys.
 pub const AGGREGATE_FUNCTIONS: &[&str] = &[
     "ANY_VALUE",
@@ -345,6 +349,7 @@ const TIME_TEXT: FailureMode = FailureMode {
 };
 /// The errors each rule raises where BigQuery raises the same kind.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
+    (AGGREGATE_RULE, &[OVERFLOW]),
     (ARITHMETIC_RULE, &[OVERFLOW, DIVISION_BY_ZERO]),
     (BITWISE_RULE, &[INVALID_ARGUMENT]),
     (

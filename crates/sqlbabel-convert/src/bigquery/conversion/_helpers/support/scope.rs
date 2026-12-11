@@ -17,6 +17,8 @@ pub(crate) struct Scope {
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The variables of the `WITH(...)` expressions around the expression, innermost last.
     pub(crate) variables: Vec<(String, Emitted)>,
+    /// The windows the block's WINDOW clause names, as written.
+    pub(crate) windows: Vec<(String, serde_json::Value)>,
 }
 
 impl Scope {

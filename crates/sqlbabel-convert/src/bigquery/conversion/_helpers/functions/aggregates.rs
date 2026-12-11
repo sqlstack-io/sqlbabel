@@ -1,0 +1,295 @@
+//! Aggregate calls: those with an exact DuckDB equivalent, the rest refused with the reason no rule can be exact.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, rendered};
+use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
+use crate::bigquery::conversion::_helpers::queries::query::key_order;
+use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
+use crate::bigquery::conversion::_helpers::support::scope::Site;
+use crate::bigquery::conversion::_helpers::support::tree::{
+    field, list, node_kind, outside_function, refused, refused_function, understood,
+};
+use crate::bigquery::conversion::constants::{AGGREGATE_RULE, INTEGER_OVERFLOW_ERROR};
+use crate::bigquery::conversion::models::{BigqueryType, Emitted};
+
+/// One aggregate call as the parser writes it, its modifiers gathered from the nodes around it.
+struct Call<'a> {
+    name: String,
+    args: &'a [Value],
+    distinct: bool,
+    order: Option<&'a Value>,
+    limit: bool,
+    /// The ` OVER (...)` each DuckDB aggregate call takes, empty outside a window.
+    over: &'a str,
+}
+
+/// `F(args)` when `F` is an aggregate the rules know, else `None`.
+pub(crate) fn plain_aggregate(
+    name: &str,
+    args: &[Value],
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let name = name.to_ascii_uppercase();
+    known(&name).then(|| {
+        aggregate(
+            &Call {
+                name,
+                args,
+                distinct: false,
+                order: None,
+                limit: false,
+                over: "",
+            },
+            site,
+        )
+    })
+}
+
+/// `F(args) OVER (...)` when `F` is an aggregate the rules know, with `over` the converted window.
+pub(crate) fn windowed_aggregate(
+    name: &str,
+    args: &[Value],
+    over: &str,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let name = name.to_ascii_uppercase();
+    known(&name).then(|| {
+        if matches!(name.as_str(), "STRING_AGG" | "GROUPING") {
+            return Err(outside_function(
+                &name,
+                format!("no rule converts {name} over a window"),
+            ));
+        }
+        aggregate(
+            &Call {
+                name,
+                args,
+                distinct: false,
+                order: None,
+                limit: false,
+                over,
+            },
+            site,
+        )
+    })
+}
+
+/// An `aggregate_function` node, or a `within_group` node holding one with its ORDER BY.
+pub(crate) fn aggregate_node(
+    kind: &str,
+    payload: &Value,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let (inner, order) = match kind {
+        "within_group" => {
+            let within = understood(payload, kind, &["this", "order_by"])?;
+            match node_kind(field(within, "this")) {
+                Some(("aggregate_function" | "function", inner)) => {
+                    (inner, Some(&within["order_by"]))
+                }
+                _ => return Err(refused(kind, "ORDER BY applies to no aggregate".to_owned())),
+            }
+        }
+        _ => (payload, None),
+    };
+    let call = understood(
+        inner,
+        "aggregate_function",
+        &["name", "args", "set_quantifier", "limit"],
+    )?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    if !known(&name) {
+        return Err(refused_function(
+            &name,
+            format!("no rule converts the aggregate {name}"),
+        ));
+    }
+    aggregate(
+        &Call {
+            distinct: field(call, "set_quantifier").as_str() == Some("distinct"),
+            limit: !field(call, "limit").is_null(),
+            args: list(call, "args"),
+            order,
+            name,
+            over: "",
+        },
+        site,
+    )
+}
+
+/// Whether `name` is an aggregate this module converts or refuses.
+fn known(name: &str) -> bool {
+    matches!(
+        name,
+        "COUNT"
+            | "COUNTIF"
+            | "SUM"
+            | "MIN"
+            | "MAX"
+            | "LOGICAL_AND"
+            | "LOGICAL_OR"
+            | "BIT_AND"
+            | "BIT_OR"
+            | "BIT_XOR"
+            | "STRING_AGG"
+            | "GROUPING"
+    )
+}
+
+fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let name = call.name.as_str();
+    if call.limit {
+        return Err(outside_function(
+            name,
+            format!("DuckDB's {name} takes no LIMIT"),
+        ));
+    }
+    if call.order.is_some() && !matches!(name, "STRING_AGG") {
+        return Err(outside_function(
+            name,
+            format!("no rule orders the input of {name}"),
+        ));
+    }
+    if let [star] = call.args
+        && let Some(("star", _)) = node_kind(star)
+    {
+        return match (name, call.distinct) {
+            ("COUNT", false) => Ok(typed("COUNT(*)".to_owned(), BigqueryType::Int64)),
+            _ => Err(refused_function(
+                name,
+                format!("no rule converts {name}(*)"),
+            )),
+        };
+    }
+    let values: Vec<Emitted> = call
+        .args
+        .iter()
+        .map(|argument| expression(argument, site))
+        .collect::<Result<_, _>>()?;
+    let distinct = ["", "DISTINCT "][usize::from(call.distinct)];
+    let mismatch = || {
+        refused_function(
+            name,
+            format!(
+                "no rule converts {name} of {}",
+                values
+                    .iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )
+    };
+    let [value, rest @ ..] = values.as_slice() else {
+        return Err(mismatch());
+    };
+    if call.distinct {
+        keyable(value.data_type)?;
+    }
+    let argument = sql_of(value);
+    let data_type = value.data_type;
+    let over = call.over;
+    match (name, data_type, rest) {
+        ("COUNT", _, []) => Ok(typed(
+            format!("COUNT({distinct}{argument}){over}"),
+            BigqueryType::Int64,
+        )),
+        ("COUNTIF", BigqueryType::Bool | BigqueryType::Null, []) if !call.distinct => Ok(typed(
+            format!("COUNT(*) FILTER (WHERE {argument}){over}"),
+            BigqueryType::Int64,
+        )),
+        ("SUM", BigqueryType::Int64, []) => Ok(summed(&argument, distinct, over)),
+        ("SUM", BigqueryType::Numeric, []) => Ok(typed(
+            format!(
+                "CAST(sum({distinct}{argument}){over} AS {})",
+                BigqueryType::Numeric.duckdb_name()
+            ),
+            BigqueryType::Numeric,
+        )),
+        ("SUM", BigqueryType::Float64, []) => Err(outside_function(
+            name,
+            "a FLOAT64 sum rounds as the engine orders its additions, which differs".to_owned(),
+        )),
+        ("MIN" | "MAX", BigqueryType::Float64, []) => Err(outside_function(
+            name,
+            "BigQuery's MIN and MAX return NaN for a NaN input, while DuckDB orders NaN last"
+                .to_owned(),
+        )),
+        (
+            "MIN" | "MAX",
+            BigqueryType::Int64
+            | BigqueryType::Numeric
+            | BigqueryType::String
+            | BigqueryType::Bytes
+            | BigqueryType::Bool
+            | BigqueryType::Date,
+            [],
+        ) => Ok(typed(format!("{name}({argument}){over}"), data_type)),
+        ("LOGICAL_AND" | "LOGICAL_OR", BigqueryType::Bool, []) => {
+            let duckdb = ["bool_and", "bool_or"][usize::from(matches!(name, "LOGICAL_OR"))];
+            Ok(typed(
+                format!("{duckdb}({argument}){over}"),
+                BigqueryType::Bool,
+            ))
+        }
+        ("BIT_AND" | "BIT_OR" | "BIT_XOR", BigqueryType::Int64, []) => Ok(typed(
+            format!("{}({distinct}{argument}){over}", name.to_ascii_lowercase()),
+            BigqueryType::Int64,
+        )),
+        ("STRING_AGG", BigqueryType::String, rest) => {
+            let delimiter = match rest {
+                [] => quoted_text(","),
+                [delimiter]
+                    if delimiter.data_type == BigqueryType::String
+                        && delimiter.constant.is_some() =>
+                {
+                    rendered(delimiter)
+                }
+                _ => return Err(mismatch()),
+            };
+            let ordering = match call.order {
+                Some(keys) => format!(" ORDER BY {}", key_order(keys, site)?),
+                None => String::new(),
+            };
+            Ok(typed(
+                format!("string_agg({distinct}{argument}, {delimiter}{ordering})"),
+                BigqueryType::String,
+            ))
+        }
+        ("GROUPING", _, []) if !call.distinct => {
+            Ok(typed(format!("GROUPING({argument})"), BigqueryType::Int64))
+        }
+        _ => Err(mismatch()),
+    }
+}
+
+/// An argument's SQL, a known value written as a literal.
+fn sql_of(value: &Emitted) -> String {
+    match value.constant.is_some() {
+        true => rendered(value),
+        false => value.sql.clone(),
+    }
+}
+
+/// INT64 `SUM` raising when the positive or the negative values alone leave INT64, as BigQuery's addition in input order then may.
+fn summed(argument: &str, distinct: &str, over: &str) -> Emitted {
+    let (low, high) = (i64::MIN, i64::MAX);
+    let part =
+        |sign: &str| format!("sum({distinct}{argument}) FILTER (WHERE {argument} {sign} 0){over}");
+    typed(
+        format!(
+            "CAST((CASE WHEN {} > {high} OR {} < {low} THEN error({}) ELSE sum({distinct}{argument}){over} END) AS {})",
+            part(">"),
+            part("<"),
+            quoted_text(INTEGER_OVERFLOW_ERROR),
+            BigqueryType::Int64.duckdb_name()
+        ),
+        BigqueryType::Int64,
+    )
+}

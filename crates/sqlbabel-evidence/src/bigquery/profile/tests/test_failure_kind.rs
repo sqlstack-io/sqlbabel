@@ -29,6 +29,12 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
             expected_kind: Some(ErrorKind::NumericOverflow),
         },
         FailureKindTestCase {
+            description: "a SUM leaving INT64 is a numeric overflow, though its message starts with the aggregate",
+            reason: "invalidQuery",
+            message: "Error in SUM aggregation: integer overflow",
+            expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
             description: "FLOAT64 overflow is a numeric overflow",
             reason: "invalidQuery",
             message: "double overflow: 1e+308 * 10",

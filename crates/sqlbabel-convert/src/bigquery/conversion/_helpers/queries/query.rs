@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, rendered,
 };
+use crate::bigquery::conversion::_helpers::functions::windows::specification;
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::queries::grouping::{
     group_by, groups_under_all, keyable,
@@ -33,8 +34,7 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
     }
 }
 
-/// One query block: `[WITH input AS (...)] SELECT [DISTINCT] ... [FROM input] [WHERE ...] [GROUP BY ...] [HAVING ...]
-/// [QUALIFY ...] [ORDER BY ...] [LIMIT n [OFFSET m]]`.
+/// One query block: `[WITH input AS (...)] SELECT ... [FROM input]` and its filter, grouping, ordering and row-count clauses.
 fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let select = understood(
         payload,
@@ -51,6 +51,7 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             "offset",
             "distinct",
             "with",
+            "windows",
         ],
     )?;
     let _rule = log.rule(QUERY_RULE);
@@ -76,6 +77,13 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         columns,
         ..Scope::default()
     };
+    for window in list(select, "windows") {
+        let window = understood(window, "window", &["name", "spec"])?;
+        scope.windows.push((
+            identifier(field(window, "name"))?,
+            field(window, "spec").clone(),
+        ));
+    }
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut keyed: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
@@ -162,7 +170,23 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         scope: &scope,
         outputs: true,
     };
+    let rows = Site {
+        log,
+        scope: &scope,
+        outputs: false,
+    };
+    let mut windows: Vec<String> = Vec::new();
+    for (name, spec) in &scope.windows {
+        windows.push(format!(
+            "{} AS {}",
+            quoted(name),
+            specification(spec, rows)?.sql
+        ));
+    }
     for (name, keyword) in [("having", "HAVING"), ("qualify", "QUALIFY")] {
+        if matches!(name, "qualify") && !windows.is_empty() {
+            sql.push_str(&format!(" WINDOW {}", windows.join(", ")));
+        }
         if let Some(filter) = clause(select, name)? {
             if let Some(output) = &shadowed {
                 return Err(outside(
@@ -195,13 +219,30 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
 
 /// A select item whose name is also a column's but which is not that column, so a bare name could mean either.
 fn shadowing(outputs: &[(String, Emitted)], columns: &Columns) -> Option<String> {
-    outputs.iter().find_map(|(name, emitted)| {
-        columns
-            .iter()
-            .find(|(column, _)| column.eq_ignore_ascii_case(name))
-            .filter(|(column, _)| emitted.sql != quoted(column))
-            .map(|_| name.clone())
-    })
+    for (name, emitted) in outputs {
+        for (column, _) in columns.iter() {
+            if column.eq_ignore_ascii_case(name) && emitted.sql != quoted(column) {
+                return Some(name.clone());
+            }
+        }
+    }
+    None
+}
+
+/// An aggregate's or a window's ORDER BY keys as [`order`] writes them, refused when one is a constant.
+pub(crate) fn key_order(keys: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    let constant = keys.as_array().is_some_and(|keys| {
+        keys.iter()
+            .any(|key| matches!(node_kind(&key["this"]), Some(("literal", _))))
+    });
+    match constant {
+        true => Err(outside(
+            "ordered",
+            "no rule orders by a constant, which BigQuery and DuckDB need not read alike"
+                .to_owned(),
+        )),
+        false => order(&serde_json::json!({ "expressions": keys }), site),
+    }
 }
 
 /// A LIMIT or OFFSET count, which BigQuery takes as a non-negative integer literal.
@@ -307,7 +348,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal>
 }
 
 /// `ORDER BY` keys, each with its direction; NULLs sort as the session's null order puts them, which the policy pins to BigQuery's.
-fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
+pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
     let order_by = understood(order_by, "order_by", &["expressions"])?;
     let mut keys: Vec<String> = Vec::new();
     for ordered in list(order_by, "expressions") {

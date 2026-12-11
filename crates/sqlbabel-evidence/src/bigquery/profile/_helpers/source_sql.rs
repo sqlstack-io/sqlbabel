@@ -4,8 +4,7 @@ use crate::cases::main::case_query::case_query;
 use crate::cases::models::{CaseDefinition, Spelling};
 use crate::constants::{INPUT_RELATION, ORDINAL_COLUMN};
 
-/// `WITH input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL SELECT 2, CAST(v AS T) ...) <query>`; a query's
-/// own leading `WITH [RECURSIVE]` joins that one, since BigQuery reads a second `WITH` as an error.
+/// `WITH input AS (SELECT 1 AS ordinal, ...) <query>`, splicing the query's own leading `WITH [RECURSIVE]` into it.
 pub(crate) fn union_source_sql(case: &CaseDefinition, spelling: Spelling) -> String {
     let body: String = case_query(case, spelling);
     if case.rows.is_empty() {
