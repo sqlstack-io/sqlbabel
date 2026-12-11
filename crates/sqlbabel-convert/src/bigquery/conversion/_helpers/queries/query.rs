@@ -8,6 +8,9 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, rendered,
 };
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
+use crate::bigquery::conversion::_helpers::queries::grouping::{
+    group_by, groups_under_all, keyable,
+};
 use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -30,12 +33,25 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
     }
 }
 
-/// One query block: `[WITH input AS (...)] SELECT ... [FROM input] [WHERE ...] [ORDER BY ...]`.
+/// One query block: `[WITH input AS (...)] SELECT [DISTINCT] ... [FROM input] [WHERE ...] [GROUP BY ...] [HAVING ...]
+/// [QUALIFY ...] [ORDER BY ...] [LIMIT n [OFFSET m]]`.
 fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Refusal> {
     let select = understood(
         payload,
         "select",
-        &["expressions", "from", "where_clause", "order_by", "with"],
+        &[
+            "expressions",
+            "from",
+            "where_clause",
+            "group_by",
+            "having",
+            "qualify",
+            "order_by",
+            "limit",
+            "offset",
+            "distinct",
+            "with",
+        ],
     )?;
     let _rule = log.rule(QUERY_RULE);
     let (prefix, fixture) = match field(select, "with") {
@@ -61,12 +77,15 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         ..Scope::default()
     };
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    let mut keyed: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
         if let Some(("star", star)) = node_kind(item) {
             understood(star, "star", &[])?;
             outputs.extend(scope.columns.iter().map(column_output));
+            keyed.resize(outputs.len(), true);
             continue;
         }
+        keyed.push(groups_under_all(item));
         let site = Site {
             log,
             scope: &scope,
@@ -81,7 +100,17 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         .iter()
         .map(|(name, emitted)| format!("{} AS {}", output(emitted), quoted(name)))
         .collect();
-    let mut sql = format!("{prefix}SELECT {}", items.join(", "));
+    let distinct = flag(select, "distinct");
+    if distinct {
+        for (_, emitted) in &outputs {
+            keyable(emitted.data_type)?;
+        }
+    }
+    let mut sql = format!(
+        "{prefix}SELECT {}{}",
+        ["", "DISTINCT "][usize::from(distinct)],
+        items.join(", ")
+    );
     if let Some(source) = source {
         sql.push_str(&format!(" FROM {source}"));
     }
@@ -104,6 +133,12 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
             }
         }
     }
+    if let Some(keys) = select.get("group_by").filter(|keys| !keys.is_null()) {
+        sql.push_str(&format!(
+            " GROUP BY {}",
+            group_by(keys, &outputs, &keyed, row)?
+        ));
+    }
     if let Some((name, emitted)) = outputs
         .iter()
         .find(|(_, emitted)| emitted.data_type.range_element().is_some())
@@ -120,16 +155,75 @@ fn select(payload: &Value, log: &ProvenanceLog) -> Result<(String, Columns), Ref
         .iter()
         .map(|(name, emitted)| (name.clone(), result_type(emitted.data_type)))
         .collect();
+    let shadowed = shadowing(&outputs, &scope.columns);
     scope.outputs = outputs;
+    let named = Site {
+        log,
+        scope: &scope,
+        outputs: true,
+    };
+    for (name, keyword) in [("having", "HAVING"), ("qualify", "QUALIFY")] {
+        if let Some(filter) = clause(select, name)? {
+            if let Some(output) = &shadowed {
+                return Err(outside(
+                    name,
+                    format!(
+                        "the select item `{output}` shares its name with a column {keyword} could read"
+                    ),
+                ));
+            }
+            let condition = expression(filter, named)?;
+            if !matches!(condition.data_type, BigqueryType::Bool | BigqueryType::Null) {
+                return Err(outside(
+                    name,
+                    format!("{keyword} reads a BOOL, not {}", condition.data_type.name()),
+                ));
+            }
+            sql.push_str(&format!(" {keyword} {}", condition.sql));
+        }
+    }
     if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
-        let ordering = Site {
-            log,
-            scope: &scope,
-            outputs: true,
-        };
-        sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
+        sql.push_str(&format!(" ORDER BY {}", order(order_by, named)?));
+    }
+    for (name, keyword) in [("limit", "LIMIT"), ("offset", "OFFSET")] {
+        if let Some(count) = clause(select, name)? {
+            sql.push_str(&format!(" {keyword} {}", row_count(count, name)?));
+        }
     }
     Ok((sql, columns))
+}
+
+/// A select item whose name is also a column's but which is not that column, so a bare name could mean either.
+fn shadowing(outputs: &[(String, Emitted)], columns: &Columns) -> Option<String> {
+    outputs.iter().find_map(|(name, emitted)| {
+        columns
+            .iter()
+            .find(|(column, _)| column.eq_ignore_ascii_case(name))
+            .filter(|(column, _)| emitted.sql != quoted(column))
+            .map(|_| name.clone())
+    })
+}
+
+/// A LIMIT or OFFSET count, which BigQuery takes as a non-negative integer literal.
+fn row_count(count: &Value, name: &str) -> Result<String, Refusal> {
+    match node_kind(count) {
+        Some(("literal", literal))
+            if literal.get("literal_type").and_then(Value::as_str) == Some("number") =>
+        {
+            match literal.get("value").and_then(Value::as_str) {
+                Some(digits)
+                    if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) =>
+                {
+                    Ok(digits.to_owned())
+                }
+                _ => Err(refused(name, format!("no rule converts this {name} count"))),
+            }
+        }
+        _ => Err(refused(
+            name,
+            format!("no rule converts a {name} count other than an integer literal"),
+        )),
+    }
 }
 
 /// The refusal of FROM reading anything but the input fixture or GAP_FILL over it.
@@ -218,12 +312,11 @@ fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
     let mut keys: Vec<String> = Vec::new();
     for ordered in list(order_by, "expressions") {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-        if !field(ordered, "nulls_first").is_null() {
-            return Err(refused(
-                "ordered",
-                "no rule converts NULLS FIRST or NULLS LAST".to_owned(),
-            ));
-        }
+        let nulls = match field(ordered, "nulls_first").as_bool() {
+            Some(true) => " NULLS FIRST",
+            Some(false) => " NULLS LAST",
+            None => "",
+        };
         let key = expression(field(ordered, "this"), site)?;
         if key.data_type == BigqueryType::Float64 {
             return Err(outside(
@@ -231,10 +324,8 @@ fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
                 "no rule orders FLOAT64 values, which may be NaN".to_owned(),
             ));
         }
-        keys.push(match flag(ordered, "desc") {
-            true => format!("{} DESC", key.sql),
-            false => key.sql,
-        });
+        let direction = ["", " DESC"][usize::from(flag(ordered, "desc"))];
+        keys.push(format!("{}{direction}{nulls}", key.sql));
     }
     Ok(keys.join(", "))
 }

@@ -8,6 +8,42 @@ pub const MAX_TREE_DEPTH: usize = 128;
 pub const FIXTURE_RULE: &str = "bigquery.fixture";
 /// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
 pub const QUERY_RULE: &str = "bigquery.query";
+/// BigQuery's aggregate functions, which `GROUP BY ALL` leaves out of its keys.
+pub const AGGREGATE_FUNCTIONS: &[&str] = &[
+    "ANY_VALUE",
+    "APPROX_COUNT_DISTINCT",
+    "APPROX_QUANTILES",
+    "APPROX_TOP_COUNT",
+    "APPROX_TOP_SUM",
+    "ARRAY_AGG",
+    "ARRAY_CONCAT_AGG",
+    "AVG",
+    "BIT_AND",
+    "BIT_OR",
+    "BIT_XOR",
+    "CORR",
+    "COUNT",
+    "COUNTIF",
+    "COVAR_POP",
+    "COVAR_SAMP",
+    "GROUPING",
+    "LOGICAL_AND",
+    "LOGICAL_OR",
+    "MAX",
+    "MAX_BY",
+    "MIN",
+    "MIN_BY",
+    "STDDEV",
+    "STDDEV_POP",
+    "STDDEV_SAMP",
+    "STRING_AGG",
+    "SUM",
+    "VAR_POP",
+    "VAR_SAMP",
+    "VARIANCE",
+];
+/// The `GROUP BY` constructs whose arguments are keys or sets of keys, as the parser names them.
+pub const GROUPING_CONSTRUCTS: &[&str] = &["ROLLUP", "CUBE", "GROUPING SETS"];
 /// The rule writing a literal.
 pub const LITERAL_RULE: &str = "bigquery.literal";
 /// The rule writing `CAST` and `SAFE_CAST`.
