@@ -705,6 +705,7 @@ reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table
 "translation/functions/decode-cs.rows.np.hand.toml#p001" = "charset_coding"
 "translation/functions/encode.rows.np.hand.toml#p001" = "charset_coding"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
+"translation/functions/from-json.more.np.hand.toml#p006" = "json_fidelity"
 "translation/functions/from-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
 "translation/functions/from-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
 "translation/functions/ip-as-binary.rows.np.hand.toml#p001" = "ip_text"
