@@ -6,8 +6,11 @@ from pathlib import Path
 
 from scripts.bigquery_case_sets._helpers.unicode import (
     case_sets,
+    casefold_special,
+    compatibility_special,
     folded_into_ascii,
     normalized_since,
+    quick_check_unstable,
     ranges,
 )
 from scripts.bigquery_case_sets.constants import DUCKDB_UNICODE, HEADER, LATEST_UNICODE
@@ -51,6 +54,30 @@ def sets_text(ucd: Path) -> str:
                     "compose with the character before them."
                 ),
                 points=folded_into_ascii(ucd=ucd, latest=LATEST_UNICODE),
+            ),
+            rust_ranges(
+                name="NFKC_SPECIAL",
+                doc=(
+                    "Characters NFKC maps unlike NFC: their compatibility decomposition differs "
+                    "from their canonical one."
+                ),
+                points=compatibility_special(ucd=ucd, latest=LATEST_UNICODE),
+            ),
+            rust_ranges(
+                name="CASEFOLD_SPECIAL",
+                doc="Characters whose BigQuery case folding differs from DuckDB's lower.",
+                points=casefold_special(ucd=ucd, base=DUCKDB_UNICODE, latest=LATEST_UNICODE),
+            ),
+            *(
+                rust_ranges(
+                    name=f"{form}_UNSTABLE",
+                    doc=(
+                        f"Characters {form} may change, reorder or compose: {form}_QC No or "
+                        "Maybe, or a combining class."
+                    ),
+                    points=quick_check_unstable(ucd=ucd, latest=LATEST_UNICODE, form=form),
+                )
+                for form in ("NFC", "NFKC", "NFD", "NFKD")
             ),
         ]
     )

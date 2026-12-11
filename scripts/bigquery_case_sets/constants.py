@@ -10,6 +10,7 @@ UCD_URL: str = "https://www.unicode.org/Public/{version}/ucd/{name}"
 UNICODE_DATA: str = "UnicodeData.txt"
 SPECIAL_CASING: str = "SpecialCasing.txt"
 NORMALIZATION_PROPS: str = "DerivedNormalizationProps.txt"
+CASE_FOLDING: str = "CaseFolding.txt"
 ASCII_END: int = 0x80
 PINNED_SHA256: dict[tuple[str, str], str] = {
     (DUCKDB_UNICODE, UNICODE_DATA): (
@@ -23,6 +24,9 @@ PINNED_SHA256: dict[tuple[str, str], str] = {
     ),
     (LATEST_UNICODE, NORMALIZATION_PROPS): (
         "98ac7f67d985fe781e317f6182e885e94cabb0c314769e6dd73e48b226931ccd"
+    ),
+    (LATEST_UNICODE, CASE_FOLDING): (
+        "a004797658a457bec4dc11683e39f69249ea3b595b752dbea6721c4c9f587b0d"
     ),
 }
 CAPITAL_SIGMA: int = 0x03A3

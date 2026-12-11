@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterator
 from pathlib import Path
 
 from scripts.bigquery_case_sets.constants import (
     ASCII_END,
     CAPITAL_SIGMA,
+    CASE_FOLDING,
     COMBINING_FIELD,
     DECOMPOSITION_FIELD,
     HEX_BASE,
@@ -115,13 +117,9 @@ def folded_into_ascii(*, ucd: Path, latest: str) -> set[int]:
     (NFKC_QC Maybe).
     """
     points: set[int] = set()
-    for line in pinned_text(ucd=ucd, version=latest, name=NORMALIZATION_PROPS).splitlines():
-        data: str = line.split("#")[0].strip()
-        if not data:
-            continue
-        fields: list[str] = [field.strip() for field in data.split(";")]
-        low, _, high = fields[0].partition("..")
-        span: range = range(int(low, HEX_BASE), int(high or low, HEX_BASE) + 1)
+    for span, fields in property_spans(
+        text=pinned_text(ucd=ucd, version=latest, name=NORMALIZATION_PROPS)
+    ):
         if fields[1] == "NFKC_QC" and fields[2] == "M":
             points.update(span)
         if fields[1] == "NFKC_CF":
@@ -130,6 +128,93 @@ def folded_into_ascii(*, ucd: Path, latest: str) -> set[int]:
             if not folded or any(code < ASCII_END for code in folded):
                 points.update(span)
     return {point for point in points if point >= ASCII_END}
+
+
+def property_spans(*, text: str) -> Iterator[tuple[range, list[str]]]:
+    """Each data line of a derived property file: its code points and its fields."""
+    for line in text.splitlines():
+        data: str = line.split("#")[0].strip()
+        if not data:
+            continue
+        fields: list[str] = [field.strip() for field in data.split(";")]
+        low, _, high = fields[0].partition("..")
+        yield range(int(low, HEX_BASE), int(high or low, HEX_BASE) + 1), fields
+
+
+def compatibility_special(*, ucd: Path, latest: str) -> set[int]:
+    """Characters NFKC maps unlike NFC.
+
+    The full compatibility decomposition of each differs from its full canonical one.
+    """
+    mappings: dict[int, list[str]] = {}
+    for line in pinned_text(ucd=ucd, version=latest, name=UNICODE_DATA).splitlines():
+        fields: list[str] = line.split(";")
+        if fields[DECOMPOSITION_FIELD]:
+            mappings[int(fields[0], HEX_BASE)] = fields[DECOMPOSITION_FIELD].split()
+
+    def full(point: int, *, compatibility: bool) -> list[int]:
+        parts: list[str] | None = mappings.get(point)
+        if not parts or (parts[0].startswith("<") and not compatibility):
+            return [point]
+        return [
+            code
+            for part in parts
+            if not part.startswith("<")
+            for code in full(int(part, HEX_BASE), compatibility=compatibility)
+        ]
+
+    return {
+        point
+        for point in mappings
+        if full(point, compatibility=True) != full(point, compatibility=False)
+    }
+
+
+def casefold_special(*, ucd: Path, base: str, latest: str) -> set[int]:
+    """Characters whose BigQuery case folding differs from DuckDB's lower.
+
+    Each folds unlike its simple lowercase, or its simple lowercase changed since `base`.
+    """
+    base_lower: dict[int, int] = simple_mappings(
+        text=pinned_text(ucd=ucd, version=base, name=UNICODE_DATA), field=LOWER_FIELD
+    )
+    latest_lower: dict[int, int] = simple_mappings(
+        text=pinned_text(ucd=ucd, version=latest, name=UNICODE_DATA), field=LOWER_FIELD
+    )
+    folds: dict[int, list[int]] = {}
+    for span, fields in property_spans(
+        text=pinned_text(ucd=ucd, version=latest, name=CASE_FOLDING)
+    ):
+        if fields[1] in {"C", "F"}:
+            folds[span.start] = [int(code, HEX_BASE) for code in fields[2].split()]
+    folded: set[int] = {
+        point
+        for point in folds.keys() | latest_lower.keys()
+        if folds.get(point, [point]) != [latest_lower.get(point, point)]
+    }
+    return folded | changed(base=base_lower, latest=latest_lower)
+
+
+def quick_check_unstable(*, ucd: Path, latest: str, form: str) -> set[int]:
+    """Characters normalizing to `form` may change, reorder or compose.
+
+    Each has the quick check property `<form>_QC` No or Maybe, or a combining class; text holding
+    none of them is already in that form.
+    """
+    points: set[int] = {
+        int(fields[0], HEX_BASE)
+        for fields in (
+            line.split(";")
+            for line in pinned_text(ucd=ucd, version=latest, name=UNICODE_DATA).splitlines()
+        )
+        if fields[COMBINING_FIELD] != "0"
+    }
+    for span, fields in property_spans(
+        text=pinned_text(ucd=ucd, version=latest, name=NORMALIZATION_PROPS)
+    ):
+        if fields[1] == f"{form}_QC" and fields[2] in {"N", "M"}:
+            points.update(span)
+    return points
 
 
 def ranges(points: set[int]) -> list[tuple[int, int]]:

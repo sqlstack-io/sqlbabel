@@ -1,4 +1,4 @@
-//! NORMALIZE, NORMALIZE_AND_CASEFOLD and CONTAINS_SUBSTR. DuckDB normalizes only to NFC, so NFC is DuckDB's, raising the `unicode_normalization` divergence for a character added since DuckDB's Unicode; every other form, and case folding, holds for ASCII text alone and raises the divergence for any other character.
+//! NORMALIZE, NORMALIZE_AND_CASEFOLD and CONTAINS_SUBSTR. DuckDB normalizes only to NFC, so NFC is DuckDB's, and NFKC is too for text holding no character whose compatibility mapping differs; NFD and NFKD leave text alone that holds no character their quick check marks, and case folding is DuckDB's lower for text that NFC also leaves alone and that holds no character folding unlike it. Any other text raises the `unicode_normalization` divergence.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -6,7 +6,10 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, is_null};
 use crate::bigquery::conversion::_helpers::expressions::literals::boolean;
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
-use crate::bigquery::conversion::_helpers::functions::case_sets::{FOLDED_INTO_ASCII, NFC_ADDED};
+use crate::bigquery::conversion::_helpers::functions::case_sets::{
+    CASEFOLD_SPECIAL, FOLDED_INTO_ASCII, NFC_ADDED, NFC_UNSTABLE, NFD_UNSTABLE, NFKC_SPECIAL,
+    NFKC_UNSTABLE, NFKD_UNSTABLE,
+};
 use crate::bigquery::conversion::_helpers::functions::strings::{character_class, in_ranges};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
@@ -131,39 +134,30 @@ fn normalized(
     if is_null(&x) {
         return Ok(null_of(BigqueryType::String));
     }
-    let nfc = form == FORMS[0] && !casefold;
-    let (result, message, test) = match nfc {
-        true => (
-            format!("nfc_normalize({})", x.sql),
-            format!(
-                "{UNICODE_NORMALIZATION_DIVERGENCE}: {name} of a character added since DuckDB's Unicode"
-            ),
-            part(
-                &x,
-                |constant| matches!(constant, Constant::Text(text) if text.chars().any(|character| in_ranges(character, NFC_ADDED))),
-                format!(
-                    "regexp_matches({}, '{}')",
-                    x.sql,
-                    character_class(NFC_ADDED)
-                ),
-            ),
-        ),
-        false => (
-            match casefold {
-                true => format!("lower({})", x.sql),
-                false => x.sql.clone(),
-            },
-            format!(
-                "{UNICODE_NORMALIZATION_DIVERGENCE}: {name} {form} of a character outside ASCII"
-            ),
-            part(
-                &x,
-                |constant| matches!(constant, Constant::Text(text) if !text.is_ascii()),
-                format!("regexp_matches({}, '[^\\x00-\\x7f]')", x.sql),
-            ),
-        ),
+    let unstable = match form.as_str() {
+        "NFC" => NFC_UNSTABLE,
+        "NFKC" => NFKC_UNSTABLE,
+        "NFD" => NFD_UNSTABLE,
+        _ => NFKD_UNSTABLE,
     };
-    let test = conditions(vec![test]);
+    let (result, sets): (String, [&[(u32, u32)]; 2]) = match (form.as_str(), casefold) {
+        (_, true) => (format!("lower({})", x.sql), [CASEFOLD_SPECIAL, unstable]),
+        ("NFC", false) => (format!("nfc_normalize({})", x.sql), [NFC_ADDED, &[]]),
+        ("NFKC", false) => (
+            format!("nfc_normalize({})", x.sql),
+            [NFKC_SPECIAL, NFC_ADDED],
+        ),
+        _ => (x.sql.clone(), [unstable, &[]]),
+    };
+    let ranges: Vec<(u32, u32)> = sets.concat();
+    let test = conditions(vec![part(
+        &x,
+        |constant| matches!(constant, Constant::Text(text) if text.chars().any(|character| in_ranges(character, &ranges))),
+        format!("regexp_matches({}, '{}')", x.sql, character_class(&ranges)),
+    )]);
+    let message = format!(
+        "{UNICODE_NORMALIZATION_DIVERGENCE}: {name} {form} of a character DuckDB does not normalize alike"
+    );
     if test.is_some() {
         site.log
             .divergence(UNICODE_NORMALIZATION_DIVERGENCE, &format!("fn:{name}"));

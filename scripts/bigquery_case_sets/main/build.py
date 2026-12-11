@@ -8,6 +8,7 @@ from pathlib import Path
 
 from scripts.bigquery_case_sets._helpers.rendering import sets_text
 from scripts.bigquery_case_sets.constants import (
+    CASE_FOLDING,
     DUCKDB_UNICODE,
     LATEST_UNICODE,
     NORMALIZATION_PROPS,
@@ -27,6 +28,7 @@ def run_build(argv: list[str] | None = None) -> int:
             (LATEST_UNICODE, UNICODE_DATA),
             (LATEST_UNICODE, SPECIAL_CASING),
             (LATEST_UNICODE, NORMALIZATION_PROPS),
+            (LATEST_UNICODE, CASE_FOLDING),
         )
     )
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
