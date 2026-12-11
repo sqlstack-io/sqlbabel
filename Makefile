@@ -417,7 +417,7 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 # The other source dialects' recorded translations, each replayed under its own policy and measured
 # against coverage/translation-<dialect>/results-baseline.json and the baseline at RESULTS_BASE.
 # Rules and equivalences are Snowflake's, so --require-verified applies to its replay only.
-VERIFY_DIALECTS ?= databricks postgres sqlite bigquery duckdb
+VERIFY_DIALECTS ?= databricks postgres sqlite bigquery duckdb clickhouse
 DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
 DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 # A dialect's verify also writes the bytes of DuckDB SQL each converted case emits. A dialect opts into

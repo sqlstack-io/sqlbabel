@@ -12,7 +12,8 @@ file lists only what differs.
   its default settings in UTC (`clickhouse-default-v1` in
   `crates/sqlbabel-policy/policy-clickhouse.toml`). Only output settings go with a statement:
   `JSONCompactEachRowWithNamesAndTypes` with 64-bit integers, floats, decimals and denormals quoted,
-  so every cell is the server's own text. The settings a result depends on are read from a fresh
+  and date times in ISO form (`YYYY-MM-DDThh:mm:ss[.f]Z`, the instant in UTC), so every cell is the
+  server's own text. The settings a result depends on are read from a fresh
   session into `convert/clickhouse/session_defaults.json` and must equal the profile's pins. Each
   statement was recorded twice in shuffled orders; the second pass is under
   `convert/clickhouse/repeats/` and agrees with the first. `sqlbabel verify --evidence
@@ -21,10 +22,12 @@ file lists only what differs.
   case shares (`WITH input AS (SELECT * FROM values('ordinal UInt32, …', …))`).
 - Result types: a column's type is stored as the profile reads it, `Nullable(...)` and
   `LowCardinality(...)` dropped, upper case without spaces, a `'UTC'` zone dropped, so
-  `Nullable(Decimal(9, 2))` is `DECIMAL(9,2)`. A result whose type the profile cannot read (Int256,
-  BFloat16, Time, Interval, a DateTime in another zone, arrays, tuples, maps and variants) or whose
-  text is not UTF-8 is not imported, and its case stays pending; every such case is refused by the
-  conversion.
+  `Nullable(Decimal(9, 2))` is `DECIMAL(9,2)`. A DateTime or DateTime64 in another zone keeps its
+  zone, `DATETIME('ASIA/KOLKATA')`, and is stored as its instant; the policy equates only
+  Asia/Kolkata's with DuckDB's TIMESTAMPTZ. A result whose type the profile cannot read (Int256,
+  BFloat16, Time, Interval, arrays, tuples, maps and variants), whose value its type's decoding does
+  not hold (a UInt128 beyond 38 digits) or whose text is not UTF-8 is not imported, and its case stays pending; every such case is refused by the conversion. The
+  journal lines of the ones recorded are under the evidence's `convert/clickhouse/unimported/`.
 - A refused input fixture names no construct of the measured query, so it counts against every
   form its statement links to, the SELECT shell and ORDER BY included.
 - `form-links.toml`: how operators, clauses, casts, lexical spellings and the query shell link to

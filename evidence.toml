@@ -8,8 +8,8 @@ commit = "3ef4f942aa61ce76f7d21bdcf48f531558b10717"
 content_sha256 = "6e9fdd819b7034b7b422a315a2a9df1f77bb2e37a04bcdbea484d4116b29b7aa"
 
 [pins.clickhouse]
-commit = "e4cde3e0f1c5640c2d51286563e3fdc240d88f18"
-content_sha256 = "5e76863d8ea8a8f985d85b046f3f6e154ad3eda986371b44dd2c0273148a1332"
+commit = "e29493259c2931b4a91d9eb9a823c0d70e68e937"
+content_sha256 = "5e853d7b68cabb0614ca9c69923021b851bc4a582d71de53766a0e1db7ec9ddd"
 
 [pins.databricks]
 commit = "cec1bcc87701f0d45902655caad764f12e0df0d8"
