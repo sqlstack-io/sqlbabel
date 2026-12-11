@@ -6,6 +6,7 @@ use sqlbabel_blocks::blocks::main::column_type::column_type;
 use sqlbabel_blocks::blocks::main::quoted_identifier::quoted_identifier;
 use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_blocks::semi_structured::main::json_guarded::json_guarded;
+use sqlbabel_blocks::semi_structured::models::JsonCheck;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::constants::NEEDS_DIVERGENCE;
@@ -83,7 +84,12 @@ pub(crate) fn project_call(
     if returns == SnowflakeType::SemiStructured {
         rely_on(JSON_FIDELITY, construct, site.context)?;
         return Ok(Emitted::new(
-            json_guarded(&format!("CAST({call} AS VARCHAR)"), false, None, log),
+            json_guarded(
+                &format!("CAST({call} AS VARCHAR)"),
+                false,
+                JsonCheck::Snowflake(None),
+                log,
+            ),
             returns,
         ));
     }

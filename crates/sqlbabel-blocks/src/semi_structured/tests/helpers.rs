@@ -3,6 +3,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use crate::macros::main::helper_statements::helper_statements;
 use crate::semi_structured::main::json_guarded::json_guarded;
 use crate::semi_structured::main::json_serialized::json_serialized;
+use crate::semi_structured::models::JsonCheck;
 
 /// Objects nested `depth` deep, each listing key b before key a.
 pub(crate) fn nested_document(depth: usize) -> String {
@@ -22,7 +23,10 @@ pub(crate) fn sorted_document(depth: usize) -> String {
 pub(crate) fn written_sql(document: &str) -> String {
     let log = ProvenanceLog::default();
     let literal = format!("'{}'", document.replace('\'', "''"));
-    json_serialized(&json_guarded(&literal, false, None, &log), &log)
+    json_serialized(
+        &json_guarded(&literal, false, JsonCheck::Snowflake(None), &log),
+        &log,
+    )
 }
 
 /// What DuckDB returns for `sql`, and its error when it raises.

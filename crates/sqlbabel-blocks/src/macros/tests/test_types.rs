@@ -45,6 +45,16 @@ pub(crate) struct EscapeCallsTestCase {
     pub(crate) expected_calls: usize,
 }
 
+/// JSON text, what the Databricks read checks give for it, and what Snowflake's gives.
+pub(crate) struct JacksonReadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) text: &'static str,
+    /// The JSON the Databricks read checks read, or the tagged message they raise.
+    pub(crate) expected_outcome: Result<Option<&'static str>, &'static str>,
+    /// The JSON `json_checked_v2` reads, or the tagged message it raises.
+    pub(crate) expected_snowflake_outcome: Result<Option<&'static str>, &'static str>,
+}
+
 /// Text a TRY_PARSE_JSON read checks, and what every version of the read check gives for it.
 pub(crate) struct JsonReadTestCase {
     pub(crate) description: &'static str,

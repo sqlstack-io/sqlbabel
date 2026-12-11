@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.72.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.71.0...v0.72.0) (2026-12-10)
+
+
+### Features
+
+* **databricks:** write quoted strings and DOUBLE, DECIMAL, DATE and TIMESTAMP fields in TO_CSV and TO_JSON ([#637](https://github.com/sqlstack-io/sqlbabel/issues/637)) ([af3ba7b](https://github.com/sqlstack-io/sqlbabel/commit/af3ba7bda5edb3467d884d11a965655288f509e7))
+* **duckdb:** convert joins, CTEs, subqueries and table functions to BigQuery ([#636](https://github.com/sqlstack-io/sqlbabel/issues/636)) ([c6d5243](https://github.com/sqlstack-io/sqlbabel/commit/c6d5243cbaa947a7f9bfa820b62ad3a020ff7423))
+
 ## [0.71.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.70.0...v0.71.0) (2026-12-10)
 
 
