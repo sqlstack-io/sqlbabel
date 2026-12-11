@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, rendered,
 };
+use crate::bigquery::conversion::_helpers::functions::arrays::written;
 use crate::bigquery::conversion::_helpers::functions::windows::specification;
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::queries::grouping::{
@@ -300,6 +301,7 @@ fn output(emitted: &Emitted) -> String {
     let data_type = result_type(emitted.data_type);
     match (emitted.data_type, emitted.constant.is_some()) {
         (BigqueryType::Null, _) => format!("CAST(NULL AS {})", data_type.duckdb_name()),
+        (array, _) if array.array_element().is_some() => written(emitted),
         (_, true) => rendered(emitted),
         _ => emitted.sql.clone(),
     }

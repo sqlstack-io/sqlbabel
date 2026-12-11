@@ -1,4 +1,5 @@
 pub(crate) mod aggregates;
+pub(crate) mod arrays;
 pub(crate) mod buckets;
 pub(crate) mod calls;
 pub(crate) mod case_sets;

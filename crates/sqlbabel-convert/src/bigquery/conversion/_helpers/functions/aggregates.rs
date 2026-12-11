@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, rendered};
+use crate::bigquery::conversion::_helpers::functions::windows::count;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
 use crate::bigquery::conversion::_helpers::support::guards::{quoted_text, typed};
@@ -20,7 +21,8 @@ struct Call<'a> {
     args: &'a [Value],
     distinct: bool,
     order: Option<&'a Value>,
-    limit: bool,
+    limit: Option<&'a Value>,
+    ignore_nulls: bool,
     /// The ` OVER (...)` each DuckDB aggregate call takes, empty outside a window.
     over: &'a str,
 }
@@ -39,7 +41,8 @@ pub(crate) fn plain_aggregate(
                 args,
                 distinct: false,
                 order: None,
-                limit: false,
+                limit: None,
+                ignore_nulls: false,
                 over: "",
             },
             site,
@@ -68,7 +71,8 @@ pub(crate) fn windowed_aggregate(
                 args,
                 distinct: false,
                 order: None,
-                limit: false,
+                limit: None,
+                ignore_nulls: false,
                 over,
             },
             site,
@@ -97,7 +101,7 @@ pub(crate) fn aggregate_node(
     let call = understood(
         inner,
         "aggregate_function",
-        &["name", "args", "set_quantifier", "limit"],
+        &["name", "args", "set_quantifier", "limit", "ignore_nulls"],
     )?;
     let name = field(call, "name")
         .as_str()
@@ -112,7 +116,8 @@ pub(crate) fn aggregate_node(
     aggregate(
         &Call {
             distinct: field(call, "set_quantifier").as_str() == Some("distinct"),
-            limit: !field(call, "limit").is_null(),
+            limit: Some(field(call, "limit")).filter(|limit| !limit.is_null()),
+            ignore_nulls: field(call, "ignore_nulls").as_bool() == Some(true),
             args: list(call, "args"),
             order,
             name,
@@ -137,6 +142,8 @@ fn known(name: &str) -> bool {
             | "BIT_OR"
             | "BIT_XOR"
             | "STRING_AGG"
+            | "ARRAY_AGG"
+            | "ARRAY_CONCAT_AGG"
             | "GROUPING"
     )
 }
@@ -144,13 +151,32 @@ fn known(name: &str) -> bool {
 fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(AGGREGATE_RULE);
     let name = call.name.as_str();
-    if call.limit {
+    let collects = matches!(name, "ARRAY_AGG" | "ARRAY_CONCAT_AGG");
+    let limit = match (call.limit, collects) {
+        (None, _) => String::new(),
+        (Some(limit), true) => match count(limit) {
+            Some(rows) => format!("[1:{rows}]"),
+            None => {
+                return Err(outside_function(
+                    name,
+                    format!("no rule converts {name} with a LIMIT other than a row count"),
+                ));
+            }
+        },
+        (Some(_), false) => {
+            return Err(outside_function(
+                name,
+                format!("DuckDB's {name} takes no LIMIT"),
+            ));
+        }
+    };
+    if call.ignore_nulls && !matches!(name, "ARRAY_AGG") {
         return Err(outside_function(
             name,
-            format!("DuckDB's {name} takes no LIMIT"),
+            format!("no rule converts {name} with IGNORE NULLS"),
         ));
     }
-    if call.order.is_some() && !matches!(name, "STRING_AGG") {
+    if call.order.is_some() && !collects && !matches!(name, "STRING_AGG") {
         return Err(outside_function(
             name,
             format!("no rule orders the input of {name}"),
@@ -195,6 +221,10 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let argument = sql_of(value);
     let data_type = value.data_type;
     let over = call.over;
+    let ordering = match call.order {
+        Some(keys) => format!(" ORDER BY {}", key_order(keys, site)?),
+        None => String::new(),
+    };
     match (name, data_type, rest) {
         ("COUNT", _, []) => Ok(typed(
             format!("COUNT({distinct}{argument}){over}"),
@@ -253,19 +283,50 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 }
                 _ => return Err(mismatch()),
             };
-            let ordering = match call.order {
-                Some(keys) => format!(" ORDER BY {}", key_order(keys, site)?),
-                None => String::new(),
-            };
             Ok(typed(
                 format!("string_agg({distinct}{argument}, {delimiter}{ordering})"),
                 BigqueryType::String,
+            ))
+        }
+        ("ARRAY_AGG", element, []) if BigqueryType::array_of(element).is_some() => {
+            let kept = match call.ignore_nulls {
+                true => format!(" FILTER (WHERE {argument} IS NOT NULL)"),
+                false => String::new(),
+            };
+            Ok(typed(
+                collected(
+                    format!("list({distinct}{argument}{ordering}){kept}{over}"),
+                    &limit,
+                ),
+                BigqueryType::array_of(element).unwrap_or(BigqueryType::ArrayInt64),
+            ))
+        }
+        ("ARRAY_CONCAT_AGG", array, []) if array.array_element().is_some() && !call.distinct => {
+            Ok(typed(
+                format!(
+                    "flatten({})",
+                    collected(
+                        format!(
+                            "list({argument}{ordering}) FILTER (WHERE {argument} IS NOT NULL){over}"
+                        ),
+                        &limit
+                    )
+                ),
+                array,
             ))
         }
         ("GROUPING", _, []) if !call.distinct => {
             Ok(typed(format!("GROUPING({argument})"), BigqueryType::Int64))
         }
         _ => Err(mismatch()),
+    }
+}
+
+/// A `list(...)` aggregate cut to its first rows by a `[1:n]` LIMIT, if any.
+fn collected(list: String, limit: &str) -> String {
+    match limit.is_empty() {
+        true => list,
+        false => format!("({list}){limit}"),
     }
 }
 

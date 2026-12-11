@@ -138,6 +138,10 @@ pub(crate) fn keyable(data_type: BigqueryType) -> Result<(), Refusal> {
             "group_by",
             "a FLOAT64 key keeps -0.0 or 0.0 as the first row of its group has it, which DuckDB does not".to_owned(),
         )),
+        array if array.array_element().is_some() => Err(outside(
+            "group_by",
+            "BigQuery groups no ARRAY values".to_owned(),
+        )),
         _ => Ok(()),
     }
 }

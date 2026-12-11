@@ -14,6 +14,41 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "GENERATE_ARRAY raises for a step of 0 only when its bounds are not NULL, as BigQuery checks them first",
+            query: "SELECT GENERATE_ARRAY(1, x1, x1) AS r FROM input",
+            expected_select: "WHEN \"x1\" IS NOT NULL AND \"x1\" = 0 THEN error('argument rejected: GENERATE_ARRAY step cannot be 0') ELSE generate_series(1, \"x1\", \"x1\") END)",
+        },
+        ConvertTestCase {
+            description: "ARRAY_SLICE's 0-based offsets become 1-based positions, a negative offset counting from the end in both",
+            query: "SELECT ARRAY_LENGTH(ARRAY_SLICE([1, 2, 3], 1, -1)) AS r FROM input",
+            expected_select: "len(list_slice(CAST([1, 2, 3] AS BIGINT[]), 2, -1)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "ARRAY_AGG with IGNORE NULLS, ORDER BY and LIMIT filters, orders, then keeps the first rows",
+            query: "SELECT ARRAY_LENGTH(ARRAY_AGG(x1 IGNORE NULLS ORDER BY ordinal DESC LIMIT 2)) AS r FROM input",
+            expected_select: "len((list(\"x1\" ORDER BY \"ordinal\" DESC) FILTER (WHERE \"x1\" IS NOT NULL))[1:2]) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "an array literal takes its elements' supertype, and the length of a known array folds",
+            query: "SELECT [1, 2.5] AS r, ARRAY_LENGTH([1, 2]) AS n FROM input",
+            expected_select: "SELECT CAST([1, CAST(2.5 AS DOUBLE)] AS DOUBLE[]) AS \"r\", CAST(2 AS BIGINT) AS \"n\"",
+        },
+        ConvertTestCase {
+            description: "OFFSET counts from 0 and ORDINAL from 1, each raising past the end as BigQuery does",
+            query: "SELECT [x1, 2][OFFSET(1)] AS r, [x1, 2][SAFE_ORDINAL(1)] AS s FROM input",
+            expected_select: "SELECT (CASE WHEN len(CAST([\"x1\", 2] AS BIGINT[])) < 2 THEN error('argument rejected: Array index is out of bounds (overflow)') ELSE CAST([\"x1\", 2] AS BIGINT[])[2] END) AS \"r\", CAST([\"x1\", 2] AS BIGINT[])[1] AS \"s\"",
+        },
+        ConvertTestCase {
+            description: "a result array is written as BigQuery writes it: NULL as empty, and an error for a NULL element",
+            query: "SELECT [x1] AS r FROM input",
+            expected_select: "SELECT (CASE WHEN list_count(CAST([\"x1\"] AS BIGINT[])) < len(CAST([\"x1\"] AS BIGINT[])) THEN error('argument rejected: Array cannot have a null element') ELSE coalesce(CAST([\"x1\"] AS BIGINT[]), []) END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "ARRAY_TO_STRING writes its NULL text in place of each NULL element, which DuckDB's skips",
+            query: "SELECT ARRAY_TO_STRING(['a', NULL], ',', 'N') AS r FROM input",
+            expected_select: "array_to_string(list_transform(CAST(['a', NULL] AS VARCHAR[]), lambda e: coalesce(e, 'N')), ',') AS \"r\"",
+        },
+        ConvertTestCase {
             description: "RANK over a partitioned, ordered window keeps the window as written",
             query: "SELECT x1, RANK() OVER (PARTITION BY x1 ORDER BY ordinal DESC) AS r FROM input",
             expected_select: "rank() OVER (PARTITION BY \"x1\" ORDER BY \"ordinal\" DESC) AS \"r\"",
@@ -481,6 +516,18 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "ARRAY_TO_STRING of a delimiter read per row, whose NULL BigQuery and DuckDB treat apart",
+            query: "SELECT ARRAY_TO_STRING(['a'], CAST(x1 AS STRING)) AS r FROM input",
+            expected_construct: "fn:ARRAY_TO_STRING",
+            expected_reason: "no rule converts ARRAY_TO_STRING of ARRAY<STRING>, STRING",
+        },
+        RefuseTestCase {
+            description: "a cast between arrays of other element types, which BigQuery rejects",
+            query: "SELECT CAST([1.5] AS ARRAY<INT64>) AS r FROM input",
+            expected_construct: "cast:ARRAY",
+            expected_reason: "no rule casts ARRAY<FLOAT64> to ARRAY<INT64>",
+        },
         RefuseTestCase {
             description: "a RANGE offset, which measures the order key's values rather than counting rows",
             query: "SELECT COUNT(x1) OVER (ORDER BY ordinal RANGE 2 PRECEDING) AS r FROM input",
