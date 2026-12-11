@@ -68,8 +68,8 @@ fn declared_clause(count: usize, converting: bool) -> String {
 
 fn tally_line(name: &str, tally: &FormTally, converting: bool) -> String {
     let line = format!(
-        "{name}: {} of {} translatable forms match ({}), {} more within 1 unit in the last place; {} \
-         syntax only, {} refused, {} with unmet obligations, {} with none declared, {} differ, {} \
+        "{name}: {} of {} translatable forms match ({}), {} more whose floats' last digits may differ; \
+         {} syntax only, {} refused, {} with unmet obligations, {} with none declared, {} differ, {} \
          unmeasured; {} of {} catalogued forms not translatable",
         tally.matching,
         tally.translatable,
@@ -93,7 +93,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
     let mut lines: Vec<String> = vec![
         format!(
             "forms: {} of {} translatable catalogue forms translate to DuckDB with results matching \
-             the recordings ({}), and {} more within 1 unit in the last place of their floats; {} \
+             the recordings ({}), and {} more whose floats' last digits may differ; {} \
              syntax only, {} refused, {} differ, {} with no recorded statement",
             report.forms.matching,
             report.forms.translatable,
@@ -106,8 +106,8 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
         ) + &declared_clause(report.forms.matching_with_declared_refusals, converting),
         format!(
             "statements (our recorded statements, not a sample of real-world SQL): {} of \
-             {} return rows matching the recordings ({}), {} more within 1 unit in the last place; {} \
-             more raise the same kind of error, or are refused by both sides ({}); {} link to no form; \
+             {} return rows matching the recordings ({}), {} more whose floats' last digits may differ; \
+             {} more raise the same kind of error, or are refused by both sides ({}); {} link to no form; \
              {} are refused at a setup statement, which leaves their own statements unproven",
             statements.matching_rows,
             statements.recorded,

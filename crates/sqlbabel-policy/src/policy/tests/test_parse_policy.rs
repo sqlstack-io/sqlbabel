@@ -173,12 +173,18 @@ fn given_policy_text_when_parsing_then_schema_and_rules_are_enforced() {
             expected_error: None,
         },
         PolicyTestCase {
-            description: "no divergence lets floats differ by more than one unit in the last place",
+            description: "a divergence may let floats differ in their last 4 bits",
             replace: "failure = \"value\"",
-            with: "failure = \"value\"\nfloat64_ulps = 2",
+            with: "failure = \"value\"\nfloat64_ulps = 16",
+            expected_error: None,
+        },
+        PolicyTestCase {
+            description: "no divergence lets floats differ by more than 16 units in the last place",
+            replace: "failure = \"value\"",
+            with: "failure = \"value\"\nfloat64_ulps = 17",
             expected_error: Some(
-                "the policy file is invalid: divergence `hash` lets floats differ by 2 units in the \
-                 last place; the most is 1",
+                "the policy file is invalid: divergence `hash` lets floats differ by 17 units in the \
+                 last place; the most is 16",
             ),
         },
         PolicyTestCase {

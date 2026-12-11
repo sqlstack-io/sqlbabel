@@ -241,6 +241,12 @@ pub const STRING_FUNCTIONS: &[&str] = &[
 ];
 /// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
+/// The divergence the statistical aggregates rely on: FLOAT64 running sums BigQuery orders and rounds in a way it does not publish.
+pub const FLOAT_AGGREGATE_DIVERGENCE: &str = "float_aggregate_order";
+/// Raised where such an aggregate of finite FLOAT64 values is not finite: its sums overflowed, which DuckDB and BigQuery resolve apart.
+pub const FLOAT_AGGREGATE_OVERFLOW_ERROR: &str = "statement unsupported: no recording shows what BigQuery returns where this aggregate's FLOAT64 sums overflow";
+/// Raised where CORR's covariance is zero, where BigQuery documents NaN that no recording shows.
+pub const CORR_ZERO_COVARIANCE_ERROR: &str = "statement unsupported: no recording shows what BigQuery's CORR returns where the covariance is zero";
 /// The divergence a BYTES regular expression raises where Latin-1 and UTF-8 RE2 fold case apart.
 pub const BYTES_CASE_FOLDING_DIVERGENCE: &str = "bytes_case_folding";
 /// A pattern setting RE2's case-insensitive flag, as `(?i)` or `(?si:`.
