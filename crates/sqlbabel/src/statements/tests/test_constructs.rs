@@ -294,6 +294,24 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             expected_keys: &["cast:OBJECT"],
         },
         ProbedConstructsTestCase {
+            description: "VARIANT_GET's constant type string naming OBJECT keys the OBJECT type",
+            query: "SELECT variant_get ( parse_json ( x1 ) , '$' , 'OBJECT<a: DOUBLE, b: STRING>' ) AS r FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["spelling:object_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "FROM_JSON's constant schema naming OBJECT inside a field keys the OBJECT type",
+            query: "SELECT from_json ( x1 , 'a STRUCT<b: object<c: INT>>' ) AS r FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["spelling:object_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "OBJECT in a string that is no type argument, or in a type argument that is no string literal, keys no OBJECT type",
+            query: "SELECT from_json ( 'OBJECT<a: INT>' , 'a STRING' ) AS r , variant_get ( parse_json ( x1 ) , '$.OBJECT<a>' , 'INT' ) AS s , 'OBJECT<a: INT>' AS t , variant_get ( parse_json ( x1 ) , '$' , concat ( 'OBJECT<' , 'a: INT>' ) ) AS u FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &[],
+        },
+        ProbedConstructsTestCase {
             description: "IN of a list and IN of a query key their own shapes",
             query: "SELECT x1 IN ( 1 , 2 ) AS r FROM input ORDER BY ordinal",
             probed: SHAPE_PROBED,
