@@ -13,7 +13,7 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    AGGREGATE_RULE, AVG_CONSTANT_BOUND, CORR_ZERO_COVARIANCE_ERROR, FLOAT_AGGREGATE_DIVERGENCE,
+    AGGREGATE_RULE, CORR_ZERO_COVARIANCE_ERROR, FLOAT_AGGREGATE_DIVERGENCE,
     FLOAT_AGGREGATE_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
@@ -334,10 +334,9 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 array,
             ))
         }
-        ("AVG", BigqueryType::Float64, []) => Ok(float_aggregate("avg", &[value], site, call)),
-        ("AVG", BigqueryType::Int64, []) => Err(outside_function(
+        ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => Err(outside_function(
             name,
-            "BigQuery's AVG of INT64 matches a FLOAT64 running mean, which can differ from DuckDB's exact average beyond the last digits"
+            "BigQuery's AVG matches a FLOAT64 running mean, which can differ from DuckDB's average beyond the last digits"
                 .to_owned(),
         )),
         (
@@ -378,7 +377,7 @@ fn statistical(kind: BigqueryType) -> bool {
     matches!(kind, BigqueryType::Int64 | BigqueryType::Float64)
 }
 
-/// A FLOAT64 aggregate DuckDB computes from running sums in its own order, relying on the divergence that lets its last bits differ. Over FLOAT64 values that may be infinite or NaN it is NaN where any is, as BigQuery documents for every aggregate but AVG, and raises where finite values give no finite result.
+/// A FLOAT64 aggregate DuckDB computes from running sums in its own order, relying on the divergence that lets its last bits differ. Over FLOAT64 values that may be infinite or NaN it is NaN where any is, as BigQuery documents, and raises where finite values give no finite result.
 fn float_aggregate(
     duckdb: &str,
     arguments: &[&Emitted],
@@ -394,7 +393,7 @@ fn float_aggregate(
     let checked: Vec<&String> = arguments
         .iter()
         .zip(&values)
-        .filter(|(argument, _)| unbounded(argument, matches!(duckdb, "avg")))
+        .filter(|(argument, _)| unbounded(argument))
         .map(|(_, sql)| sql)
         .collect();
     if checked.is_empty() {
@@ -419,27 +418,19 @@ fn float_aggregate(
     let all_finite = format!("bool_and({finite}){pairs}{over}");
     let overflow = format!("error({})", quoted_text(FLOAT_AGGREGATE_OVERFLOW_ERROR));
     typed(
-        match duckdb {
-            "avg" => format!(
-                "(CASE WHEN NOT isfinite({value}) AND {all_finite} THEN {overflow} ELSE {value} END)"
-            ),
-            _ => format!(
-                "(CASE WHEN NOT {all_finite} THEN {value} + CAST('NaN' AS DOUBLE) WHEN NOT isfinite({value}) THEN {overflow} ELSE {value} END)"
-            ),
-        },
+        format!(
+            "(CASE WHEN NOT {all_finite} THEN {value} + CAST('NaN' AS DOUBLE) WHEN NOT isfinite({value}) THEN {overflow} ELSE {value} END)"
+        ),
         BigqueryType::Float64,
     )
 }
 
-/// Whether a FLOAT64 `argument` needs a guard: a column or expression; a known non-finite value outside AVG, whose average DuckDB already returns as BigQuery does; or, for AVG, a known finite value so large that adding a row's copies of it may overflow.
-fn unbounded(argument: &Emitted, average: bool) -> bool {
+/// Whether a FLOAT64 `argument` may be infinite or NaN: a column or expression, or a known non-finite value.
+fn unbounded(argument: &Emitted) -> bool {
     match (&argument.constant, argument.data_type) {
         (_, kind) if kind != BigqueryType::Float64 => false,
         (Some(Constant::Null), _) => false,
-        (Some(Constant::Float(value)), _) => match average {
-            true => value.is_finite() && value.abs() > AVG_CONSTANT_BOUND,
-            false => !value.is_finite(),
-        },
+        (Some(Constant::Float(value)), _) => !value.is_finite(),
         _ => true,
     }
 }

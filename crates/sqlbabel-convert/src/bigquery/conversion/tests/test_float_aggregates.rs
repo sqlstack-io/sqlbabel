@@ -1,4 +1,4 @@
-//! AVG and the statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
+//! The statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
 
 use crate::bigquery::analysis::main::analyze::analyze;
 use crate::bigquery::conversion::tests::test_types::{
@@ -9,7 +9,7 @@ const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS 
      UNION ALL SELECT 2, CAST(NULL AS INT64), CAST('NaN' AS FLOAT64)) ";
 
 #[test]
-fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_guarded_only_where_it_must_be()
+fn given_a_statistical_aggregate_when_converted_then_duckdb_computes_it_guarded_only_where_it_must_be()
  {
     let test_cases = [
         ConvertTestCase {
@@ -29,13 +29,8 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
         },
         ConvertTestCase {
             description: "a finite literal can be neither infinite nor NaN, so its aggregate is unguarded",
-            query: "SELECT AVG(2.5) AS a, STDDEV_POP(2.5) AS s FROM input",
-            expected_select: "SELECT avg(CAST(2.5 AS DOUBLE)) AS \"a\", stddev_pop(CAST(2.5 AS DOUBLE)) AS \"s\" FROM",
-        },
-        ConvertTestCase {
-            description: "AVG of a NaN literal is NaN, or NULL over no rows, in DuckDB as in BigQuery, so it is unguarded",
-            query: "SELECT AVG(CAST('NaN' AS FLOAT64)) AS a FROM input",
-            expected_select: "SELECT avg(",
+            query: "SELECT STDDEV_POP(2.5) AS s FROM input",
+            expected_select: "SELECT stddev_pop(CAST(2.5 AS DOUBLE)) AS \"s\" FROM",
         },
         ConvertTestCase {
             description: "CORR is NULL over fewer than two pairs, where DuckDB's corr is NaN, and raises at a zero covariance",
@@ -44,7 +39,7 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
         },
         ConvertTestCase {
             description: "a window keeps its OVER on every aggregate of the guard",
-            query: "SELECT AVG(f) OVER (ORDER BY ordinal) AS r FROM input",
+            query: "SELECT VAR_SAMP(f) OVER (ORDER BY ordinal) AS r FROM input",
             expected_select: "bool_and(isfinite(\"f\")) OVER (ORDER BY \"ordinal\")",
         },
     ];
@@ -62,7 +57,7 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
 }
 
 #[test]
-fn given_an_average_of_int64_or_an_aggregate_of_numeric_when_converted_then_it_is_refused() {
+fn given_an_average_or_an_aggregate_of_numeric_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
             description: "AVG of NUMERIC returns an exact NUMERIC, whose rounding no recording shows",
@@ -73,6 +68,12 @@ fn given_an_average_of_int64_or_an_aggregate_of_numeric_when_converted_then_it_i
         RefuseTestCase {
             description: "AVG of INT64, which BigQuery's recordings show as a FLOAT64 running mean",
             query: "SELECT AVG(x1) AS r FROM input",
+            expected_construct: "fn:AVG",
+            expected_reason: "running mean",
+        },
+        RefuseTestCase {
+            description: "AVG of FLOAT64, whose running mean no recording tells apart from DuckDB's average",
+            query: "SELECT AVG(f) OVER (ORDER BY ordinal) AS r FROM input",
             expected_construct: "fn:AVG",
             expected_reason: "running mean",
         },
@@ -131,7 +132,7 @@ fn given_a_float_aggregate_in_one_result_column_when_converted_then_only_the_col
         },
         ColumnDivergenceTestCase {
             description: "an aggregate in a branch of a UNION names every column",
-            query: "SELECT AVG(f) AS a, 1 AS b FROM input UNION ALL SELECT 1.5, 2",
+            query: "SELECT VAR_POP(f) AS a, 1 AS b FROM input UNION ALL SELECT 1.5, 2",
             expected_columns: &[0, 1],
         },
     ];
