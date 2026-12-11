@@ -12,8 +12,14 @@ mod test_column_divergences;
 mod test_convert;
 #[path = "tests/test_convert_effect.rs"]
 mod test_convert_effect;
+#[path = "tests/test_documents.rs"]
+mod test_documents;
 #[path = "tests/test_effect_utilities.rs"]
 mod test_effect_utilities;
+#[path = "tests/test_geometries.rs"]
+mod test_geometries;
+#[path = "tests/test_guards.rs"]
+mod test_guards;
 #[path = "tests/test_queries.rs"]
 mod test_queries;
 #[path = "tests/test_raises.rs"]

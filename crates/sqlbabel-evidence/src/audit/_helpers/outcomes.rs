@@ -4,12 +4,16 @@ use std::path::Path;
 
 use sqlbabel_compare::comparison::main::compare_recordings::compare_recordings;
 use sqlbabel_compare::comparison::models::RowOrder;
+use sqlbabel_policy::policy::models::EvidenceDialect;
 
 use crate::audit::models::{AuditEntry, AuditOutcome};
 use crate::cases::models::LoadedCase;
 use crate::errors::EvidenceError;
+use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
-use crate::results::models::{RecordedOutcome, StoredResult};
+use crate::results::models::{
+    EffectReceipt, LoadedReceipt, RecordedOutcome, ResultMetadata, StatementOutcome, StoredResult,
+};
 
 pub(crate) fn audit_entry(
     cases: &[LoadedCase],
@@ -25,7 +29,7 @@ pub(crate) fn audit_entry(
         reference: case.map(|case| case.reference.clone()),
         stored_warehouse_version: warehouse_version(&stored_result),
         fresh_warehouse_version: warehouse_version(&fresh_result),
-        outcome: outcome(stored_result, fresh_result, order),
+        outcome: outcome((stored, stored_result), (fresh, fresh_result), order),
         hash,
     }
 }
@@ -38,8 +42,8 @@ fn warehouse_version(result: &Result<Option<StoredResult>, EvidenceError>) -> Op
 }
 
 fn outcome(
-    stored: Result<Option<StoredResult>, EvidenceError>,
-    fresh: Result<Option<StoredResult>, EvidenceError>,
+    (stored_directory, stored): (&Path, Result<Option<StoredResult>, EvidenceError>),
+    (fresh_directory, fresh): (&Path, Result<Option<StoredResult>, EvidenceError>),
     order: RowOrder,
 ) -> AuditOutcome {
     let (stored, fresh) = match (stored, fresh) {
@@ -55,6 +59,14 @@ fn outcome(
             };
         }
     };
+    if stored.metadata.outcome == RecordedOutcome::Effect
+        && fresh.metadata.outcome == RecordedOutcome::Effect
+    {
+        return effect_outcome(
+            (stored_directory, &stored.metadata),
+            (fresh_directory, &fresh.metadata),
+        );
+    }
     match (&stored.rows, &fresh.rows) {
         (Some(stored_rows), Some(fresh_rows)) => {
             match compare_recordings(stored_rows, fresh_rows, order) {
@@ -93,4 +105,106 @@ fn outcome(
 fn error_key(result: &StoredResult) -> Option<(Option<i64>, Option<String>)> {
     let error = result.metadata.error.as_ref()?;
     Some((error.errno, error.sqlstate.clone()))
+}
+
+/// An effect case's fresh receipt against its stored one: the same statements, setup, probes and parameters, each statement ending alike with the same rows, and each probe's rows the same before and after; BigQuery's probes read a table in no order, so their rows compare as a multiset, as its effect judge compares them.
+fn effect_outcome(
+    stored: (&Path, &ResultMetadata),
+    fresh: (&Path, &ResultMetadata),
+) -> AuditOutcome {
+    let probe_order = match stored.1.source_dialect {
+        EvidenceDialect::Bigquery => RowOrder::Bag,
+        _ => RowOrder::Ordered,
+    };
+    match (
+        load_receipt(stored.0, stored.1),
+        load_receipt(fresh.0, fresh.1),
+    ) {
+        (Ok(stored), Ok(fresh)) => match effect_difference(&stored, &fresh, probe_order) {
+            None => AuditOutcome::Matched,
+            Some(detail) => AuditOutcome::Differed { detail },
+        },
+        (Err(error), _) | (_, Err(error)) => AuditOutcome::Invalid {
+            detail: error.to_string(),
+        },
+    }
+}
+
+/// The first way `fresh` differs from `stored`, if any.
+fn effect_difference(
+    stored: &LoadedReceipt,
+    fresh: &LoadedReceipt,
+    probe_order: RowOrder,
+) -> Option<String> {
+    let parts = |receipt: &EffectReceipt| {
+        (
+            receipt.statements_sha256.clone(),
+            receipt.setup_sha256.clone(),
+            receipt.state_sha256.clone(),
+            receipt.parameters_sha256.clone(),
+        )
+    };
+    if parts(&stored.receipt) != parts(&fresh.receipt) {
+        return Some(
+            "the receipts record other statements, setup, probes or session parameters".to_owned(),
+        );
+    }
+    let ending = |outcome: &StatementOutcome| {
+        (
+            outcome.outcome,
+            outcome.affected_rows,
+            outcome.command.clone(),
+            outcome.no_result_set,
+            outcome
+                .error
+                .as_ref()
+                .map(|error| (error.errno, error.sqlstate.clone())),
+        )
+    };
+    let (stored_outcomes, fresh_outcomes) = (&stored.receipt.outcomes, &fresh.receipt.outcomes);
+    if stored_outcomes.len() != fresh_outcomes.len() {
+        return Some(format!(
+            "stored {} statement outcomes, fresh {}",
+            stored_outcomes.len(),
+            fresh_outcomes.len()
+        ));
+    }
+    for (index, (before, after)) in stored_outcomes.iter().zip(fresh_outcomes).enumerate() {
+        if ending(before) != ending(after) {
+            return Some(format!(
+                "statement {index}: stored {:?}, fresh {:?}",
+                ending(before),
+                ending(after)
+            ));
+        }
+    }
+    for (index, pair) in stored.returned.iter().zip(&fresh.returned).enumerate() {
+        match pair {
+            (Some(before), Some(after)) => {
+                if let Err(mismatch) = compare_recordings(before, after, RowOrder::Ordered) {
+                    return Some(format!("statement {index}'s rows: {mismatch}"));
+                }
+            }
+            (None, None) => {}
+            _ => return Some(format!("statement {index}'s rows are recorded only once")),
+        }
+    }
+    if stored.probes.len() != fresh.probes.len() {
+        return Some(format!(
+            "stored {} probes, fresh {}",
+            stored.probes.len(),
+            fresh.probes.len()
+        ));
+    }
+    for (index, (before, after)) in stored.probes.iter().zip(&fresh.probes).enumerate() {
+        for (phase, stored_rows, fresh_rows) in [
+            ("before", &before.0, &after.0),
+            ("after", &before.1, &after.1),
+        ] {
+            if let Err(mismatch) = compare_recordings(stored_rows, fresh_rows, probe_order) {
+                return Some(format!("probe {index} {phase}: {mismatch}"));
+            }
+        }
+    }
+    None
 }

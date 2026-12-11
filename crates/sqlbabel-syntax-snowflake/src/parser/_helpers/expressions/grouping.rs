@@ -1286,6 +1286,8 @@ impl Parser {
                         precision: None,
                         scale: None,
                         spelling: None,
+                        empty_parens: false,
+                        empty_scale: false,
                     },
                     _ => sqlbabel_syntax::expressions::types::models::DataType::Custom {
                         name: type_name.to_string(),

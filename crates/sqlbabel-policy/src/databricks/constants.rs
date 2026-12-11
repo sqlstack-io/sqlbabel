@@ -126,8 +126,11 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
              converted SQL sums only where every order gives the exact total: values that are \
              whole multiples of one power of two, with a small enough total. AVG of integers \
              adds them as DOUBLE, so it converts where their absolute values total less than \
-             2^53. SUM and TRY_SUM of DOUBLE, FLOAT and text read as DOUBLE, and AVG, MEAN, \
-             TRY_AVG, REGR_AVGX and REGR_AVGY of integers, are affected.",
+             2^53. VECTOR_SUM adds FLOAT vectors element by element in FLOAT, so it converts \
+             at most two vectors, or values that are whole multiples of one power of two \
+             totalling at most 2^24 of them. SUM and TRY_SUM of DOUBLE, FLOAT and text read as \
+             DOUBLE, AVG, MEAN, TRY_AVG, REGR_AVGX and REGR_AVGY of integers, and VECTOR_SUM \
+             are affected.",
         ),
         fine_when: "Every order of addition gives the exact total.",
         wrong_when: "Any other DOUBLE values: DuckDB raises an error where Databricks returns a \
@@ -239,7 +242,9 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                   timestamps end sooner: TIMESTAMP_SECONDS(1e13) gives +294247-01-10T04:00:54.775807Z.",
         details: Some(
             "Only a count wider than INT can reach the bound. TIMESTAMP_SECONDS, \
-             TIMESTAMP_MILLIS, PARSE_TIMESTAMP and TRY_PARSE_TIMESTAMP are affected.",
+             TIMESTAMP_MILLIS, TIMESTAMP_MICROS, PARSE_TIMESTAMP and TRY_PARSE_TIMESTAMP are \
+             affected. DATE_FROM_UNIX_DATE raises for a day count of 2^31-1 or -(2^31-1), \
+             which DuckDB keeps for its infinite dates.",
         ),
         fine_when: "The count stays within about 292,000 years of 1970.",
         wrong_when: "A count beyond about 292,000 years from 1970: DuckDB raises an error where \
@@ -258,6 +263,24 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "java_double_digits",
+        title: "CONV and FORMAT_NUMBER raise an error where Java's digits of a DOUBLE are ambiguous",
+        differs: "Databricks reads a DOUBLE for CONV and FORMAT_NUMBER through Java's text of it, \
+                  whose digits for some values are neither the shortest nor the exact ones: \
+                  CONV(1e23, 10, 36) gives '9' and FORMAT_NUMBER(1e23, 0) gives \
+                  99,999,999,999,999,990,000,000, from 9.999999999999999E22.",
+        details: Some(
+            "CONV is affected for a DOUBLE outside 10^-3 to 10^7 just below the one-digit value \
+             it rounds to. FORMAT_NUMBER is affected for a DOUBLE shown to more than 15 \
+             significant digits whose value is no short decimal.",
+        ),
+        fine_when: "FORMAT_NUMBER shows at most 15 significant digits, and CONV reads a DOUBLE \
+                    that is not just below a one-digit value.",
+        wrong_when: "Those digits are ambiguous: DuckDB raises an error where Databricks returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "regex_column_pattern",
         title: "Regular-expression functions raise an error for a column pattern holding a metacharacter",
         differs: "Databricks reads regular expressions with Java's syntax and DuckDB with RE2's, \
@@ -273,6 +296,82 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         fine_when: "The pattern is a constant, or holds no metacharacter.",
         wrong_when: "A pattern that is no constant holds a metacharacter: DuckDB raises an error \
                      where Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "zone_names",
+        title: "Time zone functions raise an error for a zone name other than one at offset zero",
+        differs: "Databricks reads a zone name through Java's zone rules, which accept region \
+                  names, abbreviations and offsets that DuckDB reads otherwise or not at all.",
+        details: Some(
+            "FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE are affected. Text no \
+             zone name can be raises the error Databricks raises.",
+        ),
+        fine_when: "Every zone the query names is UTC or another name always at offset zero.",
+        wrong_when: "A zone name is any other region, abbreviation or offset: DuckDB raises an \
+                     error where Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "timestamp_text",
+        title: "Reading text as a timestamp raises an error for shapes other than the plain one",
+        differs: "Databricks reads text as a timestamp with its own lenient parser, which takes \
+                  shapes that DuckDB's cast reads otherwise or rejects.",
+        details: Some(
+            "Casts to TIMESTAMP and TIMESTAMP_NTZ and the functions that read text as a \
+             timestamp, such as TO_TIMESTAMP, TIMESTAMP and MINUTE, are affected. Text without \
+             digits raises the error Databricks raises.",
+        ),
+        fine_when: "The text is a date, optionally followed by a time of day with up to six \
+                    fraction digits.",
+        wrong_when: "The text has any other shape, such as a T separator or a zone: DuckDB raises \
+                     an error where Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "charset_coding",
+        title: "ENCODE and DECODE raise an error for a charset other than UTF-8",
+        differs: "Databricks codes text in each charset it names through Java's charsets, and \
+                  DuckDB codes text only as UTF-8.",
+        details: Some(
+            "A charset name Databricks does not know raises the error Databricks raises.",
+        ),
+        fine_when: "The charset is UTF-8.",
+        wrong_when: "The charset is another one Databricks codes, such as US-ASCII or UTF-16: \
+                     DuckDB raises an error where Databricks returns a value, never a different \
+                     value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "ip_text",
+        title: "IP functions raise an error for address spellings other than the plain ones",
+        differs: "Databricks reads IP addresses and CIDR blocks in more spellings than SQLBabel \
+                  reads, such as octets with leading zeros, embedded IPv4 addresses and zones.",
+        details: Some(
+            "IP_AS_BINARY, IP_AS_STRING, IP_CIDR, IP_CIDR_CONTAINS, IP_NETWORK, \
+             IP_NETWORK_FIRST, IP_NETWORK_LAST and IP_PREFIX_LENGTH are affected.",
+        ),
+        fine_when: "Each address is written as four plain decimal octets or as plain IPv6 groups, \
+                    with a plain decimal prefix.",
+        wrong_when: "An address or block has any other spelling: DuckDB raises an error where \
+                     Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "shape_text",
+        title: "Spatial functions raise an error for shapes no recording shows Databricks reading",
+        differs: "Databricks reads and writes GEOMETRY and GEOGRAPHY values with its own spatial \
+                  library, and the recorded results show its readings and its text for some \
+                  shapes only.",
+        details: Some(
+            "Functions reading WKT, WKB or GeoJSON, such as ST_GEOMFROMTEXT and TO_GEOGRAPHY, \
+             and ST_ASTEXT are affected, as is a GEOMETRY or GEOGRAPHY value returned as a \
+             result column.",
+        ),
+        fine_when: "Each shape is one the recorded results show, and spatial values are turned \
+                    into text or numbers before they are returned.",
+        wrong_when: "A shape is another one, or a spatial value is returned as it is: DuckDB \
+                     raises an error where Databricks returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

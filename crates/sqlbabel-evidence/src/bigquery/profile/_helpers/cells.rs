@@ -4,22 +4,26 @@ use std::sync::Arc;
 
 use arrow::array::{
     Array, ArrayRef, AsArray, BinaryArray, BooleanArray, Decimal128Array, Float64Array, Int64Array,
-    IntervalMonthDayNanoArray, StringArray, TimestampMicrosecondArray,
+    IntervalMonthDayNanoArray, ListArray, StringArray, StructArray, TimestampMicrosecondArray,
 };
+use arrow::buffer::{NullBuffer, OffsetBuffer};
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
-use arrow::datatypes::{DataType, Field, IntervalMonthDayNano, IntervalUnit, Schema, TimeUnit};
+use arrow::datatypes::{
+    DataType, Field, Fields, IntervalMonthDayNano, IntervalUnit, Schema, TimeUnit,
+};
 use arrow::record_batch::RecordBatch;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
+use serde_json::Value;
 use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
 
 use crate::bigquery::profile::constants::{
-    BOOL_TYPE, BYTES_TYPE, DATE_TYPE, DATETIME_TYPE, FALSE_TEXT, FLOAT64_TYPE, INT64_TYPE,
-    INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, JSON_TYPE, MICROS_PER_SECOND, MICROSECOND_DIGITS,
-    MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO, NESTED_TYPE_STARTS, NUMERIC_PRECISION,
-    NUMERIC_SCALE, NUMERIC_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, TIME_TYPE,
-    TIMESTAMP_TYPE, TRUE_TEXT, UTC_ZONE,
+    ARRAY_START, BOOL_TYPE, BYTES_TYPE, DATE_TYPE, DATETIME_TYPE, FALSE_TEXT, FLOAT64_TYPE,
+    INT64_TYPE, INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, JSON_TYPE, LIST_ITEM, MICROS_PER_SECOND,
+    MICROSECOND_DIGITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO, NUMERIC_PRECISION,
+    NUMERIC_SCALE, NUMERIC_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, STRUCT_START,
+    TIME_TYPE, TIMESTAMP_TYPE, TRUE_TEXT, UTC_ZONE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -73,22 +77,22 @@ pub(crate) fn cell_result(
             metadata.row_count
         )));
     }
-    let kinds: Vec<Cells> = columns
+    let kinds: Vec<Shape> = columns
         .iter()
-        .map(|column| cells(&column.type_name))
+        .map(|column| shape(&column.type_name))
         .collect::<Result<_, _>>()
         .map_err(invalid)?;
     let fields: Vec<Field> = columns
         .iter()
         .zip(&kinds)
-        .map(|(column, kind)| Field::new(&column.name, data_type(*kind), true))
+        .map(|(column, kind)| Field::new(&column.name, shape_type(kind), true))
         .collect();
     let schema = Arc::new(Schema::new(fields));
     let mut batches: Vec<RecordBatch> = Vec::with_capacity(rows.batches.len());
     for batch in &rows.batches {
         let mut arrays: Vec<ArrayRef> = Vec::with_capacity(kinds.len());
         for ((array, kind), column) in batch.columns().iter().zip(&kinds).zip(columns) {
-            let decoded = decoded(array.as_ref(), *kind).map_err(|message| {
+            let decoded = shaped(array.as_ref(), kind).map_err(|message| {
                 invalid(format!(
                     "column `{}` of type {}: {message}",
                     column.name, column.type_name
@@ -114,16 +118,188 @@ pub(crate) fn cell_result(
     })
 }
 
-/// How cells of the recorded type `type_name` decode, or why they cannot: an array, a struct, or a type no DuckDB type equals.
-fn cells(type_name: &str) -> Result<Cells, String> {
-    if NESTED_TYPE_STARTS
-        .iter()
-        .any(|start| type_name.starts_with(start))
-    {
-        return Err(format!(
-            "a {type_name} column is not recorded: no comparison reads an array or a struct"
-        ));
+/// How a column's cells nest: a scalar, an array of one shape, or a struct of named fields.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Shape {
+    /// A scalar cell, decoded as its kind.
+    Scalar(Cells),
+    /// `ARRAY<element>`: the jobs API's list of `{"v": element}`.
+    Array(Box<Shape>),
+    /// `STRUCT<name type, ...>`: the jobs API's `{"f": [{"v": field}, ...]}`.
+    Struct(Vec<(String, Shape)>),
+}
+
+/// How cells of the recorded type `type_name` nest and decode, or why they cannot.
+fn shape(type_name: &str) -> Result<Shape, String> {
+    let inner = |start: &str| {
+        type_name
+            .strip_prefix(start)
+            .and_then(|rest| rest.strip_suffix('>'))
+    };
+    if let Some(element) = inner(ARRAY_START) {
+        return Ok(Shape::Array(Box::new(shape(element)?)));
     }
+    if let Some(members) = inner(STRUCT_START) {
+        return top_level_parts(members)
+            .into_iter()
+            .map(|member| {
+                let (name, member_type) = member
+                    .split_once(' ')
+                    .ok_or_else(|| format!("the struct field `{member}` names no type"))?;
+                Ok((name.to_owned(), shape(member_type)?))
+            })
+            .collect::<Result<Vec<_>, String>>()
+            .map(Shape::Struct);
+    }
+    cells(type_name).map(Shape::Scalar)
+}
+
+/// `text` split at the commas outside angle brackets, each part trimmed.
+fn top_level_parts(text: &str) -> Vec<&str> {
+    let mut parts: Vec<&str> = Vec::new();
+    let (mut depth, mut start) = (0_usize, 0_usize);
+    for (index, character) in text.char_indices() {
+        match character {
+            '<' => depth += 1,
+            '>' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                parts.push(text[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(text[start..].trim());
+    parts
+}
+
+/// The Arrow type cells of `shape` decode to.
+fn shape_type(shape: &Shape) -> DataType {
+    match shape {
+        Shape::Scalar(kind) => data_type(*kind),
+        Shape::Array(element) => {
+            DataType::List(Arc::new(Field::new(LIST_ITEM, shape_type(element), true)))
+        }
+        Shape::Struct(members) => DataType::Struct(struct_fields(members)),
+    }
+}
+
+/// The Arrow fields of a struct's `members`.
+fn struct_fields(members: &[(String, Shape)]) -> Fields {
+    members
+        .iter()
+        .map(|(name, member)| Field::new(name, shape_type(member), true))
+        .collect()
+}
+
+/// The text cells of `array` decoded as `shape`: scalars directly, arrays and structs from the jobs API's JSON.
+fn shaped(array: &dyn Array, shape: &Shape) -> Result<ArrayRef, String> {
+    if let Shape::Scalar(kind) = shape {
+        return decoded(array, *kind);
+    }
+    let texts = array
+        .as_string_opt::<i32>()
+        .ok_or_else(|| "the cells are not text".to_owned())?;
+    let values: Vec<Option<Value>> = texts
+        .iter()
+        .map(|cell| cell.map(json_cell).transpose())
+        .collect::<Result<_, _>>()?;
+    nested(
+        &values.iter().map(Option::as_ref).collect::<Vec<_>>(),
+        shape,
+    )
+}
+
+/// The jobs API's JSON of an array or struct cell.
+fn json_cell(text: &str) -> Result<Value, String> {
+    serde_json::from_str::<Value>(text)
+        .map_err(|error| format!("`{text}` is not the jobs API's JSON: {error}"))
+}
+
+/// `values`, each a JSON value of the jobs API or NULL, decoded as `shape`.
+fn nested(values: &[Option<&Value>], shape: &Shape) -> Result<ArrayRef, String> {
+    match shape {
+        Shape::Scalar(kind) => {
+            let texts: StringArray = values
+                .iter()
+                .map(|value| match value {
+                    None | Some(Value::Null) => Ok(None),
+                    Some(Value::String(text)) => Ok(Some(text.as_str())),
+                    Some(other) => Err(format!("`{other}` is not a scalar cell")),
+                })
+                .collect::<Result<_, String>>()?;
+            decoded(&texts, *kind)
+        }
+        Shape::Array(element) => {
+            let mut offsets: Vec<i32> = vec![0];
+            let mut present: Vec<bool> = Vec::with_capacity(values.len());
+            let mut elements: Vec<Option<&Value>> = Vec::new();
+            for value in values {
+                match value {
+                    None | Some(Value::Null) => present.push(false),
+                    Some(Value::Array(items)) => {
+                        present.push(true);
+                        elements.extend(items.iter().map(|item| wrapped(item, "v")));
+                    }
+                    Some(other) => return Err(format!("`{other}` is not an array cell")),
+                }
+                let end = i32::try_from(elements.len()).map_err(|error| error.to_string())?;
+                offsets.push(end);
+            }
+            let field = Arc::new(Field::new(LIST_ITEM, shape_type(element), true));
+            Ok(Arc::new(
+                ListArray::try_new(
+                    field,
+                    OffsetBuffer::new(offsets.into()),
+                    nested(&elements, element)?,
+                    Some(NullBuffer::from(present)),
+                )
+                .map_err(|error| error.to_string())?,
+            ))
+        }
+        Shape::Struct(members) => {
+            let mut present: Vec<bool> = Vec::with_capacity(values.len());
+            let mut columns: Vec<Vec<Option<&Value>>> = vec![Vec::new(); members.len()];
+            for value in values {
+                let row: Vec<Option<&Value>> = match value {
+                    None | Some(Value::Null) => vec![None; members.len()],
+                    Some(Value::Object(object)) => match object.get("f") {
+                        Some(Value::Array(fields)) if fields.len() == members.len() => {
+                            fields.iter().map(|field| wrapped(field, "v")).collect()
+                        }
+                        _ => return Err(format!("`{value:?}` holds no field per member")),
+                    },
+                    Some(other) => return Err(format!("`{other}` is not a struct cell")),
+                };
+                present.push(matches!(value, Some(Value::Object(_))));
+                for (column, field) in columns.iter_mut().zip(row) {
+                    column.push(field);
+                }
+            }
+            let arrays: Vec<ArrayRef> = columns
+                .iter()
+                .zip(members)
+                .map(|(column, (_, member))| nested(column, member))
+                .collect::<Result<_, _>>()?;
+            Ok(Arc::new(
+                StructArray::try_new(
+                    struct_fields(members),
+                    arrays,
+                    Some(NullBuffer::from(present)),
+                )
+                .map_err(|error| error.to_string())?,
+            ))
+        }
+    }
+}
+
+/// The value under `key` of the jobs API's wrapper `item`, as `{"v": value}`; NULL when absent.
+fn wrapped<'a>(item: &'a Value, key: &str) -> Option<&'a Value> {
+    item.get(key)
+}
+
+/// How cells of the recorded type `type_name` decode, or why they cannot: a type no DuckDB type equals.
+fn cells(type_name: &str) -> Result<Cells, String> {
     match type_name {
         INT64_TYPE => Ok(Cells::Int64),
         FLOAT64_TYPE => Ok(Cells::Float64),

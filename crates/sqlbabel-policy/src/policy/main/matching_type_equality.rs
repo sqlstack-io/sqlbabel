@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::policy::_helpers::type_patterns::parse_type_pattern;
+use crate::policy::_helpers::type_patterns::{free_value, parse_type_pattern};
 use crate::policy::models::{PatternArgument, TypeEquality, TypePattern};
 
 /// The first declared equality whose patterns match `snowflake` and `duckdb` with one binding.
@@ -30,7 +30,12 @@ fn admits(equality: &TypeEquality, snowflake: &TypePattern, duckdb: &TypePattern
     let Some(bindings) = bind(&snowflake_pattern, snowflake, (BTreeMap::new(), &[])) else {
         return false;
     };
-    bind(&duckdb_pattern, duckdb, (bindings, &equality.wider)).is_some()
+    let Some(bindings) = bind(&duckdb_pattern, duckdb, (bindings, &equality.wider)) else {
+        return false;
+    };
+    equality.free.iter().all(|(key, [low, high])| {
+        free_value(key, &bindings).is_some_and(|value| (*low..=*high).contains(&value))
+    })
 }
 
 /// `bindings` extended by `actual`'s arguments matched against `pattern`, a bound parameter equal to its binding or, when `wider` names it, at least as large.
@@ -46,6 +51,9 @@ fn bind(
     for (expected, found) in pattern.arguments.iter().zip(&actual.arguments) {
         let consistent = match (expected, found) {
             (PatternArgument::Literal(expected), PatternArgument::Literal(found)) => {
+                expected == found
+            }
+            (PatternArgument::Keyword(expected), PatternArgument::Keyword(found)) => {
                 expected == found
             }
             (PatternArgument::Variable(name), PatternArgument::Literal(found)) => {

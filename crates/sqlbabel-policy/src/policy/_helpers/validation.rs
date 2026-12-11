@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::policy::_helpers::type_patterns::parse_type_pattern;
+use crate::policy::_helpers::type_patterns::{free_names, parse_type_pattern};
 use crate::policy::constants::{
     ETC_UTC_ZONE, MAX_DIVERGENCE_FLOAT64_ULPS, SCHEMA_VERSION, SESSION_TIME_ZONE,
     TIMEZONE_PARAMETER, UTC_ZONE_SPELLINGS,
@@ -68,7 +68,7 @@ fn variables(pattern: &TypePattern) -> BTreeSet<&str> {
         .iter()
         .filter_map(|argument| match argument {
             PatternArgument::Variable(name) => Some(name.as_str()),
-            PatternArgument::Literal(_) => None,
+            PatternArgument::Literal(_) | PatternArgument::Keyword(_) => None,
         })
         .collect()
 }
@@ -88,10 +88,20 @@ fn equality_problems(equality: &TypeEquality) -> Vec<String> {
     ) {
         (Ok(snowflake), Ok(duckdb)) => {
             let bound = variables(&snowflake);
+            let freed: BTreeSet<&str> = equality
+                .free
+                .keys()
+                .flat_map(|key| free_names(key))
+                .collect();
             let unbound: Vec<&str> = variables(&duckdb)
                 .into_iter()
-                .filter(|name| !bound.contains(name))
+                .filter(|name| !bound.contains(name) && !freed.contains(name))
                 .collect();
+            found.extend(free_problems(
+                equality,
+                (&bound, &variables(&duckdb)),
+                &label,
+            ));
             if !unbound.is_empty() {
                 found.push(format!(
                     "{label} uses parameters the Snowflake side does not bind: {}",
@@ -112,6 +122,33 @@ fn equality_problems(equality: &TypeEquality) -> Vec<String> {
         (snowflake, duckdb) => {
             found.extend(snowflake.err().map(|error| format!("{label}: {error}")));
             found.extend(duckdb.err().map(|error| format!("{label}: {error}")));
+        }
+    }
+    found
+}
+
+/// Each `free` key naming anything but one or two DuckDB-side parameters the recorded side leaves unbound, or holding an empty range.
+fn free_problems(
+    equality: &TypeEquality,
+    (bound, named): (&BTreeSet<&str>, &BTreeSet<&str>),
+    label: &str,
+) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for (key, [low, high]) in &equality.free {
+        let names = free_names(key);
+        if !matches!(names.as_slice(), [_] | [_, _])
+            || names
+                .iter()
+                .any(|name| bound.contains(name) || !named.contains(name))
+        {
+            found.push(format!(
+                "{label} frees `{key}`, which is not one or the difference of two parameters only the DuckDB side names"
+            ));
+        }
+        if low > high {
+            found.push(format!(
+                "{label} frees `{key}` over the empty range [{low}, {high}]"
+            ));
         }
     }
     found
@@ -218,6 +255,11 @@ fn divergence_problems(name: &str, divergence: &Divergence) -> Vec<String> {
     if divergence.assumption && divergence.failure == DivergenceFailure::Loud {
         found.push(format!(
             "divergence `{name}` is an assumption, whose failure is a wrong value, so it cannot be loud"
+        ));
+    }
+    if divergence.kept_under_strict && divergence.failure != DivergenceFailure::Loud {
+        found.push(format!(
+            "divergence `{name}` is kept under --strict, so its failure must be loud"
         ));
     }
     if divergence.float64_ulps > MAX_DIVERGENCE_FLOAT64_ULPS {

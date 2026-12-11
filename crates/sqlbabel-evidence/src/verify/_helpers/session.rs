@@ -5,32 +5,10 @@ use sqlbabel_policy::policy::models::SessionValue;
 use crate::cases::models::LoadedCase;
 use crate::constants::{TIME_ZONE_PARAMETER, UTC_ZONE_NAMES};
 use crate::results::models::{ResultMetadata, SessionDefaults};
-
-/// How a result's recorded session compares with its profile.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum SessionCheck {
-    /// Every set and pinned parameter had the profile's value.
-    Matches,
-    /// Recorded before pinning, and no account defaults are recorded to vouch for it.
-    Unproven,
-    /// A parameter had another value.
-    Mismatch(String),
-}
-
-/// Effective values when the result has them; the recorded account defaults otherwise. A clock case also needs a proven session in UTC.
-pub(crate) fn session_check(
-    case: &LoadedCase,
-    metadata: &ResultMetadata,
-    defaults: Option<&SessionDefaults>,
-) -> SessionCheck {
-    clock_session(
-        case,
-        fixture_schema(case, defaults, recorded_session(case, metadata, defaults)),
-    )
-}
+use crate::verify::models::SessionCheck;
 
 /// `checked` unless the profile names fixture-schema defaults: only the recorded session defaults prove them, as no result reports its schema's.
-fn fixture_schema(
+pub(crate) fn fixture_schema(
     case: &LoadedCase,
     defaults: Option<&SessionDefaults>,
     checked: SessionCheck,
@@ -55,7 +33,7 @@ fn fixture_schema(
 }
 
 /// How the recorded session compares with the profile's set and pinned parameters.
-fn recorded_session(
+pub(crate) fn recorded_session(
     case: &LoadedCase,
     metadata: &ResultMetadata,
     defaults: Option<&SessionDefaults>,
@@ -97,7 +75,7 @@ fn recorded_session(
 }
 
 /// `checked` for a case without a clock bound. A clock case fails unless its session is proven and its profile sets or pins the source engine's zone to UTC, the only zone its readings bound values in.
-fn clock_session(case: &LoadedCase, checked: SessionCheck) -> SessionCheck {
+pub(crate) fn clock_session(case: &LoadedCase, checked: SessionCheck) -> SessionCheck {
     if case.clock.is_none() {
         return checked;
     }

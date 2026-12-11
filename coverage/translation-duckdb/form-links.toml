@@ -1,0 +1,1154 @@
+# How a recorded DuckDB statement's constructs link to catalogue forms in coverage/syntax-duckdb, for
+# the result-matching measure of DuckDB SQL converted to BigQuery. Function calls link by name to the
+# function forms whose grammar calls that name. This file links everything else. A [[link]] applies
+# when the statement uses every one of its constructs. A [[no_form]] construct is part of other forms'
+# grammar and names no form itself. A [[cited_forms]] group holds forms no construct key tells apart,
+# each credited only by the cases its own required obligations cite. Every construct a recorded
+# statement uses must be accounted for here or by a function name, or the checker fails. A reviewer
+# reads this file in full before a figure is published.
+
+# The query shell every case runs in, its parts and its literals: the SELECT, FROM and ORDER BY forms
+# are credited by their own cases, not by every case's shell.
+[[no_form]]
+constructs = ["node:select", "node:table", "clause:order_by", "node:column", "node:alias", "node:paren", "node:literal", "node:null", "node:boolean", "spelling:number", "spelling:quoted_string", "spelling:dollar_string"]
+reason = "The SELECT ... FROM input ORDER BY ordinal shell, column references, aliases, parentheses, NULL, TRUE and FALSE, and literals are part of every form's grammar; the query, identifier and literal forms are credited by their own cases."
+
+# Arithmetic, bitwise and logical operators, each its own node.
+[[link]]
+constructs = ["node:mul"]
+forms = ["dd.expressions.numeric.op-star"]
+
+[[link]]
+constructs = ["node:div"]
+forms = ["dd.expressions.numeric.op-slash"]
+
+[[link]]
+constructs = ["node:mod"]
+forms = ["dd.expressions.numeric.op-percent"]
+
+[[link]]
+constructs = ["node:bitwise_and"]
+forms = ["dd.expressions.numeric.op-amp"]
+
+[[link]]
+constructs = ["node:bitwise_or"]
+forms = ["dd.expressions.numeric.op-pipe"]
+
+[[link]]
+constructs = ["node:bitwise_not"]
+forms = ["dd.expressions.numeric.op-tilde"]
+
+[[link]]
+constructs = ["node:bitwise_left_shift"]
+forms = ["dd.expressions.numeric.op-shift-left"]
+
+[[link]]
+constructs = ["node:bitwise_right_shift"]
+forms = ["dd.expressions.numeric.op-shift-right"]
+
+[[link]]
+constructs = ["fn:!"]
+forms = ["dd.expressions.numeric.op-bang"]
+
+[[link]]
+constructs = ["fn:@"]
+forms = ["dd.expressions.numeric.op-x"]
+
+[[link]]
+constructs = ["node:and"]
+forms = ["dd.expressions.logical-operators.and-or"]
+
+[[link]]
+constructs = ["node:or"]
+forms = ["dd.expressions.logical-operators.and-or"]
+
+[[link]]
+constructs = ["node:not"]
+forms = ["dd.expressions.logical-operators.not"]
+
+# `x ^ y`, `x ** y` and `x // y` read as one operator node over the operator's name.
+[[cited_forms]]
+forms = [
+  "dd.expressions.numeric.op-caret",
+  "dd.expressions.numeric.op-star-star",
+  "dd.expressions.numeric.op-slash-slash",
+  "dd.expressions.json-functions.op-arrow-text",
+  "dd.expressions.pattern-matching.op-tilde-star",
+  "dd.expressions.pattern-matching.op-bang-tilde-star",
+  "dd.expressions.text.op-starts-with",
+  "dd.expressions.list.op-and-and",
+  "dd.expressions.list.op-contains",
+  "dd.expressions.list.op-contained-by",
+  "dd.expressions.list.op-arrow-distance",
+  "dd.expressions.list.op-spaceship",
+]
+reason = "^, **, //, ->>, ~*, !~*, ^@, &&, @>, <@, <-> and <=> read as one operator node naming the operator, the negated one under NOT, so no key tells the forms apart; each form's cases must write it."
+constructs = ["node:operator"]
+
+[[no_form]]
+constructs = ["node:operator", "node:var"]
+reason = "The operator node and the name it holds are read only by the operator forms' cited cases."
+
+# Comparisons, each also the page's general `<expr> <binary-operator> <expr>` form. `=` and `==` read
+# as one node, and so do `x IS NULL` and `x ISNULL`; `!=` and `<>` keep their spelling.
+[[link]]
+constructs = ["node:neq", "spelling:neq_bang"]
+forms = ["dd.expressions.comparison-operators.op-bang-eq", "dd.expressions.comparison-operators.comparison-operators"]
+
+[[link]]
+constructs = ["node:neq", "spelling:neq_angle"]
+forms = ["dd.expressions.comparison-operators.op-lt-gt", "dd.expressions.comparison-operators.comparison-operators"]
+
+[[link]]
+constructs = ["node:gt"]
+forms = ["dd.expressions.comparison-operators.op-gt", "dd.expressions.comparison-operators.comparison-operators"]
+
+[[link]]
+constructs = ["node:gte"]
+forms = ["dd.expressions.comparison-operators.op-gt-eq", "dd.expressions.comparison-operators.comparison-operators"]
+
+[[link]]
+constructs = ["node:lt"]
+forms = ["dd.expressions.comparison-operators.op-lt", "dd.expressions.comparison-operators.comparison-operators"]
+
+[[link]]
+constructs = ["node:lte"]
+forms = ["dd.expressions.comparison-operators.op-lt-eq", "dd.expressions.comparison-operators.comparison-operators"]
+
+[[link]]
+constructs = ["node:null_safe_neq"]
+forms = ["dd.expressions.comparison-operators.op-is-distinct-from", "dd.expressions.comparison-operators.comparison-operators"]
+
+[[link]]
+constructs = ["node:null_safe_eq"]
+forms = ["dd.expressions.comparison-operators.op-is-not-distinct-from", "dd.expressions.comparison-operators.comparison-operators"]
+
+[[link]]
+constructs = ["node:between"]
+forms = ["dd.expressions.comparison-operators.between-and"]
+
+[[cited_forms]]
+forms = ["dd.expressions.comparison-operators.op-eq", "dd.expressions.comparison-operators.op-eq-eq"]
+reason = "= and == read as one equality node; each form's cases must write it."
+constructs = ["node:eq"]
+
+[[cited_forms]]
+forms = ["dd.expressions.comparison-operators.is-null", "dd.expressions.comparison-operators.isnull-notnull"]
+reason = "x IS [NOT] NULL and x ISNULL or x NOTNULL read as one null test; each form's cases must write it."
+constructs = ["node:is_null"]
+
+[[no_form]]
+constructs = ["node:eq", "node:is_null"]
+reason = "Equality and the null test are read only by their forms' cited cases."
+
+# Casts and type names. A cast's key names the type the parser maps its spelling to, which several
+# spellings and forms share (INTEGER[] keys as INT, HUGEINT and INT128 as INT128, every DECIMAL as
+# DECIMAL), so each type form is credited by its own cases.
+[[cited_forms]]
+forms = [
+  "dd.expressions.data-types.array",
+  "dd.expressions.data-types.bigint",
+  "dd.expressions.data-types.bignum",
+  "dd.expressions.data-types.blob",
+  "dd.expressions.data-types.boolean",
+  "dd.expressions.data-types.date",
+  "dd.expressions.data-types.decimal-prec-scale",
+  "dd.expressions.data-types.double",
+  "dd.expressions.data-types.float",
+  "dd.expressions.data-types.hugeint",
+  "dd.expressions.data-types.integer",
+  "dd.expressions.data-types.interval",
+  "dd.expressions.data-types.json",
+  "dd.expressions.data-types.list",
+  "dd.expressions.data-types.smallint",
+  "dd.expressions.data-types.struct",
+  "dd.expressions.data-types.time",
+  "dd.expressions.data-types.timestamp",
+  "dd.expressions.data-types.timestamp-with-time-zone",
+  "dd.expressions.data-types.tinyint",
+  "dd.expressions.data-types.tuple",
+  "dd.expressions.data-types.ubigint",
+  "dd.expressions.data-types.uhugeint",
+  "dd.expressions.data-types.uinteger",
+  "dd.expressions.data-types.usmallint",
+  "dd.expressions.data-types.utinyint",
+  "dd.expressions.data-types.uuid",
+  "dd.expressions.data-types.varchar",
+  "dd.expressions.array.array-type",
+  "dd.expressions.list.list-type",
+  "dd.expressions.numeric.decimal-type",
+  "dd.expressions.numeric.integer-aliases",
+  "dd.expressions.struct.struct-type",
+  "dd.expressions.struct.tuple-type",
+]
+reason = "A cast keys by the type its spelling maps to, which several type forms share; each form's cases must write its own spelling."
+constructs = ["node:cast"]
+
+[[cited_forms]]
+forms = ["dd.expressions.cast.cast-try-cast-as"]
+reason = "CAST and TRY_CAST read as two nodes, so no one key holds for both spellings the form's cases write; only its own cases credit it."
+constructs = ["node:select"]
+
+[[link]]
+constructs = ["syntax:double_colon_cast"]
+forms = ["dd.expressions.cast.double-colon"]
+
+[[no_form]]
+constructs = ["node:cast", "node:try_cast", "cast:ARRAY", "cast:BIGINT", "cast:BIGNUM", "cast:BINARY", "cast:BLOB", "cast:BOOLEAN", "cast:CHAR", "cast:DATE", "cast:DECIMAL", "cast:DOUBLE", "cast:FLOAT", "cast:INT", "cast:INT128", "cast:INT16", "cast:INT32", "cast:INT64", "cast:INTERVAL", "cast:OBJECT", "cast:SMALLINT", "cast:STRING", "cast:TIME", "cast:TIME_NS", "cast:TIMESTAMP", "cast:TIMESTAMP_MS", "cast:TIMESTAMP_NS", "cast:TIMESTAMP_S", "cast:TIMESTAMPTZ", "cast:TIMESTAMPTZ_NS", "cast:TINYINT", "cast:TUPLE", "cast:UBIGINT", "cast:UINT128", "cast:UINT16", "cast:UINT32", "cast:UINT64", "cast:UINT8", "cast:UINTEGER", "cast:USMALLINT", "cast:UTINYINT", "cast:UUID", "cast:VARCHAR", "cast:VARIANT"]
+reason = "A cast and the type it names are read only by the type and cast forms' cited cases."
+
+# Literals, identifiers and the trailing comma: the tree keeps no trace of a literal's lexical kind, an
+# identifier's quotes or a trailing comma, so only each form's own cases show it.
+[[cited_forms]]
+forms = [
+  "dd.expressions.literal-types.bit-string",
+  "dd.expressions.literal-types.decimal-literal",
+  "dd.expressions.literal-types.digit-separators",
+  "dd.expressions.literal-types.e-notation",
+  "dd.expressions.literal-types.escape-string",
+  "dd.expressions.literal-types.hex-string",
+  "dd.expressions.literal-types.integer-literal",
+  "dd.expressions.literal-types.string",
+  "dd.expressions.literal-types.string-continuation",
+  "dd.expressions.literal-types.dollar-quoted-string",
+]
+reason = "A literal of any lexical kind reads as the same literal node; its cases must write one."
+constructs = ["node:literal"]
+
+[[cited_forms]]
+forms = ["dd.expressions.literal-types.null-literal"]
+reason = "NULL is part of nearly every case's grammar, so a construct key would credit it for any statement; its cases must write it."
+constructs = ["node:null"]
+
+[[cited_forms]]
+forms = ["dd.expressions.boolean.boolean-literal"]
+reason = "TRUE and FALSE are part of many cases' grammar, so a construct key would credit them for any statement; its cases must write one."
+constructs = ["node:boolean"]
+
+[[cited_forms]]
+forms = [
+  "dd.expressions.keywords-and-identifiers.backtick-identifier",
+  "dd.expressions.keywords-and-identifiers.identifier",
+  "dd.expressions.keywords-and-identifiers.qualified-name",
+  "dd.expressions.keywords-and-identifiers.quoted-identifier",
+  "dd.expressions.friendly-sql.trailing-comma",
+]
+reason = "A column reads as the same column node however its name is quoted or qualified, and a trailing comma leaves no trace; each form's cases must write it."
+constructs = ["node:column"]
+
+# Function calls in general, and the dot-call spelling `x.f()`, which the parser reads as a call of the
+# qualified name.
+[[cited_forms]]
+forms = ["dd.expressions.functions-overview", "dd.expressions.functions-overview.dot-call"]
+reason = "The page's general call form is every call, and a dot call reads as a call; each form's cases must write it."
+constructs = ["node:select"]
+
+[[no_form]]
+constructs = ["fn:X1.ABS", "fn:X1.ROUND", "fn:ROW"]
+reason = "A dot call is read only by the dot-call form's cited cases, and ROW(...) only by the row forms' cited cases."
+
+# Text, blob, pattern and JSON calls: a function links by name only to the forms whose grammar calls
+# that name first, so each other name a form's grammar calls links here, to every form calling it; a
+# call credits only the forms its first argument's type fits.
+[[link]]
+constructs = ["fn:ARRAY_TO_JSON"]
+forms = ["dd.functions.creating-json.to-json"]
+
+[[link]]
+constructs = ["fn:JSON_QUOTE"]
+forms = ["dd.functions.creating-json.to-json"]
+
+[[link]]
+constructs = ["fn:ROW_TO_JSON"]
+forms = ["dd.functions.creating-json.to-json"]
+
+[[link]]
+constructs = ["fn:BASE64"]
+forms = ["dd.functions.blob.to-base64", "dd.functions.text.to-base64"]
+
+[[cited_forms]]
+forms = ["dd.functions.list.length", "dd.functions.text.length"]
+reason = "char_length reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
+constructs = ["fn:CHAR_LENGTH"]
+
+[[cited_forms]]
+forms = ["dd.functions.list.length", "dd.functions.text.length"]
+reason = "character_length reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
+constructs = ["fn:CHARACTER_LENGTH"]
+
+[[cited_forms]]
+forms = ["dd.functions.list.length", "dd.functions.text.length"]
+reason = "len reads as one call whatever its argument; the list form's cases must pass a list and the text form's a string."
+constructs = ["fn:LEN"]
+
+[[link]]
+constructs = ["fn:EDITDIST3"]
+forms = ["dd.functions.text.levenshtein"]
+
+[[link]]
+constructs = ["fn:ENDS_WITH"]
+forms = ["dd.functions.text.suffix"]
+
+[[link]]
+constructs = ["fn:FORMATREADABLESIZE"]
+forms = ["dd.functions.text.format-bytes"]
+
+[[link]]
+constructs = ["fn:PG_SIZE_PRETTY"]
+forms = ["dd.functions.text.format-bytes"]
+
+[[link]]
+constructs = ["fn:FROM_BINARY"]
+forms = ["dd.functions.blob.unbin", "dd.functions.text.unbin"]
+
+[[link]]
+constructs = ["fn:FROM_HEX"]
+forms = ["dd.functions.blob.unhex", "dd.functions.text.unhex"]
+
+[[link]]
+constructs = ["fn:TO_HEX"]
+forms = ["dd.functions.blob.hex", "dd.functions.text.hex"]
+
+[[link]]
+constructs = ["fn:TO_BINARY"]
+forms = ["dd.functions.text.bin"]
+
+[[link]]
+constructs = ["fn:FROM_JSON"]
+forms = ["dd.functions.json-functions.json-transform"]
+
+[[link]]
+constructs = ["fn:FROM_JSON_STRICT"]
+forms = ["dd.functions.json-functions.json-transform-strict"]
+
+[[link]]
+constructs = ["fn:JSON_EXTRACT_PATH_TEXT"]
+forms = ["dd.functions.json-functions.json-extract-path"]
+
+[[link]]
+constructs = ["fn:JSON_TREE"]
+forms = ["dd.functions.json-functions.json-each"]
+
+[[link]]
+constructs = ["fn:LCASE"]
+forms = ["dd.functions.text.lower"]
+
+[[link]]
+constructs = ["fn:UCASE"]
+forms = ["dd.functions.text.upper"]
+
+[[link]]
+constructs = ["fn:MISMATCHES"]
+forms = ["dd.functions.text.hamming"]
+
+[[link]]
+constructs = ["fn:ORD"]
+forms = ["dd.functions.text.unicode"]
+
+[[link]]
+constructs = ["fn:SPLIT"]
+forms = ["dd.functions.text.string-split"]
+
+[[link]]
+constructs = ["fn:STR_SPLIT"]
+forms = ["dd.functions.text.string-split"]
+
+[[link]]
+constructs = ["fn:STRING_TO_ARRAY"]
+forms = ["dd.functions.text.string-split"]
+
+[[link]]
+constructs = ["fn:STR_SPLIT_REGEX"]
+forms = ["dd.functions.text.string-split-regex"]
+
+[[link]]
+constructs = ["fn:STRPOS"]
+forms = ["dd.functions.text.instr"]
+
+[[cited_forms]]
+forms = ["dd.functions.list.list-slice", "dd.functions.text.array-slice"]
+reason = "list_slice reads as one call whatever its first argument; the list form's cases must pass a list and the text form's a string."
+constructs = ["fn:LIST_SLICE"]
+
+[[cited_forms]]
+forms = ["dd.functions.list.list-slice", "dd.functions.text.array-slice"]
+reason = "array_slice reads as one call whatever its first argument; the list form's cases must pass a list and the text form's a string."
+constructs = ["fn:ARRAY_SLICE"]
+
+[[link]]
+constructs = ["fn:REGEXP_SPLIT_TO_ARRAY"]
+forms = ["dd.functions.text.string-split-regex"]
+
+[[link]]
+constructs = ["fn:SUBSTR"]
+forms = ["dd.functions.text.substring"]
+
+[[link]]
+constructs = ["fn:OVERLAY"]
+forms = ["dd.expressions.text.overlay-placing"]
+
+# `position(x IN y)` and instr's `position(x, y)` read as one call, so only the IN form's cases credit it.
+[[cited_forms]]
+forms = ["dd.expressions.text.position"]
+reason = "position(x IN y) reads as the call position(x, y), which instr's grammar also writes; the form's cases must write IN."
+constructs = ["fn:POSITION"]
+
+[[no_form]]
+constructs = ["fn:POSITION"]
+reason = "POSITION is read only by the position form's cited cases; instr's spelling links by INSTR and STRPOS."
+
+[[link]]
+constructs = ["node:j_s_o_n_extract"]
+forms = ["dd.expressions.json-functions.op-arrow"]
+
+[[link]]
+constructs = ["node:collation"]
+forms = ["dd.expressions.collations"]
+
+# Operators two forms spell differently that read as one node.
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.like", "dd.expressions.pattern-matching.op-tilde-tilde", "dd.expressions.pattern-matching.op-bang-tilde-tilde", "dd.expressions.text.op-string-like-target"]
+reason = "LIKE, NOT LIKE, ~~ and !~~ read as one LIKE node, the negated ones under NOT; each form's cases must write its spelling."
+constructs = ["node:like"]
+
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.op-tilde-tilde-star", "dd.expressions.pattern-matching.op-bang-tilde-tilde-star"]
+reason = "~~* and !~~* read as one ILIKE node, the negated one under NOT; each form's cases must write its spelling."
+constructs = ["node:i_like"]
+
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.glob", "dd.expressions.pattern-matching.op-tilde-tilde-tilde"]
+reason = "GLOB and ~~~ read as one GLOB node; each form's cases must write its spelling."
+constructs = ["node:glob"]
+
+[[cited_forms]]
+forms = ["dd.expressions.blob.op-concat", "dd.expressions.text.op-concat", "dd.expressions.list.op-concat"]
+reason = "|| reads as one concatenation node over text, blobs and lists alike; each form's cases must write its operand type."
+constructs = ["node:concat"]
+
+[[cited_forms]]
+forms = [
+  "dd.expressions.text.op-colon-subscript",
+  "dd.expressions.text.open-slice",
+  "dd.expressions.list.op-colon-subscript",
+  "dd.expressions.list.open-slice",
+]
+reason = "x[a:b] and x[:b] read as one slice node over text and lists alike, and x[a:b:c] with a step as another; each form's cases must write its bounds and its operand type."
+constructs = ["node:array_slice"]
+
+[[cited_forms]]
+forms = ["dd.expressions.list.op-colon-subscript", "dd.expressions.list.open-slice"]
+reason = "x[a:b:c] reads as a slice node with a step, written only over lists; each form's cases must write its bounds."
+constructs = ["node:slice"]
+
+[[no_form]]
+constructs = ["node:like", "node:i_like", "node:glob", "node:concat", "node:array_slice", "node:slice"]
+reason = "These operator nodes are read only by their forms' cited cases; the uuid forms' cases also use LIKE to check the shape of a random value."
+
+[[no_form]]
+constructs = ["node:array"]
+reason = "A list literal is an argument in array_to_json's and regexp_extract's grammar; the list forms are credited by their own cases."
+
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.similar-to", "dd.expressions.text.op-string-similar-to"]
+reason = "SIMILAR TO reads as one node on both pages; each form's cases must write it."
+constructs = ["node:similar_to"]
+
+[[cited_forms]]
+forms = ["dd.expressions.text.op-subscript", "dd.expressions.list.op-subscript", "dd.expressions.struct.op-subscript"]
+reason = "x[i] reads as one subscript node over text, lists, structs and maps alike; each form's cases must write it over its own operand type."
+constructs = ["node:subscript", "spelling:subscript_index"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.op-subscript"]
+reason = "x['a'] reads as the subscript node over a STRUCT or a MAP alike, and MAPs are not translatable; the form's cases must read a STRUCT's field."
+constructs = ["node:subscript", "spelling:subscript_key"]
+
+[[no_form]]
+constructs = ["node:add", "node:sub", "node:pos", "node:neg"]
+reason = "+ and -, binary or unary, are read only by the forms their cases cite, whatever the types."
+
+[[no_form]]
+constructs = ["node:similar_to", "node:subscript", "spelling:subscript_index", "spelling:subscript_key"]
+reason = "SIMILAR TO and a subscript are read only by their forms' cited cases."
+
+[[no_form]]
+constructs = ["node:struct", "node:star"]
+reason = "A struct literal is an argument in row_to_json's grammar, and SELECT * is how a table function's cases read its rows; the struct and star forms are credited by their own cases."
+
+# A call with a named argument keys as a named call, which a form written with positional arguments
+# does not take by name.
+[[link]]
+constructs = ["fn:JSON_SERIALIZE_PLAN", "node:named_argument"]
+forms = ["dd.functions.sql-to-and-from-json.json-serialize-plan"]
+
+[[link]]
+constructs = ["fn:JSON_SERIALIZE_SQL", "node:named_argument"]
+forms = ["dd.functions.sql-to-and-from-json.json-serialize-sql"]
+
+[[link]]
+constructs = ["fn:STRUCT_INSERT", "node:named_argument"]
+forms = ["dd.functions.struct.struct-insert"]
+
+[[link]]
+constructs = ["fn:STRUCT_PACK", "node:named_argument"]
+forms = ["dd.functions.struct.struct-pack"]
+
+[[link]]
+constructs = ["fn:STRUCT_UPDATE", "node:named_argument"]
+forms = ["dd.functions.struct.struct-update"]
+
+[[link]]
+constructs = ["fn:UNNEST", "node:named_argument"]
+forms = ["dd.functions.unnest.unnest-options"]
+
+# `x ~ y` and `x !~ y` read as calls of regexp_matches, which also credit that form by name.
+[[cited_forms]]
+forms = ["dd.expressions.pattern-matching.op-tilde", "dd.expressions.pattern-matching.op-bang-tilde"]
+reason = "~ and !~ read as a call of regexp_matches, the negated one under NOT; each form's cases must write its operator."
+constructs = ["fn:REGEXP_MATCHES"]
+
+# bit_length, length and octet_length name a bit-string form beside their text and blob forms, and
+# DuckDB statements record no argument types; a call reaches the bit-string form only beside a BIT cast.
+[[within]]
+constructs = ["cast:BIT"]
+forms = ["dd.functions.bitstring.bit-length", "dd.functions.bitstring.length", "dd.functions.bitstring.octet-length"]
+
+# bit_and, bit_or and bit_xor name a bit-string aggregate beside their integer one; a call reaches
+# the bit-string form only beside a BIT cast.
+[[within]]
+constructs = ["cast:BIT"]
+forms = ["dd.functions.bitstring.bit-and", "dd.functions.bitstring.bit-or", "dd.functions.bitstring.bit-xor"]
+
+# greatest, least, isinf and isfinite each name a form per argument type, and a call reaches them by
+# name; a statement reading columns of one of these types reaches only that type's forms.
+[[within]]
+column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INT"]
+forms = ["dd.functions.numeric.isfinite", "dd.functions.numeric.isinf"]
+
+# The number page's greatest and least also list a VARCHAR signature, so text reaches them too.
+[[within]]
+column_types = ["cast:BIGINT", "cast:DECIMAL", "cast:DOUBLE", "cast:INT", "cast:VARCHAR"]
+forms = ["dd.functions.numeric.greatest", "dd.functions.numeric.least"]
+
+[[within]]
+column_types = ["cast:VARCHAR"]
+forms = ["dd.functions.text.greatest", "dd.functions.text.least"]
+
+[[within]]
+column_types = ["cast:DATE"]
+forms = ["dd.functions.date.greatest", "dd.functions.date.isfinite", "dd.functions.date.isinf", "dd.functions.date.least"]
+
+[[within]]
+column_types = ["cast:TIMESTAMP"]
+forms = ["dd.functions.timestamp.greatest", "dd.functions.timestamp.isfinite", "dd.functions.timestamp.isinf", "dd.functions.timestamp.least"]
+
+[[within]]
+column_types = ["cast:TIMESTAMPTZ"]
+forms = ["dd.functions.timestamptz.greatest", "dd.functions.timestamptz.isfinite", "dd.functions.timestamptz.isinf", "dd.functions.timestamptz.least"]
+
+# Dates, times, timestamps and intervals: EXTRACT and INTERVAL each read as one node whatever the type,
+# and arithmetic over them reads as the arithmetic node of numbers, so each form is credited by its
+# own cases. A DATE or TIME literal keeps its spelling; the other literals and type spellings read as
+# casts, and current_timestamp, localtime and localtimestamp read as column names.
+[[cited_forms]]
+forms = [
+  "dd.expressions.interval.extract",
+  "dd.expressions.time.extract",
+  "dd.expressions.timestamp.extract",
+  "dd.expressions.timestamptz.extract",
+  "dd.functions.date.extract",
+]
+reason = "EXTRACT(part FROM x) reads as one node whatever the type of x; each form's cases must extract from its own type."
+constructs = ["node:extract"]
+
+[[cited_forms]]
+forms = ["dd.expressions.interval.interval-string", "dd.expressions.interval.interval-unit"]
+reason = "INTERVAL 'text' and INTERVAL n unit read as one node; each form's cases must write its own spelling."
+constructs = ["node:interval"]
+
+[[cited_forms]]
+forms = [
+  "dd.expressions.date.op-plus",
+  "dd.expressions.interval.op-plus",
+  "dd.expressions.numeric.op-plus",
+  "dd.expressions.time.op-plus",
+  "dd.expressions.timestamp.op-plus",
+  "dd.expressions.timestamptz.op-plus",
+]
+reason = "x + y reads as one node whatever the types of x and y; each form's cases must add its own types."
+constructs = ["node:add"]
+
+[[cited_forms]]
+forms = ["dd.expressions.numeric.op-plus"]
+reason = "Unary +x reads as its own node. DuckDB's page documents only binary <x> + <y>, so the form's unary obligations come from the obligation generator, not the page; the cases citing them write +x over numbers."
+constructs = ["node:pos"]
+
+[[cited_forms]]
+forms = [
+  "dd.expressions.date.op-minus",
+  "dd.expressions.interval.op-minus",
+  "dd.expressions.numeric.op-minus",
+  "dd.expressions.time.op-minus",
+  "dd.expressions.timestamp.op-minus",
+  "dd.expressions.timestamptz.op-minus",
+]
+reason = "x - y reads as one node whatever the types of x and y; each form's cases must subtract its own types."
+constructs = ["node:sub"]
+
+[[cited_forms]]
+forms = ["dd.expressions.numeric.op-minus"]
+reason = "Unary -x reads as its own node. DuckDB's page documents only binary <x> - <y>, so the form's unary obligations come from the obligation generator, not the page; the cases citing them write -x over numbers."
+constructs = ["node:neg"]
+
+[[cited_forms]]
+forms = [
+  "dd.expressions.time.time-literal",
+  "dd.expressions.time.time-types",
+  "dd.expressions.timestamp.timestamp-literal",
+  "dd.expressions.timestamp.timestamp-types",
+  "dd.expressions.timestamptz.current-timestamp",
+  "dd.expressions.timestamptz.localtime",
+  "dd.expressions.timestamptz.localtimestamp",
+]
+reason = "TIMETZ, TIMESTAMP_NS, TIMESTAMP_MS, TIMESTAMP_S and TIMESTAMPTZ literals and the time and timestamp type spellings read as casts to the type they name, and current_timestamp, localtime and localtimestamp read as column names; each form's cases must write its own spelling."
+constructs = ["node:select"]
+
+[[link]]
+constructs = ["spelling:date_literal"]
+forms = ["dd.expressions.date.date-literal"]
+
+[[no_form]]
+constructs = ["node:extract", "node:interval", "spelling:time_literal", "spelling:timestamp_literal"]
+reason = "EXTRACT is read only by the EXTRACT forms' cited cases, an INTERVAL value only by the interval literal forms' cited cases, and a TIME or TIMESTAMP literal only by its literal form's cited cases; date_part and the functions taking an interval link by name."
+
+# datepart is the date and time date_part forms' second spelling; the interval datepart form links by name.
+[[link]]
+constructs = ["fn:DATEPART"]
+forms = ["dd.functions.date.date-part", "dd.functions.time.date-part"]
+
+# datediff, datesub and datetrunc are the date and time date_diff, date_sub and date_trunc forms' second
+# spellings, and current_date() is today's; the timestamp forms have no second spelling.
+[[link]]
+constructs = ["fn:DATEDIFF"]
+forms = ["dd.functions.date.date-diff", "dd.functions.time.date-diff"]
+
+[[link]]
+constructs = ["fn:DATESUB"]
+forms = ["dd.functions.date.date-sub", "dd.functions.time.date-sub"]
+
+[[link]]
+constructs = ["fn:DATETRUNC"]
+forms = ["dd.functions.date.date-trunc"]
+
+[[link]]
+constructs = ["fn:CURRENT_DATE"]
+forms = ["dd.functions.date.today"]
+
+[[link]]
+constructs = ["node:at_time_zone"]
+forms = ["dd.expressions.timestamptz.at-time-zone"]
+
+# The list functions' other documented names: only the first name in a form's grammar links by name.
+[[link]]
+constructs = ["fn:APPLY"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:ARRAY_APPLY"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:LIST_APPLY"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:ARRAY_FILTER"]
+forms = ["dd.functions.lambda.list-filter", "dd.functions.list.list-filter"]
+
+[[link]]
+constructs = ["fn:ARRAY_REDUCE"]
+forms = ["dd.functions.lambda.list-reduce", "dd.functions.list.list-reduce"]
+
+[[link]]
+constructs = ["fn:ARRAY_POSITION"]
+forms = ["dd.functions.list.list-position"]
+
+[[link]]
+constructs = ["fn:LIST_INDEXOF"]
+forms = ["dd.functions.list.list-position"]
+
+[[link]]
+constructs = ["fn:ARRAY_APPEND"]
+forms = ["dd.functions.list.list-append"]
+
+[[link]]
+constructs = ["fn:ARRAY_CONTAINS"]
+forms = ["dd.functions.list.list-contains"]
+
+[[link]]
+constructs = ["fn:ARRAY_HAS"]
+forms = ["dd.functions.list.list-contains"]
+
+[[link]]
+constructs = ["fn:ARRAY_TRANSFORM"]
+forms = ["dd.functions.lambda.list-transform", "dd.functions.list.list-transform"]
+
+[[link]]
+constructs = ["fn:FILTER"]
+forms = ["dd.functions.lambda.list-filter", "dd.functions.list.list-filter"]
+
+[[link]]
+constructs = ["fn:REDUCE"]
+forms = ["dd.functions.lambda.list-reduce", "dd.functions.list.list-reduce"]
+
+[[link]]
+constructs = ["fn:ARRAY_INDEXOF"]
+forms = ["dd.functions.list.list-position"]
+
+[[cited_forms]]
+forms = ["dd.functions.list.length"]
+reason = "array_length is the list length form's last spelling, credited by the form's own cases as its other spellings are."
+constructs = ["fn:ARRAY_LENGTH"]
+
+[[no_form]]
+constructs = ["fn:LEN", "fn:CHAR_LENGTH", "fn:CHARACTER_LENGTH", "fn:ARRAY_LENGTH"]
+reason = "The length forms' other spellings are read only by their forms' cited cases."
+
+[[link]]
+constructs = ["fn:ARRAY_PUSH_BACK"]
+forms = ["dd.functions.list.list-append"]
+
+[[link]]
+constructs = ["fn:LIST_ELEMENT"]
+forms = ["dd.functions.list.list-extract"]
+
+[[link]]
+constructs = ["fn:LIST_HAS"]
+forms = ["dd.functions.list.list-contains"]
+
+[[link]]
+constructs = ["fn:LIST_PACK"]
+forms = ["dd.functions.list.list-value"]
+
+[[link]]
+constructs = ["node:comprehension"]
+forms = ["dd.expressions.list.list-comprehension"]
+
+[[cited_forms]]
+forms = ["dd.expressions.list.list-literal"]
+reason = "A list literal reads as one array node, also an argument in other forms' grammar; the form's own cases must write it."
+constructs = ["node:array"]
+
+# A lambda is part of the grammar of list_transform, list_filter and list_reduce, and a comprehension
+# binding `x, i` reads as a tuple; the lambda form is credited only by its own cases.
+[[cited_forms]]
+forms = ["dd.expressions.lambda.lambda-expression"]
+reason = "A lambda reads as one node inside every list function that takes one; the form's own cases must write it."
+constructs = ["node:lambda"]
+
+[[no_form]]
+constructs = ["node:lambda", "node:tuple"]
+reason = "A lambda is an argument in the list functions' grammar, and the tuple node is a comprehension's `x, i` binding; both are read only by their forms' cited cases."
+
+[[link]]
+constructs = ["fn:ARRAY_DOT_PRODUCT"]
+forms = ["dd.functions.array.array-inner-product"]
+
+[[link]]
+constructs = ["fn:LIST_DOT_PRODUCT"]
+forms = ["dd.functions.list.list-inner-product"]
+
+[[link]]
+constructs = ["fn:LIST_AGGR"]
+forms = ["dd.functions.list.list-aggregate"]
+
+[[link]]
+constructs = ["fn:AGGREGATE"]
+forms = ["dd.functions.list.list-aggregate"]
+
+[[link]]
+constructs = ["fn:ARRAY_AGGR"]
+forms = ["dd.functions.list.list-aggregate"]
+
+[[link]]
+constructs = ["fn:ARRAY_AGGREGATE"]
+forms = ["dd.functions.list.list-aggregate"]
+
+[[link]]
+constructs = ["fn:ARRAY_NEGATIVE_DOT_PRODUCT"]
+forms = ["dd.functions.array.array-negative-inner-product"]
+
+[[link]]
+constructs = ["fn:LIST_NEGATIVE_DOT_PRODUCT"]
+forms = ["dd.functions.list.list-negative-inner-product"]
+
+[[link]]
+constructs = ["fn:COUNT_IF"]
+forms = ["dd.functions.aggregates.countif"]
+
+[[link]]
+constructs = ["fn:ARRAY_AGG"]
+forms = ["dd.functions.aggregates.list"]
+
+[[link]]
+constructs = ["fn:LISTAGG"]
+forms = ["dd.functions.aggregates.string-agg"]
+
+[[link]]
+constructs = ["fn:GEOMEAN"]
+forms = ["dd.functions.aggregates.geometric-mean"]
+
+[[link]]
+constructs = ["fn:WAVG"]
+forms = ["dd.functions.aggregates.weighted-avg"]
+
+# DISTINCT, FILTER and an aggregate's ORDER BY, and IGNORE NULLS and RESPECT NULLS, record no
+# construct of their own.
+[[cited_forms]]
+forms = ["dd.expressions.aggregates.subscript-dot", "dd.expressions.window-functions.respect-nulls"]
+reason = "An aggregate's DISTINCT, FILTER and ORDER BY, and a window function's IGNORE NULLS or RESPECT NULLS, add no construct to the call they modify; only each form's own cases credit it."
+constructs = ["node:select"]
+
+# Ordered-set aggregates: WITHIN GROUP and the functions only its grammar calls.
+[[link]]
+constructs = ["node:within_group"]
+forms = ["dd.expressions.aggregates.within-group"]
+
+[[link]]
+constructs = ["fn:PERCENTILE_CONT"]
+forms = ["dd.expressions.aggregates.within-group"]
+
+[[link]]
+constructs = ["fn:PERCENTILE_DISC"]
+forms = ["dd.expressions.aggregates.within-group"]
+
+# Window functions: OVER, each function only a window calls, and the named WINDOW clause.
+[[link]]
+constructs = ["node:window_function"]
+forms = ["dd.expressions.window-functions.over"]
+
+[[link]]
+constructs = ["fn:CUME_DIST"]
+forms = ["dd.expressions.window-functions.cume-dist"]
+
+[[link]]
+constructs = ["fn:FILL"]
+forms = ["dd.expressions.window-functions.fill"]
+
+[[link]]
+constructs = ["fn:FIRST_VALUE"]
+forms = ["dd.expressions.window-functions.first-value"]
+
+[[link]]
+constructs = ["fn:LAG"]
+forms = ["dd.expressions.window-functions.lag"]
+
+[[link]]
+constructs = ["fn:LAST_VALUE"]
+forms = ["dd.expressions.window-functions.last-value"]
+
+[[link]]
+constructs = ["fn:LEAD"]
+forms = ["dd.expressions.window-functions.lead"]
+
+[[link]]
+constructs = ["fn:NTH_VALUE"]
+forms = ["dd.expressions.window-functions.nth-value"]
+
+[[link]]
+constructs = ["fn:NTILE"]
+forms = ["dd.expressions.window-functions.ntile"]
+
+[[link]]
+constructs = ["fn:PERCENT_RANK"]
+forms = ["dd.expressions.window-functions.percent-rank"]
+
+[[link]]
+constructs = ["fn:RANK"]
+forms = ["dd.expressions.window-functions.rank"]
+
+[[link]]
+constructs = ["fn:ROW_NUMBER"]
+forms = ["dd.expressions.window-functions.row-number"]
+
+[[link]]
+constructs = ["clause:window"]
+forms = ["dd.query.window"]
+
+[[link]]
+constructs = ["clause:qualify"]
+forms = ["dd.query.qualify"]
+
+# GROUP BY's grammar holds ALL, GROUPING SETS, CUBE, ROLLUP and HAVING.
+[[link]]
+constructs = ["clause:group_by"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["clause:group_by_all"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["clause:having"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["node:grouping_sets"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["node:cube"]
+forms = ["dd.query.groupby"]
+
+[[link]]
+constructs = ["node:rollup"]
+forms = ["dd.query.groupby"]
+
+[[no_form]]
+constructs = ["clause:order_by_all"]
+reason = "ORDER BY ALL sorts by every output; the catalogue documents ORDER BY as no form of its own, like the ORDER BY of the query shell."
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.op-dot"]
+reason = "x.a reads as a column qualified by the struct's name, the same node as a column qualified by its table; the form's cases must read a STRUCT's field."
+constructs = ["node:column"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.row", "dd.functions.struct.row"]
+reason = "row(...) reads as one call on both pages; each form's cases must write it."
+constructs = ["fn:ROW"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.struct-literal"]
+reason = "{'a': 1} reads as the struct node that row_to_json's grammar also takes; the form's cases must write it."
+constructs = ["node:struct"]
+
+[[cited_forms]]
+forms = ["dd.expressions.struct.tuple-literal"]
+reason = "(1, 'a') reads as the tuple node a comprehension's `x, i` binding also makes; the form's cases must write it."
+constructs = ["node:tuple"]
+
+# CASE, IN, and the subquery expressions.
+[[link]]
+constructs = ["node:case"]
+forms = ["dd.expressions.case"]
+
+[[no_form]]
+constructs = ["spelling:case_searched", "spelling:case_simple"]
+reason = "The searched and simple spellings are both in the CASE form's grammar, which node:case links."
+
+[[link]]
+constructs = ["node:in"]
+forms = ["dd.expressions.in"]
+
+[[link]]
+constructs = ["node:exists"]
+forms = ["dd.expressions.subqueries.exists"]
+
+[[link]]
+constructs = ["node:any"]
+forms = ["dd.expressions.subqueries.quantified-comparison"]
+
+[[link]]
+constructs = ["node:all"]
+forms = ["dd.expressions.subqueries.quantified-comparison"]
+
+# The tree holds a scalar, EXISTS, IN and FROM subquery alike, so only the scalar form's own cases credit it.
+[[cited_forms]]
+forms = ["dd.expressions.subqueries.scalar-subquery"]
+reason = "A subquery node is the same in an expression, under EXISTS, IN or a quantifier, and in FROM; each form's cases must write it."
+constructs = ["node:subquery"]
+
+[[no_form]]
+constructs = ["node:subquery"]
+reason = "A subquery is part of the expression, FROM and quantified-comparison grammar of the forms around it."
+
+# Query clauses.
+[[link]]
+constructs = ["clause:where"]
+forms = ["dd.query.where"]
+
+[[link]]
+constructs = ["clause:with"]
+forms = ["dd.query.with"]
+
+[[link]]
+constructs = ["clause:with_recursive"]
+forms = ["dd.query.with"]
+
+[[link]]
+constructs = ["clause:fetch"]
+forms = ["dd.query.limit.fetch"]
+
+
+# The query statement, its select list and its ORDER BY and LIMIT clauses are in every case's shell, so no
+# construct key tells their forms apart; only each form's own cases credit it.
+[[cited_forms]]
+forms = ["dd.query.select", "dd.query.select-clause", "dd.query.from.from-first-select", "dd.query.with.table-statement"]
+reason = "A SELECT, a FROM-first SELECT and a TABLE statement read as one select node, whose select list every case writes; each form's cases must write it."
+constructs = ["node:select"]
+
+[[cited_forms]]
+forms = ["dd.query.limit.subscript-dot"]
+reason = "Every case orders its rows, so ORDER BY tells this form apart from no other; its cases must write the ORDER BY, LIMIT and OFFSET it documents."
+constructs = ["clause:order_by"]
+
+[[no_form]]
+constructs = ["clause:distinct", "clause:distinct_on", "clause:limit", "clause:offset"]
+reason = "DISTINCT and DISTINCT ON are in the select clause form's grammar, and LIMIT and OFFSET in the LIMIT and FETCH forms', which their own cases credit."
+
+[[link]]
+constructs = ["node:values"]
+forms = ["dd.query.values"]
+
+# Set operations: each operator links the set operations form; ALL, BY NAME and the EXCEPT spelling are its options.
+[[link]]
+constructs = ["node:union"]
+forms = ["dd.query.setops"]
+
+[[link]]
+constructs = ["node:except"]
+forms = ["dd.query.setops"]
+
+[[link]]
+constructs = ["node:intersect"]
+forms = ["dd.query.setops"]
+
+[[no_form]]
+constructs = ["clause:union_all", "clause:union_by_name", "clause:except_all", "clause:intersect_all", "spelling:except"]
+reason = "ALL, BY NAME and the EXCEPT keyword are options in the set operations form's grammar, which the operator nodes link."
+
+# Joins, each a join-clause of the FROM form.
+[[link]]
+constructs = ["join:inner"]
+forms = ["dd.query.from.from"]
+
+[[link]]
+constructs = ["join:left"]
+forms = ["dd.query.from.from"]
+
+[[link]]
+constructs = ["join:cross"]
+forms = ["dd.query.from.from"]
+
+[[link]]
+constructs = ["join:semi"]
+forms = ["dd.query.from.from"]
+
+[[link]]
+constructs = ["join:anti"]
+forms = ["dd.query.from.from"]
+
+# JOIN BY (TYPE ...) reads as the join it names.
+[[cited_forms]]
+forms = ["dd.query.from.join-by"]
+reason = "JOIN BY (TYPE INNER) reads as an inner join; the form's cases must write JOIN BY."
+constructs = ["join:inner"]
+
+[[link]]
+constructs = ["fn:REPEAT_ROW", "node:named_argument"]
+forms = ["dd.functions.utility.repeat-row"]
+
+# A table function WITH ORDINALITY reads as a lateral node; no other form names LATERAL, so only its own cases credit it.
+[[cited_forms]]
+forms = ["dd.query.from.with-ordinality"]
+reason = "The lateral node also holds a LATERAL subquery, which the FROM form's grammar covers; the form's cases must write WITH ORDINALITY."
+constructs = ["node:lateral"]
+
+[[no_form]]
+constructs = ["node:lateral"]
+reason = "A lateral table function or subquery is part of the FROM form's table-function and subquery grammar."
+
+# The statement forms of the effect cases: each statement kind's tree node (node:alter_table,
+# node:insert and so on) is shared by several documented forms, so each form counts only for the
+# effect cases its own required obligations cite.
+[[cited_forms]]
+forms = [
+  "dd.ddl.alter-table.add-check",
+  "dd.ddl.alter-table.add-constraint",
+  "dd.ddl.alter-table.add-foreign-key",
+  "dd.ddl.alter-table.add-primary-key",
+  "dd.ddl.alter-table.alter",
+  "dd.ddl.alter-table.drop",
+  "dd.ddl.alter-table.rename-to",
+  "dd.ddl.alter-table.rename-to.syntax",
+  "dd.ddl.alter-table.table-options",
+]
+reason = "Every ALTER TABLE form shares node:alter_table, so a construct key would credit ADD COLUMN for a RENAME."
+constructs = ["node:alter_table"]
+
+[[cited_forms]]
+forms = ["dd.ddl.alter-view"]
+reason = "An effect case's ALTER VIEW."
+constructs = ["node:alter_view"]
+
+[[cited_forms]]
+forms = [
+  "dd.ddl.create-table.as",
+  "dd.ddl.create-table.foreign-key-on-delete-cascade",
+  "dd.ddl.create-table.named-check",
+  "dd.ddl.text.column-compression",
+]
+reason = "CREATE TABLE with constraints, compressed columns or AS a query shares node:create_table, which every effect case's setup also writes."
+constructs = ["node:create_table"]
+
+[[cited_forms]]
+forms = ["dd.ddl.create-schema", "dd.ddl.create-schema.nested"]
+reason = "CREATE SCHEMA with a bare or a catalog-qualified name shares node:create_schema."
+constructs = ["node:create_schema"]
+
+[[cited_forms]]
+forms = ["dd.ddl.create-view.secure", "dd.ddl.create-view.view-as"]
+reason = "CREATE VIEW with and without SECURE shares node:create_view."
+constructs = ["node:create_view"]
+
+[[cited_forms]]
+forms = ["dd.ddl.drop"]
+reason = "An effect case's DROP TABLE."
+constructs = ["node:drop_table"]
+
+[[cited_forms]]
+forms = ["dd.ddl.drop"]
+reason = "An effect case's DROP VIEW."
+constructs = ["node:drop_view"]
+
+[[cited_forms]]
+forms = ["dd.dml.delete.delete-from"]
+reason = "An effect case's DELETE."
+constructs = ["node:delete"]
+
+[[cited_forms]]
+forms = ["dd.dml.delete.truncate"]
+reason = "An effect case's TRUNCATE."
+constructs = ["node:truncate"]
+
+[[cited_forms]]
+forms = ["dd.dml.insert"]
+reason = "An effect case's INSERT, which most effect cases' setup also writes."
+constructs = ["node:insert"]
+
+[[cited_forms]]
+forms = ["dd.dml.merge-into", "dd.dml.merge-into.using-columns"]
+reason = "MERGE with ON and with USING (columns) shares node:merge."
+constructs = ["node:merge"]
+
+[[cited_forms]]
+forms = ["dd.dml.update", "dd.dml.update.returning"]
+reason = "UPDATE with and without RETURNING shares node:update."
+constructs = ["node:update"]
+
+# A PRIMARY KEY, UNIQUE, CHECK or REFERENCES constraint refuses as node:constraint, a key no tree node
+# holds, so such a refusal counts against the constraints form rather than the rest of its statement.
+[[link]]
+constructs = ["node:constraint"]
+forms = ["dd.ddl.constraints"]
+
+# The statement nodes of effect cases, and the parts of them no construct key tells apart.
+[[no_form]]
+constructs = ["node:alter_table", "node:alter_view", "node:create_schema", "node:create_table", "node:create_view", "node:drop_table", "node:drop_view", "node:delete", "node:truncate", "node:insert", "node:on_conflict", "node:merge", "node:update"]
+reason = "Each names a statement whose documented forms are listed under the effect cases' [[cited_forms]], which count only through their own cited cases."
+
+[[no_form]]
+constructs = ["node:merge_action", "node:when", "node:whens", "node:identifier"]
+reason = "A MERGE's WHEN clauses, their actions and the column names of USING (columns) are part of the MERGE forms' grammar, which node:merge's cited cases credit."

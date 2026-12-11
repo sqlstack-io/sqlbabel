@@ -27,8 +27,8 @@ use crate::databricks::conversion::constants::{
     ARITHMETIC_RULE, BETWEEN_RULE, BINARY_COLLATION, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE,
     COLLATION_KIND, COMPARISON_RULE, DIVISION_RULE, IN_LIST_RULE, IN_SUBQUERY_NEGATED,
     LOWER_CASE_COLLATION, MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER,
-    NULL_TEST_RULE, UNICODE_COLLATION, UNICODE_EQUALITY_ERROR, UNICODE_PLAIN_CHARACTERS,
-    UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
+    NULL_TEST_RULE, SHAPE_EQUALITY, UNICODE_COLLATION, UNICODE_EQUALITY_ERROR,
+    UNICODE_PLAIN_CHARACTERS, UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -457,6 +457,9 @@ pub(crate) fn membership(values: &[Emitted], not: bool) -> Result<Emitted, Refus
     if common == DatabricksType::CalendarInterval {
         return Err(refused("in", CALENDAR_EQUALITY.to_owned()));
     }
+    if common.is_shape() {
+        return Err(refused("in", SHAPE_EQUALITY.to_owned()));
+    }
     let mut sqls = values.iter().map(|value| as_type(value, common));
     let operand_sql = sqls.next().unwrap_or_default();
     let not = match not {
@@ -701,6 +704,7 @@ pub(crate) fn comparable(left: &Emitted, right: &Emitted) -> Option<(String, Str
         | (_, T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant) => None,
         (T::LowerCaseString, _) | (_, T::LowerCaseString) => None,
         (T::CalendarInterval, _) | (_, T::CalendarInterval) => None,
+        (shape, _) | (_, shape) if shape.is_shape() => None,
         (T::Null, _) | (_, T::Null) => Some((left.sql.clone(), right.sql.clone())),
         (left_type, right_type) if left_type == right_type => {
             Some((left.sql.clone(), right.sql.clone()))

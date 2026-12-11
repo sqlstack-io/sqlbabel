@@ -52,6 +52,7 @@ READING: str = "the argument types the generator read from the function's page"
 ERROR_PARITY_TAG: str = "error-parity"
 HAND_WRITTEN_TAG: str = "hand-written"
 ROWS: str = "rows"
+ROWS_FILE: str = r"\.rows(?:-[a-z])?\.[a-z]+\.hand\.toml#"
 ACCEPTED: tuple[str, str] = (
     "type_combination",
     "an error where Databricks accepts the value, or the result typed otherwise",

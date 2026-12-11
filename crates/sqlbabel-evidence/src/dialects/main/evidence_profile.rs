@@ -4,10 +4,13 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 
 #[cfg(feature = "bigquery")]
 use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
+#[cfg(feature = "clickhouse")]
+use crate::clickhouse::profile::main::clickhouse_evidence::clickhouse_evidence;
 #[cfg(feature = "databricks")]
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 #[cfg(any(
     not(feature = "bigquery"),
+    not(feature = "clickhouse"),
     not(feature = "databricks"),
     not(feature = "postgres"),
     not(feature = "sqlite")
@@ -15,6 +18,8 @@ use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::dialects::constants::NOT_COMPILED;
 use crate::dialects::constants::SHARED_EVIDENCE;
 use crate::dialects::types::EvidenceProfile;
+#[cfg(feature = "duckdb")]
+use crate::duckdb::profile::main::duckdb_evidence::duckdb_evidence;
 #[cfg(feature = "postgres")]
 use crate::postgres::profile::main::postgres_evidence::postgres_evidence;
 #[cfg(feature = "sqlite")]
@@ -27,6 +32,10 @@ pub fn evidence_profile(dialect: EvidenceDialect) -> Result<&'static dyn Evidenc
         EvidenceDialect::Bigquery => Ok(bigquery_evidence()),
         #[cfg(not(feature = "bigquery"))]
         EvidenceDialect::Bigquery => Err(format!("{NOT_COMPILED} {}", dialect.name())),
+        #[cfg(feature = "clickhouse")]
+        EvidenceDialect::ClickHouse => Ok(clickhouse_evidence()),
+        #[cfg(not(feature = "clickhouse"))]
+        EvidenceDialect::ClickHouse => Err(format!("{NOT_COMPILED} {}", dialect.name())),
         #[cfg(feature = "databricks")]
         EvidenceDialect::Databricks => Ok(databricks_evidence()),
         #[cfg(not(feature = "databricks"))]
@@ -39,6 +48,8 @@ pub fn evidence_profile(dialect: EvidenceDialect) -> Result<&'static dyn Evidenc
         EvidenceDialect::Sqlite => Ok(sqlite_evidence()),
         #[cfg(not(feature = "sqlite"))]
         EvidenceDialect::Sqlite => Err(format!("{NOT_COMPILED} {}", dialect.name())),
+        #[cfg(feature = "duckdb")]
+        EvidenceDialect::Duckdb => Ok(duckdb_evidence()),
         _ => Ok(&SHARED_EVIDENCE),
     }
 }

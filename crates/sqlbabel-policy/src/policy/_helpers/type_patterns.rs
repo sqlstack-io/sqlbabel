@@ -1,4 +1,6 @@
-//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>`, `MAP<STRING, INT>` and `STRUCT<a: INT>`, whose field names may be lower-case.
+//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>`, `MAP<STRING, INT>` and `STRUCT<a: INT>`, whose field names may be lower-case, and `DATETIME64(p,'ASIA/KOLKATA')`, whose quoted argument, such as a time zone, matches only the same quoted text.
+
+use std::collections::BTreeMap;
 
 use crate::policy::models::{PatternArgument, TypePattern};
 
@@ -52,7 +54,40 @@ fn parse_argument(argument: &str, text: &str) -> Result<PatternArgument, String>
     {
         return Ok(PatternArgument::Variable(argument.to_owned()));
     }
+    if !argument.is_empty()
+        && argument
+            .chars()
+            .all(|character| character.is_ascii_uppercase())
+    {
+        return Ok(PatternArgument::Keyword(argument.to_owned()));
+    }
+    if let Some(quoted) = argument
+        .strip_prefix('\'')
+        .and_then(|rest| rest.strip_suffix('\''))
+        && !quoted.is_empty()
+        && quoted.chars().all(|character| {
+            character.is_ascii_uppercase()
+                || character.is_ascii_digit()
+                || matches!(character, '/' | '_' | '+' | '-')
+        })
+    {
+        return Ok(PatternArgument::Keyword(argument.to_owned()));
+    }
     Err(format!(
         "type pattern `{text}` has an invalid parameter `{argument}`"
     ))
+}
+
+/// The parameters a `free` key names: one, such as `s`, or the two of a difference, such as `p - s`.
+pub(crate) fn free_names(key: &str) -> Vec<&str> {
+    key.split(" - ").map(str::trim).collect()
+}
+
+/// The value of a `free` key under `bindings`, `None` when it names an unbound parameter or more than a difference.
+pub(crate) fn free_value(key: &str, bindings: &BTreeMap<String, i64>) -> Option<i64> {
+    match free_names(key).as_slice() {
+        [name] => bindings.get(*name).copied(),
+        [left, right] => bindings.get(*left)?.checked_sub(*bindings.get(*right)?),
+        _ => None,
+    }
 }

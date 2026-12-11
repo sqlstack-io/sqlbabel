@@ -1,20 +1,25 @@
-//! `sqlbabel pending`, and `sqlbabel import-bigquery`, `import-databricks`, `import-postgres` and `import-sqlite`, which record pending cases from a journal.
+//! `sqlbabel pending`, and `sqlbabel import-bigquery`, `import-clickhouse`, `import-databricks`, `import-postgres` and `import-sqlite`, which record pending cases from a journal.
 
 use std::io::Write;
 use std::process::ExitCode;
 
 use sqlbabel_evidence::bigquery::journal::main::import_bigquery_journal::import_bigquery_journal;
+use sqlbabel_evidence::bigquery::reverse::main::write_reverse_pending::write_reverse_pending;
+use sqlbabel_evidence::clickhouse::journal::main::import_clickhouse_journal::import_clickhouse_journal;
 use sqlbabel_evidence::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use sqlbabel_evidence::pending::main::write_pending::write_pending;
 use sqlbabel_evidence::pending::models::PendingSummary;
 use sqlbabel_evidence::postgres::journal::main::import_postgres_journal::import_postgres_journal;
 use sqlbabel_evidence::replay::main::engine_version::engine_version;
 use sqlbabel_evidence::sqlite::journal::main::import_sqlite_journal::import_sqlite_journal;
+use sqlbabel_policy::policy::models::EvidenceDialect;
+
+use crate::analysis::models::PipelineConverter;
 
 use crate::cli::_helpers::evidence::load_evidence;
 use crate::cli::models::{
-    ImportBigqueryArguments, ImportDatabricksArguments, ImportPostgresArguments,
-    ImportSqliteArguments, PendingArguments,
+    ImportBigqueryArguments, ImportClickHouseArguments, ImportDatabricksArguments,
+    ImportPostgresArguments, ImportSqliteArguments, PendingArguments,
 };
 
 pub(crate) fn pending_command(arguments: &PendingArguments, stderr: &mut dyn Write) -> ExitCode {
@@ -41,12 +46,20 @@ pub(crate) fn pending_command(arguments: &PendingArguments, stderr: &mut dyn Wri
 fn pending(arguments: &PendingArguments) -> Result<(usize, PendingSummary), String> {
     let evidence = load_evidence(&arguments.paths)?;
     let version = engine_version().map_err(|error| error.to_string())?;
-    let summary = write_pending(
-        &evidence.cases,
-        &arguments.paths.results,
-        &arguments.out,
-        &version,
-    )
+    let summary = match evidence.policy.source_dialect {
+        EvidenceDialect::Duckdb => write_reverse_pending(
+            &evidence.cases,
+            &PipelineConverter::default(),
+            (&arguments.paths.results, &arguments.out),
+            &version,
+        ),
+        _ => write_pending(
+            &evidence.cases,
+            &arguments.paths.results,
+            &arguments.out,
+            &version,
+        ),
+    }
     .map_err(|error| error.to_string())?;
     if let Some(path) = &arguments.hashes {
         let mut hashes: Vec<serde_json::Value> = evidence
@@ -215,6 +228,54 @@ pub(crate) fn import_bigquery_command(
     let _ = writeln!(
         stderr,
         "sqlbabel import-bigquery: done, {} results with rows and {} with an error written to {}; \
+         {} already recorded, {} left pending, {} statements answer no pending case",
+        summary.rows,
+        summary.errors,
+        arguments.results.display(),
+        summary.already_recorded,
+        summary.not_recordable.len(),
+        summary.unmatched
+    );
+    if summary.effects > 0 {
+        let _ = writeln!(
+            stderr,
+            "sqlbabel import-bigquery: {} effect receipts written",
+            summary.effects
+        );
+    }
+    ExitCode::SUCCESS
+}
+
+/// `sqlbabel import-clickhouse`: writes the results of the pending ClickHouse cases the journals answer.
+pub(crate) fn import_clickhouse_command(
+    arguments: &ImportClickHouseArguments,
+    stderr: &mut dyn Write,
+) -> ExitCode {
+    let _ = writeln!(
+        stderr,
+        "sqlbabel import-clickhouse: reading {} journals and the pending cases…",
+        arguments.journal.len()
+    );
+    let summary = match import_clickhouse_journal(
+        &arguments.journal,
+        (&arguments.pending, &arguments.results),
+        &arguments.server_version,
+    ) {
+        Ok(summary) => summary,
+        Err(error) => {
+            let _ = writeln!(stderr, "sqlbabel import-clickhouse: failed: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    for (reference, reason) in &summary.not_recordable {
+        let _ = writeln!(
+            stderr,
+            "sqlbabel import-clickhouse: left pending {reference}: {reason}"
+        );
+    }
+    let _ = writeln!(
+        stderr,
+        "sqlbabel import-clickhouse: done, {} results with rows and {} with an error written to {}; \
          {} already recorded, {} left pending, {} statements answer no pending case",
         summary.rows,
         summary.errors,

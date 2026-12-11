@@ -236,6 +236,31 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             query: "SELECT named_struct('a', x1).b AS r FROM input",
             expected_key: "node:dot",
         },
+        RefusedConstructTestCase {
+            description: "CURRENT_DATE written without parentheses is fn:CURRENT_DATE, not the call node every function shares",
+            query: "SELECT current_date AS r FROM input",
+            expected_key: "fn:CURRENT_DATE",
+        },
+        RefusedConstructTestCase {
+            description: "a JSON guard DuckDB raises while binding a constant is charged to the function relying on it, not the statement",
+            query: "SELECT schema_of_variant(v) AS r FROM (SELECT * FROM VALUES (1, parse_json('1e5')) AS t(o, v))",
+            expected_key: "fn:SCHEMA_OF_VARIANT",
+        },
+        RefusedConstructTestCase {
+            description: "TO_JSON of a named_struct holding a DECIMAL of scale 10 is fn:TO_JSON, the function that cannot write it",
+            query: "SELECT to_json(named_struct('n', CAST(x1 AS DECIMAL(20,10)))) AS r FROM input",
+            expected_key: "fn:TO_JSON",
+        },
+        RefusedConstructTestCase {
+            description: "TO_CSV of a named_struct holding a DECIMAL of scale 10 is fn:TO_CSV, the function that cannot write it",
+            query: "SELECT to_csv(named_struct('n', CAST(x1 AS DECIMAL(20,10)))) AS r FROM input",
+            expected_key: "fn:TO_CSV",
+        },
+        RefusedConstructTestCase {
+            description: "a named_struct holding a DECIMAL as a result column is node:select, which cannot write it",
+            query: "SELECT named_struct('n', CAST(x1 AS DECIMAL(5,2))) AS r FROM input",
+            expected_key: "node:select",
+        },
     ];
     for test_case in test_cases {
         let refusal =

@@ -1,9 +1,10 @@
 use crate::cases::tests::helpers::{
-    load_listed, observed_problem, row_source_count, row_source_ordinal, source_sql_of,
+    load_listed, load_variant, observed_problem, row_source_count, row_source_ordinal,
+    source_sql_of, translation_file, translation_problem,
 };
 use crate::cases::tests::test_types::{
-    ListedDivergenceTestCase, LoadTestCase, RowOrdinalTestCase, RowSourceTestCase,
-    SourceSqlTestCase,
+    HandSiblingTestCase, ListedDivergenceTestCase, LoadTestCase, RowOrdinalTestCase,
+    RowSourceTestCase, SourceSqlTestCase, WithExpansionTestCase,
 };
 
 #[test]
@@ -274,6 +275,58 @@ fn given_case_when_expanding_then_inputs_become_typed_rows_before_the_case_sql()
 }
 
 #[test]
+fn given_a_query_with_its_own_with_when_expanding_then_its_ctes_follow_the_input_relation() {
+    let input = "input AS (\n  \
+        SELECT 1 AS ordinal, CAST('b' AS VARCHAR) AS a\n  \
+        UNION ALL\n  \
+        SELECT 2 AS ordinal, CAST('a' AS VARCHAR) AS a\n)";
+    let test_cases = [
+        WithExpansionTestCase {
+            description: "a plain WITH continues the input relation's",
+            query: "WITH s AS (SELECT a FROM input) SELECT a FROM s ORDER BY a",
+            expected_sql: "WITH {input}, s AS (SELECT a FROM input) SELECT a FROM s ORDER BY a",
+        },
+        WithExpansionTestCase {
+            description: "WITH RECURSIVE leads the whole clause, its column list and a later CTE kept",
+            query: "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3), \
+                s AS (SELECT n FROM r) SELECT a, n FROM input, s ORDER BY a, n",
+            expected_sql: "WITH RECURSIVE {input}, r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3), \
+                s AS (SELECT n FROM r) SELECT a, n FROM input, s ORDER BY a, n",
+        },
+        WithExpansionTestCase {
+            description: "the keywords match without case",
+            query: "with recursive r(n) AS (SELECT 1) SELECT n FROM r ORDER BY n",
+            expected_sql: "WITH RECURSIVE {input}, r(n) AS (SELECT 1) SELECT n FROM r ORDER BY n",
+        },
+        WithExpansionTestCase {
+            description: "a CTE named recursive_rows is no RECURSIVE keyword",
+            query: "WITH recursive_rows AS (SELECT a FROM input) SELECT a FROM recursive_rows ORDER BY a",
+            expected_sql: "WITH {input}, recursive_rows AS (SELECT a FROM input) \
+                SELECT a FROM recursive_rows ORDER BY a",
+        },
+    ];
+
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let source_sql = load_variant(
+            directory.path(),
+            "query = \"SELECT a FROM input ORDER BY a\"",
+            &format!("query = \"{}\"", test_case.query),
+        )
+        .expect("the variant loads")
+        .into_iter()
+        .find(|case| case.reference == "string/concat.toml#sorted")
+        .map(|case| case.source_sql);
+        assert_eq!(
+            source_sql,
+            Some(test_case.expected_sql.replace("{input}", input)),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_multi_row_cases_when_loading_then_only_row_by_row_results_get_single_row_sources() {
     let test_cases = [
         RowSourceTestCase {
@@ -438,6 +491,93 @@ fn given_cases_the_policy_lists_when_loading_then_each_expects_its_divergence_an
         assert!(
             problem.contains(test_case.expected_problem.unwrap_or_default()),
             "{}: {problem}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_generated_file_and_its_hand_sibling_when_loading_then_the_sibling_covers_its_required_inputs()
+ {
+    let test_cases = [
+        HandSiblingTestCase {
+            description: "a generated file whose type cases all raise, beside a hand file with a type-combination case, loads",
+            files: vec![
+                (
+                    "concat.toml",
+                    translation_file("translation", "t001_types_1", "\"error-parity\""),
+                ),
+                (
+                    "concat.hand.toml",
+                    translation_file("translation", "h001", "\"type-combination\""),
+                ),
+            ],
+            expected_problem: None,
+        },
+        HandSiblingTestCase {
+            description: "a generated file without a type-combination case and no hand sibling still fails",
+            files: vec![(
+                "concat.toml",
+                translation_file("translation", "t001_types_1", "\"error-parity\""),
+            )],
+            expected_problem: Some(
+                "translation/concat.toml: category `translation` requires inputs no case covers: type-combination",
+            ),
+        },
+        HandSiblingTestCase {
+            description: "a hand sibling without a type-combination case covers nothing",
+            files: vec![
+                (
+                    "concat.toml",
+                    translation_file("translation", "t001_types_1", "\"error-parity\""),
+                ),
+                (
+                    "concat.hand.toml",
+                    translation_file("translation", "h001", "\"hand-written\""),
+                ),
+            ],
+            expected_problem: Some(
+                "translation/concat.toml: category `translation` requires inputs no case covers: type-combination",
+            ),
+        },
+        HandSiblingTestCase {
+            description: "a hand file without a type-combination case still fails itself, though its generated sibling has one",
+            files: vec![
+                (
+                    "concat.toml",
+                    translation_file("translation", "t001_types_1", "\"type-combination\""),
+                ),
+                (
+                    "concat.hand.toml",
+                    translation_file("translation", "h001", "\"hand-written\""),
+                ),
+            ],
+            expected_problem: Some(
+                "translation/concat.hand.toml: category `translation` requires inputs no case covers: type-combination",
+            ),
+        },
+        HandSiblingTestCase {
+            description: "a sibling of another category covers nothing",
+            files: vec![
+                (
+                    "concat.toml",
+                    translation_file("translation", "t001_types_1", "\"error-parity\""),
+                ),
+                (
+                    "concat.hand.toml",
+                    translation_file("retained", "h001", "\"type-combination\""),
+                ),
+            ],
+            expected_problem: Some(
+                "translation/concat.toml: category `translation` requires inputs no case covers: type-combination",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            translation_problem(&test_case.files, test_case.expected_problem),
+            test_case.expected_problem.map(str::to_owned),
+            "{}",
             test_case.description
         );
     }

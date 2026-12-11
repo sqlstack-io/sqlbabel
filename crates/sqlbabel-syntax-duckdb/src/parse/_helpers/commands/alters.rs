@@ -215,15 +215,16 @@ impl Parser<'_> {
         }
         let options: Vec<RelOption> = self.option_change(reset, start)?;
         let action: AlterTableAction = match reset {
-            true => AlterTableAction::UnsetProperty {
-                properties: options.into_iter().map(|option| option.name).collect(),
+            true => AlterTableAction::UnsetTableProperties {
+                properties: options.into_iter().map(|option| option.key).collect(),
                 if_exists: false,
             },
-            false => AlterTableAction::SetProperty {
+            false => AlterTableAction::SetTableProperties {
                 properties: options
                     .into_iter()
-                    .map(|option| (option.name, option.expression))
+                    .map(|option| (option.key, option.expression))
                     .collect(),
+                without_equals: Vec::new(),
             },
         };
         Ok(TableAction::Tree(Box::new(action)))

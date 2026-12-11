@@ -52,6 +52,8 @@ pub enum Command {
     ImportSqlite(ImportSqliteArguments),
     /// Write the results of pending BigQuery cases from a BigQuery recording journal.
     ImportBigquery(ImportBigqueryArguments),
+    /// Write the results of pending ClickHouse cases from a ClickHouse recording journal.
+    ImportClickhouse(ImportClickHouseArguments),
     /// Replay every recorded case on DuckDB and compare with the recorded result.
     Verify(VerifyArguments),
     /// Sample recorded cases for re-recording, or compare re-recorded results with stored ones.
@@ -129,6 +131,9 @@ pub struct ConvertArguments {
     /// The source dialect. Every dialect but Snowflake is partial: each converts only what its recorded results prove and refuses the rest, and takes no project, schema, override or Python runtime.
     #[arg(long, value_enum, default_value_t = SourceDialect::Snowflake)]
     pub dialect: SourceDialect,
+    /// The dialect to write: DuckDB, or BigQuery from `--dialect duckdb`.
+    #[arg(long, value_enum, default_value_t = TargetDialect::Duckdb)]
+    pub target: TargetDialect,
     /// Declarations a caller passes in memory, as the Python API does, beside the project's.
     #[arg(skip)]
     pub schema: Option<Schema>,
@@ -308,6 +313,23 @@ pub struct ImportSqliteArguments {
     pub engine_version: String,
 }
 
+/// Arguments of `sqlbabel import-clickhouse`.
+#[derive(Debug, Args)]
+pub struct ImportClickHouseArguments {
+    /// A journal of statements and their answers, as the ClickHouse recording tool writes it.
+    #[arg(long, required = true)]
+    pub journal: Vec<PathBuf>,
+    /// The pending case files the journal's statements answer.
+    #[arg(long, default_value = PENDING_DIR)]
+    pub pending: PathBuf,
+    /// Where results are written; an existing result is never replaced.
+    #[arg(long, default_value = RESULTS_DIR)]
+    pub results: PathBuf,
+    /// The ClickHouse release the journal was recorded on, such as `26.1.12.23`.
+    #[arg(long)]
+    pub server_version: String,
+}
+
 /// Arguments of `sqlbabel import-bigquery`.
 #[derive(Debug, Args)]
 pub struct ImportBigqueryArguments {
@@ -414,6 +436,9 @@ pub struct AuditArguments {
     /// Where the re-recorded results are.
     #[arg(long, default_value = AUDIT_RESULTS_DIR)]
     pub audit_results: PathBuf,
+    /// A TOML list of `[[case]]` references, each with a reason and the columns whose values change between recordings; a listed case whose result is otherwise identical is exempt and never counts as matched, any other difference fails, and so does a listed case with no re-recording or a listed column its result lacks.
+    #[arg(long, requires = "compare")]
+    pub nondeterministic: Option<PathBuf>,
     /// How to print the report on standard output.
     #[command(flatten)]
     pub output: OutputArguments,
@@ -528,6 +553,18 @@ pub enum SourceDialect {
     /// SQLite: partial support, refusing anything no recorded result proves.
     Sqlite,
     /// BigQuery GoogleSQL: partial support, refusing anything no recorded result proves.
+    Bigquery,
+    /// DuckDB SQL, converted to BigQuery with `--target bigquery`: partial support, refusing anything no recorded result proves.
+    Duckdb,
+}
+
+/// The dialect `convert` writes: DuckDB from every source, BigQuery from DuckDB.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum TargetDialect {
+    /// DuckDB SQL.
+    #[default]
+    Duckdb,
+    /// BigQuery GoogleSQL, from `--dialect duckdb` only.
     Bigquery,
 }
 

@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::formats::models::SyntaxCoverage;
-use crate::results::_helpers::links::{charged_forms, function_index};
+use crate::results::_helpers::links::{charged_forms, checked_function_index};
 use crate::results::_helpers::obligations::{cited_cases, obligation_states};
 use crate::results::_helpers::report::{
     accepted_statements, assemble, convert_refused_statements, credit_rejections, form_results,
@@ -13,7 +13,7 @@ use crate::results::_helpers::uncredited::record_problems;
 use crate::results::constants::STATEMENTS_FORMAT;
 use crate::results::models::{ResultsFiles, ResultsReport, StatementsFile};
 
-/// The report, or every problem: a wrong format, an uncredited case not diverging as listed, unmapped constructs, or a listed form matching.
+/// The report, or every problem: a wrong format, an uncredited case not diverging as listed, a statement over columns of two types `[[within]]` entries give a function's forms or narrowed by one with no call of that type, unmapped constructs, or a listed form matching.
 pub fn measure_results(
     coverage: &SyntaxCoverage,
     files: &ResultsFiles,
@@ -33,13 +33,14 @@ pub fn measure_results(
     let refused = convert_refused_statements(files, statements)?;
     let (statements, credited) = credit_rejections(statements, &refused);
     let statements = statements.as_slice();
-    let functions = function_index(coverage, &files.argument_types);
+    let functions =
+        checked_function_index((coverage, &files.argument_types), statements, &files.links)?;
     let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
     let links = link_all(statements, (&functions, &charged), files)?;
     let [unreached, cited_forms, setup_keys] = cited_cases(files, statements, &functions)?;
-    let states = obligation_states(files, statements, (&charged, &refused))?;
     let accepted = accepted_statements(files, statements)?;
     let set_aside: BTreeSet<&str> = accepted.union(&refused).copied().collect();
+    let states = obligation_states(files, statements, (&charged, &set_aside))?;
     let results = form_results(coverage, files, (statements, &links, &set_aside), &states)?;
     let mut report = assemble(
         files,

@@ -90,11 +90,13 @@ PENDING_KEYS: frozenset[str] = frozenset(
 )
 VALUES_KEY: str = "values"
 SETUP_KEY: str = "setup_sql"
+CASE_SETUP_KEY: str = "setup"
+PLACEHOLDER_OPENING: str = "{{"
 PINNED_KEY: str = "pinned_parameters"
 COMPILE_ERROR_KEY: str = "compile_error"
 EXPECTED_ERROR_KEY: str = "expected_error"
 OPTIONAL_PENDING_KEYS: frozenset[str] = frozenset(
-    {VALUES_KEY, SETUP_KEY, PINNED_KEY, COMPILE_ERROR_KEY, EXPECTED_ERROR_KEY}
+    {VALUES_KEY, SETUP_KEY, CASE_SETUP_KEY, PINNED_KEY, COMPILE_ERROR_KEY, EXPECTED_ERROR_KEY}
 )
 EXPLAIN_PREFIX: str = "EXPLAIN USING TEXT "
 COMPILE_FAILURE_SQLSTATE_CLASSES: frozenset[str] = frozenset({"0A", "42"})

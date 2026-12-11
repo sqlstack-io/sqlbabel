@@ -389,16 +389,52 @@ pub const IS_VARIANT_NULL_NAME: &str = "IS_VARIANT_NULL";
 pub const VARIANT_TYPE_NAME: &str = "VARIANT";
 /// VARIANT values held as DuckDB JSON: PARSE_JSON, TRY_PARSE_JSON, IS_VARIANT_NULL and casts to VARIANT.
 pub const VARIANT_RULE: &str = "rule.databricks.variant";
-/// Text whose first character, after whitespace, can open a JSON value.
-pub const JSON_STARTABLE: &str = r#"^\s*[\[{"0-9tfn-]"#;
-/// Text that is one number token touching other characters, which Databricks reads as no JSON value.
-pub const JSON_RUN_ON_NUMBER: &str = r"\s*[-0-9]\S*\s*";
-/// Text that opens a string and never closes it.
-pub const JSON_UNCLOSED_STRING: &str = r#"\s*"([^"\\]|\\.)*"#;
-/// Text that starts with the letter of a JSON word: true, false or null.
-pub const JSON_WORD_START: &str = r"^\s*[tfn]";
-/// Text that starts with a whole JSON word, which Databricks reads before what follows.
-pub const JSON_WHOLE_WORD: &str = r"^\s*(true|false|null)([^A-Za-z0-9_$]|$)";
+/// VARIANT_GET, which reads a VARIANT's value at a path as a type and raises where it cannot.
+pub const VARIANT_GET_NAME: &str = "VARIANT_GET";
+/// TRY_VARIANT_GET, which is NULL where VARIANT_GET raises for a value it cannot cast.
+pub const TRY_VARIANT_GET_NAME: &str = "TRY_VARIANT_GET";
+/// TO_VARIANT_OBJECT, which casts an array, map or struct to a VARIANT.
+pub const TO_VARIANT_OBJECT_NAME: &str = "TO_VARIANT_OBJECT";
+/// SCHEMA_OF_VARIANT, the type of a VARIANT's value as Databricks names it.
+pub const SCHEMA_OF_VARIANT_NAME: &str = "SCHEMA_OF_VARIANT";
+/// VARIANT_EXPLODE, a table function returning a VARIANT array's elements or object's fields.
+pub const VARIANT_EXPLODE_NAME: &str = "VARIANT_EXPLODE";
+/// VARIANT_EXPLODE_OUTER, VARIANT_EXPLODE returning one row of NULLs for a value with no elements or fields.
+pub const VARIANT_EXPLODE_OUTER_NAME: &str = "VARIANT_EXPLODE_OUTER";
+/// What VARIANT_GET raises for a value it cannot cast to the type asked for.
+pub const VARIANT_CAST_ERROR: &str = "the variant value cannot be cast to the type asked for";
+/// FROM_JSON, which reads JSON text into a struct of a literal schema.
+pub const FROM_JSON_NAME: &str = "FROM_JSON";
+/// TO_JSON, which writes a struct, array, map or VARIANT as JSON text.
+pub const TO_JSON_NAME: &str = "TO_JSON";
+/// SCHEMA_OF_JSON, the schema Databricks infers from JSON text.
+pub const SCHEMA_OF_JSON_NAME: &str = "SCHEMA_OF_JSON";
+/// FROM_CSV, which reads CSV text into a struct of a literal schema.
+pub const FROM_CSV_NAME: &str = "FROM_CSV";
+/// TO_CSV, which writes a struct as one CSV line.
+pub const TO_CSV_NAME: &str = "TO_CSV";
+/// SCHEMA_OF_CSV, the schema Databricks infers from a literal CSV line.
+pub const SCHEMA_OF_CSV_NAME: &str = "SCHEMA_OF_CSV";
+/// SCHEMA_OF_AVRO, the type Databricks names for a literal Avro schema.
+pub const SCHEMA_OF_AVRO_NAME: &str = "SCHEMA_OF_AVRO";
+/// TO_XML, which writes a struct or VARIANT as XML text.
+pub const TO_XML_NAME: &str = "TO_XML";
+/// The lambda parameter binding a document's text once.
+pub const LAMBDA_TEXT: &str = "document_text";
+/// The lambda parameter binding a JSON document once.
+pub const LAMBDA_DOCUMENT: &str = "json_document";
+/// The lambda parameter binding a JSON object's key.
+pub const LAMBDA_KEY: &str = "json_key";
+/// How the Databricks parser names a type it does not know, which Databricks rejects unless it is one of [`SCHEMA_UNMAPPED_NAMES`].
+pub const UNKNOWN_TYPE_MESSAGE: &str = "unsupported data type";
+/// Type names Databricks reads that the parser does not, so a schema naming one is no rejection.
+pub const SCHEMA_UNMAPPED_NAMES: &[&str] = &["CHAR", "VARCHAR", "CHARACTER", "DEC", "NUMERIC"];
+/// Words in a schema string whose reading this conversion does not judge: comments, constraints, collations and defaults.
+pub const SCHEMA_UNJUDGED: &[&str] = &["COMMENT", "NOT NULL", "COLLATE", "DEFAULT", "`"];
+/// The fields of the query block `SELECT CAST(NULL AS t)` may hold besides empty ones.
+pub const SCHEMA_SELECT_FIELDS: &[&str] = &["expressions", "span"];
+/// The node of a cast.
+pub const CAST_KIND: &str = "cast";
 /// What a VARIANT result raises when written with an escape no recording shows Databricks writing.
 pub const VARIANT_ESCAPE_ERROR: &str = "json_fidelity: a VARIANT string holding a control character, which no recording shows Databricks writing";
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
@@ -518,6 +554,7 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
 pub const EPOCH_FUNCTIONS: &[&str] = &[
     "TIMESTAMP_SECONDS",
     "TIMESTAMP_MILLIS",
+    "TIMESTAMP_MICROS",
     "PARSE_TIMESTAMP",
     "TRY_PARSE_TIMESTAMP",
 ];
@@ -527,8 +564,32 @@ pub const EPOCH_RANGE: &str = "epoch_count_range";
 pub const LPAD_FUNCTION: &str = "LPAD";
 /// The divergence LPAD relies on when its length can reach the bytes below the JVM's limit where Databricks fails unpredictably.
 pub const LPAD_WINDOW: &str = "lpad_jvm_window";
+/// The functions that read a DOUBLE argument through Java's text of it, relying on JAVA_DOUBLE_DIGITS.
+pub const JAVA_DOUBLE_FUNCTIONS: &[&str] = &["CONV", "FORMAT_NUMBER"];
+/// The divergence a function reading Java's text of a DOUBLE relies on where those digits are ambiguous.
+pub const JAVA_DOUBLE_DIGITS: &str = "java_double_digits";
+/// What CONV of a DOUBLE raises where Java's first digit is ambiguous, relying on JAVA_DOUBLE_DIGITS. It holds no quote, as it is written inside a SQL string.
+pub const CONV_DOUBLE_ERROR: &str = "java_double_digits: a DOUBLE just below the one-digit value it rounds to, such as 1e23, which Java prints starting with either digit";
+/// What FORMAT_NUMBER of a DOUBLE raises where Java's digits are ambiguous, relying on JAVA_DOUBLE_DIGITS. It holds no quote, as it is written inside a SQL string.
+pub const FORMAT_NUMBER_DOUBLE_ERROR: &str = "java_double_digits: a DOUBLE shown to more than 15 significant digits whose value is no short decimal, such as 1e23, which Java writes from its own digits of it";
+/// The magnitudes Java's Double.toString writes without an exponent, from 10^-3 up to below 10^7, as DuckDB DOUBLE literals.
+pub const JAVA_PLAIN_DOUBLE: (&str, &str) = ("1e-3", "1e7");
+/// The significant digits of a DOUBLE that every reading of it agrees on, so FORMAT_NUMBER rounds its exact value to them.
+pub const DOUBLE_SURE_DIGITS: i64 = 15;
 /// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
+/// The divergence of a shape no rule reads or writes as Databricks does, which a guard raises for.
+pub const SHAPE_TEXT_DIVERGENCE: &str = "shape_text";
+/// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence.
+pub const GUARD_DIVERGENCES: &[(&str, &str)] = &[
+    (UNREAD_ZONE_ERROR, "zone_names"),
+    (TIMESTAMP_READING_ERROR, "timestamp_text"),
+    (UNCODED_CHARSET_ERROR, "charset_coding"),
+    (IP_SHAPE_ERROR, "ip_text"),
+    (IP_INVALID_ERROR, "ip_text"),
+    (UNRECORDED_SHAPE_ERROR, SHAPE_TEXT_DIVERGENCE),
+    (SHAPE_RESULT_ERROR, SHAPE_TEXT_DIVERGENCE),
+];
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
 /// A struct built from constant field names, written as Databricks returns it.
@@ -573,6 +634,15 @@ pub const INDEX_BOUNDS_ERROR: &str = "the index is outside the array";
 pub const VECTOR_DIMENSION_ERROR: &str = "the vectors have different dimensions";
 /// How many products Databricks adds left to right into one block before adding the block to a vector sum.
 pub const VECTOR_BLOCK: usize = 8;
+/// The scales, as powers of two, at which VECTOR_SUM checks its FLOAT values are whole multiples, so every order of addition is exact.
+pub const VECTOR_SUM_SCALES: [u32; 3] = [0, 8, 16];
+/// The most whole units FLOAT adds exactly, 2^24, its significand.
+pub const FLOAT_SUM_UNITS: u64 = 1 << 24;
+/// The two terms VECTOR_SUM's lambda adds.
+pub const VECTOR_SUM_TERMS: (&str, &str) = ("vector_sum_a", "vector_sum_b");
+/// What VECTOR_SUM raises where the order of addition can change its value, relying on the divergence float_sum_order. It holds no quote, as it is written inside a SQL string.
+pub const VECTOR_SUM_ORDER_ERROR: &str =
+    "float_sum_order: a FLOAT vector sum whose value depends on the order of addition";
 
 /// COUNT, the one aggregate with a `*` argument and a DISTINCT form that changes its result.
 pub const COUNT_NAME: &str = "COUNT";
@@ -886,16 +956,10 @@ pub const ODD_HEX_TEXT: &str = "[0-9A-Fa-f]([0-9A-Fa-f]{2})*";
 /// What a JSON getter raises for text it may read, which no recording shows Databricks reading.
 pub const JSON_RECORDING_ERROR: &str =
     "no recording shows what Databricks reads from this JSON text or path";
-/// A JSON path Spark's path parser may accept: one starting with `$`, or with whitespace it skips.
-pub const JSON_PATH_READ: &str = r"^[$ \t\n\x0B\f\r]";
 /// The node of `text:path`, a JSON path read of JSON text or a VARIANT.
 pub const JSON_EXTRACT_KIND: &str = "j_s_o_n_extract";
 /// The lambda parameter a JSON path step reads the value it navigates from.
 pub const LAMBDA_JSON: &str = "json_value";
-/// JSON text whose first token, after the whitespace Jackson skips, cannot open an object: none, or a character that is no `{`, comment, byte order mark or control character.
-pub const JSON_OBJECT_UNREAD: &str = r"(?s)[ \t\r\n]*([^{/#\x00-\x1f\x{FEFF} ].*)?";
-/// JSON text whose first token cannot open an array, as [`JSON_OBJECT_UNREAD`] for `[`.
-pub const JSON_ARRAY_UNREAD: &str = r"(?s)[ \t\r\n]*([^\[/#\x00-\x1f\x{FEFF} ].*)?";
 /// Text of hex digits only, which UNHEX reads.
 pub const HEX_TEXT: &str = "[0-9A-Fa-f]*";
 /// A `%` not followed by two hex digits, which Java's URLDecoder rejects.
@@ -918,6 +982,12 @@ pub const FLOAT_RANGE_ERROR: &str =
 pub const EPOCH_SECONDS_BOUND: i64 = 9_223_372_022_400;
 /// The error an epoch count beyond the bound raises, tagged with its divergence; Databricks reaches further, and saturates DOUBLE seconds. It holds no quote, as it is written inside a SQL string.
 pub const EPOCH_RANGE_ERROR: &str = "epoch_count_range: an epoch count beyond the timestamps DuckDB holds, about 292,000 years from 1970, which Databricks reads further";
+/// The function whose conversion of an INT day count raises at DuckDB's date sentinels, relying on the divergence EPOCH_RANGE.
+pub const UNIX_DATE_FUNCTION: &str = "DATE_FROM_UNIX_DATE";
+/// The day counts DuckDB keeps for its infinite dates, which Databricks reads as dates: 2^31-1 and its negation.
+pub const DATE_SENTINEL_DAYS: i64 = 2_147_483_647;
+/// The error a day count at DuckDB's date sentinels raises, tagged with its divergence. It holds no quote, as it is written inside a SQL string.
+pub const DAY_RANGE_ERROR: &str = "epoch_count_range: a day count of 2147483647 or -2147483647, which DuckDB keeps for its infinite dates and Databricks reads as dates";
 /// The most fraction digits a DECIMAL count of seconds may have: microseconds, which Databricks keeps exactly.
 pub const EPOCH_DECIMAL_SCALE: u8 = 6;
 /// Text DuckDB reads as the DOUBLE Databricks casts it to: a signed decimal of at most 30 digits and a two-digit exponent, between spaces.
@@ -1167,6 +1237,29 @@ pub const RENDERED_ELEMENTS: &[Element] = &[
     Element::Int,
     Element::BigInt,
 ];
+/// The magnitude from which Java's Float.toString keeps more digits than the shortest, 2^24, where every FLOAT is whole.
+pub const JAVA_FLOAT_TEXT_LIMIT: &str = "16777216";
+/// The least normal FLOAT, 2^-126; below it, and at a power of two below 10^-3, Java's Float.toString can keep more digits than the shortest.
+pub const FLOAT_LEAST_NORMAL: &str = "1.1754943508222875e-38";
+/// The most significant digits a FLOAT's shortest text needs, nine.
+pub const FLOAT_TEXT_DIGITS: usize = 9;
+/// The most significant digits a DOUBLE struct field's text is written with; Java's Double.toString can keep more than the shortest past them.
+pub const DOUBLE_TEXT_DIGITS: usize = 15;
+/// What a TIMESTAMP struct field raises in a session zone off UTC, whose text no recording shows.
+pub const TIMESTAMP_TEXT_ERROR: &str =
+    "no rule writes a TIMESTAMP struct field in a session zone off UTC as Databricks returns it";
+/// What a DOUBLE struct field or CSV value whose text no rule writes as Databricks does raises.
+pub const DOUBLE_TEXT_ERROR: &str = "no rule writes a DOUBLE below 10^-307, from 10^21, of more than 15 digits, of more than 4 digits from 10^16, or -Infinity as Databricks returns it";
+/// The DOUBLE magnitudes, from 10^-307 up to below 10^21, whose Double.toString text JDK 17 writes with the shortest digits that read back, as checked for every value of up to four digits and three million random values of up to fifteen.
+pub const JAVA_SHORTEST_DOUBLE: (&str, &str) = ("1e-307", "1e21");
+/// From what magnitude, 10^16, JDK 17 writes a DOUBLE with the shortest digits only up to four of them.
+pub const JAVA_SHORT_DOUBLE: (&str, usize) = ("1e16", 4);
+/// The lambda parameter a number's shortest digits are bound to.
+pub const LAMBDA_DIGITS: &str = "shortest_digits";
+/// The lambda parameter a DOUBLE struct field is bound to.
+pub const LAMBDA_DOUBLE: &str = "double_field";
+/// What a FLOAT array element whose text no rule writes as Databricks does raises.
+pub const FLOAT_TEXT_ERROR: &str = "no rule writes a FLOAT array element of 2^24 or more, a subnormal, a power of two below 10^-3, NaN, an infinity or -0.0 as Databricks returns it";
 /// The control characters whose JSON escapes in an array no recording shows Databricks writing.
 pub const CONTROL_CHARACTERS: &str = r"[\x00\x08\x0c\x0d]";
 /// The error a string array holding a control character raises in DuckDB.
@@ -1239,6 +1332,11 @@ const JSON_PARSE: FailureMode = FailureMode {
     kind: ErrorKind::JsonParse,
     snowflake: &[],
 };
+/// A VARIANT value VARIANT_GET cannot cast to the type asked for.
+const VARIANT_CAST: FailureMode = FailureMode {
+    kind: ErrorKind::VariantCast,
+    snowflake: &[],
+};
 /// An error the query raises on purpose with its own message.
 const USER_RAISED_FAILURE: FailureMode = FailureMode {
     kind: ErrorKind::UserRaised,
@@ -1262,6 +1360,7 @@ const OBJECT_EXISTS: FailureMode = FailureMode {
 /// How each rule's DuckDB SQL may fail as Databricks does; Databricks errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW]),
+    (GEOMETRY_RULE, &[ARGUMENT]),
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
     (AGGREGATE_RULE, &[OVERFLOW, ARGUMENT]),
@@ -1288,7 +1387,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         REJECTED_RULE,
         &[UNSUPPORTED, OBJECT_NOT_FOUND, OBJECT_EXISTS],
     ),
-    (VARIANT_RULE, &[JSON_PARSE]),
+    (VARIANT_RULE, &[JSON_PARSE, VARIANT_CAST]),
     (IP_RULE, &[ARGUMENT]),
     (
         CAST_RULE,
@@ -1530,6 +1629,7 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BITMAP_OR_AGG", "bit_or"),
     ("BITMAP_AND_AGG", "bit_and"),
     ("BITMAP_CONSTRUCT_AGG", "bitstring_agg"),
+    ("VECTOR_SUM", "list"),
     ("VAR_POP", "var_pop"),
     ("VAR_SAMP", "var_samp"),
     ("VARIANCE", "var_samp"),
@@ -1884,7 +1984,44 @@ pub const FROM_RELATIONS: &str = "expressions";
 pub const UNION_KIND: &str = "union";
 /// The words that open a materialized view's refresh policy option, as the parser keeps it.
 pub const REFRESH_POLICY_OPTION: &str = "REFRESH POLICY";
+/// The words that open a materialized view's column action, its comment or mask, as the parser keeps them.
+pub const ALTER_COLUMN_OPTION: &str = "ALTER COLUMN";
+/// The words that open a streaming table's AUTO CDC flow, as the parser keeps them.
+pub const AUTO_CDC_OPTION: &str = "FLOW AUTO CDC";
+/// The words of an AUTO CDC flow reading a snapshot, after an optional `ONCE`, rather than a source.
+pub const AUTO_CDC_SNAPSHOT_SOURCE: &str = "FROM SNAPSHOT";
 /// The keyword of `CHANGE COLUMN`, a form apart from `ALTER COLUMN`.
 pub const CHANGE_KEYWORD: &str = "CHANGE";
 /// The keyword `DEFAULT` in a value's place, as the parser writes it.
 pub const DEFAULT_KEYWORD_NODE: &str = "default_keyword";
+/// The SRID of every Databricks GEOGRAPHY and of the shapes ST_GEOMFROMGEOJSON reads: WGS 84 longitude and latitude.
+pub const GEOGRAPHY_SRID: u32 = 4326;
+/// Why a GEOMETRY(ANY) or a GEOGRAPHY of another SRID is refused as a declared type.
+pub const GEOMETRY_ANY_REFUSAL: &str = "no rule maps a GEOMETRY(ANY), which keeps an SRID on each value, or a GEOGRAPHY of an SRID other than 4326 to DuckDB";
+/// The geometry functions, reading and writing WKT, WKB and GeoJSON as Databricks does.
+pub const GEOMETRY_RULE: &str = "rule.databricks.geometry";
+/// The lambda parameter a geometry conversion binds the shape it read to.
+pub const GEOMETRY_BOUND: &str = "geo_shape";
+/// A coordinate in DuckDB's WKT whose Databricks text no recording shows: an exponent, NaN, an infinity or -0; more than 15 significant digits are refused apart.
+pub const UNRECORDED_COORDINATE: &str = r"e|nan|inf|^-0$";
+/// The most significant digits a coordinate's text may have, past which digit choices could differ.
+pub const COORDINATE_DIGITS: usize = 15;
+/// A GEOGRAPHY coordinate past longitude 180 or latitude 90, which no recording shows Databricks reading.
+pub const GEOGRAPHY_RANGE_ERROR: &str =
+    "no recording shows how Databricks reads a GEOGRAPHY longitude past 180 or latitude past 90";
+/// What a shape no recording shows Databricks reading raises: EWKT or EWKB, Z or M coordinates, a shape other than a POINT, LINESTRING or POLYGON, an empty one, a line of fewer than two points, a ring that is open or has fewer than four points, or a coordinate whose text no recording shows.
+pub const UNRECORDED_SHAPE_ERROR: &str = "no recording shows how Databricks reads this shape";
+/// What a GeoJSON coordinate that is not a whole number raises, whose text no recording shows.
+pub const GEOJSON_NUMBER_ERROR: &str =
+    "no recording shows how Databricks writes a GeoJSON coordinate that is not a whole number";
+/// What text no WKT reading takes raises.
+pub const WKT_REJECTED: &str = "the text is no WKT shape";
+/// What bytes no WKB reading takes raise.
+pub const WKB_REJECTED: &str = "the bytes are no WKB shape";
+/// What text no GeoJSON reading takes raises.
+pub const GEOJSON_REJECTED: &str = "the text is no GeoJSON shape";
+/// Why a GEOMETRY or GEOGRAPHY value is refused where values are compared, ordered, grouped or deduplicated.
+pub const SHAPE_EQUALITY: &str = "no rule compares, orders, groups or deduplicates GEOMETRY or GEOGRAPHY values as Databricks does";
+/// What a non-NULL GEOMETRY or GEOGRAPHY result column raises, whose text no recording shows.
+pub const SHAPE_RESULT_ERROR: &str =
+    "no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value";

@@ -6,12 +6,16 @@ pub mod audit;
 #[cfg(feature = "bigquery")]
 pub mod bigquery;
 pub mod cases;
+#[cfg(feature = "clickhouse")]
+pub mod clickhouse;
 pub mod clock;
 pub mod constants;
 pub mod coverage;
 #[cfg(feature = "databricks")]
 pub mod databricks;
 pub mod dialects;
+#[cfg(feature = "duckdb")]
+pub mod duckdb;
 pub mod errors;
 pub mod pending;
 #[cfg(feature = "postgres")]

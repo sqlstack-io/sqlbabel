@@ -35,7 +35,6 @@ pub(crate) const STATEMENT_STARTS: [&str; 9] = [
 /// The names the tree gives the cube, rollup and grouping-set items of `GROUP BY`.
 pub(crate) const ROLLUP: &str = "ROLLUP";
 pub(crate) const CUBE: &str = "CUBE";
-pub(crate) const GROUPING_SETS: &str = "GROUPING SETS";
 
 /// The interval unit words (`YearKeyword` to `MillenniumKeyword`), with their shared-tree unit.
 pub(crate) const INTERVAL_UNITS: [(&str, Option<IntervalUnit>); 26] = [
@@ -273,8 +272,6 @@ pub(crate) const DROP_ONE: &str = "Can only drop one object at a time";
 pub(crate) const VIEW_KIND: &str = "view";
 pub(crate) const MACRO_KIND: &str = "macro";
 pub(crate) const EXPLAIN_SQL_KIND: &str = "EXPLAIN (SQL) statement";
-/// The drop kind of `DEALLOCATE`, which DuckDB reads as dropping a prepared statement.
-pub(crate) const PREPARED_STATEMENT_KIND: &str = "PREPARED STATEMENT";
 /// The first words of the statements `PREPARE` takes: queries, `INSERT`, `UPDATE`, `DELETE` and `COPY`.
 pub(crate) const PREPARABLE_STARTS: [&str; 18] = [
     "SELECT",
@@ -366,3 +363,12 @@ pub(crate) const MAX_TREE_DEPTH: usize = 8_000;
 
 /// The most keywords written before a JOIN, as in `NATURAL LEFT OUTER JOIN`.
 pub(crate) const MAX_JOIN_PREFIX: usize = 4;
+
+/// The tokens of empty parentheses, as in `DECIMAL()`.
+pub(crate) const EMPTY_PARENS_TOKENS: usize = 2;
+
+/// The postfix test for a value that is not NULL; `ISNULL` is the other.
+pub(crate) const NOTNULL: &str = "NOTNULL";
+
+/// The call that spreads a `COLUMNS` expression's columns into the list around it.
+pub(crate) const UNPACK: &str = "UNPACK";

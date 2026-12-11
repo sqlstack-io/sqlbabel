@@ -78,6 +78,71 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::DateText),
         },
         DuckdbMessageTestCase {
+            description: "unbin of a character that is no binary digit",
+            message: "Invalid Input Error: Invalid input for binary digit: 2".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "to_base of a radix it does not take",
+            message: "Invalid Input Error: 'to_base' radix must be between 2 and 36".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "a vector function given a NULL element",
+            message: "Invalid Input Error: \"<->\": left argument can not contain NULL values".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "a vector function given lists of two lengths",
+            message: "Invalid Input Error: list_inner_product: list dimensions must be equal, got left length '1' and right length '2'".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "a list cast to an array of another size",
+            message: "Conversion Error: Cannot cast list with length 2 to array with length 3".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "time_bucket of a width that is not positive",
+            message: "Not implemented Error: Period must be greater than 0".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "time_bucket of a TIMESTAMPTZ width mixing days with time",
+            message: "Not implemented Error: Day intervals cannot have time component".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "time_bucket of a width mixing months with days",
+            message: "Not implemented Error: Month intervals cannot have day or time component".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "unhex of a character that is no hex digit",
+            message: "Invalid Input Error: Invalid input for hex digit: z".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "chr of a number that is no code point",
+            message: "Invalid Input Error: Invalid UTF8 Codepoint -1".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "from_base64 of text that is no base64, even text naming a range",
+            message: "Conversion Error: Could not decode string \"out of range\" as base64: length must be a multiple of 4".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "strptime of text that fits no format, even text naming an overflow",
+            message: "Invalid Input Error: Could not parse string \"Overflow\" according to format specifier \"%Y-%m-%d\"".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "a timestamp past the range of a finer unit",
+            message: "Conversion Error: Could not convert Timestamp(MS) to Timestamp(US)".to_owned(),
+            expected_failure: untagged(ErrorKind::NumericOverflow),
+        },
+        DuckdbMessageTestCase {
             description: "a decimal overflow",
             message: "Out of Range Error: Overflow in multiplication of DECIMAL(38)".to_owned(),
             expected_failure: untagged(ErrorKind::NumericOverflow),

@@ -18,7 +18,9 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, narrowed_arguments, text_arguments,
 };
+use crate::databricks::conversion::_helpers::functions::documents::document_call;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_aggregate;
+use crate::databricks::conversion::_helpers::functions::jsons::json_call;
 use crate::databricks::conversion::_helpers::functions::lambdas::higher_order;
 use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
@@ -28,6 +30,8 @@ use crate::databricks::conversion::_helpers::functions::strings::search;
 use crate::databricks::conversion::_helpers::functions::structs::struct_call;
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
 use crate::databricks::conversion::_helpers::functions::variants::variant_call;
+use crate::databricks::conversion::_helpers::functions::vectors::vector_sum;
+use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, constant_text, field, flag, identifier_parts, list, node_kind, outside,
@@ -45,13 +49,17 @@ use crate::databricks::conversion::constants::{
     MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
     ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
     PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    SAMPLE_MOMENTS, STRING_AGG_FUNCTION, STRUCT_NAME, STRUCT_RULE, TIME_DIFF_NAME, UNIT_ARGUMENTS,
-    UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    SAMPLE_MOMENTS, SHAPE_EQUALITY, STRING_AGG_FUNCTION, STRUCT_NAME, STRUCT_RULE, TIME_DIFF_NAME,
+    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
 /// A call the parser kept as a function or an aggregate function.
 pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let name = payload["name"]
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
     let call = understood(
         payload,
         kind,
@@ -63,11 +71,11 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             "filter",
             "no_parens",
         ],
-    )?;
-    let name = field(call, "name")
-        .as_str()
-        .unwrap_or_default()
-        .to_ascii_uppercase();
+    )
+    .map_err(|refusal| match name.is_empty() {
+        true => refusal,
+        false => refused_function(&name, refusal.reason),
+    })?;
     if flag(call, "no_parens") && !BARE_CLOCK_NAMES.contains(&name.as_str()) {
         return Err(refused_function(
             &name,
@@ -109,7 +117,11 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         let _rule = site.log.rule(STRUCT_RULE);
         return struct_call(&name, args, site);
     }
-    if !distinct && let Some(converted) = variant_call(&name, args, site) {
+    if !distinct
+        && let Some(converted) = variant_call(&name, args, site)
+            .or_else(|| json_call(&name, args, site))
+            .or_else(|| document_call(&name, args, site))
+    {
         return converted;
     }
     if aggregated {
@@ -514,6 +526,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     use DatabricksType as T;
     let result = match (name, value.data_type) {
         ("COUNT", T::CalendarInterval) if distinct => None,
+        ("COUNT", shape) if distinct && shape.is_shape() => None,
         ("COUNT", T::Array(element)) if distinct && element.is_float() => {
             return Err(outside_function(name, FLOAT_ELEMENTS.to_owned()));
         }
@@ -523,6 +536,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             "MIN" | "MAX",
             T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant | T::CalendarInterval,
         ) => None,
+        ("MIN" | "MAX", shape) if shape.is_shape() => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
         (_, data_type) if data_type.is_ansi_interval() => match (distinct, over) {
             (false, None) => interval_aggregate(name, &value.sql, data_type),
@@ -642,6 +656,13 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             if data_type.is_integral() && over.is_none() && !distinct =>
         {
             Some(bitmap_construct(&value.sql))
+        }
+        ("BITMAP_CONSTRUCT_AGG", T::String) if over.is_none() && !distinct => {
+            cast_value(&value, T::BigInt).map(|position| bitmap_construct(&position.sql))
+        }
+        ("VECTOR_SUM", T::Array(Element::Float)) if over.is_none() && !distinct => {
+            site.log.divergence(FLOAT_SUM_ORDER, "fn:VECTOR_SUM");
+            Some(vector_sum(&value.sql))
         }
         _ => None,
     };
@@ -1090,16 +1111,20 @@ fn cast_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
                 target.name()
             ),
         )),
-        (Some(target), [value]) => cast_value(value, target).ok_or_else(|| {
-            refused_function(
-                name,
-                format!(
-                    "no rule shows DuckDB casts {} to {} as Databricks does",
-                    value.data_type.name(),
-                    target.name()
-                ),
-            )
-        }),
+        (Some(target), [value]) => {
+            let cast = cast_value(value, target).ok_or_else(|| {
+                refused_function(
+                    name,
+                    format!(
+                        "no rule shows DuckDB casts {} to {} as Databricks does",
+                        value.data_type.name(),
+                        target.name()
+                    ),
+                )
+            })?;
+            log_added_guards(&cast.sql, &[&value.sql], (&format!("fn:{name}"), site.log));
+            Ok(cast)
+        }
         _ => Err(refused_function(
             name,
             format!("only {name} of one argument converts"),
@@ -1181,6 +1206,9 @@ fn same_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
         }
         (Signature::SameType, types) if types.len() >= MIN_LIST_ARGUMENTS => {
             match common_type(&values) {
+                Some(shape) if shape.is_shape() && ORDERING_FUNCTIONS.contains(&name) => {
+                    return Err(refused_function(name, SHAPE_EQUALITY.to_owned()));
+                }
                 Some(DatabricksType::CalendarInterval) if ORDERING_FUNCTIONS.contains(&name) => {
                     return Err(refused_function(
                         name,

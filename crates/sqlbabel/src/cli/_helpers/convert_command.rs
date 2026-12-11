@@ -25,6 +25,7 @@ use sqlbabel_policy::config::constants::CONFIG_FILE_NAME;
 use sqlbabel_policy::config::main::load_config::load_config;
 use sqlbabel_policy::config::models::UserConfig;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
+use sqlbabel_policy::duckdb::main::known_difference::known_difference as duckdb_difference;
 use sqlbabel_policy::known_differences::constants::KNOWN_DIFFERENCES;
 use sqlbabel_policy::known_differences::main::known_difference::known_difference as snowflake_difference;
 use sqlbabel_policy::known_differences::models::KnownDifference;
@@ -45,12 +46,13 @@ use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
 use crate::analysis::models::RuleDialect;
 use crate::cli::_helpers::project::{
-    dialect_choices, project_choices, refused_uses, unconfirmed_assumptions,
+    dialect_choices, every_policy, project_choices, refused_uses, unconfirmed_assumptions,
 };
 use crate::cli::models::{
     CheckArguments, CheckDialect, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal,
     ConvertReport, DialectChoices, DialectReporting, ExplainArguments, KnownDifferenceUse,
     OutputArguments, OutputFormat, OverrideListing, RunArguments, RunPrinted, SourceDialect,
+    TargetDialect,
 };
 use crate::run::main::run_query::run_query;
 use crate::run::models::RunInputs;
@@ -60,12 +62,19 @@ use sqlbabel_convert::snowflake::analysis::models::{Analysis, ConversionChoices}
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 
 use crate::cli::constants::{
-    BIGQUERY_REPORTING, DATABRICKS_REPORTING, POSTGRES_REPORTING, SQLITE_REPORTING,
+    BIGQUERY_REPORTING, DATABRICKS_REPORTING, DUCKDB_REPORTING, POSTGRES_REPORTING,
+    SQLITE_REPORTING,
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze as analyze_bigquery;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
+use sqlbabel_convert::duckdb::analysis::main::analyze::analyze as analyze_duckdb;
+use sqlbabel_convert::duckdb::conversion::constants::{
+    CASE_MAPPING_DIVERGENCE, CASE_RAISE_DIVERGENCE, JSON_NUMBER_RAISE_DIVERGENCE,
+    JSON_NUMBER_TEXT_DIVERGENCE, LOWER_DIFFERENT_CHARACTERS, UPPER_DIFFERENT_CHARACTERS,
+};
+use sqlbabel_convert::duckdb::conversion::models::DuckdbOptions;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
 use sqlbabel_convert::postgres::analysis::main::analyze_effect::analyze_effect as analyze_postgres_effect;
 use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_divergence_help;
@@ -81,6 +90,9 @@ use sqlbabel_parse::bigquery::scan::models::TokenKind as BigqueryToken;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::databricks::scan::main::scan::scan as scan_databricks;
 use sqlbabel_parse::databricks::scan::models::TokenKind as DatabricksToken;
+use sqlbabel_parse::duckdb::parse as parse_duckdb;
+use sqlbabel_parse::duckdb::scan::main::scan::scan as scan_duckdb;
+use sqlbabel_parse::duckdb::scan::models::TokenKind as DuckdbToken;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
 use sqlbabel_parse::postgres::scan::main::scan::scan as scan_postgres;
 use sqlbabel_parse::postgres::scan::models::TokenKind as PostgresToken;
@@ -166,6 +178,28 @@ const BIGQUERY_SCRIPTS: ScriptRules = ScriptRules {
         Err(missing(
             Construct::new(ConstructFamily::Node, "statement"),
             "no rule converts a BigQuery DDL, DML or session statement".to_owned(),
+        ))
+    },
+};
+
+const DUCKDB_SCRIPTS: ScriptRules = ScriptRules {
+    statements: |sql| {
+        separated(
+            sql,
+            scan_duckdb(sql)
+                .iter()
+                .map(|token| (token.start, token.end, token.kind == DuckdbToken::Char(';'))),
+        )
+    },
+    parsed: |sql| parse_duckdb(sql).map_err(|error| error.message),
+    query: |sql| {
+        analyze_duckdb(sql, DuckdbOptions::default())
+            .map(|converted| (converted.sql, converted.provenance))
+    },
+    effects: |_| {
+        Err(missing(
+            Construct::new(ConstructFamily::Node, "statement"),
+            "no rule converts a DuckDB DDL, DML or session statement to BigQuery".to_owned(),
         ))
     },
 };
@@ -305,6 +339,7 @@ fn run_printed(arguments: &RunArguments, palette: &Palette) -> RunPrinted {
     let convert = ConvertArguments {
         path: arguments.path.clone(),
         dialect: SourceDialect::Snowflake,
+        target: TargetDialect::Duckdb,
         schema: None,
         overrides: arguments.overrides.clone(),
         verified_overrides: arguments.verified_overrides.clone(),
@@ -453,6 +488,7 @@ fn difference_warning(used: &KnownDifferenceUse, sql: &str) -> Diagnostic {
     let label = [
         snowflake_difference(&used.name),
         databricks_difference(&used.name),
+        duckdb_difference(&used.name),
     ]
     .into_iter()
     .flatten()
@@ -545,7 +581,11 @@ fn explain_key(key: &str) -> Option<String> {
 
 /// A known difference's title, what differs, its details, when it is fine or wrong, and how it fails: each warehouse's entry where both policies name it.
 fn explain_difference(name: &str) -> Option<String> {
-    let texts: Vec<String> = [snowflake_difference(name), databricks_difference(name)]
+    let texts: Vec<String> = [
+        snowflake_difference(name),
+        databricks_difference(name),
+        duckdb_difference(name),
+    ]
         .into_iter()
         .flatten()
         .map(|entry| {
@@ -570,7 +610,7 @@ fn explain_difference(name: &str) -> Option<String> {
 fn known_differences(config_path: &Path) -> Result<String, String> {
     let config_file = Some(config_path).filter(|path| path.is_file());
     let config = match config_file {
-        Some(path) => load_config(path, evidence_policy()).map_err(|error| error.to_string())?,
+        Some(path) => load_config(path, &every_policy()).map_err(|error| error.to_string())?,
         None => UserConfig::default(),
     };
     let choices = ConversionChoices {
@@ -939,6 +979,89 @@ pub(crate) fn bigquery_report(
     dialect_report(arguments, sql, &BIGQUERY_REPORTING, || {
         Ok(script_conversion(sql, &BIGQUERY_SCRIPTS))
     })
+}
+
+/// The report of DuckDB `sql` for BigQuery: converted by the DuckDB rules or refused; the Snowflake project options do not apply.
+pub(crate) fn duckdb_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    let choices = dialect_choices(
+        &arguments.conversion,
+        &arguments.session,
+        (
+            DUCKDB_REPORTING.dialect,
+            (DUCKDB_REPORTING.policy)(),
+            DUCKDB_REPORTING.declared,
+        ),
+    )?;
+    let options = DuckdbOptions {
+        case_mapping: !choices.refused.contains(CASE_MAPPING_DIVERGENCE),
+        json_number_text: !choices.refused.contains(JSON_NUMBER_TEXT_DIVERGENCE),
+    };
+    let report = dialect_report(arguments, sql, &DUCKDB_REPORTING, || {
+        let query = |sql: &str| {
+            analyze_duckdb(sql, options).map(|converted| (converted.sql, converted.provenance))
+        };
+        Ok(converted_script(
+            sql,
+            &DUCKDB_SCRIPTS,
+            (&query, &DUCKDB_SCRIPTS.effects),
+        ))
+    })?;
+    Ok(with_json_number_note(with_case_note(report), options))
+}
+
+/// `report` with one note, once per run, when it writes JSON numbers as DuckDB prints them, naming the setting that keeps them as stored.
+fn with_json_number_note(mut report: ConvertReport, options: DuckdbOptions) -> ConvertReport {
+    if options.json_number_text
+        || !report
+            .divergences
+            .contains_key(JSON_NUMBER_RAISE_DIVERGENCE)
+    {
+        return report;
+    }
+    let note = "JSON numbers are written as DuckDB prints them, such as 2.50 as 2.5, raising on a number whose shortest form has 16 significant digits\nhelp: set json_number_text = true under [allow] in sqlbabel.toml to keep each number as stored; `sqlbabel explain json_number_text` says what changes".to_owned();
+    report.notes.push(note.clone());
+    report.session_notes.push(note);
+    report
+}
+
+/// `report` with one note, once per run, when its lower or upper raises on the rare characters DuckDB and BigQuery map differently.
+fn with_case_note(mut report: ConvertReport) -> ConvertReport {
+    let Some(constructs) = report.divergences.get(CASE_RAISE_DIVERGENCE) else {
+        return report;
+    };
+    let mapped = |names: [&str; 2]| {
+        constructs
+            .iter()
+            .any(|construct| names.contains(&construct.as_str()))
+    };
+    let counts: Vec<String> = [
+        (
+            mapped(["lower", "lcase"]),
+            LOWER_DIFFERENT_CHARACTERS,
+            "lowercase",
+        ),
+        (
+            mapped(["upper", "ucase"]),
+            UPPER_DIFFERENT_CHARACTERS,
+            "uppercase",
+        ),
+    ]
+    .into_iter()
+    .filter(|(used, _, _)| *used)
+    .map(|(_, count, case)| {
+        format!("{count} rare characters DuckDB and BigQuery {case} differently")
+    })
+    .collect();
+    let note = format!(
+        "lower and upper raise on text holding one of the {}\nhelp: set case_mapping = true under [allow] in sqlbabel.toml for plain LOWER and UPPER; `sqlbabel explain case_mapping` lists the characters",
+        counts.join(" or the ")
+    );
+    report.notes.push(note.clone());
+    report.session_notes.push(note);
+    report
 }
 
 /// The report of PostgreSQL `sql`: converted by the PostgreSQL rules or refused; the Snowflake project options do not apply.

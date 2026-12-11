@@ -152,6 +152,14 @@ impl DialectRules for DuckDbRules {
         true
     }
 
+    fn binds_longest_relation_prefix(&self) -> bool {
+        true
+    }
+
+    fn default_schema(&self) -> Option<&'static str> {
+        Some("main")
+    }
+
     fn maps_stored_timestamps(&self) -> bool {
         false
     }

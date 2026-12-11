@@ -1,0 +1,3 @@
+# Allows plain JSON_VALUE and JSON_QUERY for DuckDB JSON reads converted to BigQuery, which the defaults refuse.
+[allow]
+json_number_text = true

@@ -1,0 +1,395 @@
+//! The DuckDB → BigQuery policy text and each of its known differences described in plain English.
+
+use crate::known_differences::models::KnownDifference;
+use crate::policy::models::DivergenceFailure;
+
+/// The DuckDB → BigQuery policy, compiled in.
+pub const POLICY_TEXT: &str = include_str!("../../policy-duckdb.toml");
+
+/// One entry per `[divergences.<name>]` of `policy-duckdb.toml`, in its order.
+pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+    KnownDifference {
+        name: "float_raise",
+        title: "BigQuery raises where DuckDB returns an infinity or NaN",
+        differs: "BigQuery raises on a FLOAT64 overflow and on an argument outside a function's \
+                  domain, such as SQRT(-1) or LN(0), where DuckDB returns an infinity or NaN.",
+        details: None,
+        fine_when: "No DOUBLE in the query overflows or leaves a function's domain.",
+        wrong_when: "A value overflows or leaves a function's domain: the converted SQL raises an \
+                     error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "text_raise",
+        title: "BigQuery reads less text as a number or a boolean",
+        differs: "BigQuery's CAST rejects text DuckDB reads, such as '1.5' or '1e3' as an integer, \
+                  '1_000' as any number, 't' or 'yes' as a boolean and '12:34' as a time.",
+        details: None,
+        fine_when: "The text cast holds plain digits, a plain decimal, true and false, or a date \
+                    and time written YYYY-MM-DD HH:MM:SS.",
+        wrong_when: "The text uses a spelling only DuckDB reads: the converted SQL raises an error \
+                     where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "int64_raise",
+        title: "BigQuery raises beyond its one integer type",
+        differs: "BigQuery computes every integer as an INT64 and raises beyond it, where DuckDB's \
+                  UBIGINT or HUGEINT holds the value.",
+        details: None,
+        fine_when: "Every integer stays between -9223372036854775808 and 9223372036854775807.",
+        wrong_when: "An integer leaves that range: the converted SQL raises an error where DuckDB \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "size_raise",
+        title: "BigQuery's REPEAT, LPAD and RPAD raise past 1 MB",
+        differs: "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, where DuckDB \
+                  returns up to 4 GB.",
+        details: Some(
+            "BigQuery raises \"Output of REPEAT exceeds max allowed output size of 1MB\" or \
+             \"Output of LPAD/RPAD exceeds max allowed output size of 1MB\" for an output longer \
+             than 1,048,576 bytes. A call whose arguments are all literals is measured when it \
+             converts and relies on nothing when its output fits.",
+        ),
+        fine_when: "Every repeated or padded value stays within 1 MB.",
+        wrong_when: "A value passes 1 MB: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "null_list_raise",
+        title: "A NULL list in a result raises",
+        differs: "BigQuery returns a NULL array in a result column as an empty array, where DuckDB \
+                  returns NULL.",
+        details: Some(
+            "A result column holding a list that may be NULL raises where it is NULL. A list \
+             known never to be NULL, such as a literal or a list the query builds, returns as \
+             it is, and inside the query a NULL list stays NULL.",
+        ),
+        fine_when: "No list returned in a result column is NULL.",
+        wrong_when: "A list returned in a result column is NULL: the converted SQL raises an error \
+                     where DuckDB returns NULL, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "null_element_raise",
+        title: "A list holding NULL in a result raises",
+        differs: "BigQuery cannot return an array holding a NULL element, where DuckDB returns the \
+                  list with its NULLs.",
+        details: Some(
+            "BigQuery raises \"Array cannot have a null element\" as it writes the result. \
+             Inside the query a NULL element works alike in both.",
+        ),
+        fine_when: "No list returned in a result column holds a NULL element.",
+        wrong_when: "A returned list holds a NULL element: BigQuery raises an error where DuckDB \
+                     returns the list, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "list_size_raise",
+        title: "list_resize and repeat of a list raise past 1,048,576 elements",
+        differs: "The converted list_resize and repeat of a list raise past 1,048,576 elements, \
+                  where DuckDB builds longer lists. A size known within that limit converts with \
+                  no raise.",
+        details: None,
+        fine_when: "Every resized or repeated list holds at most 1,048,576 elements.",
+        wrong_when: "A list grows past that: the converted SQL raises an error where DuckDB returns \
+                     a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "recursion_limit_raise",
+        title: "A recursive CTE raises at 500 iterations",
+        differs: "BigQuery stops a recursive CTE with an error once it reaches 500 iterations, \
+                  where DuckDB runs until a round adds no row.",
+        details: Some(
+            "The first term counts as one iteration, so a step that runs 499 times returns the \
+             same rows in both.",
+        ),
+        fine_when: "Every recursive CTE ends within 500 iterations.",
+        wrong_when: "A recursion runs longer: BigQuery raises an error where DuckDB returns the \
+                     rows, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "update_match_raise",
+        title: "UPDATE ... FROM raises where a row matches several source rows",
+        differs: "Where a target row matches several source rows, BigQuery raises an error, \
+                  where DuckDB writes the value of one of them.",
+        details: None,
+        fine_when: "Each target row matches at most one source row.",
+        wrong_when: "A target row matches several: BigQuery raises an error where DuckDB writes \
+                     one of their values, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "nul_text_raise",
+        title: "A split by a regular expression raises on text holding NUL",
+        differs: "string_split_regex and regexp_split_to_array raise on text holding a NUL \
+                  character, where DuckDB splits it.",
+        details: Some(
+            "BigQuery has no split by a regular expression, so the converted SQL replaces each \
+             match with a NUL character and splits at it. Literal text with no NUL needs no \
+             guard.",
+        ),
+        fine_when: "No text split by a regular expression holds a NUL character.",
+        wrong_when: "The text holds a NUL: the converted SQL raises an error where DuckDB returns \
+                     a list, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "float_sum_order",
+        title: "DOUBLE sums and vector products raise unless every order gives the same total",
+        differs: "DuckDB adds a DOUBLE list's elements, and a vector function's products, in list \
+                  order, and a group's values in the order it reads its rows, and a DuckDB built \
+                  with fused multiply-add may fuse each product into the sum, where BigQuery adds \
+                  them in no fixed order, so a total can differ in its last digits.",
+        details: Some(
+            "The converted SQL adds only where every order gives the exact total: every value \
+             is a whole multiple of 2^-16, the absolute values of a list's elements or a group's \
+             values sum below 2^37, and a vector function's absolute products, each side's \
+             squares, or their squared differences, sum below 2^20. DOUBLE sums and averages of lists and of groups, \
+             regr_avgx, regr_avgy and weighted_avg, and the vector functions, are affected.",
+        ),
+        fine_when: "Every value is a whole multiple of 2^-16, the absolute values of a list's \
+                    elements or a group's values sum below 2^37, and a vector function's absolute \
+                    products, each side's squares, or their squared differences, sum below 2^20.",
+        wrong_when: "Any other DOUBLE values: the converted SQL raises an error where DuckDB returns \
+                     a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "average_rounding_raise",
+        title: "Integer and DECIMAL averages raise from 2,048 values or a sum of magnitude 2^53",
+        differs: "DuckDB divides an integer list's or group's sum by its count in long double and \
+                  rounds the quotient again, which can differ from BigQuery's one rounding. A \
+                  DECIMAL average it computes one of two ways: where its optimizer rewrites avg \
+                  as sum / count, the sum as a DOUBLE divided by ten per decimal place and then \
+                  by the count; elsewhere the sum and count, scaled by ten per decimal place, \
+                  divided in long double.",
+        details: Some(
+            "The two roundings agree for fewer than 2,048 values whose sum lies between -2^53 \
+             and 2^53, so the converted SQL divides there. A DECIMAL average with no GROUP BY, \
+             FILTER, DISTINCT, ORDER BY or window is rewritten, and BigQuery repeats its steps \
+             at any count. Any other is not, and converts only below 2,048 / 5^s values for s \
+             places, and in a grouped query only as its one aggregate, since the optimizer \
+             rewrites an avg beside another; an average of a DECIMAL with more than 4 places is \
+             refused. Every DECIMAL sum, scaled to a whole number, stays below 2^53.",
+        ),
+        fine_when: "Every averaged list or group has fewer than 2,048 values, fewer than \
+                    2,048 / 5^s for a DECIMAL with s places that is not rewritten, and a sum \
+                    whose scaled magnitude is below 2^53.",
+        wrong_when: "A list or group is longer or its sum larger: the converted SQL raises an error \
+                     where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "json_syntax_raise",
+        title: "BigQuery rejects four kinds of JSON DuckDB reads, and misreads escaped surrogates",
+        differs: "DuckDB reads a trailing comma, NaN or Infinity, a number past the double \
+                  range, and nesting past 500 levels in JSON, which BigQuery's JSON parser \
+                  rejects. BigQuery's reads of JSON text also turn an escaped surrogate pair, \
+                  such as \\ud83d\\ude00, into replacement characters.",
+        details: Some(
+            "The converted SQL raises \"BigQuery cannot parse this JSON, which DuckDB reads\" \
+             where json_type, json_exists, json_array_length or json_valid reads such JSON, \
+             and where a cast to JSON cannot tell it from text DuckDB rejects. A JSON read \
+             raises \"BigQuery reads an escaped surrogate in this JSON\" where the document \
+             escapes a surrogate. JSON written as a literal is read when it converts and relies \
+             on nothing when it is standard and escapes no surrogate.",
+        ),
+        fine_when: "Every JSON text the query reads is standard JSON nested at most 500 levels, \
+                    with characters past U+FFFF written as themselves.",
+        wrong_when: "A JSON text holds one of the four or escapes a surrogate: the converted SQL \
+                     raises an error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "json_number_raise",
+        title: "JSON number reads raise on a few doubles BigQuery cannot print as DuckDB does",
+        differs: "DuckDB re-prints each number it reads out of JSON, such as 2.50 as 2.5 and 1E2 as \
+                  100.0, and the converted SQL writes each number again the same way. It raises where \
+                  BigQuery cannot, on a real whose shortest form has 16 significant digits or one \
+                  below 2.2e-308, and keeps this guard in strict mode.",
+        details: Some(
+            "Integers keep their digits, -0 aside. Reals take DuckDB's shortest round-trip digits, \
+             fixed while 1e-6 <= |x| < 1e21 with .0 on a whole value and exponent form outside. A \
+             cast of a JSON read to DOUBLE or DECIMAL also raises on a string, boolean, array or \
+             object, which DuckDB reads, and a cast to DECIMAL raises on a real of 1e21 or more \
+             past the type's range, which DuckDB casts without checking the precision. A JSON literal folds when it converts; otherwise each read \
+             adds a few hundred characters of SQL. Set json_number_text = true under [allow] in \
+             sqlbabel.toml to write plain JSON_VALUE and JSON_QUERY instead. Under --strict the \
+             exact rewrite is used, json_number_text is ignored and the guard can still raise.",
+        ),
+        fine_when: "The JSON's reals have at most 15 significant digits, as most stored values do.",
+        wrong_when: "A real has exactly 16 significant digits or is subnormal: the converted SQL \
+                     raises an error where DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "json_number_text",
+        title: "Plain JSON reads keep each number's text as stored",
+        differs: "Allowed, JSON reads convert to BigQuery's JSON_VALUE and JSON_QUERY, which keep \
+                  a number's text as stored, such as 2.50 where DuckDB gives 2.5 and 1E2 where it \
+                  gives 100.0.",
+        details: None,
+        fine_when: "The numbers are compared or cast as numbers, or their text is already DuckDB's.",
+        wrong_when: "The number's text is used as text: BigQuery returns the stored spelling, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "case_raise",
+        title: "lower and upper raise on a few rare characters",
+        differs: "DuckDB and BigQuery map a few rare characters to another case differently, such as \
+                  the capital I with a dot, a word-final sigma and the sharp s. Converted lower and \
+                  upper raise on text holding one, and keep this guard in strict mode.",
+        details: Some(
+            "The guard tests a short class of code points that holds every character the engines \
+             map differently; the few extra characters it holds only raise and never change a value. \
+             Set case_mapping = true under [allow] in sqlbabel.toml to write BigQuery's LOWER and UPPER instead.",
+        ),
+        fine_when: "The text holds none of the rare characters, as most text does not.",
+        wrong_when: "The text holds one: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "case_mapping",
+        title: "Plain LOWER and UPPER map a few rare characters differently",
+        differs: "Allowed, lower and upper convert to BigQuery's LOWER and UPPER with no guard. \
+                  DuckDB and BigQuery map 57 characters' lower case and 157 characters' upper case \
+                  differently, such as the sharp s, which BigQuery uppercases to SS.",
+        details: Some(
+            "Lower case differs for U+0130, U+03A3, U+1C89, U+A7CB, U+A7CC, U+A7CE, U+A7D2, U+A7D4, U+A7DA, U+A7DC, U+10D50, U+10D51, U+10D52, U+10D53, U+10D54, U+10D55, U+10D56, U+10D57, U+10D58, U+10D59, U+10D5A, U+10D5B, U+10D5C, U+10D5D, U+10D5E, U+10D5F, U+10D60, U+10D61, U+10D62, U+10D63, U+10D64, U+10D65, U+16EA0, U+16EA1, U+16EA2, U+16EA3, U+16EA4, U+16EA5, U+16EA6, U+16EA7, U+16EA8, U+16EA9, U+16EAA, U+16EAB, U+16EAC, U+16EAD, U+16EAE, U+16EAF, U+16EB0, U+16EB1, U+16EB2, U+16EB3, U+16EB4, U+16EB5, U+16EB6, U+16EB7, U+16EB8 (U+03A3 only at the end of a word). \
+             Upper case differs for U+00DF, U+0149, U+019B, U+01F0, U+0264, U+0390, U+03B0, U+0587, U+1C8A, U+1E96, U+1E97, U+1E98, U+1E99, U+1E9A, U+1F50, U+1F52, U+1F54, U+1F56, U+1F80, U+1F81, U+1F82, U+1F83, U+1F84, U+1F85, U+1F86, U+1F87, U+1F88, U+1F89, U+1F8A, U+1F8B, U+1F8C, U+1F8D, U+1F8E, U+1F8F, U+1F90, U+1F91, U+1F92, U+1F93, U+1F94, U+1F95, U+1F96, U+1F97, U+1F98, U+1F99, U+1F9A, U+1F9B, U+1F9C, U+1F9D, U+1F9E, U+1F9F, U+1FA0, U+1FA1, U+1FA2, U+1FA3, U+1FA4, U+1FA5, U+1FA6, U+1FA7, U+1FA8, U+1FA9, U+1FAA, U+1FAB, U+1FAC, U+1FAD, U+1FAE, U+1FAF, U+1FB2, U+1FB3, U+1FB4, U+1FB6, U+1FB7, U+1FBC, U+1FC2, U+1FC3, U+1FC4, U+1FC6, U+1FC7, U+1FCC, U+1FD2, U+1FD3, U+1FD6, U+1FD7, U+1FE2, U+1FE3, U+1FE4, U+1FE6, U+1FE7, U+1FF2, U+1FF3, U+1FF4, U+1FF6, U+1FF7, U+1FFC, U+A7CD, U+A7CF, U+A7D3, U+A7D5, U+A7DB, U+FB00, U+FB01, U+FB02, U+FB03, U+FB04, U+FB05, U+FB06, U+FB13, U+FB14, U+FB15, U+FB16, U+FB17, U+10D70, U+10D71, U+10D72, U+10D73, U+10D74, U+10D75, U+10D76, U+10D77, U+10D78, U+10D79, U+10D7A, U+10D7B, U+10D7C, U+10D7D, U+10D7E, U+10D7F, U+10D80, U+10D81, U+10D82, U+10D83, U+10D84, U+10D85, U+16EBB, U+16EBC, U+16EBD, U+16EBE, U+16EBF, U+16EC0, U+16EC1, U+16EC2, U+16EC3, U+16EC4, U+16EC5, U+16EC6, U+16EC7, U+16EC8, U+16EC9, U+16ECA, U+16ECB, U+16ECC, U+16ECD, U+16ECE, U+16ECF, U+16ED0, U+16ED1, U+16ED2, U+16ED3.",
+        ),
+        fine_when: "The text holds none of those characters, or BigQuery's case for them is wanted.",
+        wrong_when: "The text holds one: BigQuery returns its own case for it, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "temporal_range_raise",
+        title: "BigQuery holds no infinite or out-of-range date, time or interval",
+        differs: "BigQuery's dates, datetimes and timestamps hold years 1 to 9999 with no \
+                  infinity, its times stop before 24:00:00 and its intervals hold at most 10,000 \
+                  years, where DuckDB holds infinity, years outside 1 to 9999, 24:00:00, larger \
+                  intervals and nanoseconds.",
+        details: Some(
+            "The converted SQL raises where DuckDB's value lies outside BigQuery's range, or where \
+             date arithmetic, an interval or a move to a time zone leaves it. A date, time or interval written as a \
+             literal is read when it converts and relies on nothing when it lies within range.",
+        ),
+        fine_when: "Every date and time lies between years 1 and 9999 and before 24:00:00 with \
+                    no digit below a microsecond, every interval within 10,000 years, and every \
+                    named time zone's rules are the same in DuckDB's and BigQuery's copies of the \
+                    time zone database.",
+        wrong_when: "A value is infinite or out of range: the converted SQL raises an error where \
+                     DuckDB returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "non_finite_interval_raise",
+        title: "to_seconds and to_milliseconds raise another kind of error on NaN and infinity",
+        differs: "DuckDB and the converted SQL both raise on a NaN or infinite amount, DuckDB with \
+                  an out-of-range interval and BigQuery with an invalid conversion to BIGNUMERIC.",
+        details: None,
+        fine_when: "Every amount is finite, or code needs only to know that the statement raised.",
+        wrong_when: "Code reads the error's kind: the converted SQL raises another kind of error \
+                     where DuckDB raises, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "zone_name_raise",
+        title: "A time zone name known only when the query runs must be UTC or Area/Place",
+        differs: "DuckDB reads more time zone names than BigQuery reads alike: POSIX names such as \
+                  EST5EDT, names in another case such as america/new_york, and abbreviations \
+                  such as EST. The converted SQL raises on a zone name of any shape but UTC or \
+                  Area/Place.",
+        details: Some(
+            "The converted SQL raises \"Invalid time zone: BigQuery reads only UTC and Area/Place \
+             names as DuckDB does\" for timezone, AT TIME ZONE and make_timestamptz. An \
+             Area/Place name BigQuery does not know, such as Etc/Unknown, raises BigQuery's own \
+             invalid time zone error. A zone written as a literal is read when the query \
+             converts: UTC and Area/Place names convert with no check, and Etc/Unknown and any \
+             other name are refused. Each engine updates its own copy of the time zone \
+             database, so a zone whose rules changed between the two copies gives a different \
+             value with no error.",
+        ),
+        fine_when: "Every zone name is UTC or a region's name as the time zone database spells \
+                    it, such as America/New_York, with the same rules in DuckDB's and BigQuery's \
+                    copies of that database.",
+        wrong_when: "A zone name is a POSIX name, an abbreviation or another case of a region's \
+                     name: the converted SQL raises an error where DuckDB returns a value, never \
+                     a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "duckdb_session_zone_utc",
+        title: "Local dates, times and parts of a TIMESTAMPTZ read in UTC",
+        differs: "DuckDB reads a TIMESTAMPTZ's date, wall time and parts, offset-less timestamp \
+                  text and its local clock in its session time zone, and the converted SQL reads \
+                  them in UTC, BigQuery's default.",
+        details: Some(
+            "A TIMESTAMPTZ's epoch, and a TIMESTAMPTZ moved by hours, minutes or seconds, are \
+             the same in every zone and rely on nothing. current_timestamp and now() return the \
+             same instant in every zone.",
+        ),
+        fine_when: "DuckDB's TimeZone setting is UTC.",
+        wrong_when: "DuckDB runs in another time zone, such as America/New_York: the converted \
+                     SQL returns the UTC reading, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "row_choice",
+        title: "first, last and any_value without ORDER BY can return another of the group's values",
+        differs: "DuckDB's first, last and any_value without ORDER BY take a value from the order \
+                  DuckDB reads rows in, and the converted SQL's ANY_VALUE takes one from BigQuery's \
+                  order.",
+        details: Some(
+            "first and last can return NULL where the group holds one. any_value and the \
+             converted SQL return NULL only where the group holds no other value. A call with \
+             ORDER BY on a column of distinct values, or on the value itself, picks the same row \
+             in both engines and relies on nothing.",
+        ),
+        fine_when: "Any value of the group will do, or the group holds one value.",
+        wrong_when: "A query relies on which row's value is picked: the converted SQL can return \
+                     another of the group's values, never a value outside the group.",
+        failure: DivergenceFailure::Member,
+    },
+    KnownDifference {
+        name: "arg_max_ties",
+        title: "arg_max and arg_min raise where tied rows hold several values",
+        differs: "arg_max, arg_min and their kin return the value of any one of the rows tying on \
+                  the value that decides the result, and list the top n rows' values with tied \
+                  rows in the order DuckDB reads them.",
+        details: Some(
+            "The converted SQL raises \"DuckDB returns the value of any one of the rows tying on \
+             the value deciding arg_max or arg_min, and these rows hold several values\". Rows \
+             tying on one value return it, a top-n list raises only where breaking ties by the \
+             value up or down lists different values, and a deciding column of distinct values \
+             never ties.",
+        ),
+        fine_when: "The rows tying on the deciding value hold one value.",
+        wrong_when: "Tied rows hold several values: the converted SQL raises an error where DuckDB \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "reservoir_raise",
+        title: "reservoir_quantile raises past its sample size",
+        differs: "DuckDB's reservoir_quantile keeps a random sample of a group holding more values \
+                  than its sample size, 8192 unless given, and the converted SQL raises there.",
+        details: Some(
+            "The converted SQL raises \"DuckDB's reservoir_quantile samples at random past its \
+             reservoir of 8192 values, and this group holds more\", naming the sample size. A \
+             group of at most that many values keeps them all and gives the same value in both \
+             engines.",
+        ),
+        fine_when: "Every group holds at most the sample size of values.",
+        wrong_when: "A group holds more values: the converted SQL raises an error where DuckDB \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+];

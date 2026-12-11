@@ -1,10 +1,15 @@
+use sha2::Digest;
+use sqlbabel_convert::snowflake::session::main::conversion_options::conversion_options;
 use sqlbabel_evidence::cases::main::load_cases::load_cases;
 use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 
+use crate::analysis::models::PipelineConverter;
 use crate::statements::_helpers::constructs::{column_types, constructs};
+use crate::statements::_helpers::outcomes::{effect_citation, refused_statement};
 use crate::statements::tests::test_types::{
-    ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase,
+    ColumnTypesTestCase, ConstructsTestCase, ProbedConstructsTestCase, RefusedStatementTestCase,
+    ReverseCitationTestCase,
 };
 
 /// Keys of the Snowflake numeric and text types whose forms differ only in the type name a cast writes.
@@ -287,6 +292,24 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             query: "SELECT CAST ( x1 AS STRUCT < a : DOUBLE > ) AS r , object < 2 AS s FROM input ORDER BY ordinal",
             probed: OBJECT_PROBED,
             expected_keys: &["cast:OBJECT"],
+        },
+        ProbedConstructsTestCase {
+            description: "VARIANT_GET's constant type string naming OBJECT keys the OBJECT type",
+            query: "SELECT variant_get ( parse_json ( x1 ) , '$' , 'OBJECT<a: DOUBLE, b: STRING>' ) AS r FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["spelling:object_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "FROM_JSON's constant schema naming OBJECT inside a field keys the OBJECT type",
+            query: "SELECT from_json ( x1 , 'a STRUCT<b: object<c: INT>>' ) AS r FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &["spelling:object_type"],
+        },
+        ProbedConstructsTestCase {
+            description: "OBJECT in a string that is no type argument, or in a type argument that is no string literal, keys no OBJECT type",
+            query: "SELECT from_json ( 'OBJECT<a: INT>' , 'a STRING' ) AS r , variant_get ( parse_json ( x1 ) , '$.OBJECT<a>' , 'INT' ) AS s , 'OBJECT<a: INT>' AS t , variant_get ( parse_json ( x1 ) , '$' , concat ( 'OBJECT<' , 'a: INT>' ) ) AS u FROM input ORDER BY ordinal",
+            probed: OBJECT_PROBED,
+            expected_keys: &[],
         },
         ProbedConstructsTestCase {
             description: "IN of a list and IN of a query key their own shapes",
@@ -782,6 +805,42 @@ fn given_a_snowflake_case_when_reading_constructs_then_its_own_casts_key_the_typ
 }
 
 #[test]
+fn given_a_snowflake_case_with_setup_when_reading_constructs_then_a_placeholder_reads_as_the_name_it_stands_for()
+ {
+    let test_cases = [ProbedConstructsTestCase {
+        description: "a three-part column name through the run schema parses and keys its dot",
+        query: "SELECT {{run_schema}}.t.c AS v FROM {{run_schema}}.t",
+        probed: &["node:dot"],
+        expected_keys: &["node:dot"],
+    }];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join(EVIDENCE_FILE)).expect("the repository policy loads");
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"relational\"\nconstruct = \"node:column\"\nsession_profile = \"utc-v1\"\n\n\
+             [[case]]\nid = \"named\"\ndescription = \"d\"\n\
+             columns = [{{ name = \"k\", type = \"NUMBER(10,0)\" }}]\nrows = [[\"1\"]]\n\
+             setup = [\"CREATE TABLE t (c NUMBER(10,0))\"]\n\
+             query = \"{}\"\norder = \"bag\"\ntags = [\"null\", \"duplicates\", \"empty-input\"]\n",
+            test_case.query
+        );
+        std::fs::write(directory.path().join("named.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+
+        let keys = constructs(&cases[0], &Default::default());
+
+        let found: Vec<&str> = test_case
+            .probed
+            .iter()
+            .copied()
+            .filter(|key| keys.iter().flatten().any(|held| held == key))
+            .collect();
+        assert_eq!(found, test_case.expected_keys, "{}", test_case.description);
+    }
+}
+
+#[test]
 fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_adds_its_type() {
     let test_cases = [
         ColumnTypesTestCase {
@@ -836,6 +895,122 @@ fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_a
                 .any(|keys| timestamptz.iter().all(|key| keys.contains(key))),
             test_case.expected_timestamptz,
             "{}: {types:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_refused_effect_case_when_finding_where_it_stopped_then_the_refused_statement_and_its_own_keys_are_named()
+ {
+    let test_cases = [
+        RefusedStatementTestCase {
+            description: "a setup volume no rule converts stops the case before its statements run",
+            setup: &["CREATE TABLE log (a INT)", "CREATE VOLUME v1"],
+            statements: &["INSERT INTO log VALUES (1)"],
+            expected_stopped: Some((true, "spelling:stmt_create_volume")),
+        },
+        RefusedStatementTestCase {
+            description: "the second statement under test is refused after the first converted",
+            setup: &["CREATE TABLE log (a INT)"],
+            statements: &["INSERT INTO log VALUES (1)", "CREATE VOLUME v1"],
+            expected_stopped: Some((false, "spelling:stmt_create_volume")),
+        },
+        RefusedStatementTestCase {
+            description: "a case that converts stopped nowhere",
+            setup: &["CREATE TABLE log (a INT)"],
+            statements: &["INSERT INTO log VALUES (1)"],
+            expected_stopped: None,
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-databricks.toml"))
+        .expect("the Databricks policy loads");
+    let converter = PipelineConverter {
+        options: conversion_options(&policy, false),
+        python: None,
+    };
+    let quoted = |sql: &[&str]| -> String {
+        sql.iter()
+            .map(|statement| format!("\"{statement}\""))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"effect\"\nconstruct = \"db.ddl.create-volume\"\n\
+             session_profile = \"dbx-default-v1\"\n\n[[case]]\nid = \"e001\"\ndescription = \"d\"\n\
+             columns = []\nrows = []\nsetup = [{}]\ntags = [\"effect\"]\n\n\
+             [case.effect]\nstatements = [{}]\nstate = [{{ table = \"log\" }}]\n",
+            quoted(test_case.setup),
+            quoted(test_case.statements)
+        );
+        std::fs::write(directory.path().join("effect.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+        let stopped = refused_statement(&cases[0], &converter);
+
+        assert_eq!(
+            stopped.map(|stopped| (
+                stopped.setup,
+                stopped.keys.iter().any(|key| test_case
+                    .expected_stopped
+                    .is_some_and(|(_, own)| key == own))
+            )),
+            test_case.expected_stopped.map(|(setup, _)| (setup, true)),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_duckdb_effect_case_when_cited_then_it_names_bigquerys_receipt_of_its_conversion_or_none_when_refused()
+ {
+    let test_cases = [
+        ReverseCitationTestCase {
+            description: "a converted DELETE cites the BigQuery statement the receipt names",
+            statement: "DELETE FROM t",
+            expected_cited: Some("DELETE FROM main.t WHERE TRUE"),
+        },
+        ReverseCitationTestCase {
+            description: "a refused conversion has no receipt to cite",
+            statement: "CREATE TABLE k (a INTEGER PRIMARY KEY)",
+            expected_cited: None,
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-duckdb.toml"))
+        .expect("the DuckDB policy loads");
+    let converter = PipelineConverter {
+        options: conversion_options(&policy, false),
+        python: None,
+    };
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"effect\"\nconstruct = \"dd.dml.delete.delete-from\"\n\
+             session_profile = \"bigquery-default-v1\"\n\n[[case]]\nid = \"e001\"\ndescription = \"d\"\n\
+             columns = []\nrows = []\nsetup = [\"CREATE TABLE t (a INTEGER)\", \"INSERT INTO t VALUES (1)\"]\n\
+             tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"{}\"]\nstate = [{{ table = \"t\" }}]\n",
+            test_case.statement
+        );
+        std::fs::write(directory.path().join("effect.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+        let sha256 = |statement: &str| -> String {
+            let json = serde_json::to_vec(&[statement]).expect("the statements serialise");
+            sha2::Sha256::digest(json)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect()
+        };
+
+        let cited = effect_citation(&cases[0], &converter);
+
+        assert_eq!(
+            cited.map(|citation| citation.statements_sha256),
+            test_case.expected_cited.map(sha256),
+            "{}",
             test_case.description
         );
     }

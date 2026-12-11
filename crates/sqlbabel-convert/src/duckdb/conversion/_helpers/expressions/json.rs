@@ -1,0 +1,554 @@
+//! JSON functions: DuckDB's JSON is text it has read as JSON, which BigQuery holds as a STRING and parses where a function reads its structure.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::duckdb::conversion::_helpers::expressions::dispatch::constant;
+use crate::duckdb::conversion::_helpers::expressions::json_literals::folded;
+use crate::duckdb::conversion::_helpers::expressions::json_numbers::json_text;
+use crate::duckdb::conversion::_helpers::expressions::operators::computed;
+use crate::duckdb::conversion::_helpers::expressions::text::{arity, text};
+use crate::duckdb::conversion::_helpers::support::scope::Site;
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
+use crate::duckdb::conversion::_helpers::support::tree::outside_function;
+use crate::duckdb::conversion::constants::{
+    JSON_MALFORMED_ERROR, JSON_NUMBER_RAISE_DIVERGENCE, JSON_NUMBER_TEXT_DIVERGENCE,
+    JSON_ROOT_PATH, JSON_RULE, JSON_SURROGATE_ERROR, JSON_SURROGATE_PATTERN, JSON_SYNTAX_ERROR,
+    JSON_SYNTAX_PATTERN, JSON_SYNTAX_RAISE_DIVERGENCE, SERDE_DEPTH_ERROR, UBIGINT_MAX,
+};
+use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
+
+/// Why literal JSON text nested past serde_json's 128 levels refuses.
+const TOO_DEEP: &str = "no rule here reads JSON nested past 128 levels, which DuckDB reads";
+
+/// The words DuckDB's parser reads as NaN or an infinity, in any case.
+const SPECIAL_NUMBERS: &[&str] = &["nan", "inf", "infinity"];
+
+/// The JSON document a function reads: none, a literal only DuckDB's parser reads, or a document and the BigQuery path to read at.
+enum Document {
+    Null,
+    DuckdbOnly,
+    At(Box<Emitted>, String),
+}
+
+/// How JSON text reads: as standard JSON, as JSON only DuckDB's parser reads, as no JSON, or nested too deep to tell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Spelling {
+    Standard,
+    DuckdbOnly,
+    Invalid,
+    TooDeep,
+}
+
+/// The JSON function `name` of converted arguments; `None` when `name` is no JSON function.
+pub(crate) fn json_function(
+    name: &str,
+    args: &[Emitted],
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let converted = match name {
+        "json_type" => typed(name, args, site),
+        "json_exists" => exists(name, args, site),
+        "json_array_length" => array_length(name, args, site),
+        "json_valid" => valid(name, args, site),
+        "json_keys" => Err(outside_function(
+            name,
+            "DuckDB lists an object's keys in document order with every duplicate, where BigQuery's JSON type sorts them and keeps one of each".to_owned(),
+        )),
+        "json" => match args {
+            [x] => json_read(name, (x, None), Read::Json, site),
+            _ => Err(arity(name, args.len())),
+        },
+        "json_extract" | "json_extract_path" => path_read(name, args, Read::Json, site),
+        "json_extract_string" | "json_extract_path_text" => {
+            path_read(name, args, Read::Text, site)
+        }
+        "json_value" => path_read(name, args, Read::Scalar, site),
+        _ => return None,
+    };
+    Some(converted)
+}
+
+/// What a JSON read returns: the value's JSON text, as `->`; its text, a string's content, as `->>`; or a scalar's JSON text and NULL for an array or object, as `json_value`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Read {
+    Json,
+    Text,
+    Scalar,
+}
+
+/// A JSON read of `args`, a document and a path.
+fn path_read(name: &str, args: &[Emitted], read: Read, site: Site<'_>) -> Result<Emitted, Refusal> {
+    match args {
+        [x, path] => json_read(name, (x, Some(path)), read, site),
+        _ => Err(arity(name, args.len())),
+    }
+}
+
+/// The value the JSON `x` holds at `path`, the root without one, read as `read` says, with each number written as DuckDB prints it; `[allow] json_number_text` keeps numbers as stored.
+pub(crate) fn json_read(
+    name: &str,
+    (x, path): (&Emitted, Option<&Emitted>),
+    read: Read,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let data_type = match read {
+        Read::Json => DuckdbType::Json,
+        Read::Text | Read::Scalar => DuckdbType::Varchar,
+    };
+    let path = path.map(|path| index_path(name, path)).transpose()?;
+    let (x, path) = match document_at(name, x, path.as_ref(), site)? {
+        Document::At(x, path) => (*x, path),
+        Document::Null => return Ok(constant(Constant::Null, data_type)),
+        Document::DuckdbOnly => return Ok(unparsed(data_type)),
+    };
+    if let Some(Constant::Text(document)) = &x.constant
+        && let Some(value) = folded(document, &path, read)
+    {
+        return Ok(constant(
+            value.map_or(Constant::Null, Constant::Text),
+            data_type,
+        ));
+    }
+    let path = string_literal(&path);
+    let document = match x.constant {
+        Some(_) => x.sql.clone(),
+        None => format!(
+            "IF({x} IS NULL OR {parsed} IS NOT NULL, {x}, NULL)",
+            x = x.sql,
+            parsed = parsed(&x.sql)
+        ),
+    };
+    let query = match read {
+        Read::Json => format!(
+            "IFNULL(JSON_QUERY({document}, {path}), IF({} IS NULL, NULL, 'null'))",
+            queried(&parsed(&x.sql), &path)
+        ),
+        Read::Text | Read::Scalar => format!("JSON_QUERY({document}, {path})"),
+    };
+    let (text, divergence) = match site.options.json_number_text {
+        true => (json_text("q", false), JSON_NUMBER_TEXT_DIVERGENCE),
+        false => (json_text("q", true), JSON_NUMBER_RAISE_DIVERGENCE),
+    };
+    site.log.divergence(divergence, construct(name));
+    let value = match read {
+        Read::Json => text,
+        Read::Text => format!(
+            "IF(REGEXP_CONTAINS(q, r'^[-0-9\\[{{]'), {text}, JSON_VALUE({document}, {path}))"
+        ),
+        Read::Scalar => format!("IF(REGEXP_CONTAINS(q, r'^[\\[{{]') OR q = 'null', NULL, {text})"),
+    };
+    let sql = match &x.constant {
+        Some(Constant::Text(document)) if escapes_surrogate(document) => {
+            site.log
+                .divergence(JSON_SYNTAX_RAISE_DIVERGENCE, construct(name));
+            return Ok(computed(
+                format!("ERROR({})", string_literal(JSON_SURROGATE_ERROR)),
+                data_type,
+                true,
+            ));
+        }
+        Some(_) => format!("WITH(q AS {query}, {value})"),
+        None => format!(
+            "IF(REGEXP_CONTAINS({x}, r'{JSON_SURROGATE_PATTERN}'), ERROR({error}), WITH(q AS {query}, {value}))",
+            x = x.sql,
+            error = string_literal(JSON_SURROGATE_ERROR),
+        ),
+    };
+    Ok(Emitted {
+        json_read: Some((sql.clone(), query)),
+        ..computed(sql, data_type, true)
+    })
+}
+
+/// Whether the JSON text `text` escapes a surrogate, `\u` and a surrogate code unit.
+fn escapes_surrogate(text: &str) -> bool {
+    let mut characters = text.chars();
+    while let Some(character) = characters.next() {
+        if character != '\\' {
+            continue;
+        }
+        let escape: String = characters.clone().take(3).collect();
+        let mut code = escape.chars();
+        if code.next() == Some('u')
+            && matches!(code.next(), Some('d' | 'D'))
+            && matches!(code.next(), Some('8'..='9' | 'a'..='f' | 'A'..='F'))
+        {
+            return true;
+        }
+        characters.next();
+    }
+    false
+}
+
+/// A JSON path given as an array index, `->0`, as the path text `$[0]`; DuckDB's index counted back from the end has no BigQuery path.
+fn index_path(name: &str, path: &Emitted) -> Result<Emitted, Refusal> {
+    match path.constant {
+        Some(Constant::Int(index)) if index >= 0 => Ok(constant(
+            Constant::Text(format!("$[{index}]")),
+            DuckdbType::Varchar,
+        )),
+        Some(Constant::Int(_)) => Err(outside_function(
+            name,
+            "BigQuery reads no JSON index counted back from the end".to_owned(),
+        )),
+        _ => Ok(path.clone()),
+    }
+}
+
+/// Text cast to JSON: a literal is read when it converts; other text keeps DuckDB's error where neither engine reads it, and raises where only DuckDB does.
+pub(crate) fn parsed_json(value: Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(JSON_RULE);
+    if let Some(Constant::Text(text)) = &value.constant {
+        return match spelling(text) {
+            Spelling::Standard => Ok(Emitted {
+                data_type: DuckdbType::Json,
+                ..value
+            }),
+            Spelling::DuckdbOnly => Ok(Emitted {
+                data_type: DuckdbType::Json,
+                ..value
+            }),
+            Spelling::Invalid => Err(outside_function(
+                "cast",
+                "DuckDB raises on this text, which no JSON parser reads".to_owned(),
+            )),
+            Spelling::TooDeep => Err(outside_function("cast", TOO_DEEP.to_owned())),
+        };
+    }
+    site.log.divergence(JSON_SYNTAX_RAISE_DIVERGENCE, "cast");
+    let x = &value.sql;
+    Ok(computed(
+        format!(
+            "IF({x} IS NULL OR {parsed} IS NOT NULL, {x}, ERROR(IF(REGEXP_CONTAINS({x}, r'{JSON_SYNTAX_PATTERN}'), {syntax}, {malformed})))",
+            parsed = safely_parsed(x),
+            syntax = string_literal(JSON_SYNTAX_ERROR),
+            malformed = string_literal(JSON_MALFORMED_ERROR),
+        ),
+        DuckdbType::Json,
+        true,
+    ))
+}
+
+/// `json_type(json[, path])`: the type DuckDB names, a number's by how it is written.
+fn typed(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (x, path) = match args {
+        [x] => (x, None),
+        [x, path] => (x, Some(path)),
+        _ => return Err(arity(name, args.len())),
+    };
+    let (x, path) = match document_at(name, x, path, site)? {
+        Document::At(x, path) => (*x, string_literal(&path)),
+        Document::Null => return Ok(constant(Constant::Null, DuckdbType::Varchar)),
+        Document::DuckdbOnly => return Ok(unparsed(DuckdbType::Varchar)),
+    };
+    let value = queried(&parsed(&x.sql), &path);
+    let written = format!("JSON_QUERY({}, {path})", x.sql);
+    Ok(computed(
+        format!(
+            "CASE JSON_TYPE({value}) WHEN 'number' THEN CASE WHEN REGEXP_CONTAINS({written}, r'[.eE]') THEN 'DOUBLE' \
+             WHEN STARTS_WITH({written}, '-') THEN IF(SAFE_CAST({written} AS INT64) IS NULL, 'DOUBLE', 'BIGINT') \
+             WHEN SAFE_CAST({written} AS BIGNUMERIC) <= {UBIGINT_MAX} THEN 'UBIGINT' ELSE 'DOUBLE' END \
+             WHEN 'string' THEN 'VARCHAR' ELSE UPPER(JSON_TYPE({value})) END"
+        ),
+        DuckdbType::Varchar,
+        true,
+    ))
+}
+
+/// `json_exists(json, path)`: whether the path names a value, a JSON null among them.
+fn exists(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x, path] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let (x, path) = match document_at(name, x, Some(path), site)? {
+        Document::At(x, path) => (*x, string_literal(&path)),
+        Document::Null => return Ok(constant(Constant::Null, DuckdbType::Boolean)),
+        Document::DuckdbOnly => return Ok(unparsed(DuckdbType::Boolean)),
+    };
+    let found = format!("{} IS NOT NULL", queried(&parsed(&x.sql), &path));
+    let sql = match x.constant {
+        Some(_) => found,
+        None => format!("IF({} IS NULL, NULL, {found})", x.sql),
+    };
+    Ok(computed(sql, DuckdbType::Boolean, true))
+}
+
+/// `json_array_length(json[, path])`: an array's length, 0 for any other value and NULL where the path names none.
+fn array_length(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (x, path) = match args {
+        [x] => (x, None),
+        [x, path] => (x, Some(path)),
+        _ => return Err(arity(name, args.len())),
+    };
+    let unsigned = DuckdbType::Unsigned { bits: 64 };
+    let (x, path) = match document_at(name, x, path, site)? {
+        Document::At(x, path) => (*x, string_literal(&path)),
+        Document::Null => return Ok(constant(Constant::Null, unsigned)),
+        Document::DuckdbOnly => return Ok(unparsed(unsigned)),
+    };
+    let value = queried(&parsed(&x.sql), &path);
+    Ok(computed(
+        format!("IFNULL(ARRAY_LENGTH(JSON_QUERY_ARRAY({value})), IF({value} IS NULL, NULL, 0))"),
+        unsigned,
+        true,
+    ))
+}
+
+/// `json_valid(text)`: whether DuckDB reads the text as JSON; it raises where only DuckDB's parser does.
+fn valid(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [x] = args else {
+        return Err(arity(name, args.len()));
+    };
+    let _rule = site.log.rule(JSON_RULE);
+    if matches!(x.constant, Some(Constant::Null)) {
+        return Ok(constant(Constant::Null, DuckdbType::Boolean));
+    }
+    if x.data_type == DuckdbType::Json {
+        return Ok(computed(
+            format!("IF({} IS NULL, NULL, TRUE)", x.sql),
+            DuckdbType::Boolean,
+            true,
+        ));
+    }
+    let x = text(name, x, site)?;
+    if let Some(Constant::Text(value)) = &x.constant {
+        return match spelling(value) {
+            Spelling::TooDeep => Err(outside_function(name, TOO_DEEP.to_owned())),
+            read => Ok(constant(
+                Constant::Bool(read != Spelling::Invalid),
+                DuckdbType::Boolean,
+            )),
+        };
+    }
+    site.log.divergence(JSON_SYNTAX_RAISE_DIVERGENCE, name);
+    Ok(computed(
+        format!(
+            "CASE WHEN {parsed} IS NOT NULL THEN TRUE WHEN REGEXP_CONTAINS({x}, r'{JSON_SYNTAX_PATTERN}') THEN ERROR({syntax}) WHEN {x} IS NOT NULL THEN FALSE END",
+            parsed = safely_parsed(&x.sql),
+            x = x.sql,
+            syntax = string_literal(JSON_SYNTAX_ERROR),
+        ),
+        DuckdbType::Boolean,
+        true,
+    ))
+}
+
+/// The JSON document `x` reads and the BigQuery path literal `path` names, or `None` when either is NULL.
+fn document_at(
+    name: &str,
+    x: &Emitted,
+    path: Option<&Emitted>,
+    site: Site<'_>,
+) -> Result<Document, Refusal> {
+    let _rule = site.log.rule(JSON_RULE);
+    let x = match x.data_type {
+        DuckdbType::Json => x.clone(),
+        DuckdbType::Null => return Ok(Document::Null),
+        _ => parsed_json(text(name, x, site)?, site)?,
+    };
+    match &x.constant {
+        Some(Constant::Null) => return Ok(Document::Null),
+        Some(Constant::Text(value)) if spelling(value) == Spelling::Standard => {}
+        Some(_) => {
+            site.log
+                .divergence(JSON_SYNTAX_RAISE_DIVERGENCE, construct(name));
+            return Ok(Document::DuckdbOnly);
+        }
+        None => site
+            .log
+            .divergence(JSON_SYNTAX_RAISE_DIVERGENCE, construct(name)),
+    }
+    let path = match path.map(|path| &path.constant) {
+        None => "$".to_owned(),
+        Some(Some(Constant::Null)) => return Ok(Document::Null),
+        Some(Some(Constant::Text(path))) => bigquery_path(name, path)?,
+        Some(_) => {
+            return Err(outside_function(
+                name,
+                "no rule converts a JSON path known only when it runs".to_owned(),
+            ));
+        }
+    };
+    Ok(Document::At(Box::new(x), path))
+}
+
+/// The BigQuery JSONPath of DuckDB's `path`: `$` with keys and non-negative indexes, or a bare key.
+fn bigquery_path(name: &str, path: &str) -> Result<String, Refusal> {
+    let unread = |why: &str| {
+        outside_function(
+            name,
+            format!("no rule converts the JSON path `{path}`: {why}"),
+        )
+    };
+    let Some(mut rest) = path.strip_prefix('$') else {
+        return match path.starts_with('/') || path.contains(['"', '\\']) {
+            true => Err(unread(
+                "BigQuery reads no JSON pointer or quoted key like it",
+            )),
+            false => Ok(format!("$.{}", key(path))),
+        };
+    };
+    let mut written = String::from("$");
+    while !rest.is_empty() {
+        if let Some(after) = rest.strip_prefix(".\"") {
+            let Some(end) = after.find('"') else {
+                return Err(unread("a quoted key does not end"));
+            };
+            if after[..end].contains('\\') {
+                return Err(unread("BigQuery reads no escape in a quoted key"));
+            }
+            written.push_str(&format!(".\"{}\"", &after[..end]));
+            rest = &after[end + 1..];
+        } else if let Some(after) = rest.strip_prefix('.') {
+            let end = after.find(['.', '[']).unwrap_or(after.len());
+            let name = &after[..end];
+            if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                return Err(unread("only plain keys convert unquoted"));
+            }
+            written.push('.');
+            written.push_str(name);
+            rest = &after[end..];
+        } else if let Some(after) = rest.strip_prefix('[') {
+            let end = after.find(']').unwrap_or(after.len());
+            let index = &after[..end];
+            if index.is_empty() || !index.bytes().all(|byte| byte.is_ascii_digit()) {
+                return Err(unread(
+                    "BigQuery reads no negative, counted-back or wildcard index",
+                ));
+            }
+            written.push_str(&format!("[{index}]"));
+            rest = after.get(end + 1..).unwrap_or_default();
+        } else {
+            return Err(unread("only keys and indexes convert"));
+        }
+    }
+    Ok(written)
+}
+
+/// A bare key as a JSONPath step: plain when it is a plain name, quoted otherwise.
+fn key(name: &str) -> String {
+    match !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        true => name.to_owned(),
+        false => format!("\"{name}\""),
+    }
+}
+
+/// The construct a known difference names for the function `name`: `operator` for `->` and `->>`.
+fn construct(name: &str) -> &str {
+    match name {
+        "->" | "->>" => "operator",
+        other => other,
+    }
+}
+
+/// The guard's raise where BigQuery cannot parse a literal DuckDB reads, of the type the function returns.
+fn unparsed(data_type: DuckdbType) -> Emitted {
+    computed(
+        format!("ERROR({})", string_literal(JSON_SYNTAX_ERROR)),
+        data_type,
+        true,
+    )
+}
+
+/// BigQuery's parse of the JSON text `x`, reading wide integers as DuckDB does.
+fn parsed(x: &str) -> String {
+    format!("PARSE_JSON({x}, wide_number_mode => 'round')")
+}
+
+/// As [`parsed`], NULL where BigQuery's parser rejects the text.
+fn safely_parsed(x: &str) -> String {
+    format!("SAFE.PARSE_JSON({x}, wide_number_mode => 'round')")
+}
+
+/// The value at the BigQuery path literal `path` of the parsed JSON `value`.
+fn queried(value: &str, path: &str) -> String {
+    match path == JSON_ROOT_PATH {
+        true => value.to_owned(),
+        false => format!("JSON_QUERY({value}, {path})"),
+    }
+}
+
+/// How `text` reads: standard JSON, JSON once DuckDB's extra spellings are standardized, neither, or nested too deep to tell.
+fn spelling(text: &str) -> Spelling {
+    match parse(text) {
+        Spelling::Invalid => match standardized(text).as_deref().map(parse) {
+            Some(Spelling::Standard) => Spelling::DuckdbOnly,
+            Some(Spelling::TooDeep) => Spelling::TooDeep,
+            _ => Spelling::Invalid,
+        },
+        read => read,
+    }
+}
+
+/// How serde_json reads `text`: standard JSON, no JSON, or nested past its depth limit.
+fn parse(text: &str) -> Spelling {
+    match serde_json::from_str::<Value>(text) {
+        Ok(_) => Spelling::Standard,
+        Err(error) if error.to_string().starts_with(SERDE_DEPTH_ERROR) => Spelling::TooDeep,
+        Err(_) => Spelling::Invalid,
+    }
+}
+
+/// `text` with the spellings only DuckDB's parser reads made standard: a trailing comma dropped, and NaN, an infinity or a number past the double range as 0. `None` when it holds none.
+fn standardized(text: &str) -> Option<String> {
+    let mut written = String::with_capacity(text.len());
+    let mut changed = false;
+    let mut in_string = false;
+    let mut escaped = false;
+    let mut characters = text.char_indices().peekable();
+    while let Some((index, character)) = characters.next() {
+        if in_string {
+            written.push(character);
+            match (escaped, character) {
+                (true, _) => escaped = false,
+                (false, '\\') => escaped = true,
+                (false, '"') => in_string = false,
+                _ => {}
+            }
+            continue;
+        }
+        match character {
+            '"' => {
+                in_string = true;
+                written.push(character);
+            }
+            ',' if trailing_comma(&written, &text[index + 1..]) => changed = true,
+            '-' | '0'..='9' | 'a'..='z' | 'A'..='Z' => {
+                let end = text[index..]
+                    .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '+' | '.')))
+                    .map_or(text.len(), |offset| index + offset);
+                let token = &text[index..end];
+                while characters.peek().is_some_and(|(next, _)| *next < end) {
+                    characters.next();
+                }
+                match special_number(token) {
+                    true => {
+                        written.push('0');
+                        changed = true;
+                    }
+                    false => written.push_str(token),
+                }
+            }
+            _ => written.push(character),
+        }
+    }
+    changed.then_some(written)
+}
+
+/// Whether a comma, after what `written` holds and before `rest`, closes its array or object: it follows a value and only whitespace stands before the closing bracket.
+fn trailing_comma(written: &str, rest: &str) -> bool {
+    let follows_value = written
+        .trim_end()
+        .ends_with(|c: char| !matches!(c, '[' | '{' | ',' | ':'));
+    follows_value && rest.trim_start().starts_with([']', '}'])
+}
+
+/// Whether `token` is NaN or an infinity in any case, signed or not, or a number past the double range.
+fn special_number(token: &str) -> bool {
+    let unsigned = token
+        .strip_prefix('-')
+        .unwrap_or(token)
+        .to_ascii_lowercase();
+    SPECIAL_NUMBERS.contains(&unsigned.as_str()) || token.parse::<f64>().is_ok_and(f64::is_infinite)
+}

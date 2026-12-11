@@ -115,6 +115,17 @@ cases = ["cases/translation/utility/cache-clear-cache.toml#e001"]
 required = true
 
 [[obligation]]
+id = "db.utility.cache-refresh.t001"
+form = "db.utility.cache-refresh"
+kind = "effect"
+target = "no input"
+note = "REFRESH of a volume path is refused: resource operations are not supported in Unity Catalog."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/cache-refresh.toml#e001"]
+required = true
+
+[[obligation]]
 id = "db.utility.cache-refresh-function.t001"
 form = "db.utility.cache-refresh-function"
 kind = "effect"
@@ -156,6 +167,61 @@ note = "UNCACHE TABLE of a table never cached."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/utility/cache-uncache-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.connector-get.t001"
+form = "db.utility.connector-get"
+kind = "effect"
+target = "no input"
+note = "GET of an uploaded file downloads it to the staging directory, then PUT of the download reads back the same rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/connector-get.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.connector-get.t002"
+form = "db.utility.connector-get"
+kind = "effect"
+target = "no input"
+note = "GET of a file that does not exist fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/connector-get.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.connector-put-into.t001"
+form = "db.utility.connector-put-into"
+kind = "effect"
+target = "no input"
+note = "PUT INTO a volume uploads the staged rows of table t, read back with read_files."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/connector-put-into.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.connector-put-into.t002"
+form = "db.utility.connector-put-into"
+kind = "effect"
+target = "no input"
+note = "PUT INTO an existing file fails without OVERWRITE and replaces it with OVERWRITE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/connector-put-into.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.connector-remove.t001"
+form = "db.utility.connector-remove"
+kind = "effect"
+target = "no input"
+note = "REMOVE deletes an uploaded file, so reading its directory finds no file."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/connector-remove.toml#e001"]
 required = true
 
 [[obligation]]
@@ -269,6 +335,50 @@ cases = ["cases/translation/utility/describe-table.toml#e002"]
 required = true
 
 [[obligation]]
+id = "db.utility.describe-volume.t001"
+form = "db.utility.describe-volume"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE VOLUME of the case's volume succeeds and changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-volume.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.describe-volume.t002"
+form = "db.utility.describe-volume"
+kind = "effect"
+target = "no input"
+note = "DESCRIBE VOLUME of a missing volume fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/describe-volume.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.list.t001"
+form = "db.utility.list"
+kind = "effect"
+target = "no input"
+note = "LIST of a volume directory succeeds and changes nothing; its rows carry write times, so only the outcome is recorded."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/list.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.list.t002"
+form = "db.utility.list"
+kind = "effect"
+target = "no input"
+note = "LIST of a path in a missing volume fails."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/list.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.utility.show-catalogs.t001"
 form = "db.utility.show-catalogs"
 kind = "effect"
@@ -335,6 +445,28 @@ cases = ["cases/translation/utility/show-functions.toml#e001"]
 required = true
 
 [[obligation]]
+id = "db.utility.show-policies.t001"
+form = "db.utility.show-policies"
+kind = "effect"
+target = "no input"
+note = "SHOW POLICIES ON TABLE of a table with none returns no rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-policies.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-policies.t002"
+form = "db.utility.show-policies"
+kind = "effect"
+target = "no input"
+note = "SHOW POLICIES ON TABLE of a masked table changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-policies.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.utility.show-schemas.t001"
 form = "db.utility.show-schemas"
 kind = "effect"
@@ -343,6 +475,28 @@ note = "SHOW SCHEMAS LIKE the case's schema."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/utility/show-schemas.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-table.t001"
+form = "db.utility.show-table"
+kind = "effect"
+target = "no input"
+note = "SHOW TABLE EXTENDED LIKE a table succeeds and changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-table.t002"
+form = "db.utility.show-table"
+kind = "effect"
+target = "no input"
+note = "SHOW TABLE EXTENDED LIKE a name no table has."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-table.toml#e003"]
 required = true
 
 [[obligation]]
@@ -376,4 +530,37 @@ note = "SHOW VIEWS lists only views."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/utility/show-views.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-volumes.t001"
+form = "db.utility.show-volumes"
+kind = "effect"
+target = "no input"
+note = "SHOW VOLUMES lists the case's volumes."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-volumes.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-volumes.t002"
+form = "db.utility.show-volumes"
+kind = "effect"
+target = "no input"
+note = "SHOW VOLUMES LIKE a pattern lists the volumes it matches."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-volumes.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.utility.show-volumes-dropped.t001"
+form = "db.utility.show-volumes-dropped"
+kind = "effect"
+target = "no input"
+note = "SHOW VOLUMES DROPPED after DROP VOLUME succeeds; its rows name owners and ids, so only the outcome is recorded."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/show-volumes-dropped.toml#e001"]
 required = true

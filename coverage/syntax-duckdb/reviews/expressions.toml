@@ -2010,3 +2010,632 @@ note = "The case concern is resolved: k6310bc9cdd95 SELECT COALESCE ( UNPACK ( C
 
 [review.definitions]
 "dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
+
+[[review]]
+id = "dd-expressions-094"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.aggregates.subscript-dot",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. Only k90949bd258b9 f1 ( ) FILTER ( TRUE ) changed: filter_where_omitted now records that WHERE was not written. The earlier approval holds."
+
+[review.fingerprints]
+"dd.expressions.aggregates.subscript-dot" = "f6cab0b72b303dcbb95f7b57cb0fc9920cdaf58dd28ac13841c90a7d51504264"
+
+[review.definitions]
+"dd.expressions.aggregates.subscript-dot" = "22d0d7b17acbc31a193381a27f860c49ecc306f4b9714764da1d7569ceb4340b"
+
+[[review]]
+id = "dd-expressions-095"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.decimal-prec-scale",
+]
+note = "Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt. Only ke9b56abca8b8 NUMERIC ( 18 , 3 ) changed: the cast type keeps the spelling NUMERIC. The earlier approval holds."
+
+[review.fingerprints]
+"dd.expressions.data-types.decimal-prec-scale" = "d21d1f4a026d72361a4163ccb9726776069b6affbe79e9ade5714624a6e392a8"
+
+[review.definitions]
+"dd.expressions.data-types.decimal-prec-scale" = "b14b1fae43709045449d373deaf33a5d90ada165042bb47f8c115398315c320e"
+
+[[review]]
+id = "dd-expressions-096"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.struct",
+]
+note = "The earlier concern is resolved: k304ab5142c38 CAST ( NULL AS STRUCT ) gives a struct type with no fields, the empty struct struct.md describes, instead of a user-defined type named STRUCT. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.struct" = "d76b3c552fad398a1f7b406c65ded84dda7b7d2507184c476a69f0c680360c25"
+
+[review.definitions]
+"dd.expressions.data-types.struct" = "a14cb1002e28a0222a1eb143b8b32b592761cd9ab8001c9b493a82f117ba2de0"
+
+[[review]]
+id = "dd-expressions-097"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.tuple",
+]
+note = "The earlier concern is resolved: k93d531fcf985 TUPLE ( INTEGER ) and kf47a7b5378bb TUPLE ( INTEGER , INTEGER ) give struct types of unnamed typed members instead of a raw name string. DuckDB 2.0.0 rejects STRUCT ( INTEGER ) and ROW ( INTEGER ), so unnamed members only come from TUPLE. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.tuple" = "b957cc824a52fd4ddaf9c29ef5a27aa2523de6e270b534e6c3807424b30cfc26"
+
+[review.definitions]
+"dd.expressions.data-types.tuple" = "290a10ce60cc372768b753e4ab5b4905cf4014a1ceb74a286378b8c2129d67e6"
+
+[[review]]
+id = "dd-expressions-098"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.union",
+]
+note = "The earlier concern is resolved: k63e92b6366cf UNION ( \"f1 Q\" INTEGER ) and keaaf1d2b36e3 ( \"SELECT\" INTEGER ) record the quoting, and k48bf50805634 ( f1 INTEGER , \"f2 Q\" INTEGER ) records it per member. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.union" = "5a3d5b3b9c1f96fc01e296a7487304d7c42e2867c4e792181a5a2932495ce49c"
+
+[review.definitions]
+"dd.expressions.data-types.union" = "d486d5a56f80622faa71245d238c18bed2d0e2f33dfd1d76e7b4de0462c6e1ee"
+
+[[review]]
+id = "dd-expressions-099"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.geometry.geometry-crs-type",
+]
+note = "The earlier concern is resolved: k488cf0d706c1 CAST ( NULL AS GEOMETRY ( 'm' ) ) gives a geometry type with crs m instead of a raw name string. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.geometry.geometry-crs-type" = "3481576d60a960d5f6de64494b1faf250a66804cfd10269090b6f7b568d7579a"
+
+[review.definitions]
+"dd.expressions.geometry.geometry-crs-type" = "a5284d6b1582f5c7669e49a96626e15c4be200e18c64396256639c009101b8cf"
+
+[[review]]
+id = "dd-expressions-100"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.interval.extract",
+]
+note = "The earlier concern is resolved: ke3289627ecbc EXTRACT ( year FROM v1 ) gives an extract node with field Year and operand v1, no longer the same tree as EXTRACT ( 'year' FROM v1 ) or date_part. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.interval.extract" = "790b1165ee516854e4bed237cb01ca0cbfec2a9e9d92fb60bbbcebac4a7e70bc"
+
+[review.definitions]
+"dd.expressions.interval.extract" = "35ba7ca3de544e180075e977649b138a1981c1fb2fd19781b71ce96fbcb587da"
+
+[[review]]
+id = "dd-expressions-101"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.time.extract",
+]
+note = "The earlier concern is resolved: ke3289627ecbc EXTRACT ( year FROM v1 ) gives an extract node with field Year and operand v1, so FROM and the bare part are kept. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.time.extract" = "790b1165ee516854e4bed237cb01ca0cbfec2a9e9d92fb60bbbcebac4a7e70bc"
+
+[review.definitions]
+"dd.expressions.time.extract" = "1bc9cadf463cf8f9a905928f4cc522e785b22547609f9de2d0314e7080420a85"
+
+[[review]]
+id = "dd-expressions-102"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.timestamp.extract",
+]
+note = "The earlier concern is resolved: k4eb68c8fa217 EXTRACT ( v1 FROM v1 ) gives an extract node whose field is the written word v1, no longer a string literal argument. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.timestamp.extract" = "61b805d29072860bc2f4ac72a6c58281232492c841811ecca27b968c4d05c1ca"
+
+[review.definitions]
+"dd.expressions.timestamp.extract" = "1303587204070342a448e41deda2e5c2cc1f8d184e3b67cc20179b436e460c1a"
+
+[[review]]
+id = "dd-expressions-103"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.timestamptz.extract",
+]
+note = "The earlier concern is resolved: k4eb68c8fa217 EXTRACT ( v1 FROM v1 ) gives an extract node whose field is the written word v1, no longer a string literal argument. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.timestamptz.extract" = "61b805d29072860bc2f4ac72a6c58281232492c841811ecca27b968c4d05c1ca"
+
+[review.definitions]
+"dd.expressions.timestamptz.extract" = "cae665625bad8129b43927ae1ba8ab95fe9cc3753bd5d3b837ab3a13de6e020a"
+
+[[review]]
+id = "dd-expressions-104"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.literal-types.dollar-quoted-string",
+]
+note = "The earlier concern is resolved: kf899437b2320 SELECT $t$a$t$ gives a tagged dollar string holding body a and tag t, no longer the same tree as $$a$$. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.literal-types.dollar-quoted-string" = "fb6050721f34c24f5a6ee40e9e221d45a471e59a5f2c3fde8c8f5bef37bd3bec"
+
+[review.definitions]
+"dd.expressions.literal-types.dollar-quoted-string" = "8e31aa76563a0db06d311703bdf6be151f594ecfefd9997531915ee5b7a15e69"
+
+[[review]]
+id = "dd-expressions-105"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.pattern-matching.op-bang-tilde",
+]
+note = "The earlier concern is resolved: k9762426056dc 'a' !~ 'a' keeps written_as !~ on the negated regexp_matches call, so the operator survives for any regex_match_operator_semantics reading. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.pattern-matching.op-bang-tilde" = "06dc1b95e750c54bf9ca1579a4d1a3a5795e83e62163e7a7e2a0687f7b58105a"
+
+[review.definitions]
+"dd.expressions.pattern-matching.op-bang-tilde" = "fa05175b158de57ee9e5f730d3e127f328279b64e938dd9cd2040b6f3c738c59"
+
+[[review]]
+id = "dd-expressions-106"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.pattern-matching.op-tilde",
+]
+note = "The earlier concern is resolved: k1aa6c0c44852 'a' ~ 'a' keeps written_as ~ on the regexp_matches call, so it differs from a written regexp_matches ( 'a' , 'a' ). Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.pattern-matching.op-tilde" = "c8cd8b4ea42d457bf977b65c89a278c6613f32eb3b848c6bd067aaa861c0b0f6"
+
+[review.definitions]
+"dd.expressions.pattern-matching.op-tilde" = "35061c6bce375f83aa8a7603be7581ec469b012c0dc57b9947bf07f7e235eea2"
+
+[[review]]
+id = "dd-expressions-107"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.prepared-statements.named-parameter",
+]
+note = "The earlier concern is resolved: kac5bfe819ca2 SELECT ( $\"n1 Q\" ) gives a parameter marked quoted. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.prepared-statements.named-parameter" = "42e08e99c892f5be323c10d3a2b2841d5cc66c582abac5f8cd5df026831b1760"
+
+[review.definitions]
+"dd.expressions.prepared-statements.named-parameter" = "5b208b5377781dcfef961b44af98c6259289f9cd8267379f39cbed923f85fcb6"
+
+[[review]]
+id = "dd-expressions-108"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.struct.struct-type",
+]
+note = "The earlier concern is resolved: kb7a8abebfa4e STRUCT ( \"f1 Q\" INTEGER ) and k5a56811267f6 STRUCT ( \"SELECT\" INTEGER ) mark their field names quoted. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.struct.struct-type" = "31f81ee0913189b3833fd9e7657ecada0375a10ae0a3dc8bff1f6dcc54adcd10"
+
+[review.definitions]
+"dd.expressions.struct.struct-type" = "61229109ffe47a5fdb0f254fe9f45e9ffeb86a0298bee95db6a9bc2147beb2f6"
+
+[[review]]
+id = "dd-expressions-109"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.struct.tuple-type",
+]
+note = "The earlier concern is resolved: k93d531fcf985 TUPLE ( INTEGER ) and kf47a7b5378bb TUPLE ( INTEGER , INTEGER ) give struct types of unnamed typed members instead of a raw name string. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.struct.tuple-type" = "b957cc824a52fd4ddaf9c29ef5a27aa2523de6e270b534e6c3807424b30cfc26"
+
+[review.definitions]
+"dd.expressions.struct.tuple-type" = "6aeb4ca5b836f7ded95799880ba30992975c2cbba728952971ab55ae17bc2cb8"
+
+[[review]]
+id = "dd-expressions-110"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.union.union-type",
+]
+note = "The earlier concern is resolved: k63e92b6366cf UNION ( \"f1 Q\" INTEGER ) and keaaf1d2b36e3 UNION ( \"SELECT\" INTEGER ) record each member's quoting. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.union.union-type" = "55aabdd6a3ad8a1055c4a97971dcc085ccf13bb121eb572263f08cd5f56efd3d"
+
+[review.definitions]
+"dd.expressions.union.union-type" = "4bd0180b58605cb8e4e345d3c144ae24e0e5dc7239e635b3577ee0ab6d9e4171"
+
+[[review]]
+id = "dd-expressions-111"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.text.overlay-placing",
+]
+note = "The earlier concern is resolved: k35aca5e77fe8 OVERLAY ( 'a' PLACING v1 FROM 1 ) and k286bc9e2979f ... FOR 1 keep written_as PLACING, so they differ from the comma call. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.text.overlay-placing" = "44951fb51e1b4c553a0377abed5a15f695066b1a88073e2fab433c13fac455a0"
+
+[review.definitions]
+"dd.expressions.text.overlay-placing" = "d85f5d4392cac57d7eeb9bbefaba2be4320a4bf1b15a4fe1da7e1a1c4b19407f"
+
+[[review]]
+id = "dd-expressions-112"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.text.position",
+]
+note = "The earlier concern is resolved: kb687cc5bf095 POSITION ( 'm' IN 'a' ) keeps written_as IN and its operands in the written order. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.text.position" = "385c7f3335e04d9df7522613e626d24a823b6ff9f5fde30b731e3e66358bfee6"
+
+[review.definitions]
+"dd.expressions.text.position" = "50812c473a9c1f62b9e303a3b1ffb6bfd9dc0cf5316c534360faa23470c3b1aa"
+
+[[review]]
+id = "dd-expressions-113"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.comparison-operators.isnull-notnull",
+]
+note = "The earlier concern is resolved: kf0bcc7a4b7dc 1 ISNULL and k1818e26eb580 1 NOTNULL set postfix_form, apart from IS [ NOT ] NULL. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.comparison-operators.isnull-notnull" = "cadfa6bb04e2b367915571cc6356fa75c5ee898b63e4c792992994b51748adc6"
+
+[review.definitions]
+"dd.expressions.comparison-operators.isnull-notnull" = "5a142b41da6148239161b4e8813f25dfd480bea99896e609af8f91c1b2d6ef9c"
+
+[[review]]
+id = "dd-expressions-114"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.comparison-operators.op-bang-eq",
+]
+note = "The earlier concern is resolved: k80db7cbab951 1 != 1 keeps written_as !=, apart from 1 <> 1. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.comparison-operators.op-bang-eq" = "8704276ee77767fde0892dedffef27d2325d56618e826a7f9bea9c5d9116dbaf"
+
+[review.definitions]
+"dd.expressions.comparison-operators.op-bang-eq" = "3ce3182529cf5b98b59e04a45a9e8ca4f69676e980706d652e86c9c770e2e2e3"
+
+[[review]]
+id = "dd-expressions-115"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.comparison-operators.op-eq-eq",
+]
+note = "The earlier concern is resolved: ka6d095409944 1 == 1 keeps written_as ==, apart from 1 = 1. Re-read after the parser tree fixes against the pinned duckdb-web b68c2955 page, the obligations and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.comparison-operators.op-eq-eq" = "11b5b53c1f577e5f6f3eec2557a9b46c8f675b3b158dc15268bc26633b3ff72e"
+
+[review.definitions]
+"dd.expressions.comparison-operators.op-eq-eq" = "cda522610427523608edbeed9c3efaa84b4b00dd687f71b9146e2bce21c5abcc"
+
+[[review]]
+id = "dd-expressions-116"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.numeric.decimal-type",
+]
+note = "Two concerns still hold. The grammar does not match the page: numeric.md Specifying the WIDTH and the SCALE documents a trailing comma after the width (DECIMAL(10,), which DuckDB 2.0.0 binds to DECIMAL(10,0)), and [ ( [ <width> [ , <scale> ] ] ) ] cannot produce it; the definition is unchanged. The tree loses meaning: DECIMAL ( ) gives the same tree as bare DECIMAL, and DECIMAL ( 10 , ) the same as DECIMAL ( 10 ). Resolved: k07e29eb266c9 NUMERIC now keeps the spelling NUMERIC."
+
+[review.fingerprints]
+"dd.expressions.numeric.decimal-type" = "9211026dec6dfaab46463b131feac0515b82bd10822cfbab76b4a95397005362"
+
+[review.definitions]
+"dd.expressions.numeric.decimal-type" = "bb427b0f36f7d5b2738f13b81e5a176832295943c85a5024d3be784e54d3d955"
+
+[[review]]
+id = "dd-expressions-117"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.list.open-slice",
+]
+note = "The grammar concern still holds, since the definition is unchanged: the branch [ <end> ] [ : <step> ] admits an omitted end before a step, while the page's Slicing prose says the end must then be written as -. Resolved: k10559aeee987 [ 1 , 2 ] [ :- :1 ] now sets end_dash, so the - is recorded."
+
+[review.fingerprints]
+"dd.expressions.list.open-slice" = "6e239f34b9ab94ec917dff3b9d5710eb52842f48efb2eca3df00d87a802d586c"
+
+[review.definitions]
+"dd.expressions.list.open-slice" = "386f2d0d147277ba5dae8e759d8ff7aa1f47c9dcc25560745e9ccd8712797c5e"
+
+[[review]]
+id = "dd-expressions-118"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.numeric.integer-aliases",
+]
+note = "The earlier concern is resolved: every alias now resolves to its type (kbd24a724da9d INT16 to small_int, k4113d18dcc76 INT32 to int, k859baf663870 INT64 to big_int, kb326deb4327d UINT8 to uint8). But the tree loses the alias written, under the stricter documented-use standard that made NUMERIC keep its spelling (decimal-type): INT16 gives the same tree as SMALLINT and INT2, INT32 as INT and INT4, INT64 as BIGINT, UINT8 as UTINYINT, so the aliases numeric.md's table documents leave no trace."
+
+[review.fingerprints]
+"dd.expressions.numeric.integer-aliases" = "8eae6f52691ae38ddcab17b37c2583130d109b9abb89f04912b86cb6cb3e954b"
+
+[review.definitions]
+"dd.expressions.numeric.integer-aliases" = "b4506d6e3fb62945f8ba2aacf8ccfb5f38ef39682222c0de400d63d7c7d68227"
+
+[[review]]
+id = "dd-expressions-119"
+family = "expressions"
+parser_tree = "b93b008e3790bb2afd88e777c30034ea5fde47b5"
+reviewed_utc = "2026-12-08T16:03:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.star.unpack",
+]
+note = "The unpacking is now recorded: k6310bc9cdd95 COALESCE ( UNPACK ( COLUMNS ( * ) ) ) gives a columns node with unpack true. But the spelling is lost, under the stricter documented-use standard: it is the same tree as COALESCE ( * COLUMNS ( * ) ), although star.md documents UNPACK ( COLUMNS ( ... ) ) and *COLUMNS as two spellings."
+
+[review.fingerprints]
+"dd.expressions.star.unpack" = "31cfef9dcb9641bac29ce6e6fbafa78ab2fd4d6a6e4642b5eacd3b4585bbb2e3"
+
+[review.definitions]
+"dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
+
+[[review]]
+id = "dd-expressions-120"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.star.unpack",
+]
+note = "The earlier concern is resolved: k6310bc9cdd95 COALESCE ( UNPACK ( COLUMNS ( * ) ) ) marks its columns node with unpack UNPACK, while *COLUMNS ( * ) keeps unpack true, so the two spellings star.md documents give different trees. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.star.unpack" = "03065564069af657d561cbc36937d56a3def3228885925b237a7fa12c576d8c1"
+
+[review.definitions]
+"dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
+
+[[review]]
+id = "dd-expressions-121"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.bigint",
+]
+note = "k28eb519df0a2 LONG and kb4e1d9d24f36 INT8 now keep their alias in spelling, so they differ from BIGINT and from each other. The earlier approval holds. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.bigint" = "59b054a4d63fc53d324e6e9819e4122fdc7c437fef763fe64371b0a2c4d4f484"
+
+[review.definitions]
+"dd.expressions.data-types.bigint" = "f04c8d7e5f904324493acd14e07b4aaab9a9d6efc69bcf943ac79ad05ccb61e6"
+
+[[review]]
+id = "dd-expressions-122"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.integer",
+]
+note = "k12376453afd9 SIGNED and kad9b508ea65e INT4 now keep their alias in spelling, so INT, INTEGER, INT4, INT32 and SIGNED give five different trees. The earlier approval holds. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.integer" = "d04c3a62530e47cdf2f643091cd6073900cb635709dcddb6cde1e46e233c9db8"
+
+[review.definitions]
+"dd.expressions.data-types.integer" = "d74d26b9be5cc0d64a7c0650faba367573fc4e1660e06cdf0b6fc11650c7bd29"
+
+[[review]]
+id = "dd-expressions-123"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.smallint",
+]
+note = "k54bc8c0bd3ef SHORT and kf73b1c02571a INT2 now keep their alias in spelling, apart from SMALLINT and INT16. The earlier approval holds. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.smallint" = "35ae9f691f241d8293beab9d6dc63fdef4c592d2f27102d998dbc87ac3714148"
+
+[review.definitions]
+"dd.expressions.data-types.smallint" = "35e61cf201027a519e15fab63da11e99ef72325ebde610ba260c13b72d1b8fb1"
+
+[[review]]
+id = "dd-expressions-124"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.data-types.tinyint",
+]
+note = "k87e1701bf31d INT1 now keeps its alias in spelling, apart from TINYINT. The earlier approval holds. Fixes-only check against the pinned duckdb-web b68c2955 page and the cases with their DuckDB 2.0.0 receipts at evidence 2739c08e; every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.data-types.tinyint" = "5fc305d2b5dfda8ed853d9d8ec89c2155abdfd2046b16ef505666cb207c30f3b"
+
+[review.definitions]
+"dd.expressions.data-types.tinyint" = "bb65445d4d74aa8382971f3a489e4def281dc1e0094b36f8d4205593b025bbd2"
+
+[[review]]
+id = "dd-expressions-125"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.numeric.integer-aliases",
+]
+note = "The signed half is resolved: kbd24a724da9d INT16, k4113d18dcc76 INT32 and k859baf663870 INT64 keep their alias in spelling, apart from SMALLINT, INT and BIGINT. The unsigned and 128-bit half still loses the alias written: kb326deb4327d UINT8 gives the same tree as UTINYINT, and UINT16, UINT32, UINT64, UINT128 and INT128 likewise share their base type's tree."
+
+[review.fingerprints]
+"dd.expressions.numeric.integer-aliases" = "df18346d719e5389915f16f2809716d4fb4d4da9edcb65f131db530a1cb99961"
+
+[review.definitions]
+"dd.expressions.numeric.integer-aliases" = "b4506d6e3fb62945f8ba2aacf8ccfb5f38ef39682222c0de400d63d7c7d68227"
+
+[[review]]
+id = "dd-expressions-126"
+family = "expressions"
+parser_tree = "318dbe6021535f568029eaabc195152e1c62b292"
+reviewed_utc = "2026-12-08T16:39:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.numeric.decimal-type",
+]
+note = "The tree half is resolved: k1cae05f8a419 DECIMAL ( ) sets empty_parens and DECIMAL ( 10 , ) sets empty_scale, apart from DECIMAL and DECIMAL ( 10 ), and NUMERIC keeps its spelling. The grammar concern still holds, since the definition is unchanged: numeric.md documents a trailing comma after the width, which [ ( [ <width> [ , <scale> ] ] ) ] cannot produce."
+
+[review.fingerprints]
+"dd.expressions.numeric.decimal-type" = "00523cae4968124b0bf60994764d7a6bc55e8f61ae753b19888d664df590d49c"
+
+[review.definitions]
+"dd.expressions.numeric.decimal-type" = "bb427b0f36f7d5b2738f13b81e5a176832295943c85a5024d3be784e54d3d955"
+
+[[review]]
+id = "dd-expressions-127"
+family = "expressions"
+parser_tree = "3dab26355b5d47345124cbf1b7dc6ce6ff0af521"
+reviewed_utc = "2026-12-08T18:00:46Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.numeric.integer-aliases",
+]
+note = "The earlier concern is resolved: the unsigned and 128-bit spellings now keep the word written. kb326deb4327d UINT8, k127210b148b4 UINT16, k1b9549562563 UINT32, k26c726d7ba87 UINT64, kfe8687174555 INT128 and k59f82cf3aac2 UINT128 give spelling nodes, so each differs from UTINYINT, USMALLINT, UINTEGER, UBIGINT, HUGEINT and UHUGEINT. Checked against the pinned duckdb-web b68c2955 numeric page and the cases with their DuckDB 2.0.0 receipts at evidence 15ff0c32; all 10 obligations are met and every scored case agrees with its receipt."
+
+[review.fingerprints]
+"dd.expressions.numeric.integer-aliases" = "a0558968367106dd28f8f9eea28ba6f202d659970599778075232bb62fccd29a"
+
+[review.definitions]
+"dd.expressions.numeric.integer-aliases" = "b4506d6e3fb62945f8ba2aacf8ccfb5f38ef39682222c0de400d63d7c7d68227"
+
+[[review]]
+id = "dd-expressions-128"
+family = "expressions"
+parser_tree = "3dab26355b5d47345124cbf1b7dc6ce6ff0af521"
+reviewed_utc = "2026-12-08T18:00:46Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.numeric.decimal-type",
+]
+note = "The earlier grammar concern is resolved: the definition is now { DECIMAL | NUMERIC } [ ( [ <width> [ , [ <scale> ] ] ] ) ], and the old <scale> suppress row is gone. New case kf045217a2855 DECIMAL ( 18 , ) is accepted by DuckDB 2.0.0 and sets empty_scale, so it differs from k292be67c9400 DECIMAL ( 18 ); NUMERIC ( 18 , ) keeps its spelling. The retired obligations o004-o012 are listed in retired.toml. Checked against the pinned duckdb-web b68c2955 page and receipts at evidence 15ff0c32; all 14 obligations are met. DuckDB 2.0.0 also accepts DECIMAL(18,3,), which the page does not document, so it stays outside the form."
+
+[review.fingerprints]
+"dd.expressions.numeric.decimal-type" = "0ecc266698fdd2febe4a69ea34b5323a0d4300ba3d19670d4716cbe4ad450c2e"
+
+[review.definitions]
+"dd.expressions.numeric.decimal-type" = "07eca33b0fd3f569c12f5006a2594e943b7ee4d79e49e6c2cb6765e874b5420a"
+
+[[review]]
+id = "dd-expressions-129"
+family = "expressions"
+parser_tree = "3dab26355b5d47345124cbf1b7dc6ce6ff0af521"
+reviewed_utc = "2026-12-08T18:00:46Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.list.open-slice",
+]
+note = "The definition <list> [ [ <begin> ] : { [ <end> ] | <end> : <step> | - : <step> } ] matches the Slicing section of the pinned duckdb-web b68c2955 list page. New cases k867d13b1be4d [ :2 :1 ] and kd69708b9b73e [ 1 :2 ] are accepted by DuckDB 2.0.0 and agree with their receipts; [ :2 :1 ], [ :- :1 ] (k10559aeee987, end_dash) and [ : : 1 ] give three different slice trees, and the two-part [ 1 :2 ] gives an array_slice node. The suppress rows cover [1: :2], which DuckDB parses although the page says the end must be written as -, and [1:-:], which parses but fails in binding. The retired obligations o007, o008, o012, o013, o015 and o017 are listed in retired.toml. All 15 obligations are met."
+
+[review.fingerprints]
+"dd.expressions.list.open-slice" = "c543a5dc973ece5f3b450192c675f1009b9128cb744aec3bbd540bb9e01e5192"
+
+[review.definitions]
+"dd.expressions.list.open-slice" = "3fc36198ebe8a49388e1c022aafc20ae859651db637ff5f26cee30fd43cef5b6"
+
+[[review]]
+id = "dd-expressions-130"
+family = "expressions"
+parser_tree = "55e2aa6aa150928bc10763ceee28871e0d1ea1fb"
+reviewed_utc = "2026-12-08T23:18:54Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.keywords-and-identifiers.qualified-name",
+]
+note = "The earlier concern is resolved: a dotted name of three or more parts now parses to name_path with every part kept and no role assigned, so k25a44b7d9997 `SELECT ( d1 . v1 . t1 . c1 )` keeps d1, v1, t1 and c1 and k39d9b04763cf `SELECT ( v1 . t1 . c1 )` keeps v1, t1 and c1, instead of reading the database as a table and the schema as a column. One- and two-part names stay columns: k5406cde18bbc `c1` and kdc64cb8d222a `t1 . c1` (table t1). The pinned Keywords and Identifiers page's Identifier Resolution section gives `database.schema.table.column` with any leading part omissible when the rest is unambiguous, which binding, not the parser, decides; DuckDB 2.0.0 binds `shop.products.sku` to the relation over a same-named alias and `o.status.x` to a struct field, as this tree allows. Checked against the cases with their DuckDB 2.0.0 receipts at evidence ef122a34; all 16 obligations are met and every scored case agrees with its receipt, including the three leading-dot rejections and the unquoted SELECT."
+
+[review.fingerprints]
+"dd.expressions.keywords-and-identifiers.qualified-name" = "8a0e849c094e5cb639ce9c7a41eeb45a6ee9e110e404ecd0cb16ff9395f663be"
+
+[review.definitions]
+"dd.expressions.keywords-and-identifiers.qualified-name" = "2faa57f55fbd937cc3bc3b0cf614b99f6b0c6deecb87bddfbca0f47b8fcd8537"

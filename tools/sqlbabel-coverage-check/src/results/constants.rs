@@ -66,6 +66,8 @@ pub const FUNCTION_PREFIX: &str = "fn:";
 pub const NO_OVERLOAD_SQLSTATE: &str = "42883";
 /// The prefix of a cast target's key; a link holding one, and type keys alone, names a type's forms.
 pub const CAST_PREFIX: &str = "cast:";
+/// The type family a recorded call gives a bare NULL argument, which takes its type from the others.
+pub const NULL_FAMILY: &str = "NULL";
 /// The catalogue family of functions, whose call forms link by name.
 pub const FUNCTIONS_FAMILY: &str = "functions";
 /// Statement references listed per worklist entry.

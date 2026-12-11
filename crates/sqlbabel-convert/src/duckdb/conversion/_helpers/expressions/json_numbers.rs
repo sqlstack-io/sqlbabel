@@ -1,0 +1,137 @@
+//! JSON numbers as DuckDB prints them: an integer keeps its digits, `-0` aside, and a real becomes its shortest round-trip digits, fixed while 1e-6 ≤ |x| < 1e21 with `.0` on a whole value and `1.5e-7` outside; BigQuery keeps the stored text, so the converted SQL writes each number again, raising where BigQuery's `CAST(x AS STRING)` cannot give those digits: a shortest form of 16 significant digits, or a value below the normal range.
+
+use crate::duckdb::conversion::_helpers::support::text::string_literal;
+use crate::duckdb::conversion::constants::{
+    JSON_ESCAPE_PATTERN, JSON_NEGATIVE_ZERO, JSON_NUMBER_ERROR, JSON_TOKEN_PATTERN,
+    SMALLEST_NORMAL_DOUBLE,
+};
+
+/// The JSON number token `t` as DuckDB prints it, raising where BigQuery cannot print it alike.
+pub(crate) fn number_text(t: &str) -> String {
+    digits(
+        t,
+        &format!(
+            "CASE WHEN NOT REGEXP_CONTAINS(t, r'[.eE]') THEN IF(t = '-0', '0', t) \
+             WHEN x = 0 THEN IF(STARTS_WITH(t, '-'), '-0.0', '0.0') \
+             WHEN {unprintable} THEN ERROR({error}) \
+             WHEN e BETWEEN -6 AND 20 THEN CONCAT(IF(x < 0, '-', ''), IF(e >= 0, \
+             CONCAT(RPAD(SUBSTR(d, 1, e + 1), e + 1, '0'), '.', IFNULL(NULLIF(SUBSTR(d, e + 2), ''), '0')), \
+             CONCAT('0.', REPEAT('0', -e - 1), d))) \
+             ELSE CONCAT(IF(x < 0, '-', ''), SUBSTR(d, 1, 1), IF(LENGTH(d) > 1, CONCAT('.', SUBSTR(d, 2)), ''), 'e', e) END",
+            unprintable = unprintable(),
+            error = string_literal(JSON_NUMBER_ERROR),
+        ),
+    )
+}
+
+/// Text holding the value of the JSON number token `t` as DuckDB reads it back, for a cast to DECIMAL: its digits when an integer, else BigQuery's shortest digits, raising where they are not DuckDB's.
+pub(crate) fn number_value_text(t: &str) -> String {
+    digits(
+        t,
+        &format!(
+            "CASE WHEN NOT REGEXP_CONTAINS(t, r'[.eE]') THEN t WHEN x = 0 THEN '0' \
+             WHEN {unprintable} THEN ERROR({error}) ELSE CAST(x AS STRING) END",
+            unprintable = unprintable(),
+            error = string_literal(JSON_NUMBER_ERROR),
+        ),
+    )
+}
+
+/// The minified JSON text `q` written as DuckDB writes it: a string's `\u` escapes with upper-case digits and U+2028 and U+2029 unescaped, and with `numbers` every number as DuckDB prints it; NULL where `q` is.
+pub(crate) fn json_text(q: &str, numbers: bool) -> String {
+    let number = match numbers {
+        true => format!(
+            "WHEN REGEXP_CONTAINS(p, r'^-?[0-9]') THEN {} ",
+            number_text("p")
+        ),
+        false => String::new(),
+    };
+    format!(
+        "IF({q} IS NULL, NULL, ARRAY_TO_STRING(ARRAY(SELECT CASE {number}\
+         WHEN STARTS_WITH(p, '\"') AND STRPOS(p, r'\\u') > 0 THEN {string} ELSE p END \
+         FROM UNNEST(REGEXP_EXTRACT_ALL({q}, r'{JSON_TOKEN_PATTERN}')) AS p WITH OFFSET AS k ORDER BY k), ''))",
+        string = escaped("p"),
+    )
+}
+
+/// The JSON string token `p` with BigQuery's `\u` escapes written as DuckDB writes them.
+fn escaped(p: &str) -> String {
+    format!(
+        "ARRAY_TO_STRING(ARRAY(SELECT IF(STARTS_WITH(s, r'\\u'), \
+         IF(s IN (r'\\u2028', r'\\u2029'), CODE_POINTS_TO_STRING([IF(s = r'\\u2028', 8232, 8233)]), \
+         CONCAT(r'\\u', UPPER(SUBSTR(s, 3)))), s) \
+         FROM UNNEST(REGEXP_EXTRACT_ALL({p}, r'{JSON_ESCAPE_PATTERN}')) AS s WITH OFFSET AS m ORDER BY m), '')"
+    )
+}
+
+/// The JSON number token `token` as DuckDB prints it, worked out when the query converts; `None` when it reads no number.
+pub(crate) fn printed_number(token: &str) -> Option<String> {
+    if !token.contains(['.', 'e', 'E']) {
+        return Some(match token {
+            JSON_NEGATIVE_ZERO => "0".to_owned(),
+            _ => token.to_owned(),
+        });
+    }
+    let Ok(value) = token.parse::<f64>() else {
+        return None;
+    };
+    let sign = match token.starts_with('-') {
+        true => "-",
+        false => "",
+    };
+    let scientific = format!("{:e}", value.abs());
+    let (mantissa, exponent) = scientific.split_once('e')?;
+    let Ok(exponent) = exponent.parse::<i32>() else {
+        return None;
+    };
+    let digits = mantissa.replace('.', "");
+    let body = match exponent {
+        _ if digits.trim_start_matches('0').is_empty() => "0.0".to_owned(),
+        0..=20 => {
+            let Ok(whole) = usize::try_from(exponent + 1) else {
+                return None;
+            };
+            let fraction = digits
+                .get(whole..)
+                .filter(|rest| !rest.is_empty())
+                .unwrap_or("0");
+            format!("{:0<whole$}.{fraction}", &digits[..digits.len().min(whole)])
+        }
+        -6..=-1 => {
+            let Ok(zeros) = usize::try_from(-exponent - 1) else {
+                return None;
+            };
+            format!("0.{}{digits}", "0".repeat(zeros))
+        }
+        _ => match digits.split_at(1) {
+            (first, "") => format!("{first}e{exponent}"),
+            (first, rest) => format!("{first}.{rest}e{exponent}"),
+        },
+    };
+    Some(format!("{sign}{body}"))
+}
+
+/// The condition that the JSON token `q` is a number: it starts with a digit or a minus sign.
+pub(crate) fn number_condition(q: &str) -> String {
+    format!("REGEXP_CONTAINS({q}, r'^-?[0-9]')")
+}
+
+/// Where BigQuery's shortest digits are not DuckDB's: below the normal range, or a shortest form of 16 significant digits, which BigQuery prints with 17 and which either 16-digit neighbour of the 17 reads back as.
+fn unprintable() -> String {
+    format!(
+        "ABS(x) < {SMALLEST_NORMAL_DOUBLE} OR LENGTH(d) = 16 OR LENGTH(d) = 17 AND (\
+         CAST(CONCAT(SUBSTR(d, 1, 16), 'e', e - 15) AS FLOAT64) = ABS(x) OR \
+         CAST(CONCAT(CAST(CAST(SUBSTR(d, 1, 16) AS INT64) + 1 AS STRING), 'e', e - 15) AS FLOAT64) = ABS(x))"
+    )
+}
+
+/// `result` over the number token `t`, its value `x`, BigQuery's significant digits `d` of |x| and the decimal exponent `e` of the first of them.
+fn digits(t: &str, result: &str) -> String {
+    format!(
+        "WITH(t AS {t}, x AS SAFE_CAST(t AS FLOAT64), g AS CAST(ABS(x) AS STRING), \
+         i AS REGEXP_EXTRACT(g, r'^([0-9]+)'), f AS IFNULL(REGEXP_EXTRACT(g, r'\\.([0-9]+)'), ''), \
+         d AS RTRIM(LTRIM(CONCAT(i, f), '0'), '0'), \
+         e AS LENGTH(i) - 1 - (LENGTH(CONCAT(i, f)) - LENGTH(LTRIM(CONCAT(i, f), '0'))) \
+         + IFNULL(CAST(REGEXP_EXTRACT(g, r'e([+-][0-9]+)') AS INT64), 0), {result})"
+    )
+}

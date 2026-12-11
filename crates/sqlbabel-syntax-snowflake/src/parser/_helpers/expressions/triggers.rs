@@ -159,6 +159,7 @@ impl Parser {
                 new_table: None,
                 old_row: None,
                 new_row: None,
+                old_first: false,
             };
             while self.match_token(TokenType::Old) || self.match_token(TokenType::New) {
                 let is_old = self.previous().token_type == TokenType::Old;

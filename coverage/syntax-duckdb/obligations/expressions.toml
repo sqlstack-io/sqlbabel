@@ -3657,16 +3657,22 @@ target = "<begin> in [ <begin> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.list.open-slice.o007"
+id = "dd.expressions.list.open-slice.o018"
 kind = "alternative"
 required = true
-target = "{ [ <end> ] [ : <step> ] | - : <step> } → [ <end> ] [ : <step> ]"
+target = "{ [ <end> ] | <end> : <step> | - : <step> } → [ <end> ]"
 
 [[obligation]]
-id = "dd.expressions.list.open-slice.o008"
+id = "dd.expressions.list.open-slice.o019"
 kind = "alternative"
 required = true
-target = "{ [ <end> ] [ : <step> ] | - : <step> } → - : <step>"
+target = "{ [ <end> ] | <end> : <step> | - : <step> } → <end> : <step>"
+
+[[obligation]]
+id = "dd.expressions.list.open-slice.o020"
+kind = "alternative"
+required = true
+target = "{ [ <end> ] | <end> : <step> | - : <step> } → - : <step>"
 
 [[obligation]]
 id = "dd.expressions.list.open-slice.o009"
@@ -3688,23 +3694,11 @@ target = "<end> in [ <end> ]"
 note = "a valid expression"
 
 [[obligation]]
-id = "dd.expressions.list.open-slice.o012"
-kind = "option_present"
-required = true
-target = "[ : <step> ]"
-
-[[obligation]]
-id = "dd.expressions.list.open-slice.o013"
-kind = "option_absent"
-required = true
-target = "[ : <step> ]"
-
-[[obligation]]
-id = "dd.expressions.list.open-slice.o015"
+id = "dd.expressions.list.open-slice.o021"
 kind = "operand_type_class"
 required = true
-target = "<step> in [ : <step> ]"
-note = "a valid operand"
+target = "<end>"
+note = "a valid expression"
 
 [[obligation]]
 id = "dd.expressions.list.open-slice.o016"
@@ -3714,10 +3708,11 @@ target = "<step>"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.list.open-slice.o017"
-kind = "interaction_all_options"
+id = "dd.expressions.list.open-slice.o022"
+kind = "operand_type_class"
 required = true
-note = "every independent option of one production together"
+target = "<step> #2"
+note = "a valid operand"
 
 [[obligation]]
 id = "dd.expressions.literal-types.bit-string.o001"
@@ -4192,60 +4187,72 @@ required = true
 target = "{ DECIMAL | NUMERIC } → NUMERIC"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o004"
+id = "dd.expressions.numeric.decimal-type.o013"
 kind = "option_present"
 required = true
-target = "[ ( [ <width> [ , <scale> ] ] ) ]"
+target = "[ ( [ <width> [ , [ <scale> ] ] ] ) ]"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o005"
+id = "dd.expressions.numeric.decimal-type.o014"
 kind = "option_absent"
 required = true
-target = "[ ( [ <width> [ , <scale> ] ] ) ]"
+target = "[ ( [ <width> [ , [ <scale> ] ] ] ) ]"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o006"
+id = "dd.expressions.numeric.decimal-type.o015"
 kind = "option_present"
 required = true
-target = "[ <width> [ , <scale> ] ]"
+target = "[ <width> [ , [ <scale> ] ] ]"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o007"
+id = "dd.expressions.numeric.decimal-type.o016"
 kind = "option_absent"
 required = true
-target = "[ <width> [ , <scale> ] ]"
+target = "[ <width> [ , [ <scale> ] ] ]"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o008"
+id = "dd.expressions.numeric.decimal-type.o017"
 kind = "operand_type_class"
 required = true
-target = "<width> in [ <width> [ , <scale> ] ]"
+target = "<width> in [ <width> [ , [ <scale> ] ] ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o009"
+id = "dd.expressions.numeric.decimal-type.o018"
 kind = "option_present"
 required = true
-target = "[ , <scale> ]"
+target = "[ , [ <scale> ] ]"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o010"
+id = "dd.expressions.numeric.decimal-type.o019"
 kind = "option_absent"
 required = true
-target = "[ , <scale> ]"
+target = "[ , [ <scale> ] ]"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o011"
+id = "dd.expressions.numeric.decimal-type.o020"
+kind = "option_present"
+required = true
+target = "[ <scale> ]"
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.o021"
+kind = "option_absent"
+required = true
+target = "[ <scale> ]"
+
+[[obligation]]
+id = "dd.expressions.numeric.decimal-type.o022"
 kind = "operand_type_class"
 required = true
-target = "<scale> in [ , <scale> ]"
+target = "<scale> in [ <scale> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "dd.expressions.numeric.decimal-type.o012"
+id = "dd.expressions.numeric.decimal-type.o023"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ) in [ ( [ <width> [ , <scale> ] ] ) ]"
+note = "the form without its required ) in [ ( [ <width> [ , [ <scale> ] ] ] ) ]"
 
 [[obligation]]
 id = "dd.expressions.numeric.integer-aliases.o001"

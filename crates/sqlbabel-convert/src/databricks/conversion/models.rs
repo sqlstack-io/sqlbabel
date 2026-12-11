@@ -72,6 +72,10 @@ pub enum DatabricksType {
     Struct(&'static [StructField]),
     /// `VARIANT`, held as DuckDB `JSON` that the JSON guards checked both engines read alike.
     Variant,
+    /// `GEOMETRY(srid)`, a planar shape held as DuckDB's core `GEOMETRY`; `None` is `GEOMETRY(ANY)`, whose values the conversions make only with SRID 0.
+    Geometry(Option<u32>),
+    /// `GEOGRAPHY(srid)`, a shape on the sphere held as DuckDB's core `GEOMETRY`, only read and written; `None` is `GEOGRAPHY(ANY)`, whose values the conversions make only with SRID 4326.
+    Geography(Option<u32>),
 }
 
 /// One field of a `STRUCT` type.
@@ -241,6 +245,7 @@ impl DatabricksType {
                 format!("STRUCT({})", fields.join(", "))
             }
             Self::Variant => "JSON".to_owned(),
+            Self::Geometry(_) | Self::Geography(_) => "GEOMETRY".to_owned(),
         }
     }
 
@@ -286,6 +291,10 @@ impl DatabricksType {
                 format!("STRUCT<{}>", fields.join(", "))
             }
             Self::Variant => "VARIANT".to_owned(),
+            Self::Geometry(Some(srid)) => format!("GEOMETRY({srid})"),
+            Self::Geometry(None) => "GEOMETRY(ANY)".to_owned(),
+            Self::Geography(Some(srid)) => format!("GEOGRAPHY({srid})"),
+            Self::Geography(None) => "GEOGRAPHY(ANY)".to_owned(),
         }
     }
 
@@ -335,6 +344,11 @@ impl DatabricksType {
         )
     }
 
+    /// Whether the type is a GEOMETRY or a GEOGRAPHY, which no rule compares, orders or groups.
+    pub fn is_shape(self) -> bool {
+        matches!(self, Self::Geometry(_) | Self::Geography(_))
+    }
+
     /// Whether the type is a number: an integer, a float or a decimal.
     pub fn is_numeric(self) -> bool {
         self.is_integral() || matches!(self, Self::Float | Self::Double | Self::Decimal { .. })
@@ -361,6 +375,8 @@ pub(crate) struct Emitted {
     pub(crate) data_type: DatabricksType,
     /// The literal the expression is, when it is one.
     pub(crate) literal: Option<Literal>,
+    /// For a GEOMETRY(ANY) read by TO_GEOMETRY: the DuckDB SQL of each value's SRID, which DuckDB's GEOMETRY does not keep; `None` wherever it is not known.
+    pub(crate) srid: Option<String>,
 }
 
 /// A literal as written: a number, with its sign, or a string's value.

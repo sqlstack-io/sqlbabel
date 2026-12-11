@@ -15,10 +15,11 @@ fn numbered_source_sql(case: &CaseDefinition, spelling: Spelling, first: usize) 
         .enumerate()
         .map(|(index, row)| input_row(case, index + first, row))
         .collect();
-    let input = format!(
-        "WITH {INPUT_RELATION} AS (\n  {}\n)\n",
+    let fixture = format!(
+        "{INPUT_RELATION} AS (\n  {}\n)",
         rows.join("\n  UNION ALL\n  ")
     );
+    let input = format!("WITH {fixture}\n");
     let written = match spelling {
         Spelling::Source => case.expression.as_ref().or(case.query.as_ref()),
         Spelling::Canonical => case.canonical.as_ref(),
@@ -28,7 +29,7 @@ fn numbered_source_sql(case: &CaseDefinition, spelling: Spelling, first: usize) 
             "{input}SELECT {expression} AS {VALUE_COLUMN}\nFROM {INPUT_RELATION}\nORDER BY {ORDINAL_COLUMN}"
         ),
         (None, Some(query)) => match leading_with(query.trim()) {
-            Some(rest) => format!("{}, {rest}", input.trim_end()),
+            Some((recursive, rest)) => format!("WITH {recursive}{fixture}, {rest}"),
             None => format!("{input}{}", query.trim()),
         },
         (_, None) => input,
@@ -76,12 +77,19 @@ fn coupled(sql: &str) -> bool {
     ROW_COUPLING_WORDS.iter().any(|word| upper.contains(word))
 }
 
-/// A query's text after a leading `WITH`, whose CTEs follow the input fixture's.
-fn leading_with(query: &str) -> Option<&str> {
+/// A query's text after a leading `WITH`, whose CTEs follow the input fixture's, with `RECURSIVE ` where the `WITH` says so: only the first keyword after `WITH` may say it.
+fn leading_with(query: &str) -> Option<(&'static str, &str)> {
     let (keyword, rest) = query.split_once(char::is_whitespace)?;
-    keyword
-        .eq_ignore_ascii_case("WITH")
-        .then(|| rest.trim_start())
+    if !keyword.eq_ignore_ascii_case("WITH") {
+        return None;
+    }
+    let rest = rest.trim_start();
+    match rest.split_once(char::is_whitespace) {
+        Some((word, ctes)) if word.eq_ignore_ascii_case("RECURSIVE") => {
+            Some(("RECURSIVE ", ctes.trim_start()))
+        }
+        _ => Some(("", rest)),
+    }
 }
 
 fn input_row(case: &CaseDefinition, ordinal: usize, row: &[String]) -> String {

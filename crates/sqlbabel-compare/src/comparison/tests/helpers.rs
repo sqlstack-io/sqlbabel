@@ -2,9 +2,9 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use arrow::array::{
-    ArrayRef, Date32Array, Decimal128Array, Float64Array, Int64Array, Int64Builder,
-    IntervalMonthDayNanoArray, ListBuilder, StringArray, TimestampMicrosecondArray,
-    TimestampNanosecondArray,
+    ArrayRef, Date32Array, Decimal128Array, FixedSizeListBuilder, Float64Array, Float64Builder,
+    Int64Array, Int64Builder, IntervalMonthDayNanoArray, ListBuilder, StringArray, StructArray,
+    TimestampMicrosecondArray, TimestampNanosecondArray,
 };
 use arrow::datatypes::IntervalMonthDayNano;
 use arrow::datatypes::{Field, Schema};
@@ -115,6 +115,7 @@ fn comparator(float64_ulps: u32) -> ComparatorPolicy {
         duckdb: duckdb.to_owned(),
         reason: "test".to_owned(),
         wider: Vec::new(),
+        free: Default::default(),
     };
     ComparatorPolicy {
         column_names: ColumnNameMatching::CaseInsensitive,
@@ -187,6 +188,66 @@ pub(crate) fn databricks_replay_mismatch(
     )
     .err()
     .map(|mismatch| mismatch.kind)
+}
+
+/// [`replay_mismatch`] under the comparator of the DuckDB policy, whose recordings are BigQuery's.
+pub(crate) fn duckdb_replay_mismatch(
+    recorded_columns: &[TestColumn],
+    replayed_columns: &[TestColumn],
+) -> Option<MismatchKind> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../sqlbabel-policy/policy-duckdb.toml");
+    let policy = load_policy(&path).expect("the DuckDB policy loads");
+    compare_with_replay(
+        &recorded(recorded_columns),
+        &result_set(replayed_columns),
+        RowOrder::Ordered,
+        &policy.comparator,
+    )
+    .err()
+    .map(|mismatch| mismatch.kind)
+}
+
+/// A struct column of the named fields `fields`, every row present.
+pub(crate) fn structs(fields: &[(&str, ArrayRef)]) -> ArrayRef {
+    Arc::new(StructArray::from(
+        fields
+            .iter()
+            .map(|(name, values)| {
+                (
+                    Arc::new(Field::new(*name, values.data_type().clone(), true)),
+                    values.clone(),
+                )
+            })
+            .collect::<Vec<_>>(),
+    ))
+}
+
+/// A list column whose elements are `elements`, split into lists of `sizes` items.
+pub(crate) fn lists_of(elements: ArrayRef, sizes: &[i32]) -> ArrayRef {
+    let mut offsets = vec![0];
+    for size in sizes {
+        offsets.push(offsets.last().copied().unwrap_or(0) + size);
+    }
+    let field = Arc::new(Field::new("l", elements.data_type().clone(), true));
+    Arc::new(arrow::array::ListArray::new(
+        field,
+        arrow::buffer::OffsetBuffer::new(offsets.into()),
+        elements,
+        None,
+    ))
+}
+
+/// A fixed-size list column of three doubles per row.
+pub(crate) fn float64_triples(rows: &[[f64; 3]]) -> ArrayRef {
+    let mut builder = FixedSizeListBuilder::new(Float64Builder::new(), 3);
+    for row in rows {
+        for value in row {
+            builder.values().append_value(*value);
+        }
+        builder.append(true);
+    }
+    Arc::new(builder.finish())
 }
 
 /// [`replay_mismatch`] under the comparator of the PostgreSQL policy itself.

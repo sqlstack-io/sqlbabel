@@ -69,6 +69,11 @@ reason = "compiles in crates/sqlbabel-policy/policy-bigquery.toml, which sits at
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL106"
+path = "crates/sqlbabel-policy/src/duckdb/constants.rs"
+reason = "compiles in crates/sqlbabel-policy/policy-duckdb.toml, which sits at the crate root beside policy.toml for the evidence commands"
+
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL106"
 path = "crates/sqlbabel-policy/src/databricks/constants.rs"
 reason = "compiles in crates/sqlbabel-policy/policy-databricks.toml, which sits at the crate root beside policy.toml for the evidence commands"
 
@@ -110,8 +115,10 @@ allowed_entries = [
     "policy.toml",
     "policy-bigquery.toml",
     "policy-databricks.toml",
+    "policy-duckdb.toml",
     "policy-postgres.toml",
     "policy-sqlite.toml",
+    "policy-clickhouse.toml",
 ]
 
 # Layer: only the command-line crates may depend on the conversion rules and pipeline.

@@ -8,8 +8,11 @@ use sqlbabel_diagnostics::classification::main::classify::classify;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
 use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::constants::SETUP_PLACEHOLDERS;
 use sqlbabel_parse::bigquery::parse::main::parse::parse as parse_bigquery;
+use sqlbabel_parse::clickhouse::parse::main::parse::parse as parse_clickhouse;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
+use sqlbabel_parse::duckdb::parse as parse_duckdb;
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
 use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
@@ -17,6 +20,7 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::tokens::models::SourceLines;
 use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 
+use crate::statements::_helpers::clickhouse_spellings::clickhouse_token_spellings;
 use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::{
@@ -91,6 +95,32 @@ pub(crate) fn setup_constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Vec
     keys.into_iter().collect()
 }
 
+/// The own keys of `sql`, one statement of an effect case: its statement-form spellings and its root node key.
+pub(crate) fn own_keys(case: &LoadedCase, sql: &str) -> Vec<String> {
+    let sql: String = named(sql);
+    let mut keys: BTreeSet<String> = match case.source_dialect {
+        EvidenceDialect::Postgres => postgres_effect_spellings(&sql),
+        EvidenceDialect::Sqlite => sqlite_effect_spellings(&sql),
+        _ => BTreeSet::new(),
+    };
+    for statement in parsed(&sql, case.source_dialect).unwrap_or_default() {
+        keys.insert(Construct::new(ConstructFamily::Node, statement.variant_name()).key());
+        if case.source_dialect == EvidenceDialect::Databricks {
+            keys.extend(databricks_effect_spellings(&statement));
+        }
+    }
+    keys.into_iter().collect()
+}
+
+/// `sql` with each setup placeholder read as the name it stands for.
+fn named(sql: &str) -> String {
+    SETUP_PLACEHOLDERS
+        .iter()
+        .fold(sql.to_owned(), |text, placeholder| {
+            text.replace(placeholder, placeholder.trim_matches(['{', '}']))
+        })
+}
+
 /// For each input column the case's statement or setup references by name, the keys its type adds when the source dialect's reader reads it as a cast target.
 pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
     let read: Vec<Expression> = std::iter::once(case.query_sql.as_str())
@@ -129,12 +159,14 @@ fn type_keys(case: &LoadedCase, data_type: &str) -> BTreeSet<String> {
         .collect()
 }
 
-/// Every construct and spelling key of `sql`, one of `case`'s statements.
+/// Every construct and spelling key of `sql`, one of `case`'s statements, each setup placeholder read as the name it stands for.
 fn sql_constructs(
     case: &LoadedCase,
     sql: &str,
     own: &BTreeSet<String>,
 ) -> Result<Vec<String>, String> {
+    let named: String = named(sql);
+    let sql: &str = &named;
     let lines = SourceLines::new(sql);
     let statements = match parsed(sql, case.source_dialect) {
         Ok(statements) => statements,
@@ -159,12 +191,15 @@ fn sql_constructs(
             keys
         }
         EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
+        EvidenceDialect::ClickHouse => clickhouse_token_spellings(sql),
         EvidenceDialect::Databricks => {
             let mut keys = token_spellings(sql);
             keys.extend(databricks_token_spellings(sql));
             keys
         }
-        EvidenceDialect::Snowflake | EvidenceDialect::Bigquery => token_spellings(sql),
+        EvidenceDialect::Snowflake | EvidenceDialect::Bigquery | EvidenceDialect::Duckdb => {
+            token_spellings(sql)
+        }
     };
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
@@ -346,6 +381,12 @@ fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
         EvidenceDialect::Bigquery => parse_bigquery(sql)
+            .map(|parsed| parsed.statements)
+            .map_err(|error| error.message),
+        EvidenceDialect::Duckdb => parse_duckdb(sql)
+            .map(|parsed| parsed.statements)
+            .map_err(|error| error.message),
+        EvidenceDialect::ClickHouse => parse_clickhouse(sql)
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
     }

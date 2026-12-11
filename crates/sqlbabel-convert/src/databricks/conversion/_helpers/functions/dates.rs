@@ -6,7 +6,9 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::databricks::conversion::_helpers::expressions::literals::{
+    cast_value, quoted_text, typed,
+};
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
 use crate::databricks::conversion::_helpers::expressions::texts::read_text;
@@ -18,19 +20,20 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     CLOCK_PRECISION, DATE_FUNCTION_RULE, DATE_ONLY_FORMAT, DATE_PART_DAYS, DATE_PART_FIELDS,
-    DATE_PART_SECONDS, DATE_READING_ERROR, DATE_TRUNC_UNITS, DATE_YEARS,
-    DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT, DIGITLESS_TIMESTAMP_ERROR, EPOCH_DATE,
-    EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR,
-    INT_RANGE, INT_SPAN, INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, JAVA_YEAR_MAX,
-    MAKE_TIME_SECONDS_PRECISION, MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND,
-    MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT,
-    PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE,
-    SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION,
-    TIME_READING_ERROR, TIME_ROUNDING_ERROR, TIME_TRUNC_UNITS, TIME_UNIT_ERROR,
-    TIME_UNIT_SPELLING_ERROR, TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR,
-    TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR,
-    UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR,
-    UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
+    DATE_PART_SECONDS, DATE_READING_ERROR, DATE_SENTINEL_DAYS, DATE_TRUNC_UNITS, DATE_YEARS,
+    DAY_RANGE_ERROR, DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT,
+    DIGITLESS_TIMESTAMP_ERROR, EPOCH_DATE, EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR,
+    EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR, INT_RANGE, INT_SPAN,
+    INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, JAVA_YEAR_MAX, MAKE_TIME_SECONDS_PRECISION,
+    MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO,
+    NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT,
+    SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
+    SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION, TIME_READING_ERROR,
+    TIME_ROUNDING_ERROR, TIME_TRUNC_UNITS, TIME_UNIT_ERROR, TIME_UNIT_SPELLING_ERROR,
+    TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
+    TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
+    UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
+    WEEKDAY_NAMES,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, IntervalField, Literal};
 
@@ -450,7 +453,7 @@ pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
         ))
     };
     match count.data_type {
-        DatabricksType::BigInt if unit > 1 => Some(bounded(
+        DatabricksType::BigInt => Some(bounded(
             format!("{x} BETWEEN -{bound} AND {bound}"),
             format!("{x} * {unit}"),
         )),
@@ -502,6 +505,20 @@ fn formatted_date(text: &Emitted, format: &Emitted, try_read: bool) -> Option<Em
     else {
         return None;
     };
+    if format != ISO_DATE_FORMAT || try_read {
+        return None;
+    }
+    Some(match iso_date_holds(text)? {
+        true => typed(format!("DATE '{text}'"), DatabricksType::Date),
+        false => typed(
+            format!("CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {INVALID_TIMESTAMP_ERROR}') AS DATE)"),
+            DatabricksType::Date,
+        ),
+    })
+}
+
+/// Whether `text`, written `yyyy-MM-dd` as four, two and two digits of a month from 1 to 12, names a day its month holds in the proleptic Gregorian calendar; `None` for other text.
+pub(crate) fn iso_date_holds(text: &str) -> Option<bool> {
     let digits = |part: &str, width: usize| {
         part.len() == width && part.bytes().all(|byte| byte.is_ascii_digit())
     };
@@ -509,10 +526,7 @@ fn formatted_date(text: &Emitted, format: &Emitted, try_read: bool) -> Option<Em
     let [year, month, day] = parts.as_slice() else {
         return None;
     };
-    if format != ISO_DATE_FORMAT
-        || try_read
-        || !(digits(year, 4) && digits(month, 2) && digits(day, 2))
-    {
+    if !(digits(year, 4) && digits(month, 2) && digits(day, 2)) {
         return None;
     }
     let (Ok(year), Ok(month), Ok(day)) = (
@@ -530,13 +544,7 @@ fn formatted_date(text: &Emitted, format: &Emitted, try_read: bool) -> Option<Em
         2 => 28,
         _ => return None,
     };
-    Some(match (1..=last).contains(&day) {
-        true => typed(format!("DATE '{text}'"), DatabricksType::Date),
-        false => typed(
-            format!("CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {INVALID_TIMESTAMP_ERROR}') AS DATE)"),
-            DatabricksType::Date,
-        ),
-    })
+    Some((1..=last).contains(&day))
 }
 
 /// `TO_TIMESTAMP(x)` without a format, an INT as epoch seconds and a date at midnight UTC; with `try_read` NULL for text without a digit or an invalid field.
@@ -622,19 +630,33 @@ fn made_time(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `DATE_FROM_UNIX_DATE(n)` of a SMALLINT or TINYINT; DuckDB's dates end a day short of INT's range.
+/// `DATE_FROM_UNIX_DATE(n)` of an integer, or of text cast to INT as Databricks casts it; DuckDB keeps days 2^31-1 and -(2^31-1) for its infinite dates, so those raise, relying on EPOCH_RANGE.
 fn date_from_unix_date(values: &[Emitted]) -> Option<Emitted> {
     let [days] = values else { return None };
-    matches!(
+    if matches!(
         days.data_type,
         DatabricksType::TinyInt | DatabricksType::SmallInt
-    )
-    .then(|| {
-        typed(
+    ) {
+        return Some(typed(
             format!("DATE '{EPOCH_DATE}' + CAST({} AS INTEGER)", days.sql),
             DatabricksType::Date,
-        )
-    })
+        ));
+    }
+    if !matches!(
+        days.data_type,
+        DatabricksType::Int | DatabricksType::BigInt | DatabricksType::String
+    ) {
+        return None;
+    }
+    let days = cast_value(days, DatabricksType::Int)?;
+    Some(typed(
+        format!(
+            "(CASE WHEN {d} IN ({DATE_SENTINEL_DAYS}, -{DATE_SENTINEL_DAYS}) THEN {} ELSE DATE '{EPOCH_DATE}' + {d} END)",
+            raised(DAY_RANGE_ERROR),
+            d = days.sql
+        ),
+        DatabricksType::Date,
+    ))
 }
 
 /// `DATE_TRUNC(unit, t)` as a TIMESTAMP or `TRUNC(d, unit)` as a DATE: NULL for a unit Databricks does not name.
@@ -1043,6 +1065,7 @@ pub(crate) fn extract(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         sql: quoted_text(name),
         data_type: DatabricksType::String,
         literal: Some(Literal::Text(name.to_owned())),
+        srid: None,
     };
     date_part(&[unit, value.clone()]).ok_or_else(|| {
         refusal(format!(

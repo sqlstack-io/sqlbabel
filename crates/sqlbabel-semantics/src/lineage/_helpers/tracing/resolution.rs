@@ -2,8 +2,10 @@
 
 use std::rc::Rc;
 
+use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::Identifier;
 
+use crate::dialects::main::dialect_rules::dialect_rules;
 use crate::lineage::_helpers::findings::checks::value_keyword;
 use crate::lineage::_helpers::tracing::lineages::{
     combined, constant, direct, traced_if, unresolved,
@@ -201,5 +203,154 @@ fn open_column(relation: &str, written: &Identifier, context: LineageContext<'_>
             ..column
         },
         None => column,
+    }
+}
+
+/// A dotted name bound by its longest relation prefix; unresolved when a shorter reading also names a known column, or when a prefix ends with a relation's name but names it nowhere and no alias reads the first part. A dialect without dotted fields reads only the relation the parts before the last name.
+pub(crate) fn name_path_lineage(
+    parts: &[&Identifier],
+    scope: &LineageScope<'_>,
+    context: LineageContext<'_>,
+) -> Lineage {
+    let fields: bool = dialect_rules(context.profile).dotted_name_reads_fields();
+    let readings: Vec<(usize, Lineage, bool)> = (0..parts.len().min(4))
+        .rev()
+        .filter(|length| fields || *length + 1 == parts.len())
+        .filter_map(|length| path_reading(parts, length, scope, context))
+        .collect();
+    let aliased: bool = readings.iter().any(|(length, _, _)| *length == 1);
+    if !aliased
+        && (2..parts.len().min(4)).any(|length| misnames_relation(&parts[..length], scope, context))
+    {
+        return unresolved();
+    }
+    match readings.as_slice() {
+        [] => match scope.outer {
+            Some(outer) => name_path_lineage(parts, outer, context),
+            None => unresolved(),
+        },
+        [(length, _, _), shorter @ ..]
+            if *length > 1 && shorter.iter().any(|(_, _, known)| *known) =>
+        {
+            unresolved()
+        }
+        [(length, lineage, _), ..] => match parts.len() - length {
+            1 => lineage.clone(),
+            _ => combined(vec![lineage.clone()], TransformKind::Expression),
+        },
+    }
+}
+
+/// The column read when the first `length` parts name a relation here, and whether that relation is known to have it.
+fn path_reading(
+    parts: &[&Identifier],
+    length: usize,
+    scope: &LineageScope<'_>,
+    context: LineageContext<'_>,
+) -> Option<(usize, Lineage, bool)> {
+    let written: &Identifier = parts.get(length)?;
+    let column: String = key(written, context);
+    let Some(last) = length.checked_sub(1) else {
+        let known: bool = scope
+            .sources
+            .iter()
+            .any(|source| known(source, &column, context).is_some());
+        return unqualified((&column, written), scope, context)
+            .map(|lineage| (length, lineage, known));
+    };
+    let prefix: Vec<String> = parts[..length]
+        .iter()
+        .map(|part| key(part, context))
+        .collect();
+    let source: &ScopeSource = scope
+        .sources
+        .iter()
+        .find(|source| match (length, &source.key) {
+            (1, Some(key)) => context.profile.same_identifier(key, &prefix[last]),
+            _ => names_source(source, &prefix, context),
+        })?;
+    let lineage: Lineage = offered(source, (&column, written), context)
+        .unwrap_or_else(|| missing_column(source, written));
+    Some((length, lineage, known(source, &column, context).is_some()))
+}
+
+/// Whether `prefix` ends with an in-scope relation's name but names that relation nowhere, as `other.shop.products`.
+fn misnames_relation(
+    prefix: &[&Identifier],
+    scope: &LineageScope<'_>,
+    context: LineageContext<'_>,
+) -> bool {
+    let prefix: Vec<String> = prefix.iter().map(|part| key(part, context)).collect();
+    scope
+        .sources
+        .iter()
+        .any(|source| match (&source.key, &source.query.resolved_name) {
+            (Some(name), Some(_)) => {
+                context
+                    .profile
+                    .same_identifier(name, &prefix[prefix.len() - 1])
+                    && !names_source(source, &prefix, context)
+            }
+            _ => false,
+        })
+}
+
+/// Whether `prefix` names `source`, a stored relation's omitted schema filled in, as `main.t` names `FROM t`, or the catalog and table of a FROM item that writes its catalog, as `cat.t` names `FROM cat.s.t` whatever `s` is. A catalog written before a relation that omits it names no source, since the default catalog is the database's name: `memory` only in an in-memory database.
+fn names_source(source: &ScopeSource, prefix: &[String], context: LineageContext<'_>) -> bool {
+    let (Some(name), Some(relation)) = (&source.key, &source.query.resolved_name) else {
+        return false;
+    };
+    let same = |left: &str, right: &str| context.profile.same_identifier(left, right);
+    if !prefix.last().is_some_and(|last| same(name, last)) {
+        return false;
+    }
+    if relation_ends(relation, prefix, context) {
+        return true;
+    }
+    let stored: bool = [&source.query.stored_relation, &source.query.open_relation]
+        .iter()
+        .any(|named| named.as_deref() == Some(relation.as_str()));
+    let Some(schema) = dialect_rules(context.profile)
+        .default_schema()
+        .filter(|_| stored)
+    else {
+        return false;
+    };
+    match relation.split('.').collect::<Vec<&str>>().as_slice() {
+        [table] => relation_ends(&format!("{schema}.{table}"), prefix, context),
+        [catalog, _, table] => {
+            matches!(prefix, [first, last] if same(first, catalog) && same(last, table))
+        }
+        _ => false,
+    }
+}
+
+/// Whether the dotted, resolved `relation` ends with every part of `prefix`, as `cat.shop.products` ends with `shop.products`.
+fn relation_ends(relation: &str, prefix: &[String], context: LineageContext<'_>) -> bool {
+    let segments: Vec<&str> = relation.split('.').collect();
+    segments.len() >= prefix.len()
+        && segments
+            .iter()
+            .rev()
+            .zip(prefix.iter().rev())
+            .all(|(segment, part)| context.profile.same_identifier(segment, part))
+}
+
+/// The parts of a `NamePath`, or of a qualified column followed by field accesses as other parsers read `s.t.c`.
+pub(crate) fn dotted_name(expression: &Expression) -> Option<Vec<&Identifier>> {
+    match expression {
+        Expression::NamePath(path) => Some(path.parts.iter().collect()),
+        Expression::Dot(dot) => {
+            let mut parts: Vec<&Identifier> = match &dot.this {
+                Expression::Column(column) => {
+                    vec![column.table.as_ref()?, &column.name]
+                }
+                inner @ Expression::Dot(_) => dotted_name(inner)?,
+                _ => return None,
+            };
+            parts.push(&dot.field);
+            Some(parts)
+        }
+        _ => None,
     }
 }

@@ -1,5 +1,118 @@
 # Changelog
 
+## [0.72.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.71.0...v0.72.0) (2026-12-10)
+
+
+### Features
+
+* **databricks:** write quoted strings and DOUBLE, DECIMAL, DATE and TIMESTAMP fields in TO_CSV and TO_JSON ([#637](https://github.com/sqlstack-io/sqlbabel/issues/637)) ([af3ba7b](https://github.com/sqlstack-io/sqlbabel/commit/af3ba7bda5edb3467d884d11a965655288f509e7))
+* **duckdb:** convert joins, CTEs, subqueries and table functions to BigQuery ([#636](https://github.com/sqlstack-io/sqlbabel/issues/636)) ([c6d5243](https://github.com/sqlstack-io/sqlbabel/commit/c6d5243cbaa947a7f9bfa820b62ad3a020ff7423))
+
+## [0.71.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.70.0...v0.71.0) (2026-12-10)
+
+
+### Features
+
+* **coverage:** link function names by column type through [[within]] ([#621](https://github.com/sqlstack-io/sqlbabel/issues/621)) ([40e9996](https://github.com/sqlstack-io/sqlbabel/commit/40e9996595ffdef3aac82b888b4df43683c7d327))
+* **databricks:** adopt the Databricks SQL 2026.48 receipts for materialized views and streaming tables ([#635](https://github.com/sqlstack-io/sqlbabel/issues/635)) ([548d174](https://github.com/sqlstack-io/sqlbabel/commit/548d174f99ca0760bfec9114064d826041b0d5d9))
+* **databricks:** convert JSON, CSV, XML and VARIANT functions from the recorded receipts ([#631](https://github.com/sqlstack-io/sqlbabel/issues/631)) ([378243b](https://github.com/sqlstack-io/sqlbabel/commit/378243b183a1ed92c02d70a5faf1aaba607d344b))
+* **databricks:** read FROM_CSV's quoted and DOUBLE fields, and write DOUBLE struct fields ([#634](https://github.com/sqlstack-io/sqlbabel/issues/634)) ([1e1c728](https://github.com/sqlstack-io/sqlbabel/commit/1e1c728a7dcdeb139966da60bed03559ad88406b))
+* **duckdb:** convert aggregates, windows and grouping to BigQuery ([#633](https://github.com/sqlstack-io/sqlbabel/issues/633)) ([2dd776c](https://github.com/sqlstack-io/sqlbabel/commit/2dd776c709e721d430d5a11c437b47b10aa01baa))
+* **duckdb:** convert lists to BigQuery arrays ([#626](https://github.com/sqlstack-io/sqlbabel/issues/626)) ([0a7a337](https://github.com/sqlstack-io/sqlbabel/commit/0a7a3377eda84e91812c9fbbb89383eed05e23da))
+* **duckdb:** convert structs, arrays and vectors to BigQuery ([#630](https://github.com/sqlstack-io/sqlbabel/issues/630)) ([6dbbe14](https://github.com/sqlstack-io/sqlbabel/commit/6dbbe148f132a941d27a628114f7dbc5b9d88f71))
+* **evidence:** audit every dialect's repeats in CI ([#627](https://github.com/sqlstack-io/sqlbabel/issues/627)) ([37e54bf](https://github.com/sqlstack-io/sqlbabel/commit/37e54bf9cbb7f8e81c11ce7a640b88bc89ed3906))
+
+
+### Bug Fixes
+
+* **coverage:** charge a refusal to the statement it stopped at ([#625](https://github.com/sqlstack-io/sqlbabel/issues/625)) ([7ffe5f5](https://github.com/sqlstack-io/sqlbabel/commit/7ffe5f5800614ff77e15369ee0019ebe240970b1))
+* **coverage:** fail closed on typed within links that the call's arguments don't support ([#624](https://github.com/sqlstack-io/sqlbabel/issues/624)) ([3e92d15](https://github.com/sqlstack-io/sqlbabel/commit/3e92d150d6a05377a293f11693a1a8d78c599b28))
+* **databricks:** re-tag on evidence 877ba329 and cite the rows cases ([#628](https://github.com/sqlstack-io/sqlbabel/issues/628)) ([6a18f24](https://github.com/sqlstack-io/sqlbabel/commit/6a18f2456e92c49d22d55fe6a779d48a8172a0d6))
+* **databricks:** read an expectation written after a pipeline column ([#632](https://github.com/sqlstack-io/sqlbabel/issues/632)) ([b9e9ef6](https://github.com/sqlstack-io/sqlbabel/commit/b9e9ef6e95a130c5977b8a8e8be900608236b716))
+* **databricks:** read ST_SRID of TO_GEOMETRY and TRY_TO_GEOMETRY ([#629](https://github.com/sqlstack-io/sqlbabel/issues/629)) ([207e851](https://github.com/sqlstack-io/sqlbabel/commit/207e8513aac25a61be25f3233f82d712708d9904))
+
+## [0.70.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.69.0...v0.70.0) (2026-12-09)
+
+
+### Features
+
+* **duckdb:** translate date functions and time zones to BigQuery ([#619](https://github.com/sqlstack-io/sqlbabel/issues/619)) ([23f039d](https://github.com/sqlstack-io/sqlbabel/commit/23f039de4b43c770690dd8c91481b58438253e8d))
+
+## [0.69.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.68.0...v0.69.0) (2026-12-09)
+
+
+### Features
+
+* **databricks:** record effect cases on scratch volumes, files, streaming tables and masks ([#616](https://github.com/sqlstack-io/sqlbabel/issues/616)) ([a09d51d](https://github.com/sqlstack-io/sqlbabel/commit/a09d51dd4208be631460c01c04e16fc6256fa22b))
+* **duckdb:** translate dates, times, timestamps and intervals to BigQuery ([#613](https://github.com/sqlstack-io/sqlbabel/issues/613)) ([544a748](https://github.com/sqlstack-io/sqlbabel/commit/544a7489490c87f6b1965d9a9439fd793a3b1713))
+
+
+### Bug Fixes
+
+* **evidence:** count a hand-written sibling's cases toward a case file's required inputs ([#614](https://github.com/sqlstack-io/sqlbabel/issues/614)) ([97c74e0](https://github.com/sqlstack-io/sqlbabel/commit/97c74e0edee4cd1650fe805e1897c49d9948a2b9))
+
+## [0.68.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.67.0...v0.68.0) (2026-12-09)
+
+
+### Features
+
+* **databricks:** read and write GEOMETRY and GEOGRAPHY as WKT, WKB and GeoJSON ([#610](https://github.com/sqlstack-io/sqlbabel/issues/610)) ([ea466cd](https://github.com/sqlstack-io/sqlbabel/commit/ea466cd7c09f53ff9515c571b5e23214e4969b90))
+* **duckdb:** convert JSON reads to BigQuery with DuckDB's number printing ([#609](https://github.com/sqlstack-io/sqlbabel/issues/609)) ([68b0658](https://github.com/sqlstack-io/sqlbabel/commit/68b065831440bb2edcc6f98a40b26bdb5db39c9e))
+
+## [0.67.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.66.0...v0.67.0) (2026-12-09)
+
+
+### Features
+
+* **cli:** read sqlbabel.toml and one shared [allow] for every source dialect ([#604](https://github.com/sqlstack-io/sqlbabel/issues/604)) ([a6f6eb0](https://github.com/sqlstack-io/sqlbabel/commit/a6f6eb05d9eeac93dd7b9b35f1c4183594f753f0))
+* **databricks:** convert scalar residue forms and FLOAT array results ([#608](https://github.com/sqlstack-io/sqlbabel/issues/608)) ([bb4520a](https://github.com/sqlstack-io/sqlbabel/commit/bb4520a928942aea898595a6eef1f89430bcb975))
+* **duckdb:** translate printf, format, base conversions and byte sizes to BigQuery ([#607](https://github.com/sqlstack-io/sqlbabel/issues/607)) ([c8f8915](https://github.com/sqlstack-io/sqlbabel/commit/c8f8915017dd1e1e8610ccfe5da6070f5fa25387))
+* **duckdb:** translate text, patterns and JSON to BigQuery ([#602](https://github.com/sqlstack-io/sqlbabel/issues/602)) ([02f0cef](https://github.com/sqlstack-io/sqlbabel/commit/02f0cefd5eb152bda1bda1e9a25446ec14ca85de))
+
+
+### Bug Fixes
+
+* **semantics:** read DuckDB alias struct fields and catalog-qualified names as DuckDB binds them ([#603](https://github.com/sqlstack-io/sqlbabel/issues/603)) ([4215312](https://github.com/sqlstack-io/sqlbabel/commit/421531244877494a12a569f7feab85d10baa6fda))
+
+## [0.66.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.65.1...v0.66.0) (2026-12-09)
+
+
+### Features
+
+* **duckdb:** bind three-part names by their longest relation prefix ([#598](https://github.com/sqlstack-io/sqlbabel/issues/598)) ([511cb04](https://github.com/sqlstack-io/sqlbabel/commit/511cb0447ad0c6db48a5623623d2ee44591e79a4))
+* **duckdb:** translate numbers, operators, casts and literals to BigQuery ([#599](https://github.com/sqlstack-io/sqlbabel/issues/599)) ([7a45b40](https://github.com/sqlstack-io/sqlbabel/commit/7a45b4024ebf7ed19f641d65102d1a40e9fd305b))
+* **recorder:** run a case's setup statements before its query ([#597](https://github.com/sqlstack-io/sqlbabel/issues/597)) ([b157d1e](https://github.com/sqlstack-io/sqlbabel/commit/b157d1e374bb7c262299fd4da1d0a89a4c0ed099))
+
+
+### Bug Fixes
+
+* **semantics:** read a Snowflake three-part name as schema.table.column ([#601](https://github.com/sqlstack-io/sqlbabel/issues/601)) ([46c60ba](https://github.com/sqlstack-io/sqlbabel/commit/46c60bafea9376598cc95001397dbe4cf657107e))
+
+## [0.65.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.65.0...v0.65.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **duckdb:** keep what each documented form wrote in the parser's tree ([#595](https://github.com/sqlstack-io/sqlbabel/issues/595)) ([ada1f26](https://github.com/sqlstack-io/sqlbabel/commit/ada1f2681f14891b70550594ef5fa5bb646c1c28))
+
+## [0.65.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.64.1...v0.65.0) (2026-12-08)
+
+
+### Features
+
+* **convert:** translate BigQuery dates, times, intervals, formats and NET to DuckDB ([#586](https://github.com/sqlstack-io/sqlbabel/issues/586)) ([d1570e7](https://github.com/sqlstack-io/sqlbabel/commit/d1570e726d5b993bb81fce2ed7f57ab0a83eb2b0))
+* **coverage:** mark what each obligation expects, and relabel error parity the source accepted ([#593](https://github.com/sqlstack-io/sqlbabel/issues/593)) ([0d85679](https://github.com/sqlstack-io/sqlbabel/commit/0d856793207e80623dfa5bde7ac90b9aa34272d2))
+* **databricks:** convert the query shell, coarse TIME casts, collations and NULL operands ([59824ca](https://github.com/sqlstack-io/sqlbabel/commit/59824ca1e2283ab53964bd7ae4e32d7719a4776e))
+* **syntax:** add DuckDB fields, variants and statements to the shared tree ([#591](https://github.com/sqlstack-io/sqlbabel/issues/591)) ([f5c3e86](https://github.com/sqlstack-io/sqlbabel/commit/f5c3e86cc34e9242d922b834f5cfba5eccce72ed))
+* **syntax:** record the alias written for DuckDB's 128-bit and unsigned integer types ([#592](https://github.com/sqlstack-io/sqlbabel/issues/592)) ([67ca7a0](https://github.com/sqlstack-io/sqlbabel/commit/67ca7a0a1d59e7fb33275bc09f29e62646998fe9))
+
+
+### Bug Fixes
+
+* **duckdb:** write the syntax obligations as the DuckDB pages use each form ([#589](https://github.com/sqlstack-io/sqlbabel/issues/589)) ([bb2a505](https://github.com/sqlstack-io/sqlbabel/commit/bb2a5054fb4f09b06f40b98142220c68088cde92))
+* **snowflake-syntax:** answer the parser review notes on types, procedure arguments and MERGE lists ([#587](https://github.com/sqlstack-io/sqlbabel/issues/587)) ([519cf27](https://github.com/sqlstack-io/sqlbabel/commit/519cf2765c13f0708ace3691300bda04d8bbc3e0))
+* **snowflake-syntax:** refresh the CREATE OR ALTER and ALTER SECRET pins ([#582](https://github.com/sqlstack-io/sqlbabel/issues/582)) ([7e7b712](https://github.com/sqlstack-io/sqlbabel/commit/7e7b71291f325d1012f8b315c657a8e8e88ad646))
+
 ## [0.64.1](https://github.com/sqlstack-io/sqlbabel/compare/v0.64.0...v0.64.1) (2026-12-08)
 
 

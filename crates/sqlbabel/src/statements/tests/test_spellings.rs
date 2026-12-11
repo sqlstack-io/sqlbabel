@@ -7,6 +7,7 @@ use sqlbabel_syntax_snowflake::parse_statements;
 
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 
+use crate::statements::_helpers::clickhouse_spellings::clickhouse_token_spellings;
 use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::{
@@ -1183,6 +1184,52 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             expected_absent_keys: &["spelling:stmt_show_schemas", "spelling:stmt_show_tables"],
         },
         EffectSpellingsTestCase {
+            description: "a column mask, a partition's location, SHOW TABLE EXTENDED, SET PATH, a volume, a streaming table's AUTO CDC flow and LIST each key their own form",
+            sql: "ALTER TABLE t ALTER COLUMN b SET MASK f1;\nALTER TABLE t ALTER COLUMN b DROP MASK;\n\
+                  ALTER TABLE t PARTITION (p = 1) SET LOCATION '/x';\nSHOW TABLE EXTENDED LIKE 't';\n\
+                  SET PATH = SYSTEM_PATH;\nCREATE VOLUME v1;\n\
+                  CREATE STREAMING TABLE st FLOW AUTO CDC FROM STREAM(src) KEYS (a) SEQUENCE BY s;\n\
+                  LIST '/x'",
+            expected_keys: &[
+                "spelling:stmt_alter_column_mask",
+                "spelling:stmt_alter_table_partition_set_location",
+                "spelling:stmt_create_streaming_table_auto_cdc",
+                "spelling:stmt_create_volume",
+                "spelling:stmt_list",
+                "spelling:stmt_set_path",
+                "spelling:stmt_show_table",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_alter_column",
+                "spelling:stmt_create_streaming_table",
+                "spelling:stmt_show_tables",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "an AUTO CDC flow from a bare source is the AUTO CDC form, not the plain streaming table",
+            sql: "CREATE OR REFRESH STREAMING TABLE st FLOW AUTO CDC FROM src KEYS (id) SEQUENCE BY ts",
+            expected_keys: &["spelling:stmt_create_streaming_table_auto_cdc"],
+            expected_absent_keys: &[
+                "spelling:stmt_create_streaming_table",
+                "spelling:stmt_create_streaming_table_auto_cdc_snapshot",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "an AUTO CDC flow once from a snapshot is the snapshot form",
+            sql: "CREATE OR REFRESH STREAMING TABLE st FLOW AUTO CDC ONCE FROM SNAPSHOT (SELECT * FROM src) KEYS (id)",
+            expected_keys: &["spelling:stmt_create_streaming_table_auto_cdc_snapshot"],
+            expected_absent_keys: &[
+                "spelling:stmt_create_streaming_table",
+                "spelling:stmt_create_streaming_table_auto_cdc",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "SHOW EFFECTIVE POLICIES is SHOW POLICIES",
+            sql: "SHOW EFFECTIVE POLICIES ON TABLE t",
+            expected_keys: &["spelling:stmt_show_policies"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
             description: "SHOW FUNCTIONS without a kind lists functions",
             sql: "SHOW FUNCTIONS",
             expected_keys: &["spelling:stmt_show_functions"],
@@ -1201,6 +1248,30 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             ],
         },
         EffectSpellingsTestCase {
+            description: "a materialized view's column action is its own form, not the schedule's",
+            sql: "ALTER MATERIALIZED VIEW mv ALTER COLUMN b SET MASK f1;\nALTER MATERIALIZED VIEW mv ALTER COLUMN b COMMENT 'c'",
+            expected_keys: &["spelling:stmt_alter_materialized_view_column"],
+            expected_absent_keys: &["spelling:stmt_alter_materialized_view"],
+        },
+        EffectSpellingsTestCase {
+            description: "a schedule action stays the materialized view's ALTER",
+            sql: "ALTER MATERIALIZED VIEW mv ADD SCHEDULE EVERY 1 HOUR",
+            expected_keys: &["spelling:stmt_alter_materialized_view"],
+            expected_absent_keys: &["spelling:stmt_alter_materialized_view_column"],
+        },
+        EffectSpellingsTestCase {
+            description: "CREATE FUNCTION AS a class name is its own form; a SQL function keys none",
+            sql: "CREATE FUNCTION f1 AS 'org.example.Abs';\nCREATE FUNCTION f2(b STRING) RETURNS STRING RETURN b",
+            expected_keys: &["spelling:stmt_create_function_class"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "DESCRIBE VOLUME describes a volume, not the table its name reads as",
+            sql: "DESCRIBE VOLUME v1",
+            expected_keys: &["spelling:stmt_describe_volume"],
+            expected_absent_keys: &["spelling:stmt_describe_table"],
+        },
+        EffectSpellingsTestCase {
             description: "USE without a kind is USE SCHEMA, not USE DATABASE; SET CATALOG is USE CATALOG",
             sql: "USE s1;\nSET CATALOG 'c1'",
             expected_keys: &["spelling:stmt_use_catalog", "spelling:stmt_use_schema"],
@@ -1217,6 +1288,55 @@ fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_
             sql: "BEGIN NOT ATOMIC INSERT INTO t VALUES (1); END",
             expected_keys: &["spelling:stmt_compound_statement"],
             expected_absent_keys: &["spelling:stmt_begin_atomic"],
+        },
+        EffectSpellingsTestCase {
+            description: "ALTER STREAMING TABLE of its schedule is the table's form; an ALTER COLUMN action is a form apart",
+            sql: "ALTER STREAMING TABLE st ADD SCHEDULE EVERY 1 WEEK;\nALTER STREAMING TABLE st ALTER COLUMN b SET MASK f1",
+            expected_keys: &[
+                "spelling:stmt_alter_streaming_table",
+                "spelling:stmt_alter_streaming_table_column",
+            ],
+            expected_absent_keys: &["spelling:stmt_alter_materialized_view_column"],
+        },
+        EffectSpellingsTestCase {
+            description: "UNDROP VOLUME by name or by ID is UNDROP VOLUME",
+            sql: "UNDROP VOLUME v1;\nUNDROP VOLUME WITH ID '00000000-0000-0000-0000-000000000000'",
+            expected_keys: &["spelling:stmt_undrop_volume"],
+            expected_absent_keys: &["spelling:stmt_drop_volume"],
+        },
+        EffectSpellingsTestCase {
+            description: "UNDROP TABLE by name is not UNDROP VOLUME",
+            sql: "UNDROP TABLE t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:stmt_undrop_volume"],
+        },
+        EffectSpellingsTestCase {
+            description: "COPY INTO with a target credential is a form apart; a plain COPY INTO has no key",
+            sql: "COPY INTO log WITH (CREDENTIAL c1) FROM '/Volumes/c/s/v/d' FILEFORMAT = CSV",
+            expected_keys: &["spelling:stmt_copy_into_target_credential"],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "INSERT OVERWRITE DIRECTORY with USING and in the Hive format are their own forms, not INSERT OVERWRITE",
+            sql: "INSERT OVERWRITE DIRECTORY '/Volumes/c/s/v/d' USING CSV SELECT a FROM t;\nINSERT OVERWRITE DIRECTORY '/Volumes/c/s/v/h' STORED AS PARQUET SELECT a FROM t",
+            expected_keys: &[
+                "spelling:stmt_insert_overwrite_directory",
+                "spelling:stmt_insert_overwrite_directory_hive",
+            ],
+            expected_absent_keys: &["spelling:stmt_insert_overwrite"],
+        },
+        EffectSpellingsTestCase {
+            description: "REFRESH of a path, the connector's PUT, GET and REMOVE, and SHOW VOLUMES each key their form",
+            sql: "REFRESH '/Volumes/c/s/v/d';\nPUT '/s/t.csv' INTO '/Volumes/c/s/v/t.csv' OVERWRITE;\nGET '/Volumes/c/s/v/t.csv' TO '/s/o.csv';\nREMOVE '/Volumes/c/s/v/t.csv';\nSHOW VOLUMES LIKE 'v1';\nSHOW VOLUMES DROPPED",
+            expected_keys: &[
+                "spelling:stmt_refresh_resource",
+                "spelling:stmt_put_into",
+                "spelling:stmt_get",
+                "spelling:stmt_remove",
+                "spelling:stmt_show_volumes",
+                "spelling:stmt_show_volumes_dropped",
+            ],
+            expected_absent_keys: &["spelling:stmt_refresh_table"],
         },
     ];
     for test_case in test_cases {
@@ -1680,5 +1800,75 @@ fn given_the_sqlite_catalogue_when_reading_aggregate_calls_then_the_names_are_it
         let names = aggregate_page_forms(test_case.source);
 
         assert_eq!(names, test_case.expected_names, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_clickhouse_spellings_the_tree_reads_as_one_when_reading_spellings_then_each_keys_its_own_form()
+ {
+    let test_cases = [
+        SqliteSpellingsTestCase {
+            description: "CAST with AS keys the AS spelling",
+            sql: "SELECT CAST(x AS Int32) FROM t",
+            expected_keys: &["spelling:cast_as"],
+            expected_absent_keys: &["spelling:cast_comma"],
+        },
+        SqliteSpellingsTestCase {
+            description: "CAST with a comma keys the comma spelling, not an AS inside a nested call",
+            sql: "SELECT CAST(f(CAST(y AS String)), 'Int32') FROM t",
+            expected_keys: &["spelling:cast_as", "spelling:cast_comma"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a tuple element by index after a column keys the dot index",
+            sql: "SELECT x.1 FROM t",
+            expected_keys: &["spelling:dot_index"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a qualified column and a decimal are no dot index",
+            sql: "SELECT t.x, .5 FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:dot_index"],
+        },
+        SqliteSpellingsTestCase {
+            description: "UNSIGNED after a type name keys the signed alias",
+            sql: "SELECT CAST(x AS INT UNSIGNED) FROM t",
+            expected_keys: &["spelling:signed_alias"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a bare SIGNED type after AS is no alias suffix",
+            sql: "SELECT CAST(x AS SIGNED) FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:signed_alias"],
+        },
+        SqliteSpellingsTestCase {
+            description: "an empty array keys its own spelling, a filled one does not",
+            sql: "SELECT [], [1] FROM t",
+            expected_keys: &["spelling:empty_array"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a filled array keys no empty array",
+            sql: "SELECT [1], x[1] FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:empty_array"],
+        },
+    ];
+    for test_case in test_cases {
+        let keys = clickhouse_token_spellings(test_case.sql);
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
     }
 }

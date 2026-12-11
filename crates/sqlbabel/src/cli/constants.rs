@@ -1,5 +1,6 @@
 //! Command-line text shared by every command.
 
+use sqlbabel_convert::duckdb::conversion::constants::SESSION_ZONE_DIVERGENCE;
 use sqlbabel_diagnostics::classification::models::ConstructFamily;
 use sqlbabel_policy::policy::constants::{
     DATABRICKS_SESSION_ZONE, TIMEZONE_PARAMETER, UTC_ZONE_SPELLINGS,
@@ -8,6 +9,8 @@ use sqlbabel_policy::policy::constants::{
 use sqlbabel_policy::bigquery::main::bigquery_policy::bigquery_policy;
 use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
+use sqlbabel_policy::duckdb::main::duckdb_policy::duckdb_policy;
+use sqlbabel_policy::duckdb::main::known_difference::known_difference as duckdb_difference;
 use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
 use sqlbabel_policy::sqlite::main::sqlite_policy::sqlite_policy;
 
@@ -41,6 +44,13 @@ pub const SQLITE_OPTIONS_ERROR: &str = "--dialect sqlite takes no project, schem
 pub const BIGQUERY_PROFILE: &str = "bigquery-default-v1";
 /// Why `--dialect bigquery` exits 2 with a Snowflake-only option.
 pub const BIGQUERY_OPTIONS_ERROR: &str = "--dialect bigquery takes no project, schema, override, verified-override or python-runtime option";
+/// The session profile DuckDB → BigQuery conversions run under.
+pub const DUCKDB_PROFILE: &str = "bigquery-default-v1";
+/// Why `--dialect duckdb` exits 2 with a Snowflake-only option.
+pub const DUCKDB_OPTIONS_ERROR: &str = "--dialect duckdb takes no project, schema, override, verified-override or python-runtime option";
+/// Why `convert` exits 2 for a source and target no rules convert between.
+pub const TARGET_ERROR: &str =
+    "--dialect duckdb takes --target bigquery, and --target bigquery takes --dialect duckdb";
 /// Why `--bind` exits 2 with a dialect other than SQLite.
 pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
 /// Why `--dialect postgres` exits 2 with a Snowflake-only option.
@@ -94,6 +104,25 @@ pub(crate) const BIGQUERY_REPORTING: DialectReporting = DialectReporting {
     policy: bigquery_policy,
     declared: &[],
     entry: |_| None,
+};
+/// The session parameters `--dialect duckdb` takes: DuckDB's time zone, which conversions are proven in only as UTC.
+pub(crate) const DUCKDB_SETTINGS: [DeclaredSetting; 1] = [DeclaredSetting {
+    name: TIMEZONE_PARAMETER,
+    valid: |zone| UTC_ZONE_SPELLINGS.contains(&zone),
+    rejected: "DuckDB conversions for BigQuery are proven only in UTC; give UTC or Etc/UTC, as \
+               DuckDB's TimeZone setting",
+    confirms: SESSION_ZONE_DIVERGENCE,
+}];
+/// How `convert` reads DuckDB SQL for BigQuery, whose only session parameter is DuckDB's time zone.
+pub(crate) const DUCKDB_REPORTING: DialectReporting = DialectReporting {
+    dialect: "duckdb",
+    title: "DuckDB",
+    rules: None,
+    profile: DUCKDB_PROFILE,
+    options_error: DUCKDB_OPTIONS_ERROR,
+    policy: duckdb_policy,
+    declared: &DUCKDB_SETTINGS,
+    entry: duckdb_difference,
 };
 /// How `convert` reads SQLite, which declares no session parameter.
 pub(crate) const SQLITE_REPORTING: DialectReporting = DialectReporting {

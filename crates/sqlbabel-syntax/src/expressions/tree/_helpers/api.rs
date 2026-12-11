@@ -673,6 +673,7 @@ impl Expression {
             Expression::Get(_) => "get",
             Expression::SetOperation(_) => "set_operation",
             Expression::Var(_) => "var",
+            Expression::NamePath(_) => "name_path",
             Expression::Variadic(_) => "variadic",
             Expression::Version(_) => "version",
             Expression::Schema(_) => "schema",

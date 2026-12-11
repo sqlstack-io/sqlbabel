@@ -30,6 +30,14 @@ pub(crate) struct ConvertRefusalTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+/// The cases COUNT_IF's one required obligation cites, beside its matching case and a raise of the declared divergence; the review file, empty when the group is unsigned; and the obligation's and the form's states.
+pub(crate) struct DeclaredObligationTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) cited: Vec<&'static str>,
+    pub(crate) review: String,
+    pub(crate) expected_states: (ObligationState, ResultState),
+}
+
 /// COUNT_IF's statements, as reference, outcome, code and refused construct; the cases its one required obligation cites; the review file, empty when the convert-refusal group of its refused statement is unsigned; and the obligation's and the form's states.
 pub(crate) struct RefusalObligationTestCase {
     pub(crate) description: &'static str,
@@ -114,6 +122,16 @@ pub(crate) struct FixtureRefusalTestCase {
     pub(crate) fixture: &'static [&'static str],
     pub(crate) expected_count_if: ResultState,
     pub(crate) expected_iff: ResultState,
+}
+
+pub(crate) struct RefusedStatementTestCase {
+    pub(crate) description: &'static str,
+    /// Whether the refusal stopped at a setup statement, and that statement's own keys; `None` when verify could not tell.
+    pub(crate) stopped: Option<(bool, &'static [&'static str])>,
+    pub(crate) expected_count_if: ResultState,
+    pub(crate) expected_iff: ResultState,
+    pub(crate) expected_select: ResultState,
+    pub(crate) expected_refused_in_setup: usize,
 }
 
 pub(crate) struct RefusedConstructTestCase {
@@ -209,6 +227,45 @@ pub(crate) struct TypedCallTestCase {
     pub(crate) calls: &'static [(&'static str, &'static [&'static str])],
     pub(crate) argument_types: &'static str,
     pub(crate) expected_forms: Result<&'static [&'static str], &'static str>,
+}
+
+/// The `[[within]]` entries beside the links, one statement calling GREATEST with its outcome, refused key and column types, and each GREATEST form it reaches with that form's state.
+pub(crate) struct TypedWithinTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) withins: &'static [&'static str],
+    pub(crate) outcome: StatementOutcome,
+    pub(crate) refused: &'static [&'static str],
+    pub(crate) column_types: &'static [&'static str],
+    pub(crate) expected_forms: &'static [(&'static str, ResultState)],
+}
+
+/// The `[[within]]` entries beside the links, and the number form's state and statement count beside a date refusal.
+pub(crate) struct TypedRefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) withins: &'static [&'static str],
+    pub(crate) expected_number_form: Option<(ResultState, usize)>,
+}
+
+/// One `[[within]]` entry's text, and the problem loading it, if any.
+pub(crate) struct WithinTypesLoadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) within: &'static str,
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
+/// The type of a GREATEST statement's one column, the argument types of each GREATEST call it records, and the problem measuring it gives, if any.
+pub(crate) struct CallTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) column_type: &'static str,
+    pub(crate) calls: &'static [&'static [&'static str]],
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
+/// The types of a GREATEST statement's columns, one per column, and the problem measuring it gives, if any.
+pub(crate) struct MixedTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) column_types: &'static [&'static str],
+    pub(crate) expected_problem: Option<&'static str>,
 }
 
 /// The keys of one statement calling SUM, REGR_SYY, EXTRACT or CURRENT_DATE, and the forms it credits.
@@ -571,5 +628,17 @@ pub(crate) struct DistinctArgumentTestCase {
     pub(crate) exemptions: &'static str,
     pub(crate) signed: bool,
     pub(crate) expected_state: Option<ResultState>,
+    pub(crate) expected_problem: &'static str,
+}
+
+/// IFF's form in the given `[[cited_forms]]` groups, the keys its cited case t001 holds beside `node:column`, and the state it must take or the load problem.
+pub(crate) struct CitedGroupsTestCase {
+    pub(crate) description: &'static str,
+    /// The `[[cited_forms]]` and `[[no_form]]` sections appended to the fixture links.
+    pub(crate) cited: &'static str,
+    pub(crate) keys: &'static [&'static str],
+    /// The form's state, or none when loading fails.
+    pub(crate) expected_state: Option<ResultState>,
+    /// Text the load problems hold, empty when there are none.
     pub(crate) expected_problem: &'static str,
 }

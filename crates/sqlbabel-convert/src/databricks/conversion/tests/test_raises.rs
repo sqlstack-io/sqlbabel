@@ -29,6 +29,34 @@ fn given_a_function_that_raises_when_converted_then_duckdb_raises_as_databricks_
             ],
         },
         ConvertTestCase {
+            description: "FORMAT_NUMBER of a DOUBLE rounds its exact value to the places, raising past the digits every reading of it agrees on",
+            query: "SELECT format_number(CAST(x1 AS DOUBLE), 2) AS r FROM input",
+            expected_sql: &[
+                "printf('%.' || least(2, 340) || 'f', CASE WHEN",
+                "THEN (CASE WHEN CAST(\"x1\" AS DOUBLE) > 0 THEN '\u{221e}' ELSE '-\u{221e}' END)",
+                "java_double_digits#?: a DOUBLE shown to more than 15 significant digits",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "CONV of a DOUBLE reads Java's text up to its dot, raising where Java's first digit is ambiguous",
+            query: "SELECT conv(CAST(x1 AS DOUBLE), 10, 36) AS r FROM input",
+            expected_sql: &[
+                "WHEN isnan(CAST(\"x1\" AS DOUBLE)) THEN 'NaN'",
+                "THEN CAST(CAST(trunc(abs(CAST(\"x1\" AS DOUBLE))) AS BIGINT) AS VARCHAR)",
+                "java_double_digits#?: a DOUBLE just below the one-digit value it rounds to",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "ST_GEOGFROMTEXT rejects WKT past longitude 180 or latitude 90 as an invalid argument, as Databricks does",
+            query: "SELECT st_astext(st_geogfromtext(s)) AS r FROM input",
+            expected_sql: &[
+                "ELSE 90 END)) THEN CAST(error('argument rejected: the text is no WKT shape') AS GEOMETRY)",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "RAISE_ERROR raises the user's message, null for NULL, as the query's own error",
             query: "SELECT raise_error(s) AS r FROM input",
             expected_sql: &[

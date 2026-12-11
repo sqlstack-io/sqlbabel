@@ -17,7 +17,8 @@ use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, identifier, is_col_label, is_function_name, is_identifier,
 };
 use crate::parse::_helpers::tree::nodes::{
-    boolean, call, case, cast, column_from, dot, literal, null, paren, string, tuple, var,
+    boolean, call, case, cast, column_from, dot, literal, name_path, null, paren, string, tuple,
+    var,
 };
 use crate::parse::constants::{DOUBLE_TYPE, INTERVAL_UNITS, TRUE_WORD, TRY_CAST};
 use crate::scan::models::{StringPrefix, Token, TokenKind};
@@ -54,11 +55,20 @@ fn string_token(prefix: StringPrefix, value: String) -> Expression {
 }
 
 fn parameter(name: Option<String>, index: Option<u32>, style: ParameterStyle) -> Expression {
+    quoted_parameter(name, index, style, false)
+}
+
+fn quoted_parameter(
+    name: Option<String>,
+    index: Option<u32>,
+    style: ParameterStyle,
+    quoted: bool,
+) -> Expression {
     Expression::Parameter(Box::new(Parameter {
         name,
         index,
         style,
-        quoted: false,
+        quoted,
         string_quoted: false,
         expression: None,
         span: SourceSpan::default(),
@@ -103,7 +113,14 @@ impl Parser<'_> {
             }
             TokenKind::DollarString => {
                 self.at += 1;
-                Ok(literal(Literal::DollarString(token.value)))
+                let tag: &str = self.sql[token.start + 1..]
+                    .split('$')
+                    .next()
+                    .unwrap_or_default();
+                Ok(literal(match tag.is_empty() {
+                    true => Literal::DollarString(token.value),
+                    false => Literal::TaggedDollarString(token.value, tag.to_owned()),
+                }))
             }
             TokenKind::Number if token.value.matches('.').count() > 1 => Err(self.error()),
             TokenKind::Number => {
@@ -137,9 +154,12 @@ impl Parser<'_> {
                         };
                         Ok(parameter(None, Some(index), ParameterStyle::Dollar))
                     }
-                    _ if is_col_label(&next) => {
-                        Ok(parameter(Some(next.value), None, ParameterStyle::Dollar))
-                    }
+                    _ if is_col_label(&next) => Ok(quoted_parameter(
+                        Some(next.value),
+                        None,
+                        ParameterStyle::Dollar,
+                        next.kind == TokenKind::Quoted,
+                    )),
                     _ => {
                         self.at -= 1;
                         Err(self.error())
@@ -370,7 +390,10 @@ impl Parser<'_> {
         if self.is_char('(') {
             return self.function_call(parts);
         }
-        Ok(column_from(parts))
+        Ok(match parts.len() {
+            1 | 2 => column_from(parts),
+            _ => name_path(parts),
+        })
     }
 
     /// `ParensExpression`, `SubqueryExpression` and `ParenthesisExpression`.
@@ -690,7 +713,8 @@ impl Parser<'_> {
             let index: Expression = start.ok_or_else(|| self.error())?;
             return Ok(Expression::Subscript(Box::new(Subscript { this, index })));
         }
-        let end: Option<Expression> = match self.is_char('-') && self.char_at(1, ':') {
+        let end_dash: bool = self.is_char('-') && self.char_at(1, ':');
+        let end: Option<Expression> = match end_dash {
             true => {
                 self.at += 1;
                 None
@@ -702,7 +726,7 @@ impl Parser<'_> {
             false => None,
         };
         self.expect_char(']')?;
-        if step.is_none() {
+        if step.is_none() && !end_dash {
             return Ok(Expression::ArraySlice(Box::new(ArraySlice {
                 this,
                 start,
@@ -713,7 +737,7 @@ impl Parser<'_> {
             this: start.map(Box::new),
             expression: end.map(Box::new),
             step: step.map(Box::new),
-            end_dash: false,
+            end_dash,
         }));
         Ok(Expression::Subscript(Box::new(Subscript { this, index })))
     }

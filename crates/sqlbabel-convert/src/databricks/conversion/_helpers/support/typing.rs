@@ -5,16 +5,20 @@ use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
+use sqlbabel_parse::databricks::parse::main::parse::parse;
 use sqlbabel_syntax::DataType;
 
 use crate::databricks::conversion::_helpers::functions::structs::struct_type;
-use crate::databricks::conversion::_helpers::support::tree::{field, understood};
-use crate::databricks::conversion::constants::{
-    DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
-    RECORDED_REJECTIONS, TIME_PRECISION, TIMESTAMP_LTZ_NAME, TIMESTAMP_NTZ_NAME, VARIANT_TYPE_NAME,
-    VOID_NAME,
+use crate::databricks::conversion::_helpers::support::tree::{
+    constant_text, field, node_kind, outside_function, refused_function, understood,
 };
-use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
+use crate::databricks::conversion::constants::{
+    CAST_KIND, DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, GEOGRAPHY_SRID,
+    GEOMETRY_ANY_REFUSAL, MAX_DECIMAL_PRECISION, RECORDED_REJECTIONS, SCHEMA_SELECT_FIELDS,
+    SCHEMA_UNJUDGED, SCHEMA_UNMAPPED_NAMES, TIME_PRECISION, TIMESTAMP_LTZ_NAME, TIMESTAMP_NTZ_NAME,
+    UNKNOWN_TYPE_MESSAGE, VARIANT_TYPE_NAME, VOID_NAME,
+};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, StructField};
 
 /// The Databricks type a serialised data type names, or a refusal for a type no rule maps.
 pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
@@ -129,6 +133,24 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
             return understood(node, "data_type", &["data_type", "name"])
                 .map(|_| DatabricksType::Null);
         }
+        "geometry" | "geography" => {
+            let payload = understood(node, "data_type", &["data_type", "subtype", "srid", "crs"])?;
+            let srid = field(payload, "srid").as_u64();
+            return match (name.as_str(), srid) {
+                _ if !field(payload, "subtype").is_null() || !field(payload, "crs").is_null() => {
+                    Err(refusal(
+                        "no rule maps a shape subtype or a named CRS to DuckDB",
+                    ))
+                }
+                ("geometry", Some(srid)) => u32::try_from(srid)
+                    .map(|srid| DatabricksType::Geometry(Some(srid)))
+                    .map_err(|_| refusal("the SRID is outside INT")),
+                ("geography", Some(srid)) if srid == u64::from(GEOGRAPHY_SRID) => {
+                    Ok(DatabricksType::Geography(Some(GEOGRAPHY_SRID)))
+                }
+                _ => Err(refusal(GEOMETRY_ANY_REFUSAL)),
+            };
+        }
         _ => return Err(refusal("no rule maps this type to DuckDB")),
     };
     let payload = understood(node, "data_type", fields)?;
@@ -187,6 +209,16 @@ pub(crate) fn coarse_time_digits(node: &Value) -> Result<Option<u64>, Refusal> {
 
 /// A refusal of the cast type `node` names, as statements name the construct.
 fn cast_refusal(node: &Value, reason: &str) -> Refusal {
+    missing(cast_construct(node), reason.to_owned())
+}
+
+/// The key of the cast type `node` names, as statements name the construct.
+pub(crate) fn cast_key(node: &Value) -> String {
+    cast_construct(node).key()
+}
+
+/// The construct of the cast type `node` names.
+fn cast_construct(node: &Value) -> Construct {
     let cast_name = serde_json::from_value::<DataType>(node.clone()).map_or_else(
         |_| {
             node.get("data_type")
@@ -196,10 +228,7 @@ fn cast_refusal(node: &Value, reason: &str) -> Refusal {
         },
         |parsed| cast_type_name(&parsed),
     );
-    missing(
-        Construct::new(ConstructFamily::Cast, &cast_name),
-        reason.to_owned(),
-    )
+    Construct::new(ConstructFamily::Cast, &cast_name)
 }
 
 /// `DECIMAL(p, s)`, `DECIMAL(p)` meaning scale 0, or plain `DECIMAL(10, 0)`.
@@ -254,7 +283,7 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
         }
         (from, T::Boolean) if from.is_integral() => true,
         (T::Decimal { .. }, T::Decimal { .. }) | (T::Float, T::Double) => true,
-        (T::Date, T::Timestamp | T::TimestampNtz) => true,
+        (T::Date, T::Timestamp | T::TimestampNtz) | (T::TimestampNtz, T::Timestamp) => true,
         (T::Array(Element::Null), T::Array(_)) => true,
         (T::Array(from), T::Array(to)) => same_cast(from.scalar(), to.scalar()),
         (T::Map(Element::Null, Element::Null), T::Map(..)) => true,
@@ -262,6 +291,178 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
             from_key == to_key && same_cast(from_value.scalar(), to_value.scalar())
         }
         _ => false,
+    }
+}
+
+/// How a schema string reads: the type it names, Databricks rejecting it, or a type no rule maps.
+pub(crate) enum Schema {
+    /// The type the string names.
+    Read(DatabricksType),
+    /// Text Databricks reads as no type, which it rejects when it compiles the query.
+    Rejected,
+    /// Why no rule maps the type Databricks reads, or why this reading does not judge the text.
+    Unread(String),
+}
+
+/// How Databricks folds an argument it reads as a constant string, such as a schema.
+pub(crate) enum Folded {
+    /// A constant string, or one cast to STRING, and its text.
+    Text(String),
+    /// A column or NULL, which Databricks rejects when it compiles the query.
+    Rejected,
+    /// Any other expression, which this reading does not judge.
+    Unjudged,
+}
+
+/// How Databricks folds `node` where it takes a constant string: the text of a constant string, plainly or cast to STRING; a column or NULL, which it rejects; or another expression.
+pub(crate) fn folded_text(node: &Value) -> Folded {
+    let inner = match node_kind(node) {
+        Some((CAST_KIND, cast))
+            if cast.pointer("/to/data_type").and_then(Value::as_str) == Some("string")
+                && cast.pointer("/to/length").is_none_or(Value::is_null) =>
+        {
+            cast.get("this").unwrap_or(&Value::Null)
+        }
+        _ => node,
+    };
+    if let Some(text) = constant_text(inner) {
+        return Folded::Text(text);
+    }
+    match node_kind(inner) {
+        Some(("column" | "null", _)) => Folded::Rejected,
+        _ => Folded::Unjudged,
+    }
+}
+
+/// The type the schema string `text` names, as Databricks's type parser reads it; with `fields`, text that names no type reads as a list of fields, such as `a INT, b STRING`, making a STRUCT.
+pub(crate) fn schema(text: &str, fields: bool) -> Schema {
+    if text.trim().is_empty() {
+        return Schema::Rejected;
+    }
+    let upper = text.to_ascii_uppercase();
+    if SCHEMA_UNJUDGED.iter().any(|marker| upper.contains(marker)) {
+        return Schema::Unread(
+            "no rule reads a schema string with a comment, constraint or option".to_owned(),
+        );
+    }
+    let typed = cast_target(text);
+    let read = match (typed, fields) {
+        (Err(_), true) => cast_target(&format!("STRUCT<{text}>")),
+        (typed, _) => typed,
+    };
+    match read {
+        Ok(node) => match databricks_type(&node) {
+            Ok(data_type) => Schema::Read(data_type),
+            Err(refusal) => Schema::Unread(refusal.reason),
+        },
+        Err(true) => Schema::Rejected,
+        Err(false) => Schema::Unread("the schema string does not parse alone".to_owned()),
+    }
+}
+
+/// The serialised type of `CAST(NULL AS text)` read alone, or whether the parser's failure is Databricks rejecting the text: a syntax error or a type name Databricks knows none of.
+fn cast_target(text: &str) -> Result<Value, bool> {
+    let parsed = parse(&format!("SELECT CAST(NULL AS {text})")).map_err(|error| {
+        !error.guard
+            && (error.syntax || error.message.starts_with(UNKNOWN_TYPE_MESSAGE))
+            && !SCHEMA_UNMAPPED_NAMES
+                .iter()
+                .any(|name| error.message.ends_with(&format!(" {name}")))
+    })?;
+    if !parsed.gaps.is_empty() {
+        return Err(true);
+    }
+    let [statement] = parsed.statements.as_slice() else {
+        return Err(true);
+    };
+    let tree = serde_json::to_value(statement).map_err(|_| false)?;
+    let select = tree.get("select").ok_or(true)?;
+    let alone = select.as_object().is_some_and(|fields| {
+        fields.iter().all(|(name, value)| {
+            SCHEMA_SELECT_FIELDS.contains(&name.as_str())
+                || value.is_null()
+                || value == &Value::Bool(false)
+                || value.as_array().is_some_and(Vec::is_empty)
+        })
+    });
+    match select.pointer("/expressions/0/cast") {
+        Some(cast)
+            if alone
+                && select.pointer("/expressions/1").is_none()
+                && cast.get("this") == Some(&serde_json::json!({ "null": null })) =>
+        {
+            cast.get("to").cloned().ok_or(false)
+        }
+        _ => Err(true),
+    }
+}
+
+/// The fields of the function `name`'s schema argument `node`, each of a type `readable` accepts: refused as Databricks refuses a schema that is no string literal or names no type.
+pub(crate) fn schema_struct(
+    name: &str,
+    node: &Value,
+    readable: fn(DatabricksType) -> bool,
+) -> Result<&'static [StructField], Refusal> {
+    match schema_type(name, node, readable, false)? {
+        DatabricksType::Struct(fields) => Ok(fields),
+        other => Err(refused_function(
+            name,
+            format!("no rule reads {name} into {}", other.name()),
+        )),
+    }
+}
+
+/// The type the function `name`'s schema argument `node` names: a struct of fields of types `readable` accepts, or, where `collections`, an array of such elements or a map from STRING to such values; refused as Databricks refuses a schema that is no string literal or names no type.
+pub(crate) fn schema_type(
+    name: &str,
+    node: &Value,
+    readable: fn(DatabricksType) -> bool,
+    collections: bool,
+) -> Result<DatabricksType, Refusal> {
+    let text = match folded_text(node) {
+        Folded::Text(text) => text,
+        Folded::Rejected => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "Databricks reads {name}'s schema only from a constant string, never a column or NULL"
+                ),
+            ));
+        }
+        Folded::Unjudged => {
+            return Err(refused_function(
+                name,
+                format!(
+                    "no rule reads {name}'s schema from an expression other than a constant string"
+                ),
+            ));
+        }
+    };
+    match schema(&text, true) {
+        Schema::Read(DatabricksType::Struct(fields))
+            if fields.iter().all(|field| readable(field.data_type)) =>
+        {
+            Ok(DatabricksType::Struct(fields))
+        }
+        Schema::Read(DatabricksType::Array(element))
+            if collections && readable(element.scalar()) =>
+        {
+            Ok(DatabricksType::Array(element))
+        }
+        Schema::Read(DatabricksType::Map(Element::String, item))
+            if collections && readable(item.scalar()) =>
+        {
+            Ok(DatabricksType::Map(Element::String, item))
+        }
+        Schema::Read(other) => Err(refused_function(
+            name,
+            format!("no rule reads {name} into {}", other.name()),
+        )),
+        Schema::Rejected => Err(outside_function(
+            name,
+            format!("Databricks reads no type from the schema '{text}'"),
+        )),
+        Schema::Unread(reason) => Err(refused_function(name, reason)),
     }
 }
 

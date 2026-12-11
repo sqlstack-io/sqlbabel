@@ -11,7 +11,7 @@ use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::{case_forms, load_obligations};
 use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
-    ARGUMENT_TYPES_FILE, CAST_KEYWORD, CAST_OPEN, CONVERT_REFUSAL_HASH_PREFIX,
+    ARGUMENT_TYPES_FILE, CAST_KEYWORD, CAST_OPEN, CAST_PREFIX, CONVERT_REFUSAL_HASH_PREFIX,
     CORRECTED_FORM_SUBJECT, CORRECTED_FORMS_FILE, DECLARED_CONVERT_REFUSAL_SUBJECT,
     DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, DISTINCT_COLUMNS, DISTINCT_EXEMPTION_SUBJECT,
     DISTINCT_EXEMPTIONS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY,
@@ -121,17 +121,38 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
         .flat_map(|link| link.forms.iter().map(String::as_str))
         .collect();
     let citations = cited_forms(links);
+    let mut typed: BTreeSet<&str> = BTreeSet::new();
     for within in &links.within {
-        let name = within.constructs.join(" + ");
-        if within.constructs.is_empty() || within.forms.is_empty() {
+        let name = within
+            .constructs
+            .iter()
+            .chain(&within.column_types)
+            .map(String::as_str)
+            .collect::<Vec<&str>>()
+            .join(" + ");
+        if (within.constructs.is_empty() && within.column_types.is_empty())
+            || within.forms.is_empty()
+        {
             problems.push(format!("within {name}: needs constructs and forms"));
         }
         for construct in within.constructs.iter().filter(|key| !is_construct(key)) {
             problems.push(format!("within {name}: {construct} is not a construct key"));
         }
+        for key in within
+            .column_types
+            .iter()
+            .filter(|key| !key.starts_with(CAST_PREFIX) || !is_construct(key))
+        {
+            problems.push(format!("within {name}: {key} is not a type key"));
+        }
         for form in &within.forms {
             if !catalogued.contains(form.as_str()) {
                 problems.push(format!("within {name}: {form} is not a catalogued form"));
+            }
+            if !within.column_types.is_empty() && !typed.insert(form.as_str()) {
+                problems.push(format!(
+                    "within {name}: {form} is in another entry with column types"
+                ));
             }
             if keyed.contains(form.as_str()) || citations.contains(form.as_str()) {
                 problems.push(format!(
@@ -140,8 +161,8 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
             }
         }
     }
-    let mut cited: BTreeSet<&str> = BTreeSet::new();
     for group in &links.cited_forms {
+        let mut cited: BTreeSet<&str> = BTreeSet::new();
         if group.reason.trim().is_empty() || group.forms.is_empty() {
             problems.push("cited_forms: needs forms and a reason".to_owned());
         }
@@ -162,7 +183,7 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
                 problems.push(format!("cited_forms: {form} also links by construct"));
             }
             if !cited.insert(form) {
-                problems.push(format!("cited_forms: {form} listed twice"));
+                problems.push(format!("cited_forms: {form} listed twice in one group"));
             }
         }
     }

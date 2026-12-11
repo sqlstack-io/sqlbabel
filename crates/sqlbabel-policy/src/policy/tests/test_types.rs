@@ -11,3 +11,10 @@ pub(crate) struct TypeEqualityTestCase {
     pub(crate) duckdb: &'static str,
     pub(crate) expected_reason: Option<&'static str>,
 }
+
+/// A type pattern and the part of the error parsing it gives.
+pub(crate) struct PatternTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) pattern: &'static str,
+    pub(crate) expected_error: &'static str,
+}

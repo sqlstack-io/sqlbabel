@@ -79,6 +79,31 @@ duckdb = "BLOB"
 reason = "Both are byte strings."
 
 [[comparator.type_equality]]
+snowflake = "GEOMETRY(0)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOMETRY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
+snowflake = "GEOMETRY(4326)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOMETRY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
+snowflake = "GEOMETRY(ANY)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOMETRY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
+snowflake = "GEOGRAPHY(4326)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOGRAPHY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
+snowflake = "GEOGRAPHY(ANY)"
+duckdb = "VARCHAR"
+reason = "Compared only where NULL: no recording shows how Databricks returns a GEOGRAPHY value, so the converted SQL raises for any other."
+
+[[comparator.type_equality]]
 snowflake = "TIMESTAMP"
 duckdb = "TIMESTAMPTZ"
 reason = "A Databricks TIMESTAMP is an instant shown in the session zone, as DuckDB's TIMESTAMPTZ."
@@ -109,6 +134,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list with each element written as a string."
 
 [[comparator.type_equality]]
+snowflake = "ARRAY<FLOAT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list with each element written as Java's Float.toString writes it."
+
+[[comparator.type_equality]]
 snowflake = "ARRAY<STRING>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list of the strings, with quotes and backslashes escaped."
@@ -134,6 +164,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
 
 [[comparator.type_equality]]
+snowflake = "MAP<INT, STRING>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
 snowflake = "MAP<VOID, VOID>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
@@ -142,6 +177,31 @@ reason = "Compared by Databricks's text: a JSON object of each key's and value's
 snowflake = "STRUCT<a: INT, b: STRING>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<a: INT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<a: STRING>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<a: INT, b: STRING, c: DOUBLE>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null, a DOUBLE as Java's Double.toString writes it."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<x: DOUBLE, y: BOOLEAN, z: DATE, t: TIMESTAMP>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null, a DOUBLE as Java's Double.toString writes it, a TIMESTAMP to the millisecond with a Z."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<d: DATE, t: TIMESTAMP, b: BOOLEAN>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null, a TIMESTAMP to the millisecond with a Z."
 
 [[comparator.type_equality]]
 snowflake = "STRUCT<a: BIGINT, b: STRING>"
@@ -429,11 +489,11 @@ many-rows = 124099191718
 # dominant-value paths give its total, NaN propagates and a zero total is positive.
 
 [divergences.float_sum_order]
-constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG", "fn:REGR_AVGX", "fn:REGR_AVGY"]
+constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG", "fn:REGR_AVGX", "fn:REGR_AVGY", "fn:VECTOR_SUM"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order; AVG of integers sums them as DOUBLE too. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, or integers whose absolute values total less than 2^53, and raises otherwise. The failure is loud, never a wrong value."
+reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order; AVG of integers sums them as DOUBLE too. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, or integers whose absolute values total less than 2^53, and raises otherwise. VECTOR_SUM adds FLOAT vectors element by element in FLOAT: VECTOR_SUM of [0.1, 1e8], [0.2, 1] and [0.3, -1e8] was recorded as [0.6, 0.0], the 1 lost beside 1e8. The converted SQL sums at most two vectors, or values that are whole multiples of one power of two totalling at most 2^24 of them, and raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: the total is too large for an exact DOUBLE sum*"]
 
 # COLLECT_LIST and ARRAY_AGG follow Snowflake's array_agg_order: Spark documents collect_list as
@@ -509,13 +569,14 @@ native_errors = ["Invalid Input Error: Failed to decode string * using URL decod
 
 # An epoch count beyond DuckDB's timestamps was recorded as TIMESTAMP_SECONDS(1e13) giving
 # +294247-01-10T04:00:54.775Z, the last microsecond Databricks holds, where DuckDB has no timestamp.
+# DATE_FROM_UNIX_DATE(2147483647) was recorded as +5881580-07-11, a day DuckDB keeps for its infinite date.
 
 [divergences.epoch_count_range]
-constructs = ["fn:TIMESTAMP_SECONDS", "fn:TIMESTAMP_MILLIS", "fn:PARSE_TIMESTAMP", "fn:TRY_PARSE_TIMESTAMP"]
+constructs = ["fn:TIMESTAMP_SECONDS", "fn:TIMESTAMP_MILLIS", "fn:TIMESTAMP_MICROS", "fn:PARSE_TIMESTAMP", "fn:TRY_PARSE_TIMESTAMP", "fn:DATE_FROM_UNIX_DATE"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. The failure is loud, never a wrong value."
+reason = "Databricks reads an epoch count to the end of its own timestamps and saturates DOUBLE seconds beyond them: TIMESTAMP_SECONDS(1e13) was recorded as its last microsecond, +294247-01-10T04:00:54.775807Z. DuckDB's timestamps end sooner, at 290309-12-22 BC and 294247-01-10, so the converted SQL raises for a count beyond about 292,000 years from 1970. DATE_FROM_UNIX_DATE reads an INT day count to its ends, and DuckDB keeps days 2^31-1 and -(2^31-1) for its infinite dates, so the converted SQL raises for those two counts. The failure is loud, never a wrong value."
 
 # LPAD near the JVM's array limit was recorded failing with no message for some texts and pads and returning the
 # string for others: lpad('Spark SQL', n) returned 2^31-8 bytes, lpad('x', n, 'é') returned 2^31-17 bytes and
@@ -528,6 +589,17 @@ default = "allow"
 failure = "loud"
 reason = "Databricks fails unpredictably between 2^31-17 bytes and the JVM limit when LPAD pads a string: recorded failures carry no message, and some texts and pads still return the string. The converted SQL raises for any LPAD result longer than 2^31-17 bytes. The failure is loud, never a wrong value."
 
+# CONV and FORMAT_NUMBER read a DOUBLE through Java's Double.toString digits. CONV(1e23, 10, 36) was recorded as '9'
+# and FORMAT_NUMBER(1e23, 0) as 99,999,999,999,999,990,000,000, from Java's 9.999999999999999E22, while the shortest
+# digits of that DOUBLE are 1e23.
+
+[divergences.java_double_digits]
+constructs = ["fn:CONV", "fn:FORMAT_NUMBER"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Databricks reads a DOUBLE for CONV and FORMAT_NUMBER through Java's Double.toString digits, which for some values are neither the shortest digits nor the exact value: CONV(1e23, 10, 36) was recorded as '9' and FORMAT_NUMBER(1e23, 0) as 99,999,999,999,999,990,000,000, from 9.999999999999999E22. The converted SQL raises where those digits decide the result: for CONV, a DOUBLE outside 10^-3 to 10^7 just below the one-digit value it rounds to; for FORMAT_NUMBER, a DOUBLE shown to more than 15 significant digits whose value is no short decimal. The failure is loud, never a wrong value."
+
 # A pattern that is no constant is only known per row. Java's and RE2's syntax differ in places
 # (a dot and line terminators, a dollar before a final newline, character class escapes, inline
 # flags), so the converted SQL reads such a pattern as text and raises for any metacharacter.
@@ -539,6 +611,55 @@ default = "allow"
 failure = "loud"
 reason = "Databricks reads a regular expression with Java's syntax and DuckDB with RE2's, which differ for some metacharacters. A constant pattern is translated or refused when converted; a pattern that is no constant is matched as text where it holds no metacharacter, and the converted SQL raises where it holds one. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: the pattern holds a regular-expression metacharacter no rule converts*"]
+
+# The runtime guards below raise for a value no rule reads as Databricks does, where Databricks returns
+# a value. Each was a raise before it was declared; the declaration names it, so a recorded case
+# showing it counts as a miss and is judged as this divergence, never as a match.
+
+[divergences.zone_names]
+constructs = ["fn:FROM_UTC_TIMESTAMP", "fn:TO_UTC_TIMESTAMP", "fn:CONVERT_TIMEZONE"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks reads a zone name through Java's zone rules, which accept region names, abbreviations and offsets that DuckDB reads otherwise or not at all. The zone functions convert a zone always at offset zero; the converted SQL raises for any other text shaped like a zone name. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no rule reads this zone name as Databricks reads a zone*"]
+
+[divergences.timestamp_text]
+constructs = ["fn:TO_TIMESTAMP", "fn:TIMESTAMP", "fn:MINUTE", "fn:HOUR", "fn:SECOND", "node:cast"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks reads text as a timestamp with its own lenient parser, which takes shapes DuckDB's cast reads otherwise or rejects. Text of the form YYYY-MM-DD[ HH:MM:SS[.ffffff]] converts and digitless text raises as Databricks does; the converted SQL raises for any other text. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no rule reads this text as Databricks reads a timestamp*"]
+
+[divergences.charset_coding]
+constructs = ["fn:ENCODE", "fn:DECODE"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks codes text in each charset it names through Java's charsets, and DuckDB codes only UTF-8. ENCODE and DECODE convert for UTF-8 and raise as Databricks does for a name it does not know; the converted SQL raises for any other charset Databricks codes. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no rule codes text in this charset as Databricks does*"]
+
+[divergences.ip_text]
+constructs = ["fn:IP_AS_BINARY", "fn:IP_AS_STRING", "fn:IP_CIDR", "fn:IP_CIDR_CONTAINS", "fn:IP_NETWORK", "fn:IP_NETWORK_FIRST", "fn:IP_NETWORK_LAST", "fn:IP_PREFIX_LENGTH"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks reads IP addresses and CIDR blocks in more spellings than any rule reads, such as octets with leading zeros, embedded IPv4 addresses and zones. The IP functions convert the plain spellings; the converted SQL raises for any other text, as an unread shape or as a rejected argument. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no recording shows how Databricks reads this IP address or CIDR block*", "Invalid Input Error: argument rejected: the value is no IP address or CIDR block*"]
+
+[divergences.shape_text]
+constructs = ["fn:ST_ASTEXT", "fn:ST_GEOMFROMTEXT", "fn:ST_GEOMFROMWKT", "fn:ST_GEOMFROMGEOJSON", "fn:ST_GEOGFROMTEXT", "fn:ST_GEOGFROMWKT", "fn:ST_GEOGFROMWKB", "fn:ST_GEOGFROMGEOJSON", "fn:TO_GEOGRAPHY"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "Databricks reads and writes GEOMETRY and GEOGRAPHY values with its own spatial library, and the recordings show its readings and its text for some shapes only. The converted SQL raises for a shape no recording shows it reading, and for a GEOMETRY or GEOGRAPHY value returned as a result column. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no recording shows how Databricks reads this shape*", "Invalid Input Error: no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value*"]
 
 # CURRENT_TIMEZONE reads the session's time zone, which the converted SQL cannot see: it reads DuckDB's
 # session time zone instead, which is right only when the caller runs DuckDB in the same zone.
@@ -556,7 +677,7 @@ reason = "CURRENT_TIMEZONE converts as DuckDB's session time zone, which is the 
 # last of repeated keys. The converted SQL reads only JSON both are shown to read alike and raises otherwise.
 
 [divergences.json_fidelity]
-constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract"]
+constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON", "node:j_s_o_n_extract", "fn:FROM_JSON", "fn:TO_JSON", "fn:SCHEMA_OF_JSON", "fn:VARIANT_GET", "fn:TRY_VARIANT_GET", "fn:TO_VARIANT_OBJECT", "fn:SCHEMA_OF_VARIANT"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -572,3 +693,47 @@ replay = "warn"
 default = "allow"
 failure = "value"
 reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table's or view's column is defined with, and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, and the converted SQL does not pass a column's defined comment on, so it keeps them only for the same script's DESCRIBE statements. A query that later reads DuckDB's catalog finds no comment and no key, silently. Strict mode refuses them."
+
+# Recorded cases whose rows reach a loud known difference: the converted SQL raises where Databricks returned a value.
+# The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
+[expected_divergences]
+"translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
+"translation/functions/convert-timezone.rows.np.hand.toml#p001" = "zone_names"
+"translation/functions/convert-timezone.rows.np.hand.toml#p002" = "zone_names"
+"translation/functions/convert-timezone.rows.np.hand.toml#p003" = "zone_names"
+"translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
+"translation/functions/decode-cs.rows.np.hand.toml#p001" = "charset_coding"
+"translation/functions/encode.rows.np.hand.toml#p001" = "charset_coding"
+"translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
+"translation/functions/from-json.more.np.hand.toml#p006" = "json_fidelity"
+"translation/functions/from-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
+"translation/functions/from-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
+"translation/functions/ip-as-binary.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-as-binary.rows.np.hand.toml#p002" = "ip_text"
+"translation/functions/ip-as-string.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-cidr-contains.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-cidr-contains.rows.np.hand.toml#p002" = "ip_text"
+"translation/functions/ip-cidr.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-network-first.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-network-last.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-network.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/ip-prefix-length.rows.np.hand.toml#p001" = "ip_text"
+"translation/functions/minute.rows.np.hand.toml#p001" = "timestamp_text"
+"translation/functions/parse-timestamp.rows.np.hand.toml#p001" = "timestamp_text"
+"translation/functions/regexp-extract-all.rows-b.np.hand.toml#p001" = "regex_column_pattern"
+"translation/functions/regexp-extract.rows-b.np.hand.toml#p001" = "regex_column_pattern"
+"translation/functions/st-astext.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geogfromgeojson.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geogfromtext.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geogfromwkb.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geogfromwkt.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geomfromgeojson.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geomfromtext.np.hand.toml#p001" = "shape_text"
+"translation/functions/st-geomfromwkt.np.hand.toml#p001" = "shape_text"
+"translation/functions/timestamp.rows.np.hand.toml#p001" = "timestamp_text"
+"translation/functions/to-geography.rows-b.np.hand.toml#p001" = "shape_text"
+"translation/functions/to-geography.rows-b.np.hand.toml#p002" = "shape_text"
+"translation/functions/to-timestamp.rows.np.hand.toml#p001" = "timestamp_text"
+"translation/functions/to-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
+"translation/functions/to-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
+"translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"

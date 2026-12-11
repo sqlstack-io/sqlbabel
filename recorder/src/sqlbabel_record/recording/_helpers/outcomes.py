@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterator, Sequence
 
 from sqlbabel_record.recording._helpers.batches import batches, by_session
 from sqlbabel_record.recording._helpers.precheck import compile_failures
-from sqlbabel_record.recording._helpers.running import run_cases
+from sqlbabel_record.recording._helpers.running import run_cases, run_with_setup
 from sqlbabel_record.recording.exceptions import RecorderError
 from sqlbabel_record.recording.models import PendingCase, RecordingContext, StatementResult
 from sqlbabel_record.recording.types import SessionFactory, SessionParameters, WarehouseSession
@@ -19,8 +19,10 @@ def outcomes(
     batch_size: int,
     clock: Callable[[], str],
 ) -> Iterator[tuple[PendingCase, StatementResult, RecordingContext]]:
-    """Each case's outcome and recording facts, once every case compiles or declares it won't."""
-    groups: dict[SessionParameters, list[PendingCase]] = by_session(cases)
+    """Each case's outcome and facts: plain cases once all compile, then each setup case alone."""
+    groups: dict[SessionParameters, list[PendingCase]] = by_session(
+        [case for case in cases if not case.setup]
+    )
     sessions: dict[SessionParameters, WarehouseSession] = {}
     try:
         for parameters in groups:
@@ -43,6 +45,29 @@ def outcomes(
     finally:
         for session in sessions.values():
             session.close()
+    for case in cases:
+        if case.setup:
+            yield from _setup_outcome(case=case, open_session=open_session, clock=clock)
+
+
+def _setup_outcome(
+    *, case: PendingCase, open_session: SessionFactory, clock: Callable[[], str]
+) -> Iterator[tuple[PendingCase, StatementResult, RecordingContext]]:
+    session: WarehouseSession = open_session(case.recording_parameters())
+    try:
+        outcome: StatementResult = run_with_setup(session=session, case=case)
+        yield case, outcome, _context(session=session, clock=clock)
+    finally:
+        session.close()
+
+
+def _context(*, session: WarehouseSession, clock: Callable[[], str]) -> RecordingContext:
+    return RecordingContext(
+        warehouse_version=session.warehouse_version(),
+        connector=session.connector(),
+        recorded_at=clock(),
+        session_parameters=tuple(sorted(session.session_parameters().items())),
+    )
 
 
 def _group_outcomes(
@@ -52,12 +77,7 @@ def _group_outcomes(
     batch_size: int,
     clock: Callable[[], str],
 ) -> Iterator[tuple[PendingCase, StatementResult, RecordingContext]]:
-    context: RecordingContext = RecordingContext(
-        warehouse_version=session.warehouse_version(),
-        connector=session.connector(),
-        recorded_at=clock(),
-        session_parameters=tuple(sorted(session.session_parameters().items())),
-    )
+    context: RecordingContext = _context(session=session, clock=clock)
     for batch in batches(cases=group, size=batch_size):
         outcomes: list[StatementResult] = run_cases(session=session, batch=batch)
         for case, outcome in zip(batch, outcomes, strict=True):

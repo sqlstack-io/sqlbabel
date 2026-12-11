@@ -41,6 +41,7 @@ impl Parser {
                 DataType::Int {
                     length,
                     integer_spelling: name == INTEGER,
+                    spelling: None,
                 }
             }
             "BIGINT" => {
@@ -532,12 +533,16 @@ impl Parser {
                     precision,
                     scale,
                     spelling: None,
+                    empty_parens: false,
+                    empty_scale: false,
                 }
             } else {
                 DataType::Decimal {
                     precision: None,
                     scale: None,
                     spelling: None,
+                    empty_parens: false,
+                    empty_scale: false,
                 }
             }
         })
@@ -584,6 +589,7 @@ impl Parser {
                             "I32" => DataType::Int {
                                 length: None,
                                 integer_spelling: false,
+                                spelling: None,
                             },
                             "I64" => DataType::BigInt {
                                 length: None,

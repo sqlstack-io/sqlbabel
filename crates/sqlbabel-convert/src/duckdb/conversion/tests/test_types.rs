@@ -1,0 +1,51 @@
+/// A query over the shared fixture and the whole BigQuery SQL it must convert to, after the fixture.
+pub(crate) struct ConvertTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+}
+
+/// A query over the shared fixture that conversion refuses, and a part of the reason it gives.
+pub(crate) struct RefuseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_reason: &'static str,
+}
+
+/// A query over the shared fixture and whether its conversion relies on DuckDB's session time zone being UTC.
+pub(crate) struct SessionZoneTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_assumed: bool,
+}
+
+/// A query over the shared fixture and whether its conversion may raise where a list outgrows GENERATE_ARRAY.
+pub(crate) struct ListSizeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_raise: bool,
+}
+
+/// A query over the shared fixture, the whole BigQuery SQL it must convert to after the fixture, and the divergences it relies on.
+pub(crate) struct ReliedTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+    pub(crate) expected_divergences: &'static [&'static str],
+}
+
+/// An effect case's statements over the standard setup, the BigQuery statements expected, and the divergences relied on.
+pub(crate) struct EffectTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) probes: &'static [&'static str],
+    pub(crate) expected_statements: &'static [&'static str],
+    pub(crate) expected_divergences: &'static [&'static str],
+}
+
+/// An effect case's statements over the standard setup that conversion refuses, and a part of the reason it gives.
+pub(crate) struct EffectRefuseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) expected_reason: &'static str,
+}

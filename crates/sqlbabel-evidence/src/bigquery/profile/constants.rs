@@ -26,8 +26,12 @@ pub const MICROS_PER_SECOND: i64 = 1_000_000;
 pub const NANOS_PER_MICRO: i64 = 1_000;
 /// The zone a `TIMESTAMP` cell is read in: the recorder asks for microseconds since the Unix epoch in UTC.
 pub const UTC_ZONE: &str = "UTC";
-/// How the recorded type of an array or struct column starts; such a column is not recorded.
-pub const NESTED_TYPE_STARTS: &[&str] = &["ARRAY<", "STRUCT<"];
+/// How the recorded type of an array column starts: `ARRAY<element>`.
+pub const ARRAY_START: &str = "ARRAY<";
+/// How the recorded type of a struct column starts: `STRUCT<name type, ...>`.
+pub const STRUCT_START: &str = "STRUCT<";
+/// The name of an array's element field in Arrow, as DuckDB names it.
+pub const LIST_ITEM: &str = "l";
 /// NUMERIC's 38 digits, 9 after the point.
 pub const NUMERIC_PRECISION: u8 = 38;
 pub const NUMERIC_SCALE: i8 = 9;
@@ -47,6 +51,20 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("int64 overflow", ErrorKind::NumericOverflow),
     ("double overflow", ErrorKind::NumericOverflow),
     ("numeric overflow", ErrorKind::NumericOverflow),
+    ("Out of Range Error", ErrorKind::NumericOverflow),
+    (
+        "Conversion Error: Could not decode string as base64",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid Input Error: Invalid input for binary digit",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid Input Error: 'to_base' ",
+        ErrorKind::InvalidArgument,
+    ),
+    ("Conversion Error: Malformed JSON", ErrorKind::JsonParse),
     (
         "Floating point error in function",
         ErrorKind::InvalidArgument,
@@ -84,6 +102,30 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Position must be non-zero", ErrorKind::InvalidArgument),
+    (
+        "Invalid Input Error: a vector function argument can not contain NULL values",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid Input Error: list dimensions must be equal",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Conversion Error: Cannot cast list with length",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Not implemented Error: Period must be greater than 0",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Not implemented Error: Day intervals cannot have time component",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Not implemented Error: Month intervals cannot have day or time component",
+        ErrorKind::InvalidArgument,
+    ),
     ("Duplicate character", ErrorKind::InvalidArgument),
     (
         "max_distance must be non-negative",
@@ -112,6 +154,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Invalid codepoint", ErrorKind::InvalidArgument),
+    (
+        "UPDATE/MERGE must match at most one source row for each target row",
+        ErrorKind::InvalidArgument,
+    ),
     ("Bad int64 value", ErrorKind::NumberText),
     ("Bad double value", ErrorKind::NumberText),
     ("Invalid NUMERIC value", ErrorKind::NumberText),

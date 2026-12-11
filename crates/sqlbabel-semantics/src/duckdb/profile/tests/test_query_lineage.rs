@@ -88,6 +88,14 @@ fn given_a_query_when_tracing_lineage_then_each_output_names_its_sources_and_tra
             expected_open_star: false,
         },
         QueryLineageTestCase {
+            description: "a three-part name reads the longest relation prefix in scope, as DuckDB's binder does, not the alias",
+            sql: "SELECT shop.products.sku FROM shop.products, orders AS shop",
+            dialect: Dialect::DuckDB,
+            profile: &DUCKDB,
+            expected_outputs: &[("sku", TransformKind::Direct, &["shop.products.sku"])],
+            expected_open_star: false,
+        },
+        QueryLineageTestCase {
             description: "DuckDB names an unaliased number by its text",
             sql: "SELECT 1, id FROM ORDERS",
             dialect: Dialect::DuckDB,
@@ -440,6 +448,176 @@ fn given_union_branches_of_one_type_spelled_two_ways_when_tracing_duckdb_lineage
                 .iter()
                 .map(|(name, kind, sources)| (*name, *kind, sources.to_vec()))
                 .collect::<Vec<_>>(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_dotted_name_of_three_parts_when_tracing_lineage_then_it_binds_as_duckdbs_binder_does() {
+    let test_cases = [
+        ResolvedReadTestCase {
+            description: "the schema-qualified table wins over an alias whose columns are not known",
+            sql: "SELECT shop.products.sku AS v FROM shop.products, orders AS shop",
+            expected_sources: &["shop.products.sku"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when the alias reading also names a known column",
+            sql: "SELECT shop.status.x AS v FROM shop.status, orders AS shop",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "an alias's struct column reads its field beside a relation named like the column",
+            sql: "SELECT o.status.x AS v FROM shop.status, orders AS o",
+            expected_sources: &["orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when `memory` names the catalog a FROM item omits, as only an in-memory database's catalog is `memory`",
+            sql: "SELECT memory.shop.products.sku AS v FROM shop.products",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "the default schema fills in for a FROM item that omits it",
+            sql: "SELECT main.orders.status AS v FROM orders",
+            expected_sources: &["orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when `memory` and `main` name what a FROM item omits, as a file-backed database raises a Binder Error on it",
+            sql: "SELECT memory.main.orders.status AS v FROM orders",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when `memory` names the catalog of a table in the default schema",
+            sql: "SELECT memory.orders.status AS v FROM orders",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "the catalog-qualified table resolves when the FROM item names the catalog too",
+            sql: "SELECT memory.shop.products.sku AS v FROM memory.shop.products",
+            expected_sources: &["memory.shop.products.sku"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "the catalog and table name a FROM item that writes its catalog and default schema",
+            sql: "SELECT memory.orders.status AS v FROM memory.main.orders",
+            expected_sources: &["memory.main.orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "a correlated subquery reads the catalog and table of the outer FROM item",
+            sql: "SELECT (SELECT memory.orders.status) AS v FROM memory.main.orders",
+            expected_sources: &["memory.main.orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "a file-backed database's catalog and table name a FROM item that writes them",
+            sql: "SELECT shop_db.orders.status AS v FROM shop_db.main.orders",
+            expected_sources: &["shop_db.main.orders.status"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "the catalog and table name a FROM item in a schema other than the default",
+            sql: "SELECT memory.products.sku AS v FROM memory.shop.products",
+            expected_sources: &["memory.shop.products.sku"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when a file-backed database's catalog names the default schema's table",
+            sql: "SELECT shop_db.main.orders.status AS v FROM orders",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when a file-backed database's catalog names a table directly",
+            sql: "SELECT shop_db.orders.status AS v FROM orders",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved beside an alias named like a file catalog, which DuckDB reads as the catalog",
+            sql: "SELECT shop_db.main.orders.status AS v FROM orders, customers AS shop_db",
+            expected_sources: &["customers.main"],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when the leading part is another catalog",
+            sql: "SELECT other.shop.products.sku AS v FROM shop.products",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when the default schema stands for a written schema",
+            sql: "SELECT main.shop.products.sku AS v FROM shop.products",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "unresolved when an alias hides the table's name",
+            sql: "SELECT main.orders.status AS v FROM orders AS o, customers AS orders",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "a CTE takes no default schema",
+            sql: "WITH orders AS (SELECT 1 AS status) SELECT main.orders.status AS v FROM orders",
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "a table whose catalog joins two parts is not traced",
+            sql: r#"SELECT c1 AS v FROM m1."a.b".c1.t1"#,
+            expected_sources: &[],
+            expected_resolved: false,
+        },
+        ResolvedReadTestCase {
+            description: "a table with a single catalog part still resolves",
+            sql: "SELECT c1 AS v FROM m1.c1.t1",
+            expected_sources: &["m1.c1.t1.c1"],
+            expected_resolved: true,
+        },
+        ResolvedReadTestCase {
+            description: "a field of an alias's struct column when no relation has the prefix",
+            sql: "SELECT o.status.x AS v FROM orders AS o",
+            expected_sources: &["orders.status"],
+            expected_resolved: true,
+        },
+    ];
+    let schema: TypedShopSchema = typed_duckdb_shop_schema();
+    for test_case in test_cases {
+        let statement = sqlbabel_syntax_duckdb::parse_strict(test_case.sql)
+            .unwrap_or_else(|failure| panic!("{}: {failure:?}", test_case.description))
+            .statements
+            .remove(0);
+        let context = LineageContext {
+            profile: &DUCKDB,
+            schema: &schema,
+            sql: Some(test_case.sql),
+        };
+        let lineage = statement_lineage(&statement, context);
+        let output = &lineage.outputs[0];
+        let sources: Vec<String> = output
+            .sources
+            .iter()
+            .map(|source| format!("{}.{}", source.relation, source.column))
+            .collect();
+        assert_eq!(
+            (sources, output.resolved),
+            (
+                test_case
+                    .expected_sources
+                    .iter()
+                    .map(|source| (*source).to_owned())
+                    .collect::<Vec<String>>(),
+                test_case.expected_resolved
+            ),
             "{}",
             test_case.description
         );

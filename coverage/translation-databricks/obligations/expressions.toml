@@ -324,6 +324,28 @@ cases = ["cases/translation/expressions/function-invocation.calls.pf.hand.toml#p
 required = true
 
 [[obligation]]
+id = "db.expressions.geography-type.t001"
+form = "db.expressions.geography-type"
+kind = "type_combination"
+target = "STRING"
+note = "geography-type: a query-level cast to GEOGRAPHY(4326). Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geography-type.b.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.geometry-type.t001"
+form = "db.expressions.geometry-type"
+kind = "type_combination"
+target = "STRING"
+note = "geometry-type: a query-level cast to GEOMETRY(0). Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/geometry-type.b.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.identifiers.subscript-dot.t001"
 form = "db.expressions.identifiers.subscript-dot"
 kind = "type_combination"
@@ -599,6 +621,17 @@ cases = ["cases/translation/expressions/object-type.pa.hand.toml#p002"]
 required = true
 
 [[obligation]]
+id = "db.expressions.object-type.t003"
+form = "db.expressions.object-type"
+kind = "type_combination"
+target = "STRING"
+note = "variant_get of a variant's root as an OBJECT type of named fields, which Databricks rejects: its type string does not parse OBJECT. Hand-written for session 12."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/object-type.s12.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.smallint-type.t001"
 form = "db.expressions.smallint-type"
 kind = "type_combination"
@@ -706,6 +739,17 @@ note = "strings cast to TIME, a time with one-digit fields and a time past the d
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/time-type.time.pt.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.expressions.time-type.time.t004"
+form = "db.expressions.time-type.time"
+kind = "type_combination"
+target = "STRING"
+note = "time-type.time with arguments of type STRING on values it accepts, so a recorded case returns rows for the STRING type obligation. Hand-written for the trial-end recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time-type.time.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -936,7 +980,7 @@ target = "BIGINT"
 note = "a RANGE offset over a BIGINT key at its end. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/window-functions-frame.range-bigint.pa.hand.toml#p001"]
+cases = ["cases/translation/expressions/window-functions-frame.range-bigint.pa.hand.toml#p001", "cases/translation/expressions/window-functions-frame.rows.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -958,7 +1002,7 @@ target = "INT"
 note = "RANGE offsets over an INT key ascending and descending, and at INT's ends, where the bound passes the type. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/window-functions-frame.range-bounds.pa.hand.toml#p002"]
+cases = ["cases/translation/expressions/window-functions-frame.range-bounds.pa.hand.toml#p002", "cases/translation/expressions/window-functions-frame.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -969,7 +1013,7 @@ target = "INT"
 note = "RANGE offsets over an INT key ascending and descending, and at INT's ends, where the bound passes the type. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/window-functions-frame.range-bounds.pa.hand.toml#p003"]
+cases = ["cases/translation/expressions/window-functions-frame.range-bounds.pa.hand.toml#p003", "cases/translation/expressions/window-functions-frame.rows-b.np.hand.toml#p001"]
 required = true
 
 [[obligation]]

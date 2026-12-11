@@ -11,12 +11,13 @@ use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::variants::variant_cast;
+use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, outside, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::{
-    coarse_time_digits, databricks_type, rejected_cast, same_cast,
+    cast_key, coarse_time_digits, databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
     BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DECIMAL_PLAIN_SCALE,
@@ -130,6 +131,7 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ),
         )
     })?;
+    log_added_guards(&value.sql, &[&source.sql], (&cast_key(to), site.log));
     Ok(match digits {
         Some(digits) => truncated_time(&value, digits),
         None => value,
@@ -256,6 +258,11 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             target,
         ));
     }
+    if let (Some(Literal::Number(number)), DatabricksType::Float) = (&source.literal, target)
+        && !number_fits(number, target)
+    {
+        return nearest_float(number, source.data_type);
+    }
     let exact = match (&source.literal, source.data_type) {
         (Some(Literal::Number(number)), _) => number_fits(number, target),
         (Some(Literal::Text(value)), _) => text_fits(value, target),
@@ -267,6 +274,21 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             target,
         )
     })
+}
+
+/// A number literal cast to FLOAT as Databricks rounds it, spelled as the shortest text DuckDB reads as that FLOAT: a DECIMAL rounded once to the nearest FLOAT, as Java's `BigDecimal.floatValue` rounds it, a DOUBLE first read as a DOUBLE; `None` beyond FLOAT's range.
+fn nearest_float(number: &str, data_type: DatabricksType) -> Option<Emitted> {
+    let value = match data_type {
+        DatabricksType::Decimal { .. } => number.parse::<f32>(),
+        DatabricksType::Double => number.parse::<f64>().map(|double| double as f32),
+        _ => return None,
+    };
+    let Ok(value) = value else {
+        return None;
+    };
+    value
+        .is_finite()
+        .then(|| typed(format!("CAST('{value}' AS FLOAT)"), DatabricksType::Float))
 }
 
 /// A struct cast to another of as many fields, field by field in order as Databricks casts it, `None` unless DuckDB casts every field the same way.
@@ -361,6 +383,7 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
             sql: value.to_owned(),
             data_type: DatabricksType::Double,
             literal,
+            srid: None,
         });
     }
     if !mantissa.contains('.') {
@@ -378,6 +401,7 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
                 sql,
                 data_type,
                 literal,
+                srid: None,
             });
         }
     }
@@ -390,6 +414,7 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
                 sql: format!("CAST({value} AS {})", data_type.duckdb_name()),
                 data_type,
                 literal,
+                srid: None,
             })
         }
         _ => Err(out_of_range(value)),
@@ -411,6 +436,7 @@ fn text(value: &str) -> Emitted {
         sql: quoted_text(value),
         data_type: DatabricksType::String,
         literal: Some(Literal::Text(value.to_owned())),
+        srid: None,
     }
 }
 
@@ -419,12 +445,18 @@ pub(crate) fn quoted_text(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
 }
 
+/// `body` over `value` evaluated once, bound as the lambda parameter `name`.
+pub(crate) fn bound(value: &str, name: &str, body: &str) -> String {
+    format!("list_transform([{value}], lambda {name}: {body})[1]")
+}
+
 /// An expression of a known type that is no literal.
 pub(crate) fn typed(sql: String, data_type: DatabricksType) -> Emitted {
     Emitted {
         sql,
         data_type,
         literal: None,
+        srid: None,
     }
 }
 

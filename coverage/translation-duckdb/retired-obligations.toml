@@ -1,0 +1,16 @@
+# Withdrawn translation obligation ids, each with its reason.
+
+[[retired]]
+id = "dd.functions.numeric.round.t001"
+form = "dd.functions.numeric.round"
+reason = "Its case t001_types called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The case and the four other one-argument round cases are removed from the evidence; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."
+
+[[retired]]
+id = "dd.functions.numeric.round.t002"
+form = "dd.functions.numeric.round"
+reason = "Its case t002_types called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The case and the four other one-argument round cases are removed from the evidence; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."
+
+[[retired]]
+id = "dd.functions.numeric.round.t003"
+form = "dd.functions.numeric.round"
+reason = "Its case t003_null called round with one argument, which the Numeric Functions page does not document: it lists only round(v NUMERIC, s INTEGER). The case and the four other one-argument round cases are removed from the evidence; round(x1, 0) cases t011 to t013 cover the documented call with s = 0."

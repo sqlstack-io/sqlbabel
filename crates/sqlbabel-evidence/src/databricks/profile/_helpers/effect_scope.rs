@@ -7,6 +7,10 @@ use serde_json::Value;
 use crate::cases::models::CaseDefinition;
 use crate::databricks::profile::_helpers::case_names::executed_literal;
 use crate::databricks::profile::_helpers::case_names::is_case_name;
+use crate::databricks::profile::_helpers::scratch_scope::{
+    class_function_allowed, column_operand_allowed, mask_property_allowed,
+    partition_location_allowed, path_problem, path_setting_allowed, scratch_problem,
+};
 use crate::databricks::profile::constants::{
     ALTER_OBJECT_NODE, ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, BLOCK_STATEMENT_POINTER,
     CALL_NODES, CASE_FUNCTION_PREFIX, COMMENT_KINDS, CREATE_FUNCTION_NODE, CREATE_SCHEMA_NODE,
@@ -90,8 +94,9 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
             returning: effect.returning && *returns,
             case_returning: effect.returning,
         };
-        if let Some(reason) =
-            statement_problem(tree, scope).or_else(|| reach_problem(tree, (&created, &functions)))
+        if let Some(reason) = statement_problem(tree, scope)
+            .or_else(|| reach_problem(tree, (&created, &functions)))
+            .or_else(|| path_problem(tree))
         {
             problems.push(format!("{label}: `{statement}` {reason}"));
         }
@@ -319,6 +324,9 @@ fn namespace_problem(kind: &str, payload: &Value, scope: Scope) -> Option<Option
 /// Why a statement is outside the allow-list, if it is.
 fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
     let (kind, payload) = tree.as_object()?.iter().next()?;
+    if let Some(problem) = scratch_problem(kind, payload, scope.returning, scope.created) {
+        return problem;
+    }
     if let Some(problem) = namespace_problem(kind, payload, scope) {
         return problem;
     }
@@ -359,7 +367,8 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
         "comment" => COMMENT_KINDS.contains(&keywords),
         "insert" => payload.get("directory").is_none_or(Value::is_null),
         "alter_table" => {
-            actions_allowed(payload, ALTER_TABLE_ACTIONS) && partition_actions_allowed(payload)
+            (actions_allowed(payload, ALTER_TABLE_ACTIONS) || partition_location_allowed(payload))
+                && partition_actions_allowed(payload)
         }
         "cache" | "uncache" => payload
             .pointer("/table/name")
@@ -401,14 +410,14 @@ fn statement_problem(tree: &Value, scope: Scope) -> Option<String> {
 
 /// Whether `CREATE FUNCTION` creates a SQL function the case names as its own, unqualified, so its calls reach it alone.
 fn function_allowed(payload: &Value) -> bool {
-    payload
+    let sql = payload
         .get("language")
         .and_then(Value::as_str)
         .is_none_or(|language| language.eq_ignore_ascii_case(SQL_LANGUAGE))
         && payload
             .get("body")
-            .is_some_and(|body| body.get(SQL_FUNCTION_BODY).is_some())
-        && created_function(payload).is_some()
+            .is_some_and(|body| body.get(SQL_FUNCTION_BODY).is_some());
+    (sql || class_function_allowed(payload)) && created_function(payload).is_some()
 }
 
 /// The function a `CREATE FUNCTION` payload creates, if it is one the case names as its own: unqualified, `f` or `f<n>`.
@@ -468,6 +477,7 @@ fn setting_allowed(payload: &Value, case_returning: bool, returning: bool) -> bo
         let named = name(item);
         item.get("kind").is_some_and(|kind| !kind.is_null())
             || valued && named.as_deref().is_some_and(is_effect_setting)
+            || path_setting_allowed(item)
             || !valued
                 && returning
                 && item.pointer("/name/identifier/name").is_some()
@@ -549,6 +559,7 @@ fn partition_actions_allowed(payload: &Value) -> bool {
                     .get(0)
                     .and_then(Value::as_str)
                     .is_some_and(|name| PARTITION_PROPERTIES.contains(&name))
+                    || mask_property_allowed(property)
             })
 }
 
@@ -748,6 +759,12 @@ fn materialized_view_operand_allowed(operand: &Value) -> bool {
     else {
         return false;
     };
+    let given = operand
+        .pointer("/property/value")
+        .filter(|value| !value.is_null());
+    if column_operand_allowed(option, given) {
+        return true;
+    }
     match operand
         .pointer("/property/value")
         .filter(|value| !value.is_null())

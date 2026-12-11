@@ -407,6 +407,9 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 	  --python $(VERIFY_PYTHON) $(REPLAY_FLAGS) \
 	  $(call convert_paths,snowflake) --audit-results $(call convert_dir,snowflake,repeats) \
 	  --translation-statements $(TRANSLATION_STATEMENTS) --sql-sizes $(SQL_SIZES)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel audit --compare \
+	  $(call convert_paths,snowflake) --audit-results $(call convert_dir,snowflake,repeats) > target/audit-snowflake.txt \
+	  || { grep -v '  matched  ' target/audit-snowflake.txt; exit 1; }
 	$(MAKE) translation-results
 	$(MAKE) sql-sizes
 	@set -e; for dialect in $(VERIFY_DIALECTS); do $(MAKE) --no-print-directory verify-dialect DIALECT=$$dialect; done
@@ -414,7 +417,7 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 # The other source dialects' recorded translations, each replayed under its own policy and measured
 # against coverage/translation-<dialect>/results-baseline.json and the baseline at RESULTS_BASE.
 # Rules and equivalences are Snowflake's, so --require-verified applies to its replay only.
-VERIFY_DIALECTS ?= databricks postgres sqlite bigquery
+VERIFY_DIALECTS ?= databricks postgres sqlite bigquery duckdb clickhouse
 DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
 DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 # A dialect's verify also writes the bytes of DuckDB SQL each converted case emits. A dialect opts into
@@ -423,6 +426,11 @@ DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 DIALECT_SQL_SIZES = target/sql-sizes-$(DIALECT).json
 DIALECT_SQL_SIZE_BASELINE = coverage/sql-size/baseline-$(DIALECT).json
 DIALECT_SQL_SIZE_BASE_FILE = target/sql-size-base-$(DIALECT).json
+# The audit compares each recorded case's repeat with its stored result; a dialect's
+# coverage/translation-<dialect>/nondeterministic.toml names the cases that read the clock or otherwise
+# change between recordings, which it lists as exempt with the reason, counts apart and never counts as
+# matched. Every case that is not matched is printed.
+DIALECT_NONDETERMINISTIC = $(if $(wildcard coverage/translation-$(DIALECT)/nondeterministic.toml),--nondeterministic coverage/translation-$(DIALECT)/nondeterministic.toml)
 DIALECT_REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE:.json=-$(DIALECT).json) \
   --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest --dialect $(DIALECT)))
 verify-dialect: python-module gate-build
@@ -430,6 +438,11 @@ verify-dialect: python-module gate-build
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
 	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml --python $(VERIFY_PYTHON) $(DIALECT_REPLAY_FLAGS) \
 	  $(call convert_paths,$(DIALECT)) --translation-statements $(DIALECT_STATEMENTS) --sql-sizes $(DIALECT_SQL_SIZES)
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel audit --compare \
+	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml $(call convert_paths,$(DIALECT)) \
+	  --audit-results $(call convert_dir,$(DIALECT),repeats) $(DIALECT_NONDETERMINISTIC) > target/audit-$(DIALECT).txt \
+	  || { grep -v '  matched  ' target/audit-$(DIALECT).txt; exit 1; }
+	@grep -v '  matched  ' target/audit-$(DIALECT).txt || true
 	@if git show $(RESULTS_BASE):coverage/translation-$(DIALECT)/results-baseline.json > $(DIALECT_RESULTS_BASE_FILE) 2>/dev/null; \
 	  then against="--against $(DIALECT_RESULTS_BASE_FILE)"; \
 	  else echo "verify-dialect: $(RESULTS_BASE) has no $(DIALECT) baseline; checking the committed one only"; against=; fi; \
@@ -609,10 +622,17 @@ SQLITE_RESULTS_ROOTS = --root $(call suite_dir,syntax,sqlite) \
 # The same for BigQuery, whose translation files are coverage/translation-bigquery.
 BIGQUERY_RESULTS_ROOTS = --root $(call suite_dir,syntax,bigquery) \
   --evidence $(call syntax_evidence_dir,bigquery) --cases $(call convert_dir,bigquery,cases)
+# The same for DuckDB, whose cases are converted to BigQuery; its translation files are
+# coverage/translation-duckdb.
+DUCKDB_RESULTS_ROOTS = --root $(call suite_dir,syntax,duckdb) \
+  --evidence $(call syntax_evidence_dir,duckdb) --cases $(call convert_dir,duckdb,cases)
 
 # Every case's hash, which `sqlbabel pending --hashes` lists so the Databricks and PostgreSQL
 # obligation builds can read each generated error-parity case's source receipt.
 OBLIGATION_HASHES = target/obligation-hashes
+# The same for ClickHouse, whose translation files are coverage/translation-clickhouse.
+CLICKHOUSE_RESULTS_ROOTS = --root $(call suite_dir,syntax,clickhouse) \
+  --evidence $(call syntax_evidence_dir,clickhouse) --cases $(call convert_dir,clickhouse,cases)
 
 # The translation files and every case they cite, read from RESULTS_ROOTS as translation-results
 # reads them, without a replay; check-ci runs it so a gate without verify-recorded still reads them.
@@ -636,6 +656,10 @@ translation-files: gate-build python-module
 	uv run python -m scripts.build_translation_obligations_sqlite --check --cases $(call convert_dir,sqlite,cases)
 	$(GATE_DIR)/syntax-coverage results --files-only $(BIGQUERY_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_bigquery --check --cases $(call convert_dir,bigquery,cases)
+	$(GATE_DIR)/syntax-coverage results --files-only $(DUCKDB_RESULTS_ROOTS)
+	uv run python -m scripts.build_translation_obligations_duckdb --check --cases $(call convert_dir,duckdb,cases)
+	$(GATE_DIR)/syntax-coverage results --files-only $(CLICKHOUSE_RESULTS_ROOTS)
+	uv run python -m scripts.build_translation_obligations_clickhouse --check --cases $(call convert_dir,clickhouse,cases)
 
 # The result-matching measure over the statements verify wrote, under the policy verify judged them
 # by; see verify-recorded.

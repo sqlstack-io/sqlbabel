@@ -47,6 +47,7 @@ fn typed(data_type: DatabricksType) -> Emitted {
         sql: String::new(),
         data_type,
         literal: None,
+        srid: None,
     }
 }
 

@@ -74,6 +74,7 @@ impl Parser {
             as_json: false,
             params: Vec::new(),
             short_form: false,
+            options: Vec::new(),
         })))
     }
 
@@ -95,6 +96,7 @@ impl Parser {
                 as_json: false,
                 params: Vec::new(),
                 short_form: false,
+                options: Vec::new(),
             }))));
         }
         let as_resource = self.match_text_seq(&["AS", "RESOURCE"]);
@@ -169,6 +171,7 @@ impl Parser {
             as_json: false,
             params: Vec::new(),
             short_form: false,
+            options: Vec::new(),
         }))))
     }
 

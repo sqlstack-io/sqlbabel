@@ -1,8 +1,7 @@
 //! A query to DuckDB: the input fixture, one query block over it, and its clauses.
 
 use serde_json::Value;
-use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_blocks::semi_structured::main::json_output::json_output;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -15,7 +14,9 @@ use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
+use crate::databricks::conversion::_helpers::functions::numbers::java_digits_text;
 use crate::databricks::conversion::_helpers::functions::structs::{rendered_fields, struct_text};
+use crate::databricks::conversion::_helpers::functions::variants::variant_text;
 use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
 };
@@ -32,9 +33,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
-    CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
-    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS,
-    SELECT_RULE, SET_OPERATION_RULE, UNION_KIND, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
+    CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_LEAST_NORMAL, FLOAT_TEXT_DIGITS,
+    FLOAT_TEXT_ERROR, FUNCTION_KIND, IDENTIFIER_NAME, JAVA_FLOAT_TEXT_LIMIT, LAMBDA_ELEMENT,
+    LOWER_CASE_COLLATION, LOWER_CASE_READ, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
+    SET_OPERATION_RULE, SHAPE_EQUALITY, SHAPE_RESULT_ERROR, SHAPE_TEXT_DIVERGENCE, UNION_KIND,
+    VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -239,6 +242,7 @@ fn select(
             .find_map(|(_, emitted)| match emitted.data_type {
                 DatabricksType::CalendarInterval => Some(CALENDAR_EQUALITY),
                 DatabricksType::LowerCaseString => Some(LOWER_CASE_READ),
+                shape if shape.is_shape() => Some(SHAPE_EQUALITY),
                 _ => None,
             })
     {
@@ -433,7 +437,8 @@ fn set_operation(
                     | DatabricksType::Map(..)
                     | DatabricksType::Struct(_)
                     | DatabricksType::Variant
-            ) || matches!(data_type, DatabricksType::Array(element) if element.is_float())
+            ) || data_type.is_shape()
+                || matches!(data_type, DatabricksType::Array(element) if element.is_float())
         })
     {
         return Err(refused(
@@ -481,7 +486,7 @@ fn set_operation(
     Ok((sql, columns))
 }
 
-/// A result column as Databricks returns it: an array as a JSON list of each element's text, an interval as its text, VOID as text NULLs.
+/// A result column as Databricks returns it: an array as a JSON list of each element's text, a FLOAT's as Java writes it, an interval as its text, VOID as text NULLs.
 fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
     if let Some(text) = interval_text(emitted) {
         return text;
@@ -493,6 +498,11 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
              ELSE CAST(to_json({x}) AS VARCHAR) END",
             x = emitted.sql
         ),
+        DatabricksType::Array(Element::Float) => format!(
+            "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}: {})) AS VARCHAR)",
+            emitted.sql,
+            float_text(LAMBDA_ELEMENT)
+        ),
         DatabricksType::Array(_) => format!(
             "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}: CAST({LAMBDA_ELEMENT} AS VARCHAR))) AS VARCHAR)",
             emitted.sql
@@ -500,17 +510,29 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
         DatabricksType::Struct(fields) => struct_text(&emitted.sql, fields),
         DatabricksType::Variant => variant_text(&emitted.sql, log),
+        shape if shape.is_shape() => {
+            log.divergence(SHAPE_TEXT_DIVERGENCE, &shape_key(shape));
+            format!(
+                "(CASE WHEN {} IS NULL THEN NULL ELSE CAST(error('{SHAPE_RESULT_ERROR}') AS VARCHAR) END)",
+                emitted.sql
+            )
+        }
         DatabricksType::Null => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
 }
 
-/// A VARIANT as Databricks returns it: JSON with keys in byte order at every depth, raising for a string escape other than a quote, backslash, line feed or tab, which no recording shows Databricks writing.
-fn variant_text(variant: &str, log: &ProvenanceLog) -> String {
-    let text = format!("CAST({} AS VARCHAR)", json_output(variant, log));
+/// The FLOAT `f` as Java's Float.toString writes it, its shortest digits plain from 10^-3 to 10^7 else as `d.dE<n>`; raising where Java can keep more digits (from 2^24, for subnormals and for powers of two below 10^-3) and for NaN, infinities and -0.0, which no recording shows in an array.
+fn float_text(f: &str) -> String {
+    let text = java_digits_text(f, "FLOAT", FLOAT_TEXT_DIGITS);
     format!(
-        "(CASE WHEN regexp_matches({text}, '\\\\[bfru]|\\x7f') THEN {raise} ELSE {text} END)",
-        raise = raised(VARIANT_ESCAPE_ERROR)
+        "(CASE WHEN {f} IS NULL THEN NULL \
+         WHEN NOT isfinite({f}) OR abs({f}) >= {JAVA_FLOAT_TEXT_LIMIT} OR ({f} = 0 AND signbit({f})) \
+         OR ({f} <> 0 AND (abs({f}) < {FLOAT_LEAST_NORMAL} \
+         OR (abs({f}) < 1e-3 AND CAST(abs({f}) AS DOUBLE) = power(2.0, round(log2(abs({f}))))))) \
+         THEN CAST(error('{FLOAT_TEXT_ERROR}') AS VARCHAR) \
+         WHEN {f} = 0 THEN '0.0' \
+         ELSE (CASE WHEN {f} < 0 THEN '-' ELSE '' END) || ({text}) END)"
     )
 }
 
@@ -1220,7 +1242,9 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         },
     };
     let untyped = named.iter().find(|(_, emitted)| match emitted.data_type {
-        DatabricksType::Array(element) => !RENDERED_ELEMENTS.contains(&element),
+        DatabricksType::Array(element) => {
+            element != Element::Float && !RENDERED_ELEMENTS.contains(&element)
+        }
         DatabricksType::Map(Element::Null, Element::Null) => false,
         DatabricksType::Map(key, value) => {
             !RENDERED_ELEMENTS.contains(&key) || !RENDERED_ELEMENTS.contains(&value)
@@ -1337,6 +1361,7 @@ fn positioned(scope: &Scope, position: usize) -> Result<Emitted, Refusal> {
     Ok(Emitted {
         sql: position.to_string(),
         literal: None,
+        srid: None,
         ..output.clone()
     })
 }
@@ -1364,6 +1389,9 @@ fn item(key: Emitted, ordered: &Payload) -> Result<String, Refusal> {
             "order_by",
             "Databricks rejects ordering by a map".to_owned(),
         ));
+    }
+    if key.data_type.is_shape() {
+        return Err(refused("order_by", SHAPE_EQUALITY.to_owned()));
     }
     if key.data_type == DatabricksType::CalendarInterval {
         return Err(refused(
@@ -1477,4 +1505,13 @@ fn relation_columns(scope: &Scope, relation: &str) -> Result<Vec<(String, Emitte
 /// Whether `names` holds `name`, compared without case.
 fn listed(names: &[String], name: &str) -> bool {
     names.iter().any(|listed| listed.eq_ignore_ascii_case(name))
+}
+
+/// The cast key of the shape type `shape`, GEOMETRY or GEOGRAPHY, whose result column raises.
+fn shape_key(shape: DatabricksType) -> String {
+    let name = match shape {
+        DatabricksType::Geography(_) => "GEOGRAPHY",
+        _ => "GEOMETRY",
+    };
+    Construct::new(ConstructFamily::Cast, name).key()
 }

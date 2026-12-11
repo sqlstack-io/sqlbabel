@@ -19,9 +19,10 @@ forms = ["db.query.select-values.values"]
 constructs = ["spelling:select_without_from"]
 forms = ["db.query.select-values.select"]
 
+# Every SELECT has a column list: the clause SELECT [ ALL | DISTINCT ] followed by expressions or a star.
 [[link]]
 constructs = ["node:select"]
-forms = ["db.query.select"]
+forms = ["db.query.select", "db.query.select-column-list"]
 
 [[link]]
 constructs = ["node:star"]
@@ -139,6 +140,11 @@ forms = ["db.query.select-lateral-view"]
 
 [[link]]
 constructs = ["node:lateral"]
+forms = ["db.query.select-table-reference"]
+
+# STREAM before a table name or a table-valued function, as a streaming table's query reads its source.
+[[link]]
+constructs = ["node:stream"]
 forms = ["db.query.select-table-reference"]
 
 [[link]]
@@ -840,6 +846,16 @@ forms = ["db.dml.delete-from"]
 constructs = ["node:merge"]
 forms = ["db.dml.merge-into"]
 
+# COPY INTO with a WITH (CREDENTIAL ...) target is the same node, so it links here too; its statement
+# key links its own form.
+[[link]]
+constructs = ["node:copy"]
+forms = ["db.dml.copy-into"]
+
+[[link]]
+constructs = ["node:load_data"]
+forms = ["db.dml.load"]
+
 [[link]]
 constructs = ["node:truncate"]
 forms = ["db.ddl.truncate-table"]
@@ -1043,6 +1059,14 @@ forms = ["db.transaction_session.timezone", "db.transaction_session.conf-mgmt-se
 [[no_form]]
 constructs = ["node:create_table", "node:alter_table", "node:insert", "node:utility_statement", "node:set_statement"]
 reason = "One statement node covers several documented forms: CREATE TABLE with or without LIKE and its clauses, each ALTER TABLE action, each INSERT spelling, the transaction statements and DROP TEMPORARY VARIABLE, and SET of a variable or the time zone. They link by the reader's statement keys (spelling:stmt_*)."
+
+[[no_form]]
+constructs = ["node:masking_policy_column_constraint"]
+reason = "A column MASK clause is part of a column definition in CREATE TABLE and of ALTER TABLE ... ALTER COLUMN SET MASK, which link by their statement keys."
+
+[[no_form]]
+constructs = ["node:undrop"]
+reason = "UNDROP by name is one node whether it names a table, a materialized view or a volume; so the node links no form; UNDROP VOLUME, by name or WITH ID, links by its statement key."
 
 [[no_form]]
 constructs = ["node:column_def", "node:data_type"]
@@ -1447,6 +1471,18 @@ constructs = ["spelling:stmt_describe_table"]
 forms = ["db.utility.describe-table"]
 
 [[link]]
+constructs = ["spelling:stmt_describe_volume"]
+forms = ["db.utility.describe-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_materialized_view_column"]
+forms = ["db.ddl.alter-materialized-view.column-comment-set-mask"]
+
+[[link]]
+constructs = ["spelling:stmt_create_function_class"]
+forms = ["db.ddl.create-function"]
+
+[[link]]
 constructs = ["spelling:stmt_use_catalog"]
 forms = ["db.transaction_session.use-catalog"]
 
@@ -1521,6 +1557,18 @@ forms = ["db.utility.describe-schema"]
 [[link]]
 constructs = ["syntax:stmt_describe_table"]
 forms = ["db.utility.describe-table"]
+
+[[link]]
+constructs = ["syntax:stmt_describe_volume"]
+forms = ["db.utility.describe-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_materialized_view_column"]
+forms = ["db.ddl.alter-materialized-view.column-comment-set-mask"]
+
+[[link]]
+constructs = ["syntax:stmt_create_function_class"]
+forms = ["db.ddl.create-function"]
 
 [[link]]
 constructs = ["syntax:stmt_use_catalog"]
@@ -1630,6 +1678,102 @@ forms = ["db.ddl.create-catalog.catalog"]
 [[link]]
 constructs = ["spelling:stmt_drop_catalog"]
 forms = ["db.ddl.drop-catalog"]
+
+[[link]]
+constructs = ["spelling:stmt_create_volume"]
+forms = ["db.ddl.create-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_volume"]
+forms = ["db.ddl.alter-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_volume"]
+forms = ["db.ddl.drop-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_create_streaming_table"]
+forms = ["db.ddl.create-streaming-table"]
+
+[[link]]
+constructs = ["spelling:stmt_create_streaming_table_auto_cdc"]
+forms = ["db.ddl.create-streaming-table-auto-cdc"]
+
+[[link]]
+constructs = ["spelling:stmt_create_streaming_table_auto_cdc_snapshot"]
+forms = ["db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot"]
+
+[[link]]
+constructs = ["spelling:stmt_list"]
+forms = ["db.utility.list"]
+
+[[link]]
+constructs = ["spelling:stmt_show_policies"]
+forms = ["db.utility.show-policies"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_streaming_table"]
+forms = ["db.ddl.alter-streaming-table.streaming-table-add-alter"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_streaming_table_column"]
+forms = ["db.ddl.alter-streaming-table.column-comment-set-mask"]
+
+[[link]]
+constructs = ["spelling:stmt_undrop_volume"]
+forms = ["db.ddl.undrop-volume"]
+
+[[link]]
+constructs = ["spelling:stmt_copy_into_target_credential"]
+forms = ["db.dml.copy-into.target-credential"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_overwrite_directory"]
+forms = ["db.dml.insert-overwrite-directory"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_overwrite_directory_hive"]
+forms = ["db.dml.insert-overwrite-directory-hive"]
+
+[[link]]
+constructs = ["spelling:stmt_refresh_resource"]
+forms = ["db.utility.cache-refresh"]
+
+[[link]]
+constructs = ["spelling:stmt_put_into"]
+forms = ["db.utility.connector-put-into"]
+
+[[link]]
+constructs = ["spelling:stmt_get"]
+forms = ["db.utility.connector-get"]
+
+[[link]]
+constructs = ["spelling:stmt_remove"]
+forms = ["db.utility.connector-remove"]
+
+[[link]]
+constructs = ["spelling:stmt_show_volumes"]
+forms = ["db.utility.show-volumes"]
+
+[[link]]
+constructs = ["spelling:stmt_show_volumes_dropped"]
+forms = ["db.utility.show-volumes-dropped"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_column_mask"]
+forms = ["db.ddl.alter-table-manage-column.alter-change-set-mask"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_partition_set_location"]
+forms = ["db.ddl.alter-table-manage-partition.partition-set-location"]
+
+[[link]]
+constructs = ["spelling:stmt_show_table"]
+forms = ["db.utility.show-table"]
+
+[[link]]
+constructs = ["spelling:stmt_set_path"]
+forms = ["db.transaction_session.conf-mgmt-set-path"]
 
 [[link]]
 constructs = ["spelling:stmt_create_schema"]
@@ -1742,6 +1886,102 @@ forms = ["db.ddl.create-catalog.catalog"]
 [[link]]
 constructs = ["syntax:stmt_drop_catalog"]
 forms = ["db.ddl.drop-catalog"]
+
+[[link]]
+constructs = ["syntax:stmt_create_volume"]
+forms = ["db.ddl.create-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_volume"]
+forms = ["db.ddl.alter-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_volume"]
+forms = ["db.ddl.drop-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_create_streaming_table"]
+forms = ["db.ddl.create-streaming-table"]
+
+[[link]]
+constructs = ["syntax:stmt_create_streaming_table_auto_cdc"]
+forms = ["db.ddl.create-streaming-table-auto-cdc"]
+
+[[link]]
+constructs = ["syntax:stmt_create_streaming_table_auto_cdc_snapshot"]
+forms = ["db.ddl.create-streaming-table-auto-cdc.create-streaming-table-auto-cdc-from-snapshot"]
+
+[[link]]
+constructs = ["syntax:stmt_list"]
+forms = ["db.utility.list"]
+
+[[link]]
+constructs = ["syntax:stmt_show_policies"]
+forms = ["db.utility.show-policies"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_streaming_table"]
+forms = ["db.ddl.alter-streaming-table.streaming-table-add-alter"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_streaming_table_column"]
+forms = ["db.ddl.alter-streaming-table.column-comment-set-mask"]
+
+[[link]]
+constructs = ["syntax:stmt_undrop_volume"]
+forms = ["db.ddl.undrop-volume"]
+
+[[link]]
+constructs = ["syntax:stmt_copy_into_target_credential"]
+forms = ["db.dml.copy-into.target-credential"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_overwrite_directory"]
+forms = ["db.dml.insert-overwrite-directory"]
+
+[[link]]
+constructs = ["syntax:stmt_insert_overwrite_directory_hive"]
+forms = ["db.dml.insert-overwrite-directory-hive"]
+
+[[link]]
+constructs = ["syntax:stmt_refresh_resource"]
+forms = ["db.utility.cache-refresh"]
+
+[[link]]
+constructs = ["syntax:stmt_put_into"]
+forms = ["db.utility.connector-put-into"]
+
+[[link]]
+constructs = ["syntax:stmt_get"]
+forms = ["db.utility.connector-get"]
+
+[[link]]
+constructs = ["syntax:stmt_remove"]
+forms = ["db.utility.connector-remove"]
+
+[[link]]
+constructs = ["syntax:stmt_show_volumes"]
+forms = ["db.utility.show-volumes"]
+
+[[link]]
+constructs = ["syntax:stmt_show_volumes_dropped"]
+forms = ["db.utility.show-volumes-dropped"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_column_mask"]
+forms = ["db.ddl.alter-table-manage-column.alter-change-set-mask"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_table_partition_set_location"]
+forms = ["db.ddl.alter-table-manage-partition.partition-set-location"]
+
+[[link]]
+constructs = ["syntax:stmt_show_table"]
+forms = ["db.utility.show-table"]
+
+[[link]]
+constructs = ["syntax:stmt_set_path"]
+forms = ["db.transaction_session.conf-mgmt-set-path"]
 
 [[link]]
 constructs = ["syntax:stmt_create_schema"]

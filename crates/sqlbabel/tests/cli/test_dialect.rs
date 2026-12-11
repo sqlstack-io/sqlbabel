@@ -1,10 +1,137 @@
 use crate::helpers::{
-    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_convert,
+    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_beside_policy,
+    run_convert, run_with_input,
 };
 use crate::test_types::{
-    ChainValueTestCase, ConvertTestCase, DialectReportTestCase, EpochCountTestCase,
-    JvmLimitTestCase, RunErrorTestCase, ScriptTestCase, StrictModeTestCase, ZoneScriptTestCase,
+    CaseMappingTestCase, ChainValueTestCase, ConvertTestCase, DialectReportTestCase,
+    DiscoveredConfigTestCase, EpochCountTestCase, JsonNumberTestCase, JvmLimitTestCase,
+    RunErrorTestCase, ScriptTestCase, StrictModeTestCase, ZoneScriptTestCase,
 };
+
+/// One `[allow]` naming known differences of Snowflake, Databricks and PostgreSQL.
+const SHARED_ALLOW: &str =
+    "[allow]\nhash = true\nsin_last_place = false\nempty_bit_string = false\n";
+/// A PostgreSQL cast whose conversion relies on `empty_bit_string`.
+const BIT_STRING_CAST: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST('abc' AS text))) AS input(ordinal, x1)) SELECT CAST(x1 AS bit varying) AS r FROM input ORDER BY ordinal";
+
+#[test]
+fn given_a_sqlbabel_toml_in_the_folder_when_converting_any_dialect_then_each_applies_the_allowances_and_settings_it_knows()
+ {
+    let test_cases = [
+        DiscoveredConfigTestCase {
+            description: "Databricks applies its own name from a shared [allow]",
+            config: SHARED_ALLOW,
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "`sin_last_place`, which the policy refuses",
+            expected_exit_code: Some(1),
+        },
+        DiscoveredConfigTestCase {
+            description: "PostgreSQL applies its own name from the same [allow]",
+            config: SHARED_ALLOW,
+            sql: BIT_STRING_CAST,
+            flags: &["--dialect", "postgres"],
+            mention: "`empty_bit_string`, which the policy refuses",
+            expected_exit_code: Some(1),
+        },
+        DiscoveredConfigTestCase {
+            description: "Snowflake applies hash from the same [allow] and ignores the other dialects' names",
+            config: SHARED_ALLOW,
+            sql: "SELECT HASH(1) AS h",
+            flags: &[],
+            mention: "1 known difference allowed: hash",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "--no-config ignores the folder's file",
+            config: SHARED_ALLOW,
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks", "--no-config"],
+            mention: "1 known difference allowed: sin_last_place",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "the report names the discovered file as what allowed a difference",
+            config: "[allow]\nsin_last_place = true\n",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks", "--json"],
+            mention: "\"allowed_by\": \"the project's sqlbabel.toml\"",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "--strict refuses what the file allows",
+            config: "[allow]\nsin_last_place = true\n",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`sin_last_place`, which the policy refuses",
+            expected_exit_code: Some(1),
+        },
+        DiscoveredConfigTestCase {
+            description: "a name no dialect knows is refused with the nearest one",
+            config: "[allow]\nsin_last_plcae = true\n",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "[allow] names no known difference `sin_last_plcae`; did you mean `sin_last_place`?",
+            expected_exit_code: Some(2),
+        },
+        DiscoveredConfigTestCase {
+            description: "a session setting the dialect declares confirms its assumption under --strict",
+            config: "[project.session]\nTIMEZONE = \"UTC\"\nWEEK_START = 1\n",
+            sql: "SELECT current_timezone() AS z",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "done, converted",
+            expected_exit_code: Some(0),
+        },
+        DiscoveredConfigTestCase {
+            description: "a declared session setting the dialect refuses names the file and the key",
+            config: "[project.session]\nTIMEZONE = \"America/New_York\"\n",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "the project's sqlbabel.toml sets [project.session] TIMEZONE = America/New_York: \
+                      Databricks conversions are proven only in UTC; give UTC or Etc/UTC, as the \
+                      Databricks session reports it, or pass --no-config, or --config with another file",
+            expected_exit_code: Some(2),
+        },
+        DiscoveredConfigTestCase {
+            description: "a --config file the dialect refuses a setting of is named by its path",
+            config: "[project.session]\nTIMEZONE = \"America/New_York\"\n",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "databricks", "--config", "./sqlbabel.toml"],
+            mention: "./sqlbabel.toml sets [project.session] TIMEZONE = America/New_York",
+            expected_exit_code: Some(2),
+        },
+        DiscoveredConfigTestCase {
+            description: "session settings a dialect does not declare are ignored",
+            config: "[project.session]\nTIMEZONE = \"UTC\"\nWEEK_START = 1\n",
+            sql: BIT_STRING_CAST,
+            flags: &["--dialect", "postgres"],
+            mention: "done, converted",
+            expected_exit_code: Some(0),
+        },
+    ];
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        std::fs::write(directory.path().join("sqlbabel.toml"), test_case.config)
+            .expect("configuration written");
+        let arguments: Vec<&str> = ["convert"]
+            .into_iter()
+            .chain(test_case.flags.iter().copied())
+            .collect();
+
+        let (exit_code, stdout, stderr) =
+            run_with_input(directory.path(), &arguments, test_case.sql);
+
+        assert_eq!(
+            (
+                exit_code,
+                format!("{stdout}{stderr}").contains(test_case.mention)
+            ),
+            (test_case.expected_exit_code, true),
+            "{}: {stdout}{stderr}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_duckdb_reads_it_as_databricks_casts_it()
@@ -269,6 +396,201 @@ fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_a
             description: "text that starts with a JSON value and goes on raises, as Databricks reads only that value",
             sql: "SELECT try_parse_json(s) AS r FROM VALUES ('true]') AS t(s)",
             expected_mention: "json_fidelity",
+        },
+        RunErrorTestCase {
+            description: "FROM_JSON raises for a TIMESTAMP field at hour 24, which Databricks reads as malformed",
+            sql: "SELECT from_json(s, 't TIMESTAMP') AS r FROM VALUES ('{\"t\":\"2024-01-01 24:00:00\"}') AS t(s)",
+            expected_mention: "FROM_JSON of a field holding JSON no recording shows",
+        },
+        RunErrorTestCase {
+            description: "FROM_JSON raises for a DATE field in year 0000",
+            sql: "SELECT from_json(s, 'd DATE') AS r FROM VALUES ('{\"d\":\"0000-01-01\"}') AS t(s)",
+            expected_mention: "FROM_JSON of a field holding JSON no recording shows",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_from_csv_with_a_separator_or_typed_fields_when_running_then_duckdb_reads_what_databricks_reads()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "a sep option splits fields at it, leaving a comma inside a field",
+            sql: "SELECT from_csv('1;x,y', 'a INT, b STRING', map('sep', ';')).b AS r",
+            expected_value: "Text(\"x,y\")",
+        },
+        ChainValueTestCase {
+            description: "a BOOLEAN field reads true or false in any case",
+            sql: "SELECT from_csv('FALSE', 'b BOOLEAN').b AS r",
+            expected_value: "Boolean(false)",
+        },
+        ChainValueTestCase {
+            description: "a DATE field reads a one-digit month",
+            sql: "SELECT CAST(from_csv('2024-2-29', 'd DATE').d AS STRING) AS r",
+            expected_value: "Text(\"2024-02-29\")",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+    let raising = [
+        RunErrorTestCase {
+            description: "a BOOLEAN field of other text raises, as no recording shows Databricks reading it",
+            sql: "SELECT from_csv('yes', 'b BOOLEAN') AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV",
+        },
+        RunErrorTestCase {
+            description: "a DATE field of a day the month lacks raises",
+            sql: "SELECT from_csv('2023-02-29', 'd DATE') AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV",
+        },
+        RunErrorTestCase {
+            description: "a DATE field in year 0000 raises",
+            sql: "SELECT from_csv('0000-01-01', 'd DATE') AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field at hour 24 raises",
+            sql: "SELECT from_csv('2024-01-01 24:00:00', 't TIMESTAMP') AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV",
+        },
+    ];
+    for test_case in raising {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_struct_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a DATE field in year 10000 raises rather than writing five digits",
+            sql: "SELECT named_struct('d', date_add(DATE'9999-12-31', 1)) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in year 10000 raises",
+            sql: "SELECT named_struct('t', timestamp_seconds(253402300800)) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in 45 BC raises, though DuckDB's year of it is 45",
+            sql: "SELECT named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0)) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_to_xml_of_text_woodstox_escapes_when_running_then_duckdb_raises_and_writes_other_text_as_it_is()
+ {
+    let test_cases = [ChainValueTestCase {
+        description: "a `>` inside the text, after no `]`, is written as it is, as the recordings show",
+        sql: "SELECT contains(to_xml(named_struct('a', 'a>b')), '<a>a>b</a>') AS r",
+        expected_value: "Boolean(true)",
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+    let raising = [
+        RunErrorTestCase {
+            description: "a `>` that starts the text, which Woodstox writes `&gt;`",
+            sql: "SELECT to_xml(named_struct('a', '>a')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a `>` after `]`, which Woodstox writes `&gt;`",
+            sql: "SELECT to_xml(named_struct('a', 'a]>b')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "an array element starting with `>`",
+            sql: "SELECT to_xml(named_struct('a', array('x', '>y'))) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a C1 control in element text, which Woodstox writes as a character reference",
+            sql: "SELECT to_xml(named_struct('a', 'a\u{85}b')) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+        RunErrorTestCase {
+            description: "a noncharacter in an attribute, which Woodstox writes as a character reference",
+            sql: "SELECT to_xml(named_struct('_id', 'a\u{ffff}b', 'b', 1)) AS r",
+            expected_mention: "no recording shows how Databricks reads or writes this CSV or XML value",
+        },
+    ];
+    for test_case in raising {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_to_xml_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a DATE field in 1 BC raises rather than writing a BC year",
+            sql: "SELECT to_xml(named_struct('d', make_date(0, 1, 1))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in 45 BC raises, though DuckDB's year of it is 45",
+            sql: "SELECT to_xml(named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in year 10000 raises rather than writing five digits",
+            sql: "SELECT to_xml(named_struct('t', timestamp_seconds(253402300800))) AS r",
+            expected_mention: "the year of the time is outside",
         },
     ];
     for test_case in test_cases {
@@ -596,6 +918,34 @@ fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_se
             sql: "SELECT 1 AS r",
             flags: &["--dialect", "bigquery", "--python-runtime"],
             mention: "--dialect bigquery takes no project",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "DuckDB writes BigQuery, checking a SMALLINT sum within its type as DuckDB does",
+            sql: "WITH input AS (SELECT 1 AS ordinal, CAST(7 AS SMALLINT) AS x1) SELECT x1 + 1 AS r FROM input ORDER BY ordinal",
+            flags: &["--dialect", "duckdb", "--target", "bigquery", "--strict"],
+            mention: "sqlbabel convert: done, converted\n",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses a DuckDB float function over a column, which BigQuery raises for outside its domain",
+            sql: "WITH input AS (SELECT 1 AS ordinal, CAST(2 AS DOUBLE) AS x1) SELECT sqrt(x1) AS r FROM input ORDER BY ordinal",
+            flags: &["--dialect", "duckdb", "--target", "bigquery", "--strict"],
+            mention: "`float_raise`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "DuckDB converts only to BigQuery",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "duckdb"],
+            mention: "--dialect duckdb takes --target bigquery",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "only DuckDB converts to BigQuery",
+            sql: "SELECT 1 AS r",
+            flags: &["--dialect", "bigquery", "--target", "bigquery"],
+            mention: "--target bigquery takes --dialect duckdb",
             expected_outcome: convert_outcome(2, false),
         },
         ConvertTestCase {
@@ -1043,12 +1393,69 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             sql: "SELECT is_variant_null(v) AS r FROM VALUES (parse_json('null')), (CAST(NULL AS VARIANT)) AS t(v)",
             expected_value: "Boolean(true), Boolean(false)",
         },
+        ChainValueTestCase {
+            description: "VARIANT_GET into DECIMAL(5,2) rounds half away from zero, and TRY_VARIANT_GET is NULL where it overflows",
+            sql: "SELECT try_variant_get(parse_json(s), '$', 'DECIMAL(5,2)') AS r FROM VALUES ('12.345'), ('-12.345'), ('1.5'), ('7'), ('999.995'), ('null') AS t(s)",
+            expected_value: "Decimal(Decimal { width: 5, scale: 2, value: 1235 }), Decimal(Decimal { width: 5, scale: 2, value: -1235 }), Decimal(Decimal { width: 5, scale: 2, value: 150 }), Decimal(Decimal { width: 5, scale: 2, value: 700 }), Null, Null",
+        },
+        ChainValueTestCase {
+            description: "VARIANT_GET into DOUBLE reads a whole number or plain decimal, NULL for JSON null",
+            sql: "SELECT variant_get(parse_json(s), '$', 'DOUBLE') AS r FROM VALUES ('1.5'), ('-7'), ('12.25'), ('null') AS t(s)",
+            expected_value: "Double(1.5), Double(-7.0), Double(12.25), Null",
+        },
+        ChainValueTestCase {
+            description: "VARIANT_GET into BOOLEAN reads a boolean, NULL where the path finds nothing",
+            sql: r#"SELECT variant_get(parse_json(s), '$.t', 'BOOLEAN') AS r FROM VALUES ('{"t":true}'), ('{"t":false}'), ('{}') AS t(s)"#,
+            expected_value: "Boolean(true), Boolean(false), Null",
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
             databricks_column(test_case.sql).as_deref(),
             Ok(test_case.expected_value),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_variant_get_of_a_value_it_cannot_read_when_running_then_duckdb_raises() {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "VARIANT_GET into DECIMAL(5,2) of a number past its precision raises Databricks's invalid-cast error",
+            sql: "SELECT variant_get(parse_json('123456.7'), '$', 'DECIMAL(5,2)') AS r",
+            expected_mention: "the variant value cannot be cast to the type asked for",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into DOUBLE of a string raises, as no recording shows Databricks casting it",
+            sql: "SELECT variant_get(parse_json('\"1.5\"'), '$', 'DOUBLE') AS r",
+            expected_mention: "no recording shows Databricks casting to DOUBLE",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into DOUBLE of an array raises, as no recording shows Databricks casting it",
+            sql: "SELECT variant_get(parse_json('[1]'), '$', 'DOUBLE') AS r",
+            expected_mention: "no recording shows Databricks casting to DOUBLE",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into BOOLEAN of a number raises, as no recording shows Databricks casting it",
+            sql: "SELECT variant_get(parse_json('1'), '$', 'BOOLEAN') AS r",
+            expected_mention: "no recording shows Databricks casting to BOOLEAN",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into DECIMAL of a string raises, as no recording shows Databricks casting it",
+            sql: "SELECT variant_get(parse_json('\"1.5\"'), '$', 'DECIMAL(5,2)') AS r",
+            expected_mention: "no recording shows Databricks casting to DECIMAL(5,2)",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
             test_case.description
         );
     }
@@ -1381,6 +1788,185 @@ fn given_a_databricks_zone_spelling_no_recording_covers_when_converting_strictly
             run_convert(test_case.sql, test_case.flags, test_case.mention),
             test_case.expected_outcome,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_duckdb_lower_and_upper_when_converting_to_bigquery_then_the_guard_stays_unless_case_mapping_is_allowed_outside_strict_mode()
+ {
+    let guarded = "SELECT IF(REGEXP_CONTAINS(x1, r'[";
+    let test_cases = [
+        CaseMappingTestCase {
+            description: "the defaults guard each call and note the characters once",
+            arguments: &["convert", "--dialect", "duckdb", "--target", "bigquery"],
+            policy_file: None,
+            expected_select: guarded,
+            expected_notes: 1,
+        },
+        CaseMappingTestCase {
+            description: "allowed case mapping writes plain LOWER and UPPER with no note",
+            arguments: &[
+                "convert",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+                "--config",
+                "sqlbabel.toml",
+            ],
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_case_mapping.toml"),
+            expected_select: "SELECT LOWER(x1) AS a, UPPER(x1) AS b, LOWER(UPPER(x1)) AS c ",
+            expected_notes: 0,
+        },
+        CaseMappingTestCase {
+            description: "--strict keeps the guard over the allowance",
+            arguments: &[
+                "convert",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+                "--strict",
+                "--config",
+                "sqlbabel.toml",
+            ],
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_case_mapping.toml"),
+            expected_select: guarded,
+            expected_notes: 1,
+        },
+    ];
+    for test_case in test_cases {
+        let (exit_code, stdout, stderr) = run_beside_policy(
+            test_case.arguments,
+            (
+                test_case.policy_file,
+                "WITH input AS (SELECT 1 AS ordinal, 'Ab' AS x1) SELECT lower(x1) AS a, upper(x1) AS b, lower(upper(x1)) AS c FROM input ORDER BY ordinal",
+            ),
+        );
+
+        assert_eq!(exit_code, Some(0), "{}: {stderr}", test_case.description);
+        assert!(
+            stdout.contains(test_case.expected_select),
+            "{}: {stdout}",
+            test_case.description
+        );
+        assert_eq!(
+            stderr.matches("note: lower and upper raise").count(),
+            test_case.expected_notes,
+            "{}: {stderr}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_duckdb_json_read_when_converting_to_bigquery_then_numbers_print_as_duckdbs_unless_json_number_text_is_allowed_outside_strict_mode()
+ {
+    let column = "WITH input AS (SELECT 1 AS ordinal, CAST('{\"a\": 2.50}' AS JSON) AS x1) SELECT x1 ->> '$.a' AS r FROM input ORDER BY ordinal";
+    let literal = "WITH input AS (SELECT 1 AS ordinal) SELECT CAST('{\"a\": 2.50}' AS JSON) ->> '$.a' AS r FROM input ORDER BY ordinal";
+    let allowed = &[
+        "convert",
+        "--dialect",
+        "duckdb",
+        "--target",
+        "bigquery",
+        "--config",
+        "sqlbabel.toml",
+    ];
+    let test_cases = [
+        JsonNumberTestCase {
+            description: "the defaults rewrite each number of a column's JSON and note it once",
+            arguments: &["convert", "--dialect", "duckdb", "--target", "bigquery"],
+            policy_file: None,
+            sql: column,
+            expected_select: "CASE WHEN REGEXP_CONTAINS(p, r'^-?[0-9]')",
+            expected_notes: 1,
+        },
+        JsonNumberTestCase {
+            description: "allowed json_number_text reads the stored text with no rewrite and no note",
+            arguments: allowed,
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_json_number_text.toml"),
+            sql: column,
+            expected_select: "ARRAY(SELECT CASE WHEN STARTS_WITH(p, '\"')",
+            expected_notes: 0,
+        },
+        JsonNumberTestCase {
+            description: "--strict ignores the allowance: a literal document folds to the text DuckDB prints",
+            arguments: &[
+                "convert",
+                "--dialect",
+                "duckdb",
+                "--target",
+                "bigquery",
+                "--strict",
+                "--config",
+                "sqlbabel.toml",
+            ],
+            policy_file: Some("crates/sqlbabel/tests/cli/fixtures/allow_json_number_text.toml"),
+            sql: literal,
+            expected_select: "SELECT '2.5' AS r ",
+            expected_notes: 0,
+        },
+    ];
+    for test_case in test_cases {
+        let (exit_code, stdout, stderr) =
+            run_beside_policy(test_case.arguments, (test_case.policy_file, test_case.sql));
+
+        assert_eq!(exit_code, Some(0), "{}: {stderr}", test_case.description);
+        assert!(
+            stdout.contains(test_case.expected_select),
+            "{}: {stdout}",
+            test_case.description
+        );
+        assert_eq!(
+            stderr.matches("note: JSON numbers are written").count(),
+            test_case.expected_notes,
+            "{}: {stderr}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_to_json_or_to_csv_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "TO_JSON of a DATE in 1 BC raises rather than writing a BC year",
+            sql: "SELECT to_json(named_struct('d', make_date(0, 1, 1))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "TO_JSON of a TIMESTAMP in 45 BC raises, though DuckDB's year of it is 45",
+            sql: "SELECT to_json(named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "TO_JSON of a TIMESTAMP in year 10000 raises rather than writing five digits",
+            sql: "SELECT to_json(named_struct('t', timestamp_seconds(253402300800))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "TO_CSV of a DATE in year 10000 raises",
+            sql: "SELECT to_csv(named_struct('d', date_add(DATE'9999-12-31', 1))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "TO_CSV of a TIMESTAMP in 45 BC raises",
+            sql: "SELECT to_csv(named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
             test_case.description
         );
     }

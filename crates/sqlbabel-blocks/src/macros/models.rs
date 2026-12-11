@@ -13,6 +13,27 @@ pub struct HelperMacro {
     pub explain: &'static str,
 }
 
+/// Whose JSON reader a read check stands in for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JsonReader {
+    /// Snowflake's: zero fractions read as whole numbers, and any exponent or -0.0 raises.
+    Snowflake,
+    /// Databricks's Jackson: exponents and zero fractions read as DuckDB reads them, -0.0 keeping its sign.
+    Databricks,
+    /// Databricks's Jackson read into a top-level ARRAY, which reads an object that repeats a top-level key as NULL.
+    DatabricksArray,
+}
+
+impl JsonReader {
+    /// The engine named in the read check's errors.
+    pub fn engine(self) -> &'static str {
+        match self {
+            Self::Snowflake => "Snowflake",
+            Self::Databricks | Self::DatabricksArray => "Databricks",
+        }
+    }
+}
+
 /// How the read check counts the brackets of text that may be unfinished JSON.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BracketCount {

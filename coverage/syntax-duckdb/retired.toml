@@ -595,3 +595,50 @@ ids = [
   "dd.functions.utility.equi-width-bins.o008",
   "dd.functions.utility.equi-width-bins.o013",
 ]
+
+[[retired]]
+retired_in = "59a91b9c296da6e1fc2e557875424df84ad22987"
+reason = "the Slicing prose writes an omitted end before a step as -, so the grammar now takes [ <end> ], <end> : <step> and - : <step> as three alternatives; the obligations derived from the old [ <end> ] [ : <step> ] branch no longer hold and are issued under new ids"
+ids = [
+  "dd.expressions.list.open-slice.o007",
+  "dd.expressions.list.open-slice.o008",
+  "dd.expressions.list.open-slice.o012",
+  "dd.expressions.list.open-slice.o013",
+  "dd.expressions.list.open-slice.o015",
+  "dd.expressions.list.open-slice.o017",
+]
+
+[[retired]]
+retired_in = "59a91b9c296da6e1fc2e557875424df84ad22987"
+reason = "numeric.md documents a trailing comma after the width (DECIMAL(10,)), so the scale after the comma is now optional; the obligations derived from [ , <scale> ] no longer hold and are issued under new ids"
+ids = [
+  "dd.expressions.numeric.decimal-type.o004",
+  "dd.expressions.numeric.decimal-type.o005",
+  "dd.expressions.numeric.decimal-type.o006",
+  "dd.expressions.numeric.decimal-type.o007",
+  "dd.expressions.numeric.decimal-type.o008",
+  "dd.expressions.numeric.decimal-type.o009",
+  "dd.expressions.numeric.decimal-type.o010",
+  "dd.expressions.numeric.decimal-type.o011",
+  "dd.expressions.numeric.decimal-type.o012",
+]
+
+[[retired]]
+retired_in = "374735e99684ce18a2c84ab42c1ac29355d473be"
+reason = "the SQL to/from JSON page says json_serialize_sql(varchar) takes optional parameters, so a reading makes each named parameter optional; the obligations derived from the grammar that required all four no longer hold and are issued under new ids"
+ids = [
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o002",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o003",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o004",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o005",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o006",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o007",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o008",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o009",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o010",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o011",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o012",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o013",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o014",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql.o015",
+]

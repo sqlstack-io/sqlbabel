@@ -1,0 +1,506 @@
+//! The rules of DuckDB conversion: their names, the messages their guards raise and the limits they keep.
+
+/// The deepest tree conversion walks.
+pub const MAX_TREE_DEPTH: usize = 128;
+/// The rule writing the input fixture: a `UNION ALL` of one-row `SELECT`s of typed constants.
+pub const FIXTURE_RULE: &str = "duckdb.fixture";
+/// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
+pub const QUERY_RULE: &str = "duckdb.query";
+/// The rule writing an aggregate over a group's rows.
+pub const AGGREGATE_RULE: &str = "duckdb.aggregate";
+/// The rule writing `GROUP BY`, its grouping sets and `HAVING`.
+pub const GROUPING_RULE: &str = "duckdb.grouping";
+/// The rule writing a window function over `OVER (...)`, `QUALIFY` and a named window written out in place.
+pub const WINDOW_RULE: &str = "duckdb.window";
+/// The rule writing a literal.
+pub const LITERAL_RULE: &str = "duckdb.literal";
+/// The rule writing `CAST`, `TRY_CAST` and `::`.
+pub const CAST_RULE: &str = "duckdb.cast";
+/// The rule writing DuckDB's lists as BigQuery's arrays.
+pub const LIST_RULE: &str = "duckdb.list";
+/// The rule writing DuckDB's STRUCTs as BigQuery's STRUCTs.
+pub const STRUCT_RULE: &str = "duckdb.struct";
+/// The type name a cast to a STRUCT or TUPLE serialises.
+pub const STRUCT_TYPE: &str = "struct";
+/// The divergence of a NULL list in a result column, which BigQuery returns as an empty array: the converted SQL raises there instead.
+pub const NULL_LIST_DIVERGENCE: &str = "null_list_raise";
+/// The guard's message where a result column's list is NULL, which BigQuery cannot return.
+pub const NULL_LIST_ERROR: &str =
+    "BigQuery returns a NULL array as an empty one, so a NULL list cannot be returned";
+/// The divergence of a NULL element in a result column's list, on which BigQuery raises its own error.
+pub const NULL_ELEMENT_DIVERGENCE: &str = "null_element_raise";
+/// The divergence of list_resize and repeat building their positions with GENERATE_ARRAY, which raises past 1,048,576 elements.
+pub const LIST_SIZE_DIVERGENCE: &str = "list_size_raise";
+/// The divergence of a recursive CTE BigQuery stops with an error after 500 iterations, where DuckDB keeps going.
+pub const RECURSION_DIVERGENCE: &str = "recursion_limit_raise";
+/// The divergence of a regex split raising on text that holds a NUL, the character the conversion splits at.
+pub const NUL_TEXT_DIVERGENCE: &str = "nul_text_raise";
+/// The guard's message where text split by a regular expression holds a NUL.
+pub const NUL_TEXT_ERROR: &str = "BigQuery splits text by a regular expression here only where the text holds no NUL character, and this text holds one";
+/// The guard's message where a vector function's list or array holds a NULL element, on which DuckDB raises.
+pub const VECTOR_NULL_ERROR: &str =
+    "Invalid Input Error: a vector function argument can not contain NULL values";
+/// The guard's message where a vector function's two lists differ in length, on which DuckDB raises.
+pub const VECTOR_DIMENSION_ERROR: &str = "Invalid Input Error: list dimensions must be equal";
+/// The guard's message where a vector function's elements are not all exact in every order of addition.
+pub const VECTOR_SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery computes this vector function as DuckDB does only where every element is a whole multiple of 2^-16 and each sum of squares or products stays below 2^20";
+/// The guard's message where a DOUBLE list sum or average is not exact in every order of addition.
+pub const LIST_SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery sums these DOUBLE elements as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37";
+/// The bound, 2^37, below which every sum of whole multiples of 2^-16 is exact.
+pub const EXACT_SUM_LIMIT: f64 = 137_438_953_472.0;
+/// The divergence of an integer list average, which DuckDB divides in long double and rounds again.
+pub const AVERAGE_ROUNDING_DIVERGENCE: &str = "average_rounding_raise";
+/// The guard's message where an integer list average might round twice in DuckDB.
+pub const AVERAGE_ROUNDING_ERROR: &str = "average_rounding_raise: BigQuery divides the sum of an integer list by its count as DuckDB does only for fewer than 2,048 elements summing below 2^53";
+/// The fewest elements whose integer average DuckDB's second rounding can change.
+pub const AVERAGE_COUNT_LIMIT: u32 = 2_048;
+/// The scale, 2^16, that makes every element a vector function sums exactly a whole number.
+pub const EXACT_VECTOR_SCALE: f64 = 65_536.0;
+/// The bound, 2^20, below which every sum of products of whole multiples of 2^-16 is exact.
+pub const EXACT_VECTOR_LIMIT: f64 = 1_048_576.0;
+/// The guard's message where a list cast to an array type has another length, on which DuckDB raises.
+pub const ARRAY_SIZE_ERROR: &str =
+    "Conversion Error: Cannot cast list with length other than the array size";
+/// The most elements a DuckDB array type holds.
+pub const MAX_ARRAY_SIZE: u64 = 100_000;
+/// The most elements BigQuery's GENERATE_ARRAY returns.
+pub const GENERATE_ARRAY_LIMIT: i128 = 1_048_576;
+/// The rule binding a lambda's parameters, or a comprehension's variables, to each element of a list.
+pub const LAMBDA_RULE: &str = "duckdb.lambda";
+/// Why `list_reduce` refuses.
+pub const LIST_REDUCE_REASON: &str = "BigQuery has no fold over an array, so no rule applies a lambda to each element and the result so far";
+/// Why `list_distinct` and `list_intersect` refuse: DuckDB's docs leave their order to its hash.
+pub const LIST_HASH_ORDER_REASON: &str = "DuckDB's documentation leaves the order of the elements open (\"Does not preserve the original order\"), so no rule writes the order DuckDB returns; within list_sort, length, list_unique or a containment test it converts";
+/// DuckDB's error where `list_select` or `list_where` reads a NULL in its second list, which the converted SQL raises too.
+pub const NULL_MASK_ERROR: &str =
+    "Invalid Input Error: NULLs are not allowed as list elements in the second input parameter.";
+/// DuckDB's error where `list_resize` is asked for a negative size.
+pub const RESIZE_NEGATIVE_ERROR: &str = "Conversion Error: list_resize cannot take a negative size";
+/// The most copies of a list `repeat` with a known count writes as ARRAY_CONCAT of the list.
+pub const REPEAT_FOLD_LIMIT: i128 = 8;
+/// The rule writing `+`, `-`, `*`, `/`, `//`, `%` and unary minus, raising where DuckDB raises.
+pub const ARITHMETIC_RULE: &str = "duckdb.arithmetic";
+/// The rule writing the bitwise operators.
+pub const BITWISE_RULE: &str = "duckdb.bitwise";
+/// The rule writing comparisons, `BETWEEN` and the `IS` tests.
+pub const COMPARISON_RULE: &str = "duckdb.comparison";
+/// The rule writing `AND`, `OR` and `NOT`.
+pub const LOGIC_RULE: &str = "duckdb.logic";
+/// The rule writing `CASE`, `IF`, `COALESCE`, `IFNULL`, `NULLIF`, `GREATEST` and `LEAST`.
+pub const CONDITIONAL_RULE: &str = "duckdb.conditional";
+/// The rule writing a mathematical function call.
+pub const MATH_RULE: &str = "duckdb.math";
+/// The rule writing a text or BLOB function call.
+pub const TEXT_RULE: &str = "duckdb.text";
+/// The divergence of a lower or upper guard raising on a character DuckDB and BigQuery map differently.
+pub const CASE_RAISE_DIVERGENCE: &str = "case_raise";
+/// The rule behind DuckDB's JSON, held as a BigQuery STRING and parsed where a function reads its structure.
+pub const JSON_RULE: &str = "duckdb.json";
+/// The divergence of BigQuery's JSON parser rejecting a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels, which DuckDB's reads.
+pub const JSON_SYNTAX_RAISE_DIVERGENCE: &str = "json_syntax_raise";
+/// A guard's message where BigQuery cannot parse JSON text DuckDB reads.
+pub const JSON_SYNTAX_ERROR: &str = "BigQuery cannot parse this JSON, which DuckDB reads: it holds a trailing comma, NaN, Infinity, a number past the double range or nesting past 500 levels";
+/// A guard's message where JSON text escapes a surrogate, which BigQuery's reads of JSON text decode as a replacement character.
+pub const JSON_SURROGATE_ERROR: &str = "BigQuery reads an escaped surrogate in this JSON as a replacement character, where DuckDB reads the character a pair escapes and rejects a lone one";
+/// What a BigQuery regular expression finds where JSON text escapes a surrogate: `\u` and a surrogate code unit after an even run of backslashes.
+pub const JSON_SURROGATE_PATTERN: &str = r"(?:^|[^\\])(?:\\\\)*\\u[dD][89a-fA-F]";
+/// The parts of a JSON string token: a `\u` escape, another escape, or a run of other characters.
+pub const JSON_ESCAPE_PATTERN: &str = r"\\u[0-9a-fA-F]{4}|\\.|[^\\]+";
+/// A guard's message where DuckDB rejects text as JSON, worded as DuckDB's own error.
+pub const JSON_MALFORMED_ERROR: &str = "Conversion Error: Malformed JSON";
+/// What a BigQuery regular expression finds in JSON text only DuckDB reads, read only once BigQuery's parser has failed: a comma before a closing bracket, NaN or Infinity in any case, a number with an exponent past 99 or 210 digits in a row, which every number past the double range has, or 501 opening brackets, which nesting past BigQuery's 500 levels needs.
+pub const JSON_SYNTAX_PATTERN: &str =
+    r"(?i),\s*[\]}]|\b(?:nan|inf|infinity)\b|\de\+?0*[1-9]\d{2,}|\d{210}|(?:[\[{][^\[{]*){501}";
+/// How serde_json's error begins where JSON text nests past its 128 levels, too deep for it to tell whether DuckDB reads the text.
+pub const SERDE_DEPTH_ERROR: &str = "recursion limit exceeded";
+/// A JSON document's root as a BigQuery JSONPath literal, which reads the whole value.
+pub const JSON_ROOT_PATH: &str = "'$'";
+/// The largest integer DuckDB's json_type calls UBIGINT.
+pub const UBIGINT_MAX: &str = "BIGNUMERIC '18446744073709551615'";
+/// The divergence of a JSON number whose text DuckDB prints and BigQuery cannot write alike: a real whose shortest form has 16 significant digits, or one below the normal double range.
+pub const JSON_NUMBER_RAISE_DIVERGENCE: &str = "json_number_raise";
+/// The known difference of reading JSON numbers with the text they are stored as, where DuckDB re-prints them.
+pub const JSON_NUMBER_TEXT_DIVERGENCE: &str = "json_number_text";
+/// The guard's message where BigQuery cannot print a JSON number as DuckDB does.
+pub const JSON_NUMBER_ERROR: &str = "DuckDB prints this JSON number in a form BigQuery cannot write: its shortest form has 16 significant digits or it is below 2.2e-308; set json_number_text = true under [allow] in sqlbabel.toml to keep the number as stored";
+/// The guard's message where a numeric cast reads a JSON value that is no number.
+pub const JSON_NUMBER_KIND_ERROR: &str =
+    "no rule reads a JSON string, boolean, array or object as a number";
+/// A BigQuery regular expression that finds every token of minified JSON text: a string, a number, or the structure between them.
+pub const JSON_TOKEN_PATTERN: &str = r#""(?:[^"\\]|\\.)*"|-?[0-9][0-9.eE+-]*|[^"0-9-]+"#;
+/// A JSON number token DuckDB prints as `0`.
+pub const JSON_NEGATIVE_ZERO: &str = "-0";
+/// The JSON null token.
+pub const JSON_NULL: &str = "null";
+/// The smallest normal double, below which BigQuery prints fewer digits than DuckDB's shortest form.
+pub const SMALLEST_NORMAL_DOUBLE: &str = "2.2250738585072014e-308";
+/// The scale past which a JSON number's DECIMAL could round twice in BigQuery's BIGNUMERIC: 38 places less the 17 digits of a shortest double.
+pub const JSON_DECIMAL_MAX_SCALE: u8 = 21;
+/// The digits of the smallest whole JSON real DuckDB prints in exponent form, 1e21.
+pub const JSON_EXPONENT_DIGITS: u8 = 21;
+/// The guard's message where DuckDB casts a JSON real in exponent form to a DECIMAL it does not fit, as no BigQuery type can.
+pub const JSON_DECIMAL_RANGE_ERROR: &str = "DuckDB casts this JSON number past the DECIMAL's range, which BigQuery cannot hold: DuckDB reads a number of 1e21 or more in exponent form without checking the precision";
+/// The known difference of writing lower and upper as BigQuery's LOWER and UPPER, unguarded.
+pub const CASE_MAPPING_DIVERGENCE: &str = "case_mapping";
+/// How many characters DuckDB 2.0.0 and BigQuery lowercase differently, final sigma included; `LOWER_DIFFERS` holds them all.
+pub const LOWER_DIFFERENT_CHARACTERS: usize = 57;
+/// How many characters DuckDB 2.0.0 and BigQuery uppercase differently; `UPPER_DIFFERS` holds them all.
+pub const UPPER_DIFFERENT_CHARACTERS: usize = 157;
+/// The guard's message where DuckDB's lower and BigQuery's LOWER differ.
+pub const LOWERCASE_ERROR: &str = "DuckDB and BigQuery lowercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
+/// The guard's message where DuckDB's upper and BigQuery's UPPER differ.
+pub const UPPERCASE_ERROR: &str = "DuckDB and BigQuery uppercase this character differently; set case_mapping = true under [allow] in sqlbabel.toml to accept BigQuery's result";
+/// Code point ranges holding every character whose lower case DuckDB 2.0.0 and BigQuery give differently, final sigma included.
+pub const LOWER_DIFFERS: &[(u32, u32)] = &[
+    (0x130, 0x130),
+    (0x3a3, 0x3a3),
+    (0x1c89, 0x1c89),
+    (0xa7cb, 0xa7dc),
+    (0x10d50, 0x10d65),
+    (0x16ea0, 0x16eb8),
+];
+/// Code point ranges holding every character whose upper case DuckDB 2.0.0 and BigQuery give differently.
+pub const UPPER_DIFFERS: &[(u32, u32)] = &[
+    (0xdf, 0xdf),
+    (0x149, 0x149),
+    (0x19b, 0x19b),
+    (0x1f0, 0x1f0),
+    (0x264, 0x264),
+    (0x390, 0x390),
+    (0x3b0, 0x3b0),
+    (0x587, 0x587),
+    (0x1c8a, 0x1c8a),
+    (0x1e96, 0x1e9a),
+    (0x1f50, 0x1ffc),
+    (0xa7cd, 0xa7db),
+    (0xfb00, 0xfb17),
+    (0x10d70, 0x10d85),
+    (0x16ebb, 0x16ed3),
+];
+/// The node kind of a function call.
+pub const FUNCTION_KIND: &str = "function";
+/// The node of a `CASE` expression.
+pub const CASE_KIND: &str = "case";
+/// The node of `x IN (...)`.
+pub const IN_KIND: &str = "in";
+/// The node of an ordered-set aggregate, `percentile_cont(q) WITHIN GROUP (ORDER BY x)`.
+pub const WITHIN_GROUP_KIND: &str = "within_group";
+/// The node kind of a literal.
+pub const LITERAL_KIND: &str = "literal";
+/// The key an `EXTRACT` part outside the standard ones is written under.
+pub const CUSTOM_FIELD: &str = "Custom";
+/// The word ending DuckDB interval text that negates the whole interval.
+pub const AGO_WORD: &str = "ago";
+/// The name of the fixture's ordering column.
+pub const ORDINAL_NAME: &str = "ordinal";
+/// How a guard's message starts when DuckDB raises an integer overflow, which BigQuery's kinds read as an overflow.
+pub const INTEGER_OVERFLOW_ERROR: &str = "Integer Overflow";
+/// A guard's message for text DuckDB rejects but BigQuery reads, worded as BigQuery's own rejection.
+pub const DOUBLE_TEXT_ERROR: &str = "Bad double value";
+/// The divergence of BigQuery raising on a FLOAT64 overflow or an argument outside a function's domain, where DuckDB returns an infinity or NaN.
+pub const FLOAT_RAISE_DIVERGENCE: &str = "float_raise";
+/// The divergence of BigQuery's CAST rejecting text DuckDB reads, such as `'1.5'` as an integer.
+pub const TEXT_RAISE_DIVERGENCE: &str = "text_raise";
+/// The divergence of a DuckDB date, time, timestamp or interval BigQuery holds no value for: infinity, a year outside 1 to 9999, 24:00:00, or an interval past BigQuery's limits.
+pub const TEMPORAL_RANGE_DIVERGENCE: &str = "temporal_range_raise";
+/// The divergence of a NaN or infinite amount given to `to_seconds` or `to_milliseconds`, where both engines raise but BigQuery's error is an invalid conversion and DuckDB's an out-of-range interval.
+pub const NON_FINITE_INTERVAL_DIVERGENCE: &str = "non_finite_interval_raise";
+/// The one part of a TIMESTAMPTZ DuckDB reads alike in every session time zone.
+pub const EPOCH_PART: &str = "epoch";
+/// The assumption that DuckDB's session time zone is UTC, as BigQuery's default: a conversion reading a TIMESTAMPTZ's local date, wall time or parts, or the local clock, relies on it.
+pub const SESSION_ZONE_DIVERGENCE: &str = "duckdb_session_zone_utc";
+/// The range guard's message where DuckDB's value lies outside BigQuery's range.
+pub const TEMPORAL_RANGE_ERROR: &str = "BigQuery holds no date, time or interval outside its range, which DuckDB returns here: an infinity, a year outside 1 to 9999, 24:00:00 or an interval past 10,000 years";
+/// The rule writing dates, times, timestamps and intervals: their parts, arithmetic, clocks and the functions building intervals.
+pub const TEMPORAL_RULE: &str = "duckdb.temporal";
+/// The most months a BigQuery interval holds either way: 10,000 years.
+pub const INTERVAL_MONTHS_LIMIT: i64 = 120_000;
+/// The most days a BigQuery interval holds either way.
+pub const INTERVAL_DAYS_LIMIT: i64 = 3_660_000;
+/// The most microseconds a BigQuery interval holds either way: 87,840,000 hours.
+pub const INTERVAL_MICROS_LIMIT: i64 = 316_224_000_000_000_000;
+/// Microseconds in an hour.
+pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
+/// Microseconds in a minute.
+pub const MICROS_PER_MINUTE: i64 = 60_000_000;
+/// Microseconds in a second.
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+/// The guard's message where a DuckDB nanosecond value has digits below a microsecond, which BigQuery cannot hold.
+pub const NANOSECOND_ERROR: &str = "BigQuery holds no time finer than a microsecond, and this DuckDB nanosecond value has digits below one";
+/// DuckDB's word for an infinite date or timestamp, in any case and after an optional minus.
+pub const INFINITY_TEXT: &str = "infinity";
+/// The last year BigQuery's dates and timestamps hold.
+pub const MAX_YEAR: i32 = 9999;
+/// The digits after the point BigQuery's times and timestamps hold, microseconds.
+pub const MAX_FRACTION_DIGITS: usize = 6;
+/// The digits of a year in date text.
+pub const YEAR_DIGITS: usize = 4;
+/// The digits of an hour, minute or second field in clock text.
+pub const CLOCK_FIELD_DIGITS: usize = 2;
+/// Hours in a day.
+pub const HOURS_PER_DAY: i64 = 24;
+/// Minutes in an hour.
+pub const MINUTES_PER_HOUR: i64 = 60;
+/// Seconds in a minute.
+pub const SECONDS_PER_MINUTE: i64 = 60;
+/// The first hour an offset from UTC cannot reach.
+pub const OFFSET_HOURS_LIMIT: i64 = 16;
+/// February, the month after which a year's leap day falls.
+pub const FEBRUARY: u32 = 2;
+/// Microseconds in a millisecond.
+pub const MICROS_PER_MILLISECOND: i64 = 1_000;
+/// The digits after the point DuckDB's nanosecond types hold.
+pub const NANOSECOND_DIGITS: usize = 9;
+/// Microseconds in a day.
+pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// The days DuckDB counts in a month where it carries days into months.
+pub const DAYS_PER_MONTH: i64 = 30;
+/// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
+pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
+/// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
+pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
+pub const MEDIAN_DIGITS: u8 = 15;
+/// DuckDB's quantile over a reservoir sample of its input.
+pub const RESERVOIR_FUNCTION: &str = "reservoir_quantile";
+/// How many values reservoir_quantile keeps when given no sample size.
+pub const RESERVOIR_SIZE: i128 = 8192;
+/// The largest denominator of a quantile reservoir_quantile converts: DuckDB reads a decimal of at most 15 digits as a double by one exact division, the double BigQuery reads from its text.
+pub const RESERVOIR_DENOMINATOR: i128 = 1_000_000_000_000_000;
+/// The divergence of reservoir_quantile raising where a group holds more values than its reservoir, which DuckDB samples at random.
+pub const RESERVOIR_DIVERGENCE: &str = "reservoir_raise";
+/// The start of the guard's message where a group outgrows reservoir_quantile's reservoir.
+pub const RESERVOIR_ERROR: &str =
+    "DuckDB's reservoir_quantile samples at random past its reservoir";
+/// The guard's message where a DOUBLE sum or average over a group's rows is not exact in every order of addition.
+pub const SUM_ORDER_ERROR: &str = "float_sum_order: BigQuery sums these DOUBLE values as DuckDB does only where each is a whole multiple of 2^-16 and their absolute sum stays below 2^37";
+/// The guard's message where an integer or DECIMAL average over a group's rows might round twice in DuckDB.
+pub const AVERAGE_ERROR: &str = "average_rounding_raise: BigQuery averages as DuckDB does only for fewer than 2,048 integers and a sum, scaled to a whole number for a DECIMAL, below 2^53";
+/// The most decimal places of a DECIMAL whose average converts.
+pub const AVERAGE_MAX_SCALE: u8 = 4;
+/// The most digits of a DECIMAL whose decimal_average converts: DuckDB's 128-bit sum of such values never overflows, nor does BigQuery's BIGNUMERIC sum.
+pub const DECIMAL_AVERAGE_DIGITS: u8 = 18;
+/// The most decimal places of a DECIMAL whose decimal_average converts, as many as BigQuery's NUMERIC holds.
+pub const DECIMAL_AVERAGE_SCALE: u8 = 9;
+/// The divergence of first, last and any_value without an ORDER BY returning the value of one of the group's rows, which DuckDB and BigQuery may choose differently.
+pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
+/// DuckDB's aggregate taking the last row's value, whose ORDER BY the conversion writes in reverse to take the first.
+pub const LAST_FUNCTION: &str = "last";
+/// The divergence of arg_max and arg_min raising where rows of several values tie on the value that decides the result.
+pub const ARG_TIES_DIVERGENCE: &str = "arg_max_ties";
+/// The guard's message where rows of several values tie on the value deciding arg_max or arg_min.
+pub const ARG_TIES_ERROR: &str = "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values";
+/// The characters of one base64 group, and the most `=` that may pad the last.
+pub const BASE64_GROUP: usize = 4;
+pub const BASE64_MAX_PADDING: usize = 2;
+/// A guard's message where DuckDB's from_base64 rejects text BigQuery decodes, worded as DuckDB's own error.
+pub const BASE64_ERROR: &str = "Conversion Error: Could not decode string as base64";
+/// The function whose `position(needle IN text)` spelling converts to STRPOS.
+pub const POSITION_FUNCTION: &str = "position";
+/// The keyword of position's `needle IN text` spelling.
+pub const POSITION_IN: &str = "IN";
+/// The arguments of `position(needle IN text)`: the needle and the text.
+pub const POSITION_ARGUMENTS: usize = 2;
+/// The kind of an ILIKE pattern match.
+pub const ILIKE_KIND: &str = "i_like";
+/// The function that keeps the first characters, where `right` keeps the last.
+pub const LEFT_FUNCTION: &str = "left";
+/// The most bytes BigQuery's REPEAT, LPAD and RPAD return.
+pub const BIGQUERY_OUTPUT_LIMIT: i128 = 1_048_576;
+/// The most bytes a DuckDB string holds; repeat past it raises DuckDB's Out of Range error.
+pub const DUCKDB_STRING_LIMIT: i128 = 4_294_967_295;
+/// The largest offset or length DuckDB's substring, left and right take; past it they raise.
+pub const SUBSTRING_HIGH: i128 = 4_294_967_295;
+/// The smallest offset or length DuckDB's substring takes; below it, it raises.
+pub const SUBSTRING_LOW: i128 = -4_294_967_296;
+/// A guard's message where DuckDB's substring raises on its offset, worded as DuckDB's own error.
+pub const SUBSTRING_OFFSET_ERROR: &str =
+    "Out of Range Error: Substring offset outside of supported range";
+/// A guard's message where DuckDB's substring or left raises on its length, worded as DuckDB's own error.
+pub const SUBSTRING_LENGTH_ERROR: &str =
+    "Out of Range Error: Substring length outside of supported range";
+/// The node kind of `TRY_CAST`, which returns NULL where `CAST` raises.
+pub const TRY_CAST_KIND: &str = "try_cast";
+/// The most digits a DuckDB DECIMAL holds.
+pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// Zero as a DOUBLE, which equals -0.
+pub const DOUBLE_ZERO: f64 = 0.0;
+/// The fractional digits BigQuery's NUMERIC holds.
+pub const NUMERIC_SCALE: u8 = 9;
+/// The integer digits BigQuery's NUMERIC holds.
+pub const NUMERIC_INTEGER_DIGITS: u8 = 29;
+/// The magnitude below which a DOUBLE rounds to an integer an i128 holds, so a cast of it folds.
+pub const INTEGER_CAST_LIMIT: f64 = 1e19;
+/// The most digits of integer text a cast folds; longer text is past every integer type.
+pub const MAX_INTEGER_TEXT_DIGITS: usize = 30;
+/// GoogleSQL's reserved keywords, which an identifier quotes.
+pub const RESERVED_WORDS: &[&str] = &[
+    "ALL",
+    "AND",
+    "ANY",
+    "ARRAY",
+    "AS",
+    "ASC",
+    "ASSERT_ROWS_MODIFIED",
+    "AT",
+    "BETWEEN",
+    "BY",
+    "CASE",
+    "CAST",
+    "COLLATE",
+    "CONTAINS",
+    "CREATE",
+    "CROSS",
+    "CUBE",
+    "CURRENT",
+    "DEFAULT",
+    "DEFINE",
+    "DESC",
+    "DISTINCT",
+    "ELSE",
+    "END",
+    "ENUM",
+    "ESCAPE",
+    "EXCEPT",
+    "EXCLUDE",
+    "EXISTS",
+    "EXTRACT",
+    "FALSE",
+    "FETCH",
+    "FOLLOWING",
+    "FOR",
+    "FROM",
+    "FULL",
+    "GROUP",
+    "GROUPING",
+    "GROUPS",
+    "HASH",
+    "HAVING",
+    "IF",
+    "IGNORE",
+    "IN",
+    "INNER",
+    "INTERSECT",
+    "INTERVAL",
+    "INTO",
+    "IS",
+    "JOIN",
+    "LATERAL",
+    "LEFT",
+    "LIKE",
+    "LIMIT",
+    "LOOKUP",
+    "MERGE",
+    "NATURAL",
+    "NEW",
+    "NO",
+    "NOT",
+    "NULL",
+    "NULLS",
+    "OF",
+    "ON",
+    "OR",
+    "ORDER",
+    "OUTER",
+    "OVER",
+    "PARTITION",
+    "PRECEDING",
+    "PROTO",
+    "QUALIFY",
+    "RANGE",
+    "RECURSIVE",
+    "RESPECT",
+    "RIGHT",
+    "ROLLUP",
+    "ROWS",
+    "SELECT",
+    "SET",
+    "SOME",
+    "STRUCT",
+    "TABLESAMPLE",
+    "THEN",
+    "TO",
+    "TREAT",
+    "TRUE",
+    "UNBOUNDED",
+    "UNION",
+    "UNNEST",
+    "USING",
+    "WHEN",
+    "WHERE",
+    "WINDOW",
+    "WITH",
+    "WITHIN",
+];
+/// DuckDB's error where `to_base` reads a negative number, which the converted SQL raises as DuckDB words it.
+pub const TO_BASE_NUMBER_ERROR: &str =
+    "Invalid Input Error: 'to_base' number must be greater than or equal to 0";
+/// DuckDB's error where `to_base` reads a radix outside 2 to 36.
+pub const TO_BASE_RADIX_ERROR: &str =
+    "Invalid Input Error: 'to_base' radix must be between 2 and 36";
+/// DuckDB's error where `to_base` reads a minimum length outside 0 to 64.
+pub const TO_BASE_LENGTH_ERROR: &str =
+    "Invalid Input Error: 'to_base' min_length must be between 0 and 64";
+/// The radixes and minimum lengths `to_base` reads.
+pub const TO_BASE_RADIXES: (i128, i128) = (2, 36);
+pub const TO_BASE_LENGTHS: (i128, i128) = (0, 64);
+/// The digits `to_base` writes, in order of their value.
+pub const BASE_DIGITS: &str = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/// DuckDB's error where `unbin` reads a character other than 0 or 1, without the character it names.
+pub const BINARY_DIGIT_ERROR: &str = "Invalid Input Error: Invalid input for binary digit";
+/// The byte-size units `format_bytes` writes past bytes, each 1024 times the one before.
+pub const BINARY_UNITS: (i128, &[&str]) = (1024, &["KiB", "MiB", "GiB", "TiB", "PiB"]);
+/// The byte-size units `formatReadableDecimalSize` writes past bytes, each 1000 times the one before.
+pub const DECIMAL_UNITS: (i128, &[&str]) = (1000, &["kB", "MB", "GB", "TB", "PB"]);
+/// The widest field printf or format converts; a wider one would test the engines' memory limits, not their formatting.
+pub const MAX_FORMAT_WIDTH: usize = 10_000;
+/// Why printf and format refuse to write a DOUBLE: BigQuery's FORMAT rounds some differently.
+pub const DOUBLE_FORMAT_REASON: &str = "BigQuery's FORMAT rounds some doubles differently from DuckDB, such as 0.35 to one digit as 0.4 where DuckDB writes 0.3";
+/// The divergence of a time zone name known only when the query runs that BigQuery reads only as UTC or `Area/Place`, where DuckDB also reads POSIX names, other spellings of a name's case and abbreviations.
+pub const ZONE_NAME_DIVERGENCE: &str = "zone_name_raise";
+/// The time zone names both engines read alike: UTC and a region's names from the time zone database, `Area/Place`.
+pub const ZONE_NAME_TEXT: &str = "UTC|[A-Z][a-z]+(/[A-Z][A-Za-z_]+)+";
+/// The guard's message for a time zone name outside `ZONE_NAME_TEXT`, read by BigQuery's kinds as a rejected time zone.
+pub const ZONE_NAME_ERROR: &str = "Invalid time zone: BigQuery reads only UTC and Area/Place names as DuckDB does, and DuckDB may read this one otherwise";
+/// The Area/Place name DuckDB reads as UTC for an unknown zone, which the time zone database forbids and BigQuery does not read.
+pub const UNKNOWN_ZONE: &str = "Etc/Unknown";
+/// UTC, the zone both engines read alike and the session's zone.
+pub const UTC_ZONE: &str = "UTC";
+/// Hours past a wall time at which its zone's offset is read to find the later instant of a repeated time: the time zone database's longest repeat is 24 hours.
+pub const REPEAT_LOOKAHEAD_HOURS: i64 = 25;
+/// The latest instant the lookahead starts from, so adding it stays within BigQuery's range.
+pub const LAST_LOOKAHEAD: &str = "9999-12-30 00:00:00+00";
+/// The guard's message for seconds DuckDB's builders reject, read by BigQuery's kinds as an overflow, as DuckDB's is.
+pub const SECONDS_RANGE_ERROR: &str =
+    "Out of Range Error: DuckDB holds no time with seconds outside 0 to 60";
+/// DuckDB's error for a bucket width of no months that is not positive, or of negative months.
+pub const BUCKET_PERIOD_ERROR: &str = "Not implemented Error: Period must be greater than 0";
+/// DuckDB's error for a TIMESTAMPTZ bucket width mixing days with time.
+pub const BUCKET_DAYS_ERROR: &str =
+    "Not implemented Error: Day intervals cannot have time component";
+/// DuckDB's error for a bucket width mixing months with days or time.
+pub const BUCKET_MONTHS_ERROR: &str =
+    "Not implemented Error: Month intervals cannot have day or time component";
+/// The guard's message for a time of day DuckDB's make_time rejects, past 24:00:00 or with a field out of range, read as an overflow, as DuckDB's is.
+pub const TIME_RANGE_ERROR: &str = "Out of Range Error: DuckDB holds no time of day past 24:00:00 or with an hour or minute out of range";
+/// The guard's message for date or time text that fits a format's fields but no calendar day, read as an overflow, as DuckDB's is.
+pub const PARSE_RANGE_ERROR: &str = "Out of Range Error: DuckDB reads no date or time in this text, whose fields fit the format but no calendar day";
+/// The guard's message for text that does not fit the format, as BigQuery words its own rejection.
+pub const PARSE_REJECTED_ERROR: &str =
+    "Failed to parse input string: the text does not fit the format";
+/// The guard's message for text a format's fields read only loosely, such as a one-digit month, which BigQuery may read otherwise.
+pub const PARSE_LOOSE_ERROR: &str = "Invalid datetime string: DuckDB reads this text loosely against the format, which no rule reads alike";
+/// DuckDB's strptime that returns NULL, not an error, for text that fits no format.
+pub const TRY_STRPTIME_FUNCTION: &str = "try_strptime";
+/// The months of a year.
+pub const MONTHS_PER_YEAR: i64 = 12;
+/// The months from March to December, which a year counted from March puts before January.
+pub const MARCH_TO_DECEMBER: i64 = 10;
+/// The BigQuery dataset an effect case's tables are made in, standing in for DuckDB's default schema.
+pub const DEFAULT_DATASET: &str = "main";
+/// The name DuckDB gives the in-memory database an effect case runs in.
+pub const DEFAULT_CATALOG: &str = "memory";
+/// The rule writing an effect case's DDL and DML over the scratch datasets.
+pub const EFFECT_RULE: &str = "duckdb.effect";
+/// The divergence of `UPDATE ... FROM` where a target row matches several source rows: DuckDB writes one of them, BigQuery raises.
+pub const UPDATE_MATCH_DIVERGENCE: &str = "update_match_raise";

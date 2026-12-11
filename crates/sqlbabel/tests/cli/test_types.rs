@@ -116,6 +116,16 @@ pub(crate) struct ConvertTestCase {
     pub(crate) expected_outcome: ConvertOutcome,
 }
 
+/// A conversion run beside a `sqlbabel.toml` holding `config`, with what its output mentions and its exit code.
+pub(crate) struct DiscoveredConfigTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) config: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) flags: &'static [&'static str],
+    pub(crate) mention: &'static str,
+    pub(crate) expected_exit_code: Option<i32>,
+}
+
 /// A script converted under the defaults and under `--strict`, with what each mentions.
 pub(crate) struct StrictModeTestCase {
     pub(crate) description: &'static str,
@@ -571,4 +581,22 @@ pub(crate) struct DialectReportTestCase {
     pub(crate) flags: &'static [&'static str],
     pub(crate) expected_assumptions: serde_json::Value,
     pub(crate) expected_allowed_by: serde_json::Value,
+}
+
+pub(crate) struct CaseMappingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) arguments: &'static [&'static str],
+    pub(crate) policy_file: Option<&'static str>,
+    pub(crate) expected_select: &'static str,
+    pub(crate) expected_notes: usize,
+}
+
+/// A DuckDB JSON read converted with the arguments and the `sqlbabel.toml` beside it, and what the SQL and the notes show.
+pub(crate) struct JsonNumberTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) arguments: &'static [&'static str],
+    pub(crate) policy_file: Option<&'static str>,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_select: &'static str,
+    pub(crate) expected_notes: usize,
 }

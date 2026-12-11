@@ -42,9 +42,10 @@ sqlbabel convert: done, converted
 `--dialect databricks` reads Databricks SQL instead. Databricks support is partial: `convert`
 converts only what recorded Databricks results prove and refuses the rest with a coded diagnostic.
 It reads no project, and `--project`, `--overrides`, `--verified-override` and `--python-runtime`
-exit 2. `--strict` applies as for Snowflake SQL. A configuration is read only from `--config`,
-never from the folder's `sqlbabel.toml`: its `[allow]` names Databricks's known differences, and a
-name that isn't one exits 2.
+exit 2. `--strict` applies as for Snowflake SQL. `[allow]` is read from the folder's
+`sqlbabel.toml`, or the file `--config` names, as for Snowflake SQL: Databricks applies the
+[names it has](/docs/policy/#one-allow-for-every-dialect) and ignores other dialects', and a name
+no dialect has exits 2.
 
 SIN, COS, ASIN, ATAN, POW, POWER, LN and one-argument LOG convert with a known difference: their
 DOUBLE result can be one unit in the last place from Databricks's. The summary line names it, as
@@ -69,8 +70,9 @@ sqlbabel convert: refused, 1 refusal
 CURRENT_TIMEZONE converts to the time zone of the DuckDB session that runs it, relying on the
 `databricks_session_zone` known difference. Databricks conversions are proven only in UTC, which a
 default warehouse session reports as `Etc/UTC`, so run DuckDB with `SET TimeZone = 'Etc/UTC'`.
-Confirm it with `--session TIMEZONE=Etc/UTC`; without it, `convert` warns, and `--strict` refuses
-CURRENT_TIMEZONE.
+Confirm it with `--session TIMEZONE=Etc/UTC`, or `TIMEZONE = "Etc/UTC"` under `[project.session]`
+in `sqlbabel.toml`; without it, `convert` warns, and `--strict` refuses CURRENT_TIMEZONE. A
+`sqlbabel.toml` whose `TIMEZONE` is another zone exits 2 and names the file.
 
 | Session parameter | Dialect | Values |
 | --- | --- | --- |
@@ -83,8 +85,8 @@ Any other `--session` parameter exits 2 and names it. PostgreSQL and SQLite take
 `--dialect postgres` reads PostgreSQL instead, on the same terms as Databricks: `convert` converts
 only what recorded PostgreSQL results prove and refuses the rest with a coded diagnostic. It reads
 no project, and `--project`, `--session`, `--overrides`, `--verified-override` and
-`--python-runtime` exit 2. `--strict` and `--config` apply as for Databricks, and no
-`sqlbabel.toml` is read without `--config`.
+`--python-runtime` exit 2. `--strict`, `--config` and the folder's `sqlbabel.toml` apply as for
+Databricks.
 
 {/* example: no-inputs */}
 ```console

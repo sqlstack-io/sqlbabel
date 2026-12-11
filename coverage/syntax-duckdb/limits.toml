@@ -9,6 +9,12 @@
 # the negative or positive it looks like. [[limit]] is a hand-written obligation with its SQL.
 
 [[reading]]
+form = "dd.functions.sql-to-and-from-json.json-serialize-sql"
+grammar_sha256 = "299f3447e3c22a58ad810b7cb081604d749913aefae934ed232c9d7746d85169"
+grammar = ["JSON_SERIALIZE_SQL ( <varchar> [ , SKIP_DEFAULT := <boolean> ] [ , SKIP_EMPTY := <boolean> ] [ , SKIP_NULL := <boolean> ] [ , FORMAT := <boolean> ] )"]
+reason = "the page says json_serialize_sql(varchar) 'takes three optional parameters' and its examples pass them in any number, so each named parameter may be left out"
+
+[[reading]]
 form = "dd.ddl.alter-database"
 grammar_sha256 = "465292aab63c389c820a9886a31e3329d2858965ca39a3fc0bdb0e757d2835fd"
 grammar = []
@@ -142,9 +148,9 @@ reason = "catalogue grammar has no escape for a literal bracket, so the hand for
 
 [[reading]]
 form = "dd.expressions.list.open-slice"
-grammar_sha256 = "07a997fa235c6c15813d5bd2a0a8352557c751ad89ef9ffe064da87034986fab"
-grammar = ["<list> \\[ [ <begin> ] : { [ <end> ] [ : <step> ] | - : <step> } \\]"]
-reason = "catalogue grammar has no escape for a literal bracket, so the hand form's outer brackets are read as the literal brackets of the list or subscript; '-' as the end is written only before a step (list page, Slicing: [:-:2]), and the parser refuses [ 1 : - ]"
+grammar_sha256 = "4ded9ea740825bc580b20a081fab7195e8086c5dcd4a2d5318bebc9f86a62c1c"
+grammar = ["<list> \\[ [ <begin> ] : { [ <end> ] | <end> : <step> | - : <step> } \\]"]
+reason = "catalogue grammar has no escape for a literal bracket, so the hand form's outer brackets are read as the literal brackets of the list or subscript"
 
 [[reading]]
 form = "dd.expressions.text.open-slice"
@@ -1515,9 +1521,16 @@ reason = "the step after a slice's second colon may be omitted (expression.gram 
 [[suppress]]
 form = "dd.expressions.list.open-slice"
 kind = "required_operand_missing"
-target = "<step> in [ : <step> ]"
+target = "<step> #2"
 note = "omit <step>"
-reason = "the renderer writes the two colons of an empty end and an empty step together as ::, which the lexer reads as the cast operator, so the text fails for a reason that is not the slice's; with blanks, [ : : ], the empty step parses (expression.gram StepSliceBound <- ':' Expression?), so omitting the step is no syntax negative"
+reason = "the step after a slice's second colon may be omitted (expression.gram StepSliceBound <- ':' Expression?), so [ 1 : - : ] parses; the empty step is checked in binding"
+
+[[suppress]]
+form = "dd.expressions.list.open-slice"
+kind = "required_operand_missing"
+target = "<end>"
+note = "omit <end>"
+reason = "the Slicing prose says an omitted end before a step must be written as -, but the grammar also accepts it empty (expression.gram EndSliceBound <- ':' Expression?), so [ 1 : : 1 ] parses and is an undocumented spelling, not a syntax negative"
 
 [[suppress]]
 form = "dd.expressions.map.map-type"
@@ -1532,13 +1545,6 @@ kind = "required_operand_missing"
 target = "<map>"
 note = "omit <map>"
 reason = "the text is a list literal ([ ... ], list page), another valid expression"
-
-[[suppress]]
-form = "dd.expressions.numeric.decimal-type"
-kind = "required_operand_missing"
-target = "<scale> in [ , <scale> ]"
-note = "omit <scale>"
-reason = "DuckDB allows a trailing comma in a list (friendly_sql page, Trailing Commas; common.gram List(D) <- D (',' D)* ','?), so omitting the last item after its comma leaves valid syntax that fails, if at all, only in binding"
 
 [[suppress]]
 form = "dd.expressions.numeric.op-amp"
