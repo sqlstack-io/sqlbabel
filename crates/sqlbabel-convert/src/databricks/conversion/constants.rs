@@ -2,9 +2,7 @@
 
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
-use crate::databricks::conversion::models::{
-    DatabricksType, Element, InertValue, IntervalField, Signature,
-};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, Signature};
 use crate::databricks::zones::constants::{
     REGION_LOOKUP, UNREAD_ZONE_ERROR, ZONE_HISTORY_ERROR, ZONE_RULES_DIVERGENCE,
 };
@@ -1828,19 +1826,6 @@ pub const HOME_TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'vi
 pub const SESSION_START: &str = "SET TimeZone = 'Etc/UTC'";
 /// DuckDB's time zone, as the Databricks session probe reads it.
 pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, current_setting('TimeZone') AS value";
-/// The settings that change only how the warehouse splits files, reuses cached results or labels queries, never a statement's result, so their SET and RESET change nothing on DuckDB: each with whether its value is a boolean.
-pub const INERT_SETTINGS: &[(&str, InertValue)] = &[
-    ("MAX_FILE_PARTITION_BYTES", InertValue::ByteSize),
-    ("USE_CACHED_RESULT", InertValue::Boolean),
-    ("QUERY_TAGS", InertValue::Tag),
-    ("STATEMENT_TIMEOUT", InertValue::Seconds),
-];
-/// The longest statement timeout Databricks accepts, in seconds.
-pub const STATEMENT_TIMEOUT_MAX: u64 = 172_800;
-/// The settings whose SET changes how Databricks evaluates later statements, which no rule converts while set; a RESET restores the default.
-pub const EVALUATION_SETTINGS: &[&str] = &["ANSI_MODE", "LEGACY_TIME_PARSER_POLICY"];
-/// The settings `RESET` names to restore the session's time zone.
-pub const TIME_ZONE_RESETS: &[&str] = &["TIMEZONE", "TIME ZONE"];
 /// The statements a session under `SET COLLATION UTF8_LCASE` may run, by the parser's node: an INSERT, and the session statements.
 pub const LOWER_CASE_SESSION_STATEMENTS: &[&str] = &[
     "insert",
@@ -1850,8 +1835,6 @@ pub const LOWER_CASE_SESSION_STATEMENTS: &[&str] = &[
 ];
 /// The comparison nodes whose string literal operands a UTF8_LCASE session compares by their lower case.
 pub const COMPARISON_KINDS: &[&str] = &["eq", "neq", "lt", "lte", "gt", "gte", "null_safe_eq"];
-/// The units a byte size may end with, compared without case.
-pub const BYTE_SIZE_UNITS: &[&str] = &["", "b", "k", "kb", "m", "mb", "g", "gb", "t", "tb"];
 /// What a statement converts to when nothing a probe or a later statement reads changes on DuckDB: it reports no count.
 pub const INERT_STATEMENT: &str = "CHECKPOINT";
 /// The longest table, view or variable name an effect case defines.
