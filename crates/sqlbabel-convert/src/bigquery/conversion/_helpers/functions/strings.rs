@@ -7,6 +7,7 @@ use serde_json::Value;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::literals::text_value;
 use crate::bigquery::conversion::_helpers::functions::case_sets::{LOWER_SPECIAL, UPPER_SPECIAL};
+use crate::bigquery::conversion::_helpers::functions::text_format::text_format;
 use crate::bigquery::conversion::_helpers::support::guards::{
     Conditions, conditions, guarded, part, quoted_text, typed,
 };
@@ -78,6 +79,7 @@ pub(crate) fn string_call(
         )),
         ("STRPOS", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("CONCAT", _, _) if !values.is_empty() => concatenated(name, values),
+        ("FORMAT", [Text, ..], _) => text_format(values),
         ("INSTR", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("INSTR", [Text, Text, Int64, Int64], [x, y, p, o]) => Ok(occurrence(x, y, p, o)),
         ("REGEXP_CONTAINS", [Bytes, Bytes], [x, r]) => {

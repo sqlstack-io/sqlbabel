@@ -250,6 +250,7 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "EDIT_DISTANCE",
     "TO_BASE32",
     "FROM_BASE32",
+    "FORMAT",
 ];
 /// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
@@ -331,6 +332,12 @@ pub const POSITION_ERROR: &str = "argument rejected: Position must be non-zero";
 pub const OCCURRENCE_ERROR: &str = "argument rejected: Occurrence must be positive";
 /// The lambda parameter INSTR's occurrence lists name, renamed when an argument's SQL holds it.
 pub const POSITION_PARAMETER: &str = "i";
+/// The lambda parameter naming a character where FORMAT's `%T` writes a STRING as a literal, with POSITION_PARAMETER its position, renamed when an argument's SQL holds it.
+pub const FORMAT_CHARACTER_PARAMETER: &str = "c";
+/// The lambda parameter naming the escaped STRING `%T` then quotes.
+pub const FORMAT_TEXT_PARAMETER: &str = "e";
+/// Why FORMAT's `%f`, `%e` and `%g` are refused.
+pub const FORMAT_FLOAT_REASON: &str = "a FLOAT64, whose last digit BigQuery rounds otherwise than DuckDB's printf: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 in DuckDB";
 /// The most bytes BigQuery's LPAD, RPAD and REPEAT write.
 pub const OUTPUT_LIMIT: i64 = 1_048_576;
 /// The most bytes one UTF-8 character takes.
