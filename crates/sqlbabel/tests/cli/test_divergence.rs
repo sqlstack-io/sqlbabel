@@ -1,5 +1,5 @@
-use crate::helpers::verify_overflow_case;
-use crate::test_types::{DivergenceOutcome, DivergenceTestCase};
+use crate::helpers::{convert_outcome, run_convert, verify_overflow_case};
+use crate::test_types::{ConvertTestCase, DivergenceOutcome, DivergenceTestCase};
 
 const MARKED: &str = "expected_divergence = \"numeric_range\"\n";
 
@@ -37,6 +37,42 @@ fn given_a_recorded_overflow_when_verifying_then_only_a_declared_expected_diverg
     for test_case in test_cases {
         assert_eq!(
             verify_overflow_case(test_case.case_marker, test_case.policy_default),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_convert_timezone_of_a_region_name_when_converting_then_it_relies_on_zone_rules_which_strict_refuses()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "CONVERT_TIMEZONE to a region name relies on DuckDB's zone rules",
+            sql: "SELECT CONVERT_TIMEZONE('UTC', 'Asia/Tokyo', '2024-07-01 12:00:00'::TIMESTAMP_NTZ) AS t",
+            flags: &[],
+            mention: "(1 known difference allowed: zone_rules —",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "strict mode refuses CONVERT_TIMEZONE to a region name, whose rules DuckDB reads from its own tz release",
+            sql: "SELECT CONVERT_TIMEZONE('UTC', 'Asia/Tokyo', '2024-07-01 12:00:00'::TIMESTAMP_NTZ) AS t",
+            flags: &["--strict"],
+            mention: "`zone_rules`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "strict mode converts CONVERT_TIMEZONE between zones always at offset zero",
+            sql: "SELECT CONVERT_TIMEZONE('UTC', 'Etc/GMT', '2024-07-01 12:00:00'::TIMESTAMP_NTZ) AS t",
+            flags: &["--strict"],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
             test_case.expected_outcome,
             "{}",
             test_case.description

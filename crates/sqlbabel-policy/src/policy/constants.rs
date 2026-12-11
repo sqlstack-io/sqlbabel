@@ -109,5 +109,7 @@ pub const PYTHON_VALUE_CROSSING: &str = "python_value_crossing";
 pub const USER_OVERRIDE: &str = "user_override";
 /// A zone name per row whose spelling no recording shows Snowflake accepting, raised.
 pub const TIME_ZONE_SPELLING: &str = "time_zone_spelling";
+/// A region name read by the rules of DuckDB's tz database release, which can differ from the source engine's.
+pub const ZONE_RULES: &str = "zone_rules";
 /// The divergence of zoned text whose offset is not +00:00, raised where its wall time matters.
 pub const TIMESTAMP_TZ_OFFSET: &str = "timestamp_tz_offset";
