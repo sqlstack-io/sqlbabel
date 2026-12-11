@@ -480,6 +480,27 @@ pub const OBJECT_INSERT_RULE: &str = "rule.object_insert";
 pub const OBJECT_CONSTRUCT_RULE: &str = "rule.object_construct";
 /// The zone from which CONVERT_TIMEZONE's three-argument form is covered.
 pub const UTC_ZONE: &str = "UTC";
+/// The recorded zone names always at offset zero, which read no region's rules.
+pub const OFFSET_ZERO_ZONES: &[&str] = &[
+    "UTC",
+    "Etc/UTC",
+    "UCT",
+    "Etc/UCT",
+    "GMT",
+    "Etc/GMT",
+    "GMT0",
+    "Etc/GMT0",
+    "GMT+0",
+    "Etc/GMT+0",
+    "GMT-0",
+    "Etc/GMT-0",
+    "Greenwich",
+    "Etc/Greenwich",
+    "Universal",
+    "Etc/Universal",
+    "Zulu",
+    "Etc/Zulu",
+];
 /// Fractional-second digits a Snowflake timestamp holds at most, as a scale.
 pub const MAX_FRACTION_DIGITS_U8: u8 = 9;
 /// Digits a literal timestamp scale may have.

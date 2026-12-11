@@ -7,5 +7,5 @@ pub const ZONE_HISTORY_ERROR: &str =
     "no rule reads this region name before 1970 as Databricks reads it";
 /// The divergence a region name's value relies on: DuckDB reads the region's rules from its ICU's tz database release, Databricks from its JVM's, and the two can differ where a region's rules changed between them.
 pub const ZONE_RULES_DIVERGENCE: &str = "zone_rules";
-/// The lookup a zone check admits a region name by; emitted SQL holding it relies on ZONE_RULES_DIVERGENCE.
+/// The lookup a zone check admits a region name by; the zone function emitting it relies on ZONE_RULES_DIVERGENCE.
 pub const REGION_LOOKUP: &str = "SELECT name FROM pg_timezone_names()";

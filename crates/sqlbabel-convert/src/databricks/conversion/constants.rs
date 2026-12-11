@@ -3,9 +3,7 @@
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, Signature};
-use crate::databricks::zones::constants::{
-    REGION_LOOKUP, UNREAD_ZONE_ERROR, ZONE_HISTORY_ERROR, ZONE_RULES_DIVERGENCE,
-};
+use crate::databricks::zones::constants::{UNREAD_ZONE_ERROR, ZONE_HISTORY_ERROR};
 
 /// A query block: its source, filter, grouping, ordering and limit.
 pub const SELECT_RULE: &str = "rule.databricks.select";
@@ -553,11 +551,10 @@ pub const DOUBLE_SURE_DIGITS: i64 = 15;
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// The divergence of a shape no rule reads or writes as Databricks does, which a guard raises for.
 pub const SHAPE_TEXT_DIVERGENCE: &str = "shape_text";
-/// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence. The region lookup is the guard admitting a region name, whose value relies on DuckDB's zone rules.
+/// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence.
 pub const GUARD_DIVERGENCES: &[(&str, &str)] = &[
     (UNREAD_ZONE_ERROR, "zone_names"),
     (ZONE_HISTORY_ERROR, "zone_names"),
-    (REGION_LOOKUP, ZONE_RULES_DIVERGENCE),
     (TIMESTAMP_READING_ERROR, "timestamp_text"),
     (UNCODED_CHARSET_ERROR, "charset_coding"),
     (IP_SHAPE_ERROR, "ip_text"),

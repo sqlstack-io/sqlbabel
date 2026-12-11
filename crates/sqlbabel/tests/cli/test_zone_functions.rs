@@ -108,6 +108,13 @@ fn given_databricks_zone_functions_under_strict_when_running_then_only_zones_at_
             expected_value: Some("Boolean(true)"),
             expected_mention: "",
         },
+        FlaggedColumnTestCase {
+            description: "--strict converts text quoting the region lookup, which reads no zone",
+            sql: "SELECT 'SELECT name FROM pg_timezone_names()' AS r",
+            flags: &["--strict"],
+            expected_value: Some("Text(\"SELECT name FROM pg_timezone_names()\")"),
+            expected_mention: "",
+        },
     ];
     for test_case in test_cases {
         let outcome = databricks_column_with(test_case.sql, test_case.flags);

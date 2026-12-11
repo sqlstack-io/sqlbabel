@@ -84,7 +84,7 @@ pub(crate) fn variant_call(
     }))
 }
 
-/// `VARIANT_GET(variant, path, type)` or, `trying`, TRY_VARIANT_GET, of a literal path of plain fields and indexes and a literal integer or STRING type: NULL where the path finds nothing or JSON null; an integer read as an integer type, raising for one outside it; a plain decimal, which Databricks holds as a DECIMAL, cast to an integer type by truncating toward zero; a string read as STRING; a whole number or plain decimal read as a DOUBLE, correctly rounded as Databricks converts the DECIMAL it holds a plain decimal as; a boolean read as BOOLEAN; a whole number or plain decimal read as a DECIMAL, rounded half away from zero to its scale as Databricks rounds it, raising Databricks's invalid-cast error where it overflows the precision, or NULL when trying. A string without digits, an object or an array cast to an integer type raises Databricks's invalid-cast error, or is NULL when trying; any other value raises, as no recording shows how Databricks casts it.
+/// `VARIANT_GET(variant, path, type)` or, `trying`, TRY_VARIANT_GET, of a literal path of plain fields and indexes and a literal integer or STRING type: NULL where the path finds nothing or JSON null; an integer read as an integer type, raising for one outside it; a plain decimal, which Databricks holds as a DECIMAL, cast to an integer type by truncating toward zero; a string of a whole number inside an integer type read as that number; a string read as STRING; a whole number or plain decimal read as a DOUBLE, correctly rounded as Databricks converts the DECIMAL it holds a plain decimal as; a boolean read as BOOLEAN; a whole number or plain decimal read as a DECIMAL, rounded half away from zero to its scale as Databricks rounds it, raising Databricks's invalid-cast error where it overflows the precision or for an object or array, or NULL when trying. A string without digits, an object or an array cast to an integer type raises Databricks's invalid-cast error, or is NULL when trying; any other value raises, as no recording shows how Databricks casts it. An array read as an ARRAY of an integer type, STRING, DOUBLE or BOOLEAN has each element read so, a JSON null element NULL; any other value read as an ARRAY raises, as no recording shows how Databricks casts it.
 fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, path, target] = args else {
         return Err(refused_function(
@@ -121,13 +121,18 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
         }
         Schema::Unread(reason) => return Err(refused_function(name, reason)),
     };
-    let decimal = matches!(data_type, DatabricksType::Decimal { .. });
-    if !data_type.is_integral()
+    let read_type = match data_type {
+        DatabricksType::Array(element) => element.scalar(),
+        other => other,
+    };
+    if !read_type.is_integral()
         && !matches!(
-            data_type,
-            DatabricksType::String | DatabricksType::Double | DatabricksType::Boolean
+            read_type,
+            DatabricksType::String
+                | DatabricksType::Double
+                | DatabricksType::Boolean
+                | DatabricksType::Decimal { .. }
         )
-        && !decimal
     {
         return Err(refused_function(
             name,
@@ -153,6 +158,35 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
         "$" => d.to_owned(),
         steps => format!("json_extract({d}, '{steps}')"),
     };
+    let body = match data_type {
+        DatabricksType::Array(element) => {
+            let e = LAMBDA_ELEMENT;
+            let kind = format!("json_type({found})");
+            format!(
+                "CASE WHEN {found} IS NULL OR {kind} = 'NULL' THEN NULL \
+                 WHEN {kind} = 'ARRAY' THEN list_transform(json_extract({found}, '$[*]'), lambda {e}: {}) ELSE {} END",
+                value_read(name, e, element.scalar(), trying),
+                raised(&format!(
+                    "{JSON_FIDELITY}: {name} of a value other than an array, which no recording shows Databricks casting to {}",
+                    data_type.name()
+                ))
+            )
+        }
+        _ => value_read(name, &found, data_type, trying),
+    };
+    Ok(typed(
+        format!(
+            "CAST({} AS {})",
+            bound(&value.sql, d, &body),
+            data_type.duckdb_name()
+        ),
+        data_type,
+    ))
+}
+
+/// The JSON value `found` read as `data_type`, as [`variant_get`] reads it: NULL for nothing or JSON null.
+fn value_read(name: &str, found: &str, data_type: DatabricksType, trying: bool) -> String {
+    let decimal = matches!(data_type, DatabricksType::Decimal { .. });
     let text = format!("json_extract_string({found}, '$')");
     let kind = format!("json_type({found})");
     let unread = match trying {
@@ -182,7 +216,8 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
             unsure("a value other than a boolean")
         ),
         _ if decimal => format!(
-            "CASE WHEN NOT ({kind} IN ('BIGINT', 'UBIGINT') \
+            "CASE WHEN {kind} IN ('OBJECT', 'ARRAY') THEN {unread} \
+             WHEN NOT ({kind} IN ('BIGINT', 'UBIGINT') \
              OR ({kind} = 'DOUBLE' AND regexp_full_match({text}, '{VARIANT_PLAIN_DECIMAL}'))) THEN {} \
              WHEN TRY_CAST({text} AS {target}) IS NOT NULL THEN TRY_CAST({text} AS {target}) ELSE {unread} END",
             unsure("a value other than a whole number or a plain decimal")
@@ -192,6 +227,8 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
              WHEN {kind} = 'DOUBLE' AND regexp_full_match({text}, '{VARIANT_PLAIN_DECIMAL}') \
              AND TRY_CAST(trunc(CAST({text} AS DECIMAL(15,5))) AS {target}) IS NOT NULL THEN TRY_CAST(trunc(CAST({text} AS DECIMAL(15,5))) AS {target}) \
              WHEN {kind} IN ('BIGINT', 'UBIGINT') THEN {} \
+             WHEN {kind} = 'VARCHAR' AND regexp_full_match({text}, '-?[0-9]+') \
+             AND TRY_CAST({text} AS {target}) IS NOT NULL THEN TRY_CAST({text} AS {target}) \
              WHEN {kind} = 'VARCHAR' AND regexp_matches({text}, '[0-9]') THEN {} \
              WHEN {kind} IN ('VARCHAR', 'OBJECT', 'ARRAY') THEN {unread} ELSE {} END",
             unsure("a whole number outside the type"),
@@ -199,11 +236,7 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
             unsure("a value other than a whole number, a string, an object or an array"),
         ),
     };
-    let body = format!("CASE WHEN {found} IS NULL OR {kind} = 'NULL' THEN NULL ELSE {read} END");
-    Ok(typed(
-        format!("CAST({} AS {target})", bound(&value.sql, d, &body)),
-        data_type,
-    ))
+    format!("CASE WHEN {found} IS NULL OR {kind} = 'NULL' THEN NULL ELSE {read} END")
 }
 
 /// The DuckDB JSON path of a VARIANT path of plain fields and indexes, such as `$.a[0]` or `$['a']`, `None` for any other path.
