@@ -427,3 +427,9 @@ subject = "not-translatable:net-public-suffix"
 sha256 = "4f53c5cd5bb4adef3a53bbd44b9c9ef9239dd3e7cfe359cd9cc564e63ac0c261"
 scope = "full"
 reviewed_utc = "2026-12-08T11:24:17Z"
+
+[[signoff]]
+subject = "not-translatable:float-aggregates"
+sha256 = "2e403aab327875e820fdeac73a814702feefced6eeba42247ed4f8317daa363b"
+scope = "full"
+reviewed_utc = "2026-12-11T08:05:00Z"
