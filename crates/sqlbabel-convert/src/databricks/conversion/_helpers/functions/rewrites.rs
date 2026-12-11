@@ -39,7 +39,7 @@ use crate::databricks::conversion::_helpers::functions::strings::{
 use crate::databricks::conversion::_helpers::functions::structs::struct_rewrite;
 use crate::databricks::conversion::_helpers::functions::urls::url_rewrite;
 use crate::databricks::conversion::_helpers::functions::vectors::vector_rewrite;
-use crate::databricks::conversion::_helpers::functions::zones::zone_rewrite;
+use crate::databricks::conversion::_helpers::functions::zones::{reads_zone_rules, zone_rewrite};
 use crate::databricks::conversion::_helpers::support::guards::log_added_guards;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
@@ -54,6 +54,7 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 use crate::databricks::maths::main::_last_place_divergence::last_place_divergence;
+use crate::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
 
 /// A rewrite: the DuckDB expression for the converted arguments, `None` when they are outside it.
 pub(crate) type Rewrite = fn(&[Emitted]) -> Option<Emitted>;
@@ -159,6 +160,10 @@ pub(crate) fn applied(
         .or_else(|| last_place_divergence(name))
     {
         site.log.divergence(divergence, &format!("fn:{name}"));
+    }
+    if reads_zone_rules(name, values) {
+        site.log
+            .divergence(ZONE_RULES_DIVERGENCE, &format!("fn:{name}"));
     }
     let inputs: Vec<&str> = values.iter().map(|value| value.sql.as_str()).collect();
     log_added_guards(&converted.sql, &inputs, (&format!("fn:{name}"), site.log));
