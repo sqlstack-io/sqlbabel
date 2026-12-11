@@ -231,7 +231,7 @@ fn frame(frame: &Value) -> Result<String, Refusal> {
 }
 
 /// The value of a non-negative integer literal, `None` for any other node.
-fn count(node: &Value) -> Option<u64> {
+pub(crate) fn count(node: &Value) -> Option<u64> {
     match node_kind(node) {
         Some(("literal", literal))
             if matches!(

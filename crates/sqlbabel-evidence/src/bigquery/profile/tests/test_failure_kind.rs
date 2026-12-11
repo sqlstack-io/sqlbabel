@@ -35,6 +35,12 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
             expected_kind: Some(ErrorKind::NumericOverflow),
         },
         FailureKindTestCase {
+            description: "an array position beyond the array is an invalid argument",
+            reason: "invalidQuery",
+            message: "Array index 3 is out of bounds (overflow)",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "FLOAT64 overflow is a numeric overflow",
             reason: "invalidQuery",
             message: "double overflow: 1e+308 * 10",
@@ -109,7 +115,7 @@ fn given_a_recorded_bigquery_error_when_read_then_its_reason_and_message_start_n
         FailureKindTestCase {
             description: "another runtime message has no kind",
             reason: "invalidQuery",
-            message: "Array index 3 is out of bounds (overflow)",
+            message: "Resources exceeded during query execution",
             expected_kind: None,
         },
     ];

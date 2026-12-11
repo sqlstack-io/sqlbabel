@@ -13,6 +13,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic_of, bytes_bit_count, division_of, may_be_nan, negated, null_of,
 };
 use crate::bigquery::conversion::_helpers::functions::aggregates::plain_aggregate;
+use crate::bigquery::conversion::_helpers::functions::arrays::array_call;
 use crate::bigquery::conversion::_helpers::functions::buckets::bucket_call;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::formats::format_call;
@@ -71,7 +72,13 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     let node = understood(
         payload,
         "function",
-        &["name", "args", "qualified_name", "set_quantifier"],
+        &[
+            "name",
+            "args",
+            "qualified_name",
+            "set_quantifier",
+            "use_bracket_syntax",
+        ],
     )?;
     if !matches!(field(node, "set_quantifier").as_str(), None | Some("none")) {
         return Err(refused_function(
@@ -185,6 +192,9 @@ pub(crate) fn call(
                 return result;
             }
             if let Some(result) = range_call(&name, &values, site) {
+                return result;
+            }
+            if let Some(result) = array_call(&name, &values, site) {
                 return result;
             }
             let _rule = site.log.rule(MATH_RULE);

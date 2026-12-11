@@ -15,6 +15,7 @@ use crate::bigquery::conversion::_helpers::expressions::temporal::{
     range_literal, temporal_literal,
 };
 use crate::bigquery::conversion::_helpers::expressions::texts::temporal_from_text;
+use crate::bigquery::conversion::_helpers::functions::arrays::retyped;
 use crate::bigquery::conversion::_helpers::functions::strings::formatted;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
@@ -90,8 +91,15 @@ fn temporal_kind(target: BigqueryType) -> Option<&'static str> {
 
 /// `CAST(x AS T)` or `SAFE_CAST(x AS T)`.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let node = understood(payload, kind, &["this", "to", "format"])?;
+    let node = understood(payload, kind, &["this", "to", "format", "inferred_type"])?;
     let target = target_type(field(node, "to"))?;
+    if !field(node, "inferred_type").is_null() && field(node, "inferred_type") != field(node, "to")
+    {
+        return Err(refused(
+            "cast",
+            "the literal's own type differs from the type it is cast to".to_owned(),
+        ));
+    }
     let value = expression(field(node, "this"), site)?;
     if !field(node, "format").is_null() {
         let bytes_format = match node_kind(field(node, "format")) {
@@ -154,6 +162,15 @@ fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
         Some("boolean") => Ok(BigqueryType::Bool),
         Some("string") => Ok(BigqueryType::String),
         Some("var_binary") => Ok(BigqueryType::Bytes),
+        Some("array") => {
+            let element = target_type(field(data_type, "element_type"))?;
+            BigqueryType::array_of(element).ok_or_else(|| {
+                missing(
+                    Construct::new(ConstructFamily::Cast, "ARRAY".to_owned()),
+                    format!("no rule casts to an array of {}", element.name()),
+                )
+            })
+        }
         other => {
             let name = other.unwrap_or_default();
             let key = match name {
@@ -182,6 +199,18 @@ pub(crate) fn cast_value(
     }
     if value.data_type == target {
         return Ok(value.clone());
+    }
+    if target.array_element().is_some() {
+        return retyped(value, target).ok_or_else(|| {
+            missing(
+                Construct::new(ConstructFamily::Cast, "ARRAY".to_owned()),
+                format!(
+                    "no rule casts {} to {}",
+                    value.data_type.name(),
+                    target.name()
+                ),
+            )
+        });
     }
     if let (Some(Constant::Text(text)), Some(kind)) = (&value.constant, temporal_kind(target)) {
         return match target.range_element() {

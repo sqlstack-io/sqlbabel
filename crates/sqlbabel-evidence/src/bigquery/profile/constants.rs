@@ -59,6 +59,23 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Error in SUM aggregation: numeric overflow",
         ErrorKind::NumericOverflow,
     ),
+    ("Array index ", ErrorKind::InvalidArgument),
+    (
+        "Array cannot have a null element",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "GENERATE_ARRAY step cannot be 0",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "ARRAY_FIRST cannot get the first element of an empty array",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "ARRAY_LAST cannot get the last element of an empty array",
+        ErrorKind::InvalidArgument,
+    ),
     ("Out of Range Error", ErrorKind::NumericOverflow),
     (
         "Conversion Error: Could not decode string as base64",

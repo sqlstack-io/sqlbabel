@@ -10,6 +10,22 @@ pub const FIXTURE_RULE: &str = "bigquery.fixture";
 pub const QUERY_RULE: &str = "bigquery.query";
 /// The rule writing an aggregate call.
 pub const AGGREGATE_RULE: &str = "bigquery.aggregate";
+/// The rule writing an ARRAY literal, subscript, function or result column.
+pub const ARRAY_RULE: &str = "bigquery.array";
+/// The messages of the guards raising BigQuery's errors for an array position before the first element and after the last.
+pub const ARRAY_INDEX_UNDERFLOW_ERROR: &str =
+    "argument rejected: Array index is out of bounds (underflow)";
+pub const ARRAY_INDEX_OVERFLOW_ERROR: &str =
+    "argument rejected: Array index is out of bounds (overflow)";
+/// The messages of the guards raising BigQuery's errors for ARRAY_FIRST and ARRAY_LAST of an empty array.
+pub const ARRAY_EMPTY_ERRORS: [&str; 2] = [
+    "argument rejected: ARRAY_FIRST cannot get the first element of an empty array",
+    "argument rejected: ARRAY_LAST cannot get the last element of an empty array",
+];
+/// The message of the guard raising BigQuery's error for GENERATE_ARRAY's step of 0.
+pub const GENERATE_ARRAY_STEP_ERROR: &str = "argument rejected: GENERATE_ARRAY step cannot be 0";
+/// The message of the guard raising BigQuery's error for a result array holding a NULL.
+pub const ARRAY_NULL_ELEMENT_ERROR: &str = "argument rejected: Array cannot have a null element";
 /// The rule writing a numbering or navigation call over a window.
 pub const WINDOW_RULE: &str = "bigquery.window";
 /// BigQuery's aggregate functions, which `GROUP BY ALL` leaves out of its keys.
@@ -350,6 +366,7 @@ const TIME_TEXT: FailureMode = FailureMode {
 /// The errors each rule raises where BigQuery raises the same kind.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (AGGREGATE_RULE, &[OVERFLOW]),
+    (ARRAY_RULE, &[INVALID_ARGUMENT]),
     (ARITHMETIC_RULE, &[OVERFLOW, DIVISION_BY_ZERO]),
     (BITWISE_RULE, &[INVALID_ARGUMENT]),
     (

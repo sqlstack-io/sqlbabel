@@ -14,6 +14,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
 };
 use crate::bigquery::conversion::_helpers::expressions::temporal::interval;
 use crate::bigquery::conversion::_helpers::functions::aggregates::aggregate_node;
+use crate::bigquery::conversion::_helpers::functions::arrays::subscript;
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
 use crate::bigquery::conversion::_helpers::functions::dates::extract;
 use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
@@ -113,6 +114,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         FUNCTION_KIND => function(payload, site),
         "aggregate_function" | "within_group" => aggregate_node(kind, payload, site),
         "window_function" => window_node(payload, site),
+        "subscript" => subscript(payload, site),
         "method_call" => method_call(payload, site),
         "tuple" => with_expression(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
