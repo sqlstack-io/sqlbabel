@@ -121,7 +121,7 @@ fn named(sql: &str) -> String {
         })
 }
 
-/// For each input column the case's statement or setup references by name, the keys its type adds when the source dialect's reader reads it as a cast target.
+/// For each input column the case's statement or setup references by name, or as the qualifier of a field it reads where no table or alias has that name, the keys its type adds when the source dialect's reader reads it as a cast target.
 pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
     let read: Vec<Expression> = std::iter::once(case.query_sql.as_str())
         .chain(case.setup.iter().map(String::as_str))
@@ -131,9 +131,20 @@ pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
     let mut types: BTreeSet<Vec<String>> = BTreeSet::new();
     for input in &case.inputs {
         let name = input.column.name.as_str();
+        let relation = read.iter().any(|statement| {
+            serde_json::to_value(statement).is_ok_and(|tree| names_relation(&tree, name))
+        });
         let referenced = read.iter().any(|statement| {
-            statement.contains(|node| {
-                matches!(node, Expression::Column(column) if column.name.name.eq_ignore_ascii_case(name))
+            statement.contains(|node| match node {
+                Expression::Column(column) => {
+                    column.name.name.eq_ignore_ascii_case(name)
+                        || (!relation
+                            && column
+                                .table
+                                .as_ref()
+                                .is_some_and(|table| table.name.eq_ignore_ascii_case(name)))
+                }
+                _ => false,
             })
         });
         if !referenced {
@@ -148,6 +159,28 @@ pub(crate) fn column_types(case: &LoadedCase) -> Vec<Vec<String>> {
         }
     }
     types.into_iter().collect()
+}
+
+/// Whether the serialised tree names a table, or gives a table, subquery, CTE or any other node an alias, called `name`, so a qualifier `name` may read that relation.
+fn names_relation(tree: &serde_json::Value, name: &str) -> bool {
+    let named = |identifier: &serde_json::Value| {
+        identifier
+            .get("name")
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|text| text.eq_ignore_ascii_case(name))
+    };
+    match tree {
+        serde_json::Value::Object(object) => {
+            object.get("alias").is_some_and(named)
+                || object
+                    .get("table")
+                    .and_then(|table| table.get("name"))
+                    .is_some_and(named)
+                || object.values().any(|child| names_relation(child, name))
+        }
+        serde_json::Value::Array(items) => items.iter().any(|child| names_relation(child, name)),
+        _ => false,
+    }
 }
 
 /// The keys the reader gives `SELECT CAST(NULL AS <data_type>)` in the case's dialect.

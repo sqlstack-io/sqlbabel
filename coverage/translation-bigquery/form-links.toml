@@ -769,12 +769,15 @@ reason = "An ORDER BY inside an aggregate call belongs to the grammar of the agg
 constructs = ["cast:ARRAY"]
 forms = ["bq.expressions.data-types.array"]
 
+# A STRUCT type, of a cast or of an input column a statement reads. A field read as column.field
+# writes no key of its own, so the type reaches the field access form too; for the STRUCT subscript
+# cases that also charges field access, which only lowers the measure.
 [[link]]
 constructs = ["cast:OBJECT"]
-forms = ["bq.expressions.data-types.struct"]
+forms = ["bq.expressions.data-types.struct", "bq.expressions.operators.field-access-operator"]
 
 # STRUCT constructors. A typed STRUCT<...>(...) holds every key a typeless STRUCT(...) does, so it
-# reaches the typeless form too; conversion refuses every STRUCT, so neither form is credited.
+# reaches the typeless form too.
 [[link]]
 constructs = ["fn:STRUCT"]
 forms = ["bq.expressions.data-types.typeless-struct-syntax"]
@@ -783,8 +786,8 @@ forms = ["bq.expressions.data-types.typeless-struct-syntax"]
 constructs = ["fn:STRUCT", "cast:OBJECT"]
 forms = ["bq.expressions.data-types.typed-struct-syntax"]
 
-# A STRUCT constructor whose field is then read refuses at the dot, which counts against the
-# constructor's form as well as field access.
+# A STRUCT constructor whose field is then read counts against the constructor's form as well as
+# field access where either is refused.
 [[link]]
 constructs = ["fn:STRUCT", "node:dot"]
 forms = ["bq.expressions.data-types.typeless-struct-syntax"]

@@ -944,6 +944,53 @@ fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_a
 }
 
 #[test]
+fn given_a_struct_input_column_when_a_field_of_it_is_read_then_its_type_counts_unless_a_relation_has_its_name()
+ {
+    let test_cases = [
+        ColumnTypesTestCase {
+            description: "x1.a reads a field of the STRUCT column x1",
+            query: "SELECT x1.a AS r FROM input ORDER BY ordinal",
+            expected_timestamptz: true,
+        },
+        ColumnTypesTestCase {
+            description: "x1.a reads the column a of the table aliased x1, not the STRUCT column",
+            query: "SELECT x1.a AS r FROM input AS x1 ORDER BY ordinal",
+            expected_timestamptz: false,
+        },
+        ColumnTypesTestCase {
+            description: "x1.a reads the column a of the subquery aliased x1, not the STRUCT column",
+            query: "SELECT x1.a AS r FROM (SELECT 1 AS a) AS x1",
+            expected_timestamptz: false,
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-bigquery.toml"))
+        .expect("the BigQuery policy loads");
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"translation\"\nconstruct = \"bq.expressions.data-types.struct\"\n\
+             session_profile = \"bigquery-default-v1\"\n\n[[case]]\nid = \"t001\"\ndescription = \"d\"\n\
+             columns = [{{ name = \"x1\", type = \"STRUCT<a INT64>\" }}]\n\
+             rows = [[\"STRUCT(1 AS a)\"]]\n\
+             query = \"{}\"\norder = \"ordered\"\ntags = [\"type-combination\"]\n",
+            test_case.query
+        );
+        std::fs::write(directory.path().join("typed.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+
+        let types = column_types(&cases[0]);
+
+        assert_eq!(
+            types.iter().flatten().any(|key| key == "cast:OBJECT"),
+            test_case.expected_timestamptz,
+            "{}: {types:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_refused_effect_case_when_finding_where_it_stopped_then_the_refused_statement_and_its_own_keys_are_named()
  {
     let test_cases = [
