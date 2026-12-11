@@ -448,15 +448,22 @@ forms = ["bq.expressions.time.current-time"]
 constructs = ["node:function", "call_bare:CURRENT_TIMESTAMP"]
 forms = ["bq.expressions.timestamp.current-timestamp"]
 
-# A CAST between a date or time type and STRING with a FORMAT clause. Only a refusal names this key, so
-# a refused one counts against the three format forms, not against CAST.
-[[link]]
-constructs = ["syntax:cast_format"]
-forms = [
-  "bq.expressions.format-elements.format-string-as-literal",
-  "bq.expressions.format-elements.format-string-as-year-part",
-  "bq.expressions.format-elements.format-year-part-as-string",
-]
+# A CAST between a date or time type and STRING with a FORMAT clause reads as the plain cast, since the
+# shared tree keys no FORMAT clause, so each format form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.expressions.format-elements.format-year-part-as-string"]
+reason = "CAST(d AS STRING FORMAT f) shares the tree of CAST(d AS STRING); its cases must write the FORMAT clause."
+constructs = ["node:cast", "cast:STRING"]
+
+[[cited_forms]]
+forms = ["bq.expressions.format-elements.format-string-as-year-part"]
+reason = "CAST(s AS DATE FORMAT f) shares the tree of CAST(s AS DATE); its cases must write the FORMAT clause."
+constructs = ["node:cast"]
+
+[[cited_forms]]
+forms = ["bq.expressions.format-elements.format-string-as-literal"]
+reason = "A quoted text in a CAST's FORMAT clause shares the tree of the plain cast; its cases must write the FORMAT clause with the text."
+constructs = ["node:cast"]
 
 # An array literal reads as a call of ARRAY. ARRAY(subquery) links by name, so a literal reaches its
 # form too; that can only lower the form's state, which matches only once its own cases meet their

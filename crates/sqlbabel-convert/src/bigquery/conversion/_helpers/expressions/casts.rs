@@ -140,18 +140,17 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         );
         if let (Some(format), BigqueryType::String, BigqueryType::Date | BigqueryType::Datetime) =
             (literal_format, value.data_type, target)
+            && kind != TRY_CAST_KIND
         {
-            if kind != TRY_CAST_KIND {
-                let _rule = site
-                    .log
-                    .rule(crate::bigquery::conversion::constants::TEMPORAL_RULE);
-                return cast_parsed(&value, target, format).map_err(|element| {
-                    missing(
-                        Construct::new(ConstructFamily::Syntax, CAST_FORMAT_SYNTAX),
-                        format!("no rule converts CAST with a FORMAT clause of {element}"),
-                    )
-                });
-            }
+            let _rule = site
+                .log
+                .rule(crate::bigquery::conversion::constants::TEMPORAL_RULE);
+            return cast_parsed(&value, target, format).map_err(|element| {
+                missing(
+                    Construct::new(ConstructFamily::Syntax, CAST_FORMAT_SYNTAX),
+                    format!("no rule converts CAST with a FORMAT clause of {element}"),
+                )
+            });
         }
         if let (Some(format), true, BigqueryType::String) = (literal_format, temporal, target) {
             let _rule = site
