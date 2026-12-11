@@ -1,4 +1,4 @@
-//! Subqueries in expressions: scalar, EXISTS, IN and ARRAY, each reading the statement's tables but none of the enclosing block's columns.
+//! Subqueries in expressions: scalar, EXISTS, IN and ARRAY, each reading the statement's tables and the enclosing block's columns.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -115,11 +115,12 @@ pub(crate) fn is_query(node: &Value) -> bool {
     )
 }
 
-/// The context a subquery reads: the statement's tables, with none of the enclosing block's columns.
+/// The context a subquery reads: the statement's tables, and the enclosing block's columns by its relation's name.
 fn inner<'a>(site: Site<'a>) -> Context<'a> {
     Context {
         log: site.log,
         relations: &site.scope.relations,
+        outer: Some(site.scope),
         top: false,
     }
 }

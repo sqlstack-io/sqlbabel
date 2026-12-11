@@ -27,11 +27,83 @@ pub(crate) struct Scope {
     pub(crate) tables: Vec<(String, Columns)>,
     /// The columns a join's USING merges, which an unqualified name reads.
     pub(crate) merged: Vec<(String, Emitted)>,
+    /// The scope of the query block around a subquery in one of its expressions, whose columns the subquery reads by its relation's name.
+    pub(crate) outer: Option<Box<Scope>>,
 }
 
 impl Scope {
-    /// The column or variable `name`, compared without case as BigQuery compares names.
+    /// The column or variable `name`, compared without case as BigQuery compares names; a name the block does not hold is read from the block around it.
     pub(crate) fn read(&self, name: &str) -> Result<Emitted, String> {
+        match &self.outer {
+            Some(outer) if !self.holds(name) => self.enclosing(outer, None, name),
+            _ => self.read_own(name),
+        }
+    }
+
+    /// The column `name` of the relation `table` that the block around this one reads, when this block reads no relation of that name; `None` when that block does not read `table` either.
+    pub(crate) fn read_enclosing(
+        &self,
+        table: &str,
+        name: &str,
+    ) -> Option<Result<Emitted, String>> {
+        let outer = self.outer.as_deref()?;
+        outer
+            .has_table(table)
+            .then(|| self.enclosing(outer, Some(table), name))
+    }
+
+    /// A name read from the block around a subquery, always qualified by that block's relation, so that DuckDB cannot read it from one of the subquery's own; refused unless the relation has a name the subquery does not also read.
+    fn enclosing(&self, outer: &Scope, table: Option<&str>, name: &str) -> Result<Emitted, String> {
+        let qualifier = match (table, outer.tables.is_empty(), &outer.qualifier) {
+            (Some(table), false, _) => table,
+            (_, true, Some(qualifier)) => qualifier.as_str(),
+            _ => {
+                return Err(format!(
+                    "`{name}` names a column of the query block around the subquery that no rule reads unqualified"
+                ));
+            }
+        };
+        if self.has_table(qualifier)
+            || outer
+                .variables
+                .iter()
+                .any(|(variable, _)| variable.eq_ignore_ascii_case(name))
+        {
+            return Err(format!(
+                "`{qualifier}.{name}` is not one column of the query block around the subquery"
+            ));
+        }
+        if !outer.tables.is_empty() {
+            return outer.read_qualified(qualifier, name);
+        }
+        outer
+            .columns
+            .iter()
+            .find(|(column, _)| column.eq_ignore_ascii_case(name))
+            .map(|(column, data_type)| column_of(Some(qualifier), column, *data_type))
+            .ok_or_else(|| {
+                format!(
+                    "`{qualifier}.{name}` names no column the query block around the subquery reads"
+                )
+            })
+    }
+
+    /// Whether the block itself holds a variable or column called `name`.
+    fn holds(&self, name: &str) -> bool {
+        let named = |(held, _): &(String, BigqueryType)| held.eq_ignore_ascii_case(name);
+        self.variables
+            .iter()
+            .chain(&self.merged)
+            .any(|(held, _)| held.eq_ignore_ascii_case(name))
+            || self.columns.iter().any(named)
+            || self
+                .tables
+                .iter()
+                .any(|(_, columns)| columns.iter().any(named))
+    }
+
+    /// The column or variable `name` among the block's own.
+    fn read_own(&self, name: &str) -> Result<Emitted, String> {
         if let Some((_, variable)) = self
             .variables
             .iter()
