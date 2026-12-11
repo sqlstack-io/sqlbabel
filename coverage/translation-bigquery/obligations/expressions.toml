@@ -5604,14 +5604,14 @@ cases = ["cases/translation/expressions/subqueries.in-subqueries.toml#t001_type"
 required = true
 
 [[obligation]]
-id = "bq.expressions.subqueries.in-subqueries.in-subqueries.t001"
+id = "bq.expressions.subqueries.in-subqueries.in-subqueries.t002"
 form = "bq.expressions.subqueries.in-subqueries.in-subqueries"
 kind = "type_combination"
 target = "INT64, INT64, STRING"
-note = "IN a subquery in WHERE."
+note = "IN UNNEST of an ARRAY subquery in WHERE."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/subqueries.in-subqueries.in-subqueries.toml#t001_type"]
+cases = ["cases/translation/expressions/subqueries.in-subqueries.in-subqueries.toml#t002_type"]
 required = true
 
 [[obligation]]

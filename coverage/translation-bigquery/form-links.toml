@@ -731,17 +731,8 @@ reason = "A subquery in an expression and one in FROM read as one subquery node;
 constructs = ["node:subquery"]
 
 [[cited_forms]]
-forms = ["bq.expressions.operators.op-not-in", "bq.expressions.operators.in-operator", "bq.expressions.subqueries.in-subqueries"]
-reason = "x [NOT] IN (list), x IN UNNEST(array) and x IN (SELECT ...) read as one IN node; each form's cases must write its own right-hand side."
-constructs = ["node:in"]
-
-# x IN UNNEST(ARRAY(subquery)). Its only recorded case writes x IN (SELECT ...), so it shows the IN
-# subquery form's syntax, not this one's; the next recording replaces it with a case that writes it.
-# The checker cannot leave a cited case unreached, so until then the form is credited by that case,
-# and the published figures for BigQuery count it out.
-[[cited_forms]]
-forms = ["bq.expressions.subqueries.in-subqueries.in-subqueries"]
-reason = "IN UNNEST(ARRAY(subquery)) reads as IN over a subquery; its one recorded case writes IN (SELECT ...), which the next recording replaces."
+forms = ["bq.expressions.operators.op-not-in", "bq.expressions.operators.in-operator", "bq.expressions.subqueries.in-subqueries", "bq.expressions.subqueries.in-subqueries.in-subqueries"]
+reason = "x [NOT] IN (list), x IN UNNEST(array), x IN (SELECT ...) and x IN UNNEST(ARRAY(SELECT ...)) read as one IN node; each form's cases must write its own right-hand side."
 constructs = ["node:in"]
 
 [[no_form]]
