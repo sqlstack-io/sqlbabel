@@ -161,6 +161,11 @@ fn after_setup<'a>(connection: &duckdb::Connection, converted: &'a str) -> &'a s
 
 /// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, spelled `Etc/UTC` as a default Databricks session reports it, after the helper macros its report lists, as DuckDB's typed values joined by commas, or DuckDB's error.
 pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
+    databricks_column_with(sql, &[])
+}
+
+/// The first column of every row as [`databricks_column`] gives it, converted with `flags` as well.
+pub(crate) fn databricks_column_with(sql: &str, flags: &[&str]) -> Result<String, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
         .args([
             "convert",
@@ -169,6 +174,7 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
             "--json",
             "--no-config",
         ])
+        .args(flags)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -187,6 +193,51 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     connection
         .execute_batch("SET TimeZone = 'Etc/UTC'")
+        .expect("UTC session");
+    for helper in report["macros"].as_array().into_iter().flatten() {
+        connection
+            .execute_batch(helper.as_str().unwrap_or_default())
+            .expect("the reported helper macros install");
+    }
+    connection
+        .prepare(report["sql"].as_str().unwrap_or_default())
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| row.get::<_, duckdb::types::Value>(0))
+                .and_then(|rows| rows.collect::<Result<Vec<_>, _>>())
+        })
+        .map(|values| {
+            values
+                .iter()
+                .map(|value| format!("{value:?}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .map_err(|error| error.to_string())
+}
+
+/// The first column of every row BigQuery `sql` returns once converted and run on DuckDB in UTC, after the helper macros its report lists, as DuckDB's typed values joined by commas, or DuckDB's error.
+pub(crate) fn bigquery_column(sql: &str) -> Result<String, String> {
+    let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
+        .args(["convert", "--dialect", "bigquery", "--json", "--no-config"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .and_then(|mut child| {
+            child
+                .stdin
+                .take()
+                .expect("stdin piped")
+                .write_all(sql.as_bytes())?;
+            child.wait_with_output()
+        })
+        .expect("sqlbabel runs");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("a JSON report");
+    assert_eq!(report["converted"], true, "{sql} converts: {report}");
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    connection
+        .execute_batch("SET TimeZone = 'UTC'")
         .expect("UTC session");
     for helper in report["macros"].as_array().into_iter().flatten() {
         connection

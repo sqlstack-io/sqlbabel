@@ -37,6 +37,20 @@ pub enum BigqueryType {
     RangeDatetime,
     /// `RANGE<TIMESTAMP>`, written as a DuckDB struct of its bounds.
     RangeTimestamp,
+    /// `ARRAY<BOOL>`, a DuckDB list.
+    ArrayBool,
+    /// `ARRAY<INT64>`.
+    ArrayInt64,
+    /// `ARRAY<FLOAT64>`.
+    ArrayFloat64,
+    /// `ARRAY<NUMERIC>`.
+    ArrayNumeric,
+    /// `ARRAY<STRING>`.
+    ArrayString,
+    /// `ARRAY<BYTES>`.
+    ArrayBytes,
+    /// `ARRAY<DATE>`.
+    ArrayDate,
 }
 
 impl BigqueryType {
@@ -57,6 +71,13 @@ impl BigqueryType {
             Self::RangeDate => "STRUCT(lo DATE, hi DATE)",
             Self::RangeDatetime => "STRUCT(lo TIMESTAMP, hi TIMESTAMP)",
             Self::RangeTimestamp => "STRUCT(lo TIMESTAMPTZ, hi TIMESTAMPTZ)",
+            Self::ArrayBool => "BOOLEAN[]",
+            Self::ArrayInt64 => "BIGINT[]",
+            Self::ArrayFloat64 => "DOUBLE[]",
+            Self::ArrayNumeric => "DECIMAL(38, 9)[]",
+            Self::ArrayString => "VARCHAR[]",
+            Self::ArrayBytes => "BLOB[]",
+            Self::ArrayDate => "DATE[]",
         }
     }
 
@@ -67,6 +88,13 @@ impl BigqueryType {
             Self::Bytes => "VARBINARY",
             Self::Numeric => "DECIMAL",
             Self::RangeDate | Self::RangeDatetime | Self::RangeTimestamp => "UNKNOWN",
+            Self::ArrayBool
+            | Self::ArrayInt64
+            | Self::ArrayFloat64
+            | Self::ArrayNumeric
+            | Self::ArrayString
+            | Self::ArrayBytes
+            | Self::ArrayDate => "ARRAY",
             other => other.duckdb_name(),
         }
     }
@@ -88,6 +116,13 @@ impl BigqueryType {
             Self::RangeDate => "RANGE<DATE>",
             Self::RangeDatetime => "RANGE<DATETIME>",
             Self::RangeTimestamp => "RANGE<TIMESTAMP>",
+            Self::ArrayBool => "ARRAY<BOOL>",
+            Self::ArrayInt64 => "ARRAY<INT64>",
+            Self::ArrayFloat64 => "ARRAY<FLOAT64>",
+            Self::ArrayNumeric => "ARRAY<NUMERIC>",
+            Self::ArrayString => "ARRAY<STRING>",
+            Self::ArrayBytes => "ARRAY<BYTES>",
+            Self::ArrayDate => "ARRAY<DATE>",
         }
     }
 
@@ -97,6 +132,34 @@ impl BigqueryType {
             Self::RangeDate => Some(Self::Date),
             Self::RangeDatetime => Some(Self::Datetime),
             Self::RangeTimestamp => Some(Self::Timestamp),
+            _ => None,
+        }
+    }
+
+    /// The type of an array's elements; `None` for every type that is no array.
+    pub fn array_element(self) -> Option<Self> {
+        match self {
+            Self::ArrayBool => Some(Self::Bool),
+            Self::ArrayInt64 => Some(Self::Int64),
+            Self::ArrayFloat64 => Some(Self::Float64),
+            Self::ArrayNumeric => Some(Self::Numeric),
+            Self::ArrayString => Some(Self::String),
+            Self::ArrayBytes => Some(Self::Bytes),
+            Self::ArrayDate => Some(Self::Date),
+            _ => None,
+        }
+    }
+
+    /// The array of `element`; `None` for an element type no rule holds in an array.
+    pub fn array_of(element: Self) -> Option<Self> {
+        match element {
+            Self::Bool => Some(Self::ArrayBool),
+            Self::Int64 | Self::Null => Some(Self::ArrayInt64),
+            Self::Float64 => Some(Self::ArrayFloat64),
+            Self::Numeric => Some(Self::ArrayNumeric),
+            Self::String => Some(Self::ArrayString),
+            Self::Bytes => Some(Self::ArrayBytes),
+            Self::Date => Some(Self::ArrayDate),
             _ => None,
         }
     }
@@ -148,6 +211,8 @@ pub(crate) enum Constant {
     Bytes(Vec<u8>),
     /// A DATE, DATETIME, TIME or TIMESTAMP in its canonical text, such as `2016-07-30 12:34:56+00:00`.
     Temporal(String),
+    /// An ARRAY of known elements.
+    Array(Vec<Constant>),
     /// An INTERVAL's months, days and microseconds.
     Interval {
         /// Whole months.

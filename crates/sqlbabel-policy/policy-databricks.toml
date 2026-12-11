@@ -622,8 +622,20 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 kept_under_strict = true
-reason = "Databricks reads a zone name through Java's zone rules, which accept region names, abbreviations and offsets that DuckDB reads otherwise or not at all. The zone functions convert a zone always at offset zero; the converted SQL raises for any other text shaped like a zone name. The failure is loud, never a wrong value."
-native_errors = ["Invalid Input Error: no rule reads this zone name as Databricks reads a zone*"]
+reason = "Databricks reads a zone name through Java's zone rules, which accept abbreviations and offsets that DuckDB reads otherwise or not at all. The zone functions convert a zone always at offset zero and, where zone_rules is allowed, a region name such as Asia/Tokyo that DuckDB's ICU also holds, from 1970 on; the converted SQL raises for any other text shaped like a zone name and for a region name before 1970. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: no rule reads this zone name as Databricks reads a zone*", "Invalid Input Error: no rule reads this region name before 1970 as Databricks reads it*"]
+
+# A region name's value comes from a tz database release: Databricks's from its JVM's, DuckDB's from
+# its ICU's. Releases change a region's rules when its government changes them, so the two can give
+# instants an hour or more apart with no error. Refusing zone_rules, or --strict, keeps the zone
+# functions to zones always at offset zero and raises for a region name.
+
+[divergences.zone_rules]
+constructs = ["fn:FROM_UTC_TIMESTAMP", "fn:TO_UTC_TIMESTAMP", "fn:CONVERT_TIMEZONE"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "The zone functions read a region name such as Asia/Tokyo by the rules of the tz database release DuckDB's ICU carries, where Databricks reads it by the release its JVM carries, which no receipt records. Where a region's rules changed between the two releases the converted SQL returns a value from DuckDB's rules, with no error: DuckDB 2.0.0's ICU and tz database release 2026f, for example, place America/Havana an hour apart from 2026-11-01."
 
 [divergences.timestamp_text]
 constructs = ["fn:TO_TIMESTAMP", "fn:TIMESTAMP", "fn:MINUTE", "fn:HOUR", "fn:SECOND", "node:cast"]
@@ -698,18 +710,11 @@ reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]
 "translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
-"translation/functions/convert-timezone.rows.np.hand.toml#p001" = "zone_names"
-"translation/functions/convert-timezone.rows.np.hand.toml#p002" = "zone_names"
-"translation/functions/convert-timezone.rows.np.hand.toml#p003" = "zone_names"
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
 "translation/functions/decode-cs.rows.np.hand.toml#p001" = "charset_coding"
 "translation/functions/encode.rows.np.hand.toml#p001" = "charset_coding"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/from-json.more.np.hand.toml#p006" = "json_fidelity"
-"translation/functions/from-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
-"translation/functions/from-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
-"translation/functions/minute.rows.np.hand.toml#p001" = "timestamp_text"
-"translation/functions/parse-timestamp.rows.np.hand.toml#p001" = "timestamp_text"
 "translation/functions/regexp-extract-all.rows-b.np.hand.toml#p001" = "regex_column_pattern"
 "translation/functions/regexp-extract.rows-b.np.hand.toml#p001" = "regex_column_pattern"
 "translation/functions/st-astext.np.hand.toml#p001" = "shape_text"
@@ -720,10 +725,6 @@ reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table
 "translation/functions/st-geomfromgeojson.np.hand.toml#p001" = "shape_text"
 "translation/functions/st-geomfromtext.np.hand.toml#p001" = "shape_text"
 "translation/functions/st-geomfromwkt.np.hand.toml#p001" = "shape_text"
-"translation/functions/timestamp.rows.np.hand.toml#p001" = "timestamp_text"
 "translation/functions/to-geography.rows-b.np.hand.toml#p001" = "shape_text"
 "translation/functions/to-geography.rows-b.np.hand.toml#p002" = "shape_text"
-"translation/functions/to-timestamp.rows.np.hand.toml#p001" = "timestamp_text"
-"translation/functions/to-utc-timestamp.rows.np.hand.toml#p001" = "zone_names"
-"translation/functions/to-utc-timestamp.rows.np.hand.toml#p002" = "zone_names"
 "translation/functions/vector-sum.precision.pa.hand.toml#p001" = "float_sum_order"

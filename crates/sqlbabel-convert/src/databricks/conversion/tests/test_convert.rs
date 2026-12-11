@@ -240,10 +240,10 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
         },
         ConvertTestCase {
-            description: "a STRING argument to HOUR reads as a timestamp only with an hour below 24, raising where DuckDB cannot read the fields",
+            description: "a STRING argument to HOUR reads as a timestamp, a T or a space before the time, only with an hour below 24, raising where DuckDB cannot read the fields",
             query: "SELECT hour(s) AS h FROM input",
             expected_sql: &[
-                "([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}",
+                "-[0-9]{2}-[0-9]{2}([ T]([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}",
                 "THEN coalesce(TRY_CAST(\"s\" AS TIMESTAMPTZ), CAST(error('invalid timestamp field format: the text is no valid timestamp') AS TIMESTAMPTZ))",
             ],
             expected_types: &[DatabricksType::Int],
@@ -450,25 +450,6 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 DAY_TO_SECOND,
                 YEAR_TO_MONTH,
             ],
-        },
-        ConvertTestCase {
-            description: "FROM_UTC_TIMESTAMP keeps the instant only for a zone at offset zero; text no zone ID can be raises, other zones loudly",
-            query: "SELECT from_utc_timestamp(CAST(s AS TIMESTAMP), s) AS t FROM input",
-            expected_sql: &[
-                "NOT IN ('UTC', 'GMT', 'UT', 'Z', 'Etc/UTC', 'Etc/GMT') THEN CASE WHEN NOT regexp_full_match(\"s\", '[\\x00-\\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\\x00-\\x20]*')",
-                "THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMPTZ)",
-                "ELSE CAST(error('no rule reads this zone name as Databricks reads a zone') AS TIMESTAMPTZ) END",
-            ],
-            expected_types: &[DatabricksType::Timestamp],
-        },
-        ConvertTestCase {
-            description: "CONVERT_TIMEZONE of a timestamp is its UTC wall clock, and a timestamp as the zone is never one",
-            query: "SELECT convert_timezone(CAST(s AS TIMESTAMP), CAST(s AS TIMESTAMP)) AS t FROM input",
-            expected_sql: &[
-                "WHEN TRUE THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMP)",
-                "AS TIMESTAMP) END) AS \"t\"",
-            ],
-            expected_types: &[DatabricksType::TimestampNtz],
         },
         ConvertTestCase {
             description: "PARSE_TIMESTAMP of a number reads seconds from the epoch and raises timestamp text for a negative count",
@@ -1800,9 +1781,19 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             expected_divergences: &["regex_column_pattern"],
         },
         DivergenceTestCase {
-            description: "a zone function of a zone column relies on the guard for zone names it cannot read",
+            description: "a zone function of a zone column relies on the guard for zone names it cannot read, and on DuckDB's zone rules for a region name",
             query: "SELECT from_utc_timestamp(CAST('2020-01-01 00:00:00' AS TIMESTAMP), s) AS a FROM input",
+            expected_divergences: &["zone_names", "zone_rules"],
+        },
+        DivergenceTestCase {
+            description: "a zone function of a literal zone at offset zero reads no region rules",
+            query: "SELECT to_utc_timestamp(CAST('2020-01-01 00:00:00' AS TIMESTAMP), 'UTC') AS a FROM input",
             expected_divergences: &["zone_names"],
+        },
+        DivergenceTestCase {
+            description: "a zone function of a literal region name relies on DuckDB's zone rules",
+            query: "SELECT convert_timezone('Asia/Tokyo', CAST('2020-01-01 00:00:00' AS TIMESTAMP_NTZ)) AS a FROM input",
+            expected_divergences: &["zone_names", "zone_rules"],
         },
         DivergenceTestCase {
             description: "ENCODE of a charset column relies on the guard for charsets DuckDB cannot code",

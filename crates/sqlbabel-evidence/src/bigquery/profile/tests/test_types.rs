@@ -24,3 +24,10 @@ pub(crate) struct TimestampCellsTestCase {
     pub(crate) expected_type: DataType,
     pub(crate) expected_micros: &'static [Option<i64>],
 }
+
+/// A BigQuery case's query, and the source SQL recorded for it.
+pub(crate) struct SourceSqlTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static str,
+}

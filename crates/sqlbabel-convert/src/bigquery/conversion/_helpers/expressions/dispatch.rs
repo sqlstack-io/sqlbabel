@@ -9,13 +9,19 @@ use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, float, literal, null, number, numeric,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::{
-    arithmetic, between, bitwise, bitwise_not, comparison, division, in_list, logical, negated,
-    not, null_test, operands, shift, truth_test,
+    arithmetic, between, bitwise, bitwise_not, comparison, division, logical, negated, not,
+    null_test, operands, shift, truth_test,
 };
 use crate::bigquery::conversion::_helpers::expressions::temporal::interval;
+use crate::bigquery::conversion::_helpers::functions::aggregates::aggregate_node;
+use crate::bigquery::conversion::_helpers::functions::arrays::subscript;
 use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
 use crate::bigquery::conversion::_helpers::functions::dates::extract;
 use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
+use crate::bigquery::conversion::_helpers::functions::windows::window_node;
+use crate::bigquery::conversion::_helpers::queries::subqueries::{
+    exists, membership, scalar_subquery,
+};
 use crate::bigquery::conversion::_helpers::support::guards::float_value;
 use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
@@ -96,7 +102,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         }
         "like" => like(payload, site),
         "between" => between(payload, site),
-        "in" => in_list(payload, site),
+        "in" => membership(payload, site),
+        "subquery" => scalar_subquery(payload, site),
+        "exists" => exists(payload, site),
         "and" | "or" => logical(kind, payload, site),
         "not" => not(payload, site),
         "is_null" | "is_true" | "is_false" => truth_test(kind, payload, site),
@@ -109,6 +117,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         }
         "extract" => extract(payload, site),
         FUNCTION_KIND => function(payload, site),
+        "aggregate_function" | "within_group" => aggregate_node(kind, payload, site),
+        "window_function" => window_node(payload, site),
+        "subscript" => subscript(payload, site),
         "method_call" => method_call(payload, site),
         "tuple" => with_expression(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
@@ -123,13 +134,24 @@ fn field_text<'a>(payload: &'a Value, name: &str) -> Option<&'a str> {
 /// A column or a `WITH(...)` variable, read by name; in `ORDER BY` a name may be an output's.
 fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let column = understood(payload, "column", &["name", "table"])?;
-    if !field(column, "table").is_null() {
-        return Err(refused(
-            "column",
-            "no rule reads a qualified column".to_owned(),
-        ));
-    }
     let name = identifier(field(column, "name"))?;
+    if let table @ Value::Object(_) = field(column, "table") {
+        let table = identifier(table)?;
+        if !site.scope.has_table(&table) {
+            return match site.scope.read_enclosing(&table, &name) {
+                Some(read) => read.map_err(|reason| unresolved_node("column", reason)),
+                None => Err(refused(
+                    "column",
+                    "no rule reads a qualified column of a relation the query block does not read"
+                        .to_owned(),
+                )),
+            };
+        }
+        return site
+            .scope
+            .read_qualified(&table, &name)
+            .map_err(|reason| unresolved_node("column", reason));
+    }
     if site.outputs
         && let Some(output) = site.scope.output(&name)
         && !site

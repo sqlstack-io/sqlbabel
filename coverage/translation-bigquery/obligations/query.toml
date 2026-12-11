@@ -1,0 +1,764 @@
+# Translation obligations of family query: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_bigquery.py from the
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
+
+[[obligation]]
+id = "bq.query.aggregate-pipe.aggregate.t001"
+form = "bq.query.aggregate-pipe.aggregate"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> AGGREGATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/aggregate-pipe.aggregate.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.aggregate-pipe.aggregate-group-by.t001"
+form = "bq.query.aggregate-pipe.aggregate-group-by"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> AGGREGATE GROUP BY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/aggregate-pipe.aggregate-group-by.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator.t001"
+form = "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> AGGREGATE GROUP AND ORDER BY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/aggregate-pipe.aggregate-group-by.aggregate-pipe-operator.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.aggregate-pipe.from-aggregate-sum-as.t001"
+form = "bq.query.aggregate-pipe.from-aggregate-sum-as"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "FROM |> AGGREGATE SUM AS."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/aggregate-pipe.from-aggregate-sum-as.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.aggregate-pipe.select-sum-as-from.t001"
+form = "bq.query.aggregate-pipe.select-sum-as-from"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "SELECT SUM AS FROM, the standard form of |> AGGREGATE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/aggregate-pipe.select-sum-as-from.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.as-pipe.t001"
+form = "bq.query.as-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> AS."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/as-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.distinct-pipe.t001"
+form = "bq.query.distinct-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> DISTINCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/distinct-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.drop-pipe.t001"
+form = "bq.query.drop-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> DROP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/drop-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.except-pipe.t001"
+form = "bq.query.except-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> EXCEPT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/except-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.extend-pipe.t001"
+form = "bq.query.extend-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> EXTEND."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/extend-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.from.t001"
+form = "bq.query.from"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "FROM a CTE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.from.t002"
+form = "bq.query.from"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "FROM UNNEST."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.from.t003"
+form = "bq.query.from"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "UNNEST WITH OFFSET."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/from.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by.t001"
+form = "bq.query.group-by.by"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "GROUP BY a column."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by.t002"
+form = "bq.query.group-by.by"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "GROUP BY an ordinal."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by-all.t001"
+form = "bq.query.group-by.by-all"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "GROUP BY ALL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by-all.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by-cube.t001"
+form = "bq.query.group-by.by-cube"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "CUBE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by-cube.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by-grouping-sets.t001"
+form = "bq.query.group-by.by-grouping-sets"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "GROUPING SETS."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by-grouping-sets.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by-rollup.t001"
+form = "bq.query.group-by.by-rollup"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "ROLLUP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by-rollup.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by.group-rows-by-groupable-items.t001"
+form = "bq.query.group-by.by.group-rows-by-groupable-items"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "GROUP BY an alias."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by.group-rows-by-groupable-items.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.group-by.by.group-rows-by-groupable-items.t002"
+form = "bq.query.group-by.by.group-rows-by-groupable-items"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "GROUP BY an expression."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.by.group-rows-by-groupable-items.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.having.t001"
+form = "bq.query.having"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "HAVING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/having.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.having.t002"
+form = "bq.query.having"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "HAVING without GROUP BY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/having.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.intersect-pipe.t001"
+form = "bq.query.intersect-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> INTERSECT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/intersect-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.join-operation.on.t001"
+form = "bq.query.join-operation.on"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "INNER JOIN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/join-operation.on.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.join-operation.on.t002"
+form = "bq.query.join-operation.on"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "LEFT JOIN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/join-operation.on.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.join-operation.on.t003"
+form = "bq.query.join-operation.on"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "FULL JOIN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/join-operation.on.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.join-operation.using.t001"
+form = "bq.query.join-operation.using"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "JOIN USING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/join-operation.using.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.join-operation.using.t002"
+form = "bq.query.join-operation.using"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "FULL JOIN USING merges the key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/join-operation.using.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.join-pipe.t001"
+form = "bq.query.join-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> JOIN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/join-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.lexical.trailing-comma.t001"
+form = "bq.query.lexical.trailing-comma"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A trailing comma."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/lexical.trailing-comma.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.limit-and-offset.t001"
+form = "bq.query.limit-and-offset"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "LIMIT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit-and-offset.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.limit-and-offset.t002"
+form = "bq.query.limit-and-offset"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "LIMIT OFFSET."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit-and-offset.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.limit-pipe.t001"
+form = "bq.query.limit-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> LIMIT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/limit-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.order-by.t001"
+form = "bq.query.order-by"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "ORDER BY DESC with NULL last."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/order-by.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.order-by.t002"
+form = "bq.query.order-by"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "NULLS LAST."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/order-by.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.order-by-pipe.t001"
+form = "bq.query.order-by-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> ORDER BY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/order-by-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.pivot.t001"
+form = "bq.query.pivot"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "PIVOT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/pivot.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.pivot-pipe.t001"
+form = "bq.query.pivot-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> PIVOT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/pivot-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.qualify.t001"
+form = "bq.query.qualify"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "QUALIFY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/qualify.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.query-syntax.consecutive-join-conditions.t001"
+form = "bq.query.query-syntax.consecutive-join-conditions"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "Consecutive ON conditions."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/query-syntax.consecutive-join-conditions.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.rename-pipe.t001"
+form = "bq.query.rename-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> RENAME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/rename-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.select-pipe.t001"
+form = "bq.query.select-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> SELECT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.select.select.t001"
+form = "bq.query.select.select"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "SELECT columns."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.select.select.t002"
+form = "bq.query.select.select"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "SELECT * EXCEPT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.select.select.t003"
+form = "bq.query.select.select"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "SELECT * REPLACE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.select.select.t004"
+form = "bq.query.select.select"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "SELECT DISTINCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.select.select.t005"
+form = "bq.query.select.select"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "SELECT alias.*."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.select.select-as-struct.t001"
+form = "bq.query.select.select-as-struct"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "SELECT AS STRUCT in ARRAY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select-as-struct.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.select.select-as-struct.t002"
+form = "bq.query.select.select-as-struct"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "SELECT AS STRUCT as a scalar."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.select-as-struct.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.set-operators.t001"
+form = "bq.query.set-operators"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "UNION ALL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/set-operators.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.set-operators.t002"
+form = "bq.query.set-operators"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "UNION DISTINCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/set-operators.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.set-operators.t003"
+form = "bq.query.set-operators"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "INTERSECT DISTINCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/set-operators.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.set-operators.t004"
+form = "bq.query.set-operators"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "EXCEPT DISTINCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/set-operators.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.set-operators.t005"
+form = "bq.query.set-operators"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "UNION ALL BY NAME."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/set-operators.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.set-pipe.t001"
+form = "bq.query.set-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> SET."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/set-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.union-pipe.t001"
+form = "bq.query.union-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> UNION ALL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/union-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.unpivot.t001"
+form = "bq.query.unpivot"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "UNPIVOT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/unpivot.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.unpivot.t002"
+form = "bq.query.unpivot"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "UNPIVOT INCLUDE NULLS."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/unpivot.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.unpivot-pipe.t001"
+form = "bq.query.unpivot-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> UNPIVOT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/unpivot-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.where.t001"
+form = "bq.query.where"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "WHERE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/where.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.where.t002"
+form = "bq.query.where"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "WHERE IS NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/where.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.where-pipe.t001"
+form = "bq.query.where-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> WHERE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/where-pipe.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.window.t001"
+form = "bq.query.window"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "The WINDOW clause."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/window.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.window.t002"
+form = "bq.query.window"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A window built on another."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/window.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.with.t001"
+form = "bq.query.with"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A CTE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.with.t002"
+form = "bq.query.with"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "CTEs reading each other."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.with.t003"
+form = "bq.query.with"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A recursive CTE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.query.with-pipe.t001"
+form = "bq.query.with-pipe"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "|> WITH."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/with-pipe.toml#t001_type"]
+required = true
