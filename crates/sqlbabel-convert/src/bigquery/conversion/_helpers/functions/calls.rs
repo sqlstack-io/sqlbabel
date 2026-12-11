@@ -16,6 +16,7 @@ use crate::bigquery::conversion::_helpers::functions::aggregates::plain_aggregat
 use crate::bigquery::conversion::_helpers::functions::arrays::array_call;
 use crate::bigquery::conversion::_helpers::functions::buckets::bucket_call;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
+use crate::bigquery::conversion::_helpers::functions::distances::distance_call;
 use crate::bigquery::conversion::_helpers::functions::formats::format_call;
 use crate::bigquery::conversion::_helpers::functions::intervals::interval_call;
 use crate::bigquery::conversion::_helpers::functions::json::json_call;
@@ -212,6 +213,9 @@ pub(crate) fn call(
                 return result;
             }
             let _rule = site.log.rule(MATH_RULE);
+            if let Some(result) = distance_call(&name, &values) {
+                return result;
+            }
             maths(&name, &values, safe)
         }
     }

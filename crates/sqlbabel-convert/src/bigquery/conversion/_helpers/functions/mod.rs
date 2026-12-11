@@ -4,6 +4,7 @@ pub(crate) mod buckets;
 pub(crate) mod calls;
 pub(crate) mod case_sets;
 pub(crate) mod dates;
+pub(crate) mod distances;
 pub(crate) mod formats;
 pub(crate) mod intervals;
 pub(crate) mod json;

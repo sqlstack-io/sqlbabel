@@ -195,6 +195,18 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("The provided JSON ", ErrorKind::InvalidArgument),
     ("A key cannot be NULL", ErrorKind::InvalidArgument),
     (
+        "Array inputs are not equal in length",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Unexpected NULL element in input array",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Cannot compute cosine distance against",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "Elements in input array to RANGE_BUCKET",
         ErrorKind::InvalidArgument,
     ),
