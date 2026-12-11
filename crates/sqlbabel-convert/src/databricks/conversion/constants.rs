@@ -572,11 +572,6 @@ pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
 pub const ARRAY_LENGTH_RULE: &str = "rule.databricks.array_length";
 /// The IP address functions, rejecting text no reading takes as an address or block.
 pub const IP_RULE: &str = "rule.databricks.ip";
-/// Functions Databricks runs only with a session feature enabled, raising as it does in a session that starts without it.
-pub const SESSION_FEATURE_RULE: &str = "rule.databricks.session_feature";
-/// What TIMESTAMP_NANOS raises in a session without nanosecond timestamps, as Databricks's FEATURE_NOT_ENABLED does.
-pub const NANOS_DISABLED_ERROR: &str =
-    "the feature Nanosecond-precision timestamp types is not enabled";
 /// RAISE_ERROR and ASSERT_TRUE, raising the query's own message with DuckDB's `error()`.
 pub const RAISE_RULE: &str = "rule.databricks.raise";
 /// What a raise for a NULL map key says after the rejected-argument fragment.
@@ -1369,7 +1364,6 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     ),
     (VARIANT_RULE, &[JSON_PARSE, VARIANT_CAST]),
     (IP_RULE, &[ARGUMENT]),
-    (SESSION_FEATURE_RULE, &[UNSUPPORTED]),
     (
         CAST_RULE,
         &[
