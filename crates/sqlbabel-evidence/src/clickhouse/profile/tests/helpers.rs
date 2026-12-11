@@ -113,3 +113,11 @@ pub(crate) fn number(unscaled: i128, scale: i8) -> CanonicalValue {
 pub(crate) fn naive(nanos: i128) -> CanonicalValue {
     CanonicalValue::Timestamp { nanos, zone: None }
 }
+
+/// An instant `nanos` after 1970-01-01 00:00 UTC, labelled UTC as Arrow labels it.
+pub(crate) fn utc(nanos: i128) -> CanonicalValue {
+    CanonicalValue::Timestamp {
+        nanos,
+        zone: Some("UTC".to_owned()),
+    }
+}

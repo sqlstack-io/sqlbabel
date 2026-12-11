@@ -9170,6 +9170,17 @@ required = true
 id = "ch.functions.type-conversion.todatetime.t001"
 form = "ch.functions.type-conversion.todatetime"
 kind = "type_combination"
+target = "String, String"
+note = "A DateTime in Asia/Kolkata equals the UTC DateTime of the same instant, not the one of the same wall time."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/functions/type-conversion.todatetime.toml#h001_cross_zone"]
+required = true
+
+[[obligation]]
+id = "ch.functions.type-conversion.todatetime.t002"
+form = "ch.functions.type-conversion.todatetime"
+kind = "type_combination"
 target = "String"
 note = "toDateTime with expr String."
 catches = "the arguments' types read another way, or the result computed in another type"
@@ -9178,7 +9189,7 @@ cases = ["cases/translation/functions/type-conversion.todatetime.toml#t001_types
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.todatetime.t002"
+id = "ch.functions.type-conversion.todatetime.t003"
 form = "ch.functions.type-conversion.todatetime"
 kind = "type_combination"
 target = "String"
@@ -9189,7 +9200,7 @@ cases = ["cases/translation/functions/type-conversion.todatetime.toml#t002_types
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.todatetime.t003"
+id = "ch.functions.type-conversion.todatetime.t004"
 form = "ch.functions.type-conversion.todatetime"
 kind = "null_argument"
 target = "Nullable(String)"
@@ -9200,7 +9211,7 @@ cases = ["cases/translation/functions/type-conversion.todatetime.toml#t003_null"
 required = true
 
 [[obligation]]
-id = "ch.functions.type-conversion.todatetime.t004"
+id = "ch.functions.type-conversion.todatetime.t005"
 form = "ch.functions.type-conversion.todatetime"
 kind = "null_argument"
 target = "Nullable(String)"

@@ -260,6 +260,30 @@ fn given_clickhouse_result_types_when_matching_then_each_canonical_name_admits_i
             expected_reason: None,
         },
         TypeEqualityTestCase {
+            description: "a DateTime64 in Asia/Kolkata is the instant a TIMESTAMPTZ holds",
+            snowflake: "DATETIME64(3,'ASIA/KOLKATA')",
+            duckdb: "TIMESTAMPTZ",
+            expected_reason: Some("instant"),
+        },
+        TypeEqualityTestCase {
+            description: "a DateTime in Asia/Kolkata is the instant a TIMESTAMPTZ holds",
+            snowflake: "DATETIME('ASIA/KOLKATA')",
+            duckdb: "TIMESTAMPTZ",
+            expected_reason: Some("instant"),
+        },
+        TypeEqualityTestCase {
+            description: "a zoned DateTime never compares with a timestamp without a zone",
+            snowflake: "DATETIME64(3,'ASIA/KOLKATA')",
+            duckdb: "TIMESTAMP",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a zone the conversion does not take is admitted by no equality",
+            snowflake: "DATETIME64(3,'EUROPE/BERLIN')",
+            duckdb: "TIMESTAMPTZ",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
             description: "a column of NULLs alone",
             snowflake: "NOTHING",
             duckdb: "VARCHAR",

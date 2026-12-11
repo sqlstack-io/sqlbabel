@@ -136,6 +136,12 @@ pub const DATE_TIME_TEXT: &str =
 pub const DATE_TIME64_TEXT: &str = "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])( ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{1,6})?)?";
 /// The hours of a day, the minutes of an hour and the seconds of a minute, each the bound a time of day's field stays below.
 pub const CLOCK_FIELD_LIMITS: (u32, u32, u32) = (24, 60, 60);
+/// The zones other than the session's UTC a conversion takes, each with the first wall time from which DuckDB's ICU places every wall time at the instant ClickHouse does: hourly from 1900 to 2299, ClickHouse moves Asia/Kolkata's offset changes of 1906 and 1941 to 1945 to other hours than ICU.
+pub const ZONES: &[(&str, &str)] = &[("Asia/Kolkata", "1946-01-01 00:00:00")];
+/// The wall times a zoned `DateTime` reads from text, a day inside `DateTime`'s range of instants for any zone, so ClickHouse never clamps the instant.
+pub const ZONED_DATETIME_WALLS: (&str, &str) = ("1970-01-02 00:00:00", "2106-02-06 00:00:00");
+/// The wall times a zoned `DateTime64` reads from text, a day inside `DateTime64`'s range.
+pub const ZONED_DATETIME64_WALLS: (&str, &str) = ("1900-01-02 00:00:00", "2299-12-30 00:00:00");
 /// The epoch, a `DateTime64`'s zero, which ClickHouse also reads from empty text in every conversion.
 pub const EPOCH: &str = "1970-01-01 00:00:00";
 /// The `DateTime64` precision a conversion function takes when it names none.

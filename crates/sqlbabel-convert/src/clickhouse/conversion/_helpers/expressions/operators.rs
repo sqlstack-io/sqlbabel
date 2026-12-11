@@ -543,8 +543,16 @@ pub(crate) fn comparable(
                 | ClickHouseType::DateTime64 { .. }
         )
     };
+    let zoned = left.data_type.is_zoned() || right.data_type.is_zoned();
+    let timed = |value: &Emitted| {
+        matches!(
+            value.data_type.naive(),
+            ClickHouseType::DateTime | ClickHouseType::DateTime64 { .. }
+        )
+    };
     let operand = |value: &Emitted| match value.data_type {
         ClickHouseType::Float32 => format!("CAST({} AS DOUBLE)", value.sql),
+        data_type if zoned && !data_type.is_zoned() => format!("timezone('UTC', {})", value.sql),
         _ => as_duckdb(value, value.data_type.duckdb_name().as_str()),
     };
     let both_bool =
@@ -559,7 +567,8 @@ pub(crate) fn comparable(
         || (decimal(left) && (decimal(right) || integral(right)))
         || (decimal(right) && integral(left))
         || (left.data_type == ClickHouseType::String && right.data_type == ClickHouseType::String)
-        || (dated(left) && dated(right));
+        || (dated(left) && dated(right))
+        || (zoned && timed(left) && timed(right));
     match allowed {
         true => Ok((as_number(left), as_number(right))),
         false => Err(outside(

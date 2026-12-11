@@ -14,11 +14,11 @@ use sqlbabel_compare::values::models::ResultSet;
 
 use crate::clickhouse::profile::_helpers::type_names::canonical_type;
 use crate::clickhouse::profile::constants::{
-    CLOCK_COLONS, CLOCK_LENGTH, DATE_DASHES, DATE_LENGTH, DATE_TYPES, DATETIME_TYPE,
-    DATETIME64_START, DECIMAL_POINT, DECIMAL_START, FALSE_TEXT, FEBRUARY, FIXED_STRING_START,
-    FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE, MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND,
-    MICROSECOND_DIGITS, MINUTES_PER_HOUR, NOTHING_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
-    TEXT_TYPES, TRUE_TEXT, UINT128_TYPE,
+    ARROW_UTC, CLOCK_COLONS, CLOCK_LENGTH, DATE_DASHES, DATE_LENGTH, DATE_TYPES, DATETIME_TYPE,
+    DATETIME_ZONED_START, DATETIME64_START, DECIMAL_POINT, DECIMAL_START, FALSE_TEXT, FEBRUARY,
+    FIXED_STRING_START, FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE, ISO_TIME_START, ISO_UTC_END,
+    MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND, MICROSECOND_DIGITS, MINUTES_PER_HOUR,
+    NOTHING_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS, TEXT_TYPES, TRUE_TEXT, UINT128_TYPE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -40,8 +40,13 @@ enum Cells {
     Boolean,
     /// `Date` and `Date32`, `YYYY-MM-DD`.
     Date,
-    /// `DateTime` and `DateTime64(p)`, `YYYY-MM-DD hh:mm:ss` then exactly `digits` fraction digits, wall time in the UTC session.
+    /// `DateTime` and `DateTime64(p)`, written `YYYY-MM-DDThh:mm:ss` then exactly `digits` fraction digits and `Z`, wall time in the UTC session.
     Timestamp {
+        /// The fraction digits of a second each cell has.
+        digits: usize,
+    },
+    /// `DateTime('Z')` and `DateTime64(p, 'Z')` in another zone `Z`: written the same way as its instant in UTC, which it holds, `Z` only changing how it is shown.
+    Instant {
         /// The fraction digits of a second each cell has.
         digits: usize,
     },
@@ -151,6 +156,16 @@ fn cells(canonical: &str) -> Cells {
     {
         return Cells::Timestamp { digits };
     }
+    if arguments(canonical, DATETIME_ZONED_START).is_some_and(zone) {
+        return Cells::Instant { digits: 0 };
+    }
+    if let Some((Ok(digits), true)) = arguments(canonical, DATETIME64_START)
+        .and_then(|arguments| arguments.split_once(','))
+        .map(|(digits, quoted)| (digits.parse::<usize>(), zone(quoted)))
+        && digits <= MICROSECOND_DIGITS
+    {
+        return Cells::Instant { digits };
+    }
     let decimal = arguments(canonical, DECIMAL_START)
         .and_then(|arguments| arguments.split_once(','))
         .map(|(precision, scale)| (precision.parse::<u8>(), scale.parse::<i8>()));
@@ -164,6 +179,14 @@ fn cells(canonical: &str) -> Cells {
         }
         _ => Cells::Text,
     }
+}
+
+/// Whether `quoted` is a time zone as a canonical type writes it: non-empty text in single quotes.
+fn zone(quoted: &str) -> bool {
+    quoted
+        .strip_prefix('\'')
+        .and_then(|zone| zone.strip_suffix('\''))
+        .is_some_and(|zone| !zone.is_empty() && !zone.contains('\''))
 }
 
 /// The arguments of `canonical` when it starts `start`, which ends before them, and ends with `)`.
@@ -181,6 +204,7 @@ fn data_type(kind: &Cells) -> DataType {
         Cells::Boolean => DataType::Boolean,
         Cells::Date => DataType::Date32,
         Cells::Timestamp { .. } => DataType::Timestamp(TimeUnit::Microsecond, None),
+        Cells::Instant { .. } => DataType::Timestamp(TimeUnit::Microsecond, Some(ARROW_UTC.into())),
         Cells::Text | Cells::Nothing => DataType::Utf8,
     }
 }
@@ -206,6 +230,10 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
                 timestamp_micros(text, *digits)
             })?))
         }
+        Cells::Instant { digits } => Arc::new(
+            TimestampMicrosecondArray::from(each(texts, |text| timestamp_micros(text, *digits))?)
+                .with_timezone(ARROW_UTC),
+        ),
         Cells::Text => Arc::new(texts.clone()),
         Cells::Nothing => match texts.null_count() == texts.len() {
             true => Arc::new(texts.clone()),
@@ -381,11 +409,14 @@ fn date_days(text: &str) -> Result<i32, String> {
     i32::try_from(era * 146_097 + day_of_era - 719_468).map_err(|_| unreadable())
 }
 
-/// A `YYYY-MM-DD hh:mm:ss` timestamp with exactly `digits` fraction digits as microseconds since 1970-01-01 00:00, its wall time in the UTC session.
+/// A `YYYY-MM-DDThh:mm:ssZ` instant in UTC with exactly `digits` fraction digits before the `Z`, as microseconds since 1970-01-01 00:00 UTC.
 fn timestamp_micros(text: &str, digits: usize) -> Result<i64, String> {
     let unreadable =
         || format!("`{text}` is not a timestamp ClickHouse writes with {digits} fraction digits");
-    let (date, time) = text.split_once(' ').ok_or_else(unreadable)?;
+    let (date, time) = text
+        .strip_suffix(ISO_UTC_END)
+        .and_then(|text| text.split_once(ISO_TIME_START))
+        .ok_or_else(unreadable)?;
     let days = date_days(date).map_err(|_| unreadable())?;
     let (clock, fraction) = match digits {
         0 => (time, ""),

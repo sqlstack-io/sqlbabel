@@ -122,6 +122,19 @@ snowflake = "DATETIME64(p)"
 duckdb = "TIMESTAMP"
 reason = "A DateTime64 in the UTC session is its wall time in UTC to p digits after the second. The conversion holds at most six, which a TIMESTAMP keeps; a recorded DateTime64 of more digits is read as text, which equals no timestamp."
 
+# A DateTime in a named zone holds an instant; the zone only changes how ClickHouse shows it, which
+# the recording reads as its instant in UTC. A declared rendering difference: DuckDB shows a
+# TIMESTAMPTZ in the session's UTC, not in that zone. One pair for each zone the conversion takes.
+[[comparator.type_equality]]
+snowflake = "DATETIME('ASIA/KOLKATA')"
+duckdb = "TIMESTAMPTZ"
+reason = "A DateTime in Asia/Kolkata holds an instant in whole seconds, recorded as that instant in UTC, as DuckDB's TIMESTAMPTZ holds it."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME64(p,'ASIA/KOLKATA')"
+duckdb = "TIMESTAMPTZ"
+reason = "A DateTime64 in Asia/Kolkata holds an instant to p digits after the second, recorded as that instant in UTC, as DuckDB's TIMESTAMPTZ holds it."
+
 [[comparator.type_equality]]
 snowflake = "UUID"
 duckdb = "VARCHAR"
@@ -146,7 +159,6 @@ duckdb_time_zone = "UTC"
 AGGREGATE_FUNCTIONS_NULL_FOR_EMPTY = "0"
 ALLOW_EXPERIMENTAL_VARIANT_TYPE = "1"
 CAST_KEEP_NULLABLE = "0"
-DATE_TIME_OUTPUT_FORMAT = "simple"
 DECIMAL_CHECK_OVERFLOW = "1"
 JOIN_USE_NULLS = "0"
 PRECISE_FLOAT_PARSING = "0"

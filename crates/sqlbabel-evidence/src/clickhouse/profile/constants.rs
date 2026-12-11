@@ -45,6 +45,14 @@ pub const TRUE_TEXT: &str = "true";
 pub const FALSE_TEXT: &str = "false";
 /// What separates a decimal's fraction, and a timestamp's fraction of a second.
 pub const DECIMAL_POINT: char = '.';
+/// What ClickHouse writes between a DateTime's date and time with `date_time_output_format=iso`.
+pub const ISO_TIME_START: char = 'T';
+/// What ClickHouse writes after a DateTime with `date_time_output_format=iso`: the instant is in UTC.
+pub const ISO_UTC_END: char = 'Z';
+/// How a canonical zoned `DateTime` starts before its quoted zone.
+pub const DATETIME_ZONED_START: &str = "DATETIME(";
+/// The zone of an instant as Arrow and DuckDB's TIMESTAMPTZ write it.
+pub const ARROW_UTC: &str = "UTC";
 /// The characters of a finite float's text besides digits.
 pub const FLOAT_MARKS: &[u8] = b"e+-.";
 /// ClickHouse's text for the special float values, and the values they are; a NaN computed as 0/0 is written `-nan`.

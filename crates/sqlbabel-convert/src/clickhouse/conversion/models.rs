@@ -47,6 +47,18 @@ pub enum ClickHouseType {
         /// The digits after the second.
         precision: u8,
     },
+    /// `DateTime('Z')` in a zone `Z` the conversion takes: an instant in whole seconds, shown in `Z`.
+    ZonedDateTime {
+        /// The zone, as ClickHouse names it.
+        zone: &'static str,
+    },
+    /// `DateTime64(p, 'Z')` in a zone `Z` the conversion takes, `p` at most 6: an instant, shown in `Z`.
+    ZonedDateTime64 {
+        /// The digits after the second.
+        precision: u8,
+        /// The zone, as ClickHouse names it.
+        zone: &'static str,
+    },
     /// `UUID`.
     Uuid,
     /// `Nothing`, the type of a bare `NULL`.
@@ -57,6 +69,20 @@ impl ClickHouseType {
     /// The integer type of `bits` bits.
     pub fn integer(signed: bool, bits: u8) -> Self {
         Self::Integer { signed, bits }
+    }
+
+    /// The type without its time zone: `DateTime` for a zoned `DateTime`, `DateTime64(p)` for a zoned `DateTime64(p)`, any other type itself.
+    pub fn naive(self) -> Self {
+        match self {
+            Self::ZonedDateTime { .. } => Self::DateTime,
+            Self::ZonedDateTime64 { precision, .. } => Self::DateTime64 { precision },
+            other => other,
+        }
+    }
+
+    /// Whether the type is a zoned `DateTime` or `DateTime64`, its DuckDB value a `TIMESTAMPTZ`.
+    pub fn is_zoned(self) -> bool {
+        self != self.naive()
     }
 
     /// The DuckDB type holding the same values.
@@ -82,6 +108,7 @@ impl ClickHouseType {
             Self::String | Self::FixedString { .. } => "VARCHAR".to_owned(),
             Self::Date | Self::Date32 => "DATE".to_owned(),
             Self::DateTime | Self::DateTime64 { .. } => "TIMESTAMP".to_owned(),
+            Self::ZonedDateTime { .. } | Self::ZonedDateTime64 { .. } => "TIMESTAMPTZ".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Nothing => "\"NULL\"".to_owned(),
         }
@@ -104,6 +131,10 @@ impl ClickHouseType {
             Self::Date32 => "DATE32".to_owned(),
             Self::DateTime => "DATETIME".to_owned(),
             Self::DateTime64 { precision } => format!("DATETIME64({precision})"),
+            Self::ZonedDateTime { zone } => format!("DATETIME('{}')", zone.to_ascii_uppercase()),
+            Self::ZonedDateTime64 { precision, zone } => {
+                format!("DATETIME64({precision},'{}')", zone.to_ascii_uppercase())
+            }
             Self::Uuid => "UUID".to_owned(),
             Self::Nothing => "NOTHING".to_owned(),
         }
@@ -126,6 +157,10 @@ impl ClickHouseType {
             Self::Date32 => "Date32".to_owned(),
             Self::DateTime => "DateTime".to_owned(),
             Self::DateTime64 { precision } => format!("DateTime64({precision})"),
+            Self::ZonedDateTime { zone } => format!("DateTime('{zone}')"),
+            Self::ZonedDateTime64 { precision, zone } => {
+                format!("DateTime64({precision}, '{zone}')")
+            }
             Self::Uuid => "UUID".to_owned(),
             Self::Nothing => "Nothing".to_owned(),
         }

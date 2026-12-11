@@ -142,6 +142,28 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
             expected_types: &[ClickHouseType::DateTime64 { precision: 3 }],
         },
         ConvertTestCase {
+            description: "a zoned DateTime reads its text as a wall time in the zone",
+            query: "SELECT toDateTime(s, 'Asia/Kolkata') AS r FROM input ORDER BY ordinal",
+            expected_sql: &["timezone('Asia/Kolkata', CAST(\"s\" AS TIMESTAMP))"],
+            expected_types: &[ClickHouseType::ZonedDateTime {
+                zone: "Asia/Kolkata",
+            }],
+        },
+        ConvertTestCase {
+            description: "a zoned DateTime compared with a UTC one compares instants",
+            query: "SELECT toDateTime(s, 'Asia/Kolkata') = toDateTime(s) AS r FROM input ORDER BY ordinal",
+            expected_sql: &[" = timezone('UTC', CASE "],
+            expected_types: &[UINT8],
+        },
+        ConvertTestCase {
+            description: "a UTC DateTime default for a zoned target keeps its instant",
+            query: "SELECT toDateTimeOrDefault(s, 'Asia/Kolkata', toDateTime(s)) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["ELSE timezone('UTC', CASE "],
+            expected_types: &[ClickHouseType::ZonedDateTime {
+                zone: "Asia/Kolkata",
+            }],
+        },
+        ConvertTestCase {
             description: "a whole float is written without DuckDB's .0",
             query: "SELECT toString(d) AS r FROM input ORDER BY ordinal",
             expected_sql: &["regexp_replace(CAST(\"d\" AS VARCHAR), '\\.0$', '')"],
@@ -187,8 +209,8 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             expected_construct: "fn:EXP",
         },
         ConstructTestCase {
-            description: "a time zone other than the session's UTC",
-            query: "SELECT toDateTime(s, 'Asia/Kolkata') AS r FROM input ORDER BY ordinal",
+            description: "a time zone no rule takes",
+            query: "SELECT toDateTime(s, 'Europe/Berlin') AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:TODATETIME",
         },
         ConstructTestCase {
@@ -220,6 +242,11 @@ fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_constr
             description: "a signed bit position in bitTestAll, which ClickHouse rejects",
             query: "SELECT bitTestAll(x1, x1) AS r FROM input ORDER BY ordinal",
             expected_construct: "fn:BITTESTALL",
+        },
+        ConstructTestCase {
+            description: "a Date compared with a zoned DateTime, which ClickHouse reads in the zone",
+            query: "SELECT toDate(s) = toDateTime(s, 'Asia/Kolkata') AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:eq",
         },
     ];
     for test_case in test_cases {

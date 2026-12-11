@@ -3,13 +3,14 @@
 use arrow::datatypes::{DataType, TimeUnit};
 use sqlbabel_compare::values::models::CanonicalValue;
 
-use crate::clickhouse::profile::tests::helpers::{decoded, naive, number, read};
+use crate::clickhouse::profile::tests::helpers::{decoded, naive, number, read, utc};
 use crate::clickhouse::profile::tests::test_types::RecordedCellsTestCase;
 
 #[test]
 fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
     let text = |value: &str| CanonicalValue::Text(value.to_owned());
     let timestamp = DataType::Timestamp(TimeUnit::Microsecond, None);
+    let instant = DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into()));
     let test_cases = [
         RecordedCellsTestCase {
             description: "a UInt8 reads to its largest value",
@@ -253,9 +254,9 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             expected_decoded: None,
         },
         RecordedCellsTestCase {
-            description: "a DateTime is whole seconds, wall time in the UTC session",
+            description: "a DateTime is whole seconds, written as its instant in UTC, wall time in the UTC session",
             type_name: "DateTime",
-            cells: &[Some("2024-01-02 03:04:05")],
+            cells: &[Some("2024-01-02T03:04:05Z")],
             expected_decoded: decoded(
                 "DATETIME",
                 timestamp.clone(),
@@ -263,15 +264,21 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
+            description: "a DateTime written as wall time, not as its instant in UTC, fails",
+            type_name: "DateTime",
+            cells: &[Some("2024-01-02 03:04:05")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
             description: "a DateTime with a fraction fails",
             type_name: "DateTime",
-            cells: &[Some("2024-01-02 03:04:05.5")],
+            cells: &[Some("2024-01-02T03:04:05.5Z")],
             expected_decoded: None,
         },
         RecordedCellsTestCase {
             description: "a DateTime in the UTC zone is a DATETIME",
             type_name: "DateTime('UTC')",
-            cells: &[Some("2024-01-02 03:04:05")],
+            cells: &[Some("2024-01-02T03:04:05Z")],
             expected_decoded: decoded(
                 "DATETIME",
                 timestamp.clone(),
@@ -279,21 +286,21 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
             ),
         },
         RecordedCellsTestCase {
-            description: "a DateTime in another zone, whose text is that zone's wall time, is kept as text under its zoned name",
+            description: "a DateTime in another zone is the instant it holds, keeping its zone in its name",
             type_name: "DateTime('Asia/Kolkata')",
-            cells: &[Some("2024-01-02 03:04:05")],
+            cells: &[Some("2024-01-01T21:34:05Z")],
             expected_decoded: decoded(
                 "DATETIME('ASIA/KOLKATA')",
-                DataType::Utf8,
-                vec![text("2024-01-02 03:04:05")],
+                instant.clone(),
+                vec![utc(1_704_144_845_000_000_000)],
             ),
         },
         RecordedCellsTestCase {
             description: "a DateTime64(6) keeps microseconds",
             type_name: "DateTime64(6)",
             cells: &[
-                Some("2024-01-02 03:04:05.123456"),
-                Some("1900-01-01 00:00:00.000000"),
+                Some("2024-01-02T03:04:05.123456Z"),
+                Some("1900-01-01T00:00:00.000000Z"),
             ],
             expected_decoded: decoded(
                 "DATETIME64(6)",
@@ -307,7 +314,7 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
         RecordedCellsTestCase {
             description: "a Nullable(DateTime64(3, 'UTC')) is a DATETIME64(3) of milliseconds",
             type_name: "Nullable(DateTime64(3, 'UTC'))",
-            cells: &[Some("2024-01-02 03:04:05.100"), None],
+            cells: &[Some("2024-01-02T03:04:05.100Z"), None],
             expected_decoded: decoded(
                 "DATETIME64(3)",
                 timestamp.clone(),
@@ -317,7 +324,7 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
         RecordedCellsTestCase {
             description: "a DateTime64(0) has no fraction",
             type_name: "DateTime64(0)",
-            cells: &[Some("2024-01-02 03:04:05")],
+            cells: &[Some("2024-01-02T03:04:05Z")],
             expected_decoded: decoded(
                 "DATETIME64(0)",
                 timestamp,
@@ -327,18 +334,24 @@ fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
         RecordedCellsTestCase {
             description: "a DateTime64(3) written with fewer fraction digits than its precision fails",
             type_name: "DateTime64(3)",
-            cells: &[Some("2024-01-02 03:04:05.1")],
+            cells: &[Some("2024-01-02T03:04:05.1Z")],
             expected_decoded: None,
         },
         RecordedCellsTestCase {
-            description: "a DateTime64(0) in another zone is kept as text under its zoned name",
+            description: "a Nullable(DateTime64(5)) in another zone is the instant it holds, to its digits",
+            type_name: "Nullable(DateTime64(5, 'Asia/Kolkata'))",
+            cells: &[Some("2024-03-05T07:04:56.78900Z"), None],
+            expected_decoded: decoded(
+                "DATETIME64(5,'ASIA/KOLKATA')",
+                instant,
+                vec![utc(1_709_622_296_789_000_000), CanonicalValue::Null],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a zoned DateTime64 written as the zone's wall time, without its Z, fails",
             type_name: "DateTime64(0, 'Asia/Kolkata')",
             cells: &[Some("2024-01-02 03:04:05")],
-            expected_decoded: decoded(
-                "DATETIME64(0,'ASIA/KOLKATA')",
-                DataType::Utf8,
-                vec![text("2024-01-02 03:04:05")],
-            ),
+            expected_decoded: None,
         },
         RecordedCellsTestCase {
             description: "a DateTime64(9), finer than DuckDB's microseconds, is kept as text under its own name",

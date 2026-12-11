@@ -22,7 +22,8 @@ use crate::clickhouse::conversion::constants::{
     FLOAT32_TEXT, FLOAT64_TEXT, MAX_DATETIME64_PRECISION, MAX_EXPONENT_DIGITS,
     MAX_FLOAT_TEXT_DIGITS, MAX_INTEGER_BITS, NUMBER_TEXT_ERROR, OVERFLOW_ERROR, PLAIN_FLOAT_TEXT,
     PLAIN_FLOAT_WHOLE, SESSION_ZONE, SIGNED_TEXT, TIMESTAMP_TEXT_ERROR, UNREAD_TEXT_ERROR,
-    UNSIGNED_TEXT, WHOLE_FLOAT_LIMIT, WRAPPED_TEXT_DIGITS,
+    UNSIGNED_TEXT, WHOLE_FLOAT_LIMIT, WRAPPED_TEXT_DIGITS, ZONED_DATETIME_WALLS,
+    ZONED_DATETIME64_WALLS, ZONES,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -119,12 +120,15 @@ pub(crate) fn converted(
         .ok_or_else(|| refuse(format!("no rule gives the zero of {}", target.written())))?;
     let fallback = match (mode, default) {
         (Mode::Default | Mode::AccurateDefault, Some(default)) => {
-            if default.data_type != target || default.nullable {
+            if default.data_type.naive() != target.naive() || default.nullable {
                 let _rule = site.log.rule(CONVERSION_RULE);
                 site.scope.reject(ARGUMENT_ERROR);
                 return Ok(Emitted::typed(raise(ARGUMENT_ERROR, target), target, false));
             }
-            default.sql.clone()
+            match default.data_type.is_zoned() == target.is_zoned() {
+                true => default.sql.clone(),
+                false => format!("timezone('UTC', {})", default.sql),
+            }
         }
         _ => zero.clone(),
     };
@@ -191,6 +195,9 @@ fn zero_sql(target: ClickHouseType) -> Option<String> {
         ClickHouseType::Date32 => Some(format!("DATE '{}'", DATE32_RANGE.0)),
         ClickHouseType::DateTime => Some(format!("TIMESTAMP '{}'", DATETIME_RANGE.0)),
         ClickHouseType::DateTime64 { .. } => Some(format!("TIMESTAMP '{EPOCH}'")),
+        ClickHouseType::ZonedDateTime { .. } | ClickHouseType::ZonedDateTime64 { .. } => {
+            Some(format!("TIMESTAMPTZ '{EPOCH}+00'"))
+        }
         ClickHouseType::Bool => Some("false".to_owned()),
         data_type if data_type.is_number() => {
             Some(format!("CAST(0 AS {})", data_type.duckdb_name()))
@@ -467,6 +474,11 @@ fn from_text(
     if let ClickHouseType::DateTime64 { precision } = target {
         return Ok(datetime64_from_text(value, precision, (mode, fallback)));
     }
+    if let ClickHouseType::ZonedDateTime { zone } | ClickHouseType::ZonedDateTime64 { zone, .. } =
+        target
+    {
+        return Ok(zoned_from_text(value, (target, zone), (mode, fallback)));
+    }
     if matches!(
         target,
         ClickHouseType::Date | ClickHouseType::Date32 | ClickHouseType::DateTime
@@ -628,6 +640,69 @@ fn datetime64_from_text(value: &Emitted, precision: u8, (mode, fallback): (Mode,
     whens.push(format!(
         "WHEN regexp_full_match({x}, {}) AND left({x}, {DATE_TEXT_LENGTH}) BETWEEN '{low}' AND '{high}' AND TRY_CAST({x} AS TIMESTAMP) IS NOT NULL THEN CAST({cut} AS TIMESTAMP)",
         quoted_text(DATE_TIME64_TEXT)
+    ));
+    whens.push(format!(
+        "WHEN regexp_matches({x}, '[0-9]') THEN {}",
+        raise(UNREAD_TEXT_ERROR, target)
+    ));
+    let (otherwise, nullable) = match mode {
+        Mode::Plain => (
+            format!(" ELSE {}", raise(TIMESTAMP_TEXT_ERROR, target)),
+            value.nullable,
+        ),
+        Mode::Null | Mode::AccurateNull => (String::new(), true),
+        Mode::Zero => (format!(" ELSE {fallback}"), value.nullable),
+        _ => (format!(" ELSE {fallback}"), false),
+    };
+    Emitted::typed(
+        format!("CASE {}{otherwise} END", whens.join(" ")),
+        target,
+        nullable,
+    )
+}
+
+/// Text read as a zoned `DateTime` or `DateTime64`: the wall time it writes in `zone`, as `toDateTime` and `toDateTime64` read it, kept as its instant. Read only within the wall times where the zone places it as ClickHouse does and ClickHouse never clamps it; other text with digits raises, and a `DateTime64` reads empty text as the epoch.
+fn zoned_from_text(
+    value: &Emitted,
+    (target, zone): (ClickHouseType, &'static str),
+    (mode, fallback): (Mode, &str),
+) -> Emitted {
+    let (pattern, (low, high), precision) = match target {
+        ClickHouseType::ZonedDateTime64 { precision, .. } => {
+            (DATE_TIME64_TEXT, ZONED_DATETIME64_WALLS, Some(precision))
+        }
+        _ => (DATE_TIME_TEXT, ZONED_DATETIME_WALLS, None),
+    };
+    let first = ZONES
+        .iter()
+        .find(|(known, _)| *known == zone)
+        .map_or(high, |(_, first)| first);
+    let low = low.max(first);
+    let instant = |wall: &str| format!("timezone({}, {wall})", quoted_text(zone));
+    if let Some(Literal::Text(text)) = &value.literal
+        && let Some(read) = datetime64_constant(text, precision.unwrap_or(0))
+        && (low..=high).contains(&read.as_str())
+        && (precision.is_some() || !text.contains('.'))
+    {
+        return Emitted::typed(instant(&format!("TIMESTAMP '{read}'")), target, false);
+    }
+    let x = &value.sql;
+    let cut = match precision {
+        None | Some(6) => x.clone(),
+        Some(0) => format!("regexp_replace({x}, '[.][0-9]+$', '')"),
+        Some(digits) => format!("regexp_replace({x}, '([.][0-9]{{{digits}}})[0-9]+$', '\\1')"),
+    };
+    let mut whens: Vec<String> = Vec::new();
+    if value.nullable && matches!(mode, Mode::Plain | Mode::Zero) {
+        whens.push(format!("WHEN {x} IS NULL THEN NULL"));
+    }
+    if precision.is_some() {
+        whens.push(format!("WHEN {x} = '' THEN TIMESTAMPTZ '{EPOCH}+00'"));
+    }
+    whens.push(format!(
+        "WHEN regexp_full_match({x}, {}) AND TRY_CAST({x} AS TIMESTAMP) BETWEEN TIMESTAMP '{low}' AND TIMESTAMP '{high}' THEN {}",
+        quoted_text(pattern),
+        instant(&format!("CAST({cut} AS TIMESTAMP)"))
     ));
     whens.push(format!(
         "WHEN regexp_matches({x}, '[0-9]') THEN {}",
@@ -884,7 +959,10 @@ pub(crate) fn conversion_call(
                 rest,
             )
         }
-        (ClickHouseType::DateTime, _) => (target, session_zone(name, rest)?),
+        (ClickHouseType::DateTime, _) => match time_zone(name, rest)? {
+            (None, rest) => (target, rest),
+            (Some(zone), rest) => (ClickHouseType::ZonedDateTime { zone }, rest),
+        },
         (ClickHouseType::DateTime64 { .. }, _) => {
             let (precision, rest) = match (rest.split_first(), mode) {
                 (Some((precision, rest)), _) => (
@@ -903,12 +981,11 @@ pub(crate) fn conversion_call(
                 (None, Mode::Plain) => return Err(refused_arguments(name)),
                 (None, _) => (i128::from(DEFAULT_DATETIME64_PRECISION), rest),
             };
-            (
-                ClickHouseType::DateTime64 {
-                    precision: precision as u8,
-                },
-                session_zone(name, rest)?,
-            )
+            let precision = precision as u8;
+            match time_zone(name, rest)? {
+                (None, rest) => (ClickHouseType::DateTime64 { precision }, rest),
+                (Some(zone), rest) => (ClickHouseType::ZonedDateTime64 { precision, zone }, rest),
+            }
         }
         _ => (target, rest),
     };
@@ -920,17 +997,27 @@ pub(crate) fn conversion_call(
     converted(value, target, (mode, default), (name, site))
 }
 
-/// The arguments after an optional time zone, which must be the session's UTC.
-fn session_zone<'a>(name: &str, rest: &'a [Emitted]) -> Result<&'a [Emitted], Refusal> {
+/// An optional constant time zone and the arguments after it: `None` for none or the session's UTC, else a zone of [`ZONES`]; a zone that varies by row, or one no rule takes, is refused.
+fn time_zone<'a>(
+    name: &str,
+    rest: &'a [Emitted],
+) -> Result<(Option<&'static str>, &'a [Emitted]), Refusal> {
     match rest.split_first() {
         Some((zone, rest)) if zone.data_type == ClickHouseType::String => match &zone.literal {
-            Some(Literal::Text(zone)) if zone == SESSION_ZONE => Ok(rest),
+            Some(Literal::Text(zone)) if zone == SESSION_ZONE => Ok((None, rest)),
+            Some(Literal::Text(zone)) => match ZONES.iter().find(|(known, _)| known == zone) {
+                Some((known, _)) => Ok((Some(known), rest)),
+                None => Err(outside_function(
+                    name,
+                    format!("no rule reads the time zone {zone}"),
+                )),
+            },
             _ => Err(outside_function(
                 name,
-                "no rule reads a time zone other than UTC".to_owned(),
+                "no rule reads a time zone that varies by row".to_owned(),
             )),
         },
-        _ => Ok(rest),
+        _ => Ok((None, rest)),
     }
 }
 
