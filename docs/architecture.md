@@ -235,8 +235,9 @@ wherever DuckDB could differ and never returns another value, proven by a case e
 test of its guard raising; `value` where it can return another value, as for HASH, RANDOM, the
 clock or any assumption. `convert --json` reports each relied-on divergence's failure under
 `divergence_failures`. `--strict` refuses every `value` divergence except, for Snowflake, a UTC
-session and declared offsets, and, for the other dialects, an assumption a `--session` setting
-confirms; `[allow] <name> = false` refuses any one divergence in any mode. `numeric_range` covers SUM and AVG totals beyond 38 digits, `+`, `-` and `*` whose
+session and declared offsets, and, for the other dialects, an assumption a `--session` or
+`[project.session]` setting confirms; `[allow] <name> = false` refuses any one divergence in any
+mode. `numeric_range` covers SUM and AVG totals beyond 38 digits, `+`, `-` and `*` whose
 capped result type may hold a 39-digit value (Snowflake keeps up to 128 bits under NUMBER(38)), and
 divisions whose exact intermediate exceeds 128 bits, where DuckDB raises an error and Snowflake
 returns a value. For `*`, the generated `*_range_edge` cases (products between 10^38 and 2^127)
