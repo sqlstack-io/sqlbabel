@@ -369,21 +369,30 @@ fn wkb_rejected(b: &str) -> String {
     format!("(octet_length({b}) < 5 OR left(hex({b}), 2) NOT IN ('00', '01'))")
 }
 
-/// Whether the WKT text `s` reads as `shape`, a recorded shape, both written alike: `s` is the shape's own text up to spaces around parentheses and commas.
+/// Whether the WKT text `s` reads as `shape`, a recorded shape, both written alike: `s` is the shape's own text up to letter case, runs of spaces and spaces around parentheses and commas, as the recordings show Databricks reading `point ( 1   2 )`.
 fn wkt_read(s: &str, shape: &str) -> String {
     format!(
-        "coalesce({shape} IS NOT NULL AND {} AND regexp_replace({s}, ' *([(),]) *', '\\1', 'g') \
+        "coalesce({shape} IS NOT NULL AND {} AND upper(regexp_replace(regexp_replace({s}, ' +', ' ', 'g'), ' *([(),]) *', '\\1', 'g')) \
          = replace(replace(ST_AsText({shape}), ', ', ','), ' (', '('), FALSE)",
         recorded(shape)
     )
 }
 
-/// Whether the WKB bytes `b` read as `shape`, a recorded shape whose own little-endian WKB they are.
+/// Whether the WKB bytes `b` read as `shape`, a recorded shape whose own little-endian WKB they are, or, for a 2D point, whose own big-endian WKB they are; any other big-endian bytes, such as EWKB whose SRID DuckDB drops, read as no recorded shape.
 fn wkb_read(b: &str, shape: &str) -> String {
+    let wkb = format!("hex(ST_AsWKB({shape}))");
     format!(
-        "coalesce({shape} IS NOT NULL AND {} AND ST_AsWKB({shape}) = {b}, FALSE)",
-        recorded(shape)
+        "coalesce({shape} IS NOT NULL AND {} AND (ST_AsWKB({shape}) = {b} \
+         OR (left({wkb}, 10) = '0101000000' AND hex({b}) = ('0000000001' || {} || {}))), FALSE)",
+        recorded(shape),
+        big_endian(&format!("substr({wkb}, 11, 16)")),
+        big_endian(&format!("substr({wkb}, 27, 16)"))
     )
+}
+
+/// The hex digits `hex` of one little-endian field, written big-endian: its bytes in reverse order.
+fn big_endian(hex: &str) -> String {
+    format!("array_to_string(list_reverse(regexp_extract_all({hex}, '..')), '')")
 }
 
 /// Whether the GeoJSON text `s` reads as `shape`, a recorded shape of whole-number coordinates whose Databricks GeoJSON `s` is.

@@ -28,6 +28,16 @@ fn given_a_geometry_given_an_srid_when_running_then_duckdb_returns_what_databric
                   (X'0101000000000000000000F03F0000000000000040'), (CAST(NULL AS BINARY)) AS t(x1)",
             expected_value: "Int(3857), Null",
         },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMTEXT reads WKT in any letter case and with runs of spaces, as Databricks does",
+            sql: "SELECT st_astext(st_geomfromtext(x1)) AS r FROM VALUES ('point ( 1   2 )'), ('LineString(0 0,  1 1)') AS t(x1)",
+            expected_value: r#"Text("POINT(1 2)"), Text("LINESTRING(0 0,1 1)")"#,
+        },
+        ChainValueTestCase {
+            description: "ST_GEOMFROMWKB reads a big-endian 2D point as its own little-endian WKB",
+            sql: "SELECT hex(st_asbinary(st_geomfromwkb(x1))) AS r FROM VALUES (X'00000000013FF00000000000004000000000000000') AS t(x1)",
+            expected_value: r#"Text("0101000000000000000000F03F0000000000000040")"#,
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -41,11 +51,23 @@ fn given_a_geometry_given_an_srid_when_running_then_duckdb_returns_what_databric
 
 #[test]
 fn given_an_srid_no_recording_shows_when_running_then_duckdb_raises() {
-    let test_cases = [RunErrorTestCase {
-        description: "ST_SETSRID of a column SRID no recording shows raises rather than guessing whether Databricks accepts it",
-        sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES ('POINT(1 2)', 1234) AS t(x1, x2)",
-        expected_mention: "no recording shows how Databricks reads this shape",
-    }];
+    let test_cases = [
+        RunErrorTestCase {
+            description: "ST_SETSRID of a column SRID no recording shows raises rather than guessing whether Databricks accepts it",
+            sql: "SELECT st_srid(st_setsrid(st_geomfromtext(x1), x2)) AS r FROM VALUES ('POINT(1 2)', 1234) AS t(x1, x2)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "big-endian EWKB of a point with SRID 4326, which DuckDB reads as the bare point, raises",
+            sql: "SELECT st_astext(st_geomfromwkb(x1)) AS r FROM VALUES (X'0020000001000010E63FF00000000000004000000000000000') AS t(x1)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "WKT with a tab between coordinates, a spacing no recording shows, raises",
+            sql: "SELECT st_astext(st_geomfromtext(concat('POINT(1', char(9), '2)'))) AS r",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+    ];
     for test_case in test_cases {
         let error = databricks_column(test_case.sql).err();
         assert!(
