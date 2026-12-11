@@ -13,6 +13,9 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 };
 use crate::bigquery::conversion::constants::PIPE_ORDERED;
 
+/// A column DROP, RENAME or SET changes: its name, then none when dropped, or the expression replacing it and the name it takes.
+type Change = (String, Option<(Value, Option<String>)>);
+
 /// The query block a pipe is building: a SELECT payload over its relation, and the tables a pipe WITH writes ahead of it, which only that block's subquery sees.
 struct Block {
     payload: Map<String, Value>,
@@ -247,7 +250,7 @@ fn aggregated(mut block: Block, items: &Value, order_all: bool) -> Result<Block,
 
 /// The select items DROP, RENAME or SET leave: each column in order, less those dropped, renamed or replaced.
 fn reshaped(name: &str, args: &[Value], columns: &Columns) -> Result<Vec<Value>, Refusal> {
-    let mut changes: Vec<(String, Option<(Value, Option<String>)>)> = Vec::new();
+    let mut changes: Vec<Change> = Vec::new();
     match (name, args) {
         ("DROP", [star]) => {
             let Some(("star", star)) = node_kind(star) else {

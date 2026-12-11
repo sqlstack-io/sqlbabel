@@ -25,6 +25,9 @@ use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 /// A table a query may read by name: the input fixture or a common table after it.
 pub(crate) type Relation = (String, Columns);
 
+/// A block's select items, each with its name, and for each whether GROUP BY ALL keys it.
+type SelectItems = (Vec<(String, Emitted)>, Vec<bool>);
+
 /// What a query reads: the tables the statement's WITH names, and whether its outputs are the statement's result.
 #[derive(Clone, Copy)]
 pub(crate) struct Context<'a> {
@@ -335,11 +338,7 @@ fn row_clauses(select: &Payload, named: Site<'_>, shadowed: &[String]) -> Result
 }
 
 /// The block's select items and, for each, whether GROUP BY ALL keys it; below the result an unnamed item takes BigQuery's name `f<n>_`.
-fn select_items(
-    items: &[Value],
-    site: Site<'_>,
-    top: bool,
-) -> Result<(Vec<(String, Emitted)>, Vec<bool>), Refusal> {
+fn select_items(items: &[Value], site: Site<'_>, top: bool) -> Result<SelectItems, Refusal> {
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut keyed: Vec<bool> = Vec::new();
     for item in items {
