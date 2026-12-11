@@ -61,3 +61,39 @@ fn given_a_subscript_no_recording_shows_when_run_then_duckdb_raises() {
         );
     }
 }
+
+#[test]
+fn given_a_dot_on_a_string_keyed_map_when_run_then_it_reads_the_key_the_name_spells() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "the dot reads the value of the key the name spells",
+            sql: "SELECT map('three', 3).three AS r",
+            expected_value: "Int(3)",
+        },
+        ChainValueTestCase {
+            description: "a key the map lacks is NULL",
+            sql: "SELECT map('three', 3).four AS r",
+            expected_value: "Null",
+        },
+        ChainValueTestCase {
+            description: "a NULL map is NULL",
+            sql: "SELECT CAST(NULL AS MAP<STRING, INT>).three AS r",
+            expected_value: "Null",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+    let result = databricks_column("SELECT map('Three', 3).three AS r");
+    assert!(
+        result
+            .as_ref()
+            .is_err_and(|error| error.contains("differs from the name in letter case")),
+        "a key only in another letter case raises: {result:?}"
+    );
+}

@@ -227,8 +227,8 @@ fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct
             expected_key: "fn:WINDOW",
         },
         RefusedConstructTestCase {
-            description: "a dot on a MAP reads a key's value: node:map_dot, the key the reader gives it, not the struct dot",
-            query: "SELECT map('three', x1).three AS r FROM input",
+            description: "a dot on an INT-keyed MAP reads a key's value: node:map_dot, the key the reader gives it, not the struct dot",
+            query: "SELECT map(x1, s).three AS r FROM input",
             expected_key: "node:map_dot",
         },
         RefusedConstructTestCase {

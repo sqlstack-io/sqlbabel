@@ -713,6 +713,10 @@ pub const BIGINT_WHOLE_DIGITS: u8 = 18;
 pub const COLLATION_KIND: &str = "collation";
 /// The node kind a refusal of a dot on a MAP names: it reads the value for a key, the dot sign's map form, not a STRUCT field (the reader keys it `node:map_dot`).
 pub const MAP_DOT_KIND: &str = "map_dot";
+/// What a dot on a STRING-keyed MAP raises where the map holds the name only in another letter case: the recordings show only a key spelled as the name or absent.
+pub const MAP_DOT_CASE_ERROR: &str = "no recording shows Databricks reading a map dot whose key differs from the name in letter case";
+/// The lambda parameter naming each key of a MAP a dot reads.
+pub const MAP_DOT_KEY: &str = "map_dot_key";
 /// The collation comparing strings byte by byte, the default.
 pub const BINARY_COLLATION: &str = "UTF8_BINARY";
 /// The collation comparing strings by their lower case, one code point at a time.
