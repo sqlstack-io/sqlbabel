@@ -33,6 +33,9 @@ use sqlbabel_syntax::{DataType, Dialect};
 
 use crate::analysis::_helpers::bigquery_conversion::{bigquery_conversion, bigquery_source_types};
 use crate::analysis::_helpers::case_functions::case_functions;
+use crate::analysis::_helpers::clickhouse_conversion::{
+    clickhouse_conversion, clickhouse_source_types,
+};
 use crate::analysis::_helpers::databricks_conversion::{
     databricks_conversion, databricks_effect_conversion, databricks_source_types,
 };
@@ -171,6 +174,9 @@ impl CaseConverter for PipelineConverter {
         if case.source_dialect == EvidenceDialect::Duckdb {
             return duckdb_conversion(case);
         }
+        if case.source_dialect == EvidenceDialect::ClickHouse {
+            return clickhouse_conversion(case);
+        }
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
         }
@@ -230,6 +236,7 @@ impl CaseConverter for PipelineConverter {
             EvidenceDialect::Sqlite => sqlite_source_types(case),
             EvidenceDialect::Bigquery => bigquery_source_types(case),
             EvidenceDialect::Duckdb => None,
+            EvidenceDialect::ClickHouse => clickhouse_source_types(case),
             dialect if dialect.is_snowflake() => match self.snowflake_case(case) {
                 Ok(prepared) => snowflake_source_types(&prepared.analysis),
                 Err(_) => None,

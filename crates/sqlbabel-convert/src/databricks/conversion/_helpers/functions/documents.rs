@@ -1,4 +1,4 @@
-//! CSV, XML and Avro text: FROM_CSV and TO_CSV of one line, SCHEMA_OF_CSV of one plain line, TO_XML of a struct or VARIANT, and SCHEMA_OF_AVRO of a constant record schema, as Databricks reads and writes them. A value no recording shows Databricks reading or writing raises.
+//! CSV, XML and Avro text: FROM_CSV, with a separator, and TO_CSV of one line, SCHEMA_OF_CSV of one plain line, TO_XML of a struct or VARIANT, and SCHEMA_OF_AVRO of a constant record schema, as Databricks reads and writes them. A value no recording shows Databricks reading or writing raises.
 
 use std::collections::BTreeSet;
 
@@ -13,10 +13,12 @@ use crate::databricks::conversion::_helpers::functions::jsons::{
     field_pairs, struct_value, textual,
 };
 use crate::databricks::conversion::_helpers::functions::structs::{
-    double_text, struct_type, zulu_timestamp_text,
+    date_text, double_text, struct_type, zulu_timestamp_text,
 };
 use crate::databricks::conversion::_helpers::support::scope::Site;
-use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
+use crate::databricks::conversion::_helpers::support::tree::{
+    node_kind, outside_function, refused_function,
+};
 use crate::databricks::conversion::_helpers::support::typing::{
     Folded, folded_text, schema_struct,
 };
@@ -29,8 +31,9 @@ use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField
 use crate::databricks::text_formats::constants::{
     AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_COMMENT_START, CSV_FIELD,
     CSV_LINE, CSV_NAN, CSV_PLAIN_FIELD, CSV_PLAIN_NUMBER, CSV_QUOTED_FIELD, CSV_QUOTED_TEXT,
-    CSV_UNREAD_INTEGER, CSV_WRITTEN_FIELD, DOCUMENT_RECORDING_ERROR, JAVA_PLAIN_DECIMAL_SCALE,
-    JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
+    CSV_SEPARATOR_OPTION, CSV_UNREAD_INTEGER, CSV_WRITTEN_FIELD, DOCUMENT_RECORDING_ERROR,
+    JAVA_PLAIN_DECIMAL_SCALE, JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, TEXT_LENIENT_DATE,
+    TEXT_LOCAL_TIMESTAMP, XML_ESCAPED, XML_INDENT, XML_ROW,
 };
 
 /// The CSV or XML function `name` of `args`; `None` for any other name.
@@ -56,27 +59,37 @@ fn plain_type(data_type: DatabricksType) -> bool {
     data_type.is_integral() || data_type == DatabricksType::String
 }
 
-/// The types FROM_CSV reads a field into: integers, DOUBLE and STRING.
+/// The types FROM_CSV reads a field into: integers, DOUBLE, STRING, BOOLEAN, DATE and TIMESTAMP.
 fn csv_readable(data_type: DatabricksType) -> bool {
-    plain_type(data_type) || data_type == DatabricksType::Double
+    plain_type(data_type)
+        || matches!(
+            data_type,
+            DatabricksType::Double
+                | DatabricksType::Boolean
+                | DatabricksType::Date
+                | DatabricksType::Timestamp
+        )
 }
 
-/// The types TO_CSV writes a field of: those FROM_CSV reads, BOOLEAN, DATE, TIMESTAMP, and a DECIMAL whose Java text is never scientific.
+/// The types TO_CSV writes a field of: those FROM_CSV reads, and a DECIMAL whose Java text is never scientific.
 fn csv_written(data_type: DatabricksType) -> bool {
     match data_type {
-        DatabricksType::Boolean | DatabricksType::Date | DatabricksType::Timestamp => true,
         DatabricksType::Decimal { scale, .. } => scale <= JAVA_PLAIN_DECIMAL_SCALE,
         data_type => csv_readable(data_type),
     }
 }
 
-/// `FROM_CSV(text, schema)` with a literal schema of integer, DOUBLE and string fields, read as the recordings show: fields split at commas outside double quotes, a quoted field read without its quotes, a missing field NULL and an extra one ignored; an empty field NULL; an integer field holding no digit, or a whole number with blanks at an edge, NULL for that field alone. Other quoting, a quoted empty or blank-edged string, and any other value a field's type cannot hold raise.
+/// `FROM_CSV(text, schema)` with a literal schema of fields `csv_readable` admits, and `FROM_CSV(text, schema, map('sep', c))` with fields separated by `c` instead of a comma, read as the recordings show: fields split at separators outside double quotes, a quoted field read without its quotes, a missing field NULL and an extra one ignored; an empty field NULL; an integer field holding no digit, or a whole number with blanks at an edge, NULL for that field alone; a BOOLEAN of `true` or `false` in any case, a DATE of `yyyy-M-d`, and a TIMESTAMP without a zone in the session's. Other quoting, a quoted empty or blank-edged string, and any other value a field's type cannot hold raise.
 fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
-    let [text, schema] = args else {
-        return Err(refused_function(
-            FROM_CSV_NAME,
-            "no rule converts FROM_CSV with options or without a schema".to_owned(),
-        ));
+    let (text, schema, options) = match args {
+        [text, schema] => (text, schema, None),
+        [text, schema, options] => (text, schema, Some(options)),
+        _ => {
+            return Err(refused_function(
+                FROM_CSV_NAME,
+                "no rule converts FROM_CSV without a schema".to_owned(),
+            ));
+        }
     };
     let fields = schema_struct(FROM_CSV_NAME, schema, csv_readable)?;
     let text = expression(text, site)?;
@@ -89,6 +102,8 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             ),
         ));
     }
+    let separator = options.map(csv_separator).transpose()?.unwrap_or(',');
+    let separated = |pattern: &str| pattern.replace(',', &regex_char(separator));
     let data_type = struct_type(&field_pairs(fields));
     let parts = LAMBDA_ELEMENT;
     let unread = raised(DOCUMENT_RECORDING_ERROR);
@@ -98,18 +113,34 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             let part = format!("{parts}[{at}]");
             let quoted = format!("starts_with({part}, '\"')");
             let inner = format!("{part}[2:-2]");
+            let dated = |pattern: &str, name: &str| {
+                let read = format!("TRY_CAST({part} AS {name})");
+                format!(
+                    "CASE WHEN {part} IS NULL OR {part} = '' THEN NULL \
+                     WHEN regexp_full_match({part}, '{pattern}') AND {read} IS NOT NULL THEN {read} \
+                     ELSE {unread} END"
+                )
+            };
             match field.data_type {
                 DatabricksType::String => format!(
                     "CASE WHEN {part} IS NULL OR {part} = '' THEN NULL \
                      WHEN {quoted} AND regexp_full_match({inner}, '{CSV_QUOTED_TEXT}') THEN {inner} \
-                     WHEN NOT {quoted} AND regexp_full_match({part}, '{CSV_PLAIN_FIELD}') THEN {part} \
-                     ELSE {unread} END"
+                     WHEN NOT {quoted} AND regexp_full_match({part}, '{}') THEN {part} \
+                     ELSE {unread} END",
+                    separated(CSV_PLAIN_FIELD)
                 ),
                 DatabricksType::Double => format!(
                     "CASE WHEN {part} IS NULL OR {part} = '' THEN NULL \
                      WHEN regexp_full_match({part}, '{CSV_PLAIN_NUMBER}') THEN CAST({part} AS DOUBLE) \
                      ELSE {unread} END"
                 ),
+                DatabricksType::Boolean => format!(
+                    "CASE WHEN {part} IS NULL OR {part} = '' THEN NULL \
+                     WHEN lower({part}) IN ('true', 'false') THEN CAST({part} AS BOOLEAN) \
+                     ELSE {unread} END"
+                ),
+                DatabricksType::Date => dated(TEXT_LENIENT_DATE, "DATE"),
+                DatabricksType::Timestamp => dated(TEXT_LOCAL_TIMESTAMP, "TIMESTAMPTZ"),
                 data_type => {
                     let read = format!("TRY_CAST({part} AS {})", data_type.duckdb_name());
                     format!(
@@ -123,9 +154,13 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         })
         .collect();
     let t = LAMBDA_TEXT;
-    let split = format!("regexp_extract_all({t} || ',', '({CSV_FIELD}),', 1)");
+    let split = format!(
+        "regexp_extract_all({t} || '{separator}', '{}', 1)",
+        separated(&format!("({CSV_FIELD}),"))
+    );
     let body = format!(
-        "CASE WHEN {t} IS NULL THEN NULL WHEN NOT regexp_full_match({t}, '{CSV_LINE}') THEN {unread} ELSE {} END",
+        "CASE WHEN {t} IS NULL THEN NULL WHEN NOT regexp_full_match({t}, '{}') THEN {unread} ELSE {} END",
+        separated(CSV_LINE),
         bound(&split, parts, &struct_value(fields, &values))
     );
     Ok(typed(
@@ -136,6 +171,59 @@ fn from_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
         ),
         data_type,
     ))
+}
+
+/// The separator FROM_CSV's `options` name, `map('sep', c)` of one ASCII punctuation character `c` other than a quote, apostrophe, backslash or univocity's comment character `#`; any other options are refused, as no recording shows Databricks reading them.
+fn csv_separator(options: &Value) -> Result<char, Refusal> {
+    constant_option(options)
+        .filter(|(key, _)| key == CSV_SEPARATOR_OPTION)
+        .and_then(|(_, value)| {
+            let mut characters = value.chars();
+            match (characters.next(), characters.next()) {
+                (Some(separator), None)
+                    if separator.is_ascii_punctuation()
+                        && !matches!(separator, '"' | '\'' | '\\' | '#') =>
+                {
+                    Some(separator)
+                }
+                _ => None,
+            }
+        })
+        .ok_or_else(|| {
+            refused_function(
+                FROM_CSV_NAME,
+                "no rule converts FROM_CSV with options other than a sep of one punctuation character"
+                    .to_owned(),
+            )
+        })
+}
+
+/// The punctuation character `separator` as a regular expression matches it, in a bracketed class or outside one: a comma as it is, any other escaped.
+fn regex_char(separator: char) -> String {
+    match separator {
+        ',' => ",".to_owned(),
+        other => format!("\\{other}"),
+    }
+}
+
+/// The key and value of `options` when it is `map(key, value)` of one pair of constant strings, as a CSV or XML function's options; `None` for any other options.
+fn constant_option(options: &Value) -> Option<(String, String)> {
+    let Some(("function", call)) = node_kind(options) else {
+        return None;
+    };
+    if !call["name"]
+        .as_str()
+        .is_some_and(|name| name.eq_ignore_ascii_case("map"))
+    {
+        return None;
+    }
+    match call["args"].as_array().map(Vec::as_slice) {
+        Some([key, value]) => match (folded_text(key), folded_text(value)) {
+            (Folded::Text(key), Folded::Text(value)) => Some((key, value)),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// `TO_CSV(struct)` of the fields `csv_written` admits: one line, a string with a comma, quote or line break quoted and its quotes escaped `\"`, blanks before a plain string dropped, NULL or empty written `""`, a DOUBLE as `double_text` writes it, and a TIMESTAMP in a session at offset zero to the millisecond with a `Z`; any other NULL, a string with a backslash, a carriage return, or any other character up to U+0020 at an edge, and a first field starting with univocity's comment character `#`, raise.
@@ -173,6 +261,10 @@ fn to_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
                 DatabricksType::Timestamp => format!(
                     "CASE WHEN {member} IS NULL THEN {unwritten} ELSE {} END",
                     zulu_timestamp_text(&member, &unwritten)
+                ),
+                DatabricksType::Date => format!(
+                    "CASE WHEN {member} IS NULL THEN {unwritten} ELSE {} END",
+                    date_text(&member)
                 ),
                 _ => format!(
                     "CASE WHEN {member} IS NULL THEN {unwritten} ELSE CAST({member} AS VARCHAR) END"

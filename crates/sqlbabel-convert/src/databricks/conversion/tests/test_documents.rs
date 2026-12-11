@@ -38,6 +38,25 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[ROW],
         },
         ConvertTestCase {
+            description: "FROM_CSV with a sep option splits at it and reads DATE, TIMESTAMP and BOOLEAN fields",
+            query: "SELECT from_csv(s, 'd DATE, t TIMESTAMP, b BOOLEAN', map('sep', ';')) AS r FROM input",
+            expected_sql: &["|| ';', ", "[^\\;\"", "TRY_CAST(element[2] AS TIMESTAMPTZ)"],
+            expected_types: &[DatabricksType::Struct(&[
+                StructField {
+                    name: "d",
+                    data_type: DatabricksType::Date,
+                },
+                StructField {
+                    name: "t",
+                    data_type: DatabricksType::Timestamp,
+                },
+                StructField {
+                    name: "b",
+                    data_type: DatabricksType::Boolean,
+                },
+            ])],
+        },
+        ConvertTestCase {
             description: "FROM_JSON reads DOUBLE, BOOLEAN, DATE and TIMESTAMP fields, a date of one-digit month or day too, from year 0001 and before hour 24",
             query: "SELECT from_json(s, 'x DOUBLE, y BOOLEAN, z DATE, t TIMESTAMP') AS r FROM input",
             expected_sql: &[
@@ -114,7 +133,9 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             description: "TO_JSON writes DOUBLE, DECIMAL, DATE and TIMESTAMP fields, a TIMESTAMP to the millisecond with a Z",
             query: "SELECT to_json(named_struct('d', CAST(x1 AS DOUBLE), 'n', CAST(x1 AS DECIMAL(5,2)), \
                     'dt', DATE'2024-02-29', 'ts', TIMESTAMP'2024-02-29 12:34:56')) AS j FROM input",
-            expected_sql: &["'%Y-%m-%dT%H:%M:%S.%g') || 'Z' END) || '\"'"],
+            expected_sql: &[
+                "'%Y-%m-%dT%H:%M:%S.%g') || 'Z' END ELSE CAST(error('the year of the time is outside those no rule shows Databricks writing') AS VARCHAR) END) || '\"'",
+            ],
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
@@ -122,6 +143,15 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             query: "SELECT variant_get(parse_json(s), '$.a', 'INT') AS g, try_variant_get(parse_json(s), '$[0].b', 'STRING') AS t FROM input",
             expected_sql: &["json_extract(json_document, '$[0].\"b\"')"],
             expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "VARIANT_GET into DOUBLE reads a whole number or plain decimal, and into BOOLEAN a boolean",
+            query: "SELECT variant_get(parse_json(s), '$.d', 'DOUBLE') AS d, try_variant_get(parse_json(s), '$.t', 'BOOLEAN') AS t FROM input",
+            expected_sql: &[
+                "AS DOUBLE)",
+                "json_type(json_extract(json_document, '$.\"t\"')) = 'BOOLEAN'",
+            ],
+            expected_types: &[DatabricksType::Double, DatabricksType::Boolean],
         },
         ConvertTestCase {
             description: "VARIANT_GET into DECIMAL reads a whole number or plain decimal at the type's scale",
@@ -243,6 +273,16 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "FROM_CSV with a quote as its separator, which no recording shows Databricks reading, only lacks a rule",
+            query: "SELECT from_csv(s, 'a INT', map('sep', '\"')) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "FROM_CSV with an option other than sep only lacks a rule",
+            query: "SELECT from_csv(s, 'a INT', map('mode', 'FAILFAST')) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "an empty schema, which Databricks rejects as an empty statement",
             query: "SELECT from_csv(s, '') AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
@@ -338,8 +378,8 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "VARIANT_GET into DOUBLE, which no rule casts as Databricks does",
-            query: "SELECT variant_get(parse_json(s), '$.a', 'DOUBLE') AS r FROM input",
+            description: "VARIANT_GET into DATE, which no rule casts as Databricks does",
+            query: "SELECT variant_get(parse_json(s), '$.a', 'DATE') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {

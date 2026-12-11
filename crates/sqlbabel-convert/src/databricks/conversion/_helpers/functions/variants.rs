@@ -84,7 +84,7 @@ pub(crate) fn variant_call(
     }))
 }
 
-/// `VARIANT_GET(variant, path, type)` or, `trying`, TRY_VARIANT_GET, of a literal path of plain fields and indexes and a literal integer or STRING type: NULL where the path finds nothing or JSON null; an integer read as an integer type, raising for one outside it; a plain decimal, which Databricks holds as a DECIMAL, cast to an integer type by truncating toward zero; a string read as STRING; a whole number or plain decimal read as a DECIMAL, rounded half away from zero to its scale as Databricks rounds it, raising Databricks's invalid-cast error where it overflows the precision, or NULL when trying. A string without digits, an object or an array cast to an integer type raises Databricks's invalid-cast error, or is NULL when trying; any other value raises, as no recording shows how Databricks casts it.
+/// `VARIANT_GET(variant, path, type)` or, `trying`, TRY_VARIANT_GET, of a literal path of plain fields and indexes and a literal integer or STRING type: NULL where the path finds nothing or JSON null; an integer read as an integer type, raising for one outside it; a plain decimal, which Databricks holds as a DECIMAL, cast to an integer type by truncating toward zero; a string read as STRING; a whole number or plain decimal read as a DOUBLE, correctly rounded as Databricks converts the DECIMAL it holds a plain decimal as; a boolean read as BOOLEAN; a whole number or plain decimal read as a DECIMAL, rounded half away from zero to its scale as Databricks rounds it, raising Databricks's invalid-cast error where it overflows the precision, or NULL when trying. A string without digits, an object or an array cast to an integer type raises Databricks's invalid-cast error, or is NULL when trying; any other value raises, as no recording shows how Databricks casts it.
 fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, path, target] = args else {
         return Err(refused_function(
@@ -122,7 +122,13 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
         Schema::Unread(reason) => return Err(refused_function(name, reason)),
     };
     let decimal = matches!(data_type, DatabricksType::Decimal { .. });
-    if !data_type.is_integral() && data_type != DatabricksType::String && !decimal {
+    if !data_type.is_integral()
+        && !matches!(
+            data_type,
+            DatabricksType::String | DatabricksType::Double | DatabricksType::Boolean
+        )
+        && !decimal
+    {
         return Err(refused_function(
             name,
             format!("no rule reads a VARIANT as {}", data_type.name()),
@@ -165,6 +171,15 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
             "CASE WHEN {kind} = 'VARCHAR' THEN {text} \
              WHEN {kind} IN ('BIGINT', 'UBIGINT') THEN {text} ELSE {} END",
             unsure("a value other than a string or a whole number")
+        ),
+        DatabricksType::Double => format!(
+            "CASE WHEN {kind} IN ('BIGINT', 'UBIGINT') \
+             OR ({kind} = 'DOUBLE' AND regexp_full_match({text}, '{VARIANT_PLAIN_DECIMAL}')) THEN CAST({text} AS DOUBLE) ELSE {} END",
+            unsure("a value other than a whole number or a plain decimal")
+        ),
+        DatabricksType::Boolean => format!(
+            "CASE WHEN {kind} = 'BOOLEAN' THEN CAST({text} AS BOOLEAN) ELSE {} END",
+            unsure("a value other than a boolean")
         ),
         _ if decimal => format!(
             "CASE WHEN NOT ({kind} IN ('BIGINT', 'UBIGINT') \

@@ -7,6 +7,7 @@ use sqlbabel_syntax_snowflake::parse_statements;
 
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 
+use crate::statements::_helpers::clickhouse_spellings::clickhouse_token_spellings;
 use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::{
@@ -1799,5 +1800,75 @@ fn given_the_sqlite_catalogue_when_reading_aggregate_calls_then_the_names_are_it
         let names = aggregate_page_forms(test_case.source);
 
         assert_eq!(names, test_case.expected_names, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_clickhouse_spellings_the_tree_reads_as_one_when_reading_spellings_then_each_keys_its_own_form()
+ {
+    let test_cases = [
+        SqliteSpellingsTestCase {
+            description: "CAST with AS keys the AS spelling",
+            sql: "SELECT CAST(x AS Int32) FROM t",
+            expected_keys: &["spelling:cast_as"],
+            expected_absent_keys: &["spelling:cast_comma"],
+        },
+        SqliteSpellingsTestCase {
+            description: "CAST with a comma keys the comma spelling, not an AS inside a nested call",
+            sql: "SELECT CAST(f(CAST(y AS String)), 'Int32') FROM t",
+            expected_keys: &["spelling:cast_as", "spelling:cast_comma"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a tuple element by index after a column keys the dot index",
+            sql: "SELECT x.1 FROM t",
+            expected_keys: &["spelling:dot_index"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a qualified column and a decimal are no dot index",
+            sql: "SELECT t.x, .5 FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:dot_index"],
+        },
+        SqliteSpellingsTestCase {
+            description: "UNSIGNED after a type name keys the signed alias",
+            sql: "SELECT CAST(x AS INT UNSIGNED) FROM t",
+            expected_keys: &["spelling:signed_alias"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a bare SIGNED type after AS is no alias suffix",
+            sql: "SELECT CAST(x AS SIGNED) FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:signed_alias"],
+        },
+        SqliteSpellingsTestCase {
+            description: "an empty array keys its own spelling, a filled one does not",
+            sql: "SELECT [], [1] FROM t",
+            expected_keys: &["spelling:empty_array"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a filled array keys no empty array",
+            sql: "SELECT [1], x[1] FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:empty_array"],
+        },
+    ];
+    for test_case in test_cases {
+        let keys = clickhouse_token_spellings(test_case.sql);
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
     }
 }

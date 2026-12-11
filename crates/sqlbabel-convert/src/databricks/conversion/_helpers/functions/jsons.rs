@@ -11,7 +11,7 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::functions::structs::{
-    double_text, struct_type, zulu_timestamp_text,
+    date_text, double_text, struct_type, zulu_timestamp_text,
 };
 use crate::databricks::conversion::_helpers::functions::variants::{unstarted, variant_text};
 use crate::databricks::conversion::_helpers::support::scope::Site;
@@ -25,9 +25,9 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
-    JAVA_PLAIN_DECIMAL_SCALE, JSON_ARRAY_UNREAD, JSON_BLANK, JSON_EXPONENT_TEXT, JSON_LENIENT_DATE,
-    JSON_LENIENT_START, JSON_LOCAL_TIMESTAMP, JSON_OBJECT_UNREAD, JSON_PATH_READ,
-    JSON_RESPELLED_TEXT, JSON_UNWRITTEN, JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME,
+    JAVA_PLAIN_DECIMAL_SCALE, JSON_ARRAY_UNREAD, JSON_BLANK, JSON_EXPONENT_TEXT,
+    JSON_LENIENT_START, JSON_OBJECT_UNREAD, JSON_PATH_READ, JSON_RESPELLED_TEXT, JSON_UNWRITTEN,
+    JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, TEXT_LENIENT_DATE, TEXT_LOCAL_TIMESTAMP,
     VARIANT_PLAIN_DECIMAL,
 };
 use crate::databricks::text_formats::main::_json_text_schema::json_text_schema;
@@ -290,13 +290,13 @@ fn json_field(
         ),
         DatabricksType::Date => (
             format!(
-                "CASE WHEN {kind} = 'VARCHAR' AND regexp_full_match({text}, '{JSON_LENIENT_DATE}') THEN TRY_CAST({text} AS DATE) END"
+                "CASE WHEN {kind} = 'VARCHAR' AND regexp_full_match({text}, '{TEXT_LENIENT_DATE}') THEN TRY_CAST({text} AS DATE) END"
             ),
             "false".to_owned(),
         ),
         DatabricksType::Timestamp => (
             format!(
-                "CASE WHEN {kind} = 'VARCHAR' AND regexp_full_match({text}, '{JSON_LOCAL_TIMESTAMP}') THEN TRY_CAST({text} AS TIMESTAMPTZ) END"
+                "CASE WHEN {kind} = 'VARCHAR' AND regexp_full_match({text}, '{TEXT_LOCAL_TIMESTAMP}') THEN TRY_CAST({text} AS TIMESTAMPTZ) END"
             ),
             "false".to_owned(),
         ),
@@ -398,7 +398,7 @@ fn json_written(value: &str, data_type: DatabricksType, depth: usize) -> Option<
                 "CASE WHEN isnan({value}) OR isinf({value}) THEN '\"' || {text} || '\"' ELSE {text} END"
             ))
         }
-        DatabricksType::Date => Some(format!("'\"' || CAST({value} AS VARCHAR) || '\"'")),
+        DatabricksType::Date => Some(format!("'\"' || {} || '\"'", date_text(value))),
         DatabricksType::Timestamp => Some(format!(
             "'\"' || ({}) || '\"'",
             zulu_timestamp_text(value, &raised(JSON_RECORDING_ERROR))
