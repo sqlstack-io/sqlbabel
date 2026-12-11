@@ -10,6 +10,8 @@ pub const FIXTURE_RULE: &str = "bigquery.fixture";
 pub const QUERY_RULE: &str = "bigquery.query";
 /// The field a pipe's query block carries when its ORDER BY came before its select items, so a select item may not shadow a column.
 pub const PIPE_ORDERED: &str = "pipe_ordered";
+/// The rule ordering FLOAT64 keys as BigQuery does: NaN after NULL and before every number.
+pub const NAN_ORDER_RULE: &str = "bigquery.nan_order";
 /// The rule writing an aggregate call.
 pub const AGGREGATE_RULE: &str = "bigquery.aggregate";
 /// The rule writing an ARRAY literal, subscript, function or result column.

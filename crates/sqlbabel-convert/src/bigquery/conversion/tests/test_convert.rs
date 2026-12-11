@@ -129,6 +129,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT COUNT(*) FILTER (WHERE (\"x1\" > 0)) AS \"r\", COUNT(DISTINCT \"x1\") AS \"d\", COUNT(*) AS \"n\"",
         },
         ConvertTestCase {
+            description: "a FLOAT64 key sorts NaN after NULL and before every number, as BigQuery does",
+            query: "SELECT ARRAY_AGG(f ORDER BY f DESC) AS r FROM input",
+            expected_select: "list(\"f\" ORDER BY NOT isnan(\"f\") DESC, \"f\" DESC)",
+        },
+        ConvertTestCase {
+            description: "MIN of FLOAT64 is NaN for a NaN input, as DuckDB's max is",
+            query: "SELECT MIN(f) AS r FROM input",
+            expected_select: "SELECT (-max(-\"f\")) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "MAX_BY skips a NULL key and prefers a non-NULL value among the tied rows",
+            query: "SELECT MAX_BY(x1, ordinal) AS r, ANY_VALUE(x1 HAVING MIN ordinal) AS s FROM input",
+            expected_select: "SELECT arg_max_null(\"x1\", (\"ordinal\", \"x1\" IS NOT NULL)) FILTER (WHERE \"ordinal\" IS NOT NULL) AS \"r\", arg_min_null(\"x1\", (\"ordinal\", \"x1\" IS NULL)) FILTER (WHERE \"ordinal\" IS NOT NULL) AS \"s\"",
+        },
+        ConvertTestCase {
+            description: "STRING_AGG with LIMIT keeps that many non-NULL values; of BYTES it joins them with BYTES",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING), '-' ORDER BY ordinal LIMIT 1) AS r, STRING_AGG(CAST(CAST(x1 AS STRING) AS BYTES) ORDER BY ordinal) AS b FROM input",
+            expected_select: "SELECT array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\") FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') AS \"r\"",
+        },
+        ConvertTestCase {
             description: "STRING_AGG keeps its ORDER BY and writes BigQuery's default delimiter",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY ordinal DESC) AS r FROM input",
             expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC) AS \"r\"",
@@ -657,9 +677,9 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         },
         RefuseTestCase {
             description: "a RANGE offset, which measures the order key's values rather than counting rows",
-            query: "SELECT COUNT(x1) OVER (ORDER BY ordinal RANGE 2 PRECEDING) AS r FROM input",
+            query: "SELECT COUNT(x1) OVER (ORDER BY f RANGE 2 PRECEDING) AS r FROM input",
             expected_construct: "node:frame",
-            expected_reason: "ROWS count",
+            expected_reason: "one INT64 key",
         },
         RefuseTestCase {
             description: "RANK over a window that orders nothing, which BigQuery rejects",
@@ -674,12 +694,6 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "rounds as the engine orders",
         },
         RefuseTestCase {
-            description: "MIN of FLOAT64, which BigQuery makes NaN for a NaN input",
-            query: "SELECT MIN(f) AS r FROM input",
-            expected_construct: "fn:MIN",
-            expected_reason: "NaN",
-        },
-        RefuseTestCase {
             description: "STRING_AGG ordered by a constant, which the engines need not read alike",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY 1) AS r FROM input",
             expected_construct: "node:ordered",
@@ -687,8 +701,8 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         },
         RefuseTestCase {
             description: "an aggregate with LIMIT, which DuckDB's has no form of",
-            query: "SELECT STRING_AGG(CAST(x1 AS STRING) LIMIT 1) AS r FROM input",
-            expected_construct: "fn:STRING_AGG",
+            query: "SELECT COUNT(x1 LIMIT 1) AS r FROM input",
+            expected_construct: "fn:COUNT",
             expected_reason: "takes no LIMIT",
         },
         RefuseTestCase {

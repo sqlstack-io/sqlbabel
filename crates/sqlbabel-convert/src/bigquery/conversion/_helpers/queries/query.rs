@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, rendered,
 };
+use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::functions::arrays::written;
 use crate::bigquery::conversion::_helpers::functions::windows::{refined, specification};
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
@@ -19,7 +20,9 @@ use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::{FIXTURE_RULE, PIPE_ORDERED, QUERY_RULE};
+use crate::bigquery::conversion::constants::{
+    FIXTURE_RULE, NAN_ORDER_RULE, PIPE_ORDERED, QUERY_RULE,
+};
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// A table a query may read by name: the input fixture or a common table after it.
@@ -790,12 +793,6 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
             None => "",
         };
         let key = expression(field(ordered, "this"), site)?;
-        if key.data_type == BigqueryType::Float64 {
-            return Err(outside(
-                "ordered",
-                "no rule orders FLOAT64 values, which may be NaN".to_owned(),
-            ));
-        }
         if key.data_type.range_element().is_some() {
             return Err(outside(
                 "ordered",
@@ -804,6 +801,10 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
             ));
         }
         let direction = ["", " DESC"][usize::from(flag(ordered, "desc"))];
+        if may_be_nan(&key) {
+            let _rule = site.log.rule(NAN_ORDER_RULE);
+            keys.push(format!("NOT isnan({}){direction}{nulls}", key.sql));
+        }
         keys.push(format!("{}{direction}{nulls}", key.sql));
     }
     Ok(keys.join(", "))
