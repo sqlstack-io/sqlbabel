@@ -10,10 +10,10 @@ use crate::bigquery::conversion::_helpers::queries::query::key_order;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, outside, outside_function, quoted, refused,
+    Payload, field, identifier, list, node_kind, outside, outside_function, quoted, refused,
     refused_function, understood,
 };
-use crate::bigquery::conversion::constants::WINDOW_RULE;
+use crate::bigquery::conversion::constants::{WINDOW_PARTS, WINDOW_RULE};
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// A converted window: the DuckDB text after `OVER`, and whether it orders and frames its rows.
@@ -138,7 +138,11 @@ fn over(over: &Value, site: Site<'_>) -> Result<Window, Refusal> {
     let Some(name) = over.get("window_name").filter(|name| !name.is_null()) else {
         return specification(over, site);
     };
-    understood(over, "over", &["window_name", "alias"])?;
+    let refinement = understood(
+        over,
+        "over",
+        &["window_name", "alias", "partition_by", "order_by", "frame"],
+    )?;
     let name = identifier(name)?;
     let Some((defined, spec)) = site
         .scope
@@ -151,10 +155,47 @@ fn over(over: &Value, site: Site<'_>) -> Result<Window, Refusal> {
             format!("`{name}` names no window the block defines"),
         ));
     };
-    Ok(Window {
-        sql: quoted(defined),
-        ..specification(spec, site)?
+    let spec = refined(spec, refinement)?;
+    let window = specification(&spec, site)?;
+    let refines = WINDOW_PARTS
+        .iter()
+        .any(|part| refinement.get(*part).is_some_and(present));
+    Ok(match refines {
+        true => window,
+        false => Window {
+            sql: quoted(defined),
+            ..window
+        },
     })
+}
+
+/// A named window's specification with what a window naming it adds: an ORDER BY or frame the named one lacks.
+pub(crate) fn refined(base: &Value, refinement: &Payload) -> Result<Value, Refusal> {
+    let mut spec = base.clone();
+    let Some(object) = spec.as_object_mut() else {
+        return Err(refused(
+            "window",
+            "the named window has no specification".to_owned(),
+        ));
+    };
+    for part in WINDOW_PARTS {
+        let Some(value) = refinement.get(part).filter(|value| present(value)) else {
+            continue;
+        };
+        if matches!(part, "partition_by") || object.get(part).is_some_and(present) {
+            return Err(outside(
+                "window",
+                format!("a window naming another may not set its {part} again"),
+            ));
+        }
+        object.insert(part.to_owned(), value.clone());
+    }
+    Ok(spec)
+}
+
+/// Whether a specification part is set: neither absent, null nor an empty list.
+fn present(value: &Value) -> bool {
+    !value.is_null() && value.as_array().is_none_or(|items| !items.is_empty())
 }
 
 /// `(PARTITION BY ... ORDER BY ... frame)`: partitions of keys DuckDB groups alike, ordered as the block's ORDER BY.
