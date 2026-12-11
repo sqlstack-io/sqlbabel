@@ -240,10 +240,10 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
         },
         ConvertTestCase {
-            description: "a STRING argument to HOUR reads as a timestamp only with an hour below 24, raising where DuckDB cannot read the fields",
+            description: "a STRING argument to HOUR reads as a timestamp, a T or a space before the time, only with an hour below 24, raising where DuckDB cannot read the fields",
             query: "SELECT hour(s) AS h FROM input",
             expected_sql: &[
-                "([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}",
+                "-[0-9]{2}-[0-9]{2}([ T]([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}",
                 "THEN coalesce(TRY_CAST(\"s\" AS TIMESTAMPTZ), CAST(error('invalid timestamp field format: the text is no valid timestamp') AS TIMESTAMPTZ))",
             ],
             expected_types: &[DatabricksType::Int],

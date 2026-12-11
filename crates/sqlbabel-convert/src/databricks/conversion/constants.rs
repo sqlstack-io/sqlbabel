@@ -995,8 +995,8 @@ pub const NUMBER_READING_ERROR: &str =
 /// Text DuckDB reads as the DATE Databricks casts it to: `YYYY-MM-DD` with a four-digit year from 0001.
 pub const PLAIN_DATE_TEXT: &str =
     "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}";
-/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a four-digit year from 0001, an hour below 24 and up to six fraction digits.
-pub const PLAIN_TIMESTAMP_TEXT: &str = "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
+/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]`, a `T` or a space before the time, with a four-digit year from 0001, an hour below 24 and up to six fraction digits.
+pub const PLAIN_TIMESTAMP_TEXT: &str = "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}([ T]([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
 /// Text DuckDB reads as the TIME Databricks reads in its format `HH:mm:ss.SSSSSS`: an hour below 24, and no fraction or all six digits.
 pub const PLAIN_TIME_TEXT: &str = "([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?";
 /// Text DuckDB reads as the TIME a cast of text gives in Databricks: `[H]H:[M]M:[S]S` before 24:00 with up to six fraction digits.
