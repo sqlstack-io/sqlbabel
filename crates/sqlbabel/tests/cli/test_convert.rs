@@ -225,7 +225,7 @@ fn given_snowflake_sql_when_converting_then_duckdb_sql_or_named_refusals_are_pri
             description: "the suggested rewrite through a zone column converts the local date",
             sql: "SELECT CONVERT_TIMEZONE(ship_zone, shipped_at)::TIMESTAMP_NTZ::DATE AS shipped_on FROM orders",
             flags: &["--project", DECLARED_PROJECT],
-            mention: "(2 known differences allowed: time_zone_spelling, timestamp_range —",
+            mention: "(3 known differences allowed: time_zone_spelling, timestamp_range, zone_rules —",
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
