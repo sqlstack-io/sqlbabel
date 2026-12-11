@@ -1,4 +1,4 @@
-//! Generators that return rows: EXPLODE and POSEXPLODE of an array or map, JSON_TUPLE and STACK in a SELECT list, `LATERAL VIEW` or `FROM`, and `RANGE` in `FROM`.
+//! Generators that return rows: EXPLODE and POSEXPLODE of an array or map, INLINE of an array of structs, JSON_TUPLE and STACK in a SELECT list, `LATERAL VIEW` or `FROM`, and `RANGE` in `FROM`.
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -6,7 +6,7 @@ use sqlbabel_blocks::semi_structured::constants::JSON_FIDELITY;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::literals::bound;
+use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text};
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::jsons::{object_unread, textual};
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Site, column_read};
@@ -14,6 +14,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, outside_function, quoted, refused,
     refused_function, understood,
 };
+use crate::databricks::conversion::_helpers::support::typing::recorded_rejection;
 use crate::databricks::conversion::constants::{
     FUNCTION_KIND, GENERATOR_RULE, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_INDEX, RANGE_NAME,
     SELECT_GENERATOR_NAME, SELECT_GENERATOR_POSITION, SELECT_GENERATORS, VARIANT_EXPLODE_NAME,
@@ -66,6 +67,7 @@ pub(crate) fn generated(
             let value = expression(value, site)?;
             exploded(matches!(base, "POSEXPLODE"), &value)?
         }
+        ("INLINE", [value]) => inlined(&name, &expression(value, site)?)?,
         ("JSON_TUPLE", [json, keys @ ..]) if !outer && !keys.is_empty() => {
             json_tuple(json, keys, site)?
         }
@@ -135,6 +137,7 @@ fn exploded(positions: bool, value: &Emitted) -> Result<Parts, Refusal> {
         other @ (DatabricksType::Array(_)
         | DatabricksType::Map(..)
         | DatabricksType::Struct(_)
+        | DatabricksType::StructArray(_)
         | DatabricksType::Variant
         | DatabricksType::Null) => {
             return Err(refused(
@@ -166,6 +169,33 @@ fn exploded(positions: bool, value: &Emitted) -> Result<Parts, Refusal> {
         names,
         parts,
         Some(format!("generate_subscripts({list}, 1)")),
+    ))
+}
+
+/// INLINE or INLINE_OUTER of an array of structs: a column per field, read from each element, which a NULL element leaves NULL; any other argument Databricks is recorded rejecting is outside it.
+fn inlined(name: &str, value: &Emitted) -> Result<Parts, Refusal> {
+    let DatabricksType::StructArray(fields) = value.data_type else {
+        let argument = value.data_type.name();
+        let reason = format!("no rule converts {name}({argument})");
+        return Err(match recorded_rejection(name, &argument) {
+            true => outside_function(name, reason),
+            false => refused_function(name, reason),
+        });
+    };
+    let x = &value.sql;
+    let parts: Vec<(String, DatabricksType)> = fields
+        .iter()
+        .map(|field| {
+            (
+                format!("struct_extract(unnest({x}), {})", quoted_text(field.name)),
+                field.data_type,
+            )
+        })
+        .collect();
+    Ok((
+        fields.iter().map(|field| field.name.to_owned()).collect(),
+        parts,
+        Some(format!("generate_subscripts({x}, 1)")),
     ))
 }
 

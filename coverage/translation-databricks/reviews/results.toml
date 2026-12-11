@@ -236,12 +236,6 @@ scope = "full"
 reviewed_utc = "2026-12-08T19:03:40Z"
 
 [[signoff]]
-subject = "declared-convert-refusal:struct-array-element"
-sha256 = "642a98a5d924c6eb31eece011c1ebbdff1b844a5ca83e8e932134de0267e6dc7"
-scope = "full"
-reviewed_utc = "2026-12-08T19:03:40Z"
-
-[[signoff]]
 subject = "declared-convert-refusal:time-window-function"
 sha256 = "f93ab60a37b21c6d9fa601ebcf623e08b84fd1366e4be75287582bf2dc431a66"
 scope = "full"
