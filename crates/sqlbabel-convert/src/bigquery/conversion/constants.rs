@@ -151,8 +151,6 @@ pub const DISTANCE_EMPTY_ERROR: &str =
     "argument rejected: Cannot compute cosine distance against empty array";
 pub const DISTANCE_ZERO_ERROR: &str =
     "argument rejected: Cannot compute cosine distance against zero vector";
-/// Raised where COSINE_DISTANCE's denominator is below the smallest normal double, where no recording shows how BigQuery divides.
-pub const DISTANCE_SCALE_ERROR: &str = "statement unsupported: no recording shows what BigQuery's COSINE_DISTANCE returns where the product of the vectors' lengths is below the smallest normal double";
 /// The message of a guard raising BigQuery's INT64 overflow.
 pub const INTEGER_OVERFLOW_ERROR: &str = "Overflow: int64 overflow";
 /// The message of a guard raising BigQuery's NUMERIC overflow.

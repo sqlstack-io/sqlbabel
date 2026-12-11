@@ -6,8 +6,8 @@ use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::support::guards::guarded;
 use crate::bigquery::conversion::_helpers::support::tree::outside_function;
 use crate::bigquery::conversion::constants::{
-    DISTANCE_EMPTY_ERROR, DISTANCE_LENGTH_ERROR, DISTANCE_NULL_ERROR, DISTANCE_SCALE_ERROR,
-    DISTANCE_ZERO_ERROR, FLOAT_OVERFLOW_ERROR,
+    DISTANCE_EMPTY_ERROR, DISTANCE_LENGTH_ERROR, DISTANCE_NULL_ERROR, DISTANCE_ZERO_ERROR,
+    FLOAT_OVERFLOW_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -121,12 +121,6 @@ pub(crate) fn distance_call(name: &str, values: &[Emitted]) -> Option<Result<Emi
             checks.push((
                 Some(vec![format!("{length_a} = 0 OR {length_b} = 0")]),
                 DISTANCE_ZERO_ERROR,
-            ));
-            checks.push((
-                Some(vec![format!(
-                    "{denominator} < CAST('2.2250738585072014e-308' AS DOUBLE)"
-                )]),
-                DISTANCE_SCALE_ERROR,
             ));
             result
         }
