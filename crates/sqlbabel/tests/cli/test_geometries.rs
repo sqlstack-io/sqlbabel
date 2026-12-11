@@ -34,6 +34,16 @@ fn given_recorded_shapes_and_srids_when_running_then_duckdb_returns_what_databri
             expected_value: r#"Text("POINT(1 2)"), Text("LINESTRING(0 0,1 1)")"#,
         },
         ChainValueTestCase {
+            description: "a GEOGRAPHY result column is written as Databricks returns it, SRID=4326 and its WKT",
+            sql: "SELECT st_geogfromtext(x1) AS r FROM VALUES ('POINT(1 2)'), ('LINESTRING(0 0,1 1)'), (CAST(NULL AS STRING)) AS t(x1)",
+            expected_value: r#"Text("SRID=4326;POINT(1 2)"), Text("SRID=4326;LINESTRING(0 0,1 1)"), Null"#,
+        },
+        ChainValueTestCase {
+            description: "TO_GEOGRAPHY reads WKT with or without the SRID=4326 prefix",
+            sql: "SELECT to_geography(x1) AS r FROM VALUES ('POINT(1 2)'), ('SRID=4326;POINT(1 2)') AS t(x1)",
+            expected_value: r#"Text("SRID=4326;POINT(1 2)"), Text("SRID=4326;POINT(1 2)")"#,
+        },
+        ChainValueTestCase {
             description: "ST_GEOMFROMWKB reads a big-endian 2D point as its own little-endian WKB",
             sql: "SELECT hex(st_asbinary(st_geomfromwkb(x1))) AS r FROM VALUES (X'00000000013FF00000000000004000000000000000') AS t(x1)",
             expected_value: r#"Text("0101000000000000000000F03F0000000000000040")"#,
@@ -66,6 +76,16 @@ fn given_a_shape_or_srid_no_recording_shows_when_running_then_duckdb_raises() {
             description: "the GEOGRAPHY readers read only WKT written as its shape is, as no recording shows them reading another letter case",
             sql: "SELECT st_astext(st_geogfromtext(x1)) AS r FROM VALUES ('point(1 2)') AS t(x1)",
             expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "TO_GEOGRAPHY of an SRID=3857 prefix, which no recording shows, raises",
+            sql: "SELECT st_astext(to_geography(x1)) AS r FROM VALUES ('SRID=3857;POINT(1 2)') AS t(x1)",
+            expected_mention: "no recording shows how Databricks reads this shape",
+        },
+        RunErrorTestCase {
+            description: "a GEOMETRY result column still raises, as no recording shows how Databricks returns one",
+            sql: "SELECT st_geomfromtext(x1) AS r FROM VALUES ('POINT(1 2)') AS t(x1)",
+            expected_mention: "no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value",
         },
         RunErrorTestCase {
             description: "big-endian EWKB of a point with SRID 4326, which DuckDB reads as the bare point, raises",

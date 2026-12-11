@@ -55,7 +55,7 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
             query: "SELECT st_geogfromwkb(b) AS w, st_geogfromgeojson(s) AS j, to_geography(s) AS t, try_to_geography(b) AS y FROM input",
             expected_sql: &[
                 "ST_AsWKB(TRY(ST_GeomFromWKB(geo_source))) = geo_source",
-                "error('no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value')",
+                "'SRID=4326;' || replace(replace(ST_AsText(",
                 "abs(CAST(geo_coordinate AS DOUBLE)) > CASE WHEN geo_position % 2 = 1 THEN 180 ELSE 90 END",
             ],
             expected_types: &[

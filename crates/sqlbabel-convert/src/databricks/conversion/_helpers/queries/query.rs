@@ -13,6 +13,7 @@ use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
+use crate::databricks::conversion::_helpers::functions::geometries::geography_result;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::functions::numbers::java_digits_text;
 use crate::databricks::conversion::_helpers::functions::structs::{rendered_fields, struct_text};
@@ -510,6 +511,10 @@ fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
         DatabricksType::Struct(fields) => struct_text(&emitted.sql, fields),
         DatabricksType::Variant => variant_text(&emitted.sql, log),
+        shape @ DatabricksType::Geography(_) => {
+            log.divergence(SHAPE_TEXT_DIVERGENCE, &shape_key(shape));
+            geography_result(&emitted.sql)
+        }
         shape if shape.is_shape() => {
             log.divergence(SHAPE_TEXT_DIVERGENCE, &shape_key(shape));
             format!(

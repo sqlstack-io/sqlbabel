@@ -22,6 +22,8 @@ const WKT_WORDS: &str = "POINT|LINESTRING|POLYGON|MULTI|GEOMETRY|CIRCULARSTRING|
 
 /// The EWKT prefix of the SRIDs a GEOMETRY(ANY) read from text is recorded with, capturing the SRID; text with another prefix reads as no recorded shape.
 const EWKT_PREFIX: &str = "^SRID=(4326|3857);";
+/// The EWKT prefix a GEOGRAPHY read from text is recorded with: its only SRID, WGS 84.
+const GEOGRAPHY_EWKT_PREFIX: &str = "^SRID=4326;";
 /// The lambda parameter ST_SETSRID binds its evaluated shape to.
 const SRID_SHAPE_BOUND: &str = "geo_srid_shape";
 /// The SRIDs the recordings show a GEOMETRY taking from an SRID argument; another SRID raises, as no recording shows whether Databricks accepts it.
@@ -155,7 +157,7 @@ fn to_geometry(values: &[Emitted], try_read: bool, shape_type: DatabricksType) -
     let any_geometry = shape_type == DatabricksType::Geometry(None);
     let text = match any_geometry {
         true => format!("regexp_replace({s}, '{EWKT_PREFIX}', '')"),
-        false => s.to_owned(),
+        false => format!("regexp_replace({s}, '{GEOGRAPHY_EWKT_PREFIX}', '')"),
     };
     let wkt = format!("TRY_CAST({text} AS GEOMETRY)");
     let (rejected_when, message, accepted) = match value.data_type {
@@ -273,6 +275,23 @@ fn as_text(values: &[Emitted]) -> Option<Emitted> {
             DatabricksType::String,
         )
     })
+}
+
+/// A GEOGRAPHY result column as Databricks returns it: `SRID=4326;` and the shape's WKT as ST_ASTEXT writes it, for whole-number coordinates of a recorded shape only, raising otherwise.
+pub(crate) fn geography_result(sql: &str) -> String {
+    written(
+        &typed(
+            sql.to_owned(),
+            DatabricksType::Geography(Some(GEOGRAPHY_SRID)),
+        ),
+        &format!(
+            "'SRID={GEOGRAPHY_SRID};' || {}",
+            databricks_wkt(GEOMETRY_BOUND)
+        ),
+        &written_alike(GEOMETRY_BOUND),
+        DatabricksType::String,
+    )
+    .sql
 }
 
 /// The WKT of `shape` as Databricks writes it: without a space before a parenthesis or after a comma.
