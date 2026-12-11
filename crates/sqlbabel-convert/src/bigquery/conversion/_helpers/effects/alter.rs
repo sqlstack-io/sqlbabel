@@ -22,8 +22,7 @@ use crate::bigquery::conversion::models::BigqueryType;
 /// The DuckDB SQL of `ALTER TABLE name action` or `ALTER VIEW name SET OPTIONS (...)`.
 pub(crate) fn alter(
     payload: &Value,
-    catalog: &mut Catalog,
-    log: &ProvenanceLog,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let alter = understood(payload, "alter_object", &["kind", "name", "operands"])?;
     let name = relation_name(field(alter, "name"), catalog)?;
@@ -74,20 +73,20 @@ pub(crate) fn alter(
     let head = format!("ALTER TABLE {}", written(&name));
     match (verb, rest) {
         ("ADD COLUMN" | "ADD COLUMN IF NOT EXISTS", [definition]) => {
-            add_column(&head, &name, verb != "ADD COLUMN", definition, catalog, log)
+            add_column(&head, &name, verb != "ADD COLUMN", definition, (catalog, log))
         }
         ("DROP COLUMN" | "DROP COLUMN IF EXISTS", [target]) => {
-            drop_column(&head, &name, verb != "DROP COLUMN", target, catalog)
+            drop_column(&head, &name, verb != "DROP COLUMN", target, (catalog, log))
         }
         ("RENAME COLUMN" | "RENAME COLUMN IF EXISTS", [from, to]) => {
-            rename_column(&head, &name, verb != "RENAME COLUMN", (from, to), catalog)
+            rename_column(&head, &name, verb != "RENAME COLUMN", (from, to), (catalog, log))
         }
-        ("RENAME TO", [to]) => rename(&head, &name, to, catalog),
-        ("ALTER COLUMN", [target, change]) => alter_column(&head, &name, target, change, catalog, log),
+        ("RENAME TO", [to]) => rename(&head, &name, to, (catalog, log)),
+        ("ALTER COLUMN", [target, change]) => alter_column(&head, &name, target, change, (catalog, log)),
         ("SET OPTIONS", options) => described(&name, None, false, options, log),
-        ("ADD", [key]) => add_primary_key(&name, key, catalog),
+        ("ADD", [key]) => add_primary_key(&name, key, (catalog, log)),
         ("ADD CONSTRAINT" | "ADD CONSTRAINT IF NOT EXISTS", [key_name, key]) => {
-            add_foreign_key(&name, verb != "ADD CONSTRAINT", (key_name, key), catalog)
+            add_foreign_key(&name, verb != "ADD CONSTRAINT", (key_name, key), (catalog, log))
         }
         ("DROP PRIMARY KEY" | "DROP PRIMARY KEY IF EXISTS", []) => {
             let table = catalog.table_mut(&name)?;
@@ -100,7 +99,7 @@ pub(crate) fn alter(
             }
         }
         ("DROP CONSTRAINT" | "DROP CONSTRAINT IF EXISTS", [key_name]) => {
-            drop_constraint(&name, verb != "DROP CONSTRAINT", key_name, catalog)
+            drop_constraint(&name, verb != "DROP CONSTRAINT", key_name, (catalog, log))
         }
         _ => Err(refused(
             "alter_object",
@@ -123,8 +122,7 @@ fn add_column(
     name: &Name,
     if_not_exists: bool,
     definition: &Value,
-    catalog: &mut Catalog,
-    log: &ProvenanceLog,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let Some(("column_def", definition)) = node_kind(definition) else {
         return Err(refused("alter_object", "ADD COLUMN defines no column".to_owned()));
@@ -169,7 +167,7 @@ fn drop_column(
     name: &Name,
     if_exists: bool,
     target: &Value,
-    catalog: &mut Catalog,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let target = named(target)?;
     let table = catalog.table(name)?;
@@ -204,7 +202,7 @@ fn rename_column(
     name: &Name,
     if_exists: bool,
     (from, to): (&Value, &Value),
-    catalog: &mut Catalog,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let (from, to) = (named(from)?, named(to)?);
     let table = catalog.table(name)?;
@@ -242,7 +240,7 @@ fn rename_column(
 }
 
 /// `RENAME TO name`, in the table's own dataset, to a name no relation there has.
-fn rename(head: &str, name: &Name, to: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
+fn rename(head: &str, name: &Name, to: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
     let to = match node_kind(to) {
         Some(("table", to)) => {
             let to = understood(to, "table", &["name"])?;
@@ -279,8 +277,7 @@ fn alter_column(
     name: &Name,
     target: &Value,
     change: &Value,
-    catalog: &mut Catalog,
-    log: &ProvenanceLog,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let target = named(target)?;
     let Some(current) = catalog.table(name)?.column(&target).cloned() else {
@@ -368,7 +365,7 @@ fn widened(from: BigqueryType, to: BigqueryType) -> Result<(), Refusal> {
 }
 
 /// `ADD PRIMARY KEY (columns) NOT ENFORCED` of a table without one: BigQuery records the key and DuckDB is given none, as BigQuery enforces none.
-fn add_primary_key(name: &Name, key: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
+fn add_primary_key(name: &Name, key: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
     let parts = tuple(key).unwrap_or_default();
     let (Some("PRIMARY KEY"), [columns, enforcement]) = (
         parts.first().and_then(word),
@@ -397,7 +394,7 @@ fn add_foreign_key(
     name: &Name,
     if_not_exists: bool,
     (key_name, key): (&Value, &Value),
-    catalog: &mut Catalog,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let key_name = named(key_name)?;
     let parts = tuple(key).unwrap_or_default();
@@ -457,7 +454,7 @@ fn drop_constraint(
     name: &Name,
     if_exists: bool,
     key_name: &Value,
-    catalog: &mut Catalog,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let key_name = named(key_name)?;
     let table = catalog.table_mut(name)?;

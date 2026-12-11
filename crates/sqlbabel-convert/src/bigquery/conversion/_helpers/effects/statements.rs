@@ -25,8 +25,7 @@ use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 /// The DuckDB SQL of one statement, the catalog changed as it changes BigQuery's.
 pub(crate) fn effect_statement(
     node: &Value,
-    catalog: &mut Catalog,
-    log: &ProvenanceLog,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let Some((kind, payload)) = node_kind(node) else {
         return Err(refused(
@@ -48,7 +47,7 @@ pub(crate) fn effect_statement(
     match kind {
         "transaction" | "commit" | "rollback" => {
             let _rule = log.rule(TRANSACTION_RULE);
-            transaction(kind, payload, catalog)
+            transaction(kind, payload, (catalog, log))
         }
         _ => {
             let _rule = log.rule(DDL_RULE);
@@ -56,17 +55,17 @@ pub(crate) fn effect_statement(
                 reads_known(node, catalog)?;
             }
             match kind {
-                "create_table" => create_table(payload, catalog, log),
-                "create_view" => create_view(payload, catalog, log),
-                "create_schema" => create_schema(payload, catalog),
-                "create_object" => create_function(payload, catalog, log),
-                "drop_table" | "drop_view" => drop_relation(kind, payload, catalog),
-                "drop_function" => drop_function(kind, payload, catalog),
+                "create_table" => create_table(payload, (catalog, log)),
+                "create_view" => create_view(payload, (catalog, log)),
+                "create_schema" => create_schema(payload, (catalog, log)),
+                "create_object" => create_function(payload, (catalog, log)),
+                "drop_table" | "drop_view" => drop_relation(kind, payload, (catalog, log)),
+                "drop_function" => drop_function(kind, payload, (catalog, log)),
                 "drop_object" if payload.get("kind").and_then(Value::as_str) == Some("TABLE FUNCTION") => {
-                    drop_function(kind, payload, catalog)
+                    drop_function(kind, payload, (catalog, log))
                 }
-                "drop_object" => drop_schema(payload, catalog),
-                "alter_object" => alter(payload, catalog, log),
+                "drop_object" => drop_schema(payload, (catalog, log)),
+                "alter_object" => alter(payload, (catalog, log)),
                 _ => Err(refused(kind, format!("no rule converts a {kind} statement"))),
             }
         }
@@ -74,7 +73,7 @@ pub(crate) fn effect_statement(
 }
 
 /// `BEGIN [TRANSACTION]`, `COMMIT [TRANSACTION]` and `ROLLBACK [TRANSACTION]`; ROLLBACK restores the catalog BEGIN saw.
-fn transaction(kind: &str, payload: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
+fn transaction(kind: &str, payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
     understood(payload, kind, &["transaction_keyword"])?;
     match (kind, catalog.began.take()) {
         ("transaction", None) => {
@@ -97,8 +96,7 @@ fn transaction(kind: &str, payload: &Value, catalog: &mut Catalog) -> Result<Str
 /// `CREATE [OR REPLACE] TABLE [IF NOT EXISTS] name`: of columns, `AS` a query, `LIKE`, `COPY` or `CLONE` another table.
 fn create_table(
     payload: &Value,
-    catalog: &mut Catalog,
-    log: &ProvenanceLog,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let table = understood(
         payload,
@@ -512,8 +510,7 @@ fn unenforced(modifiers: &Value) -> Result<(), Refusal> {
 /// `CREATE [OR REPLACE] VIEW [IF NOT EXISTS] name AS query`, remembering the relations the query reads.
 fn create_view(
     payload: &Value,
-    catalog: &mut Catalog,
-    log: &ProvenanceLog,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let view = understood(
         payload,
@@ -569,7 +566,7 @@ fn create_view(
 }
 
 /// `CREATE SCHEMA [IF NOT EXISTS] dataset`.
-fn create_schema(payload: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
+fn create_schema(payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
     let schema = understood(payload, "create_schema", &["name", "if_not_exists"])?;
     let [dataset] = list(schema, "name") else {
         return Err(refused(
@@ -597,7 +594,7 @@ fn create_schema(payload: &Value, catalog: &mut Catalog) -> Result<String, Refus
 }
 
 /// `DROP SCHEMA [IF EXISTS] dataset [CASCADE | RESTRICT]` of a dataset the case made; RESTRICT, the default, only of an empty one.
-fn drop_schema(payload: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
+fn drop_schema(payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
     let drop = understood(
         payload,
         "drop_object",
@@ -662,7 +659,7 @@ fn drop_schema(payload: &Value, catalog: &mut Catalog) -> Result<String, Refusal
 }
 
 /// `DROP TABLE [IF EXISTS] name` or `DROP VIEW [IF EXISTS] name`, of a relation of that kind.
-fn drop_relation(kind: &str, payload: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
+fn drop_relation(kind: &str, payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
     let view = kind == "drop_view";
     let (name, if_exists) = match view {
         true => {

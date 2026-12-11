@@ -36,7 +36,7 @@ pub(crate) fn convert_effect(
                 let node = serde_json::to_value(tree).map_err(|error| {
                     refused("statement", format!("the tree does not serialise: {error}"))
                 })?;
-                effect_statement(&node, &mut catalog, &log)
+                effect_statement(&node, (&mut catalog, &log))
             })
             .collect::<Result<Vec<String>, Refusal>>()?;
         match catalog.began.is_some() {

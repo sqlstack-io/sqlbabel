@@ -36,8 +36,7 @@ struct Parts<'a> {
 /// `CREATE [OR REPLACE] [TEMP] [AGGREGATE | TABLE] FUNCTION [IF NOT EXISTS] [dataset.]name(parameters) [RETURNS type] AS body` as `CREATE [OR REPLACE] [TEMP] MACRO`.
 pub(crate) fn create_function(
     payload: &Value,
-    catalog: &mut Catalog,
-    log: &ProvenanceLog,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let create = understood(
         payload,
@@ -200,7 +199,7 @@ pub(crate) fn create_function(
 pub(crate) fn drop_function(
     kind: &str,
     payload: &Value,
-    catalog: &mut Catalog,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let table = kind == "drop_object";
     let drop = match table {
