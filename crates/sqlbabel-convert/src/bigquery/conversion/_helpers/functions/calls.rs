@@ -15,6 +15,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
 use crate::bigquery::conversion::_helpers::functions::aggregates::plain_aggregate;
 use crate::bigquery::conversion::_helpers::functions::arrays::array_call;
 use crate::bigquery::conversion::_helpers::functions::buckets::bucket_call;
+use crate::bigquery::conversion::_helpers::functions::collation::collate;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::distances::distance_call;
 use crate::bigquery::conversion::_helpers::functions::formats::format_call;
@@ -182,6 +183,9 @@ pub(crate) fn call(
     }
     if let Some(result) = normalize_call(&name, arguments, safe, site) {
         return result;
+    }
+    if name == "COLLATE" {
+        return collate(arguments, safe, false, site);
     }
     if name == "STRUCT" && !safe {
         return struct_call(arguments, site);

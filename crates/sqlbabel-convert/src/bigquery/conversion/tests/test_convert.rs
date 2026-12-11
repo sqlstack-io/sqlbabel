@@ -594,6 +594,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "error('statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970')",
         },
         ConvertTestCase {
+            description: "a case-insensitive COLLATE result column no clause reads is its value, which a collation leaves alone",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(\"x1\" AS VARCHAR) AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",
+        },
+        ConvertTestCase {
+            description: "the binary collation is every STRING's, so COLLATE to it is its value wherever it is read",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), '') = '1' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CAST(\"x1\" AS VARCHAR) = '1') AS \"r\"",
+        },
+        ConvertTestCase {
             description: "NORMALIZE NFD of a precomposed letter, which BigQuery decomposes and DuckDB cannot, raises",
             query: "SELECT NORMALIZE('é', NFD) AS r FROM input ORDER BY ordinal",
             expected_select: "CAST(error('unicode_normalization: NORMALIZE NFD of a character DuckDB does not normalize alike') AS VARCHAR) AS \"r\"",
@@ -682,6 +692,30 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT ARRAY_AGG(x1 IGNORE NULLS) AS r FROM input",
             expected_construct: "fn:ARRAY_AGG",
             expected_reason: "without ORDER BY",
+        },
+        RefuseTestCase {
+            description: "a case-insensitive COLLATE a comparison reads, which BigQuery compares ignoring case",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') = 'A' AS r FROM input",
+            expected_construct: "fn:COLLATE",
+            expected_reason: "only a result column's value converts",
+        },
+        RefuseTestCase {
+            description: "a case-insensitive COLLATE result column ORDER BY reads by its name",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input ORDER BY r",
+            expected_construct: "fn:COLLATE",
+            expected_reason: "only a result column's value converts",
+        },
+        RefuseTestCase {
+            description: "a case-insensitive COLLATE result column GROUP BY reads by its position",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input GROUP BY 1",
+            expected_construct: "fn:COLLATE",
+            expected_reason: "only a result column's value converts",
+        },
+        RefuseTestCase {
+            description: "a case-insensitive COLLATE result column of a subquery, which the query around it may compare",
+            query: "SELECT r FROM (SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input)",
+            expected_construct: "fn:COLLATE",
+            expected_reason: "only a result column's value converts",
         },
         RefuseTestCase {
             description: "ROW_NUMBER over a window that orders no rows",

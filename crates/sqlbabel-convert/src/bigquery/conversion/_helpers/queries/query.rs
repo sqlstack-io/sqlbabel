@@ -9,6 +9,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::functions::arrays::written;
+use crate::bigquery::conversion::_helpers::functions::collation::{collate, collated_item};
 use crate::bigquery::conversion::_helpers::functions::windows::{refined, specification};
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::queries::grouping::{
@@ -178,7 +179,8 @@ pub(crate) fn select(
         scope: &scope,
         outputs: false,
     };
-    let (outputs, keyed) = select_items(list(select, "expressions"), site, cx.top)?;
+    let rereads = cx.top.then(|| reread_outputs(select)).flatten();
+    let (outputs, keyed) = select_items(list(select, "expressions"), site, cx.top, rereads)?;
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
@@ -354,7 +356,62 @@ fn row_clauses(select: &Payload, named: Site<'_>, shadowed: &[String]) -> Result
 }
 
 /// The block's select items and, for each, whether GROUP BY ALL keys it; below the result an unnamed item takes BigQuery's name `f<n>_`, and in it each item's columns rely on the divergences the item and the block's sources used.
-fn select_items(items: &[Value], site: Site<'_>, top: bool) -> Result<SelectItems, Refusal> {
+/// The names GROUP BY, HAVING, QUALIFY and ORDER BY write, any of which may read an output; `None` when DISTINCT, GROUP BY ALL or a key by position may read any output.
+fn reread_outputs(select: &Payload) -> Option<Vec<String>> {
+    if flag(select, "distinct") {
+        return None;
+    }
+    let clauses = ["group_by", "having", "qualify", "order_by"].map(|name| field(select, name));
+    let keys = |clause: &Value| -> Vec<Value> {
+        clause
+            .get("expressions")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+    };
+    let literal = |key: &Value| matches!(node_kind(key), Some(("literal", _)));
+    let positional = keys(clauses[0]).iter().any(literal)
+        || keys(clauses[3])
+            .iter()
+            .any(|ordered| ordered.get("this").is_some_and(literal));
+    if positional
+        || clauses[0]
+            .get("all")
+            .is_some_and(|all| all != &Value::Bool(false))
+    {
+        return None;
+    }
+    let mut names: Vec<String> = Vec::new();
+    for clause in clauses {
+        column_names(clause, &mut names);
+    }
+    Some(names)
+}
+
+/// Every unqualified column name under `node`.
+fn column_names(node: &Value, names: &mut Vec<String>) {
+    if let Some(("column", column)) = node_kind(node)
+        && column.get("table").is_none_or(Value::is_null)
+        && let Some(name) = column
+            .get("name")
+            .and_then(|name| name.get("name"))
+            .and_then(Value::as_str)
+    {
+        names.push(name.to_owned());
+    }
+    match node {
+        Value::Object(object) => object.values().for_each(|child| column_names(child, names)),
+        Value::Array(items) => items.iter().for_each(|child| column_names(child, names)),
+        _ => {}
+    }
+}
+
+fn select_items(
+    items: &[Value],
+    site: Site<'_>,
+    top: bool,
+    rereads: Option<Vec<String>>,
+) -> Result<SelectItems, Refusal> {
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut keyed: Vec<bool> = Vec::new();
     let sources = 0..site.log.divergence_mark();
@@ -374,7 +431,7 @@ fn select_items(items: &[Value], site: Site<'_>, top: bool) -> Result<SelectItem
                     let name = format!("f{}_", outputs.len());
                     outputs.push((name, expression(item, site)?));
                 }
-                false => outputs.push(projected(item, site)?),
+                false => outputs.push(projected(item, site, rereads.as_deref())?),
             }
         }
         for column in (first..outputs.len()).filter(|_| top) {
@@ -771,14 +828,22 @@ fn set_operation(
 }
 
 /// One select-list item: `expression AS name`, or a column read by its name.
-fn projected(item: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal> {
+fn projected(
+    item: &Value,
+    site: Site<'_>,
+    rereads: Option<&[String]>,
+) -> Result<(String, Emitted), Refusal> {
     match node_kind(item) {
         Some(("alias", alias)) => {
             let alias = understood(alias, "alias", &["this", "alias"])?;
-            Ok((
-                identifier(field(alias, "alias"))?,
-                expression(field(alias, "this"), site)?,
-            ))
+            let name = identifier(field(alias, "alias"))?;
+            let unread = rereads
+                .is_some_and(|names| !names.iter().any(|read| read.eq_ignore_ascii_case(&name)));
+            let emitted = match collated_item(item).filter(|_| unread) {
+                Some(arguments) => collate(arguments, false, true, site)?,
+                None => expression(field(alias, "this"), site)?,
+            };
+            Ok((name, emitted))
         }
         Some(("column", column)) => {
             let name = identifier(field(
