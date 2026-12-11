@@ -39,7 +39,9 @@ enum Written {
 
 /// `FORMAT(pattern, values...)` where the pattern is known when converting; NULL where a value other than one `%t` or `%T` writes is NULL.
 pub(crate) fn text_format(values: &[Emitted]) -> Result<Emitted, Refusal> {
-    let (pattern, arguments) = values.split_first().expect("FORMAT has a pattern");
+    let Some((pattern, arguments)) = values.split_first() else {
+        return Err(refused("FORMAT without a pattern, which BigQuery rejects"));
+    };
     let pattern = match &pattern.constant {
         Some(Constant::Null) => return Ok(null_of(Text)),
         Some(Constant::Text(pattern)) => pattern,
@@ -58,12 +60,18 @@ pub(crate) fn text_format(values: &[Emitted]) -> Result<Emitted, Refusal> {
     }
     let mut written = String::new();
     let mut passed: Vec<String> = Vec::new();
-    let mut values = arguments.iter();
+    let conversions = parts.iter().filter_map(|part| match part {
+        Part::Conversion(conversion) => Some(conversion),
+        Part::Text(_) => None,
+    });
+    let mut values = conversions.zip(arguments);
     for part in &parts {
         match part {
             Part::Text(text) => written.push_str(&text.replace('%', "%%")),
-            Part::Conversion(conversion) => {
-                let value = values.next().expect("one argument per conversion");
+            Part::Conversion(_) => {
+                let Some((conversion, value)) = values.next() else {
+                    break;
+                };
                 match converted(conversion, value)? {
                     Some(Written::Text(text)) => written.push_str(&text.replace('%', "%%")),
                     Some(Written::Passed(spec, sql)) => {
@@ -229,11 +237,12 @@ fn converted(conversion: &Conversion, value: &Emitted) -> Result<Option<Written>
             "%s".to_owned(),
             unsigned(conversion, value),
         ))),
-        ('s', Text) if width.is_none() && precision.is_none() && value.constant.is_some() => {
-            Ok(Some(Written::Text(constant_text(
-                value.constant.as_ref().expect("a known value"),
-                't',
-            ))))
+        ('s', Text)
+            if width.is_none()
+                && precision.is_none()
+                && let Some(constant) = &value.constant =>
+        {
+            Ok(Some(Written::Text(constant_text(constant, 't')?)))
         }
         ('s', Text) if !flags.contains('#') => Ok(Some(Written::Passed(
             format!("%{left}{width_text}{}s", precision_text(*precision)),
@@ -244,9 +253,9 @@ fn converted(conversion: &Conversion, value: &Emitted) -> Result<Option<Written>
         {
             let text = match &value.constant {
                 Some(constant) if width.is_none() => {
-                    return Ok(Some(Written::Text(constant_text(constant, *character))));
+                    return Ok(Some(Written::Text(constant_text(constant, *character)?)));
                 }
-                Some(constant) => quoted_text(&constant_text(constant, *character)),
+                Some(constant) => quoted_text(&constant_text(constant, *character)?),
                 None => format!(
                     "coalesce({}, 'NULL')",
                     match (character, value.data_type) {
@@ -342,15 +351,15 @@ fn signed_digits(conversion: &Conversion, sign: &str, magnitude: &str) -> String
     }
 }
 
-/// The text `%t` or `%T` writes of a value known when converting.
-fn constant_text(constant: &Constant, character: char) -> String {
+/// The text `%t` or `%T` writes of a STRING, INT64, BOOL or NULL known when converting.
+fn constant_text(constant: &Constant, character: char) -> Result<String, Refusal> {
     match constant {
-        Constant::Null => "NULL".to_owned(),
-        Constant::Bool(value) => value.to_string(),
-        Constant::Int(value) => value.to_string(),
-        Constant::Text(text) if character == 'T' => literal_text(text),
-        Constant::Text(text) => text.clone(),
-        _ => unreachable!("FORMAT's %t takes only STRING, INT64 and BOOL"),
+        Constant::Null => Ok("NULL".to_owned()),
+        Constant::Bool(value) => Ok(value.to_string()),
+        Constant::Int(value) => Ok(value.to_string()),
+        Constant::Text(text) if character == 'T' => Ok(literal_text(text)),
+        Constant::Text(text) => Ok(text.clone()),
+        _ => Err(refused("no rule writes this value with %t or %T")),
     }
 }
 

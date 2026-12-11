@@ -25,9 +25,11 @@ pub(crate) fn extracted(
     values: &[Emitted],
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let (x, p, rest) = match values {
-        [x, p, rest @ ..] => (x, p, rest),
-        _ => unreachable!("the caller matched two arguments"),
+    let [x, p, rest @ ..] = values else {
+        return Err(outside_function(
+            name,
+            format!("{name} takes a value and a pattern"),
+        ));
     };
     let kind = x.data_type;
     let most = match name {
