@@ -38,6 +38,25 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[ROW],
         },
         ConvertTestCase {
+            description: "FROM_CSV with a sep option splits at it and reads DATE, TIMESTAMP and BOOLEAN fields",
+            query: "SELECT from_csv(s, 'd DATE, t TIMESTAMP, b BOOLEAN', map('sep', ';')) AS r FROM input",
+            expected_sql: &["|| ';', ", "[^\\;\"", "TRY_CAST(element[2] AS TIMESTAMPTZ)"],
+            expected_types: &[DatabricksType::Struct(&[
+                StructField {
+                    name: "d",
+                    data_type: DatabricksType::Date,
+                },
+                StructField {
+                    name: "t",
+                    data_type: DatabricksType::Timestamp,
+                },
+                StructField {
+                    name: "b",
+                    data_type: DatabricksType::Boolean,
+                },
+            ])],
+        },
+        ConvertTestCase {
             description: "FROM_JSON reads DOUBLE, BOOLEAN, DATE and TIMESTAMP fields, a date of one-digit month or day too, from year 0001 and before hour 24",
             query: "SELECT from_json(s, 'x DOUBLE, y BOOLEAN, z DATE, t TIMESTAMP') AS r FROM input",
             expected_sql: &[
@@ -229,6 +248,16 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
             description: "a schema naming no type, which Databricks's parser rejects",
             query: "SELECT from_json(s, 'Spark SQL') AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "FROM_CSV with a quote as its separator, which no recording shows Databricks reading, only lacks a rule",
+            query: "SELECT from_csv(s, 'a INT', map('sep', '\"')) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "FROM_CSV with an option other than sep only lacks a rule",
+            query: "SELECT from_csv(s, 'a INT', map('mode', 'FAILFAST')) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
             description: "an empty schema, which Databricks rejects as an empty statement",

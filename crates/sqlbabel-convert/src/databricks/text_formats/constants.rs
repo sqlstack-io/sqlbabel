@@ -16,11 +16,11 @@ pub(crate) const JSON_RESPELLED_NUMBER: &str = r"[0-9]\.[0-9]*0([^0-9]|$)|[0-9][
 pub(crate) const VARIANT_PLAIN_DECIMAL: &str = r"-?[1-9][0-9]{0,8}\.[0-9]{0,4}[1-9]";
 /// Text that may hold a number with an exponent, which DuckDB's JSON writes without it.
 pub(crate) const JSON_EXPONENT_TEXT: &str = "[0-9][eE]";
-/// A date FROM_JSON reads as the recordings show: a four-digit year from 0001, and a month and day of one or two digits.
-pub(crate) const JSON_LENIENT_DATE: &str =
+/// A date FROM_JSON and FROM_CSV read as the recordings show: a four-digit year from 0001, and a month and day of one or two digits.
+pub(crate) const TEXT_LENIENT_DATE: &str =
     r"([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{1,2}-[0-9]{1,2}";
-/// A timestamp FROM_JSON reads in the session's zone as the recordings show: a date from year 0001 and a time with an hour below 24, joined by `T` or a space, with up to six fractional digits and no zone.
-pub(crate) const JSON_LOCAL_TIMESTAMP: &str = r"([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?";
+/// A timestamp FROM_JSON and FROM_CSV read in the session's zone as the recordings show: a date from year 0001 and a time with an hour below 24, joined by `T` or a space, with up to six fractional digits and no zone.
+pub(crate) const TEXT_LOCAL_TIMESTAMP: &str = r"([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?";
 /// A field name Databricks writes in a schema without backquotes.
 pub(crate) const SCHEMA_PLAIN_NAME: &str = "[A-Za-z_][A-Za-z0-9_]*";
 /// A quote or backslash in a JSON object's key, which DuckDB's JSON path cannot name as written.
@@ -29,6 +29,8 @@ pub(crate) const JSON_KEY_QUOTED: &str = r#"["\\]"#;
 pub(crate) const CSV_PLAIN_FIELD: &str = r#"[^,"\\\r\n \t]([^,"\\\r\n]*[^,"\\\r\n \t])?"#;
 /// One CSV field as the recordings show Databricks splitting a line: double-quoted without a quote, backslash or line break inside, or unquoted without a delimiter, quote, backslash or line break.
 pub(crate) const CSV_FIELD: &str = r#""[^"\\\r\n]*"|[^,"\\\r\n]*"#;
+/// The FROM_CSV option naming the character between fields, a comma without it. The CSV patterns here are written for a comma; FROM_CSV puts the option's character in its place.
+pub(crate) const CSV_SEPARATOR_OPTION: &str = "sep";
 /// A CSV line of fields as `CSV_FIELD` reads them, separated by commas.
 pub(crate) const CSV_LINE: &str = r#"("[^"\\\r\n]*"|[^,"\\\r\n]*)(,("[^"\\\r\n]*"|[^,"\\\r\n]*))*"#;
 /// A CSV field Databricks writes as it is: no delimiter, quote, backslash or line break, and no character up to U+0020 at either end, all of which univocity trims as whitespace.
