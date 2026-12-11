@@ -6,9 +6,8 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
-use crate::databricks::clocks::constants::{
-    CLOCK_DEFAULT_REASON, CLOCK_IN_TRANSACTION_REASON, CLOCK_NAMES,
-};
+use crate::databricks::clocks::constants::{CLOCK_DEFAULT_REASON, CLOCK_IN_TRANSACTION_REASON};
+use crate::databricks::clocks::main::_reads_clock::reads_clock;
 use crate::databricks::conversion::_helpers::effects::alter::alter_table;
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::functions::{
@@ -29,11 +28,11 @@ use crate::databricks::conversion::_helpers::effects::session::{declare, reset, 
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused, refused_syntax};
 use crate::databricks::conversion::constants::{
     CALL_KINDS, COLLATION_KIND, COMPARISON_KINDS, COMPARISON_OPERANDS, DATE_FUNCTION_RULE,
-    FOREIGN_KEYED_STATEMENTS, FUNCTION_KIND, INSERT_KIND, LOWER_CASE_COLLATION,
-    LOWER_CASE_SESSION_STATEMENTS, MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES,
-    SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON, TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES,
-    WAREHOUSE_REJECTED, ZONE_INSTANT_READERS, ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT,
-    ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS, ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
+    FOREIGN_KEYED_STATEMENTS, INSERT_KIND, LOWER_CASE_COLLATION, LOWER_CASE_SESSION_STATEMENTS,
+    MAX_TREE_DEPTH, MOVED_STATEMENTS, RETURNED_UTILITIES, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
+    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES, WAREHOUSE_REJECTED, ZONE_INSTANT_READERS,
+    ZONE_MIDNIGHT_ARGUMENT, ZONE_RECORDED_INSTANT, ZONE_RECORDED_MIDNIGHTS, ZONE_RECORDED_READS,
+    ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
 use crate::databricks::conversion::models::DatabricksType;
@@ -525,26 +524,6 @@ fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
         Value::Array(items) => items.iter().any(|item| holds_timestamp(item, timed)),
         _ => false,
     }
-}
-
-/// Whether `node`, a parsed tree as JSON, calls a clock function anywhere in it.
-fn reads_clock(node: &Value) -> bool {
-    match node {
-        Value::Object(fields) => fields
-            .iter()
-            .any(|(key, value)| (key == FUNCTION_KIND && names_clock(value)) || reads_clock(value)),
-        Value::Array(items) => items.iter().any(reads_clock),
-        _ => false,
-    }
-}
-
-/// Whether a function node's payload names a clock function.
-fn names_clock(payload: &Value) -> bool {
-    let name = payload
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    CLOCK_NAMES.contains(&name.to_ascii_uppercase().as_str())
 }
 
 /// Whether a column default in `node` reads the clock.
