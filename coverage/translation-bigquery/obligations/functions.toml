@@ -5,6 +5,1282 @@
 # sets aside are uncited. See README.md.
 
 [[obligation]]
+id = "bq.functions.aggregate.any-value.t001"
+form = "bq.functions.aggregate.any-value"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "ANY_VALUE where each group holds one value."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.any-value.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.t001"
+form = "bq.functions.aggregate.array-agg"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "ARRAY_AGG(x1 IGNORE NULLS ORDER BY x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.t002"
+form = "bq.functions.aggregate.array-agg"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "ARRAY_AGG(x1 IGNORE NULLS ORDER BY x1) over STRING rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.t003"
+form = "bq.functions.aggregate.array-agg"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "ARRAY_AGG(x1 IGNORE NULLS ORDER BY x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.t004"
+form = "bq.functions.aggregate.array-agg"
+kind = "type_combination"
+target = "INT64, INT64, INT64"
+note = "ARRAY_AGG(x1 IGNORE NULLS ORDER BY x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.t005"
+form = "bq.functions.aggregate.array-agg"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "ARRAY_AGG(x1 IGNORE NULLS ORDER BY x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.t006"
+form = "bq.functions.aggregate.array-agg"
+kind = "type_combination"
+target = "INT64"
+note = "ARRAY_AGG with ORDER BY and LIMIT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.toml#t007_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-agg.t007"
+form = "bq.functions.aggregate.array-agg"
+kind = "type_combination"
+target = "INT64"
+note = "ARRAY_AGG DISTINCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.toml#t008_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-concat-agg.t001"
+form = "bq.functions.aggregate.array-concat-agg"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "ARRAY_CONCAT_AGG skips NULL arrays."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-concat-agg.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.array-concat-agg.t002"
+form = "bq.functions.aggregate.array-concat-agg"
+kind = "type_combination"
+target = "INT64, ARRAY<INT64>"
+note = "ARRAY_CONCAT_AGG per group with LIMIT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-concat-agg.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.t001"
+form = "bq.functions.aggregate.avg"
+kind = "type_combination"
+target = "INT64"
+note = "AVG(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.t002"
+form = "bq.functions.aggregate.avg"
+kind = "type_combination"
+target = "FLOAT64"
+note = "AVG(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.t003"
+form = "bq.functions.aggregate.avg"
+kind = "type_combination"
+target = "NUMERIC"
+note = "AVG(x1) over NUMERIC rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.t004"
+form = "bq.functions.aggregate.avg"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "AVG(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.t005"
+form = "bq.functions.aggregate.avg"
+kind = "null_argument"
+target = "INT64"
+note = "AVG(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.t006"
+form = "bq.functions.aggregate.avg"
+kind = "type_combination"
+target = "INT64"
+note = "AVG(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t007_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-and.t001"
+form = "bq.functions.aggregate.bit-and"
+kind = "type_combination"
+target = "INT64"
+note = "BIT_AND(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-and.t002"
+form = "bq.functions.aggregate.bit-and"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "BIT_AND(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-and.t003"
+form = "bq.functions.aggregate.bit-and"
+kind = "null_argument"
+target = "INT64"
+note = "BIT_AND(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-and.t004"
+form = "bq.functions.aggregate.bit-and"
+kind = "type_combination"
+target = "INT64"
+note = "BIT_AND(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-or.t001"
+form = "bq.functions.aggregate.bit-or"
+kind = "type_combination"
+target = "INT64"
+note = "BIT_OR(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-or.t002"
+form = "bq.functions.aggregate.bit-or"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "BIT_OR(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-or.t003"
+form = "bq.functions.aggregate.bit-or"
+kind = "null_argument"
+target = "INT64"
+note = "BIT_OR(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-or.t004"
+form = "bq.functions.aggregate.bit-or"
+kind = "type_combination"
+target = "INT64"
+note = "BIT_OR(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-xor.t001"
+form = "bq.functions.aggregate.bit-xor"
+kind = "type_combination"
+target = "INT64"
+note = "BIT_XOR(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-xor.t002"
+form = "bq.functions.aggregate.bit-xor"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "BIT_XOR(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-xor.t003"
+form = "bq.functions.aggregate.bit-xor"
+kind = "null_argument"
+target = "INT64"
+note = "BIT_XOR(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.bit-xor.t004"
+form = "bq.functions.aggregate.bit-xor"
+kind = "type_combination"
+target = "INT64"
+note = "BIT_XOR(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.count.t001"
+form = "bq.functions.aggregate.count"
+kind = "type_combination"
+target = "INT64"
+note = "COUNT(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.count.t002"
+form = "bq.functions.aggregate.count"
+kind = "type_combination"
+target = "STRING"
+note = "COUNT(x1) over STRING rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.count.t003"
+form = "bq.functions.aggregate.count"
+kind = "type_combination"
+target = "FLOAT64"
+note = "COUNT(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.count.t004"
+form = "bq.functions.aggregate.count"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "COUNT(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.count.t005"
+form = "bq.functions.aggregate.count"
+kind = "null_argument"
+target = "INT64"
+note = "COUNT(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.count.t006"
+form = "bq.functions.aggregate.count"
+kind = "type_combination"
+target = "INT64"
+note = "COUNT(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.toml#t007_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.count.t007"
+form = "bq.functions.aggregate.count"
+kind = "type_combination"
+target = "INT64"
+note = "COUNT(*)."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.toml#t008_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.t001"
+form = "bq.functions.aggregate.countif"
+kind = "type_combination"
+target = "BOOL"
+note = "COUNTIF(x1) over BOOL rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.countif.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.t002"
+form = "bq.functions.aggregate.countif"
+kind = "type_combination"
+target = "INT64, BOOL"
+note = "COUNTIF(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.countif.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.t003"
+form = "bq.functions.aggregate.countif"
+kind = "null_argument"
+target = "BOOL"
+note = "COUNTIF(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.countif.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.t004"
+form = "bq.functions.aggregate.countif"
+kind = "type_combination"
+target = "BOOL"
+note = "COUNTIF(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.countif.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.countif.t005"
+form = "bq.functions.aggregate.countif"
+kind = "type_combination"
+target = "INT64"
+note = "COUNTIF of a comparison."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.countif.toml#t006_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.grouping.t001"
+form = "bq.functions.aggregate.grouping"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "GROUPING under ROLLUP."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.grouping.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.grouping.t002"
+form = "bq.functions.aggregate.grouping"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "GROUPING under CUBE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.grouping.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.logical-and.t001"
+form = "bq.functions.aggregate.logical-and"
+kind = "type_combination"
+target = "BOOL"
+note = "LOGICAL_AND(x1) over BOOL rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.logical-and.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.logical-and.t002"
+form = "bq.functions.aggregate.logical-and"
+kind = "type_combination"
+target = "INT64, BOOL"
+note = "LOGICAL_AND(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.logical-and.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.logical-and.t003"
+form = "bq.functions.aggregate.logical-and"
+kind = "null_argument"
+target = "BOOL"
+note = "LOGICAL_AND(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.logical-and.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.logical-or.t001"
+form = "bq.functions.aggregate.logical-or"
+kind = "type_combination"
+target = "BOOL"
+note = "LOGICAL_OR(x1) over BOOL rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.logical-or.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.logical-or.t002"
+form = "bq.functions.aggregate.logical-or"
+kind = "type_combination"
+target = "INT64, BOOL"
+note = "LOGICAL_OR(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.logical-or.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.logical-or.t003"
+form = "bq.functions.aggregate.logical-or"
+kind = "null_argument"
+target = "BOOL"
+note = "LOGICAL_OR(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.logical-or.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t001"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "INT64"
+note = "MAX(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t002"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "FLOAT64"
+note = "MAX(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t003"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "NUMERIC"
+note = "MAX(x1) over NUMERIC rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t004"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "STRING"
+note = "MAX(x1) over STRING rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t005"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "DATE"
+note = "MAX(x1) over DATE rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t006"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "BYTES"
+note = "MAX(x1) over BYTES rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t006_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t007"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "MAX(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t007_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t008"
+form = "bq.functions.aggregate.max"
+kind = "null_argument"
+target = "INT64"
+note = "MAX(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max.t009"
+form = "bq.functions.aggregate.max"
+kind = "type_combination"
+target = "INT64"
+note = "MAX(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t010_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max-by.t001"
+form = "bq.functions.aggregate.max-by"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "MAX_BY skips NULL keys."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max-by.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.max-by.t002"
+form = "bq.functions.aggregate.max-by"
+kind = "type_combination"
+target = "INT64, STRING, INT64"
+note = "MAX_BY per group."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max-by.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t001"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "INT64"
+note = "MIN(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t002"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "FLOAT64"
+note = "MIN(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t003"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "NUMERIC"
+note = "MIN(x1) over NUMERIC rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t004"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "STRING"
+note = "MIN(x1) over STRING rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t005"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "DATE"
+note = "MIN(x1) over DATE rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t006"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "BYTES"
+note = "MIN(x1) over BYTES rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t006_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t007"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "MIN(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t007_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t008"
+form = "bq.functions.aggregate.min"
+kind = "null_argument"
+target = "INT64"
+note = "MIN(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t008_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min.t009"
+form = "bq.functions.aggregate.min"
+kind = "type_combination"
+target = "INT64"
+note = "MIN(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t010_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min-by.t001"
+form = "bq.functions.aggregate.min-by"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "MIN_BY skips NULL keys."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min-by.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.min-by.t002"
+form = "bq.functions.aggregate.min-by"
+kind = "type_combination"
+target = "INT64, STRING, INT64"
+note = "MIN_BY per group."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min-by.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.string-agg.t001"
+form = "bq.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "STRING"
+note = "STRING_AGG(x1 ORDER BY ordinal) over STRING rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.string-agg.t002"
+form = "bq.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "BYTES"
+note = "STRING_AGG(x1 ORDER BY ordinal) over BYTES rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.string-agg.t003"
+form = "bq.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "STRING_AGG(x1 ORDER BY ordinal) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.string-agg.t004"
+form = "bq.functions.aggregate.string-agg"
+kind = "null_argument"
+target = "STRING"
+note = "STRING_AGG(x1 ORDER BY ordinal) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.string-agg.t005"
+form = "bq.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "STRING"
+note = "STRING_AGG with a delimiter."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t006_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.string-agg.t006"
+form = "bq.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "STRING"
+note = "STRING_AGG DISTINCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t007_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.string-agg.t007"
+form = "bq.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "STRING"
+note = "STRING_AGG with LIMIT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t008_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.t001"
+form = "bq.functions.aggregate.sum"
+kind = "type_combination"
+target = "INT64"
+note = "SUM(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.t002"
+form = "bq.functions.aggregate.sum"
+kind = "type_combination"
+target = "FLOAT64"
+note = "SUM(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.t003"
+form = "bq.functions.aggregate.sum"
+kind = "type_combination"
+target = "NUMERIC"
+note = "SUM(x1) over NUMERIC rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.t004"
+form = "bq.functions.aggregate.sum"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "SUM(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.t005"
+form = "bq.functions.aggregate.sum"
+kind = "null_argument"
+target = "INT64"
+note = "SUM(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.sum.t006"
+form = "bq.functions.aggregate.sum"
+kind = "type_combination"
+target = "INT64"
+note = "SUM(DISTINCT x1) with repeated values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t007_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-count-distinct.t001"
+form = "bq.functions.approximate-aggregate.approx-count-distinct"
+kind = "type_combination"
+target = "INT64"
+note = "APPROX_COUNT_DISTINCT(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-count-distinct.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-count-distinct.t002"
+form = "bq.functions.approximate-aggregate.approx-count-distinct"
+kind = "type_combination"
+target = "STRING"
+note = "APPROX_COUNT_DISTINCT(x1) over STRING rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-count-distinct.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-count-distinct.t003"
+form = "bq.functions.approximate-aggregate.approx-count-distinct"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "APPROX_COUNT_DISTINCT(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-count-distinct.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-count-distinct.t004"
+form = "bq.functions.approximate-aggregate.approx-count-distinct"
+kind = "null_argument"
+target = "INT64"
+note = "APPROX_COUNT_DISTINCT(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-count-distinct.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-quantiles.t001"
+form = "bq.functions.approximate-aggregate.approx-quantiles"
+kind = "type_combination"
+target = "INT64"
+note = "APPROX_QUANTILES median of five values."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-quantiles.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-quantiles.t002"
+form = "bq.functions.approximate-aggregate.approx-quantiles"
+kind = "type_combination"
+target = "INT64"
+note = "APPROX_QUANTILES skipping NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-quantiles.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-top-count.t001"
+form = "bq.functions.approximate-aggregate.approx-top-count"
+kind = "type_combination"
+target = "STRING"
+note = "APPROX_TOP_COUNT of a small input."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-top-count.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-top-sum.t001"
+form = "bq.functions.approximate-aggregate.approx-top-sum"
+kind = "type_combination"
+target = "STRING, INT64"
+note = "APPROX_TOP_SUM of a small input."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-top-sum.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array.t001"
+form = "bq.functions.array.array"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "ARRAY of a subquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array.t002"
+form = "bq.functions.array.array"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "ARRAY of structs."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-concat.t001"
+form = "bq.functions.array.array-concat"
+kind = "type_combination"
+target = "ARRAY<INT64>, ARRAY<INT64>"
+note = "ARRAY_CONCAT of two arrays, one NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-concat.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-concat.t002"
+form = "bq.functions.array.array-concat"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "ARRAY_CONCAT of a column and a literal."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-concat.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-first.t001"
+form = "bq.functions.array.array-first"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "ARRAY_FIRST."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-first.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-first.t002"
+form = "bq.functions.array.array-first"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "ARRAY_FIRST of an empty array raises."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-first.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-last.t001"
+form = "bq.functions.array.array-last"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "ARRAY_LAST."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-last.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-last.t002"
+form = "bq.functions.array.array-last"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "ARRAY_LAST of an empty array raises."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-last.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-length.t001"
+form = "bq.functions.array.array-length"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "ARRAY_LENGTH."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-length.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-length.t002"
+form = "bq.functions.array.array-length"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "ARRAY_LENGTH of strings."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-length.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-reverse.t001"
+form = "bq.functions.array.array-reverse"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "ARRAY_REVERSE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-reverse.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-reverse.t002"
+form = "bq.functions.array.array-reverse"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "ARRAY_REVERSE of strings."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-reverse.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-slice.t001"
+form = "bq.functions.array.array-slice"
+kind = "type_combination"
+target = "ARRAY<INT64>, INT64, INT64"
+note = "ARRAY_SLICE with positive, negative and outside bounds."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-slice.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-to-string.t001"
+form = "bq.functions.array.array-to-string"
+kind = "type_combination"
+target = "ARRAY<STRING>, STRING"
+note = "ARRAY_TO_STRING."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-to-string.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-to-string.t002"
+form = "bq.functions.array.array-to-string"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "ARRAY_TO_STRING with a NULL text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-to-string.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.array-to-string.t003"
+form = "bq.functions.array.array-to-string"
+kind = "type_combination"
+target = "ARRAY<BYTES>"
+note = "ARRAY_TO_STRING of BYTES."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-to-string.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-array.t001"
+form = "bq.functions.array.generate-array"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "GENERATE_ARRAY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-array.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-array.t002"
+form = "bq.functions.array.generate-array"
+kind = "type_combination"
+target = "INT64, INT64, INT64"
+note = "GENERATE_ARRAY with a step."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-array.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-array.t003"
+form = "bq.functions.array.generate-array"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64, FLOAT64"
+note = "GENERATE_ARRAY of FLOAT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-array.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-array.t004"
+form = "bq.functions.array.generate-array"
+kind = "type_combination"
+target = "INT64"
+note = "GENERATE_ARRAY with a zero step raises."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-array.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-date-array.t001"
+form = "bq.functions.array.generate-date-array"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "GENERATE_DATE_ARRAY."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-date-array.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-date-array.t002"
+form = "bq.functions.array.generate-date-array"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "GENERATE_DATE_ARRAY by month from a month end."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-date-array.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-date-array.t003"
+form = "bq.functions.array.generate-date-array"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "GENERATE_DATE_ARRAY backwards."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-date-array.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-timestamp-array.t001"
+form = "bq.functions.array.generate-timestamp-array"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "GENERATE_TIMESTAMP_ARRAY by hour."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-timestamp-array.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-timestamp-array.t002"
+form = "bq.functions.array.generate-timestamp-array"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "GENERATE_TIMESTAMP_ARRAY by seconds."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-timestamp-array.toml#t002_type"]
+required = true
+
+[[obligation]]
 id = "bq.functions.bit.bit-count.t001"
 form = "bq.functions.bit.bit-count"
 kind = "type_combination"
@@ -6297,6 +7573,28 @@ cases = ["cases/translation/functions/mathematical.cosh.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.mathematical.cosine-distance.t001"
+form = "bq.functions.mathematical.cosine-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "COSINE_DISTANCE of FLOAT64 arrays."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosine-distance.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cosine-distance.t002"
+form = "bq.functions.mathematical.cosine-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "COSINE_DISTANCE of unequal lengths raises."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosine-distance.toml#t002_type"]
+required = true
+
+[[obligation]]
 id = "bq.functions.mathematical.cot.t001"
 form = "bq.functions.mathematical.cot"
 kind = "type_combination"
@@ -6437,6 +7735,28 @@ note = "DIV(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.div.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.euclidean-distance.t001"
+form = "bq.functions.mathematical.euclidean-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "EUCLIDEAN_DISTANCE of FLOAT64 arrays."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.euclidean-distance.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.euclidean-distance.t002"
+form = "bq.functions.mathematical.euclidean-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "EUCLIDEAN_DISTANCE of unequal lengths raises."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.euclidean-distance.toml#t002_type"]
 required = true
 
 [[obligation]]
@@ -7130,6 +8450,28 @@ note = "POWER(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.power.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.range-bucket.t001"
+form = "bq.functions.mathematical.range-bucket"
+kind = "type_combination"
+target = "INT64, ARRAY<INT64>"
+note = "RANGE_BUCKET."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.range-bucket.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.range-bucket.t002"
+form = "bq.functions.mathematical.range-bucket"
+kind = "type_combination"
+target = "FLOAT64, ARRAY<FLOAT64>"
+note = "RANGE_BUCKET of unsorted bounds raises."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.range-bucket.toml#t002_type"]
 required = true
 
 [[obligation]]
@@ -7892,6 +9234,259 @@ cases = ["cases/translation/functions/mathematical.trunc.toml#t010_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.navigation.first-value.t001"
+form = "bq.functions.navigation.first-value"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "FIRST_VALUE(x2) per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.first-value.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.first-value.t002"
+form = "bq.functions.navigation.first-value"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "FIRST_VALUE(x2) per partition over STRING with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.first-value.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.first-value.t003"
+form = "bq.functions.navigation.first-value"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "FIRST_VALUE(x2) over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.first-value.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.first-value.t004"
+form = "bq.functions.navigation.first-value"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "FIRST_VALUE(x2) over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.first-value.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.lag.t001"
+form = "bq.functions.navigation.lag"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "LAG(x2) per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lag.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.lag.t002"
+form = "bq.functions.navigation.lag"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "LAG(x2) per partition over STRING with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lag.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.lag.t003"
+form = "bq.functions.navigation.lag"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "LAG(x2) over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lag.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.lag.t004"
+form = "bq.functions.navigation.lag"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "LAG(x2) over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lag.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.last-value.t001"
+form = "bq.functions.navigation.last-value"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "LAST_VALUE(x2) per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.last-value.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.last-value.t002"
+form = "bq.functions.navigation.last-value"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "LAST_VALUE(x2) per partition over STRING with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.last-value.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.last-value.t003"
+form = "bq.functions.navigation.last-value"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "LAST_VALUE(x2) over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.last-value.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.last-value.t004"
+form = "bq.functions.navigation.last-value"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "LAST_VALUE(x2) over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.last-value.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.lead.t001"
+form = "bq.functions.navigation.lead"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "LEAD(x2, 1, -1) per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lead.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.lead.t002"
+form = "bq.functions.navigation.lead"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "LEAD(x2, 1, -1) over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lead.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.lead.t003"
+form = "bq.functions.navigation.lead"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "LEAD(x2, 1, -1) over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.lead.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.nth-value.t001"
+form = "bq.functions.navigation.nth-value"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "NTH_VALUE(x2, 2) per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.nth-value.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.nth-value.t002"
+form = "bq.functions.navigation.nth-value"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "NTH_VALUE(x2, 2) per partition over STRING with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.nth-value.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.nth-value.t003"
+form = "bq.functions.navigation.nth-value"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "NTH_VALUE(x2, 2) over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.nth-value.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.nth-value.t004"
+form = "bq.functions.navigation.nth-value"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "NTH_VALUE(x2, 2) over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.nth-value.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-cont.t001"
+form = "bq.functions.navigation.percentile-cont"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "PERCENTILE_CONT median per partition."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-cont.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-cont.t002"
+form = "bq.functions.navigation.percentile-cont"
+kind = "type_combination"
+target = "INT64"
+note = "PERCENTILE_CONT 0.25 of INT64."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-cont.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-disc.t001"
+form = "bq.functions.navigation.percentile-disc"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "PERCENTILE_DISC per partition."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-disc.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-disc.t002"
+form = "bq.functions.navigation.percentile-disc"
+kind = "type_combination"
+target = "INT64"
+note = "PERCENTILE_DISC 0.25."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-disc.toml#t002_type"]
+required = true
+
+[[obligation]]
 id = "bq.functions.net.net-host.t001"
 form = "bq.functions.net.net-host"
 kind = "type_combination"
@@ -8134,6 +9729,259 @@ cases = ["cases/translation/functions/net.net-safe-ip-from-string.toml#t002_null
 required = true
 
 [[obligation]]
+id = "bq.functions.numbering.cume-dist.t001"
+form = "bq.functions.numbering.cume-dist"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "CUME_DIST() per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.cume-dist.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.cume-dist.t002"
+form = "bq.functions.numbering.cume-dist"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "CUME_DIST() per partition over FLOAT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.cume-dist.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.cume-dist.t003"
+form = "bq.functions.numbering.cume-dist"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "CUME_DIST() over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.cume-dist.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.cume-dist.t004"
+form = "bq.functions.numbering.cume-dist"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "CUME_DIST() over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.cume-dist.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.dense-rank.t001"
+form = "bq.functions.numbering.dense-rank"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "DENSE_RANK() per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.dense-rank.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.dense-rank.t002"
+form = "bq.functions.numbering.dense-rank"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "DENSE_RANK() per partition over STRING with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.dense-rank.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.dense-rank.t003"
+form = "bq.functions.numbering.dense-rank"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "DENSE_RANK() over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.dense-rank.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.dense-rank.t004"
+form = "bq.functions.numbering.dense-rank"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "DENSE_RANK() over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.dense-rank.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.ntile.t001"
+form = "bq.functions.numbering.ntile"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "NTILE(2) per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.ntile.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.ntile.t002"
+form = "bq.functions.numbering.ntile"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "NTILE(2) over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.ntile.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.ntile.t003"
+form = "bq.functions.numbering.ntile"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "NTILE(2) over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.ntile.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.percent-rank.t001"
+form = "bq.functions.numbering.percent-rank"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "PERCENT_RANK() per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.percent-rank.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.percent-rank.t002"
+form = "bq.functions.numbering.percent-rank"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "PERCENT_RANK() per partition over FLOAT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.percent-rank.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.percent-rank.t003"
+form = "bq.functions.numbering.percent-rank"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "PERCENT_RANK() over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.percent-rank.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.percent-rank.t004"
+form = "bq.functions.numbering.percent-rank"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "PERCENT_RANK() over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.percent-rank.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.rank.t001"
+form = "bq.functions.numbering.rank"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "RANK() per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.rank.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.rank.t002"
+form = "bq.functions.numbering.rank"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "RANK() per partition over STRING with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.rank.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.rank.t003"
+form = "bq.functions.numbering.rank"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "RANK() over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.rank.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.rank.t004"
+form = "bq.functions.numbering.rank"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "RANK() over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.rank.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.row-number.t001"
+form = "bq.functions.numbering.row-number"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "ROW_NUMBER() per partition over INT64 with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.row-number.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.row-number.t002"
+form = "bq.functions.numbering.row-number"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "ROW_NUMBER() per partition over STRING with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.row-number.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.row-number.t003"
+form = "bq.functions.numbering.row-number"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "ROW_NUMBER() over the whole input, descending."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.row-number.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.numbering.row-number.t004"
+form = "bq.functions.numbering.row-number"
+kind = "null_argument"
+target = "INT64, INT64"
+note = "ROW_NUMBER() over one NULL row."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numbering.row-number.toml#t004_null"]
+required = true
+
+[[obligation]]
 id = "bq.functions.range.range-contains.t001"
 form = "bq.functions.range.range-contains"
 kind = "type_combination"
@@ -8175,6 +10023,402 @@ note = "RANGE_START of a range literal."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/range.range-start.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.corr.t001"
+form = "bq.functions.statistical-aggregate.corr"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "CORR(x1, x2) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.corr.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.corr.t002"
+form = "bq.functions.statistical-aggregate.corr"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "CORR(x1, x2) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.corr.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.corr.t003"
+form = "bq.functions.statistical-aggregate.corr"
+kind = "type_combination"
+target = "INT64, FLOAT64, FLOAT64"
+note = "CORR(x1, x2) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.corr.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.corr.t004"
+form = "bq.functions.statistical-aggregate.corr"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "CORR(x1, x2) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.corr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-pop.t001"
+form = "bq.functions.statistical-aggregate.covar-pop"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "COVAR_POP(x1, x2) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-pop.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-pop.t002"
+form = "bq.functions.statistical-aggregate.covar-pop"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "COVAR_POP(x1, x2) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-pop.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-pop.t003"
+form = "bq.functions.statistical-aggregate.covar-pop"
+kind = "type_combination"
+target = "INT64, FLOAT64, FLOAT64"
+note = "COVAR_POP(x1, x2) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-pop.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-pop.t004"
+form = "bq.functions.statistical-aggregate.covar-pop"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "COVAR_POP(x1, x2) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-pop.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-samp.t001"
+form = "bq.functions.statistical-aggregate.covar-samp"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64"
+note = "COVAR_SAMP(x1, x2) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-samp.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-samp.t002"
+form = "bq.functions.statistical-aggregate.covar-samp"
+kind = "type_combination"
+target = "INT64, INT64"
+note = "COVAR_SAMP(x1, x2) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-samp.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-samp.t003"
+form = "bq.functions.statistical-aggregate.covar-samp"
+kind = "type_combination"
+target = "INT64, FLOAT64, FLOAT64"
+note = "COVAR_SAMP(x1, x2) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-samp.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.covar-samp.t004"
+form = "bq.functions.statistical-aggregate.covar-samp"
+kind = "null_argument"
+target = "FLOAT64, FLOAT64"
+note = "COVAR_SAMP(x1, x2) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.covar-samp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.t001"
+form = "bq.functions.statistical-aggregate.stddev"
+kind = "type_combination"
+target = "FLOAT64"
+note = "STDDEV(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.t002"
+form = "bq.functions.statistical-aggregate.stddev"
+kind = "type_combination"
+target = "INT64"
+note = "STDDEV(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.t003"
+form = "bq.functions.statistical-aggregate.stddev"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "STDDEV(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev.t004"
+form = "bq.functions.statistical-aggregate.stddev"
+kind = "null_argument"
+target = "FLOAT64"
+note = "STDDEV(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.t001"
+form = "bq.functions.statistical-aggregate.stddev-pop"
+kind = "type_combination"
+target = "FLOAT64"
+note = "STDDEV_POP(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.t002"
+form = "bq.functions.statistical-aggregate.stddev-pop"
+kind = "type_combination"
+target = "INT64"
+note = "STDDEV_POP(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.t003"
+form = "bq.functions.statistical-aggregate.stddev-pop"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "STDDEV_POP(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-pop.t004"
+form = "bq.functions.statistical-aggregate.stddev-pop"
+kind = "null_argument"
+target = "FLOAT64"
+note = "STDDEV_POP(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-pop.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.t001"
+form = "bq.functions.statistical-aggregate.stddev-samp"
+kind = "type_combination"
+target = "FLOAT64"
+note = "STDDEV_SAMP(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.t002"
+form = "bq.functions.statistical-aggregate.stddev-samp"
+kind = "type_combination"
+target = "INT64"
+note = "STDDEV_SAMP(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.t003"
+form = "bq.functions.statistical-aggregate.stddev-samp"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "STDDEV_SAMP(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.stddev-samp.t004"
+form = "bq.functions.statistical-aggregate.stddev-samp"
+kind = "null_argument"
+target = "FLOAT64"
+note = "STDDEV_SAMP(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.stddev-samp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.t001"
+form = "bq.functions.statistical-aggregate.var-pop"
+kind = "type_combination"
+target = "FLOAT64"
+note = "VAR_POP(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-pop.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.t002"
+form = "bq.functions.statistical-aggregate.var-pop"
+kind = "type_combination"
+target = "INT64"
+note = "VAR_POP(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-pop.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.t003"
+form = "bq.functions.statistical-aggregate.var-pop"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "VAR_POP(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-pop.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-pop.t004"
+form = "bq.functions.statistical-aggregate.var-pop"
+kind = "null_argument"
+target = "FLOAT64"
+note = "VAR_POP(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-pop.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.t001"
+form = "bq.functions.statistical-aggregate.var-samp"
+kind = "type_combination"
+target = "FLOAT64"
+note = "VAR_SAMP(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-samp.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.t002"
+form = "bq.functions.statistical-aggregate.var-samp"
+kind = "type_combination"
+target = "INT64"
+note = "VAR_SAMP(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-samp.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.t003"
+form = "bq.functions.statistical-aggregate.var-samp"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "VAR_SAMP(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-samp.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.var-samp.t004"
+form = "bq.functions.statistical-aggregate.var-samp"
+kind = "null_argument"
+target = "FLOAT64"
+note = "VAR_SAMP(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.var-samp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.t001"
+form = "bq.functions.statistical-aggregate.variance"
+kind = "type_combination"
+target = "FLOAT64"
+note = "VARIANCE(x1) over FLOAT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.variance.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.t002"
+form = "bq.functions.statistical-aggregate.variance"
+kind = "type_combination"
+target = "INT64"
+note = "VARIANCE(x1) over INT64 rows with a NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.variance.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.t003"
+form = "bq.functions.statistical-aggregate.variance"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "VARIANCE(x1) per group, one group all NULL and a NULL key."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.variance.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.statistical-aggregate.variance.t004"
+form = "bq.functions.statistical-aggregate.variance"
+kind = "null_argument"
+target = "FLOAT64"
+note = "VARIANCE(x1) over only NULL values."
+catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/statistical-aggregate.variance.toml#t004_null"]
 required = true
 
 [[obligation]]

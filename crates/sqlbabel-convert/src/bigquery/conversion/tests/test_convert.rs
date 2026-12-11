@@ -39,6 +39,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (SELECT CASE WHEN count(*) > 1 THEN error('argument rejected: Scalar subquery produced more than one element') ELSE any_value(\"x1\") END FROM (SELECT \"x1\" AS \"x1\" FROM \"input\")) AS \"r\", (SELECT MAX(\"x1\") AS \"f0_\" FROM \"input\") AS \"m\"",
         },
         ConvertTestCase {
+            description: "a correlated subquery reads a name its own relation lacks from the row around it, qualified so DuckDB cannot read it from the subquery's",
+            query: "SELECT EXISTS(SELECT 1 FROM UNNEST([1, 2]) AS v WHERE v = x1) AS r FROM input",
+            expected_select: "WHERE (\"v\" = \"input\".\"x1\")) AS \"r\" FROM \"input\"",
+        },
+        ConvertTestCase {
             description: "IN UNNEST reads the array's elements as a subquery's rows, and NOT IN negates the test",
             query: "SELECT x1 NOT IN UNNEST([1, -7]) AS r FROM input",
             expected_select: "SELECT (NOT (\"x1\" IN (SELECT unnest(CAST([1, -7] AS BIGINT[]))))) AS \"r\"",
@@ -579,10 +584,10 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "FLOAT64 key",
         },
         RefuseTestCase {
-            description: "a correlated subquery, whose reading of the outer row no rule proves",
-            query: "SELECT EXISTS(SELECT 1 FROM input AS i WHERE i.x1 = o.x1) AS r FROM input AS o",
+            description: "a subquery reading a column of an unnamed FROM subquery around it, which no relation name qualifies in DuckDB",
+            query: "SELECT EXISTS(SELECT 1 FROM input AS i WHERE i.x1 = y) AS r FROM (SELECT x1 AS y FROM input)",
             expected_construct: "node:column",
-            expected_reason: "qualified column",
+            expected_reason: "no rule reads unqualified",
         },
         RefuseTestCase {
             description: "a pipe SELECT after ORDER BY whose item takes a name the ORDER BY read as a column",

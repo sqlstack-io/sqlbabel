@@ -30,6 +30,8 @@ pub(crate) type Relation = (String, Columns);
 pub(crate) struct Context<'a> {
     pub(crate) log: &'a ProvenanceLog,
     pub(crate) relations: &'a [Relation],
+    /// The scope of the query block around a subquery in one of its expressions.
+    pub(crate) outer: Option<&'a Scope>,
     /// Whether the outputs are written as the result, where BigQuery writes a NULL array as an empty one.
     pub(crate) top: bool,
 }
@@ -69,6 +71,7 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
     let cx = Context {
         log,
         relations: &relations,
+        outer: None,
         top: true,
     };
     let (sql, columns) = query(&node, cx)?;
@@ -155,6 +158,7 @@ pub(crate) fn select(
     };
     let mut scope = Scope {
         relations: cx.relations.to_vec(),
+        outer: cx.outer.cloned().map(Box::new),
         ..Scope::default()
     };
     if let Some(source) = &source {
@@ -549,7 +553,14 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
         && let Some(("subquery", subquery)) = node_kind(source)
     {
         let subquery = understood(subquery, "subquery", &["this", "alias"])?;
-        let (sql, columns) = query(field(subquery, "this"), Context { top: false, ..cx })?;
+        let (sql, columns) = query(
+            field(subquery, "this"),
+            Context {
+                top: false,
+                outer: None,
+                ..cx
+            },
+        )?;
         let mut source = Source::subquery(&sql, columns);
         if let alias @ Value::Object(_) = field(subquery, "alias") {
             let alias = identifier(alias)?;
@@ -733,6 +744,7 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
         let cx = Context {
             log,
             relations: &relations,
+            outer: None,
             top: false,
         };
         let (sql, relation) = common_table(cte, cx)?;
