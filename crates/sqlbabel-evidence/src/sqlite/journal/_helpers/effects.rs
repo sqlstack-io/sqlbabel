@@ -203,6 +203,7 @@ fn probe_rows(probe: &JournalProbe, base: &ResultMetadata) -> Result<(ProbeRows,
         columns: classed_columns(&probe.columns, types),
         row_count: probe.rows.len() as u64,
         arrow_sha256: content_sha256(&arrow),
+        bytes_billed: None,
     };
     let probed = ResultMetadata {
         outcome: RecordedOutcome::Rows,

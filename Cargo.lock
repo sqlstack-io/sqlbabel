@@ -1479,6 +1479,7 @@ dependencies = [
  "sqlbabel-policy",
  "sqlbabel-semantics",
  "sqlbabel-syntax",
+ "sqlbabel-syntax-bigquery",
  "sqlbabel-syntax-databricks",
  "sqlbabel-syntax-duckdb",
  "sqlbabel-syntax-postgres",

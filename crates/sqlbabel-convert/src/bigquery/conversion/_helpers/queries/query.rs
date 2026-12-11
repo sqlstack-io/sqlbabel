@@ -85,6 +85,42 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
     Ok((format!("{prefix}{sql}"), columns))
 }
 
+/// The DuckDB SQL of a query an effect statement runs and its columns: it reads the tables `relations` names, then each table its own WITH clause names after them; its outputs are written as stored, a NULL array as an empty one.
+pub(crate) fn query_over(
+    node: &Value,
+    relations: &[Relation],
+    log: &ProvenanceLog,
+) -> Result<(String, Columns), Refusal> {
+    let mut node = node.clone();
+    let mut relations = relations.to_vec();
+    let mut tables: Vec<String> = Vec::new();
+    if let Some(with) = leading_with(&mut node).filter(|with| !with.is_null()) {
+        let with = understood(&with, "with", &["ctes"])?;
+        for cte in list(with, "ctes") {
+            let cx = Context {
+                log,
+                relations: &relations,
+                outer: None,
+                top: false,
+            };
+            let (sql, relation) = common_table(cte, cx)?;
+            tables.push(sql);
+            relations.push(relation);
+        }
+    }
+    let cx = Context {
+        log,
+        relations: &relations,
+        outer: None,
+        top: true,
+    };
+    let (sql, columns) = query(&node, cx)?;
+    match tables.is_empty() {
+        true => Ok((sql, columns)),
+        false => Ok((format!("WITH {} {sql}", tables.join(", ")), columns)),
+    }
+}
+
 /// The WITH clause a statement starts with, taken off the first query block, which pipes and set operations nest leftmost.
 fn leading_with(node: &mut Value) -> Option<Value> {
     let (kind, payload) = node.as_object_mut()?.iter_mut().next()?;
@@ -713,8 +749,26 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
     if let [source] = list(payload, "expressions")
         && let Some(("table", table)) = node_kind(source)
     {
-        let table = understood(table, "table", &["name", "alias"])?;
-        let name = identifier(field(table, "name"))?;
+        let qualified = match (table.get("schema"), table.get("name")) {
+            (Some(dataset @ Value::Object(_)), Some(name)) => {
+                let key = format!("{}.{}", identifier(dataset)?, identifier(name)?);
+                cx.relations
+                    .iter()
+                    .any(|(defined, _)| *defined == key)
+                    .then_some(key)
+            }
+            _ => None,
+        };
+        let fields: &[&str] = match qualified {
+            Some(_) => &["name", "schema", "alias"],
+            None => &["name", "alias"],
+        };
+        let table = understood(table, "table", fields)?;
+        let dotted = qualified.is_some();
+        let name = match qualified {
+            Some(key) => key,
+            None => identifier(field(table, "name"))?,
+        };
         if let Some((defined, columns)) = cx
             .relations
             .iter()
@@ -724,9 +778,16 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
                 Value::Null => None,
                 alias => Some(identifier(alias)?),
             };
+            let (sql, own) = match (dotted, defined.split_once('.')) {
+                (true, Some((dataset, own))) => (
+                    format!("{}.{}", quoted(dataset), quoted(own)),
+                    own.to_owned(),
+                ),
+                _ => (quoted(defined), name),
+            };
             return Ok(Source {
-                sql: quoted(defined),
-                qualifier: Some(alias.clone().unwrap_or(name)),
+                sql,
+                qualifier: Some(alias.clone().unwrap_or(own)),
                 alias,
                 columns: columns.clone(),
                 ..Source::default()

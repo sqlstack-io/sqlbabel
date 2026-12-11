@@ -31,7 +31,9 @@ use sqlbabel_semantics::lineage::types::LineageSchema;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::{DataType, Dialect};
 
-use crate::analysis::_helpers::bigquery_conversion::{bigquery_conversion, bigquery_source_types};
+use crate::analysis::_helpers::bigquery_conversion::{
+    bigquery_conversion, bigquery_effect_conversion, bigquery_source_types,
+};
 use crate::analysis::_helpers::case_functions::case_functions;
 use crate::analysis::_helpers::clickhouse_conversion::{
     clickhouse_conversion, clickhouse_source_types,
@@ -251,6 +253,7 @@ impl CaseConverter for PipelineConverter {
             EvidenceDialect::Databricks => databricks_effect_conversion(case),
             EvidenceDialect::Sqlite => sqlite_effect_conversion(case),
             EvidenceDialect::Duckdb => duckdb_effect_conversion(case),
+            EvidenceDialect::Bigquery => bigquery_effect_conversion(case),
             _ => EffectConversion::Refused {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],

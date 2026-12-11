@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::refuse_unparsed::refuse_unparsed;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::bigquery::parse;
+use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::errors::ParseFailure;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
@@ -13,7 +14,12 @@ use crate::bigquery::conversion::models::Converted;
 
 /// The DuckDB conversion of `sql`, which must be one BigQuery statement the parser reads whole.
 pub fn analyze(sql: &str) -> Result<Converted, Refusal> {
-    let parsed = parse(sql).map_err(|error| {
+    convert_statement(&one_statement(sql)?)
+}
+
+/// The tree of `sql`, which must be one BigQuery statement the parser reads whole.
+pub(crate) fn one_statement(sql: &str) -> Result<Expression, Refusal> {
+    let mut parsed = parse(sql).map_err(|error| {
         refuse_unparsed(
             &ParseFailure {
                 message: error.message,
@@ -28,11 +34,11 @@ pub fn analyze(sql: &str) -> Result<Converted, Refusal> {
             "the parser kept part of the statement outside the tree".to_owned(),
         ));
     }
-    match parsed.statements.as_slice() {
-        [statement] => convert_statement(statement),
-        statements => Err(missing(
+    match parsed.statements.len() {
+        1 => Ok(parsed.statements.swap_remove(0)),
+        count => Err(missing(
             statement_construct(),
-            format!("a conversion reads one statement, not {}", statements.len()),
+            format!("a conversion reads one statement, not {count}"),
         )),
     }
 }

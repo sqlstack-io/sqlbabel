@@ -610,3 +610,27 @@ pub const JSON_ARRAY_NULLS_REPLACEMENT: &str = r"\1\2\3";
 /// The message of a guard raising where PARSE_JSON rejects text DuckDB reads as JSON: a non-finite number or a trailing comma.
 pub const JSON_LENIENT_ERROR: &str =
     "Malformed JSON: BigQuery reads no NaN, Infinity or trailing comma";
+/// The rule converting a statement that creates, changes or drops a dataset, table or view.
+pub const DDL_RULE: &str = "bigquery.ddl";
+/// The rule converting INSERT, UPDATE, DELETE, MERGE and TRUNCATE TABLE.
+pub const DML_RULE: &str = "bigquery.dml";
+/// The rule converting BEGIN, COMMIT and ROLLBACK.
+pub const TRANSACTION_RULE: &str = "bigquery.transaction";
+/// The rule converting a description set with OPTIONS to a DuckDB comment.
+pub const COMMENT_RULE: &str = "bigquery.comment";
+/// The rule converting a probe of an effect case's state.
+pub const PROBE_RULE: &str = "bigquery.probe";
+/// The dataset a statement names no dataset in: the recorder's default dataset, DuckDB's default schema.
+pub const DEFAULT_DATASET: &str = "main";
+/// What a statement converts to when it changes nothing a probe or a later statement reads on DuckDB: it reports no count.
+pub const INERT_STATEMENT: &str = "CHECKPOINT";
+/// The probe reading the default dataset's tables and views.
+pub const TABLES_PROBE: &str = "tables";
+/// The probe reading a relation's comments.
+pub const COMMENTS_PROBE: &str = "comments";
+/// The one option a table, view or column takes that DuckDB stores: its description, as a comment.
+pub const DESCRIPTION_OPTION: &str = "description";
+/// The DuckDB query listing the default schema's tables and views, each as `table` or `view`, as the BigQuery tables probe lists them.
+pub const DUCKDB_TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
+     table_name AS name FROM information_schema.tables \
+     WHERE table_catalog = current_database() AND table_schema = 'main' ORDER BY kind, name";

@@ -97,6 +97,10 @@ TIMEZONE = "UTC"
 description = "Per-form translation obligations: each documented form's cases, measured against BigQuery's recorded results."
 required = ["type-combination"]
 
+[edge_cases.effect]
+description = "Per-form effect obligations: each DDL, DML and transaction form's cases, their statements' outcomes and the state their probes read before and after, measured against BigQuery's recorded receipts."
+required = ["effect"]
+
 # A region name's value comes from a tz database release: BigQuery's from its own, DuckDB's from its
 # ICU's. Releases change a region's rules when its government changes them, so the two can give
 # instants an hour or more apart with no error. Refusing zone_rules, or --strict, refuses a statement

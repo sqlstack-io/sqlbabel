@@ -1,0 +1,163 @@
+//! BigQuery effect statements and probes converted to DuckDB, and the ones refused because BigQuery rejects them, stores them otherwise, or its probe cannot read them.
+
+use crate::bigquery::analysis::main::analyze_effect::analyze_effect;
+use crate::bigquery::conversion::models::EffectProbe;
+use crate::bigquery::conversion::tests::test_types::EffectTestCase;
+
+#[test]
+fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_are_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "INT64 and NULL values are stored bare, as the column's type governs; an INT64 into a FLOAT64 column is widened",
+            setup: &["CREATE TABLE t (a INT64, b STRING, c FLOAT64)"],
+            statements: &["INSERT INTO t (a, b, c) VALUES (1, NULL, 2)"],
+            probes: &[],
+            expected: &["INSERT INTO \"t\" (\"a\", \"b\", \"c\") VALUES (1, NULL, CAST(2.0 AS DOUBLE))"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an INSERT naming no columns writes every column in order",
+            setup: &["CREATE TABLE t (a INT64, b STRING)", "CREATE TABLE u (x INT64, y STRING)"],
+            statements: &["INSERT INTO t SELECT x, y FROM u"],
+            probes: &[],
+            expected: &["INSERT INTO \"t\" (\"a\", \"b\") SELECT \"x\" AS \"x\", \"y\" AS \"y\" FROM \"u\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "UPDATE ... FROM is a MERGE, which raises as BigQuery does where a target row matches several source rows",
+            setup: &["CREATE TABLE t (a INT64, b STRING)", "CREATE TABLE u (a INT64, c STRING)"],
+            statements: &["UPDATE t SET b = u.c FROM u WHERE t.a = u.a"],
+            probes: &[],
+            expected: &["MERGE INTO \"t\" AS \"t\" USING \"u\" AS \"u\" ON (\"t\".\"a\" = \"u\".\"a\") WHEN MATCHED THEN UPDATE SET \"b\" = \"u\".\"c\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "INSERT ROW takes the source's columns by position, whatever their names",
+            setup: &["CREATE TABLE t (a INT64, b STRING)", "CREATE TABLE u (y INT64, x STRING)"],
+            statements: &["MERGE t USING u AS s ON t.a = s.y WHEN NOT MATCHED THEN INSERT ROW"],
+            probes: &[],
+            expected: &["MERGE INTO \"t\" AS \"t\" USING \"u\" AS \"s\" ON (\"t\".\"a\" = \"s\".\"y\") WHEN NOT MATCHED THEN INSERT (\"a\", \"b\") VALUES (\"s\".\"y\", \"s\".\"x\")"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a description set on a column is a DuckDB comment",
+            setup: &["CREATE TABLE t (a INT64)"],
+            statements: &["ALTER TABLE t ALTER COLUMN a SET OPTIONS (description = \"it's\")"],
+            probes: &[],
+            expected: &["COMMENT ON COLUMN \"t\".\"a\" IS 'it''s'"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a table without FLOAT64 columns is probed in DuckDB's own order",
+            setup: &["CREATE TABLE t (a INT64, b STRING)"],
+            statements: &[],
+            probes: &["t"],
+            expected: &["SELECT * FROM \"t\" ORDER BY ALL"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a table with FLOAT64 columns is probed by every value, then each FLOAT64's text, which puts -0.0 first as BigQuery's sign keys do",
+            setup: &["CREATE SCHEMA s2", "CREATE TABLE s2.f (x FLOAT64, k INT64, y FLOAT64)"],
+            statements: &[],
+            probes: &["s2.f"],
+            expected: &["SELECT * FROM \"s2\".\"f\" ORDER BY \"x\", \"k\", \"y\", CAST(\"x\" AS VARCHAR), CAST(\"y\" AS VARCHAR)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a table with an ARRAY column is refused, as BigQuery's probe cannot order it",
+            setup: &["CREATE TABLE g AS SELECT 1 AS k, [1, 2] AS arr"],
+            statements: &[],
+            probes: &["g"],
+            expected: &[],
+            expected_refusal: "the probe cannot order `g` as DuckDB does: `arr` is ARRAY<INT64>",
+        },
+        EffectTestCase {
+            description: "statements ending inside a transaction are refused, as what they commit is unknown",
+            setup: &["CREATE TABLE t (a INT64)"],
+            statements: &["BEGIN", "INSERT INTO t (a) VALUES (1)"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "end inside an open transaction",
+        },
+        EffectTestCase {
+            description: "DDL inside a transaction is refused",
+            setup: &["CREATE TABLE t (a INT64)"],
+            statements: &["BEGIN", "DROP TABLE t", "COMMIT"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "no rule converts a drop_table statement inside a transaction",
+        },
+        EffectTestCase {
+            description: "an UPDATE without WHERE is refused, as BigQuery rejects it",
+            setup: &["CREATE TABLE t (a INT64)"],
+            statements: &["UPDATE t SET a = 1"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "BigQuery requires a WHERE clause on update",
+        },
+        EffectTestCase {
+            description: "NUMERIC widened to FLOAT64 is refused, as DuckDB may round it otherwise",
+            setup: &["CREATE TABLE t (a NUMERIC)"],
+            statements: &["ALTER TABLE t ALTER COLUMN a SET DATA TYPE FLOAT64"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "no rule widens NUMERIC to FLOAT64",
+        },
+        EffectTestCase {
+            description: "a column a view reads is not dropped, as the view's SQL was converted for it",
+            setup: &["CREATE TABLE t (a INT64, b STRING)", "CREATE VIEW v AS SELECT a FROM t"],
+            statements: &["ALTER TABLE t DROP COLUMN b"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "the view `v` reads `t`",
+        },
+        EffectTestCase {
+            description: "two table names differing only in case are two tables in BigQuery and one in DuckDB",
+            setup: &["CREATE TABLE t (a INT64)"],
+            statements: &["INSERT INTO T (a) VALUES (1)"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "`t` and `T` are two tables in BigQuery and one in DuckDB",
+        },
+        EffectTestCase {
+            description: "a column added with a default is refused, as DuckDB writes the default into the rows a table holds",
+            setup: &["CREATE TABLE t (a INT64)"],
+            statements: &["ALTER TABLE t ADD COLUMN b STRING DEFAULT 'd'"],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "no rule adds a column with a default",
+        },
+    ];
+
+    for test_case in test_cases {
+        let owned = |texts: &[&str]| -> Vec<String> {
+            texts.iter().map(|text| (*text).to_owned()).collect()
+        };
+        let probes: Vec<EffectProbe> = test_case
+            .probes
+            .iter()
+            .map(|table| EffectProbe {
+                table: Some((*table).to_owned()),
+                ..EffectProbe::default()
+            })
+            .collect();
+        let converted = analyze_effect(
+            (&owned(test_case.setup), &owned(test_case.statements)),
+            &probes,
+        );
+        match (converted, test_case.expected_refusal) {
+            (Ok(converted), "") => {
+                let written: Vec<String> =
+                    converted.statements.into_iter().chain(converted.probes).collect();
+                assert_eq!(written, test_case.expected, "{}", test_case.description);
+            }
+            (Err(refusal), fragment) if !fragment.is_empty() => assert!(
+                refusal.reason.contains(fragment),
+                "{}: expected `{fragment}` in `{}`",
+                test_case.description,
+                refusal.reason
+            ),
+            (outcome, _) => panic!("{}: {outcome:?}", test_case.description),
+        }
+    }
+}

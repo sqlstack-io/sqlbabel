@@ -304,3 +304,27 @@ pub(crate) enum Constant {
     /// A STRUCT of known fields, in order.
     Struct(Vec<Constant>),
 }
+
+/// One read of an effect case's state, as the case names it: a table's or view's rows, the default dataset's tables and views, or a relation's comments.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EffectProbe {
+    /// The catalogue facts read, `tables` or `comments`; absent to read the rows of `table`.
+    pub catalogue: Option<String>,
+    /// The table or view read, as `name` or `dataset.name`.
+    pub table: Option<String>,
+    /// The names the probe reads, which no BigQuery probe takes.
+    pub names: Vec<String>,
+}
+
+/// An effect case converted: its setup, its statements and its probes as DuckDB SQL, and the rules used.
+#[derive(Clone, Debug)]
+pub struct ConvertedEffect {
+    /// The setup, one DuckDB statement per source statement.
+    pub setup: Vec<String>,
+    /// The statements under test, one per source statement.
+    pub statements: Vec<String>,
+    /// The probes, one per source probe.
+    pub probes: Vec<String>,
+    /// The rules used.
+    pub provenance: Provenance,
+}

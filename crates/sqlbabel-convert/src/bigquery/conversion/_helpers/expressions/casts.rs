@@ -217,7 +217,7 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
 }
 
 /// The BigQuery type a cast names; a parameterized or other type is refused.
-fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
+pub(crate) fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
     let data_type = understood(
         node,
         "data_type",

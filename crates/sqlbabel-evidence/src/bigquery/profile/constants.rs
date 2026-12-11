@@ -302,3 +302,73 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
 ];
 /// The recorder's reason for an error the dry run already raised, which does not compile.
 pub const COMPILE_REASON: &str = "dryRun";
+/// Whether a column `INFORMATION_SCHEMA.COLUMNS` describes has a type BigQuery cannot order as DuckDB's `ORDER BY ALL` does: BigQuery orders no ARRAY, STRUCT, JSON or GEOGRAPHY, and orders RANGE and INTERVAL values otherwise than DuckDB orders the structs and intervals they convert to.
+pub const UNORDERABLE_COLUMN: &str = "(STARTS_WITH(data_type, 'ARRAY') OR STARTS_WITH(data_type, 'STRUCT') \
+     OR STARTS_WITH(data_type, 'RANGE') OR data_type IN ('JSON', 'GEOGRAPHY', 'INTERVAL'))";
+/// A column's key in a table probe's order, ascending with NULL last as in DuckDB.
+pub const ORDER_KEY: &str = "FORMAT('`%s` ASC NULLS LAST', column_name)";
+/// A FLOAT64 column's keys: NaN after every number and before NULL as in DuckDB, where BigQuery orders it first; then the value.
+pub const FLOAT_ORDER_KEY: &str =
+    "FORMAT('IS_NAN(`%s`) ASC NULLS LAST, `%s` ASC NULLS LAST', column_name, column_name)";
+/// A FLOAT64 column's key after every column's value keys: the sign of a zero, -0.0 first, which DuckDB's probe orders by each column's text after every value.
+pub const ZERO_SIGN_KEY: &str = "FORMAT('IEEE_DIVIDE(1, `%s`) ASC NULLS LAST', column_name)";
+/// The tables and views of the default dataset, each as `table` or `view`: a clone or snapshot is a table.
+pub const TABLES_PROBE_SQL: &str = "SELECT IF(table_type = 'VIEW', 'view', 'table') AS kind, \
+     table_name AS name FROM INFORMATION_SCHEMA.TABLES ORDER BY kind, name";
+/// The dataset an effect case runs in, which the recorder creates and drops: the one its statements name no dataset in.
+pub const DEFAULT_DATASET: &str = "main";
+/// The statements an effect case may run, by the parser's node.
+pub const EFFECT_STATEMENTS: &[&str] = &[
+    "create_table",
+    "create_view",
+    "create_schema",
+    "create_object",
+    "drop_table",
+    "drop_view",
+    "drop_function",
+    "drop_object",
+    "alter_object",
+    "insert",
+    "update",
+    "delete",
+    "merge",
+    "truncate",
+    "transaction",
+    "commit",
+    "rollback",
+];
+/// The kinds of object an effect case's `CREATE`, `DROP` and `ALTER` statements of the parser's generic nodes may act on.
+pub const EFFECT_OBJECT_KINDS: &[&str] = &[
+    "TABLE",
+    "VIEW",
+    "SCHEMA",
+    "FUNCTION",
+    "AGGREGATE FUNCTION",
+    "TABLE FUNCTION",
+];
+/// The one option an effect case may set: a description.
+pub const EFFECT_OPTIONS: &[&str] = &["description"];
+/// The words of a statement's items that reach a service outside the case.
+pub const OUTSIDE_WORDS: &[&str] = &["REMOTE", "WITH CONNECTION"];
+/// Functions that read outside the case: another database, an object store, the session's user, or a table's history.
+pub const OUTSIDE_FUNCTIONS: &[&str] = &[
+    "EXTERNAL_QUERY",
+    "EXTERNAL_OBJECT_TRANSFORM",
+    "SESSION_USER",
+    "APPENDS",
+    "CHANGES",
+    "VECTOR_SEARCH",
+];
+/// Function namespaces that reach a model, an object store or a key service.
+pub const OUTSIDE_NAMESPACES: &[&str] = &["ML", "AI", "OBJ", "KEYS", "VECTOR_INDEX"];
+/// Function namespaces BigQuery defines, which name no dataset.
+pub const FUNCTION_NAMESPACES: &[&str] = &[
+    "SAFE",
+    "NET",
+    "HLL_COUNT",
+    "KLL_QUANTILES",
+    "AEAD",
+    "DETERMINISTIC_ENCRYPT",
+    "DETERMINISTIC_DECRYPT_BYTES",
+    "DETERMINISTIC_DECRYPT_STRING",
+];

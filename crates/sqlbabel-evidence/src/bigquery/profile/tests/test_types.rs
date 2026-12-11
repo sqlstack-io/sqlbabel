@@ -31,3 +31,18 @@ pub(crate) struct SourceSqlTestCase {
     pub(crate) query: &'static str,
     pub(crate) expected_sql: &'static str,
 }
+
+/// An effect probe as a case writes it, and the BigQuery query reading it, or `None` where none does.
+pub(crate) struct ProbeSqlTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) probe: &'static str,
+    pub(crate) expected_sql: Option<&'static str>,
+}
+
+/// An effect case's setup and statements, and a fragment of the scope problem found in them, `None` where none is.
+pub(crate) struct EffectScopeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) expected_problem: Option<&'static str>,
+}

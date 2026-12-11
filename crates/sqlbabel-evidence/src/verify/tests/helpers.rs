@@ -800,6 +800,7 @@ fn written_rows(path: &Path, rows: &ResultSet) -> ProbeRows {
             .map(RecordBatch::num_rows)
             .sum::<usize>() as u64,
         arrow_sha256: sha256_hex(&bytes),
+        bytes_billed: None,
     }
 }
 

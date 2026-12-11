@@ -175,6 +175,7 @@ fn probe_rows(probe: &JournalProbe, base: &ResultMetadata) -> Result<(ProbeRows,
         columns: probe.columns.iter().map(warehouse_column).collect(),
         row_count: probe.rows.len() as u64,
         arrow_sha256: content_sha256(&arrow),
+        bytes_billed: None,
     };
     let probed = ResultMetadata {
         outcome: RecordedOutcome::Rows,
