@@ -334,9 +334,12 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                 array,
             ))
         }
-        ("AVG", BigqueryType::Int64 | BigqueryType::Float64, []) => {
-            Ok(float_aggregate("avg", &[value], site, call))
-        }
+        ("AVG", BigqueryType::Float64, []) => Ok(float_aggregate("avg", &[value], site, call)),
+        ("AVG", BigqueryType::Int64, []) => Err(outside_function(
+            name,
+            "BigQuery's AVG of INT64 matches a FLOAT64 running mean, which can differ from DuckDB's exact average beyond the last digits"
+                .to_owned(),
+        )),
         (
             "VARIANCE" | "VAR_POP" | "VAR_SAMP" | "STDDEV" | "STDDEV_POP" | "STDDEV_SAMP",
             BigqueryType::Int64 | BigqueryType::Float64,
@@ -428,14 +431,15 @@ fn float_aggregate(
     )
 }
 
-/// Whether `argument` is a FLOAT64 that may be infinite or NaN, or whose sums may overflow: a column or expression, or a known non-finite value; for AVG, also a known value so large that adding a row's copies of it may overflow.
+/// Whether a FLOAT64 `argument` needs a guard: a column or expression; a known non-finite value outside AVG, whose average DuckDB already returns as BigQuery does; or, for AVG, a known finite value so large that adding a row's copies of it may overflow.
 fn unbounded(argument: &Emitted, average: bool) -> bool {
     match (&argument.constant, argument.data_type) {
         (_, kind) if kind != BigqueryType::Float64 => false,
         (Some(Constant::Null), _) => false,
-        (Some(Constant::Float(value)), _) => {
-            !value.is_finite() || (average && value.abs() > AVG_CONSTANT_BOUND)
-        }
+        (Some(Constant::Float(value)), _) => match average {
+            true => value.is_finite() && value.abs() > AVG_CONSTANT_BOUND,
+            false => !value.is_finite(),
+        },
         _ => true,
     }
 }

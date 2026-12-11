@@ -13,9 +13,9 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
  {
     let test_cases = [
         ConvertTestCase {
-            description: "AVG of INT64 cannot overflow, so it is DuckDB's avg alone",
-            query: "SELECT AVG(x1) AS r FROM input",
-            expected_select: "SELECT avg(\"x1\") AS \"r\" FROM",
+            description: "VAR_POP of INT64 can be neither infinite nor NaN, so it is DuckDB's var_pop alone",
+            query: "SELECT VAR_POP(x1) AS r FROM input",
+            expected_select: "SELECT var_pop(\"x1\") AS \"r\" FROM",
         },
         ConvertTestCase {
             description: "VARIANCE is the sample variance, as STDDEV is the sample deviation",
@@ -31,6 +31,11 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
             description: "a finite literal can be neither infinite nor NaN, so its aggregate is unguarded",
             query: "SELECT AVG(2.5) AS a, STDDEV_POP(2.5) AS s FROM input",
             expected_select: "SELECT avg(CAST(2.5 AS DOUBLE)) AS \"a\", stddev_pop(CAST(2.5 AS DOUBLE)) AS \"s\" FROM",
+        },
+        ConvertTestCase {
+            description: "AVG of a NaN literal is NaN, or NULL over no rows, in DuckDB as in BigQuery, so it is unguarded",
+            query: "SELECT AVG(CAST('NaN' AS FLOAT64)) AS a FROM input",
+            expected_select: "SELECT avg(",
         },
         ConvertTestCase {
             description: "CORR is NULL over fewer than two pairs, where DuckDB's corr is NaN, and raises at a zero covariance",
@@ -57,13 +62,19 @@ fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_g
 }
 
 #[test]
-fn given_an_aggregate_of_numeric_when_converted_then_it_is_refused() {
+fn given_an_average_of_int64_or_an_aggregate_of_numeric_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
             description: "AVG of NUMERIC returns an exact NUMERIC, whose rounding no recording shows",
             query: "SELECT AVG(CAST(x1 AS NUMERIC)) AS r FROM input",
             expected_construct: "fn:AVG",
             expected_reason: "no rule converts AVG of NUMERIC",
+        },
+        RefuseTestCase {
+            description: "AVG of INT64, which BigQuery's recordings show as a FLOAT64 running mean",
+            query: "SELECT AVG(x1) AS r FROM input",
+            expected_construct: "fn:AVG",
+            expected_reason: "running mean",
         },
         RefuseTestCase {
             description: "VAR_POP of NUMERIC, which BigQuery sums exactly and DuckDB as doubles",
@@ -100,22 +111,22 @@ fn given_a_float_aggregate_in_one_result_column_when_converted_then_only_the_col
     let test_cases = [
         ColumnDivergenceTestCase {
             description: "only the aggregate's own column",
-            query: "SELECT AVG(x1) AS a, SQRT(MAX(x1)) AS b FROM input",
+            query: "SELECT VAR_POP(x1) AS a, SQRT(MAX(x1)) AS b FROM input",
             expected_columns: &[0],
         },
         ColumnDivergenceTestCase {
             description: "an aggregate only in HAVING names no column",
-            query: "SELECT COUNT(*) AS a FROM input HAVING AVG(x1) < 0",
+            query: "SELECT COUNT(*) AS a FROM input HAVING VAR_POP(x1) < 0",
             expected_columns: &[],
         },
         ColumnDivergenceTestCase {
             description: "an aggregate in a subquery read in FROM names every column",
-            query: "SELECT a, b FROM (SELECT AVG(x1) AS a, 1 AS b FROM input)",
+            query: "SELECT a, b FROM (SELECT VAR_POP(x1) AS a, 1 AS b FROM input)",
             expected_columns: &[0, 1],
         },
         ColumnDivergenceTestCase {
             description: "a star's replaced column names only itself",
-            query: "SELECT * REPLACE (AVG(x1) AS x1) FROM (SELECT 1 AS ordinal, x1, 'a' AS s FROM input) GROUP BY ordinal, s",
+            query: "SELECT * REPLACE (VAR_POP(x1) AS x1) FROM (SELECT 1 AS ordinal, x1, 'a' AS s FROM input) GROUP BY ordinal, s",
             expected_columns: &[1],
         },
         ColumnDivergenceTestCase {
