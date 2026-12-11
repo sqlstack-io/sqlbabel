@@ -3,7 +3,7 @@
 use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::models::{DatabricksType, Element};
 use crate::databricks::conversion::tests::test_types::{
-    ConvertTestCase, DivergenceTestCase, RefuseTestCase,
+    ConstructDivergenceTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
 };
 use crate::databricks::zones::constants::{REGION_LOOKUP, UNREAD_ZONE_ERROR};
 use crate::databricks::zones::main::with_zone_rules::with_zone_rules;
@@ -515,6 +515,64 @@ fn given_zone_rules_refused_when_a_zone_function_converts_then_it_reads_no_regio
             "{}: {}",
             test_case.description,
             converted.sql
+        );
+    }
+}
+
+#[test]
+fn given_a_zone_function_reading_a_region_name_when_converted_then_the_function_relies_on_zone_rules()
+ {
+    let test_cases = [
+        ConstructDivergenceTestCase {
+            description: "a literal quoting the region lookup relies on nothing",
+            query: "SELECT 'SELECT name FROM pg_timezone_names()' AS a FROM input",
+            expected_divergences: &[],
+        },
+        ConstructDivergenceTestCase {
+            description: "CONVERT_TIMEZONE to a literal region name relies on zone_rules itself",
+            query: "SELECT convert_timezone('UTC', 'Asia/Tokyo', CAST('2020-01-01 00:00:00' AS TIMESTAMP_NTZ)) AS a FROM input",
+            expected_divergences: &[
+                ("zone_names", &["fn:CONVERT_TIMEZONE"]),
+                ("zone_rules", &["fn:CONVERT_TIMEZONE"]),
+            ],
+        },
+        ConstructDivergenceTestCase {
+            description: "FROM_UTC_TIMESTAMP of a zone column relies on zone_rules itself",
+            query: "SELECT from_utc_timestamp(CAST('2020-01-01 00:00:00' AS TIMESTAMP), s) AS a FROM input",
+            expected_divergences: &[
+                ("zone_names", &["fn:FROM_UTC_TIMESTAMP"]),
+                ("zone_rules", &["fn:FROM_UTC_TIMESTAMP"]),
+            ],
+        },
+        ConstructDivergenceTestCase {
+            description: "CONVERT_TIMEZONE between zones always at offset zero reads no region name",
+            query: "SELECT convert_timezone('UTC', 'Etc/UTC', CAST('2020-01-01 00:00:00' AS TIMESTAMP_NTZ)) AS a FROM input",
+            expected_divergences: &[("zone_names", &["fn:CONVERT_TIMEZONE"])],
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect("the query converts");
+        let relied: Vec<(&str, Vec<&str>)> = converted
+            .provenance
+            .divergences
+            .iter()
+            .map(|(divergence, constructs)| {
+                (
+                    divergence.as_str(),
+                    constructs.iter().map(String::as_str).collect(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            relied,
+            test_case
+                .expected_divergences
+                .iter()
+                .map(|(divergence, constructs)| (*divergence, constructs.to_vec()))
+                .collect::<Vec<_>>(),
+            "{}",
+            test_case.description
         );
     }
 }
