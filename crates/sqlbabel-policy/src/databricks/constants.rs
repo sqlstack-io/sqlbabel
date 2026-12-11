@@ -81,6 +81,19 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
+        name: "math_last_digits",
+        title: "Other floating-point functions can differ from Databricks in their last digits",
+        differs: "Databricks computes ACOS, ACOSH, ASINH, ATANH, ATAN2, CBRT, COSH, COT, CSC, EXP, \
+                  EXPM1, HYPOT, LOG10, LOG1P, LOG2, SEC, SINH, TAN and TANH with Java's maths \
+                  library, and DuckDB with the system's or a formula over exp, ln and sqrt. The two \
+                  results can be up to 16 units in the last place apart.",
+        details: None,
+        fine_when: "The result is compared or shown to fewer than 14 significant digits.",
+        wrong_when: "An exact comparison or the last digits of the DOUBLE matter: DuckDB can \
+                     return a value a few units in the last place from Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "central_moment_order",
         title: "VAR_POP and the moment and regression statistics vary with row order, as they do in Databricks",
         differs: "Databricks updates a running mean and second moment row by row in the order rows \

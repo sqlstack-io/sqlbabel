@@ -506,16 +506,8 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
-/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
-    ("SIN", "sin_last_place"),
-    ("COS", "cos_last_place"),
-    ("ASIN", "asin_last_place"),
-    ("ATAN", "atan_last_place"),
-    ("POW", "pow_last_place"),
-    ("POWER", "pow_last_place"),
-    ("LN", "ln_last_place"),
-    ("LOG", "ln_last_place"),
+/// Each function relying on a divergence whenever it converts, beside the floating-point functions: TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 4] = [
     ("TO_BINARY", "to_binary_odd_hex"),
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
     ("URL_DECODE", "url_decode_invalid_utf8"),
@@ -820,17 +812,6 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("SHIFTLEFT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHTUNSIGNED", DatabricksType::Int, &[0, 1]),
-    ("DEGREES", DatabricksType::Double, &[0]),
-    ("RADIANS", DatabricksType::Double, &[0]),
-    ("SIN", DatabricksType::Double, &[0]),
-    ("COS", DatabricksType::Double, &[0]),
-    ("ASIN", DatabricksType::Double, &[0]),
-    ("ATAN", DatabricksType::Double, &[0]),
-    ("RINT", DatabricksType::Double, &[0]),
-    ("LN", DatabricksType::Double, &[0]),
-    ("LOG", DatabricksType::Double, &[0]),
-    ("POW", DatabricksType::Double, &[0, 1]),
-    ("POWER", DatabricksType::Double, &[0, 1]),
     ("SQRT", DatabricksType::Double, &[0]),
     ("CEIL", DatabricksType::Double, &[0]),
     ("CEILING", DatabricksType::Double, &[0]),
