@@ -131,6 +131,15 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::Int, DatabricksType::String],
         },
         ConvertTestCase {
+            description: "VARIANT_GET into DOUBLE reads a whole number or plain decimal, and into BOOLEAN a boolean",
+            query: "SELECT variant_get(parse_json(s), '$.d', 'DOUBLE') AS d, try_variant_get(parse_json(s), '$.t', 'BOOLEAN') AS t FROM input",
+            expected_sql: &[
+                "AS DOUBLE)",
+                "json_type(json_extract(json_document, '$.\"t\"')) = 'BOOLEAN'",
+            ],
+            expected_types: &[DatabricksType::Double, DatabricksType::Boolean],
+        },
+        ConvertTestCase {
             description: "VARIANT_GET into DECIMAL reads a whole number or plain decimal at the type's scale",
             query: "SELECT variant_get(parse_json(s), '$', 'DECIMAL(5,2)') AS r FROM input",
             expected_sql: &["TRY_CAST(json_extract_string(json_document, '$') AS DECIMAL(5, 2))"],
@@ -355,8 +364,8 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "VARIANT_GET into DOUBLE, which no rule casts as Databricks does",
-            query: "SELECT variant_get(parse_json(s), '$.a', 'DOUBLE') AS r FROM input",
+            description: "VARIANT_GET into DATE, which no rule casts as Databricks does",
+            query: "SELECT variant_get(parse_json(s), '$.a', 'DATE') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
