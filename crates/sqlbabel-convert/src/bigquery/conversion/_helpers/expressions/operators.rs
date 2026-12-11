@@ -10,6 +10,7 @@ use crate::bigquery::conversion::_helpers::expressions::intervals::temporal_arit
 use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, bytes, float, int, numeric,
 };
+use crate::bigquery::conversion::_helpers::functions::structs::struct_compared;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, quoted_text, typed,
 };
@@ -551,6 +552,11 @@ pub(crate) fn equal_sql(left: &Emitted, right: &Emitted) -> Result<String, Refus
 
 /// `left <kind> right`, a comparison of two values of one type or of two numbers; NaN equals nothing and orders before nothing, as in BigQuery.
 pub(crate) fn compared(kind: &str, left: &Emitted, right: &Emitted) -> Result<Emitted, Refusal> {
+    if matches!(left.data_type, BigqueryType::Struct(_))
+        || matches!(right.data_type, BigqueryType::Struct(_))
+    {
+        return struct_compared(kind, left, right);
+    }
     let data_type = match supertype(left.data_type, right.data_type) {
         Some(data_type) => data_type,
         None => return Err(uncombined(kind, left, right)),

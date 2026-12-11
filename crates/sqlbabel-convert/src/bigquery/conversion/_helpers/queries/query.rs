@@ -182,6 +182,19 @@ pub(crate) fn select(
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
+    if cx.top
+        && let Some((_, emitted)) = outputs
+            .iter()
+            .find(|(_, emitted)| matches!(emitted.data_type, BigqueryType::Struct(_)))
+    {
+        return Err(refused(
+            "select",
+            format!(
+                "no rule writes a {} result column as BigQuery returns it",
+                emitted.data_type.name()
+            ),
+        ));
+    }
     let items: Vec<String> = outputs
         .iter()
         .map(|(name, emitted)| format!("{} AS {}", output(emitted, cx.top), quoted(name)))

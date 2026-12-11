@@ -477,6 +477,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 pub const TEMPORAL_RULE: &str = "bigquery.temporal";
 /// The rule of the NET functions over IP addresses.
 pub const NET_RULE: &str = "bigquery.net";
+/// The rule building STRUCT values and reading their fields.
+pub const STRUCT_RULE: &str = "bigquery.struct";
 /// The message of a guard raising BigQuery's interval range error.
 pub const INTERVAL_ERROR: &str =
     "argument rejected: Interval field is out of range; error in INTERVAL expression";

@@ -24,6 +24,7 @@ use crate::bigquery::conversion::_helpers::functions::net::net_call;
 use crate::bigquery::conversion::_helpers::functions::parses::parse_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
+use crate::bigquery::conversion::_helpers::functions::structs::struct_call;
 use crate::bigquery::conversion::_helpers::queries::subqueries::{array_subquery, is_query};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, typed,
@@ -176,6 +177,9 @@ pub(crate) fn call(
     }
     if let Some(result) = parse_call(&name, arguments, safe, site) {
         return result;
+    }
+    if name == "STRUCT" && !safe {
+        return struct_call(arguments, site);
     }
     let values: Vec<Emitted> = arguments
         .iter()

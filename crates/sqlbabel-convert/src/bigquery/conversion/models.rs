@@ -1,5 +1,8 @@
 //! BigQuery conversion results and the types conversion tracks.
 
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock, PoisonError};
+
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
@@ -59,6 +62,54 @@ pub enum BigqueryType {
     Json,
     /// `ARRAY<JSON>`.
     ArrayJson,
+    /// `STRUCT<...>`, a DuckDB struct whose fields are named `f1`, `f2` and on by position.
+    Struct(&'static StructShape),
+}
+
+/// A STRUCT type's fields in order and its names, interned once per distinct shape for the process.
+#[derive(Debug, PartialEq, Eq, Hash, Serialize)]
+pub struct StructShape {
+    /// Each field's name, `None` where anonymous, and type.
+    pub fields: Vec<(Option<String>, BigqueryType)>,
+    /// The DuckDB type.
+    #[serde(skip)]
+    duckdb: String,
+    /// The BigQuery type, as a result's schema spells it.
+    #[serde(skip)]
+    name: String,
+}
+
+impl StructShape {
+    /// The STRUCT type of `fields` in order.
+    pub(crate) fn of(fields: Vec<(Option<String>, BigqueryType)>) -> BigqueryType {
+        type Shapes = HashMap<Vec<(Option<String>, BigqueryType)>, &'static StructShape>;
+        static SHAPES: OnceLock<Mutex<Shapes>> = OnceLock::new();
+        let mut shapes = SHAPES
+            .get_or_init(Mutex::default)
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let shape: &'static StructShape = shapes.entry(fields.clone()).or_insert_with(|| {
+            let duckdb: Vec<String> = (1..)
+                .zip(&fields)
+                .map(|(position, (_, data_type))| {
+                    format!("f{position} {}", data_type.duckdb_name())
+                })
+                .collect();
+            let name: Vec<String> = fields
+                .iter()
+                .map(|(name, data_type)| match name {
+                    Some(name) => format!("{name} {}", data_type.name()),
+                    None => data_type.name().to_owned(),
+                })
+                .collect();
+            Box::leak(Box::new(StructShape {
+                duckdb: format!("STRUCT({})", duckdb.join(", ")),
+                name: format!("STRUCT<{}>", name.join(", ")),
+                fields,
+            }))
+        });
+        BigqueryType::Struct(shape)
+    }
 }
 
 impl BigqueryType {
@@ -89,6 +140,7 @@ impl BigqueryType {
             Self::ArrayTimestamp => "TIMESTAMPTZ[]",
             Self::Json => "JSON",
             Self::ArrayJson => "JSON[]",
+            Self::Struct(shape) => &shape.duckdb,
         }
     }
 
@@ -109,6 +161,7 @@ impl BigqueryType {
             | Self::ArrayDate
             | Self::ArrayTimestamp
             | Self::ArrayJson => "ARRAY",
+            Self::Struct(_) => "OBJECT",
             other => other.duckdb_name(),
         }
     }
@@ -140,6 +193,7 @@ impl BigqueryType {
             Self::ArrayTimestamp => "ARRAY<TIMESTAMP>",
             Self::Json => "JSON",
             Self::ArrayJson => "ARRAY<JSON>",
+            Self::Struct(shape) => &shape.name,
         }
     }
 
@@ -247,4 +301,6 @@ pub(crate) enum Constant {
     Range(Option<String>, Option<String>),
     /// A JSON value in BigQuery's canonical text.
     Json(String),
+    /// A STRUCT of known fields, in order.
+    Struct(Vec<Constant>),
 }

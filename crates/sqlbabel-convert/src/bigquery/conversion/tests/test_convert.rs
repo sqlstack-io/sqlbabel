@@ -354,6 +354,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT 0 AS \"r\"",
         },
         ConvertTestCase {
+            description: "STRUCT equality compares field by field, so a NULL field gives NULL as in BigQuery and not DuckDB's struct equality",
+            query: "SELECT STRUCT(x1, 'a') = STRUCT(1, 'a') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT ((struct_extract(struct_pack(f1 := \"x1\", f2 := 'a'), 'f1') = struct_extract(struct_pack(f1 := CAST(1 AS BIGINT), f2 := 'a'), 'f1')) AND (struct_extract(struct_pack(f1 := \"x1\", f2 := 'a'), 'f2') = struct_extract(struct_pack(f1 := CAST(1 AS BIGINT), f2 := 'a'), 'f2'))) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "UPPER of ß raises special_casing",
             query: "SELECT UPPER('a\u{df}') AS r FROM input ORDER BY ordinal",
             expected_select: "error('special_casing: UPPER of a character DuckDB cases otherwise')",

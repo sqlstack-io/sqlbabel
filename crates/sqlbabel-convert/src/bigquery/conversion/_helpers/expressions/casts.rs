@@ -19,6 +19,7 @@ use crate::bigquery::conversion::_helpers::functions::arrays::retyped;
 use crate::bigquery::conversion::_helpers::functions::formats::{cast_formatted, cast_parsed};
 use crate::bigquery::conversion::_helpers::functions::json::json_literal;
 use crate::bigquery::conversion::_helpers::functions::strings::formatted;
+use crate::bigquery::conversion::_helpers::functions::structs::struct_cast;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
 };
@@ -27,7 +28,7 @@ use crate::bigquery::conversion::_helpers::support::numbers::{
 };
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
-    field, flag, node_kind, refused, understood,
+    field, flag, list, node_kind, refused, understood,
 };
 use crate::bigquery::conversion::constants::{
     BOOLEAN_TEXT_ERROR, CAST_FORMAT_CONSTRUCT, CAST_FORMAT_LENIENT_DIVERGENCE, CAST_FORMAT_SYNTAX,
@@ -35,7 +36,7 @@ use crate::bigquery::conversion::constants::{
     NONFINITE_ERROR, NUMBER_FORMAT_SYNTAX, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, SPACE_CLASS,
     TRY_CAST_KIND, UTF8_ERROR,
 };
-use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
+use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, StructShape};
 
 /// A DATETIME, TIME or TIMESTAMP as BigQuery writes it: a fraction of 3 digits when whole milliseconds, 6 otherwise, none when whole seconds; a TIMESTAMP in UTC with `+00`.
 fn temporal_text(value: &Emitted) -> Emitted {
@@ -114,6 +115,20 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             "cast",
             "the literal's own type differs from the type it is cast to".to_owned(),
         ));
+    }
+    if matches!(target, BigqueryType::Struct(_)) {
+        if !field(node, "format").is_null() || kind == TRY_CAST_KIND {
+            return Err(refused(
+                "cast",
+                "no rule casts to a STRUCT with SAFE_CAST or a FORMAT clause".to_owned(),
+            ));
+        }
+        return struct_cast(
+            field(node, "this"),
+            target,
+            !field(node, "inferred_type").is_null(),
+            site,
+        );
     }
     let value = expression(field(node, "this"), site)?;
     if !field(node, "format").is_null() {
@@ -200,9 +215,23 @@ fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
     let data_type = understood(
         node,
         "data_type",
-        &["data_type", "timezone", "element_type"],
+        &["data_type", "timezone", "element_type", "fields", "nested"],
     )?;
     match field(data_type, "data_type").as_str() {
+        Some("struct") => {
+            let fields = list(data_type, "fields")
+                .iter()
+                .map(|item| {
+                    let item = understood(item, "struct_field", &["name", "data_type"])?;
+                    let name = item.get("name").and_then(Value::as_str).map(str::to_owned);
+                    Ok((name, target_type(field(item, "data_type"))?))
+                })
+                .collect::<Result<Vec<_>, Refusal>>()?;
+            match fields.is_empty() {
+                true => Err(refused("cast", "a STRUCT type without fields".to_owned())),
+                false => Ok(StructShape::of(fields)),
+            }
+        }
         Some("date") => Ok(BigqueryType::Date),
         Some("time") => Ok(BigqueryType::Time),
         Some("timestamp") => Ok(match flag(data_type, "timezone") {

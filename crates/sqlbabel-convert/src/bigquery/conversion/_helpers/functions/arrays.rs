@@ -8,6 +8,7 @@ use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::functions::json::json_subscript;
 use crate::bigquery::conversion::_helpers::functions::strings::{pairs, unhexed};
+use crate::bigquery::conversion::_helpers::functions::structs::field_at;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
 };
@@ -19,7 +20,7 @@ use crate::bigquery::conversion::constants::{
     ARRAY_EMPTY_ERRORS, ARRAY_INDEX_OVERFLOW_ERROR, ARRAY_INDEX_UNDERFLOW_ERROR,
     ARRAY_NULL_ELEMENT_ERROR, ARRAY_RULE, ASCII_VALUE_ERROR, CODE_POINT_ERROR,
     GENERATE_ARRAY_STEP_ERROR, RANGE_BUCKET_NAN_ERROR, RANGE_BUCKET_NULL_ERROR,
-    RANGE_BUCKET_ORDER_ERROR,
+    RANGE_BUCKET_ORDER_ERROR, STRUCT_RULE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -219,6 +220,23 @@ pub(crate) fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
         _ => ("OFFSET", field(node, "index"), true),
     };
     let index = expression(index, site)?;
+    if let BigqueryType::Struct(shape) = array.data_type {
+        let first = i64::from(matches!(wrapper, "ORDINAL" | "SAFE_ORDINAL"));
+        let position = match (bare, index.constant.as_ref()) {
+            (false, Some(Constant::Int(value))) => usize::try_from(value - first)
+                .ok()
+                .filter(|position| *position < shape.fields.len()),
+            _ => None,
+        };
+        let Some(position) = position else {
+            return Err(outside(
+                "subscript",
+                "BigQuery reads a STRUCT field only at a literal position within it".to_owned(),
+            ));
+        };
+        let _rule = site.log.rule(STRUCT_RULE);
+        return Ok(field_at(&array, position));
+    }
     if array.data_type == BigqueryType::Json && bare {
         return json_subscript(&array, &index, site);
     }
