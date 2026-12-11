@@ -68,3 +68,74 @@ fn given_databricks_typeof_of_an_aggregate_when_converting_then_the_query_still_
         );
     }
 }
+
+#[test]
+fn given_a_minus_on_an_integer_literal_when_converting_then_the_literal_is_typed_as_spark_reads_the_signed_number()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "-2147483648 is an INT, as the minus is part of the literal",
+            sql: "SELECT typeof(-2147483648) AS r",
+            expected_value: "Text(\"int\")",
+        },
+        ChainValueTestCase {
+            description: "-2147483649 is past INT, so a BIGINT",
+            sql: "SELECT typeof(-2147483649) AS r",
+            expected_value: "Text(\"bigint\")",
+        },
+        ChainValueTestCase {
+            description: "-9223372036854775808 is a BIGINT",
+            sql: "SELECT typeof(-9223372036854775808) AS r",
+            expected_value: "Text(\"bigint\")",
+        },
+        ChainValueTestCase {
+            description: "-9223372036854775809 is past BIGINT, so a DECIMAL of scale 0",
+            sql: "SELECT typeof(-9223372036854775809) AS r",
+            expected_value: "Text(\"decimal(19,0)\")",
+        },
+        ChainValueTestCase {
+            description: "a minus on a parenthesised 2147483648 negates a BIGINT",
+            sql: "SELECT typeof(-(2147483648)) AS r",
+            expected_value: "Text(\"bigint\")",
+        },
+        ChainValueTestCase {
+            description: "-2147483648 + 1 stays in INT",
+            sql: "SELECT -2147483648 + 1 AS r",
+            expected_value: "Int(-2147483647)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_arithmetic_past_a_signed_literal_type_when_run_then_duckdb_raises_as_databricks_does() {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "-2147483648 - 1 overflows INT",
+            sql: "SELECT -2147483648 - 1 AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "-9223372036854775808 - 1 overflows BIGINT",
+            sql: "SELECT -9223372036854775808 - 1 AS r",
+            expected_value: "Out of Range",
+        },
+    ];
+    for test_case in test_cases {
+        let result = databricks_column(test_case.sql);
+        assert!(
+            result
+                .as_ref()
+                .is_err_and(|error| error.contains(test_case.expected_value)),
+            "{}: {result:?}",
+            test_case.description
+        );
+    }
+}

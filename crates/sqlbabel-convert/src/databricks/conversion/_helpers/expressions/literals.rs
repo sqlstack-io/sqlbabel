@@ -332,12 +332,20 @@ fn array_text(source: &Emitted) -> Emitted {
     )
 }
 
-/// A unary minus; on a literal number it folds into the literal, typed by its digits alone, and a STRING column is read as DOUBLE first.
-pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
+/// A unary minus; on a literal number it folds into the literal, typed as the signed literal Spark's grammar reads where the minus is `signed`, written on the literal, and as the operand otherwise, `-(2147483648)` a BIGINT; a STRING column is read as DOUBLE first.
+pub(crate) fn negated(operand: Emitted, signed: bool) -> Result<Emitted, Refusal> {
     let operand = as_number(operand, DatabricksType::Double);
     match (&operand.literal, operand.data_type) {
-        (Some(Literal::Number(digits)), _) if !digits.starts_with('-') => {
-            number(&format!("-{digits}"))
+        (Some(Literal::Number(digits)), data_type) if !digits.starts_with('-') => {
+            let folded = number(&format!("-{digits}"))?;
+            Ok(match signed || folded.data_type == data_type {
+                true => folded,
+                false => Emitted {
+                    sql: format!("CAST(-{digits} AS {})", data_type.duckdb_name()),
+                    data_type,
+                    ..folded
+                },
+            })
         }
         (_, data_type) if data_type.is_numeric() || data_type.is_ansi_interval() => {
             Ok(typed(format!("(- {})", operand.sql), data_type))
@@ -352,7 +360,7 @@ pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
     }
 }
 
-/// A number typed as Databricks types it, `-2147483648` a negated BIGINT and a whole number past BIGINT a DECIMAL of scale 0: INT, BIGINT, DECIMAL or DOUBLE.
+/// A number typed as Databricks types it, the sign part of the literal as in Spark's grammar (`MINUS? INTEGER_VALUE`), so `-2147483648` is an INT, `-9223372036854775808` a BIGINT and a whole number past BIGINT a DECIMAL of scale 0: INT, BIGINT, DECIMAL or DOUBLE.
 fn number(value: &str) -> Result<Emitted, Refusal> {
     let digits = value.strip_prefix('-').unwrap_or(value);
     let (mantissa, exponent) = match digits.split_once(['e', 'E']) {
@@ -387,9 +395,10 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
         });
     }
     if !mantissa.contains('.') {
+        let magnitude = |max: u64| max + u64::from(value.starts_with('-'));
         let data_type = match whole.parse::<u64>() {
-            Ok(number) if number <= i32::MAX as u64 => Some(DatabricksType::Int),
-            Ok(number) if number <= i64::MAX as u64 => Some(DatabricksType::BigInt),
+            Ok(number) if number <= magnitude(i32::MAX as u64) => Some(DatabricksType::Int),
+            Ok(number) if number <= magnitude(i64::MAX as u64) => Some(DatabricksType::BigInt),
             _ => None,
         };
         if let Some(data_type) = data_type {
