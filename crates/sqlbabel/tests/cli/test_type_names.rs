@@ -99,6 +99,11 @@ fn given_a_minus_on_an_integer_literal_when_converting_then_the_literal_is_typed
             expected_value: "Text(\"bigint\")",
         },
         ChainValueTestCase {
+            description: "a minus on a small negative literal stays in INT",
+            sql: "SELECT - -5 AS r",
+            expected_value: "Int(5)",
+        },
+        ChainValueTestCase {
             description: "-2147483648 + 1 stays in INT",
             sql: "SELECT -2147483648 + 1 AS r",
             expected_value: "Int(-2147483647)",
@@ -120,6 +125,21 @@ fn given_arithmetic_past_a_signed_literal_type_when_run_then_duckdb_raises_as_da
         ChainValueTestCase {
             description: "-2147483648 - 1 overflows INT",
             sql: "SELECT -2147483648 - 1 AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "a minus on -2147483648 overflows INT",
+            sql: "SELECT - -2147483648 AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "a minus on a parenthesised -2147483648 overflows INT",
+            sql: "SELECT -(-2147483648) AS r",
+            expected_value: "Out of Range",
+        },
+        ChainValueTestCase {
+            description: "a minus on -9223372036854775808 overflows BIGINT",
+            sql: "SELECT - -9223372036854775808 AS r",
             expected_value: "Out of Range",
         },
         ChainValueTestCase {

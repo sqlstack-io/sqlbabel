@@ -332,7 +332,7 @@ fn array_text(source: &Emitted) -> Emitted {
     )
 }
 
-/// A unary minus; on a literal number it folds into the literal, typed as the signed literal Spark's grammar reads where the minus is `signed`, written on the literal, and as the operand otherwise, `-(2147483648)` a BIGINT; a STRING column is read as DOUBLE first.
+/// A unary minus; on a literal number it folds into the literal, typed as the signed literal Spark's grammar reads where the minus is `signed`, written on the literal, and as the operand otherwise, `-(2147483648)` a BIGINT; on a negative INT or BIGINT literal it subtracts from 0, which DuckDB keeps in the type and raises on overflow as Databricks does, where it would fold `-` of a constant into a wider type; a STRING column is read as DOUBLE first.
 pub(crate) fn negated(operand: Emitted, signed: bool) -> Result<Emitted, Refusal> {
     let operand = as_number(operand, DatabricksType::Double);
     match (&operand.literal, operand.data_type) {
@@ -346,6 +346,9 @@ pub(crate) fn negated(operand: Emitted, signed: bool) -> Result<Emitted, Refusal
                     ..folded
                 },
             })
+        }
+        (Some(Literal::Number(_)), data_type @ (DatabricksType::Int | DatabricksType::BigInt)) => {
+            Ok(typed(format!("(0 - {})", operand.sql), data_type))
         }
         (_, data_type) if data_type.is_numeric() || data_type.is_ansi_interval() => {
             Ok(typed(format!("(- {})", operand.sql), data_type))
