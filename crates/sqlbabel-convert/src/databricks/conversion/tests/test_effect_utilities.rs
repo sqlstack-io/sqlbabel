@@ -329,6 +329,52 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "ANSI mode set to the value a session starts with changes nothing, so a later statement converts",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["SET ansi_mode = TRUE", "INSERT INTO t VALUES (1)"],
+            expected_statements: &["CHECKPOINT", "INSERT INTO \"t\" VALUES (1)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "the time parser policy at its start value CORRECTED still refuses a later statement, as no rule reads the patterns it governs",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "SET LEGACY_TIME_PARSER_POLICY = CORRECTED",
+                "INSERT INTO t VALUES (1)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "after SET LEGACY_TIME_PARSER_POLICY changed how Databricks evaluates it",
+        },
+        EffectTestCase {
+            description: "ANSI mode set back to its start value restores the default, so a later statement converts",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "SET ANSI_MODE = TRUE",
+                "INSERT INTO t VALUES (1)",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "INSERT INTO \"t\" VALUES (1)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a bare SET and SET -v list settings and change nothing, where the case does not read them",
+            setup: &[],
+            statements: &["SET", "SET -v"],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "unsetting a query tag the session holds removes it and changes nothing on DuckDB",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "SET QUERY_TAGS['k'] = 'v'",
+                "SET QUERY_TAGS['k'] = UNSET",
+                "INSERT INTO t VALUES (3)",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "INSERT INTO \"t\" VALUES (3)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "RESET TIMEZONE sets DuckDB to the zone a Databricks session starts in",
             setup: &[],
             statements: &["SET TIME ZONE 'America/New_York'", "RESET TIMEZONE"],
@@ -741,6 +787,54 @@ fn given_informational_keys_and_rejected_statements_when_converted_then_they_cha
                     .collect::<Vec<String>>(),
                 true,
             ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_session_listings_a_case_reads_when_converted_then_they_are_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "a bare SET whose listed settings the case reads is refused, as no rule lists them",
+            setup: &[],
+            statements: &["SET"],
+            expected_statements: &[],
+            expected_refusal: "no rule lists the settings of a Databricks session",
+        },
+        EffectTestCase {
+            description: "SET -v whose listed settings the case reads is refused, as no rule lists them",
+            setup: &[],
+            statements: &["SET -v"],
+            expected_statements: &[],
+            expected_refusal: "no rule lists the settings of a Databricks session",
+        },
+        EffectTestCase {
+            description: "unsetting a query tag where the case reads what the SET returns is refused, as no recording shows it",
+            setup: &["SET QUERY_TAGS['k'] = 'v'"],
+            statements: &["SET QUERY_TAGS['k'] = UNSET"],
+            expected_statements: &[],
+            expected_refusal: "no recording shows SET QUERY_TAGS of UNSET",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let reason = analyze_effect((&setup, &statements), &[], true)
+            .err()
+            .map(|refusal| refusal.reason)
+            .unwrap_or_default();
+        assert!(
+            reason.contains(test_case.expected_refusal),
             "{}: {reason}",
             test_case.description
         );
