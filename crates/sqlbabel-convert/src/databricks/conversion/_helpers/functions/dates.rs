@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 use sqlbabel_blocks::raises::main::raised::raised;
-use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
+use sqlbabel_diagnostics::failures::constants::{ARGUMENT_REJECTED, STATEMENT_UNSUPPORTED};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::clocks::constants::CLOCK_PRECISION;
@@ -26,16 +26,40 @@ use crate::databricks::conversion::constants::{
     EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, EXTRACT_KIND, FIELD_BOUNDS_ERROR,
     INT_RANGE, INT_SPAN, INVALID_TIMESTAMP_ERROR, ISO_DATE_FORMAT, JAVA_YEAR_MAX,
     MAKE_TIME_SECONDS_PRECISION, MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND,
-    MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT,
-    PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE,
-    SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION,
-    TIME_READING_ERROR, TIME_ROUNDING_ERROR, TIME_TRUNC_UNITS, TIME_UNIT_ERROR,
-    TIME_UNIT_SPELLING_ERROR, TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR,
-    TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR,
-    UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR,
-    UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
+    MONTHS_BETWEEN_SCALE, NANOS_DISABLED_ERROR, NANOS_PER_MICRO, NANOS_PER_SECOND,
+    NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY,
+    SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS,
+    TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION, TIME_READING_ERROR, TIME_ROUNDING_ERROR,
+    TIME_TRUNC_UNITS, TIME_UNIT_ERROR, TIME_UNIT_SPELLING_ERROR, TIMELESS_TEXT_ERROR,
+    TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS,
+    UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999,
+    UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, IntervalField, Literal};
+
+/// The rewrite of the function `name` Databricks runs only with a session feature enabled.
+pub(crate) fn feature_rewrite(name: &str) -> Option<Rewrite> {
+    match name {
+        "TIMESTAMP_NANOS" => Some(nanos_disabled),
+        _ => None,
+    }
+}
+
+/// `TIMESTAMP_NANOS(n)` of an integer or DECIMAL in a session that starts without nanosecond timestamps: raising FEATURE_NOT_ENABLED as Databricks does before reading any row.
+fn nanos_disabled(values: &[Emitted]) -> Option<Emitted> {
+    let [count] = values else { return None };
+    match count.data_type.is_integral() || matches!(count.data_type, DatabricksType::Decimal { .. })
+    {
+        true => Some(typed(
+            format!(
+                "CAST({} AS TIMESTAMP)",
+                raised(&format!("{STATEMENT_UNSUPPORTED}: {NANOS_DISABLED_ERROR}"))
+            ),
+            DatabricksType::Timestamp,
+        )),
+        false => None,
+    }
+}
 
 /// The rewrite of the date function `name`; DAYOFWEEK counts from Sunday = 1, WEEKDAY from Monday = 0, weeks as ISO 8601.
 pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {

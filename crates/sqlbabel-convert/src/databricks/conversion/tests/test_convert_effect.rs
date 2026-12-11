@@ -480,6 +480,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "after SET LEGACY_TIME_PARSER_POLICY changed how Databricks evaluates it",
         },
         EffectTestCase {
+            description: "enabling nanosecond timestamps, whose TIMESTAMP_NANOS no recording shows, is refused at the SET",
+            setup: &[],
+            statements: &["SET spark.sql.timestampNanosTypes.enabled = true"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts the setting `spark.sql.timestampNanosTypes.enabled`",
+        },
+        EffectTestCase {
             description: "a session collation other than UTF8_LCASE or UTF8_BINARY is refused",
             setup: &[],
             statements: &["SET COLLATION UNICODE_CI"],

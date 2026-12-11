@@ -13,7 +13,7 @@ use crate::databricks::conversion::_helpers::functions::arrays::{
     array_length_rewrite, array_rewrite,
 };
 use crate::databricks::conversion::_helpers::functions::dates::{
-    date_plus_days, date_rewrite, epoch_bounded,
+    date_plus_days, date_rewrite, epoch_bounded, feature_rewrite,
 };
 use crate::databricks::conversion::_helpers::functions::digests::digest_rewrite;
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
@@ -49,8 +49,8 @@ use crate::databricks::conversion::constants::{
     EPOCH_FUNCTIONS, EPOCH_RANGE, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES,
     GEOMETRY_RULE, INDEX_RULE, INT_COUNT_ERROR, IP_RULE, JAVA_DOUBLE_DIGITS, JAVA_DOUBLE_FUNCTIONS,
     LPAD_FUNCTION, LPAD_WINDOW, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE,
-    REGEX_RULE, REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS,
-    STRING_FUNCTION_RULE, STRUCT_RULE, UNIX_DATE_FUNCTION,
+    REGEX_RULE, REWRITE_RULE, SESSION_FEATURE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS,
+    SHA2_SHA256_BITS, STRING_FUNCTION_RULE, STRUCT_RULE, UNIX_DATE_FUNCTION,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 use crate::databricks::zones::constants::ZONE_RULES_DIVERGENCE;
@@ -63,7 +63,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 23] = [
+    let families: [(&str, Family); 24] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -87,6 +87,7 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (RAISE_RULE, raise_rewrite),
         (IP_RULE, ip_rewrite),
         (GEOMETRY_RULE, geometry_rewrite),
+        (SESSION_FEATURE_RULE, feature_rewrite),
     ];
     for (rule, family) in families {
         if let Some(rewrite) = family(name) {

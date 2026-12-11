@@ -145,6 +145,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("NOT_SUPPORTED_WITH_DB_SQL", ErrorKind::Unsupported),
+    ("FEATURE_NOT_ENABLED", ErrorKind::Unsupported),
     ("TRANSACTION_NOT_SUPPORTED", ErrorKind::Unsupported),
     ("DELTA_OPERATION_NOT_ALLOWED_DETAIL", ErrorKind::Unsupported),
     ("UNSUPPORTED_MANAGED_TABLE_CREATION", ErrorKind::Unsupported),
