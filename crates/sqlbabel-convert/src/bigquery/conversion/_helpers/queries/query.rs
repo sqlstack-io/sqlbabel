@@ -10,6 +10,7 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::functions::arrays::written;
 use crate::bigquery::conversion::_helpers::functions::collation::{collate, collated_item};
+use crate::bigquery::conversion::_helpers::functions::user_functions::{calls_aggregate, table_call};
 use crate::bigquery::conversion::_helpers::functions::windows::{refined, specification};
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::queries::grouping::{
@@ -17,7 +18,7 @@ use crate::bigquery::conversion::_helpers::queries::grouping::{
 };
 use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
 use crate::bigquery::conversion::_helpers::queries::relations::{joined, unnested};
-use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site, UserFunction};
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
@@ -37,6 +38,10 @@ type SelectItems = (Vec<(String, Emitted)>, Vec<bool>);
 pub(crate) struct Context<'a> {
     pub(crate) log: &'a ProvenanceLog,
     pub(crate) relations: &'a [Relation],
+    /// The SQL functions the effect case made.
+    pub(crate) functions: &'a [UserFunction],
+    /// The parameters of the table function whose body the query is, which its query block reads before its columns.
+    pub(crate) parameters: &'a [(String, Emitted)],
     /// The scope of the query block around a subquery in one of its expressions, which only the subquery's WHERE clause reads.
     pub(crate) outer: Option<&'a Scope>,
     /// Whether the outputs are written as the result, where BigQuery writes a NULL array as an empty one.
@@ -78,6 +83,8 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
     let cx = Context {
         log,
         relations: &relations,
+        functions: &[],
+        parameters: &[],
         outer: None,
         top: true,
     };
@@ -88,7 +95,7 @@ pub(crate) fn statement(node: &Value, log: &ProvenanceLog) -> Result<(String, Co
 /// The DuckDB SQL of a query an effect statement runs and its columns: it reads the tables `relations` names, then each table its own WITH clause names after them; its outputs are written as stored, a NULL array as an empty one.
 pub(crate) fn query_over(
     node: &Value,
-    relations: &[Relation],
+    (relations, functions, parameters): (&[Relation], &[UserFunction], &[(String, Emitted)]),
     log: &ProvenanceLog,
 ) -> Result<(String, Columns), Refusal> {
     let mut node = node.clone();
@@ -100,6 +107,8 @@ pub(crate) fn query_over(
             let cx = Context {
                 log,
                 relations: &relations,
+                functions,
+                parameters,
                 outer: None,
                 top: false,
             };
@@ -111,6 +120,8 @@ pub(crate) fn query_over(
     let cx = Context {
         log,
         relations: &relations,
+        functions,
+        parameters,
         outer: None,
         top: true,
     };
@@ -201,6 +212,8 @@ pub(crate) fn select(
     };
     let mut scope = Scope {
         relations: cx.relations.to_vec(),
+        functions: cx.functions.to_vec(),
+        variables: cx.parameters.to_vec(),
         ..Scope::default()
     };
     if let Some(source) = &source {
@@ -460,7 +473,7 @@ fn select_items(
             }
             mark = usize::MAX;
         } else {
-            keyed.push(groups_under_all(item));
+            keyed.push(groups_under_all(item) && !calls_aggregate(item, &site.scope.functions));
             let unnamed = !matches!(node_kind(item), Some(("alias" | "column", _)));
             match unnamed && !top {
                 true => {
@@ -727,6 +740,11 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
         return Ok(source);
     }
     if let [source] = list(payload, "expressions")
+        && let Some(source) = table_call(source, cx)
+    {
+        return source;
+    }
+    if let [source] = list(payload, "expressions")
         && let Some(("subquery", subquery)) = node_kind(source)
     {
         let subquery = understood(subquery, "subquery", &["this", "alias"])?;
@@ -968,6 +986,8 @@ fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<(String, Vec<Relat
         let cx = Context {
             log,
             relations: &relations,
+            functions: &[],
+            parameters: &[],
             outer: None,
             top: false,
         };

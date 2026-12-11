@@ -45,6 +45,12 @@ pub const SPECIAL_FLOATS: [(&str, f64); 3] = [
     ("-Infinity", f64::NEG_INFINITY),
 ];
 /// The kinds of BigQuery runtime errors by how their message starts.
+/// The start of BigQuery's error for a value a parameterized column's limit rejects: `Field <name>: ` before the column's type.
+pub const COLUMN_LIMIT_START: &str = "Field ";
+/// The parameterized types whose limits BigQuery checks when writing a column, each as its error names it before its parameters.
+pub const LIMITED_TYPES: &[&str] = &["STRING(", "BYTES(", "NUMERIC(", "BIGNUMERIC("];
+/// What follows a limited type's parameters in its error: a STRING or BYTES length, or a NUMERIC or BIGNUMERIC precision and scale.
+pub const LIMIT_FRAGMENTS: &[&str] = &[") has maximum length ", ") has precision "];
 pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("division by zero", ErrorKind::DivisionByZero),
     ("Integer Overflow", ErrorKind::NumericOverflow),

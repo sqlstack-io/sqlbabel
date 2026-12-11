@@ -6,17 +6,20 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::effects::alter::alter;
 use crate::bigquery::conversion::_helpers::effects::catalog::{
-    Catalog, Column, Name, Relation, relation_name, written,
+    Catalog, Column, Limit, Name, Relation, relation_name, written,
 };
+use crate::bigquery::conversion::_helpers::effects::functions::{create_function, drop_function};
 use crate::bigquery::conversion::_helpers::effects::rows::rows_statement;
 use crate::bigquery::conversion::_helpers::expressions::casts::target_type;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{coerced, expression};
 use crate::bigquery::conversion::_helpers::queries::query::query_over;
-use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site, UserFunction};
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::{DDL_RULE, DEFAULT_DATASET, TRANSACTION_RULE};
+use crate::bigquery::conversion::constants::{
+    DDL_RULE, DEFAULT_DATASET, NUMERIC_COLUMN_SCALE, NUMERIC_INTEGER_DIGITS, TRANSACTION_RULE,
+};
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// The DuckDB SQL of one statement, the catalog changed as it changes BigQuery's.
@@ -56,7 +59,12 @@ pub(crate) fn effect_statement(
                 "create_table" => create_table(payload, catalog, log),
                 "create_view" => create_view(payload, catalog, log),
                 "create_schema" => create_schema(payload, catalog),
+                "create_object" => create_function(payload, catalog, log),
                 "drop_table" | "drop_view" => drop_relation(kind, payload, catalog),
+                "drop_function" => drop_function(kind, payload, catalog),
+                "drop_object" if payload.get("kind").and_then(Value::as_str) == Some("TABLE FUNCTION") => {
+                    drop_function(kind, payload, catalog)
+                }
                 "drop_object" => drop_schema(payload, catalog),
                 "alter_object" => alter(payload, catalog, log),
                 _ => Err(refused(kind, format!("no rule converts a {kind} statement"))),
@@ -165,7 +173,7 @@ fn create_table(
             return Ok(format!("{head} ({})", definitions.join(", ")));
         }
         (query, Value::Null, []) if list(table, "columns").is_empty() => {
-            let (sql, columns) = query_over(query, &catalog.readable(), log)?;
+            let (sql, columns) = query_over(query, (&catalog.readable(), &catalog.functions, &[]), log)?;
             stored_types(&columns)?;
             (format!("{head} AS {sql}"), columns)
         }
@@ -205,6 +213,7 @@ fn create_table(
             data_type,
             required: false,
             default: None,
+            limit: None,
         })
         .collect();
     catalog.remove(&name);
@@ -217,11 +226,11 @@ fn copied(source: &Relation) -> Result<(), Refusal> {
     match source
         .columns
         .iter()
-        .any(|column| column.required || column.default.is_some())
+        .any(|column| column.required || column.default.is_some() || column.limit.is_some())
     {
         true => Err(refused(
             "create_table",
-            "no rule copies a table with NOT NULL or default columns".to_owned(),
+            "no rule copies a table with NOT NULL, default or parameterized columns".to_owned(),
         )),
         false => Ok(()),
     }
@@ -250,7 +259,7 @@ fn stored_types(columns: &Columns) -> Result<(), Refusal> {
 }
 
 /// Whether a column of `data_type` stores on DuckDB what BigQuery stores: a scalar type other than JSON, INTERVAL and RANGE.
-fn storable(data_type: BigqueryType) -> bool {
+pub(crate) fn storable(data_type: BigqueryType) -> bool {
     use BigqueryType::{
         Bool, Bytes, Date, Datetime, Float64, Int64, Numeric, String, Time, Timestamp,
     };
@@ -268,23 +277,70 @@ pub(crate) fn column(node: &Value, log: &ProvenanceLog) -> Result<Column, Refusa
         &["name", "data_type", "nullable", "default", "constraint_order"],
     )?;
     let name = identifier(field(def, "name"))?;
-    let data_type = target_type(field(def, "data_type"))?;
+    let (node, limit) = limited(field(def, "data_type"))?;
+    let data_type = target_type(&node)?;
     if !storable(data_type) {
         return Err(refused(
             "column_def",
             format!("no rule stores a {} column", data_type.name()),
         ));
     }
-    let default = match field(def, "default") {
-        Value::Null => None,
-        node => Some(default_value(node, data_type, log)?),
+    let default = match (field(def, "default"), limit) {
+        (Value::Null, _) => None,
+        (_, Some(_)) => {
+            return Err(refused(
+                "column_def",
+                "no rule converts a default of a parameterized column".to_owned(),
+            ));
+        }
+        (node, None) => Some(default_value(node, data_type, log)?),
     };
     Ok(Column {
         name,
         data_type,
         required: field(def, "nullable") == &Value::Bool(false),
         default,
+        limit,
     })
+}
+
+/// A column's type node without its parameters, and the limit they set: a length of STRING or BYTES, or a precision and scale of NUMERIC within BigQuery's bounds. Parameters of any other type are left on the node, whose conversion refuses them.
+fn limited(node: &Value) -> Result<(Value, Option<Limit>), Refusal> {
+    let mut node = node.clone();
+    let wrapped = node.get("data_type").is_some_and(Value::is_object);
+    let payload = match wrapped {
+        true => node.get_mut("data_type").and_then(Value::as_object_mut),
+        false => node.as_object_mut(),
+    };
+    let Some(payload) = payload else {
+        return Ok((node, None));
+    };
+    let number = |payload: &serde_json::Map<String, Value>, key: &str| payload.get(key).and_then(Value::as_u64);
+    let limit = match payload.get("data_type").and_then(Value::as_str) {
+        Some("string" | "var_binary") => match number(payload, "length") {
+            Some(0) => return Err(outside("column_def", "BigQuery rejects a length of 0".to_owned())),
+            length => length.map(Limit::Length),
+        },
+        Some("decimal") => match (number(payload, "precision"), number(payload, "scale")) {
+            (None, None) => None,
+            (Some(precision), scale) => {
+                let scale = scale.unwrap_or(0);
+                if scale > NUMERIC_COLUMN_SCALE || precision <= scale || precision - scale > NUMERIC_INTEGER_DIGITS {
+                    return Err(outside(
+                        "column_def",
+                        format!("BigQuery rejects NUMERIC({precision}, {scale})"),
+                    ));
+                }
+                Some(Limit::Digits { precision, scale })
+            }
+            (None, Some(_)) => return Err(refused("column_def", "a scale without a precision".to_owned())),
+        },
+        _ => return Ok((node, None)),
+    };
+    for key in ["length", "precision", "scale"] {
+        payload.remove(key);
+    }
+    Ok((node, limit))
 }
 
 /// A column's default: a value known when converting, of a type BigQuery assigns to the column.
@@ -293,7 +349,7 @@ pub(crate) fn default_value(
     data_type: BigqueryType,
     log: &ProvenanceLog,
 ) -> Result<Emitted, Refusal> {
-    let value = constant(node, log)?;
+    let value = constant(node, &[], log)?;
     match value.constant {
         Some(_) => assigned(&value, data_type, "default"),
         None => Err(refused(
@@ -303,9 +359,16 @@ pub(crate) fn default_value(
     }
 }
 
-/// `node` read with no columns in scope.
-pub(crate) fn constant(node: &Value, log: &ProvenanceLog) -> Result<Emitted, Refusal> {
-    let scope = Scope::default();
+/// `node` read with no columns in scope, calling only `functions` of those the case made.
+pub(crate) fn constant(
+    node: &Value,
+    functions: &[UserFunction],
+    log: &ProvenanceLog,
+) -> Result<Emitted, Refusal> {
+    let scope = Scope {
+        functions: functions.to_vec(),
+        ..Scope::default()
+    };
     expression(
         node,
         Site {
@@ -348,9 +411,20 @@ pub(crate) fn assigned(
 
 /// A column as DuckDB defines it.
 pub(crate) fn definition(column: &Column) -> String {
-    let mut sql = format!("{} {}", quoted(&column.name), column.data_type.duckdb_name());
+    let name = quoted(&column.name);
+    let mut sql = format!("{name} {}", column.data_type.duckdb_name());
     if column.required {
         sql.push_str(" NOT NULL");
+    }
+    match column.limit {
+        Some(Limit::Length(length)) => {
+            let measure = ["length", "octet_length"][usize::from(column.data_type == BigqueryType::Bytes)];
+            sql.push_str(&format!(" CHECK ({measure}({name}) <= {length})"));
+        }
+        Some(Limit::Digits { precision, scale }) if precision - scale < NUMERIC_INTEGER_DIGITS => {
+            sql.push_str(&format!(" CHECK (abs({name}) < 1{})", "0".repeat((precision - scale) as usize)));
+        }
+        Some(Limit::Digits { .. }) | None => {}
     }
     if let Some(default) = &column.default {
         sql.push_str(&format!(" DEFAULT {}", default.sql));
@@ -471,8 +545,9 @@ fn create_view(
         (None, _, _) => {}
     }
     let query = field(view, "query");
-    let (sql, columns) = query_over(query, &catalog.readable(), log)?;
+    let (sql, columns) = query_over(query, (&catalog.readable(), &catalog.functions, &[]), log)?;
     let mut relation = Relation::new(name.clone(), true, Vec::new());
+    relation.unreadable = names_unqualified(query);
     relation.columns = columns
         .into_iter()
         .map(|(name, data_type)| Column {
@@ -480,6 +555,7 @@ fn create_view(
             data_type,
             required: false,
             default: None,
+            limit: None,
         })
         .collect();
     relation.reads = names_read(query, catalog)?;
@@ -557,6 +633,16 @@ fn drop_schema(payload: &Value, catalog: &mut Catalog) -> Result<String, Refusal
         .filter(|relation| relation.dataset == dataset)
         .map(|relation| (relation.dataset.clone(), relation.name.clone()))
         .collect();
+    if catalog
+        .functions
+        .iter()
+        .any(|function| function.dataset.as_deref() == Some(dataset.as_str()))
+    {
+        return Err(refused(
+            "drop_object",
+            format!("no rule drops `{dataset}`, which holds functions"),
+        ));
+    }
     if !held.is_empty() && !cascade {
         return Err(outside(
             "drop_object",
@@ -657,6 +743,20 @@ pub(crate) fn names_read(node: &Value, catalog: &Catalog) -> Result<Vec<Name>, R
         }
     }
     Ok(names)
+}
+
+/// Whether `node` names a table without its dataset, other than a common table it names: BigQuery makes a view or persistent function whose query does, then rejects every read or call of it.
+pub(crate) fn names_unqualified(node: &Value) -> bool {
+    let mut common: Vec<String> = Vec::new();
+    let mut tables: Vec<&Value> = Vec::new();
+    collect(node, &mut common, &mut tables);
+    tables.iter().any(|table| {
+        field_of(table, "schema").is_null()
+            && field_of(table, "name")
+                .get("name")
+                .and_then(Value::as_str)
+                .is_none_or(|name| !common.iter().any(|cte| cte.eq_ignore_ascii_case(name)))
+    })
 }
 
 /// The names of common tables and the table nodes under `node`: a `table` whose `name` is an identifier node, unlike a column's qualifier.

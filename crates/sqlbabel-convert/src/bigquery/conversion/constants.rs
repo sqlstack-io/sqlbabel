@@ -614,6 +614,10 @@ pub const JSON_LENIENT_ERROR: &str =
 pub const DDL_RULE: &str = "bigquery.ddl";
 /// The rule converting INSERT, UPDATE, DELETE, MERGE and TRUNCATE TABLE.
 pub const DML_RULE: &str = "bigquery.dml";
+/// The most digits after the point of a NUMERIC, which a NUMERIC(P, S) column's S may not pass.
+pub const NUMERIC_COLUMN_SCALE: u64 = 9;
+/// The most integer digits of a NUMERIC, which a NUMERIC(P, S) column's P - S may not pass; DuckDB's DECIMAL(38, 9) holds no more.
+pub const NUMERIC_INTEGER_DIGITS: u64 = 29;
 /// The rule converting BEGIN, COMMIT and ROLLBACK.
 pub const TRANSACTION_RULE: &str = "bigquery.transaction";
 /// The rule converting a description set with OPTIONS to a DuckDB comment.

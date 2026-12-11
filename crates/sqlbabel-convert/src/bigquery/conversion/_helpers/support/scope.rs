@@ -1,12 +1,55 @@
 //! What an expression can see: the columns of the relation it reads and the variables `WITH(...)` binds.
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_builtin_function;
 
 use crate::bigquery::conversion::_helpers::support::tree::quoted;
+use crate::bigquery::conversion::constants::DEFAULT_DATASET;
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// A relation's columns: the name as defined, and the BigQuery type.
 pub(crate) type Columns = Vec<(String, BigqueryType)>;
+
+/// A SQL function the effect case made, which a call reads as a DuckDB macro of the same name.
+#[derive(Clone, Debug)]
+pub(crate) struct UserFunction {
+    /// A persistent function's dataset; `None` for a TEMP function.
+    pub(crate) dataset: Option<String>,
+    pub(crate) name: String,
+    /// Each parameter's name and type, in order.
+    pub(crate) parameters: Vec<(String, BigqueryType)>,
+    /// The type a scalar function returns.
+    pub(crate) returns: BigqueryType,
+    /// A table function's columns; `None` for a scalar function.
+    pub(crate) columns: Option<Columns>,
+    /// Whether it is an aggregate function, whose call aggregates its query block's rows.
+    pub(crate) aggregate: bool,
+    /// The relations its body reads, as dataset and name, whose columns its converted SQL assumes.
+    pub(crate) reads: Vec<(String, String)>,
+    /// Whether a persistent function's body names a table without its dataset, so that no rule converts a call of it.
+    pub(crate) unqualified: bool,
+}
+
+impl UserFunction {
+    /// The macro's name as DuckDB SQL.
+    pub(crate) fn sql(&self) -> String {
+        macro_name(self.dataset.as_deref(), &self.name)
+    }
+}
+
+/// The DuckDB macro of the function `name` in `dataset`, `None` for a TEMP function: after its schema for a persistent function, so that a call reads it and no other. DuckDB reads a TEMP macro or one in `main` before its built-in function of that name, so such a macro named as a built-in takes `#bq` after its name, which BigQuery allows in no function name.
+pub(crate) fn macro_name(dataset: Option<&str>, name: &str) -> String {
+    let own = match dataset.is_none_or(|dataset| dataset == DEFAULT_DATASET)
+        && duckdb_builtin_function(name)
+    {
+        true => quoted(&format!("{name}#bq")),
+        false => quoted(name),
+    };
+    match dataset {
+        Some(dataset) => format!("{}.{own}", quoted(dataset)),
+        None => own,
+    }
+}
 
 /// The columns a query block reads, its outputs and the variables around an expression.
 #[derive(Clone, Debug, Default)]
@@ -23,6 +66,8 @@ pub(crate) struct Scope {
     pub(crate) qualifier: Option<String>,
     /// The tables the statement's WITH names, which a subquery may read.
     pub(crate) relations: Vec<(String, Columns)>,
+    /// The SQL functions the effect case made, which a call may name.
+    pub(crate) functions: Vec<UserFunction>,
     /// The joined relations by the name each is read by; empty when the block reads one relation.
     pub(crate) tables: Vec<(String, Columns)>,
     /// The columns a join's USING merges, which an unqualified name reads.

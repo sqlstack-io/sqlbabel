@@ -136,6 +136,8 @@ fn inner<'a>(site: Site<'a>) -> Context<'a> {
     Context {
         log: site.log,
         relations: &site.scope.relations,
+        functions: &site.scope.functions,
+        parameters: &[],
         outer: Some(site.scope),
         top: false,
     }

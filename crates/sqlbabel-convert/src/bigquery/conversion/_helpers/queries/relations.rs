@@ -190,6 +190,8 @@ fn joined_scope(
         tables: tables.to_vec(),
         merged: merged.to_vec(),
         relations: cx.relations.to_vec(),
+        functions: cx.functions.to_vec(),
+        variables: cx.parameters.to_vec(),
         ..Scope::default()
     }
 }

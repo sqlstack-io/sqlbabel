@@ -504,7 +504,7 @@ fn described(
             format!("no rule converts the option `{key}`, which DuckDB does not store"),
         ));
     }
-    let value = constant(field(option, "right"), log)?;
+    let value = constant(field(option, "right"), &[], log)?;
     if value.constant.is_none() || !matches!(value.data_type, BigqueryType::String | BigqueryType::Null) {
         return Err(outside(
             "alter_object",

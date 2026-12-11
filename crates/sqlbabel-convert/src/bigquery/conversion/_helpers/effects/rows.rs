@@ -1,11 +1,11 @@
 //! INSERT, UPDATE, DELETE, MERGE and TRUNCATE TABLE of a table the case made, each as DuckDB SQL.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::effects::catalog::{
-    Catalog, Column, Name, Relation, relation_name, written,
+    Catalog, Column, Limit, Name, Relation, relation_name, written,
 };
 use crate::bigquery::conversion::_helpers::effects::statements::{assigned, constant, plain};
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
@@ -14,7 +14,7 @@ use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::DML_RULE;
+use crate::bigquery::conversion::constants::{DML_RULE, NUMERIC_COLUMN_SCALE};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The DuckDB SQL of an INSERT, UPDATE, DELETE, MERGE or TRUNCATE TABLE statement.
@@ -81,8 +81,8 @@ fn insert(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Str
                     .iter()
                     .zip(&targets)
                     .map(|(cell, column)| {
-                        let value = constant(cell, log)?;
-                        Ok(stored(&assigned(&value, column.data_type, "insert")?))
+                        let value = constant(cell, &catalog.functions, log)?;
+                        Ok(stored(&into_column(&value, column, "insert")?))
                     })
                     .collect::<Result<Vec<String>, Refusal>>()?;
                 written_rows.push(format!("({})", values.join(", ")));
@@ -90,7 +90,8 @@ fn insert(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Str
             Ok(format!("{head} VALUES {}", written_rows.join(", ")))
         }
         ([], query @ Value::Object(_)) => {
-            let (sql, columns) = query_over(query, &catalog.readable(), log)?;
+            let query = positional(query);
+            let (sql, columns) = query_over(&query, (&catalog.readable(), &catalog.functions, &[]), log)?;
             Ok(format!("{head} {}", stored_query(&sql, &columns, &targets)?))
         }
         _ => Err(refused(
@@ -146,7 +147,7 @@ fn stored_query(sql: &str, columns: &Columns, targets: &[&Column]) -> Result<Str
             data_type: *data_type,
             constant: None,
         };
-        values.push(assigned(&value, column.data_type, "insert")?.sql);
+        values.push(into_column(&value, column, "insert")?.sql);
         exact &= *data_type == column.data_type || *data_type == BigqueryType::Null;
         names.push(read);
     }
@@ -175,12 +176,29 @@ fn aliased(node: &Value, catalog: &Catalog) -> Result<(Name, String), Refusal> {
     Ok((name, qualifier))
 }
 
+/// An INSERT's query with each select item of its own block that has no name aliased `f{index}_`: INSERT reads the items by position, so their names are unread.
+fn positional(query: &Value) -> Value {
+    let mut query = query.clone();
+    if let Some(items) = query
+        .pointer_mut("/select/expressions")
+        .and_then(Value::as_array_mut)
+    {
+        for (index, item) in items.iter_mut().enumerate() {
+            if !matches!(node_kind(item), Some(("alias" | "column" | "star", _))) {
+                *item = json!({ "alias": { "this": item.clone(), "alias": { "name": format!("f{index}_") } } });
+            }
+        }
+    }
+    query
+}
+
 /// The scope of a statement reading one table: its columns, read unqualified.
 fn one_table(table: &Relation, qualifier: String, catalog: &Catalog) -> Scope {
     Scope {
         columns: plain(&table.columns),
         qualifier: Some(qualifier),
         relations: catalog.readable(),
+        functions: catalog.functions.clone(),
         ..Scope::default()
     }
 }
@@ -203,6 +221,7 @@ fn two_tables(
             (source_name.to_owned(), plain(&source.columns)),
         ],
         relations: catalog.readable(),
+        functions: catalog.functions.clone(),
         ..Scope::default()
     })
 }
@@ -244,7 +263,7 @@ fn set_one(
         ));
     };
     let value = expression(value, site)?;
-    let value = assigned(&value, column.data_type, "update")?;
+    let value = into_column(&value, column, "update")?;
     Ok((
         column.name.clone(),
         format!("{} = {}", quoted(&column.name), stored(&value)),
@@ -552,7 +571,7 @@ fn inserted(
     let written_values = values
         .iter()
         .zip(targets)
-        .map(|(value, column)| Ok(stored(&assigned(value, column.data_type, "merge")?)))
+        .map(|(value, column)| Ok(stored(&into_column(value, column, "merge")?)))
         .collect::<Result<Vec<String>, Refusal>>()?;
     let names: Vec<String> = targets.iter().map(|column| quoted(&column.name)).collect();
     Ok(format!(
@@ -560,6 +579,23 @@ fn inserted(
         names.join(", "),
         written_values.join(", ")
     ))
+}
+
+/// `value` as `column` receives it: assigned, then, for a NUMERIC(P, S) column, rounded to S places half away from zero as BigQuery rounds it, which DuckDB's cast to a smaller scale does; an INT64 or NULL constant needs no rounding. The column's CHECK then bounds the digits.
+fn into_column(value: &Emitted, column: &Column, what: &str) -> Result<Emitted, Refusal> {
+    let value = assigned(value, column.data_type, what)?;
+    match (column.limit, &value.constant) {
+        (Some(Limit::Digits { scale, .. }), _)
+            if scale < NUMERIC_COLUMN_SCALE && !matches!(value.constant, Some(Constant::Int(_) | Constant::Null)) =>
+        {
+            Ok(Emitted {
+                sql: format!("CAST(CAST({} AS DECIMAL(38, {scale})) AS DECIMAL(38, 9))", value.sql),
+                data_type: value.data_type,
+                constant: None,
+            })
+        }
+        _ => Ok(value),
+    }
 }
 
 /// A value as a column of its type stores it: an INT64 or NULL constant bare, as DuckDB stores either exactly into the column; anything else as converted.

@@ -29,6 +29,7 @@ use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
 use crate::bigquery::conversion::_helpers::functions::strings::utf8_replaced;
 use crate::bigquery::conversion::_helpers::functions::structs::struct_call;
+use crate::bigquery::conversion::_helpers::functions::user_functions::user_call;
 use crate::bigquery::conversion::_helpers::queries::subqueries::{array_subquery, is_query};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, typed,
@@ -93,6 +94,9 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             field(node, "name").as_str().unwrap_or_default(),
             "no rule converts DISTINCT or ALL in a call".to_owned(),
         ));
+    }
+    if let Some(result) = user_call(node, site) {
+        return result;
     }
     let qualified = list(node, "qualified_name");
     if qualified.is_empty()

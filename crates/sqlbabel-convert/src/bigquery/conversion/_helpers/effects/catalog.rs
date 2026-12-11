@@ -4,19 +4,30 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::queries::query::Relation as Readable;
+use crate::bigquery::conversion::_helpers::support::scope::{Columns, UserFunction};
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, identifier, outside, quoted, refused, understood,
 };
 use crate::bigquery::conversion::constants::DEFAULT_DATASET;
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
-/// A table's column: its name, its type, whether it is `NOT NULL`, and its default as DuckDB SQL.
+/// A table's column: its name, its type, whether it is `NOT NULL`, its default as DuckDB SQL, and the limit of a parameterized type.
 #[derive(Clone, Debug)]
 pub(crate) struct Column {
     pub(crate) name: String,
     pub(crate) data_type: BigqueryType,
     pub(crate) required: bool,
     pub(crate) default: Option<Emitted>,
+    pub(crate) limit: Option<Limit>,
+}
+
+/// The limit a parameterized type sets on the values its column stores.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Limit {
+    /// STRING(L) in characters, BYTES(L) in bytes.
+    Length(u64),
+    /// NUMERIC(P, S): a value rounds to `scale` places, then holds `precision - scale` integer digits at most.
+    Digits { precision: u64, scale: u64 },
 }
 
 /// A table or view the case made, in its dataset, with the unenforced keys BigQuery records and DuckDB is not given.
@@ -32,6 +43,8 @@ pub(crate) struct Relation {
     pub(crate) foreign_keys: Vec<String>,
     /// For a view, the relations its query reads, whose columns its converted SQL assumes.
     pub(crate) reads: Vec<Name>,
+    /// For a view, whether its query names a table without its dataset: BigQuery makes such a view and rejects every read of it.
+    pub(crate) unreadable: bool,
 }
 
 impl Relation {
@@ -45,6 +58,7 @@ impl Relation {
             primary_key: None,
             foreign_keys: Vec::new(),
             reads: Vec::new(),
+            unreadable: false,
         }
     }
 
@@ -56,11 +70,12 @@ impl Relation {
     }
 }
 
-/// The datasets past the default one, the relations, and whether a transaction is open with the catalog as it began.
+/// The datasets past the default one, the relations, the SQL functions, and whether a transaction is open with the catalog as it began.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Catalog {
     pub(crate) datasets: Vec<String>,
     pub(crate) relations: Vec<Relation>,
+    pub(crate) functions: Vec<UserFunction>,
     pub(crate) began: Option<Box<Catalog>>,
 }
 
@@ -122,27 +137,40 @@ impl Catalog {
         dataset == DEFAULT_DATASET || self.datasets.iter().any(|made| made == dataset)
     }
 
-    /// The relations as a query reads them: by name in the default dataset, else as `dataset.name`.
+    /// The relations as a query reads them: by name in the default dataset, else as `dataset.name`, then the default dataset's again as `dataset.name`. A view BigQuery cannot read is left out, so that a read of it is refused.
     pub(crate) fn readable(&self) -> Vec<Readable> {
-        self.relations
-            .iter()
-            .map(|relation| {
-                let columns = relation
-                    .columns
-                    .iter()
-                    .map(|column| (column.name.clone(), column.data_type))
-                    .collect();
-                let name = match relation.dataset == DEFAULT_DATASET {
-                    true => relation.name.clone(),
-                    false => format!("{}.{}", relation.dataset, relation.name),
-                };
-                (name, columns)
-            })
-            .collect()
+        let readable = || self.relations.iter().filter(|relation| !relation.unreadable);
+        let columns = |relation: &Relation| -> Columns {
+            relation
+                .columns
+                .iter()
+                .map(|column| (column.name.clone(), column.data_type))
+                .collect()
+        };
+        let named = readable().map(|relation| {
+            let name = match relation.dataset == DEFAULT_DATASET {
+                true => relation.name.clone(),
+                false => format!("{}.{}", relation.dataset, relation.name),
+            };
+            (name, columns(relation))
+        });
+        let qualified = readable()
+            .filter(|relation| relation.dataset == DEFAULT_DATASET)
+            .map(|relation| (format!("{DEFAULT_DATASET}.{}", relation.name), columns(relation)));
+        named.chain(qualified).collect()
     }
 
-    /// Refuses a change to the columns or the name of `name` where a view reads it, as the view's SQL was converted for the columns it had.
+    /// Refuses a change to the columns or the name of `name` where a view or function reads it, as its SQL was converted for the columns it had.
     pub(crate) fn unread(&self, name: &Name, change: &str) -> Result<(), Refusal> {
+        if let Some(function) = self.functions.iter().find(|function| function.reads.contains(name)) {
+            return Err(refused(
+                "function",
+                format!(
+                    "the function `{}` reads `{}`, and no rule converts {change} of a table a function reads",
+                    function.name, name.1
+                ),
+            ));
+        }
         match self.relations.iter().find(|relation| relation.reads.contains(name)) {
             Some(view) => Err(refused(
                 "view",
