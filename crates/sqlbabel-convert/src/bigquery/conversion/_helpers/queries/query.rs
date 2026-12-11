@@ -338,25 +338,32 @@ fn row_clauses(select: &Payload, named: Site<'_>, shadowed: &[String]) -> Result
 }
 
 /// The block's select items and, for each, whether GROUP BY ALL keys it; below the result an unnamed item takes BigQuery's name `f<n>_`.
+/// In the statement's own result, each item's columns rely on the divergences the item and the block's sources used.
 fn select_items(items: &[Value], site: Site<'_>, top: bool) -> Result<SelectItems, Refusal> {
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut keyed: Vec<bool> = Vec::new();
+    let sources = 0..site.log.divergence_mark();
     for item in items {
+        let (mark, first) = (site.log.divergence_mark(), outputs.len());
         if let Some(("star", star)) = node_kind(item) {
             for (name, emitted, key) in starred(star, site)? {
                 outputs.push((name, emitted));
                 keyed.push(key);
             }
-            continue;
-        }
-        keyed.push(groups_under_all(item));
-        let unnamed = !matches!(node_kind(item), Some(("alias" | "column", _)));
-        match unnamed && !top {
-            true => {
-                let name = format!("f{}_", outputs.len());
-                outputs.push((name, expression(item, site)?));
+        } else {
+            keyed.push(groups_under_all(item));
+            let unnamed = !matches!(node_kind(item), Some(("alias" | "column", _)));
+            match unnamed && !top {
+                true => {
+                    let name = format!("f{}_", outputs.len());
+                    outputs.push((name, expression(item, site)?));
+                }
+                false => outputs.push(projected(item, site)?),
             }
-            false => outputs.push(projected(item, site)?),
+        }
+        for column in (first..outputs.len()).filter(|_| top) {
+            site.log.column_divergences(mark..usize::MAX, column);
+            site.log.column_divergences(sources.clone(), column);
         }
     }
     Ok((outputs, keyed))
@@ -709,6 +716,9 @@ fn set_operation(
         && columns
             .iter()
             .any(|(_, data_type)| data_type.array_element().is_some());
+    for column in (0..columns.len()).filter(|_| cx.top) {
+        cx.log.column_divergences(0..usize::MAX, column);
+    }
     if clauses.is_empty() && !arrays {
         return Ok((sql, columns));
     }

@@ -120,3 +120,15 @@ default = "allow"
 failure = "loud"
 reason = "BigQuery's EDIT_DISTANCE counts characters of a STRING and bytes of BYTES; DuckDB's levenshtein counts bytes. The converted SQL maps each distinct character or byte of the two values to a one-byte character, which keeps every distance, and raises where the two values hold more than 127 distinct ones. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: edit_distance_alphabet: *"]
+
+# A divergence that sets `float64_ulps` lets a FLOAT64 result column relying on it differ by that many
+# units in the last place; NUMERIC, INT64 and text columns still compare exactly, and a value beyond
+# the limit fails as a wrong translation.
+
+[divergences.float_aggregate_order]
+constructs = ["fn:AVG", "fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 16
+reason = "BigQuery computes AVG of INT64 or FLOAT64 and the statistical aggregates from running sums whose algorithm and order of rows it does not publish; DuckDB sums in its own order, so the FLOAT64 results can differ in their last bits: the AVG of the INT64 values the recordings hold is -0.4999999999999998 in BigQuery and -0.5 in DuckDB, 4 units in the last place apart. The converted SQL computes each with DuckDB's aggregate of the same name; a result differs by at most 16 units in the last place in every recorded case, and is never counted as an exact match."

@@ -1,0 +1,117 @@
+//! AVG and the statistical aggregates: DuckDB's aggregate of the same name, whose FLOAT64 last bits may differ, and only the result columns that read one relying on that.
+
+use crate::bigquery::analysis::main::analyze::analyze;
+use crate::bigquery::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(-7 AS INT64) AS x1, CAST(2.5 AS FLOAT64) AS f \
+     UNION ALL SELECT 2, CAST(NULL AS INT64), CAST('NaN' AS FLOAT64)) ";
+
+#[test]
+fn given_avg_or_a_statistical_aggregate_when_converted_then_duckdb_computes_it_guarded_only_where_it_must_be()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "AVG of INT64 cannot overflow, so it is DuckDB's avg alone",
+            query: "SELECT AVG(x1) AS r FROM input",
+            expected_select: "SELECT avg(\"x1\") AS \"r\" FROM",
+        },
+        ConvertTestCase {
+            description: "VARIANCE is the sample variance, as STDDEV is the sample deviation",
+            query: "SELECT VARIANCE(x1) AS v, STDDEV(x1) AS s FROM input",
+            expected_select: "SELECT var_samp(\"x1\") AS \"v\", stddev_samp(\"x1\") AS \"s\" FROM",
+        },
+        ConvertTestCase {
+            description: "an aggregate of FLOAT64 raises where finite values give no finite result, as DuckDB's var_pop gives -inf for 1e308 and -1e308",
+            query: "SELECT VAR_POP(f) AS r FROM input",
+            expected_select: "(CASE WHEN NOT isfinite(var_pop(\"f\")) AND bool_and(isfinite(\"f\")) THEN error(",
+        },
+        ConvertTestCase {
+            description: "CORR is NULL over fewer than two pairs, where DuckDB's corr is NaN, and raises at a zero covariance",
+            query: "SELECT CORR(x1, x1) AS r FROM input",
+            expected_select: "(CASE WHEN regr_count(\"x1\", \"x1\") < 2 THEN NULL WHEN covar_pop(\"x1\", \"x1\") = 0 THEN error(",
+        },
+        ConvertTestCase {
+            description: "a window keeps its OVER on every aggregate of the guard",
+            query: "SELECT AVG(f) OVER (ORDER BY ordinal) AS r FROM input",
+            expected_select: "bool_and(isfinite(\"f\")) OVER (ORDER BY \"ordinal\")",
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+
+        assert!(
+            converted.sql.contains(test_case.expected_select),
+            "{}: {}",
+            test_case.description,
+            converted.sql
+        );
+    }
+}
+
+#[test]
+fn given_avg_of_an_exact_type_when_converted_then_it_is_refused() {
+    let test_case = RefuseTestCase {
+        description: "AVG of NUMERIC returns an exact NUMERIC, whose rounding no recording shows",
+        query: "SELECT AVG(CAST(x1 AS NUMERIC)) AS r FROM input",
+        expected_construct: "fn:AVG",
+        expected_reason: "no rule converts AVG of NUMERIC",
+    };
+    let refusal =
+        analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+
+    assert_eq!(
+        refusal
+            .construct
+            .map(|construct| construct.key())
+            .as_deref(),
+        Some(test_case.expected_construct),
+        "{}",
+        test_case.description
+    );
+    assert!(
+        refusal.reason.contains(test_case.expected_reason),
+        "{}: {}",
+        test_case.description,
+        refusal.reason
+    );
+}
+
+#[test]
+fn given_a_float_aggregate_in_one_result_column_when_converted_then_only_the_columns_reading_it_may_differ()
+ {
+    let test_cases: [(&str, &str, &[usize]); 4] = [
+        (
+            "only the aggregate's own column",
+            "SELECT AVG(x1) AS a, SQRT(MAX(x1)) AS b FROM input",
+            &[0],
+        ),
+        (
+            "an aggregate only in HAVING names no column",
+            "SELECT COUNT(*) AS a FROM input HAVING AVG(x1) < 0",
+            &[],
+        ),
+        (
+            "an aggregate in a subquery read in FROM names every column",
+            "SELECT a, b FROM (SELECT AVG(x1) AS a, 1 AS b FROM input)",
+            &[0, 1],
+        ),
+        (
+            "an aggregate in a branch of a UNION names every column",
+            "SELECT AVG(f) AS a, 1 AS b FROM input UNION ALL SELECT 1.5, 2",
+            &[0, 1],
+        ),
+    ];
+    for (description, query, expected) in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{query}"))
+            .unwrap_or_else(|refusal| panic!("{description}: {}", refusal.reason));
+        let columns: Vec<usize> = converted
+            .provenance
+            .column_divergences
+            .get("float_aggregate_order")
+            .map(|columns| columns.iter().copied().collect())
+            .unwrap_or_default();
+
+        assert_eq!(columns, expected, "{description}");
+    }
+}
