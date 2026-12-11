@@ -19893,6 +19893,17 @@ cases = ["cases/translation/functions/timestamptz.epoch-us.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.timestamptz.generate-series.t001"
+form = "dd.functions.timestamptz.generate-series"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM generate_series(TIMESTAMPTZ '2016-07-30 00:00:00+00', TIMESTAMPTZ '2016-08-01 00:00:00+00', INTERVAL 1 DAY) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.generate-series.toml#t001_types"]
+required = true
+
+[[obligation]]
 id = "dd.functions.timestamptz.get-current-timestamp.t001"
 form = "dd.functions.timestamptz.get-current-timestamp"
 kind = "type_combination"
@@ -20220,6 +20231,17 @@ note = "SELECT now() >= TIMESTAMPTZ '2026-01-01 00:00:00+00' AS r FROM input ORD
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/timestamptz.now.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.timestamptz.range.t001"
+form = "dd.functions.timestamptz.range"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM range(TIMESTAMPTZ '2016-07-30 00:00:00+00', TIMESTAMPTZ '2016-08-01 00:00:00+00', INTERVAL 12 HOUR) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamptz.range.toml#t001_types"]
 required = true
 
 [[obligation]]
@@ -20696,6 +20718,28 @@ cases = ["cases/translation/functions/utility.gen-random-uuid.toml#t001_types"]
 required = true
 
 [[obligation]]
+id = "dd.functions.utility.generate-series.t001"
+form = "dd.functions.utility.generate-series"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM generate_series(1, 5, 2) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.generate-series.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.generate-series.t002"
+form = "dd.functions.utility.generate-series"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT i.x1, s.generate_series AS r FROM input i, generate_series(1, 2) s WHERE i.x1 > 0 ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.generate-series.toml#t002_types"]
+required = true
+
+[[obligation]]
 id = "dd.functions.utility.if.t001"
 form = "dd.functions.utility.if"
 kind = "type_combination"
@@ -21004,6 +21048,50 @@ cases = ["cases/translation/functions/utility.parse-formatted-bytes.toml#t002_nu
 required = true
 
 [[obligation]]
+id = "dd.functions.utility.range.t001"
+form = "dd.functions.utility.range"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM range(3) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.range.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.range.t002"
+form = "dd.functions.utility.range"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM range(5, 0, -2) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.range.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.repeat.t001"
+form = "dd.functions.utility.repeat"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM repeat('x', 3)"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.repeat.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.repeat-row.t001"
+form = "dd.functions.utility.repeat-row"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM repeat_row(1, 'a', num_rows := 3)"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.repeat-row.toml#t001_types"]
+required = true
+
+[[obligation]]
 id = "dd.functions.utility.sha1.t001"
 form = "dd.functions.utility.sha1"
 kind = "type_combination"
@@ -21045,6 +21133,28 @@ note = "sha256(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/utility.sha256.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.unnest.t001"
+form = "dd.functions.utility.unnest"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "SELECT * FROM unnest([1, 2, 3]) ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.unnest.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.unnest.t002"
+form = "dd.functions.utility.unnest"
+kind = "type_combination"
+target = "VARCHAR, INTEGER[]"
+note = "SELECT i.ordinal, u.unnest AS r FROM input i, unnest(i.x1) u ORDER BY ALL"
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.unnest.toml#t002_types"]
 required = true
 
 [[obligation]]

@@ -159,6 +159,14 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
             expected_types: &[DatabricksType::String, DatabricksType::String],
         },
         ConvertTestCase {
+            description: "SCHEMA_OF_CSV infers a quoted number, BOOLEAN, DATE, TIMESTAMP, DECIMAL past BIGINT, an exponent and NaN as DOUBLE, and an empty field as STRING",
+            query: "SELECT schema_of_csv('\"7\",false,2024-02-29,2000-12-31 23:59:59,-12345678901234567890,1e5,NaN,') AS c FROM input",
+            expected_sql: &[
+                "'STRUCT<_c0: INT, _c1: BOOLEAN, _c2: DATE, _c3: TIMESTAMP, _c4: DECIMAL(20,0), _c5: DOUBLE, _c6: DOUBLE, _c7: STRING>'",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "SCHEMA_OF_AVRO of a record of primitive fields names every field NOT NULL but the nullable union",
             query: r#"SELECT schema_of_avro('{"type": "record", "name": "r", "fields": [{"name": "a", "type": "int"}, {"name": "b", "type": ["null", "string"]}, {"name": "c", "type": "double"}, {"name": "d", "type": "boolean"}]}') AS r FROM input"#,
             expected_sql: &[
@@ -267,6 +275,36 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
         CategoryTestCase {
             description: "SCHEMA_OF_CSV of a whole number INT cannot hold, which no recording shows Databricks inferring",
             query: "SELECT schema_of_csv('2147483648') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a day February does not hold, which no recording shows Databricks inferring",
+            query: "SELECT schema_of_csv('2023-02-29') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a time at hour 24, which no recording shows Databricks inferring",
+            query: "SELECT schema_of_csv('2024-01-01 24:00:00') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of an exponent with a fraction, which Spark may infer as DECIMAL",
+            query: "SELECT schema_of_csv('1.5e1') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of an empty line, which Databricks fails on",
+            query: "SELECT schema_of_csv('') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a quoted field holding a comma, which the line's split cannot read",
+            query: "SELECT schema_of_csv('\"a,b\"') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "SCHEMA_OF_CSV of a 39-digit whole number, past the widest DECIMAL",
+            query: "SELECT schema_of_csv('123456789012345678901234567890123456789') AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {

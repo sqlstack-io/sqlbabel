@@ -44,6 +44,8 @@ pub(crate) const CSV_PLAIN_NUMBER: &str = r"-?[0-9]+(\.[0-9]+)?";
 /// An integer CSV field Databricks reads as NULL alone: ASCII text with no digit, quote or apostrophe, or a whole number with blanks at an edge. Java also reads other scripts' digits, so any other text raises.
 pub(crate) const CSV_UNREAD_INTEGER: &str =
     r#"[\t !#-&(-/:-~]+|[ \t]+-?[0-9]+[ \t]*|[ \t]*-?[0-9]+[ \t]+"#;
+/// The text Databricks's CSV inference reads as a DOUBLE NaN.
+pub(crate) const CSV_NAN: &str = "NaN";
 /// The element Databricks's XML writer wraps a row in.
 pub(crate) const XML_ROW: &str = "ROW";
 /// The indentation of a field inside an XML row.

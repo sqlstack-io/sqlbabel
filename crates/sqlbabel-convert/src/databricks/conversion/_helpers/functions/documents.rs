@@ -8,6 +8,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{bound, quoted_text, typed};
+use crate::databricks::conversion::_helpers::functions::dates::iso_date_holds;
 use crate::databricks::conversion::_helpers::functions::jsons::{
     field_pairs, struct_value, textual,
 };
@@ -20,13 +21,14 @@ use crate::databricks::conversion::_helpers::support::typing::{
     Folded, folded_text, schema_struct,
 };
 use crate::databricks::conversion::constants::{
-    FROM_CSV_NAME, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_KEY, LAMBDA_TEXT, SCHEMA_OF_AVRO_NAME,
-    SCHEMA_OF_CSV_NAME, STRING_FUNCTION_RULE, TO_CSV_NAME, TO_XML_NAME,
+    FROM_CSV_NAME, LAMBDA_DOCUMENT, LAMBDA_ELEMENT, LAMBDA_KEY, LAMBDA_TEXT, MAX_DECIMAL_PRECISION,
+    SCHEMA_OF_AVRO_NAME, SCHEMA_OF_CSV_NAME, SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE,
+    STRING_FUNCTION_RULE, TO_CSV_NAME, TO_XML_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 use crate::databricks::text_formats::constants::{
     AVRO_ARRAY, AVRO_MAP, AVRO_NULL, AVRO_PRIMITIVES, AVRO_RECORD, CSV_COMMENT_START, CSV_FIELD,
-    CSV_LINE, CSV_PLAIN_FIELD, CSV_PLAIN_NUMBER, CSV_QUOTED_FIELD, CSV_QUOTED_TEXT,
+    CSV_LINE, CSV_NAN, CSV_PLAIN_FIELD, CSV_PLAIN_NUMBER, CSV_QUOTED_FIELD, CSV_QUOTED_TEXT,
     CSV_UNREAD_INTEGER, CSV_WRITTEN_FIELD, DOCUMENT_RECORDING_ERROR, JAVA_PLAIN_DECIMAL_SCALE,
     JSON_WHOLE_NUMBER, SCHEMA_PLAIN_NAME, XML_ESCAPED, XML_INDENT, XML_ROW,
 };
@@ -217,7 +219,7 @@ fn written_struct(
     }
 }
 
-/// `SCHEMA_OF_CSV(text)` of a constant line: `STRUCT<_c0: T, ...>`, each field INT for a whole number INT holds, DOUBLE for a plain decimal, STRING for letters that name no boolean or special number. Databricks rejects text that is no constant; any other field is refused, as no recording shows how Databricks infers it.
+/// `SCHEMA_OF_CSV(text)` of a constant line holding some field text: `STRUCT<_c0: T, ...>`, each field's type as [`csv_type`] infers it. Databricks rejects text that is no constant; a line of empty fields, and any field `csv_type` does not infer, are refused, as no recording shows how Databricks infers them.
 fn schema_of_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [text] = args else {
         return Err(refused_function(
@@ -242,13 +244,19 @@ fn schema_of_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             ));
         }
     };
+    if line.split(',').all(str::is_empty) {
+        return Err(refused_function(
+            SCHEMA_OF_CSV_NAME,
+            "no rule infers SCHEMA_OF_CSV of a line without field text, which Databricks fails on"
+                .to_owned(),
+        ));
+    }
     let mut types: Vec<String> = Vec::new();
     for (at, field) in line.split(',').enumerate() {
         let Some(name) = csv_type(field) else {
             return Err(refused_function(
                 SCHEMA_OF_CSV_NAME,
-                "no rule infers a CSV field other than a whole number, a plain decimal or letters"
-                    .to_owned(),
+                format!("no rule infers the CSV field `{field}` as Databricks does"),
             ));
         };
         types.push(format!("_c{at}: {name}"));
@@ -259,25 +267,75 @@ fn schema_of_csv(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     ))
 }
 
-/// The type Databricks's CSV inference gives `field`, `None` where no recording shows it.
-fn csv_type(field: &str) -> Option<&'static str> {
+/// The type Databricks's CSV inference gives `field`, as the recordings show, `None` for any other: INT for a whole number INT holds; DECIMAL(p,0) for one past BIGINT of p digits, no leading zero and at most 38 digits; DOUBLE for a plain decimal, a whole number with a positive exponent, or `NaN`; BOOLEAN for `true` or `false`; DATE for a `yyyy-MM-dd` day from year 0001; TIMESTAMP for such a day and a `HH:mm:ss` time; STRING for an empty field or for letters naming no boolean or special number. A field in double quotes is inferred from its inside, which must hold text and no quote or backslash.
+fn csv_type(field: &str) -> Option<String> {
+    if let Some(inside) = field
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'))
+    {
+        return match inside.is_empty() || inside.contains(['"', '\\']) {
+            true => None,
+            false => csv_type(inside),
+        };
+    }
     let digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
     let unsigned = field.strip_prefix('-').unwrap_or(field);
     if digits(unsigned) {
+        let wide = field.parse::<i64>().is_err() && !unsigned.starts_with('0');
         return match field.parse::<i32>() {
-            Ok(_) => Some("INT"),
+            Ok(_) => Some("INT".to_owned()),
+            Err(_) if wide && unsigned.len() <= usize::from(MAX_DECIMAL_PRECISION) => {
+                Some(format!("DECIMAL({},0)", unsigned.len()))
+            }
             Err(_) => None,
         };
     }
-    if let Some((whole, fraction)) = unsigned.split_once('.')
-        && digits(whole)
-        && digits(fraction)
+    let plain_decimal = unsigned
+        .split_once('.')
+        .is_some_and(|(whole, fraction)| digits(whole) && digits(fraction));
+    let exponent = unsigned
+        .split_once('e')
+        .is_some_and(|(whole, power)| digits(whole) && digits(power) && !power.starts_with('0'));
+    if plain_decimal || exponent || field == CSV_NAN {
+        return Some("DOUBLE".to_owned());
+    }
+    if matches!(field, "true" | "false") {
+        return Some("BOOLEAN".to_owned());
+    }
+    let day = |text: &str| !text.starts_with("0000") && iso_date_holds(text) == Some(true);
+    if day(field) {
+        return Some("DATE".to_owned());
+    }
+    if let Some((date, time)) = field.split_once(' ')
+        && day(date)
+        && csv_time(time)
     {
-        return Some("DOUBLE");
+        return Some("TIMESTAMP".to_owned());
     }
     let special = ["true", "false", "nan", "inf", "infinity", "null"];
-    let letters = !field.is_empty() && field.bytes().all(|byte| byte.is_ascii_alphabetic());
-    (letters && !special.contains(&field.to_ascii_lowercase().as_str())).then_some("STRING")
+    let letters = field.bytes().all(|byte| byte.is_ascii_alphabetic());
+    (letters && !special.contains(&field.to_ascii_lowercase().as_str()))
+        .then(|| "STRING".to_owned())
+}
+
+/// Whether `text` is a `HH:mm:ss` time of an hour below 24 and a minute and second below 60.
+fn csv_time(text: &str) -> bool {
+    let parts: Vec<Option<i64>> = text.split(':').map(two_digit_value).collect();
+    let [Some(hour), Some(minute), Some(second)] = parts.as_slice() else {
+        return false;
+    };
+    *hour < SECONDS_PER_DAY / SECONDS_PER_HOUR
+        && *minute < SECONDS_PER_HOUR / SECONDS_PER_MINUTE
+        && *second < SECONDS_PER_MINUTE
+}
+
+/// The value of `part` written as exactly two ASCII digits, `None` for other text.
+fn two_digit_value(part: &str) -> Option<i64> {
+    let [high, low] = part.as_bytes() else {
+        return None;
+    };
+    let digit = |byte: u8| i64::from(byte - b'0');
+    (high.is_ascii_digit() && low.is_ascii_digit()).then(|| digit(*high) * 10 + digit(*low))
 }
 
 /// `SCHEMA_OF_AVRO(schema)` of a constant Avro record schema: the struct Databricks names for it, each record field `NOT NULL` unless its type is a union of `null` and one other type. Records, arrays, maps and the primitive types a recording shows are named; Databricks rejects a schema that is no constant, and any other schema is refused, as no recording shows how Databricks names it.

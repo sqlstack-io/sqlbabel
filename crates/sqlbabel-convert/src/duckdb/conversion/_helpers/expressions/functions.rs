@@ -649,7 +649,7 @@ fn extreme(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refu
 }
 
 /// The one type arguments share, integers of different widths meeting as DuckDB widens them.
-fn shared_type(name: &str, args: &[Emitted]) -> Result<DuckdbType, Refusal> {
+pub(crate) fn shared_type(name: &str, args: &[Emitted]) -> Result<DuckdbType, Refusal> {
     let mut shared = DuckdbType::Null;
     let mut first: Option<&Emitted> = None;
     for arg in args {
