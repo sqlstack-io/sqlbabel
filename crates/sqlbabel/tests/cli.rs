@@ -1,5 +1,7 @@
 #[path = "cli/helpers.rs"]
 mod helpers;
+#[path = "cli/test_bigquery_zones.rs"]
+mod test_bigquery_zones;
 #[path = "cli/test_bind_check.rs"]
 mod test_bind_check;
 #[path = "cli/test_builtin_policy.rs"]

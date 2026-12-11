@@ -764,6 +764,8 @@ const WALL_HISTORY: History = History {
 };
 const HISTORY_ERROR: &str =
     "statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970";
+/// How far before a repeated wall time its earlier reading is looked for: the largest fall-back in ICU's data, the 24 hours Alaska (1867), Samoa (1892) and Rarotonga (1899) went back, since a repeated wall time lies less than a fall-back after the repeat begins; no zone falls back within two days of another change (every zone sampled daily, 1700 to 2100).
+const FALL_BACK_WINDOW: &str = "INTERVAL 24 HOUR";
 const YEAR_DIGITS: usize = 4;
 const MINUTES_PER_HOUR: i64 = 60;
 const LAST_MINUTE: i64 = 59;
@@ -848,7 +850,7 @@ pub(crate) fn checked_instant(zone: &str, local: &str) -> String {
 
 /// The TIMESTAMP a wall-clock `local` names in the named zone `zone`, as BigQuery reads it: a time repeated when clocks go back is its earlier instant, and ICU's reading otherwise.
 pub(crate) fn zoned_instant(zone: &str, local: &str) -> String {
-    let earlier = format!("timezone({zone}, {local} - INTERVAL 3 HOUR) + INTERVAL 3 HOUR");
+    let earlier = format!("timezone({zone}, {local} - {FALL_BACK_WINDOW}) + {FALL_BACK_WINDOW}");
     with_history(
         zone,
         local,

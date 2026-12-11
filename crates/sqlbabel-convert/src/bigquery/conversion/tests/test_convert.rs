@@ -431,7 +431,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "a local time a named zone repeats when clocks go back is its earlier instant, as BigQuery reads it",
             query: "SELECT TIMESTAMP '2016-11-06 01:30:00 America/Los_Angeles' AS r FROM input ORDER BY ordinal",
-            expected_select: "SELECT least(timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00'), CASE WHEN timezone('America/Los_Angeles', timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00' - INTERVAL 3 HOUR) + INTERVAL 3 HOUR) = TIMESTAMP '2016-11-06 01:30:00' THEN",
+            expected_select: "SELECT least(timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00'), CASE WHEN timezone('America/Los_Angeles', timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00' - INTERVAL 24 HOUR) + INTERVAL 24 HOUR) = TIMESTAMP '2016-11-06 01:30:00' THEN",
         },
         ConvertTestCase {
             description: "a zone BigQuery rejects raises its error rather than ICU's reading of the name",
