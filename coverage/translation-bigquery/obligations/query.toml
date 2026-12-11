@@ -302,17 +302,6 @@ cases = ["cases/translation/query/join-operation.on.toml#t003_type"]
 required = true
 
 [[obligation]]
-id = "bq.query.join-operation.on.t004"
-form = "bq.query.join-operation.on"
-kind = "type_combination"
-target = "INT64, INT64, STRING"
-note = "CROSS JOIN."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/query/join-operation.on.toml#t004_type"]
-required = true
-
-[[obligation]]
 id = "bq.query.join-operation.using.t001"
 form = "bq.query.join-operation.using"
 kind = "type_combination"

@@ -63,7 +63,11 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
             format!("BigQuery's {name} takes no window frame"),
         ));
     }
-    if ranked && !window.ordered {
+    let ordered_by_rows = matches!(
+        name.as_str(),
+        "ROW_NUMBER" | "FIRST_VALUE" | "LAST_VALUE" | "NTH_VALUE"
+    );
+    if (ranked || ordered_by_rows) && !window.ordered {
         return Err(outside_function(
             &name,
             format!("BigQuery's {name} needs a window that orders its rows"),

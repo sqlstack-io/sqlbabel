@@ -1,4 +1,4 @@
-//! Subqueries in expressions: scalar, EXISTS, IN and ARRAY, each reading the statement's tables and the enclosing block's columns.
+//! Subqueries in expressions: scalar, EXISTS, IN and ARRAY, each reading the statement's tables, and in its WHERE clause the enclosing block's columns.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -94,6 +94,13 @@ pub(crate) fn membership(payload: &Value, site: Site<'_>) -> Result<Emitted, Ref
 /// `ARRAY(SELECT ...)`: the subquery's one column as an array, in the subquery's order.
 pub(crate) fn array_subquery(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(SUBQUERY_RULE);
+    if !ordered_query(node) {
+        return Err(outside(
+            "subquery",
+            "BigQuery's ARRAY(SELECT ...) without ORDER BY holds its rows in no stated order"
+                .to_owned(),
+        ));
+    }
     let (sql, _, element) = single_column(node, site)?;
     let Some(data_type) = BigqueryType::array_of(element) else {
         return Err(outside(
@@ -102,6 +109,15 @@ pub(crate) fn array_subquery(node: &Value, site: Site<'_>) -> Result<Emitted, Re
         ));
     };
     Ok(typed(format!("ARRAY({sql})"), data_type))
+}
+
+/// Whether the query `node` ends in an ORDER BY.
+fn ordered_query(node: &Value) -> bool {
+    node_kind(node).is_some_and(|(_, payload)| {
+        payload
+            .get("order_by")
+            .is_some_and(|order_by| !order_by.is_null())
+    })
 }
 
 /// Whether `node` is a query an ARRAY(...) call reads as a subquery.
@@ -115,7 +131,7 @@ pub(crate) fn is_query(node: &Value) -> bool {
     )
 }
 
-/// The context a subquery reads: the statement's tables, and the enclosing block's columns by its relation's name.
+/// The context a subquery reads: the statement's tables, and in its WHERE clause the enclosing block's columns by its relation's name.
 fn inner<'a>(site: Site<'a>) -> Context<'a> {
     Context {
         log: site.log,

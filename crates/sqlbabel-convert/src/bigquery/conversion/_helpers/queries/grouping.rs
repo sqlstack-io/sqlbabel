@@ -143,6 +143,10 @@ pub(crate) fn keyable(data_type: BigqueryType) -> Result<(), Refusal> {
             "group_by",
             "a FLOAT64 key keeps -0.0 or 0.0 as the first row of its group has it, which DuckDB does not".to_owned(),
         )),
+        BigqueryType::Interval => Err(outside(
+            "group_by",
+            "an INTERVAL key groups 1 MONTH with 30 DAY but keeps whichever its first row has, which DuckDB does not".to_owned(),
+        )),
         array if array.array_element().is_some() => Err(outside(
             "group_by",
             "BigQuery groups no ARRAY values".to_owned(),

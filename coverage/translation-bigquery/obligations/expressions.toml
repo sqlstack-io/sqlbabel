@@ -1899,10 +1899,10 @@ required = true
 [[obligation]]
 id = "bq.expressions.lexical.array.t002"
 form = "bq.expressions.lexical.array"
-kind = "type_combination"
+kind = "error_parity"
 target = "no input"
 note = "A typed array literal with NULL raises in a result."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/lexical.array.toml#t002_type"]
 required = true
@@ -2680,10 +2680,10 @@ required = true
 [[obligation]]
 id = "bq.expressions.operators.array-subscript-operator.t006"
 form = "bq.expressions.operators.array-subscript-operator"
-kind = "type_combination"
+kind = "error_parity"
 target = "ARRAY<INT64>"
 note = "OFFSET out of range raises."
-catches = "the argument types read another way, or the result typed otherwise"
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/operators.array-subscript-operator.toml#t006_type"]
 required = true
