@@ -542,7 +542,7 @@ fn byte_trim(name: &str, bytes: &Emitted) -> String {
 }
 
 /// The hex digit pairs of the BYTES `sql`, one per byte.
-fn pairs(sql: &str) -> String {
+pub(crate) fn pairs(sql: &str) -> String {
     format!("regexp_extract_all(hex({sql}), '..')")
 }
 
@@ -552,7 +552,7 @@ fn from_pairs(list: String) -> Emitted {
 }
 
 /// BYTES from hex digits.
-fn unhexed(hex: String) -> String {
+pub(crate) fn unhexed(hex: String) -> String {
     format!("unhex({hex})")
 }
 

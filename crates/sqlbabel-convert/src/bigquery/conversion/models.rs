@@ -51,6 +51,8 @@ pub enum BigqueryType {
     ArrayBytes,
     /// `ARRAY<DATE>`.
     ArrayDate,
+    /// `ARRAY<TIMESTAMP>`.
+    ArrayTimestamp,
 }
 
 impl BigqueryType {
@@ -78,6 +80,7 @@ impl BigqueryType {
             Self::ArrayString => "VARCHAR[]",
             Self::ArrayBytes => "BLOB[]",
             Self::ArrayDate => "DATE[]",
+            Self::ArrayTimestamp => "TIMESTAMPTZ[]",
         }
     }
 
@@ -94,7 +97,8 @@ impl BigqueryType {
             | Self::ArrayNumeric
             | Self::ArrayString
             | Self::ArrayBytes
-            | Self::ArrayDate => "ARRAY",
+            | Self::ArrayDate
+            | Self::ArrayTimestamp => "ARRAY",
             other => other.duckdb_name(),
         }
     }
@@ -123,6 +127,7 @@ impl BigqueryType {
             Self::ArrayString => "ARRAY<STRING>",
             Self::ArrayBytes => "ARRAY<BYTES>",
             Self::ArrayDate => "ARRAY<DATE>",
+            Self::ArrayTimestamp => "ARRAY<TIMESTAMP>",
         }
     }
 
@@ -146,6 +151,7 @@ impl BigqueryType {
             Self::ArrayString => Some(Self::String),
             Self::ArrayBytes => Some(Self::Bytes),
             Self::ArrayDate => Some(Self::Date),
+            Self::ArrayTimestamp => Some(Self::Timestamp),
             _ => None,
         }
     }
@@ -160,6 +166,7 @@ impl BigqueryType {
             Self::String => Some(Self::ArrayString),
             Self::Bytes => Some(Self::ArrayBytes),
             Self::Date => Some(Self::ArrayDate),
+            Self::Timestamp => Some(Self::ArrayTimestamp),
             _ => None,
         }
     }

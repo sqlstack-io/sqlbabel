@@ -183,6 +183,11 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     ("Invalid codepoint", ErrorKind::InvalidArgument),
+    ("Invalid ASCII value", ErrorKind::InvalidArgument),
+    (
+        "Elements in input array to RANGE_BUCKET",
+        ErrorKind::InvalidArgument,
+    ),
     (
         "UPDATE/MERGE must match at most one source row for each target row",
         ErrorKind::InvalidArgument,

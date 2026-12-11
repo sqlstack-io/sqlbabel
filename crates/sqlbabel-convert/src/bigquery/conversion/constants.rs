@@ -28,6 +28,16 @@ pub const ARRAY_EMPTY_ERRORS: [&str; 2] = [
 ];
 /// The message of the guard raising BigQuery's error for GENERATE_ARRAY's step of 0.
 pub const GENERATE_ARRAY_STEP_ERROR: &str = "argument rejected: GENERATE_ARRAY step cannot be 0";
+/// The messages of the guards raising BigQuery's errors for RANGE_BUCKET's array.
+pub const RANGE_BUCKET_NULL_ERROR: &str =
+    "argument rejected: Elements in input array to RANGE_BUCKET cannot be null";
+pub const RANGE_BUCKET_NAN_ERROR: &str =
+    "argument rejected: Elements in input array to RANGE_BUCKET cannot be NaN";
+pub const RANGE_BUCKET_ORDER_ERROR: &str =
+    "argument rejected: Elements in input array to RANGE_BUCKET must be in ascending order";
+/// The messages of the guards raising BigQuery's errors for a code point CODE_POINTS_TO_STRING or CODE_POINTS_TO_BYTES cannot write.
+pub const CODE_POINT_ERROR: &str = "argument rejected: Invalid codepoint";
+pub const ASCII_VALUE_ERROR: &str = "argument rejected: Invalid ASCII value";
 /// The message of the guard raising BigQuery's error for a result array holding a NULL.
 pub const ARRAY_NULL_ELEMENT_ERROR: &str = "argument rejected: Array cannot have a null element";
 /// The rule writing a join of named relations.

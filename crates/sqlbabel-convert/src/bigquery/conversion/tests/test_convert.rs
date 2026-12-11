@@ -149,6 +149,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\") FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') AS \"r\"",
         },
         ConvertTestCase {
+            description: "RANGE_BUCKET counts the elements at most the point; a known sorted array needs no check",
+            query: "SELECT RANGE_BUCKET(x1, [0, 10]) AS r FROM input",
+            expected_select: "SELECT (CASE WHEN \"x1\" IS NULL THEN NULL ELSE len(list_filter(CAST([0, 10] AS BIGINT[]), lambda e: e <= \"x1\")) END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "GENERATE_DATE_ARRAY steps months from the day each element reached, as DuckDB's series does",
+            query: "SELECT GENERATE_DATE_ARRAY(DATE '2016-01-31', DATE '2016-05-31', INTERVAL 1 MONTH) AS r FROM input",
+            expected_select: "list_transform(generate_series(DATE '2016-01-31', DATE '2016-05-31', INTERVAL '1' MONTH), lambda d: CAST(d AS DATE))",
+        },
+        ConvertTestCase {
+            description: "ARRAY_TO_STRING by a delimiter read from a column writes it before each element and cuts the first",
+            query: "SELECT ARRAY_TO_STRING(['a', NULL, 'b'], CAST(x1 AS STRING)) AS r FROM input",
+            expected_select: "substr(array_to_string(list_transform(",
+        },
+        ConvertTestCase {
             description: "STRING_AGG keeps its ORDER BY and writes BigQuery's default delimiter",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY ordinal DESC) AS r FROM input",
             expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC) AS \"r\"",
@@ -662,12 +677,6 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT x1 FROM input UNION ALL SELECT f FROM input",
             expected_construct: "node:union",
             expected_reason: "differ in number or type",
-        },
-        RefuseTestCase {
-            description: "ARRAY_TO_STRING of a delimiter read per row, whose NULL BigQuery and DuckDB treat apart",
-            query: "SELECT ARRAY_TO_STRING(['a'], CAST(x1 AS STRING)) AS r FROM input",
-            expected_construct: "fn:ARRAY_TO_STRING",
-            expected_reason: "no rule converts ARRAY_TO_STRING of ARRAY<STRING>, STRING",
         },
         RefuseTestCase {
             description: "a cast between arrays of other element types, which BigQuery rejects",

@@ -4,15 +4,21 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
+use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
-use crate::bigquery::conversion::_helpers::support::guards::{conditions, guarded, part, typed};
+use crate::bigquery::conversion::_helpers::functions::strings::{pairs, unhexed};
+use crate::bigquery::conversion::_helpers::support::guards::{
+    conditions, guarded, part, quoted_text, typed,
+};
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
     ARRAY_EMPTY_ERRORS, ARRAY_INDEX_OVERFLOW_ERROR, ARRAY_INDEX_UNDERFLOW_ERROR,
-    ARRAY_NULL_ELEMENT_ERROR, ARRAY_RULE, GENERATE_ARRAY_STEP_ERROR,
+    ARRAY_NULL_ELEMENT_ERROR, ARRAY_RULE, ASCII_VALUE_ERROR, CODE_POINT_ERROR,
+    GENERATE_ARRAY_STEP_ERROR, RANGE_BUCKET_NAN_ERROR, RANGE_BUCKET_NULL_ERROR,
+    RANGE_BUCKET_ORDER_ERROR,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -33,6 +39,12 @@ pub(crate) fn array_call(
             | "ARRAY_TO_STRING"
             | "ARRAY_SLICE"
             | "GENERATE_ARRAY"
+            | "GENERATE_DATE_ARRAY"
+            | "GENERATE_TIMESTAMP_ARRAY"
+            | "RANGE_BUCKET"
+            | "CODE_POINTS_TO_STRING"
+            | "CODE_POINTS_TO_BYTES"
+            | "TO_CODE_POINTS"
     );
     known.then(|| {
         let _rule = site.log.rule(ARRAY_RULE);
@@ -54,6 +66,18 @@ pub(crate) fn array_call(
         }
         if matches!(name, "GENERATE_ARRAY") {
             return generated(values).ok_or_else(mismatch);
+        }
+        if matches!(name, "GENERATE_DATE_ARRAY" | "GENERATE_TIMESTAMP_ARRAY") {
+            return temporal_series(name, values).ok_or_else(mismatch);
+        }
+        if matches!(name, "RANGE_BUCKET") {
+            return range_bucket(values).ok_or_else(mismatch);
+        }
+        if matches!(
+            name,
+            "CODE_POINTS_TO_STRING" | "CODE_POINTS_TO_BYTES" | "TO_CODE_POINTS"
+        ) {
+            return code_points(name, values).ok_or_else(mismatch);
         }
         let [array, rest @ ..] = values else {
             return Err(mismatch());
@@ -147,27 +171,20 @@ pub(crate) fn array_call(
                 ))
             }
             ("ARRAY_TO_STRING", [delimiter, null_text @ ..])
-                if element == BigqueryType::String
-                    && delimiter.constant.is_some()
-                    && matches!(
-                        delimiter.data_type,
-                        BigqueryType::String | BigqueryType::Null
-                    ) =>
+                if matches!(element, BigqueryType::String | BigqueryType::Bytes)
+                    && (delimiter.data_type == element || is_null(delimiter)) =>
             {
                 if is_null(delimiter) || null_text.iter().any(is_null) {
-                    return Ok(null_of(BigqueryType::String));
+                    return Ok(null_of(element));
                 }
                 let items = match null_text {
                     [] => x.clone(),
-                    [text] if text.constant.is_some() && text.data_type == BigqueryType::String => {
+                    [text] if text.constant.is_some() && text.data_type == element => {
                         format!("list_transform({x}, lambda e: coalesce(e, {}))", text.sql)
                     }
                     _ => return Err(mismatch()),
                 };
-                Ok(typed(
-                    format!("array_to_string({items}, {})", delimiter.sql),
-                    BigqueryType::String,
-                ))
+                Ok(typed(joined(&items, delimiter, element), element))
             }
             _ => Err(mismatch()),
         }
@@ -346,6 +363,215 @@ fn generated(values: &[Emitted]) -> Option<Emitted> {
         series,
         BigqueryType::ArrayInt64,
         false,
+    ))
+}
+
+/// The elements of the list `items` joined by `delimiter`, NULL elements skipped as BigQuery's ARRAY_TO_STRING skips them. BYTES are joined as hex digits; a delimiter conversion does not know is written before every element and cut from the front, since DuckDB's join takes only a constant.
+fn joined(items: &str, delimiter: &Emitted, element: BigqueryType) -> String {
+    let d = &delimiter.sql;
+    match (element, &delimiter.constant) {
+        (BigqueryType::String, Some(_)) => format!("array_to_string({items}, {d})"),
+        (BigqueryType::String, _) => format!(
+            "substr(array_to_string(list_transform({items}, lambda e: {d} || e), ''), length({d}) + 1)"
+        ),
+        (_, Some(Constant::Bytes(bytes))) => unhexed(format!(
+            "array_to_string(list_transform({items}, lambda e: hex(e)), '{}')",
+            bytes
+                .iter()
+                .map(|byte| format!("{byte:02X}"))
+                .collect::<String>()
+        )),
+        _ => unhexed(format!(
+            "substr(array_to_string(list_transform({items}, lambda e: hex({d}) || hex(e)), ''), length(hex({d})) + 1)"
+        )),
+    }
+}
+
+/// GENERATE_DATE_ARRAY and GENERATE_TIMESTAMP_ARRAY with a step conversion knows. DuckDB's series adds the step to each element in turn as BigQuery does, so a month step clamps from the day each element reached.
+fn temporal_series(name: &str, values: &[Emitted]) -> Option<Emitted> {
+    let (bound, array) = match name {
+        "GENERATE_DATE_ARRAY" => (BigqueryType::Date, BigqueryType::ArrayDate),
+        _ => (BigqueryType::Timestamp, BigqueryType::ArrayTimestamp),
+    };
+    let (start, end, step) = match values {
+        [start, end] if bound == BigqueryType::Date => (start, end, None),
+        [start, end, step] => (start, end, Some(step)),
+        _ => return None,
+    };
+    if ![start, end]
+        .iter()
+        .all(|value| value.data_type == bound || is_null(value))
+    {
+        return None;
+    }
+    let (interval, zero) = match step.map(|step| &step.constant) {
+        None => ("INTERVAL '1' DAY".to_owned(), false),
+        Some(Some(Constant::Null)) => return Some(null_of(array)),
+        Some(Some(Constant::Interval {
+            months,
+            days,
+            micros,
+        })) => match (*months, *days, *micros, bound) {
+            (months, 0, 0, BigqueryType::Date) => {
+                (format!("INTERVAL '{months}' MONTH"), months == 0)
+            }
+            (0, days, 0, _) => (format!("INTERVAL '{days}' DAY"), days == 0),
+            (0, 0, micros, BigqueryType::Timestamp) => {
+                (format!("INTERVAL '{micros}' MICROSECOND"), false)
+            }
+            _ => return None,
+        },
+        _ => return None,
+    };
+    if is_null(start) || is_null(end) {
+        return Some(null_of(array));
+    }
+    if zero {
+        let parts = [start, end]
+            .iter()
+            .map(|bound| part(bound, |_| true, format!("{} IS NOT NULL", bound.sql)))
+            .collect();
+        return Some(guarded(
+            vec![(conditions(parts), GENERATE_ARRAY_STEP_ERROR)],
+            format!("CAST(NULL AS {})", array.duckdb_name()),
+            array,
+            false,
+        ));
+    }
+    let series = format!("generate_series({}, {}, {interval})", start.sql, end.sql);
+    Some(typed(
+        match bound {
+            BigqueryType::Date => format!("list_transform({series}, lambda d: CAST(d AS DATE))"),
+            _ => series,
+        },
+        array,
+    ))
+}
+
+/// `RANGE_BUCKET(point, array)`: how many of the array's elements are at most the point, raising as BigQuery does for a NULL or NaN element or an array out of order; a NULL or NaN point gives NULL.
+fn range_bucket(values: &[Emitted]) -> Option<Emitted> {
+    let [point, array] = values else {
+        return None;
+    };
+    let element = array.data_type.array_element()?;
+    if !matches!(
+        element,
+        BigqueryType::Int64
+            | BigqueryType::Float64
+            | BigqueryType::Numeric
+            | BigqueryType::String
+            | BigqueryType::Date
+    ) || !(point.data_type == element
+        || is_null(point)
+        || (point.data_type == BigqueryType::Int64 && element == BigqueryType::Float64))
+    {
+        return None;
+    }
+    if is_null(point) || is_null(array) {
+        return Some(null_of(BigqueryType::Int64));
+    }
+    let (p, a) = (&point.sql, &array.sql);
+    let known: Option<Vec<f64>> = elements(array).and_then(|items| {
+        items
+            .iter()
+            .map(|item| match item {
+                Constant::Int(value) => Some(*value as f64),
+                Constant::Float(value) if !value.is_nan() => Some(*value),
+                _ => None,
+            })
+            .collect()
+    });
+    let mut checks = vec![(
+        Some(vec![format!("list_count({a}) < len({a})")]),
+        RANGE_BUCKET_NULL_ERROR,
+    )];
+    if element == BigqueryType::Float64 {
+        checks.push((
+            Some(vec![format!(
+                "list_bool_or(list_transform({a}, lambda e: isnan(e)))"
+            )]),
+            RANGE_BUCKET_NAN_ERROR,
+        ));
+    }
+    checks.push((
+        Some(vec![format!("{a} <> list_sort({a})")]),
+        RANGE_BUCKET_ORDER_ERROR,
+    ));
+    if known.is_some_and(|items| items.is_sorted()) {
+        checks.clear();
+    }
+    let mut missing: Vec<String> = Vec::new();
+    if point.constant.is_none() {
+        missing.push(format!("{p} IS NULL"));
+    }
+    if may_be_nan(point) {
+        missing.push(format!("isnan({p})"));
+    }
+    let count = format!("len(list_filter({a}, lambda e: e <= {p}))");
+    let result = match missing.is_empty() {
+        true => count,
+        false => format!(
+            "(CASE WHEN {} THEN NULL ELSE {count} END)",
+            missing.join(" OR ")
+        ),
+    };
+    Some(guarded(checks, result, BigqueryType::Int64, false))
+}
+
+/// CODE_POINTS_TO_STRING and CODE_POINTS_TO_BYTES of an ARRAY<INT64>, NULL where an element is and raising for a value BigQuery cannot write; TO_CODE_POINTS of STRING or BYTES.
+fn code_points(name: &str, values: &[Emitted]) -> Option<Emitted> {
+    let [x] = values else { return None };
+    let s = &x.sql;
+    let (input, output) = match name {
+        "TO_CODE_POINTS" => match x.data_type {
+            BigqueryType::String | BigqueryType::Bytes => (x.data_type, BigqueryType::ArrayInt64),
+            _ => return None,
+        },
+        "CODE_POINTS_TO_STRING" => (BigqueryType::ArrayInt64, BigqueryType::String),
+        _ => (BigqueryType::ArrayInt64, BigqueryType::Bytes),
+    };
+    if is_null(x) {
+        return Some(null_of(output));
+    }
+    if x.data_type != input {
+        return None;
+    }
+    let (invalid, message, written) = match (name, input) {
+        (_, BigqueryType::String) => {
+            return Some(typed(
+                format!("list_transform(regexp_extract_all({s}, '(?s).'), lambda c: unicode(c))"),
+                output,
+            ));
+        }
+        (_, BigqueryType::Bytes) => {
+            return Some(typed(
+                format!(
+                    "list_transform({}, lambda h: CAST(('0x' || h) AS BIGINT))",
+                    pairs(s)
+                ),
+                output,
+            ));
+        }
+        ("CODE_POINTS_TO_STRING", _) => (
+            "c < 0 OR c > 1114111 OR c BETWEEN 55296 AND 57343",
+            CODE_POINT_ERROR,
+            format!("array_to_string(list_transform({s}, lambda c: chr(CAST(c AS INTEGER))), '')"),
+        ),
+        _ => (
+            "c NOT BETWEEN 0 AND 255",
+            ASCII_VALUE_ERROR,
+            unhexed(format!(
+                "array_to_string(list_transform({s}, lambda c: printf('%02X', c)), '')"
+            )),
+        ),
+    };
+    Some(typed(
+        format!(
+            "(CASE WHEN list_bool_or(list_transform({s}, lambda c: {invalid})) THEN error({}) \
+             WHEN list_count({s}) < len({s}) THEN NULL ELSE {written} END)",
+            quoted_text(message)
+        ),
+        output,
     ))
 }
 
