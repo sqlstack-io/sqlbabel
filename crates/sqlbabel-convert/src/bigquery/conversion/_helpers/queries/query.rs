@@ -8,12 +8,13 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
     coerced, common_type, expression, rendered,
 };
 use crate::bigquery::conversion::_helpers::functions::arrays::written;
-use crate::bigquery::conversion::_helpers::functions::windows::specification;
+use crate::bigquery::conversion::_helpers::functions::windows::{refined, specification};
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::queries::grouping::{
     group_by, groups_under_all, keyable,
 };
 use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
+use crate::bigquery::conversion::_helpers::queries::relations::{joined, unnested};
 use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -34,12 +35,17 @@ pub(crate) struct Context<'a> {
 }
 
 /// The relation a query block reads: its DuckDB text, the alias it is written with, and its columns.
+#[derive(Default)]
 pub(crate) struct Source {
     pub(crate) sql: String,
     pub(crate) alias: Option<String>,
     /// The name a qualified column reads the relation by.
     pub(crate) qualifier: Option<String>,
     pub(crate) columns: Columns,
+    /// For a join, each relation by the name it is read by.
+    pub(crate) tables: Vec<(String, Columns)>,
+    /// For a join, the columns its USING merges.
+    pub(crate) merged: Vec<(String, Emitted)>,
 }
 
 impl Source {
@@ -47,9 +53,8 @@ impl Source {
     pub(crate) fn subquery(sql: &str, columns: Columns) -> Self {
         Self {
             sql: format!("({sql})"),
-            alias: None,
-            qualifier: None,
             columns,
+            ..Self::default()
         }
     }
 }
@@ -127,13 +132,25 @@ pub(crate) fn select(
             "offset",
             "distinct",
             "windows",
+            "joins",
             PIPE_ORDERED,
         ],
     )?;
     let _rule = log.rule(QUERY_RULE);
+    let joins = list(select, "joins");
     let source = match (source, field(select, "from")) {
+        (Some(_), _) if !joins.is_empty() => {
+            return Err(refused("select", "no rule joins in a pipe".to_owned()));
+        }
         (Some(source), _) => Some(source),
         (None, Value::Null) => None,
+        (None, from) if !joins.is_empty() => {
+            let from = understood(from, "from", &["expressions"])?;
+            let [first] = list(from, "expressions") else {
+                return Err(other_relation());
+            };
+            Some(joined(first, joins, cx)?)
+        }
         (None, from) => Some(relation(from, cx)?),
     };
     let mut scope = Scope {
@@ -143,14 +160,10 @@ pub(crate) fn select(
     if let Some(source) = &source {
         scope.columns = source.columns.clone();
         scope.qualifier = source.qualifier.clone();
+        scope.tables = source.tables.clone();
+        scope.merged = source.merged.clone();
     }
-    for window in list(select, "windows") {
-        let window = understood(window, "window", &["name", "spec"])?;
-        scope.windows.push((
-            identifier(field(window, "name"))?,
-            field(window, "spec").clone(),
-        ));
-    }
+    scope.windows = named_windows(list(select, "windows"))?;
     let site = Site {
         log,
         scope: &scope,
@@ -296,9 +309,10 @@ fn select_items(
     let mut keyed: Vec<bool> = Vec::new();
     for item in items {
         if let Some(("star", star)) = node_kind(item) {
-            understood(star, "star", &[])?;
-            outputs.extend(site.scope.columns.iter().map(column_output));
-            keyed.resize(outputs.len(), true);
+            for (name, emitted, key) in starred(star, site)? {
+                outputs.push((name, emitted));
+                keyed.push(key);
+            }
             continue;
         }
         keyed.push(groups_under_all(item));
@@ -312,6 +326,118 @@ fn select_items(
         }
     }
     Ok((outputs, keyed))
+}
+
+/// The windows a WINDOW clause names, each one naming an earlier window written with that window's parts.
+fn named_windows(defined: &[Value]) -> Result<Vec<(String, Value)>, Refusal> {
+    let mut windows: Vec<(String, Value)> = Vec::new();
+    for window in defined {
+        let window = understood(window, "window", &["name", "spec"])?;
+        let spec = field(window, "spec");
+        let spec = match spec.get("window_name").filter(|name| !name.is_null()) {
+            None => spec.clone(),
+            Some(base) => {
+                let base = identifier(base)?;
+                let refinement = understood(
+                    spec,
+                    "window",
+                    &["window_name", "partition_by", "order_by", "frame"],
+                )?;
+                let Some((_, base)) = windows
+                    .iter()
+                    .find(|(defined, _)| defined.eq_ignore_ascii_case(&base))
+                else {
+                    return Err(refused(
+                        "window",
+                        format!("`{base}` names no window defined before it"),
+                    ));
+                };
+                refined(base, refinement)?
+            }
+        };
+        windows.push((identifier(field(window, "name"))?, spec));
+    }
+    Ok(windows)
+}
+
+/// `[t.]* [EXCEPT (columns)] [REPLACE (expression AS column, ...)]`: the relation's columns in order, less those excepted, some replaced.
+fn starred(star: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted, bool)>, Refusal> {
+    let star = understood(star, "star", &["table", "except", "replace"])?;
+    let scope = site.scope;
+    let columns: Vec<(String, Emitted)> = match field(star, "table") {
+        Value::Null if scope.tables.is_empty() => scope.columns.iter().map(column_output).collect(),
+        Value::Null => {
+            return Err(outside(
+                "star",
+                "no rule writes the columns `*` reads over a join".to_owned(),
+            ));
+        }
+        table => {
+            let table = identifier(table)?;
+            if !scope.has_table(&table) {
+                return Err(refused(
+                    "star",
+                    format!("`{table}` names no relation the query reads"),
+                ));
+            }
+            let named: &Columns = match scope.tables.is_empty() {
+                true => &scope.columns,
+                false => scope
+                    .tables
+                    .iter()
+                    .find(|(qualifier, _)| qualifier.eq_ignore_ascii_case(&table))
+                    .map_or(&scope.columns, |(_, columns)| columns),
+            };
+            let mut columns: Vec<(String, Emitted)> = Vec::new();
+            for (name, _) in named {
+                let column = scope
+                    .read_qualified(&table, name)
+                    .map_err(|reason| outside("star", reason))?;
+                columns.push((name.clone(), column));
+            }
+            columns
+        }
+    };
+    let mut excepted: Vec<String> = Vec::new();
+    for name in list(star, "except") {
+        excepted.push(identifier(name)?);
+    }
+    let mut replaced: Vec<(String, &Value)> = Vec::new();
+    for item in list(star, "replace") {
+        let item = understood(item, "alias", &["this", "alias"])?;
+        replaced.push((identifier(field(item, "alias"))?, field(item, "this")));
+    }
+    for name in excepted.iter().chain(replaced.iter().map(|(name, _)| name)) {
+        if !columns
+            .iter()
+            .any(|(column, _)| column.eq_ignore_ascii_case(name))
+        {
+            return Err(outside(
+                "star",
+                format!("`{name}` names no column `*` reads"),
+            ));
+        }
+    }
+    let mut items: Vec<(String, Emitted, bool)> = Vec::new();
+    for (name, column) in columns {
+        if excepted
+            .iter()
+            .any(|other| other.eq_ignore_ascii_case(&name))
+        {
+            continue;
+        }
+        match replaced
+            .iter()
+            .find(|(other, _)| other.eq_ignore_ascii_case(&name))
+        {
+            Some((_, this)) => items.push((name, expression(this, site)?, groups_under_all(this))),
+            None => items.push((name, column, true)),
+        }
+    }
+    match items.is_empty() {
+        true => Err(outside("star", "`*` leaves no column".to_owned())),
+        false => Ok(items),
+    }
 }
 
 /// A select item whose name is also a column's but which is not that column, so a bare name could mean either.
@@ -415,6 +541,11 @@ fn clause<'a>(select: &'a Payload, name: &str) -> Result<Option<&'a Value>, Refu
 pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal> {
     let payload = understood(from, "from", &["expressions"])?;
     if let [source] = list(payload, "expressions")
+        && let Some(source) = unnested(source, cx)?
+    {
+        return Ok(source);
+    }
+    if let [source] = list(payload, "expressions")
         && let Some(("subquery", subquery)) = node_kind(source)
     {
         let subquery = understood(subquery, "subquery", &["this", "alias"])?;
@@ -446,6 +577,7 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
                 qualifier: Some(alias.clone().unwrap_or(name)),
                 alias,
                 columns: columns.clone(),
+                ..Source::default()
             });
         }
     }
@@ -455,9 +587,8 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
     match gap_fill(from, (fixture, columns), cx.log)? {
         Some((sql, columns)) => Ok(Source {
             sql,
-            alias: None,
-            qualifier: None,
             columns,
+            ..Source::default()
         }),
         None => Err(other_relation()),
     }

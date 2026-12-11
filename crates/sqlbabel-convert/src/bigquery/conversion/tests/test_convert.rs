@@ -14,6 +14,26 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "COUNT(*) over a window that refines a named one keeps its OVER, the refined window written in full",
+            query: "SELECT COUNT(*) OVER (w ROWS 1 PRECEDING) AS r FROM input WINDOW w AS (ORDER BY ordinal)",
+            expected_select: "COUNT(*) OVER (ORDER BY \"ordinal\" ROWS 1 PRECEDING) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a FULL JOIN USING column reads either side's value, and qualified columns keep their relation",
+            query: "SELECT x1, a.ordinal AS l FROM input AS a FULL JOIN input AS b USING (x1)",
+            expected_select: "SELECT COALESCE(\"a\".\"x1\", \"b\".\"x1\") AS \"x1\", \"a\".\"ordinal\" AS \"l\" FROM \"input\" AS \"a\" FULL JOIN \"input\" AS \"b\" ON (\"a\".\"x1\" = \"b\".\"x1\")",
+        },
+        ConvertTestCase {
+            description: "UNNEST WITH OFFSET numbers the elements from 0",
+            query: "SELECT v, o FROM UNNEST(['a', 'b']) AS v WITH OFFSET AS o",
+            expected_select: "SELECT \"v\" AS \"v\", \"o\" AS \"o\" FROM (SELECT unnest(CAST(['a', 'b'] AS VARCHAR[])) AS \"v\", unnest(range(len(CAST(['a', 'b'] AS VARCHAR[])))) AS \"o\")",
+        },
+        ConvertTestCase {
+            description: "SELECT * EXCEPT and REPLACE keep the columns' order, replacing in place",
+            query: "SELECT * EXCEPT (f) REPLACE (x1 * 10 AS x1) FROM input",
+            expected_select: "SELECT \"ordinal\" AS \"ordinal\", (\"x1\" * 10) AS \"x1\" FROM \"input\"",
+        },
+        ConvertTestCase {
             description: "a scalar subquery that may return several rows raises as BigQuery does, one of a single aggregate needs no guard",
             query: "SELECT (SELECT x1 FROM input) AS r, (SELECT MAX(x1) FROM input) AS m",
             expected_select: "SELECT (SELECT CASE WHEN count(*) > 1 THEN error('argument rejected: Scalar subquery produced more than one element') ELSE any_value(\"x1\") END FROM (SELECT \"x1\" AS \"x1\" FROM \"input\")) AS \"r\", (SELECT MAX(\"x1\") AS \"f0_\" FROM \"input\") AS \"m\"",
@@ -546,6 +566,18 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an unqualified name both joined relations have, which BigQuery rejects as ambiguous",
+            query: "SELECT x1 AS r FROM input AS a JOIN input AS b ON a.ordinal = b.ordinal",
+            expected_construct: "node:column",
+            expected_reason: "several columns",
+        },
+        RefuseTestCase {
+            description: "a USING join of FLOAT64 columns, whose NaN and -0.0 keys the engines match apart",
+            query: "SELECT a.ordinal AS r FROM input AS a JOIN input AS b USING (f)",
+            expected_construct: "node:group_by",
+            expected_reason: "FLOAT64 key",
+        },
         RefuseTestCase {
             description: "a correlated subquery, whose reading of the outer row no rule proves",
             query: "SELECT EXISTS(SELECT 1 FROM input AS i WHERE i.x1 = o.x1) AS r FROM input AS o",

@@ -23,6 +23,10 @@ pub(crate) struct Scope {
     pub(crate) qualifier: Option<String>,
     /// The tables the statement's WITH names, which a subquery may read.
     pub(crate) relations: Vec<(String, Columns)>,
+    /// The joined relations by the name each is read by; empty when the block reads one relation.
+    pub(crate) tables: Vec<(String, Columns)>,
+    /// The columns a join's USING merges, which an unqualified name reads.
+    pub(crate) merged: Vec<(String, Emitted)>,
 }
 
 impl Scope {
@@ -36,6 +40,9 @@ impl Scope {
         {
             return Ok(variable.clone());
         }
+        if !self.tables.is_empty() {
+            return self.read_joined(name);
+        }
         let mut found = self
             .columns
             .iter()
@@ -48,6 +55,64 @@ impl Scope {
             }),
             (None, _) => Err(format!("`{name}` names no column the query reads")),
             (Some(_), Some(_)) => Err(format!("`{name}` names several columns the query reads")),
+        }
+    }
+
+    /// Whether `table` names the relation, or one of the joined relations, the block reads.
+    pub(crate) fn has_table(&self, table: &str) -> bool {
+        match self.tables.is_empty() {
+            true => self
+                .qualifier
+                .as_ref()
+                .is_some_and(|qualifier| qualifier.eq_ignore_ascii_case(table)),
+            false => self
+                .tables
+                .iter()
+                .any(|(qualifier, _)| qualifier.eq_ignore_ascii_case(table)),
+        }
+    }
+
+    /// The column `name` of the relation `table`, which [`Scope::has_table`] names.
+    pub(crate) fn read_qualified(&self, table: &str, name: &str) -> Result<Emitted, String> {
+        let (qualifier, columns) = match self.tables.is_empty() {
+            true => (None, &self.columns),
+            false => {
+                let mut found = None;
+                for (qualifier, columns) in &self.tables {
+                    if qualifier.eq_ignore_ascii_case(table) {
+                        found = Some((Some(qualifier.as_str()), columns));
+                    }
+                }
+                found.ok_or_else(|| format!("`{table}` names no relation the query reads"))?
+            }
+        };
+        for (column, data_type) in columns {
+            if column.eq_ignore_ascii_case(name) {
+                return Ok(column_of(qualifier, column, *data_type));
+            }
+        }
+        Err(format!("`{table}.{name}` names no column the query reads"))
+    }
+
+    /// An unqualified name over joined relations: a USING column, else the one relation's column of that name.
+    fn read_joined(&self, name: &str) -> Result<Emitted, String> {
+        for (merged, emitted) in self.merged.iter().rev() {
+            if merged.eq_ignore_ascii_case(name) {
+                return Ok(emitted.clone());
+            }
+        }
+        let mut found: Vec<Emitted> = Vec::new();
+        for (qualifier, columns) in &self.tables {
+            for (column, data_type) in columns {
+                if column.eq_ignore_ascii_case(name) {
+                    found.push(column_of(Some(qualifier), column, *data_type));
+                }
+            }
+        }
+        match found.as_slice() {
+            [one] => Ok(one.clone()),
+            [] => Err(format!("`{name}` names no column the query reads")),
+            _ => Err(format!("`{name}` names several columns the query reads")),
         }
     }
 
@@ -73,4 +138,17 @@ pub(crate) struct Site<'a> {
     pub(crate) scope: &'a Scope,
     /// Whether a bare name may be one of the block's output names, as in `ORDER BY`.
     pub(crate) outputs: bool,
+}
+
+/// A column read by its name, qualified by its relation's when the block joins several.
+fn column_of(qualifier: Option<&str>, column: &str, data_type: BigqueryType) -> Emitted {
+    let sql = match qualifier {
+        Some(qualifier) => format!("{}.{}", quoted(qualifier), quoted(column)),
+        None => quoted(column),
+    };
+    Emitted {
+        sql,
+        data_type,
+        constant: None,
+    }
 }

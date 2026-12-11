@@ -186,7 +186,7 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
         && let Some(("star", _)) = node_kind(star)
     {
         return match (name, call.distinct) {
-            ("COUNT", false) => Ok(typed("COUNT(*)".to_owned(), BigqueryType::Int64)),
+            ("COUNT", false) => Ok(typed(format!("COUNT(*){}", call.over), BigqueryType::Int64)),
             _ => Err(refused_function(
                 name,
                 format!("no rule converts {name}(*)"),

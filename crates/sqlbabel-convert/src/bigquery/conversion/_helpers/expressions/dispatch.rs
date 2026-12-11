@@ -137,20 +137,16 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let name = identifier(field(column, "name"))?;
     if let table @ Value::Object(_) = field(column, "table") {
         let table = identifier(table)?;
-        if !site
-            .scope
-            .qualifier
-            .as_ref()
-            .is_some_and(|qualifier| qualifier.eq_ignore_ascii_case(&table))
-        {
+        if !site.scope.has_table(&table) {
             return Err(refused(
                 "column",
-                "no rule reads a qualified column".to_owned(),
+                "no rule reads a qualified column of a relation the query block does not read"
+                    .to_owned(),
             ));
         }
         return site
             .scope
-            .read(&name)
+            .read_qualified(&table, &name)
             .map_err(|reason| unresolved_node("column", reason));
     }
     if site.outputs
