@@ -621,6 +621,17 @@ cases = ["cases/translation/expressions/object-type.pa.hand.toml#p002"]
 required = true
 
 [[obligation]]
+id = "db.expressions.object-type.t003"
+form = "db.expressions.object-type"
+kind = "type_combination"
+target = "STRING"
+note = "variant_get of a variant's root as an OBJECT type of named fields, which Databricks rejects: its type string does not parse OBJECT. Hand-written for session 12."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/object-type.s12.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.smallint-type.t001"
 form = "db.expressions.smallint-type"
 kind = "type_combination"
