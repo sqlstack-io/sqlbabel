@@ -51,7 +51,7 @@ fn given_a_key_repeated_outside_the_paths_read_when_running_then_only_reads_reac
 }
 
 #[test]
-fn given_a_repeated_key_when_databricks_reads_json_into_a_top_level_array_or_map_then_only_a_top_level_repeat_reads()
+fn given_a_repeated_key_when_databricks_reads_json_into_a_top_level_array_or_map_then_only_an_array_read_of_a_top_level_repeat_reads()
  {
     let test_cases = [
         ReadCheckTestCase {
@@ -61,10 +61,10 @@ fn given_a_repeated_key_when_databricks_reads_json_into_a_top_level_array_or_map
             expected_repeat_raised: false,
         },
         ReadCheckTestCase {
-            description: "a MAP read keeps a repeated top-level key's first position and last value, as Databricks records",
-            sql: r#"WITH input AS (SELECT * FROM VALUES (CAST('{"b":1,"a":2,"a":3}' AS STRING)) AS input(s)) SELECT to_json(from_json(s, 'MAP<STRING, INT>')) AS r FROM input"#,
-            expected_value: Some(r#"Text("{\"b\":1,\"a\":3}")"#),
-            expected_repeat_raised: false,
+            description: "a MAP read of an object repeating a top-level key raises, as Databricks keeps every entry and a DuckDB MAP cannot",
+            sql: r#"WITH input AS (SELECT * FROM VALUES (CAST('{"b":1,"a":2,"a":3}' AS STRING)) AS input(s)) SELECT from_json(s, 'MAP<STRING, INT>') AS r FROM input"#,
+            expected_value: None,
+            expected_repeat_raised: true,
         },
         ReadCheckTestCase {
             description: "an ARRAY read of an array whose object repeats a key raises",

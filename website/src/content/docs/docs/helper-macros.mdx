@@ -64,7 +64,7 @@ sqlbabel explain variant_text_v2
 | `json_checked_v1` | What `json_checked_v2` computes, through `json_read_v1`. Kept for SQL converted by 0.24.1 and earlier. |
 | `databricks_json_read_v1` | JSON text read for Databricks's `FROM_JSON`: a number with an exponent or an all-zero fraction is read as DuckDB reads it, `-0.0` keeping its sign and an exponent past the largest double reading as infinity. Raises `json_fidelity` for an exponent below the least normal double, and where `json_read_v2` raises for anything else. |
 | `databricks_json_checked_v1` | The same read, faster: plain JSON is read as it is, anything else goes through `databricks_json_read_v1`. |
-| `databricks_json_read_v2` | What `databricks_json_read_v1` computes, for Databricks's `FROM_JSON` into a `MAP` or `ARRAY`: a key the top-level object repeats is read, since Databricks keeps its last value in a `MAP` and reads the object as `NULL` into an `ARRAY`. A key repeated in any object below the top level still raises `json_fidelity`. |
+| `databricks_json_read_v2` | What `databricks_json_read_v1` computes, for Databricks's `FROM_JSON` into an `ARRAY`: a key the top-level object repeats is read, since Databricks reads that object as `NULL` into an `ARRAY`. A key repeated in any object below the top level still raises `json_fidelity`. |
 | `databricks_json_checked_v2` | The same read, faster: plain JSON is read as it is, anything else goes through `databricks_json_read_v2`. |
 | `json_escaped_v1` | JSON text with Snowflake's escapes. |
 | `variant_text_v2` | A VARIANT cast to `VARCHAR`, as Snowflake writes it. |

@@ -16,8 +16,8 @@ pub enum JsonCheck<'a> {
     Snowflake(Option<&'a [Vec<PathStep>]>),
     /// Databricks's Jackson, which reads exponents and zero fractions as DuckDB does; only the given paths, when there are any, are checked for repeated keys.
     Jackson(Option<&'a [Vec<PathStep>]>),
-    /// Jackson reading into a top-level MAP or ARRAY, which keeps the last value of a key the top-level object repeats, or reads that object as NULL; a key repeated below the top level is checked.
-    JacksonCollection,
+    /// Jackson reading into a top-level ARRAY, which reads an object that repeats a top-level key as NULL; a key repeated below the top level is checked.
+    JacksonArray,
 }
 
 /// A read of JSON text through a read check macro.

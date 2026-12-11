@@ -39,8 +39,8 @@ pub(crate) fn databricks_read_body() -> String {
 }
 
 /// `databricks_json_read_v2`'s body: `databricks_json_read_v1`'s, but admitting a key the top-level object repeats.
-pub(crate) fn databricks_map_read_body() -> String {
-    full_read(BracketCount::InitialValue, JsonReader::DatabricksMap)
+pub(crate) fn databricks_array_read_body() -> String {
+    full_read(BracketCount::InitialValue, JsonReader::DatabricksArray)
 }
 
 /// `json_checked_v1`'s body, falling back to `json_read_v1`.
@@ -59,7 +59,7 @@ pub(crate) fn databricks_checked_body() -> String {
 }
 
 /// `databricks_json_checked_v2`'s body: plain JSON whose objects below the top level repeat no key read as it is, anything else through `databricks_json_read_v2`.
-pub(crate) fn databricks_map_checked_body() -> String {
+pub(crate) fn databricks_array_checked_body() -> String {
     let t = "json_text";
     bound(
         TEXT_PARAMETER,
@@ -89,7 +89,7 @@ fn full_read(count: BracketCount, reader: JsonReader) -> String {
     );
     let document = "(CASE WHEN json_valid(json_source) THEN json(json_source) ELSE '[]' END)";
     let duplicates = match reader {
-        JsonReader::DatabricksMap => keys_repeated_below_root(document),
+        JsonReader::DatabricksArray => keys_repeated_below_root(document),
         JsonReader::Snowflake | JsonReader::Databricks => keys_repeated(document),
     };
     let body = format!(
@@ -125,7 +125,8 @@ fn full_read(count: BracketCount, reader: JsonReader) -> String {
                  repeated := {duplicates})",
                 match reader {
                     JsonReader::Snowflake => zero_fractions_whole("json_source"),
-                    JsonReader::Databricks | JsonReader::DatabricksMap => "json_source".to_owned(),
+                    JsonReader::Databricks | JsonReader::DatabricksArray =>
+                        "json_source".to_owned(),
                 }
             ),
             "r",
@@ -145,7 +146,7 @@ fn number_checks(tokens: &str, reader: JsonReader) -> String {
         JsonReader::Snowflake => {
             format!("WHEN regexp_matches({tokens}, '{unsafe_tokens}') THEN {numbers}")
         }
-        JsonReader::Databricks | JsonReader::DatabricksMap => {
+        JsonReader::Databricks | JsonReader::DatabricksArray => {
             let exponent = quoted(JSON_EXPONENT_NUMBER_PATTERN);
             let admitted = format!(
                 "regexp_replace(regexp_replace({tokens}, '{exponent}', '0', 'g'), '{}', '0\\1', 'g')",

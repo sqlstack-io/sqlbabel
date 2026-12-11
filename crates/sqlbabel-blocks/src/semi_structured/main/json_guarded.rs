@@ -13,7 +13,7 @@ pub fn json_guarded(sql: &str, trying: bool, check: JsonCheck<'_>, log: &Provena
     let (checked, reads) = match check {
         JsonCheck::Snowflake(reads) => (JSON_CHECKED_V2, reads),
         JsonCheck::Jackson(reads) => (DATABRICKS_JSON_CHECKED_V1, reads),
-        JsonCheck::JacksonCollection => {
+        JsonCheck::JacksonArray => {
             let read = CheckedRead {
                 checked: DATABRICKS_JSON_CHECKED_V2,
                 sql,

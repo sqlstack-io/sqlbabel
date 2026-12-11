@@ -187,7 +187,7 @@ fn from_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     ))
 }
 
-/// FROM_JSON of `text` into a top-level ARRAY or a MAP from STRING, `data_type`, of `item` elements or values: NULL for NULL text, JSON null, or JSON of the other shape, as the recordings show; a key the top-level object repeats keeps its first position and its last value, as Databricks's MAP does; each element or value read as [`json_field`] reads a field, raising where it reads none; any other text raises, as no recording shows how Databricks reads it.
+/// FROM_JSON of `text` into a top-level ARRAY or a MAP from STRING, `data_type`, of `item` elements or values: NULL for NULL text, JSON null, or JSON of the other shape, as the recordings show; an object repeating a top-level key reads as NULL into an ARRAY, as recorded, and raises into a MAP, which Databricks reads with every entry and a DuckDB MAP cannot hold; each element or value read as [`json_field`] reads a field, raising where it reads none; any other text raises, as no recording shows how Databricks reads it.
 fn collection_read(
     text: &Emitted,
     data_type: DatabricksType,
@@ -208,24 +208,7 @@ fn collection_read(
     );
     let values = format!("list_transform({items}, lambda {e}: {value})");
     let read = match map {
-        true => {
-            let (k, v) = (LAMBDA_KEY, LAMBDA_JSON);
-            let firsts = format!(
-                "list_filter(range(1, len({k}) + 1), lambda i: list_position({k}, {k}[i]) = i)"
-            );
-            let last = format!("{v}[len({k}) + 1 - list_position(list_reverse({k}), {k}[i])]");
-            bound(
-                &format!("json_keys({d})"),
-                k,
-                &bound(
-                    &values,
-                    v,
-                    &format!(
-                        "map(list_transform({firsts}, lambda i: {k}[i]), list_transform({firsts}, lambda i: {last}))"
-                    ),
-                ),
-            )
-        }
+        true => format!("map(json_keys({d}), {values})"),
         false => values,
     };
     let document = format!(
@@ -239,14 +222,14 @@ fn collection_read(
             "{JSON_FIDELITY}: FROM_JSON of an element holding JSON no recording shows Databricks reading as its type"
         )),
     );
+    let check = match map {
+        true => JsonCheck::Jackson(None),
+        false => JsonCheck::JacksonArray,
+    };
     let body = format!(
         "CASE WHEN {t} IS NULL THEN NULL \
          WHEN json_valid({t}) AND NOT regexp_full_match({t}, '{JSON_BLANK}') THEN {document} ELSE {other_text} END",
-        document = bound(
-            &json_guarded(t, false, JsonCheck::JacksonCollection, site.log),
-            d,
-            &document
-        ),
+        document = bound(&json_guarded(t, false, check, site.log), d, &document),
         other_text = raised(&format!(
             "{JSON_FIDELITY}: FROM_JSON of text that is no JSON into an array or map, which no recording shows Databricks reading"
         )),

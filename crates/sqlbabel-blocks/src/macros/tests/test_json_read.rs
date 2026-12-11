@@ -138,13 +138,13 @@ fn given_json_numbers_when_read_for_databricks_then_exponents_and_zero_fractions
 }
 
 #[test]
-fn given_repeated_keys_when_read_for_a_databricks_map_then_only_the_top_level_object_may_repeat_one()
+fn given_repeated_keys_when_read_for_a_databricks_array_then_only_the_top_level_object_may_repeat_one()
  {
     let repeated = "json_fidelity#s: JSON with a key repeated in one object";
     let below_normal = "json_fidelity#s: JSON with a number below the least normal double, which no recording shows Databricks reading";
     let test_cases = [
         CollectionReadTestCase {
-            description: "a key the top-level object repeats, whose last value Databricks keeps in a MAP",
+            description: "a key the top-level object repeats, an object Databricks reads as NULL into an ARRAY",
             text: r#"{"b":1,"a":2,"a":3}"#,
             expected_outcome: Ok(Some(r#"{"b":1,"a":2,"a":3}"#)),
             expected_struct_outcome: Err(repeated),

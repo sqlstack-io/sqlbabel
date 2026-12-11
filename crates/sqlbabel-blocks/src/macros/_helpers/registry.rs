@@ -5,8 +5,8 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::blocks::models::TextFailure;
 
 use crate::macros::_helpers::reading::{
-    checked_body, checked_body_v2, databricks_checked_body, databricks_map_checked_body,
-    databricks_map_read_body, databricks_read_body, read_body, read_body_v2,
+    checked_body, checked_body_v2, databricks_array_checked_body, databricks_array_read_body,
+    databricks_checked_body, databricks_read_body, read_body, read_body_v2,
 };
 use crate::macros::_helpers::scalars::{number_body, quotient_body, scalar_body};
 use crate::macros::_helpers::temporal::{
@@ -112,17 +112,16 @@ pub(crate) fn helper_macros() -> [HelperMacro; 29] {
         HelperMacro {
             name: DATABRICKS_JSON_READ_V2,
             parameters: &[SITE_PARAMETER, TEXT_PARAMETER, TRYING_PARAMETER],
-            body: databricks_map_read_body,
+            body: databricks_array_read_body,
             explain: "JSON text read as databricks_json_read_v1 reads it, for Databricks's \
-                      FROM_JSON into a MAP or ARRAY: a key the top-level object repeats is \
-                      admitted, as Databricks keeps its last value in a MAP and reads the object \
-                      as NULL into an ARRAY. A key repeated in any object below the top level \
-                      still raises json_fidelity.",
+                      FROM_JSON into an ARRAY: a key the top-level object repeats is admitted, \
+                      as Databricks reads that object as NULL into an ARRAY. A key repeated in \
+                      any object below the top level still raises json_fidelity.",
         },
         HelperMacro {
             name: DATABRICKS_JSON_CHECKED_V2,
             parameters: &[SITE_PARAMETER, TEXT_PARAMETER, TRYING_PARAMETER],
-            body: databricks_map_checked_body,
+            body: databricks_array_checked_body,
             explain: "databricks_json_read_v2's result, faster: plain JSON repeating no key \
                       below the top level is read as it is, anything else goes through \
                       databricks_json_read_v2.",
