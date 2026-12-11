@@ -1319,6 +1319,26 @@ fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_retur
             sql: r#"SELECT variant_get(parse_json(s), '$.t', 'BOOLEAN') AS r FROM VALUES ('{"t":true}'), ('{"t":false}'), ('{}') AS t(s)"#,
             expected_value: "Boolean(true), Boolean(false), Null",
         },
+        ChainValueTestCase {
+            description: "VARIANT_GET into BIGINT reads a string of a whole number as that number",
+            sql: r#"SELECT variant_get(parse_json(s), '$', 'BIGINT') AS r FROM VALUES ('"12"'), ('"-7"'), ('"007"') AS t(s)"#,
+            expected_value: "BigInt(12), BigInt(-7), BigInt(7)",
+        },
+        ChainValueTestCase {
+            description: "TRY_VARIANT_GET into DECIMAL is NULL for an object or an array",
+            sql: r#"SELECT try_variant_get(parse_json(s), '$', 'DECIMAL(5,2)') AS r FROM VALUES ('{"a":1}'), ('[1]') AS t(s)"#,
+            expected_value: "Null, Null",
+        },
+        ChainValueTestCase {
+            description: "TRY_VARIANT_GET into ARRAY<INT> reads each element, NULL for one it cannot read or JSON null",
+            sql: r#"SELECT try_variant_get(parse_json(s), '$.c', 'ARRAY<INT>') AS r FROM VALUES ('{"c":[10,"x",null]}'), ('{}') AS t(s)"#,
+            expected_value: r#"Text("[\"10\",null,null]"), Null"#,
+        },
+        ChainValueTestCase {
+            description: "VARIANT_GET into ARRAY<STRING> reads a whole number as its text",
+            sql: r#"SELECT variant_get(parse_json('[10,"x",null]'), '$', 'ARRAY<STRING>') AS r"#,
+            expected_value: r#"Text("[\"10\",\"x\",null]")"#,
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -1337,6 +1357,26 @@ fn given_databricks_variant_get_of_a_value_it_cannot_read_when_running_then_duck
             description: "VARIANT_GET into DECIMAL(5,2) of a number past its precision raises Databricks's invalid-cast error",
             sql: "SELECT variant_get(parse_json('123456.7'), '$', 'DECIMAL(5,2)') AS r",
             expected_mention: "the variant value cannot be cast to the type asked for",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into ARRAY<INT> of an element it cannot read raises Databricks's invalid-cast error",
+            sql: r#"SELECT variant_get(parse_json('[1,"x"]'), '$', 'ARRAY<INT>') AS r"#,
+            expected_mention: "the variant value cannot be cast to the type asked for",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into DECIMAL of an object raises Databricks's invalid-cast error",
+            sql: r#"SELECT variant_get(parse_json('{"a":1}'), '$', 'DECIMAL(5,2)') AS r"#,
+            expected_mention: "the variant value cannot be cast to the type asked for",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into INT of a string of a whole number outside INT raises, as no recording shows Databricks casting it",
+            sql: r#"SELECT variant_get(parse_json('"3000000000"'), '$', 'INT') AS r"#,
+            expected_mention: "no recording shows Databricks casting to INT",
+        },
+        RunErrorTestCase {
+            description: "VARIANT_GET into ARRAY<INT> of an object raises, as no recording shows Databricks casting it",
+            sql: r#"SELECT variant_get(parse_json('{"a":1}'), '$', 'ARRAY<INT>') AS r"#,
+            expected_mention: "no recording shows Databricks casting to ARRAY<INT>",
         },
         RunErrorTestCase {
             description: "VARIANT_GET into DOUBLE of a string raises, as no recording shows Databricks casting it",

@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::analysis::main::analyze::analyze;
-use crate::databricks::conversion::models::{DatabricksType, StructField};
+use crate::databricks::conversion::models::{DatabricksType, Element, StructField};
 use crate::databricks::conversion::tests::test_types::{CategoryTestCase, ConvertTestCase};
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -138,6 +138,15 @@ fn given_a_document_function_of_supported_arguments_when_converted_then_it_retur
                 "json_type(json_extract(json_document, '$.\"t\"')) = 'BOOLEAN'",
             ],
             expected_types: &[DatabricksType::Double, DatabricksType::Boolean],
+        },
+        ConvertTestCase {
+            description: "VARIANT_GET into ARRAY<INT> reads each element of an array as INT",
+            query: "SELECT try_variant_get(parse_json(s), '$.c', 'ARRAY<INT>') AS r FROM input",
+            expected_sql: &[
+                r#"list_transform(json_extract(json_extract(json_document, '$."c"'), '$[*]')"#,
+                "AS INTEGER[])",
+            ],
+            expected_types: &[DatabricksType::Array(Element::Int)],
         },
         ConvertTestCase {
             description: "VARIANT_GET into DECIMAL reads a whole number or plain decimal at the type's scale",
@@ -362,6 +371,11 @@ fn given_a_document_call_databricks_rejects_or_no_rule_reads_when_converted_then
             description: "VARIANT_GET of text, which Databricks rejects as no VARIANT",
             query: "SELECT variant_get(s, '$.a', 'INT') AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "VARIANT_GET into ARRAY<FLOAT>, whose elements no rule casts as Databricks does",
+            query: "SELECT variant_get(parse_json(s), '$.a', 'ARRAY<FLOAT>') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
             description: "VARIANT_GET into DATE, which no rule casts as Databricks does",
