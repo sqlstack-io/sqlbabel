@@ -5,6 +5,83 @@
 # sets aside are uncited. See README.md.
 
 [[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.t001"
+form = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "COUNT DISTINCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregate-function-calls.aggregate-function-call-syntax.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.t002"
+form = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "IGNORE NULLS, ORDER BY and LIMIT in one call."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregate-function-calls.aggregate-function-call-syntax.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax.t003"
+form = "bq.expressions.aggregate-function-calls.aggregate-function-call-syntax"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "An aggregate as a window."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregate-function-calls.aggregate-function-call-syntax.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.having-max-clause.t001"
+form = "bq.expressions.aggregate-function-calls.having-max-clause"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "ANY_VALUE HAVING MAX."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregate-function-calls.having-max-clause.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.having-max-clause.t002"
+form = "bq.expressions.aggregate-function-calls.having-max-clause"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "ANY_VALUE HAVING MAX per group."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregate-function-calls.having-max-clause.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.having-min-clause.t001"
+form = "bq.expressions.aggregate-function-calls.having-min-clause"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "ANY_VALUE HAVING MIN."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregate-function-calls.having-min-clause.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.aggregate-function-calls.having-min-clause.t002"
+form = "bq.expressions.aggregate-function-calls.having-min-clause"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "ANY_VALUE HAVING MIN per group."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/aggregate-function-calls.having-min-clause.toml#t002_type"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.conditional-expressions.case.t001"
 form = "bq.expressions.conditional-expressions.case"
 kind = "type_combination"
@@ -156,6 +233,39 @@ note = "CASE x1 WHEN x2 THEN 'match' ELSE 'other' END with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/conditional-expressions.case-expr.toml#t005_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.array.t001"
+form = "bq.expressions.data-types.array"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "An ARRAY<INT64> column."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.array.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.array.t002"
+form = "bq.expressions.data-types.array"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "An ARRAY<STRING> value."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.array.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.array.t003"
+form = "bq.expressions.data-types.array"
+kind = "type_combination"
+target = "no input"
+note = "A typed array literal."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.array.toml#t003_type"]
 required = true
 
 [[obligation]]
@@ -962,6 +1072,28 @@ cases = ["cases/translation/expressions/data-types.string.toml#t011_null"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.data-types.struct.t001"
+form = "bq.expressions.data-types.struct"
+kind = "type_combination"
+target = "STRUCT<a INT64, b STRING>"
+note = "A STRUCT column's field."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.struct.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.struct.t002"
+form = "bq.expressions.data-types.struct"
+kind = "type_combination"
+target = "STRUCT<a INT64, b STRING>"
+note = "A NULL field."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.struct.toml#t002_type"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.data-types.time.t001"
 form = "bq.expressions.data-types.time"
 kind = "type_combination"
@@ -1091,6 +1223,61 @@ note = "CAST(x1 AS TIMESTAMP) of a NULL DATETIME."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/data-types.timestamp.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.tuple-syntax.t001"
+form = "bq.expressions.data-types.tuple-syntax"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "Tuple equality."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.tuple-syntax.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.typed-struct-syntax.t001"
+form = "bq.expressions.data-types.typed-struct-syntax"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "A typed STRUCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.typed-struct-syntax.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.typed-struct-syntax.t002"
+form = "bq.expressions.data-types.typed-struct-syntax"
+kind = "type_combination"
+target = "INT64"
+note = "A typed STRUCT coerces its field."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.typed-struct-syntax.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.typeless-struct-syntax.t001"
+form = "bq.expressions.data-types.typeless-struct-syntax"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "A typeless STRUCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.typeless-struct-syntax.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.data-types.typeless-struct-syntax.t002"
+form = "bq.expressions.data-types.typeless-struct-syntax"
+kind = "type_combination"
+target = "INT64, STRING"
+note = "STRUCT equality."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/data-types.typeless-struct-syntax.toml#t002_type"]
 required = true
 
 [[obligation]]
@@ -1611,6 +1798,17 @@ cases = ["cases/translation/expressions/functions-reference.chained-function-cal
 required = true
 
 [[obligation]]
+id = "bq.expressions.functions-reference.named-arguments.t001"
+form = "bq.expressions.functions-reference.named-arguments"
+kind = "type_combination"
+target = "STRING"
+note = "A named argument."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/functions-reference.named-arguments.toml#t001_type"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.functions-reference.safe-prefix.t001"
 form = "bq.expressions.functions-reference.safe-prefix"
 kind = "type_combination"
@@ -1685,6 +1883,39 @@ note = "SAFE.DIV(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/functions-reference.safe-prefix.toml#t011_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.array.t001"
+form = "bq.expressions.lexical.array"
+kind = "type_combination"
+target = "no input"
+note = "An array literal."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.array.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.array.t002"
+form = "bq.expressions.lexical.array"
+kind = "error_parity"
+target = "no input"
+note = "A typed array literal with NULL raises in a result."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.array.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.lexical.array.t003"
+form = "bq.expressions.lexical.array"
+kind = "type_combination"
+target = "no input"
+note = "An empty array literal."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.array.toml#t003_type"]
 required = true
 
 [[obligation]]
@@ -2172,6 +2403,17 @@ cases = ["cases/translation/expressions/lexical.numeric.toml#t003_literal"]
 required = true
 
 [[obligation]]
+id = "bq.expressions.lexical.path.t001"
+form = "bq.expressions.lexical.path"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A table alias path."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lexical.path.toml#t001_type"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.lexical.quoted-identifier.t001"
 form = "bq.expressions.lexical.quoted-identifier"
 kind = "type_combination"
@@ -2381,6 +2623,72 @@ cases = ["cases/translation/expressions/lexical.triple-quoted-string.toml#t002_l
 required = true
 
 [[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.t001"
+form = "bq.expressions.operators.array-subscript-operator"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "OFFSET."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.array-subscript-operator.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.t002"
+form = "bq.expressions.operators.array-subscript-operator"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "ORDINAL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.array-subscript-operator.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.t003"
+form = "bq.expressions.operators.array-subscript-operator"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "SAFE_OFFSET out of range."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.array-subscript-operator.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.t004"
+form = "bq.expressions.operators.array-subscript-operator"
+kind = "type_combination"
+target = "ARRAY<INT64>"
+note = "SAFE_ORDINAL of zero."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.array-subscript-operator.toml#t004_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.t005"
+form = "bq.expressions.operators.array-subscript-operator"
+kind = "type_combination"
+target = "ARRAY<STRING>"
+note = "A bare index is an offset."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.array-subscript-operator.toml#t005_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.array-subscript-operator.t006"
+form = "bq.expressions.operators.array-subscript-operator"
+kind = "error_parity"
+target = "ARRAY<INT64>"
+note = "OFFSET out of range raises."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.array-subscript-operator.toml#t006_type"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.operators.datetime-subtraction.t001"
 form = "bq.expressions.operators.datetime-subtraction"
 kind = "type_combination"
@@ -2477,6 +2785,83 @@ note = "x1 - x2 with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/operators.datetime-subtraction.datetime-subtraction.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.exists-operator.t001"
+form = "bq.expressions.operators.exists-operator"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "EXISTS."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.exists-operator.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.exists-operator.t002"
+form = "bq.expressions.operators.exists-operator"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A correlated EXISTS."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.exists-operator.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.field-access-operator.t001"
+form = "bq.expressions.operators.field-access-operator"
+kind = "type_combination"
+target = "INT64"
+note = "Field access on a STRUCT."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.field-access-operator.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.field-access-operator.t002"
+form = "bq.expressions.operators.field-access-operator"
+kind = "type_combination"
+target = "STRUCT<a INT64, b STRING>"
+note = "Field access on a column."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.field-access-operator.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.in-operator.t001"
+form = "bq.expressions.operators.in-operator"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "IN a list."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.in-operator.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.in-operator.t002"
+form = "bq.expressions.operators.in-operator"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "IN UNNEST."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.in-operator.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.in-operator.t003"
+form = "bq.expressions.operators.in-operator"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "NOT IN a subquery holding NULL."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.in-operator.toml#t003_type"]
 required = true
 
 [[obligation]]
@@ -5054,6 +5439,28 @@ cases = ["cases/translation/expressions/operators.quantified-like-operator.toml#
 required = true
 
 [[obligation]]
+id = "bq.expressions.operators.struct-subscript-operator.t001"
+form = "bq.expressions.operators.struct-subscript-operator"
+kind = "type_combination"
+target = "STRUCT<a INT64, b STRING>"
+note = "A STRUCT field by offset."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.struct-subscript-operator.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.operators.struct-subscript-operator.t002"
+form = "bq.expressions.operators.struct-subscript-operator"
+kind = "type_combination"
+target = "STRUCT<a INT64, b STRING>"
+note = "A STRUCT field by ordinal."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.struct-subscript-operator.toml#t002_type"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.operators.with-expression.t001"
 form = "bq.expressions.operators.with-expression"
 kind = "type_combination"
@@ -5186,6 +5593,72 @@ cases = ["cases/translation/expressions/string.supported-format-specifiers.toml#
 required = true
 
 [[obligation]]
+id = "bq.expressions.subqueries.in-subqueries.t001"
+form = "bq.expressions.subqueries.in-subqueries"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "IN a subquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.in-subqueries.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.subqueries.in-subqueries.in-subqueries.t002"
+form = "bq.expressions.subqueries.in-subqueries.in-subqueries"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "IN UNNEST of an ARRAY subquery in WHERE."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.in-subqueries.in-subqueries.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.subqueries.scalar-subqueries.t001"
+form = "bq.expressions.subqueries.scalar-subqueries"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A scalar subquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.scalar-subqueries.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.subqueries.scalar-subqueries.t002"
+form = "bq.expressions.subqueries.scalar-subqueries"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A correlated scalar subquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.scalar-subqueries.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.subqueries.table-subqueries.t001"
+form = "bq.expressions.subqueries.table-subqueries"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A FROM subquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.table-subqueries.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.subqueries.table-subqueries.t002"
+form = "bq.expressions.subqueries.table-subqueries"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A grouped subquery."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subqueries.table-subqueries.toml#t002_type"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.time.current-time.t001"
 form = "bq.expressions.time.current-time"
 kind = "type_combination"
@@ -5227,4 +5700,59 @@ note = "SELECT CURRENT_TIMESTAMP > TIMESTAMP '2026-01-01 00:00:00+00' AS r FROM 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamp.current-timestamp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.t001"
+form = "bq.expressions.window-function-calls.referencing-a-named-window"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "OVER a named window."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-function-calls.referencing-a-named-window.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.t002"
+form = "bq.expressions.window-function-calls.referencing-a-named-window"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A named window refined by a frame."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-function-calls.referencing-a-named-window.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.t001"
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A running total."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-function-calls.window-function-syntax.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.t002"
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A RANGE frame."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-function-calls.window-function-syntax.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.window-function-syntax.t003"
+form = "bq.expressions.window-function-calls.window-function-syntax"
+kind = "type_combination"
+target = "INT64, INT64, STRING"
+note = "A sliding average."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-function-calls.window-function-syntax.toml#t003_type"]
 required = true

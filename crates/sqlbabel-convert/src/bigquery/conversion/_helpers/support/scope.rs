@@ -17,11 +17,93 @@ pub(crate) struct Scope {
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The variables of the `WITH(...)` expressions around the expression, innermost last.
     pub(crate) variables: Vec<(String, Emitted)>,
+    /// The windows the block's WINDOW clause names, as written.
+    pub(crate) windows: Vec<(String, serde_json::Value)>,
+    /// The name a qualified column reads the block's relation by.
+    pub(crate) qualifier: Option<String>,
+    /// The tables the statement's WITH names, which a subquery may read.
+    pub(crate) relations: Vec<(String, Columns)>,
+    /// The joined relations by the name each is read by; empty when the block reads one relation.
+    pub(crate) tables: Vec<(String, Columns)>,
+    /// The columns a join's USING merges, which an unqualified name reads.
+    pub(crate) merged: Vec<(String, Emitted)>,
+    /// In a subquery's WHERE clause only, the scope of the query block around the subquery, whose columns the clause reads by its relation's name. Elsewhere, such as in an aggregate DuckDB would compute over the outer rows, a read of the outer block is refused.
+    pub(crate) outer: Option<Box<Scope>>,
 }
 
 impl Scope {
-    /// The column or variable `name`, compared without case as BigQuery compares names.
+    /// The column or variable `name`, compared without case as BigQuery compares names; a name the block does not hold is read from the block around it.
     pub(crate) fn read(&self, name: &str) -> Result<Emitted, String> {
+        match &self.outer {
+            Some(outer) if !self.holds(name) => self.enclosing(outer, None, name),
+            _ => self.read_own(name),
+        }
+    }
+
+    /// The column `name` of the relation `table` that the block around this one reads, when this block reads no relation of that name; `None` when that block does not read `table` either.
+    pub(crate) fn read_enclosing(
+        &self,
+        table: &str,
+        name: &str,
+    ) -> Option<Result<Emitted, String>> {
+        let outer = self.outer.as_deref()?;
+        outer
+            .has_table(table)
+            .then(|| self.enclosing(outer, Some(table), name))
+    }
+
+    /// A name read from the block around a subquery, always qualified by that block's relation, so that DuckDB cannot read it from one of the subquery's own; refused unless the relation has a name the subquery does not also read.
+    fn enclosing(&self, outer: &Scope, table: Option<&str>, name: &str) -> Result<Emitted, String> {
+        let qualifier = match (table, outer.tables.is_empty(), &outer.qualifier) {
+            (Some(table), false, _) => table,
+            (_, true, Some(qualifier)) => qualifier.as_str(),
+            _ => {
+                return Err(format!(
+                    "`{name}` names a column of the query block around the subquery that no rule reads unqualified"
+                ));
+            }
+        };
+        if self.has_table(qualifier)
+            || outer
+                .variables
+                .iter()
+                .any(|(variable, _)| variable.eq_ignore_ascii_case(name))
+        {
+            return Err(format!(
+                "`{qualifier}.{name}` is not one column of the query block around the subquery"
+            ));
+        }
+        if !outer.tables.is_empty() {
+            return outer.read_qualified(qualifier, name);
+        }
+        outer
+            .columns
+            .iter()
+            .find(|(column, _)| column.eq_ignore_ascii_case(name))
+            .map(|(column, data_type)| column_of(Some(qualifier), column, *data_type))
+            .ok_or_else(|| {
+                format!(
+                    "`{qualifier}.{name}` names no column the query block around the subquery reads"
+                )
+            })
+    }
+
+    /// Whether the block itself holds a variable or column called `name`.
+    fn holds(&self, name: &str) -> bool {
+        let named = |(held, _): &(String, BigqueryType)| held.eq_ignore_ascii_case(name);
+        self.variables
+            .iter()
+            .chain(&self.merged)
+            .any(|(held, _)| held.eq_ignore_ascii_case(name))
+            || self.columns.iter().any(named)
+            || self
+                .tables
+                .iter()
+                .any(|(_, columns)| columns.iter().any(named))
+    }
+
+    /// The column or variable `name` among the block's own.
+    fn read_own(&self, name: &str) -> Result<Emitted, String> {
         if let Some((_, variable)) = self
             .variables
             .iter()
@@ -29,6 +111,9 @@ impl Scope {
             .find(|(variable, _)| variable.eq_ignore_ascii_case(name))
         {
             return Ok(variable.clone());
+        }
+        if !self.tables.is_empty() {
+            return self.read_joined(name);
         }
         let mut found = self
             .columns
@@ -42,6 +127,64 @@ impl Scope {
             }),
             (None, _) => Err(format!("`{name}` names no column the query reads")),
             (Some(_), Some(_)) => Err(format!("`{name}` names several columns the query reads")),
+        }
+    }
+
+    /// Whether `table` names the relation, or one of the joined relations, the block reads.
+    pub(crate) fn has_table(&self, table: &str) -> bool {
+        match self.tables.is_empty() {
+            true => self
+                .qualifier
+                .as_ref()
+                .is_some_and(|qualifier| qualifier.eq_ignore_ascii_case(table)),
+            false => self
+                .tables
+                .iter()
+                .any(|(qualifier, _)| qualifier.eq_ignore_ascii_case(table)),
+        }
+    }
+
+    /// The column `name` of the relation `table`, which [`Scope::has_table`] names.
+    pub(crate) fn read_qualified(&self, table: &str, name: &str) -> Result<Emitted, String> {
+        let (qualifier, columns) = match self.tables.is_empty() {
+            true => (None, &self.columns),
+            false => {
+                let mut found = None;
+                for (qualifier, columns) in &self.tables {
+                    if qualifier.eq_ignore_ascii_case(table) {
+                        found = Some((Some(qualifier.as_str()), columns));
+                    }
+                }
+                found.ok_or_else(|| format!("`{table}` names no relation the query reads"))?
+            }
+        };
+        for (column, data_type) in columns {
+            if column.eq_ignore_ascii_case(name) {
+                return Ok(column_of(qualifier, column, *data_type));
+            }
+        }
+        Err(format!("`{table}.{name}` names no column the query reads"))
+    }
+
+    /// An unqualified name over joined relations: a USING column, else the one relation's column of that name.
+    fn read_joined(&self, name: &str) -> Result<Emitted, String> {
+        for (merged, emitted) in self.merged.iter().rev() {
+            if merged.eq_ignore_ascii_case(name) {
+                return Ok(emitted.clone());
+            }
+        }
+        let mut found: Vec<Emitted> = Vec::new();
+        for (qualifier, columns) in &self.tables {
+            for (column, data_type) in columns {
+                if column.eq_ignore_ascii_case(name) {
+                    found.push(column_of(Some(qualifier), column, *data_type));
+                }
+            }
+        }
+        match found.as_slice() {
+            [one] => Ok(one.clone()),
+            [] => Err(format!("`{name}` names no column the query reads")),
+            _ => Err(format!("`{name}` names several columns the query reads")),
         }
     }
 
@@ -67,4 +210,17 @@ pub(crate) struct Site<'a> {
     pub(crate) scope: &'a Scope,
     /// Whether a bare name may be one of the block's output names, as in `ORDER BY`.
     pub(crate) outputs: bool,
+}
+
+/// A column read by its name, qualified by its relation's when the block joins several.
+fn column_of(qualifier: Option<&str>, column: &str, data_type: BigqueryType) -> Emitted {
+    let sql = match qualifier {
+        Some(qualifier) => format!("{}.{}", quoted(qualifier), quoted(column)),
+        None => quoted(column),
+    };
+    Emitted {
+        sql,
+        data_type,
+        constant: None,
+    }
 }

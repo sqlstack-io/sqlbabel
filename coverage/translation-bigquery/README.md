@@ -21,16 +21,20 @@ only what differs.
 - Result types: a result column equals a DuckDB column of the same type: INT64 and BIGINT, FLOAT64
   and DOUBLE, NUMERIC and DECIMAL(38,9), BOOL and BOOLEAN, STRING and VARCHAR, BYTES and BLOB,
   DATE and DATE, DATETIME and TIMESTAMP, TIME and TIME, TIMESTAMP and TIMESTAMPTZ, INTERVAL and
-  INTERVAL, its months, days and microseconds compared one by one. Conversion refuses BIGNUMERIC,
-  ARRAY, STRUCT, RANGE and any other result type, and the importer fails closed on
-  a cell it cannot read. Floats compare exactly (`float_ulps` 0).
+  INTERVAL, its months, days and microseconds compared one by one, and an ARRAY of these types and
+  its DuckDB list, element by element in order. BigQuery returns a NULL array in a result as an
+  empty one, and the converted SQL writes it so. Conversion refuses BIGNUMERIC, STRUCT, RANGE and
+  any other result type, and the importer fails closed on a cell it cannot read. Floats compare
+  exactly (`float_ulps` 0).
 - Hand-written cases: a `*.hand.toml` case shows a difference no generated case reaches, such as a
   NUMERIC whose DuckDB result rounds differently, a character whose full case mapping DuckDB
   lacks, or an output past BigQuery's 1 MB string limit. A case tagged `error-parity` is one where
   BigQuery raises, and DuckDB must raise the same kind of error. A case with
   `expected_divergence` is the receipt for a group in `declared-refusals.toml`.
-- `form-links.toml`: how operators, clauses, casts, lexical spellings and the query shell link to
-  forms. Function calls link by name, and `SAFE.` calls link to the function they qualify.
+- `form-links.toml`: how operators, query clauses, joins, set operations, pipe operators,
+  subqueries, casts, lexical spellings and the query shell link to forms. Function calls link by
+  name, and `SAFE.` calls link to the function they qualify. A call reaches a differential privacy
+  aggregate only inside `SELECT WITH DIFFERENTIAL_PRIVACY`.
 - `not-translatable.toml`: groups of forms with no DuckDB equivalent, each form with its own
   reason, signed off in `reviews/results.toml`. A group whose reason is that DuckDB lacks a
   function names it in `duckdb_absent`, and the checker fails once the pinned DuckDB catalogue has

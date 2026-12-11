@@ -8,6 +8,73 @@ pub const MAX_TREE_DEPTH: usize = 128;
 pub const FIXTURE_RULE: &str = "bigquery.fixture";
 /// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
 pub const QUERY_RULE: &str = "bigquery.query";
+/// The field a pipe's query block carries when its ORDER BY came before its select items, so a select item may not shadow a column.
+pub const PIPE_ORDERED: &str = "pipe_ordered";
+/// The rule writing an aggregate call.
+pub const AGGREGATE_RULE: &str = "bigquery.aggregate";
+/// The rule writing an ARRAY literal, subscript, function or result column.
+pub const ARRAY_RULE: &str = "bigquery.array";
+/// The messages of the guards raising BigQuery's errors for an array position before the first element and after the last.
+pub const ARRAY_INDEX_UNDERFLOW_ERROR: &str =
+    "argument rejected: Array index is out of bounds (underflow)";
+pub const ARRAY_INDEX_OVERFLOW_ERROR: &str =
+    "argument rejected: Array index is out of bounds (overflow)";
+/// The messages of the guards raising BigQuery's errors for ARRAY_FIRST and ARRAY_LAST of an empty array.
+pub const ARRAY_EMPTY_ERRORS: [&str; 2] = [
+    "argument rejected: ARRAY_FIRST cannot get the first element of an empty array",
+    "argument rejected: ARRAY_LAST cannot get the last element of an empty array",
+];
+/// The message of the guard raising BigQuery's error for GENERATE_ARRAY's step of 0.
+pub const GENERATE_ARRAY_STEP_ERROR: &str = "argument rejected: GENERATE_ARRAY step cannot be 0";
+/// The message of the guard raising BigQuery's error for a result array holding a NULL.
+pub const ARRAY_NULL_ELEMENT_ERROR: &str = "argument rejected: Array cannot have a null element";
+/// The rule writing a join of named relations.
+pub const JOIN_RULE: &str = "bigquery.join";
+/// The rule writing a scalar, EXISTS, IN or ARRAY subquery.
+pub const SUBQUERY_RULE: &str = "bigquery.subquery";
+/// The message of the guard raising BigQuery's error for a scalar subquery of more than one row.
+pub const SCALAR_SUBQUERY_ERROR: &str =
+    "argument rejected: Scalar subquery produced more than one element";
+/// The rule writing a numbering or navigation call over a window.
+pub const WINDOW_RULE: &str = "bigquery.window";
+/// The parts of a window specification, which a window naming another may add to it.
+pub const WINDOW_PARTS: [&str; 3] = ["partition_by", "order_by", "frame"];
+/// BigQuery's aggregate functions, which `GROUP BY ALL` leaves out of its keys.
+pub const AGGREGATE_FUNCTIONS: &[&str] = &[
+    "ANY_VALUE",
+    "APPROX_COUNT_DISTINCT",
+    "APPROX_QUANTILES",
+    "APPROX_TOP_COUNT",
+    "APPROX_TOP_SUM",
+    "ARRAY_AGG",
+    "ARRAY_CONCAT_AGG",
+    "AVG",
+    "BIT_AND",
+    "BIT_OR",
+    "BIT_XOR",
+    "CORR",
+    "COUNT",
+    "COUNTIF",
+    "COVAR_POP",
+    "COVAR_SAMP",
+    "GROUPING",
+    "LOGICAL_AND",
+    "LOGICAL_OR",
+    "MAX",
+    "MAX_BY",
+    "MIN",
+    "MIN_BY",
+    "STDDEV",
+    "STDDEV_POP",
+    "STDDEV_SAMP",
+    "STRING_AGG",
+    "SUM",
+    "VAR_POP",
+    "VAR_SAMP",
+    "VARIANCE",
+];
+/// The `GROUP BY` constructs whose arguments are keys or sets of keys, as the parser names them.
+pub const GROUPING_CONSTRUCTS: &[&str] = &["ROLLUP", "CUBE", "GROUPING SETS"];
 /// The rule writing a literal.
 pub const LITERAL_RULE: &str = "bigquery.literal";
 /// The rule writing `CAST` and `SAFE_CAST`.
@@ -309,6 +376,8 @@ const TIME_TEXT: FailureMode = FailureMode {
 };
 /// The errors each rule raises where BigQuery raises the same kind.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
+    (AGGREGATE_RULE, &[OVERFLOW]),
+    (ARRAY_RULE, &[INVALID_ARGUMENT]),
     (ARITHMETIC_RULE, &[OVERFLOW, DIVISION_BY_ZERO]),
     (BITWISE_RULE, &[INVALID_ARGUMENT]),
     (
@@ -328,6 +397,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         &[OVERFLOW, DIVISION_BY_ZERO, INVALID_ARGUMENT, NUMBER_TEXT],
     ),
     (STRING_RULE, &[INVALID_ARGUMENT]),
+    (SUBQUERY_RULE, &[INVALID_ARGUMENT]),
     (
         TEMPORAL_RULE,
         &[OVERFLOW, INVALID_ARGUMENT, DIVISION_BY_ZERO],

@@ -4,7 +4,7 @@ use crate::cases::main::case_query::case_query;
 use crate::cases::models::{CaseDefinition, Spelling};
 use crate::constants::{INPUT_RELATION, ORDINAL_COLUMN};
 
-/// `WITH input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL SELECT 2, CAST(v AS T) ...) <query>`.
+/// `WITH input AS (SELECT 1 AS ordinal, ...) <query>`, splicing the query's own leading `WITH [RECURSIVE]` into it.
 pub(crate) fn union_source_sql(case: &CaseDefinition, spelling: Spelling) -> String {
     let body: String = case_query(case, spelling);
     if case.rows.is_empty() {
@@ -26,8 +26,24 @@ pub(crate) fn union_source_sql(case: &CaseDefinition, spelling: Spelling) -> Str
         }
         selects.push(format!("SELECT {}", cells.join(", ")));
     }
-    format!(
-        "WITH {INPUT_RELATION} AS ({}) {body}",
-        selects.join(" UNION ALL ")
-    )
+    let fixture = format!("{INPUT_RELATION} AS ({})", selects.join(" UNION ALL "));
+    match leading_with(&body) {
+        Some((recursive, rest)) => format!("WITH {recursive}{fixture}, {rest}"),
+        None => format!("WITH {fixture} {body}"),
+    }
+}
+
+/// A query's text after its leading `WITH`, and `RECURSIVE ` when that keyword follows it.
+fn leading_with(query: &str) -> Option<(&'static str, &str)> {
+    let (keyword, rest) = query.trim().split_once(char::is_whitespace)?;
+    if !keyword.eq_ignore_ascii_case("WITH") {
+        return None;
+    }
+    let rest = rest.trim_start();
+    match rest.split_once(char::is_whitespace) {
+        Some((word, ctes)) if word.eq_ignore_ascii_case("RECURSIVE") => {
+            Some(("RECURSIVE ", ctes.trim_start()))
+        }
+        _ => Some(("", rest)),
+    }
 }
