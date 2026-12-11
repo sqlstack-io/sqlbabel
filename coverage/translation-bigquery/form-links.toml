@@ -101,14 +101,11 @@ forms = ["bq.expressions.operators.is-distinct-from-operator", "bq.expressions.o
 constructs = ["node:null_safe_neq"]
 forms = ["bq.expressions.operators.is-distinct-from-operator", "bq.expressions.operators.op-is-not-distinct-from"]
 
-# `[NOT] BETWEEN`, `[NOT] IN` over a list, and `IS [NOT]` NULL, TRUE and FALSE; NOT is part of each form.
+# `[NOT] BETWEEN` and `IS [NOT]` NULL, TRUE and FALSE; NOT is part of each form. `[NOT] IN` is in the
+# IN forms' cited group below.
 [[link]]
 constructs = ["node:between"]
 forms = ["bq.expressions.operators.op-not-between"]
-
-[[link]]
-constructs = ["node:in"]
-forms = ["bq.expressions.operators.op-not-in"]
 
 [[link]]
 constructs = ["node:is_null"]
@@ -291,8 +288,17 @@ constructs = ["node:column", "node:alias", "node:table", "node:paren", "node:lit
 reason = "Column references, aliases, the input relation and its ORDER BY, parentheses, NULL, TRUE and FALSE, and literals are part of every form's grammar rather than forms of their own; the lexical and literal forms are credited by their own cases."
 
 [[no_form]]
-constructs = ["node:is", "node:var", "node:tuple"]
-reason = "IS over the name UNKNOWN is read only by the IS UNKNOWN forms' cited cases; a WITH expression's names and its list of bindings belong to the WITH expression form, which links by node:lambda."
+constructs = ["node:is", "node:var"]
+reason = "IS over the name UNKNOWN is read only by the IS UNKNOWN forms' cited cases; a WITH expression's names belong to the WITH expression form, which links by node:lambda."
+
+# A row comparison `(a, b) = (c, d)`: a tuple beside an equality. A tuple alone is also a WITH
+# expression's list of bindings, a quantified LIKE's patterns and a pipe operator's list, which belong
+# to those forms' grammar. A pipe statement that also compares with `=` holds both keys too;
+# conversion refuses every row comparison, and the only recorded pipe statement holding both keys,
+# the JOIN pipe's, is refused.
+[[link]]
+constructs = ["node:tuple", "node:eq"]
+forms = ["bq.expressions.data-types.tuple-syntax"]
 
 # The date and time types, INTERVAL, JSON, GEOGRAPHY and RANGE, which a cast or an input column names.
 # DuckDB's TIMESTAMP is BigQuery's DATETIME and its TIMESTAMPTZ is BigQuery's TIMESTAMP; JSON reads
@@ -385,7 +391,7 @@ constructs = ["node:subscript"]
 
 [[no_form]]
 constructs = ["node:extract", "node:interval", "node:subscript", "spelling:subscript_index", "spelling:subscript_key"]
-reason = "EXTRACT is read only by the five EXTRACT forms' cited cases, an INTERVAL value only by the four INTERVAL literal and constructor forms' cited cases, and a subscript only by the JSON subscript forms' cited cases; DATE_ADD and the other functions taking an INTERVAL argument link by name."
+reason = "EXTRACT is read only by the five EXTRACT forms' cited cases, an INTERVAL value only by the four INTERVAL literal and constructor forms' cited cases, and a subscript only by the JSON, ARRAY and STRUCT subscript forms' cited cases; DATE_ADD and the other functions taking an INTERVAL argument link by name."
 
 [[no_form]]
 constructs = ["fn:WEEK", "node:table_argument", "node:star"]
@@ -452,7 +458,19 @@ forms = [
   "bq.expressions.format-elements.format-year-part-as-string",
 ]
 
-# JSON literals read as a cast of a string to JSON.
+# An array literal reads as a call of ARRAY. ARRAY(subquery) links by name, so a literal reaches its
+# form too; that can only lower the form's state, which matches only once its own cases meet their
+# obligations.
+[[cited_forms]]
+forms = ["bq.expressions.lexical.array"]
+reason = "An array literal [a, b] reads as a call of ARRAY, as ARRAY(subquery) does; its cases must write the literal."
+constructs = ["fn:ARRAY"]
+
+[[cited_forms]]
+forms = ["bq.expressions.functions-reference.named-arguments"]
+reason = "A name => value argument belongs to the call that takes it; the form's cases must pass one."
+constructs = ["node:named_argument"]
+
 [[cited_forms]]
 forms = ["bq.expressions.lexical.json-literals"]
 reason = "JSON 'text' shares the tree of CAST('text' AS JSON); its cases must write the literal."
@@ -482,3 +500,396 @@ constructs = ["fn:STRING"]
 forms = ["bq.functions.interval.make-interval"]
 reason = "MAKE_INTERVAL(day => x) has a named call shape its reading's first, positional line does not take; its cases must pass the parts the form's obligations name."
 constructs = ["fn:MAKE_INTERVAL"]
+
+# Query-block clauses. A statement written for another form credits the clauses it uses too; a refusal
+# counts only against the forms of the key it names.
+[[link]]
+constructs = ["clause:where"]
+forms = ["bq.query.where"]
+
+# GROUP BY in a query block. The pipe AGGREGATE's GROUP BY reads as the same clause, so the form is
+# credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.query.group-by.by"]
+reason = "A query block's GROUP BY and a pipe AGGREGATE's GROUP BY read as one clause; its cases must write a GROUP BY clause."
+constructs = ["clause:group_by"]
+
+[[link]]
+constructs = ["clause:group_by_all"]
+forms = ["bq.query.group-by.by-all"]
+
+[[link]]
+constructs = ["fn:ROLLUP", "clause:group_by"]
+forms = ["bq.query.group-by.by-rollup"]
+
+[[link]]
+constructs = ["fn:CUBE", "clause:group_by"]
+forms = ["bq.query.group-by.by-cube"]
+
+[[link]]
+constructs = ["fn:GROUPING_SETS"]
+forms = ["bq.query.group-by.by-grouping-sets"]
+
+# GROUP BY of groupable items is the plain GROUP BY's grammar written out item by item.
+[[cited_forms]]
+forms = ["bq.query.group-by.by.group-rows-by-groupable-items"]
+reason = "GROUP BY over groupable items shares the tree of the plain GROUP BY; its cases must group by the items the form names."
+constructs = ["clause:group_by"]
+
+[[link]]
+constructs = ["clause:having"]
+forms = ["bq.query.having"]
+
+[[link]]
+constructs = ["clause:qualify"]
+forms = ["bq.query.qualify"]
+
+[[link]]
+constructs = ["clause:limit"]
+forms = ["bq.query.limit-and-offset"]
+
+[[link]]
+constructs = ["clause:offset"]
+forms = ["bq.query.limit-and-offset"]
+
+[[link]]
+constructs = ["clause:distinct"]
+forms = ["bq.query.select.select"]
+
+# ORDER BY, FROM, a trailing comma in the select list and a qualified column path are in nearly every
+# statement or write no key of their own, so each form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.query.order-by"]
+reason = "Every case orders its rows, so a construct key would credit ORDER BY for any statement; its cases must write the ORDER BY the form names."
+constructs = ["clause:order_by"]
+
+[[cited_forms]]
+forms = ["bq.query.from", "bq.query.lexical.trailing-comma"]
+reason = "A FROM item, UNNEST and WITH OFFSET among them, and a trailing comma before FROM read as the plain query's tree; each form's cases must write its own FROM item or comma."
+constructs = ["node:select"]
+
+[[cited_forms]]
+forms = ["bq.expressions.lexical.path"]
+reason = "A path such as t.x2 reads as a column reference; its cases must write one."
+constructs = ["node:column"]
+
+# The generic aggregate call reads as a call of its function, which links by name.
+[[cited_forms]]
+forms = ["bq.expressions.aggregate-function-calls.aggregate-function-call-syntax"]
+reason = "An aggregate call reads as a call of its own function; its cases must call an aggregate in the shapes the form names."
+constructs = ["node:select"]
+
+# A WINDOW clause, which the window function calls naming its windows reference.
+[[link]]
+constructs = ["clause:window"]
+forms = ["bq.query.window", "bq.expressions.window-function-calls.referencing-a-named-window"]
+
+# WITH and WITH RECURSIVE. A recursive common table's refusal names the WITH node.
+[[link]]
+constructs = ["clause:with"]
+forms = ["bq.query.with"]
+
+[[link]]
+constructs = ["clause:with_recursive"]
+forms = ["bq.query.with"]
+
+[[link]]
+constructs = ["node:with", "clause:with_recursive"]
+forms = ["bq.query.with"]
+
+# SELECT AS STRUCT and SELECT AS VALUE; their refusal names the SELECT node.
+[[link]]
+constructs = ["clause:select_kind"]
+forms = ["bq.query.select.select-as-struct"]
+
+[[link]]
+constructs = ["node:select", "clause:select_kind"]
+forms = ["bq.query.select.select-as-struct"]
+
+# UNION, INTERSECT and EXCEPT with ALL, DISTINCT or BY NAME. The UNION, INTERSECT and EXCEPT pipe
+# operators read as the same nodes, so the form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.query.set-operators"]
+reason = "A set operation between queries and the pipe operator running one read as one node; its cases must write two queries joined by the operator."
+constructs = ["node:union"]
+
+[[cited_forms]]
+forms = ["bq.query.set-operators"]
+reason = "A set operation between queries and the pipe operator running one read as one node; its cases must write two queries joined by the operator."
+constructs = ["node:intersect"]
+
+[[cited_forms]]
+forms = ["bq.query.set-operators"]
+reason = "A set operation between queries and the pipe operator running one read as one node; its cases must write two queries joined by the operator."
+constructs = ["node:except"]
+
+[[no_form]]
+constructs = ["node:union", "node:intersect", "node:except", "clause:union_all", "clause:union_distinct", "clause:union_by_name", "clause:intersect_distinct", "clause:except_distinct", "spelling:except"]
+reason = "A set operation, with its ALL, DISTINCT or BY NAME, is read only by the set operators form's cited cases and by the pipe forms; EXCEPT is also the keyword of SELECT * EXCEPT, part of SELECT's grammar."
+
+# Joins: the ON form is a join's ON condition, the USING form its USING list, and a parenthesized join
+# with its conditions after it the consecutive join conditions form. No key tells an ON condition from
+# a USING list or no condition, so the ON form is credited only by its own cases.
+[[cited_forms]]
+forms = ["bq.query.join-operation.on"]
+reason = "A join reads as its join type whatever its condition; the form's cases must write ON."
+constructs = ["join:inner"]
+
+[[cited_forms]]
+forms = ["bq.query.join-operation.on"]
+reason = "A join reads as its join type whatever its condition; the form's cases must write ON."
+constructs = ["join:left"]
+
+[[cited_forms]]
+forms = ["bq.query.join-operation.on"]
+reason = "A join reads as its join type whatever its condition; the form's cases must write ON."
+constructs = ["join:full"]
+
+[[no_form]]
+constructs = ["join:inner", "join:left", "join:full", "join:cross"]
+reason = "A join type is part of the join operation's grammar, which the ON, USING and consecutive join conditions forms document."
+
+[[link]]
+constructs = ["clause:join_using"]
+forms = ["bq.query.join-operation.using"]
+
+[[link]]
+constructs = ["node:joined_table"]
+forms = ["bq.query.query-syntax.consecutive-join-conditions"]
+
+[[no_form]]
+constructs = ["fn:UNNEST", "fn:WITH_OFFSET"]
+reason = "UNNEST and WITH OFFSET in FROM are part of the FROM form's grammar, credited by its cited cases."
+
+# PIVOT and UNPIVOT, whose refusal names the FROM node, and their pipe operators, whose refusal names
+# the pipe operator.
+[[link]]
+constructs = ["node:pivot", "node:from"]
+forms = ["bq.query.pivot"]
+
+[[link]]
+constructs = ["node:unpivot", "node:from"]
+forms = ["bq.query.unpivot"]
+
+[[link]]
+constructs = ["node:pipe_operator", "node:pivot"]
+forms = ["bq.query.pivot-pipe"]
+
+[[link]]
+constructs = ["node:pipe_operator", "node:unpivot"]
+forms = ["bq.query.unpivot-pipe"]
+
+[[link]]
+constructs = ["node:pipe_operator", "node:join"]
+forms = ["bq.query.join-pipe"]
+
+# The other pipe operators each read as one pipe operator node over the query before it, so no key
+# tells them apart.
+[[cited_forms]]
+forms = [
+  "bq.query.aggregate-pipe.aggregate",
+  "bq.query.aggregate-pipe.aggregate-group-by",
+  "bq.query.aggregate-pipe.aggregate-group-by.aggregate-pipe-operator",
+  "bq.query.aggregate-pipe.from-aggregate-sum-as",
+  "bq.query.as-pipe",
+  "bq.query.distinct-pipe",
+  "bq.query.drop-pipe",
+  "bq.query.except-pipe",
+  "bq.query.extend-pipe",
+  "bq.query.intersect-pipe",
+  "bq.query.limit-pipe",
+  "bq.query.order-by-pipe",
+  "bq.query.rename-pipe",
+  "bq.query.select-pipe",
+  "bq.query.set-pipe",
+  "bq.query.union-pipe",
+  "bq.query.where-pipe",
+  "bq.query.with-pipe",
+]
+reason = "Every pipe operator reads as one pipe operator node; each form's cases must write its own operator."
+constructs = ["node:pipe_operator"]
+
+# The standard-syntax query the aggregate pipe page sets beside its pipe form.
+[[cited_forms]]
+forms = ["bq.query.aggregate-pipe.select-sum-as-from"]
+reason = "SELECT SUM(x) AS s FROM t shares the tree of any SUM query; its cases must write the form's query."
+constructs = ["fn:SUM"]
+
+[[no_form]]
+constructs = ["node:ordered", "node:identifier"]
+reason = "The query a pipe operator reads, and the names AS and WITH OFFSET give, are part of the pipe and FROM forms' grammar."
+
+# Subqueries: EXISTS links by its node; a scalar subquery and a FROM subquery read as one subquery
+# node, and an IN subquery as IN over one, so each form is credited only by its own cases.
+[[link]]
+constructs = ["node:exists"]
+forms = ["bq.expressions.operators.exists-operator"]
+
+[[cited_forms]]
+forms = ["bq.expressions.subqueries.scalar-subqueries", "bq.expressions.subqueries.table-subqueries"]
+reason = "A subquery in an expression and one in FROM read as one subquery node; each form's cases must write it where the form puts it."
+constructs = ["node:subquery"]
+
+[[cited_forms]]
+forms = ["bq.expressions.operators.op-not-in", "bq.expressions.operators.in-operator", "bq.expressions.subqueries.in-subqueries", "bq.expressions.subqueries.in-subqueries.in-subqueries"]
+reason = "x [NOT] IN (list), x IN UNNEST(array), x IN (SELECT ...) and x IN UNNEST(ARRAY(SELECT ...)) read as one IN node; each form's cases must write its own right-hand side."
+constructs = ["node:in"]
+
+[[no_form]]
+constructs = ["node:in"]
+reason = "IN is read only by the IN forms' cited cases."
+
+[[no_form]]
+constructs = ["node:subquery"]
+reason = "A subquery is read only by the subquery forms' cited cases and by the EXISTS, PIVOT and UNPIVOT forms that link their own nodes."
+
+# HAVING MAX and HAVING MIN inside an aggregate call read as one node with the bound kept on it.
+[[cited_forms]]
+forms = ["bq.expressions.aggregate-function-calls.having-max-clause", "bq.expressions.aggregate-function-calls.having-min-clause"]
+reason = "HAVING MAX and HAVING MIN share one tree shape; each form's cases must write its own bound."
+constructs = ["node:having_max"]
+
+[[no_form]]
+constructs = ["node:having_max"]
+reason = "HAVING MAX and HAVING MIN are read only by their forms' cited cases."
+
+[[no_form]]
+constructs = ["node:within_group"]
+reason = "An ORDER BY inside an aggregate call belongs to the grammar of the aggregate taking it, such as ARRAY_AGG and STRING_AGG, which link by name."
+
+# ARRAY and STRUCT values and types, the array subscript and the field access operator.
+[[link]]
+constructs = ["cast:ARRAY"]
+forms = ["bq.expressions.data-types.array"]
+
+[[link]]
+constructs = ["cast:OBJECT"]
+forms = ["bq.expressions.data-types.struct"]
+
+# STRUCT constructors. A typed STRUCT<...>(...) holds every key a typeless STRUCT(...) does, so it
+# reaches the typeless form too; conversion refuses every STRUCT, so neither form is credited.
+[[link]]
+constructs = ["fn:STRUCT"]
+forms = ["bq.expressions.data-types.typeless-struct-syntax"]
+
+[[link]]
+constructs = ["fn:STRUCT", "cast:OBJECT"]
+forms = ["bq.expressions.data-types.typed-struct-syntax"]
+
+# A STRUCT constructor whose field is then read refuses at the dot, which counts against the
+# constructor's form as well as field access.
+[[link]]
+constructs = ["fn:STRUCT", "node:dot"]
+forms = ["bq.expressions.data-types.typeless-struct-syntax"]
+
+[[link]]
+constructs = ["fn:STRUCT", "cast:OBJECT", "node:dot"]
+forms = ["bq.expressions.data-types.typed-struct-syntax"]
+
+# A STRUCT input column refuses at its data type, whatever reads it. A field read as column.field
+# writes no key of its own, so the refusal counts against the field access form too; for the STRUCT
+# subscript cases that also charges field access, which only lowers the measure.
+[[link]]
+constructs = ["node:data_type"]
+forms = ["bq.expressions.data-types.struct", "bq.expressions.operators.field-access-operator"]
+
+[[link]]
+constructs = ["node:dot"]
+forms = ["bq.expressions.operators.field-access-operator"]
+
+# x[i], x[OFFSET(i)], x[ORDINAL(i)] and their SAFE_ forms read as one subscript node whatever the
+# type of x.
+[[cited_forms]]
+forms = ["bq.expressions.operators.array-subscript-operator", "bq.expressions.operators.struct-subscript-operator"]
+reason = "An ARRAY and a STRUCT subscript read as one subscript node; each form's cases must subscript its own type."
+constructs = ["node:subscript"]
+
+[[no_form]]
+constructs = ["fn:OFFSET", "fn:ORDINAL", "fn:SAFE_OFFSET", "fn:SAFE_ORDINAL"]
+reason = "OFFSET, ORDINAL, SAFE_OFFSET and SAFE_ORDINAL inside a subscript are part of the subscript forms' grammar."
+
+# The aggregates whose grammar ends in an optional `[ OVER <over_clause> ]`. A grammar holding OVER
+# links by name only a call over a window, so these link a plain call by name too.
+
+[[link]]
+constructs = ["fn:ANY_VALUE"]
+forms = ["bq.functions.aggregate.any-value"]
+
+[[link]]
+constructs = ["fn:ARRAY_AGG"]
+forms = ["bq.functions.aggregate.array-agg"]
+
+[[link]]
+constructs = ["fn:AVG"]
+forms = ["bq.functions.aggregate.avg"]
+
+[[link]]
+constructs = ["fn:COUNT"]
+forms = ["bq.functions.aggregate.count"]
+
+[[link]]
+constructs = ["fn:COUNTIF"]
+forms = ["bq.functions.aggregate.countif"]
+
+[[link]]
+constructs = ["fn:MAX"]
+forms = ["bq.functions.aggregate.max"]
+
+[[link]]
+constructs = ["fn:MIN"]
+forms = ["bq.functions.aggregate.min"]
+
+[[link]]
+constructs = ["fn:STRING_AGG"]
+forms = ["bq.functions.aggregate.string-agg"]
+
+[[link]]
+constructs = ["fn:SUM"]
+forms = ["bq.functions.aggregate.sum"]
+
+[[link]]
+constructs = ["fn:CORR"]
+forms = ["bq.functions.statistical-aggregate.corr"]
+
+[[link]]
+constructs = ["fn:COVAR_POP"]
+forms = ["bq.functions.statistical-aggregate.covar-pop"]
+
+[[link]]
+constructs = ["fn:COVAR_SAMP"]
+forms = ["bq.functions.statistical-aggregate.covar-samp"]
+
+[[link]]
+constructs = ["fn:STDDEV"]
+forms = ["bq.functions.statistical-aggregate.stddev"]
+
+[[link]]
+constructs = ["fn:STDDEV_POP"]
+forms = ["bq.functions.statistical-aggregate.stddev-pop"]
+
+[[link]]
+constructs = ["fn:STDDEV_SAMP"]
+forms = ["bq.functions.statistical-aggregate.stddev-samp"]
+
+[[link]]
+constructs = ["fn:VAR_POP"]
+forms = ["bq.functions.statistical-aggregate.var-pop"]
+
+[[link]]
+constructs = ["fn:VAR_SAMP"]
+forms = ["bq.functions.statistical-aggregate.var-samp"]
+
+[[link]]
+constructs = ["fn:VARIANCE"]
+forms = ["bq.functions.statistical-aggregate.variance"]
+
+# COUNT, SUM, AVG and PERCENTILE_CONT name a differential privacy form beside their plain one; a call
+# reaches it only in a SELECT WITH DIFFERENTIAL_PRIVACY, which reads as a query hint.
+[[within]]
+constructs = ["clause:query_hint"]
+forms = [
+  "bq.functions.aggregate-dp.avg",
+  "bq.functions.aggregate-dp.count",
+  "bq.functions.aggregate-dp.percentile-cont",
+  "bq.functions.aggregate-dp.sum",
+]

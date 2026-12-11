@@ -12,6 +12,8 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 use crate::bigquery::conversion::_helpers::expressions::operators::{
     arithmetic_of, bytes_bit_count, division_of, may_be_nan, negated, null_of,
 };
+use crate::bigquery::conversion::_helpers::functions::aggregates::plain_aggregate;
+use crate::bigquery::conversion::_helpers::functions::arrays::array_call;
 use crate::bigquery::conversion::_helpers::functions::buckets::bucket_call;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
 use crate::bigquery::conversion::_helpers::functions::formats::format_call;
@@ -20,6 +22,7 @@ use crate::bigquery::conversion::_helpers::functions::net::net_call;
 use crate::bigquery::conversion::_helpers::functions::parses::parse_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
+use crate::bigquery::conversion::_helpers::queries::subqueries::{array_subquery, is_query};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, typed,
 };
@@ -70,7 +73,13 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     let node = understood(
         payload,
         "function",
-        &["name", "args", "qualified_name", "set_quantifier"],
+        &[
+            "name",
+            "args",
+            "qualified_name",
+            "set_quantifier",
+            "use_bracket_syntax",
+        ],
     )?;
     if !matches!(field(node, "set_quantifier").as_str(), None | Some("none")) {
         return Err(refused_function(
@@ -79,6 +88,24 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         ));
     }
     let qualified = list(node, "qualified_name");
+    if qualified.is_empty()
+        && field(node, "name")
+            .as_str()
+            .is_some_and(|name| name.eq_ignore_ascii_case("ARRAY"))
+        && let [subquery] = list(node, "args")
+        && is_query(subquery)
+    {
+        return array_subquery(subquery, site);
+    }
+    if qualified.is_empty()
+        && let Some(result) = plain_aggregate(
+            field(node, "name").as_str().unwrap_or_default(),
+            list(node, "args"),
+            site,
+        )
+    {
+        return result;
+    }
     let (name, safe) = match qualified {
         [] => (
             field(node, "name").as_str().unwrap_or_default().to_owned(),
@@ -175,6 +202,9 @@ pub(crate) fn call(
                 return result;
             }
             if let Some(result) = range_call(&name, &values, site) {
+                return result;
+            }
+            if let Some(result) = array_call(&name, &values, site) {
                 return result;
             }
             let _rule = site.log.rule(MATH_RULE);

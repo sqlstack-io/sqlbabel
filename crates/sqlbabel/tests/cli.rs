@@ -1,5 +1,7 @@
 #[path = "cli/helpers.rs"]
 mod helpers;
+#[path = "cli/test_bigquery_zones.rs"]
+mod test_bigquery_zones;
 #[path = "cli/test_bind_check.rs"]
 mod test_bind_check;
 #[path = "cli/test_builtin_policy.rs"]
@@ -66,3 +68,5 @@ mod test_text_float;
 mod test_type_names;
 #[path = "cli/test_types.rs"]
 mod test_types;
+#[path = "cli/test_zone_functions.rs"]
+mod test_zone_functions;

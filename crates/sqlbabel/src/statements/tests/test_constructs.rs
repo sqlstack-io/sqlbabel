@@ -711,6 +711,49 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
 }
 
 #[test]
+fn given_a_bigquery_call_named_with_a_space_when_reading_constructs_then_its_key_joins_the_words() {
+    let test_cases = [
+        ProbedConstructsTestCase {
+            description: "GROUPING SETS keys its words joined, as a link key must be written",
+            query: "SELECT x1, COUNT(*) AS r FROM input GROUP BY GROUPING SETS((x1), ())",
+            probed: &["fn:GROUPING SETS", "fn:GROUPING_SETS"],
+            expected_keys: &["fn:GROUPING_SETS"],
+        },
+        ProbedConstructsTestCase {
+            description: "WITH OFFSET after UNNEST keys its words joined",
+            query: "SELECT v, o FROM UNNEST(['a', 'b']) AS v WITH OFFSET AS o ORDER BY o",
+            probed: &["fn:WITH OFFSET", "fn:WITH_OFFSET"],
+            expected_keys: &["fn:WITH_OFFSET"],
+        },
+    ];
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let policy = load_policy(&root.join("crates/sqlbabel-policy/policy-bigquery.toml"))
+        .expect("the BigQuery policy loads");
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("a temporary directory");
+        let toml = format!(
+            "category = \"translation\"\nconstruct = \"bq.query.from\"\n\
+             session_profile = \"bigquery-default-v1\"\n\n[[case]]\nid = \"t001\"\ndescription = \"d\"\n\
+             columns = [{{ name = \"x1\", type = \"INT64\" }}]\nrows = [[\"7\"]]\n\
+             query = \"{}\"\norder = \"ordered\"\ntags = [\"type-combination\"]\n",
+            test_case.query
+        );
+        std::fs::write(directory.path().join("from.toml"), toml).expect("the case file writes");
+        let cases = load_cases(directory.path(), &policy).expect("the case loads");
+
+        let keys = constructs(&cases[0], &Default::default()).expect("constructs are read");
+
+        let found: Vec<&str> = test_case
+            .probed
+            .iter()
+            .copied()
+            .filter(|key| keys.iter().any(|held| held == key))
+            .collect();
+        assert_eq!(found, test_case.expected_keys, "{}", test_case.description);
+    }
+}
+
+#[test]
 fn given_a_snowflake_case_when_reading_constructs_then_its_own_casts_key_the_types_they_write() {
     let test_cases = [
         ProbedConstructsTestCase {

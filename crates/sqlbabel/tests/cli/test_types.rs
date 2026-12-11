@@ -190,6 +190,15 @@ pub(crate) struct RunErrorTestCase {
     pub(crate) expected_mention: &'static str,
 }
 
+/// Databricks SQL converted with `flags` and run on DuckDB: its first column, `None` when it raises, and what its error mentions, empty when it runs.
+pub(crate) struct FlaggedColumnTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) flags: &'static [&'static str],
+    pub(crate) expected_value: Option<&'static str>,
+    pub(crate) expected_mention: &'static str,
+}
+
 pub(crate) struct PythonRunTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,

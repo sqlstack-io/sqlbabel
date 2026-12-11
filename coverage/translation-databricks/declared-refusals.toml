@@ -113,3 +113,39 @@ receipts = [
 statements = [
   "translation/ddl/alter-schema.toml#e001",
 ]
+
+[[refused]]
+id = "nested-array-element"
+refusal = "SBL0002"
+construct = "cast:ARRAY"
+reason = "FLATTEN of an array of arrays that the input fixture casts in. No rule maps an ARRAY whose elements are arrays to DuckDB yet, so convert refuses the fixture's cast; the conversion of nested arrays and structs that will map it is still in progress."
+receipts = [
+  "translation/functions/flatten.nested.np.hand.toml#p001",
+]
+statements = [
+  "translation/functions/flatten.nested.np.hand.toml#p001",
+]
+
+[[refused]]
+id = "struct-array-element"
+refusal = "SBL0002"
+construct = "cast:OBJECT"
+reason = "MAP_FROM_ENTRIES of an array of structs that the input fixture casts in. No rule maps an ARRAY whose elements are structs to DuckDB yet, so convert refuses the fixture's cast; the conversion of nested arrays and structs that will map it is still in progress."
+receipts = [
+  "translation/functions/map-from-entries.structs.np.hand.toml#p001",
+]
+statements = [
+  "translation/functions/map-from-entries.structs.np.hand.toml#p001",
+]
+
+[[refused]]
+id = "time-window-function"
+refusal = "SBL0002"
+construct = "fn:WINDOW"
+reason = "WINDOW, the time-window function that groups a timestamp into a start and end struct. No rule converts it yet, so convert refuses the call; its conversion comes with the generator and aggregate functions still in progress."
+receipts = [
+  "translation/functions/window.literal.np.hand.toml#p001",
+]
+statements = [
+  "translation/functions/window.literal.np.hand.toml#p001",
+]

@@ -14,6 +14,161 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "COUNT(*) over a window that refines a named one keeps its OVER, the refined window written in full",
+            query: "SELECT COUNT(*) OVER (w ROWS 1 PRECEDING) AS r FROM input WINDOW w AS (ORDER BY ordinal)",
+            expected_select: "COUNT(*) OVER (ORDER BY \"ordinal\" ROWS 1 PRECEDING) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a FULL JOIN USING column reads either side's value, and qualified columns keep their relation",
+            query: "SELECT x1, a.ordinal AS l FROM input AS a FULL JOIN input AS b USING (x1)",
+            expected_select: "SELECT COALESCE(\"a\".\"x1\", \"b\".\"x1\") AS \"x1\", \"a\".\"ordinal\" AS \"l\" FROM \"input\" AS \"a\" FULL JOIN \"input\" AS \"b\" ON (\"a\".\"x1\" = \"b\".\"x1\")",
+        },
+        ConvertTestCase {
+            description: "UNNEST WITH OFFSET numbers the elements from 0",
+            query: "SELECT v, o FROM UNNEST(['a', 'b']) AS v WITH OFFSET AS o",
+            expected_select: "SELECT \"v\" AS \"v\", \"o\" AS \"o\" FROM (SELECT unnest(CAST(['a', 'b'] AS VARCHAR[])) AS \"v\", unnest(range(len(CAST(['a', 'b'] AS VARCHAR[])))) AS \"o\")",
+        },
+        ConvertTestCase {
+            description: "SELECT * EXCEPT and REPLACE keep the columns' order, replacing in place",
+            query: "SELECT * EXCEPT (f) REPLACE (x1 * 10 AS x1) FROM input",
+            expected_select: "SELECT \"ordinal\" AS \"ordinal\", (\"x1\" * 10) AS \"x1\" FROM \"input\"",
+        },
+        ConvertTestCase {
+            description: "a scalar subquery that may return several rows raises as BigQuery does, one of a single aggregate needs no guard",
+            query: "SELECT (SELECT x1 FROM input) AS r, (SELECT MAX(x1) FROM input) AS m",
+            expected_select: "SELECT (SELECT CASE WHEN count(*) > 1 THEN error('argument rejected: Scalar subquery produced more than one element') ELSE any_value(\"x1\") END FROM (SELECT \"x1\" AS \"x1\" FROM \"input\")) AS \"r\", (SELECT MAX(\"x1\") AS \"f0_\" FROM \"input\") AS \"m\"",
+        },
+        ConvertTestCase {
+            description: "a correlated subquery reads a name its own relation lacks from the row around it, qualified so DuckDB cannot read it from the subquery's",
+            query: "SELECT EXISTS(SELECT 1 FROM UNNEST([1, 2]) AS v WHERE v = x1) AS r FROM input",
+            expected_select: "WHERE (\"v\" = \"input\".\"x1\")) AS \"r\" FROM \"input\"",
+        },
+        ConvertTestCase {
+            description: "IN UNNEST reads the array's elements as a subquery's rows, and NOT IN negates the test",
+            query: "SELECT x1 NOT IN UNNEST([1, -7]) AS r FROM input",
+            expected_select: "SELECT (NOT (\"x1\" IN (SELECT unnest(CAST([1, -7] AS BIGINT[]))))) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a pipe's ORDER BY, LIMIT and SELECT fold into one block, since SQL projects rows the same before ordering them",
+            query: "FROM input |> ORDER BY ordinal DESC |> LIMIT 1 |> SELECT x1",
+            expected_select: "SELECT \"x1\" AS \"x1\" FROM \"input\" ORDER BY \"ordinal\" DESC LIMIT 1",
+        },
+        ConvertTestCase {
+            description: "pipe AGGREGATE puts its grouping keys before its aggregates and GROUP AND ORDER BY orders by them",
+            query: "FROM input |> AGGREGATE COUNT(*) AS n GROUP AND ORDER BY x1 DESC",
+            expected_select: "SELECT \"x1\" AS \"x1\", COUNT(*) AS \"n\" FROM \"input\" GROUP BY 1 ORDER BY \"x1\" DESC",
+        },
+        ConvertTestCase {
+            description: "a WHERE after SET reads the column SET wrote, so the SET block becomes a subquery",
+            query: "FROM input |> SET x1 = x1 + 1 |> WHERE x1 > 0",
+            expected_select: "FROM (SELECT \"ordinal\" AS \"ordinal\", (\"x1\" + 1) AS \"x1\", \"f\" AS \"f\" FROM \"input\") WHERE (\"x1\" > 0)",
+        },
+        ConvertTestCase {
+            description: "EXCEPT DISTINCT combines two queries of the same column types",
+            query: "SELECT x1 FROM input EXCEPT DISTINCT SELECT ordinal FROM input",
+            expected_select: "(SELECT \"x1\" AS \"x1\" FROM \"input\") EXCEPT (SELECT \"ordinal\" AS \"ordinal\" FROM \"input\")",
+        },
+        ConvertTestCase {
+            description: "GENERATE_ARRAY raises for a step of 0 only when its bounds are not NULL, as BigQuery checks them first",
+            query: "SELECT GENERATE_ARRAY(1, x1, x1) AS r FROM input",
+            expected_select: "WHEN \"x1\" IS NOT NULL AND \"x1\" = 0 THEN error('argument rejected: GENERATE_ARRAY step cannot be 0') ELSE generate_series(1, \"x1\", \"x1\") END)",
+        },
+        ConvertTestCase {
+            description: "ARRAY_SLICE's 0-based offsets become 1-based positions, a negative offset counting from the end in both",
+            query: "SELECT ARRAY_LENGTH(ARRAY_SLICE([1, 2, 3], 1, -1)) AS r FROM input",
+            expected_select: "len(list_slice(CAST([1, 2, 3] AS BIGINT[]), 2, -1)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "ARRAY_AGG with IGNORE NULLS, ORDER BY and LIMIT filters, orders, then keeps the first rows",
+            query: "SELECT ARRAY_LENGTH(ARRAY_AGG(x1 IGNORE NULLS ORDER BY ordinal DESC LIMIT 2)) AS r FROM input",
+            expected_select: "len((list(\"x1\" ORDER BY \"ordinal\" DESC) FILTER (WHERE \"x1\" IS NOT NULL))[1:2]) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "an array literal takes its elements' supertype, and the length of a known array folds",
+            query: "SELECT [1, 2.5] AS r, ARRAY_LENGTH([1, 2]) AS n FROM input",
+            expected_select: "SELECT CAST([1, CAST(2.5 AS DOUBLE)] AS DOUBLE[]) AS \"r\", CAST(2 AS BIGINT) AS \"n\"",
+        },
+        ConvertTestCase {
+            description: "OFFSET counts from 0 and ORDINAL from 1, each raising past the end as BigQuery does",
+            query: "SELECT [x1, 2][OFFSET(1)] AS r, [x1, 2][SAFE_ORDINAL(1)] AS s FROM input",
+            expected_select: "SELECT (CASE WHEN len(CAST([\"x1\", 2] AS BIGINT[])) < 2 THEN error('argument rejected: Array index is out of bounds (overflow)') ELSE CAST([\"x1\", 2] AS BIGINT[])[2] END) AS \"r\", CAST([\"x1\", 2] AS BIGINT[])[1] AS \"s\"",
+        },
+        ConvertTestCase {
+            description: "a result array is written as BigQuery writes it: NULL as empty, and an error for a NULL element",
+            query: "SELECT [x1] AS r FROM input",
+            expected_select: "SELECT (CASE WHEN list_count(CAST([\"x1\"] AS BIGINT[])) < len(CAST([\"x1\"] AS BIGINT[])) THEN error('argument rejected: Array cannot have a null element') ELSE coalesce(CAST([\"x1\"] AS BIGINT[]), []) END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "ARRAY_TO_STRING writes its NULL text in place of each NULL element, which DuckDB's skips",
+            query: "SELECT ARRAY_TO_STRING(['a', NULL], ',', 'N') AS r FROM input",
+            expected_select: "array_to_string(list_transform(CAST(['a', NULL] AS VARCHAR[]), lambda e: coalesce(e, 'N')), ',') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANK over a partitioned, ordered window keeps the window as written",
+            query: "SELECT x1, RANK() OVER (PARTITION BY x1 ORDER BY ordinal DESC) AS r FROM input",
+            expected_select: "rank() OVER (PARTITION BY \"x1\" ORDER BY \"ordinal\" DESC) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "a named window stays named, its WINDOW clause written before QUALIFY",
+            query: "SELECT LAG(x1, 2, 0) OVER w AS r FROM input WINDOW w AS (ORDER BY ordinal) QUALIFY r > 0",
+            expected_select: "lag(\"x1\", 2, 0) OVER \"w\" AS \"r\" FROM \"input\" WINDOW \"w\" AS (ORDER BY \"ordinal\") QUALIFY",
+        },
+        ConvertTestCase {
+            description: "an aggregate over a ROWS frame takes the OVER after its FILTER",
+            query: "SELECT COUNTIF(x1 > 0) OVER (ORDER BY ordinal ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_select: "COUNT(*) FILTER (WHERE (\"x1\" > 0)) OVER (ORDER BY \"ordinal\" ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "INT64 SUM raises when the positive or the negative values alone leave INT64, as BigQuery's sum in input order may",
+            query: "SELECT SUM(x1) AS r FROM input",
+            expected_select: "SELECT CAST((CASE WHEN sum(\"x1\") FILTER (WHERE \"x1\" > 0) > 9223372036854775807 OR sum(\"x1\") FILTER (WHERE \"x1\" < 0) < -9223372036854775808 THEN error('Overflow: int64 overflow') ELSE sum(\"x1\") END) AS BIGINT) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "COUNTIF counts with a filter, which gives 0 over no rows as BigQuery does, not count_if's NULL",
+            query: "SELECT COUNTIF(x1 > 0) AS r, COUNT(DISTINCT x1) AS d, COUNT(*) AS n FROM input",
+            expected_select: "SELECT COUNT(*) FILTER (WHERE (\"x1\" > 0)) AS \"r\", COUNT(DISTINCT \"x1\") AS \"d\", COUNT(*) AS \"n\"",
+        },
+        ConvertTestCase {
+            description: "STRING_AGG keeps its ORDER BY and writes BigQuery's default delimiter",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY ordinal DESC) AS r FROM input",
+            expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "GROUP BY a select alias that shadows a column groups by the alias, as BigQuery reads the name",
+            query: "SELECT ordinal AS x1 FROM input GROUP BY x1",
+            expected_select: "SELECT \"ordinal\" AS \"x1\" FROM \"input\" GROUP BY 1",
+        },
+        ConvertTestCase {
+            description: "GROUP BY ALL keys the items that read a column, not a constant",
+            query: "SELECT 'k' AS k, x1 + 1 AS a FROM input GROUP BY ALL",
+            expected_select: "FROM \"input\" GROUP BY 2",
+        },
+        ConvertTestCase {
+            description: "GROUPING SETS of select items and the empty set keep their shape, each item by ordinal",
+            query: "SELECT x1, ordinal FROM input GROUP BY GROUPING SETS((x1), (ordinal), ())",
+            expected_select: "GROUP BY GROUPING SETS((1), (2), ())",
+        },
+        ConvertTestCase {
+            description: "ROLLUP of an ordinal and a column",
+            query: "SELECT x1, ordinal FROM input GROUP BY ROLLUP(2, x1)",
+            expected_select: "GROUP BY ROLLUP(2, 1)",
+        },
+        ConvertTestCase {
+            description: "GROUP BY an expression of columns that no item names",
+            query: "SELECT x1 + 1 AS a FROM input GROUP BY x1 + 1",
+            expected_select: "SELECT (\"x1\" + 1) AS \"a\" FROM \"input\" GROUP BY (\"x1\" + 1)",
+        },
+        ConvertTestCase {
+            description: "HAVING reads a select alias as its expression",
+            query: "SELECT x1 AS k FROM input GROUP BY k HAVING k > 0",
+            expected_select: "SELECT \"x1\" AS \"k\" FROM \"input\" GROUP BY 1 HAVING (\"x1\" > 0)",
+        },
+        ConvertTestCase {
+            description: "DISTINCT, NULLS FIRST on a descending key, LIMIT and OFFSET",
+            query: "SELECT DISTINCT x1 FROM input ORDER BY x1 DESC NULLS FIRST LIMIT 2 OFFSET 1",
+            expected_select: "SELECT DISTINCT \"x1\" AS \"x1\" FROM \"input\" ORDER BY \"x1\" DESC NULLS FIRST LIMIT 2 OFFSET 1",
+        },
+        ConvertTestCase {
             description: "the fixture becomes VALUES typed by its first row, and the query reads it",
             query: "SELECT x1 AS r FROM input ORDER BY ordinal",
             expected_select: "WITH \"input\"(\"ordinal\", \"x1\", \"f\") AS (VALUES (CAST(1 AS BIGINT), CAST(-7 AS BIGINT), CAST(2.5 AS DOUBLE)), (2, CAST(NULL AS BIGINT), CAST('NaN' AS DOUBLE))) SELECT \"x1\" AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",
@@ -276,7 +431,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
         ConvertTestCase {
             description: "a local time a named zone repeats when clocks go back is its earlier instant, as BigQuery reads it",
             query: "SELECT TIMESTAMP '2016-11-06 01:30:00 America/Los_Angeles' AS r FROM input ORDER BY ordinal",
-            expected_select: "SELECT least(timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00'), CASE WHEN timezone('America/Los_Angeles', timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00' - INTERVAL 3 HOUR) + INTERVAL 3 HOUR) = TIMESTAMP '2016-11-06 01:30:00' THEN",
+            expected_select: "SELECT least(timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00'), CASE WHEN timezone('America/Los_Angeles', timezone('America/Los_Angeles', TIMESTAMP '2016-11-06 01:30:00' - INTERVAL 24 HOUR) + INTERVAL 24 HOUR) = TIMESTAMP '2016-11-06 01:30:00' THEN",
         },
         ConvertTestCase {
             description: "a zone BigQuery rejects raises its error rather than ICU's reading of the name",
@@ -416,6 +571,162 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an unqualified name both joined relations have, which BigQuery rejects as ambiguous",
+            query: "SELECT x1 AS r FROM input AS a JOIN input AS b ON a.ordinal = b.ordinal",
+            expected_construct: "node:column",
+            expected_reason: "several columns",
+        },
+        RefuseTestCase {
+            description: "a USING join of FLOAT64 columns, whose NaN and -0.0 keys the engines match apart",
+            query: "SELECT a.ordinal AS r FROM input AS a JOIN input AS b USING (f)",
+            expected_construct: "node:group_by",
+            expected_reason: "FLOAT64 key",
+        },
+        RefuseTestCase {
+            description: "a subquery reading a column of an unnamed FROM subquery around it, which no relation name qualifies in DuckDB",
+            query: "SELECT EXISTS(SELECT 1 FROM input AS i WHERE i.x1 = y) AS r FROM (SELECT x1 AS y FROM input)",
+            expected_construct: "node:column",
+            expected_reason: "no rule reads unqualified",
+        },
+        RefuseTestCase {
+            description: "a subquery's aggregate over a column of the row around it, which DuckDB would compute over the outer rows",
+            query: "SELECT (SELECT COUNT(o.x1) FROM input AS i) AS r FROM input AS o",
+            expected_construct: "node:column",
+            expected_reason: "qualified column",
+        },
+        RefuseTestCase {
+            description: "ORDER BY a select item named as a joined column, which BigQuery reads as the item and DuckDB as the column",
+            query: "SELECT -b.o AS o, -b.p AS p FROM input AS a JOIN (SELECT ordinal AS o, x1 AS p FROM input) AS b ON a.ordinal = b.o ORDER BY p",
+            expected_construct: "node:order_by",
+            expected_reason: "ORDER BY could read",
+        },
+        RefuseTestCase {
+            description: "LIMIT without ORDER BY, whose rows BigQuery keeps in no stated order",
+            query: "SELECT x1 FROM input LIMIT 1",
+            expected_construct: "node:limit",
+            expected_reason: "without ORDER BY",
+        },
+        RefuseTestCase {
+            description: "ARRAY_AGG without ORDER BY, whose elements BigQuery collects in no stated order",
+            query: "SELECT ARRAY_AGG(x1 IGNORE NULLS) AS r FROM input",
+            expected_construct: "fn:ARRAY_AGG",
+            expected_reason: "without ORDER BY",
+        },
+        RefuseTestCase {
+            description: "ROW_NUMBER over a window that orders no rows",
+            query: "SELECT ROW_NUMBER() OVER () AS r FROM input",
+            expected_construct: "fn:ROW_NUMBER",
+            expected_reason: "orders its rows",
+        },
+        RefuseTestCase {
+            description: "DISTINCT INTERVAL values, of which BigQuery keeps whichever spelling the first row has",
+            query: "SELECT DISTINCT MAKE_INTERVAL(day => x1) AS r FROM input",
+            expected_construct: "node:group_by",
+            expected_reason: "INTERVAL key",
+        },
+        RefuseTestCase {
+            description: "a pipe SELECT after ORDER BY whose item takes a name the ORDER BY read as a column",
+            query: "FROM input |> ORDER BY x1 |> SELECT ordinal AS x1",
+            expected_construct: "node:order_by",
+            expected_reason: "the pipe's earlier ORDER BY reads",
+        },
+        RefuseTestCase {
+            description: "a pipe ORDER BY whose order a later block would read as an unordered subquery",
+            query: "FROM input |> ORDER BY ordinal |> SELECT x1 |> WHERE x1 > 0",
+            expected_construct: "node:pipe_operator",
+            expected_reason: "keeps a pipe ORDER BY's order",
+        },
+        RefuseTestCase {
+            description: "a UNION ALL of an INT64 and a FLOAT64 column, which BigQuery widens",
+            query: "SELECT x1 FROM input UNION ALL SELECT f FROM input",
+            expected_construct: "node:union",
+            expected_reason: "differ in number or type",
+        },
+        RefuseTestCase {
+            description: "ARRAY_TO_STRING of a delimiter read per row, whose NULL BigQuery and DuckDB treat apart",
+            query: "SELECT ARRAY_TO_STRING(['a'], CAST(x1 AS STRING)) AS r FROM input",
+            expected_construct: "fn:ARRAY_TO_STRING",
+            expected_reason: "no rule converts ARRAY_TO_STRING of ARRAY<STRING>, STRING",
+        },
+        RefuseTestCase {
+            description: "a cast between arrays of other element types, which BigQuery rejects",
+            query: "SELECT CAST([1.5] AS ARRAY<INT64>) AS r FROM input",
+            expected_construct: "cast:ARRAY",
+            expected_reason: "no rule casts ARRAY<FLOAT64> to ARRAY<INT64>",
+        },
+        RefuseTestCase {
+            description: "a RANGE offset, which measures the order key's values rather than counting rows",
+            query: "SELECT COUNT(x1) OVER (ORDER BY ordinal RANGE 2 PRECEDING) AS r FROM input",
+            expected_construct: "node:frame",
+            expected_reason: "ROWS count",
+        },
+        RefuseTestCase {
+            description: "RANK over a window that orders nothing, which BigQuery rejects",
+            query: "SELECT RANK() OVER (PARTITION BY x1) AS r FROM input",
+            expected_construct: "fn:RANK",
+            expected_reason: "orders its rows",
+        },
+        RefuseTestCase {
+            description: "a FLOAT64 SUM, whose rounding follows the order of its additions",
+            query: "SELECT SUM(f) AS r FROM input",
+            expected_construct: "fn:SUM",
+            expected_reason: "rounds as the engine orders",
+        },
+        RefuseTestCase {
+            description: "MIN of FLOAT64, which BigQuery makes NaN for a NaN input",
+            query: "SELECT MIN(f) AS r FROM input",
+            expected_construct: "fn:MIN",
+            expected_reason: "NaN",
+        },
+        RefuseTestCase {
+            description: "STRING_AGG ordered by a constant, which the engines need not read alike",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY 1) AS r FROM input",
+            expected_construct: "node:ordered",
+            expected_reason: "by a constant",
+        },
+        RefuseTestCase {
+            description: "an aggregate with LIMIT, which DuckDB's has no form of",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING) LIMIT 1) AS r FROM input",
+            expected_construct: "fn:STRING_AGG",
+            expected_reason: "takes no LIMIT",
+        },
+        RefuseTestCase {
+            description: "a FLOAT64 GROUP BY key, whose group keeps -0.0 or 0.0 differently on DuckDB",
+            query: "SELECT f FROM input GROUP BY f",
+            expected_construct: "node:group_by",
+            expected_reason: "FLOAT64 key",
+        },
+        RefuseTestCase {
+            description: "DISTINCT over a FLOAT64 item, for the same reason",
+            query: "SELECT DISTINCT f FROM input",
+            expected_construct: "node:group_by",
+            expected_reason: "FLOAT64 key",
+        },
+        RefuseTestCase {
+            description: "GROUP BY ALL over items that read no column",
+            query: "SELECT 'k' AS k FROM input GROUP BY ALL",
+            expected_construct: "node:group_by",
+            expected_reason: "groups by no select item",
+        },
+        RefuseTestCase {
+            description: "HAVING when a select alias shadows a column, so a bare name in it could mean either",
+            query: "SELECT ordinal AS x1 FROM input GROUP BY x1 HAVING x1 > 0",
+            expected_construct: "node:having",
+            expected_reason: "shares its name with a column",
+        },
+        RefuseTestCase {
+            description: "a GROUP BY ordinal past the select list",
+            query: "SELECT x1 FROM input GROUP BY 2",
+            expected_construct: "node:group_by",
+            expected_reason: "names no select item",
+        },
+        RefuseTestCase {
+            description: "a parenthesized list of keys outside GROUPING SETS",
+            query: "SELECT x1, ordinal FROM input GROUP BY (x1, ordinal)",
+            expected_construct: "node:group_by",
+            expected_reason: "parenthesized list",
+        },
         RefuseTestCase {
             description: "an interval with a nonzero digit below a microsecond, which DuckDB cannot hold",
             query: "SELECT INTERVAL '0:0:0.0000001' HOUR TO SECOND AS r FROM input ORDER BY ordinal",

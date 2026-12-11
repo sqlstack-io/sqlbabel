@@ -684,3 +684,19 @@ forms = [
   "bq.functions.net.net-public-suffix",
   "bq.functions.net.net-reg-domain",
 ]
+
+[[group]]
+id = "float-aggregates"
+reason = "VARIANCE, VAR_POP, VAR_SAMP, STDDEV, STDDEV_POP, STDDEV_SAMP, COVAR_POP, COVAR_SAMP and CORR, and AVG of INT64 or FLOAT64, return FLOAT64 from running sums whose algorithm and order BigQuery does not publish, so their last bits depend on how BigQuery splits and combines the rows: the AVG of the INT64 values the recordings hold returns -0.4999999999999998 in BigQuery and -0.5 in DuckDB. Results must match to the last bit, and no published accuracy bound covers these aggregates. AVG of NUMERIC and of INTERVAL return an exact NUMERIC and INTERVAL, but no recording shows how BigQuery rounds the quotient or splits it into months, days and microseconds, and DuckDB's avg of a DECIMAL returns DOUBLE. So no DuckDB rewrite of the form can be shown to return BigQuery's values."
+forms = [
+  "bq.functions.aggregate.avg",
+  "bq.functions.statistical-aggregate.corr",
+  "bq.functions.statistical-aggregate.covar-pop",
+  "bq.functions.statistical-aggregate.covar-samp",
+  "bq.functions.statistical-aggregate.stddev",
+  "bq.functions.statistical-aggregate.stddev-pop",
+  "bq.functions.statistical-aggregate.stddev-samp",
+  "bq.functions.statistical-aggregate.var-pop",
+  "bq.functions.statistical-aggregate.var-samp",
+  "bq.functions.statistical-aggregate.variance",
+]

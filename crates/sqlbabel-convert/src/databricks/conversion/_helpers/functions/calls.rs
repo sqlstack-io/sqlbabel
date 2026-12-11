@@ -8,6 +8,9 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::{ANY_VALUE_CHOICE, DATABRICKS_SESSION_ZONE};
 
+use crate::databricks::clocks::constants::{
+    BARE_CLOCK_NAMES, CURRENT_TIMEZONE_NAME, DUCKDB_SESSION_ZONE,
+};
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
     cast_value, quoted_text, typed,
@@ -41,16 +44,16 @@ use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, ANY_VALUE_NAME, ARRAY_SORT_NAME, BITMAP_BITS,
     BITMAP_POSITION_ERROR, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER,
-    COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, CURRENT_TIMEZONE_NAME,
-    DECODE_CHARSET_ARGUMENTS, DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
-    DUCKDB_SESSION_ZONE, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE,
-    INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, LAMBDA_INDEX, LAMBDA_TOTAL,
-    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES,
-    MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
-    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
-    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    SAMPLE_MOMENTS, SHAPE_EQUALITY, STRING_AGG_FUNCTION, STRUCT_NAME, STRUCT_RULE, TIME_DIFF_NAME,
-    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS,
+    DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS,
+    IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
+    LAMBDA_INDEX, LAMBDA_TOTAL, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
+    MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD,
+    NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME,
+    PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME,
+    SAME_FUNCTION_RULE, SAME_FUNCTIONS, SAMPLE_MOMENTS, SHAPE_EQUALITY, STRING_AGG_FUNCTION,
+    STRUCT_NAME, STRUCT_RULE, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
+    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -63,12 +66,25 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let call = understood(
         payload,
         kind,
-        &["name", "args", "set_quantifier", "from_separator", "filter"],
+        &[
+            "name",
+            "args",
+            "set_quantifier",
+            "from_separator",
+            "filter",
+            "no_parens",
+        ],
     )
     .map_err(|refusal| match name.is_empty() {
         true => refusal,
         false => refused_function(&name, refusal.reason),
     })?;
+    if flag(call, "no_parens") && !BARE_CLOCK_NAMES.contains(&name.as_str()) {
+        return Err(refused_function(
+            &name,
+            format!("no rule converts {name} written without parentheses"),
+        ));
+    }
     let distinct = match field(call, "set_quantifier").as_str() {
         None | Some("none" | "all") => false,
         Some("distinct") => true,

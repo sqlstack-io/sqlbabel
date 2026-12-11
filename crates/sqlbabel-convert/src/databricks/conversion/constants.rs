@@ -3,6 +3,9 @@
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, Signature};
+use crate::databricks::zones::constants::{
+    REGION_LOOKUP, UNREAD_ZONE_ERROR, ZONE_HISTORY_ERROR, ZONE_RULES_DIVERGENCE,
+};
 
 /// A query block: its source, filter, grouping, ordering and limit.
 pub const SELECT_RULE: &str = "rule.databricks.select";
@@ -347,10 +350,6 @@ pub const CREATE_VIEW_CONSTRUCT: &str = "node:create_view";
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
 /// ANY_VALUE, which returns any one of its group's values.
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
-/// CURRENT_TIMEZONE, which reads the session's time zone.
-pub const CURRENT_TIMEZONE_NAME: &str = "CURRENT_TIMEZONE";
-/// The zone DuckDB's session runs in, as it was set.
-pub const DUCKDB_SESSION_ZONE: &str = "current_setting('TimeZone')";
 /// The struct constructor, whose field names come from its arguments' aliases, columns and positions.
 pub const STRUCT_NAME: &str = "STRUCT";
 /// PARSE_JSON, which reads text as a VARIANT and raises for text it cannot start reading.
@@ -554,9 +553,11 @@ pub const DOUBLE_SURE_DIGITS: i64 = 15;
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// The divergence of a shape no rule reads or writes as Databricks does, which a guard raises for.
 pub const SHAPE_TEXT_DIVERGENCE: &str = "shape_text";
-/// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence.
+/// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence. The region lookup is the guard admitting a region name, whose value relies on DuckDB's zone rules.
 pub const GUARD_DIVERGENCES: &[(&str, &str)] = &[
     (UNREAD_ZONE_ERROR, "zone_names"),
+    (ZONE_HISTORY_ERROR, "zone_names"),
+    (REGION_LOOKUP, ZONE_RULES_DIVERGENCE),
     (TIMESTAMP_READING_ERROR, "timestamp_text"),
     (UNCODED_CHARSET_ERROR, "charset_coding"),
     (IP_SHAPE_ERROR, "ip_text"),
@@ -993,8 +994,8 @@ pub const NUMBER_READING_ERROR: &str =
 /// Text DuckDB reads as the DATE Databricks casts it to: `YYYY-MM-DD` with a four-digit year from 0001.
 pub const PLAIN_DATE_TEXT: &str =
     "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}";
-/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a four-digit year from 0001, an hour below 24 and up to six fraction digits.
-pub const PLAIN_TIMESTAMP_TEXT: &str = "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
+/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]`, a `T` or a space before the time, with a four-digit year from 0001, an hour below 24 and up to six fraction digits.
+pub const PLAIN_TIMESTAMP_TEXT: &str = "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}([ T]([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
 /// Text DuckDB reads as the TIME Databricks reads in its format `HH:mm:ss.SSSSSS`: an hour below 24, and no fraction or all six digits.
 pub const PLAIN_TIME_TEXT: &str = "([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?";
 /// Text DuckDB reads as the TIME a cast of text gives in Databricks: `[H]H:[M]M:[S]S` before 24:00 with up to six fraction digits.
@@ -1050,15 +1051,8 @@ pub const INEXACT_INTERVAL_SUM_ERROR: &str = "the partial sums of the intervals 
 pub const INTERVAL_SECONDS_SCALE: u8 = 6;
 /// The whole digits of an interval's seconds argument, DECIMAL(18,6).
 pub const INTERVAL_WHOLE_SECONDS_DIGITS: u8 = 12;
-/// Zone names Java reads as a zone always at offset zero; only these convert, matched exactly.
+/// Zone names Java reads as a zone always at offset zero, matched exactly.
 pub const UTC_ZONE_NAMES: &[&str] = &["UTC", "GMT", "UT", "Z", "Etc/UTC", "Etc/GMT"];
-/// Text that might name a zone to Java's `ZoneId.of` once control characters and spaces at its ends are trimmed: a region ID, an offset with or without a `UTC`, `GMT` or `UT` prefix, or `Z`; other text is no zone.
-pub const ZONE_SHAPED_TEXT: &str =
-    r"[\x00-\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\x00-\x20]*";
-/// What a raise for text that names no zone says after the rejected-argument fragment; Databricks raises INVALID_TIMEZONE.
-pub const INVALID_ZONE_ERROR: &str = "the text names no time zone";
-/// The error a zone name raises when no rule shows Databricks reads it as a zone at offset zero.
-pub const UNREAD_ZONE_ERROR: &str = "no rule reads this zone name as Databricks reads a zone";
 /// Why grouping or DISTINCT refuses an INTERVAL of months, days and microseconds: DuckDB counts 30 days as a month when comparing, Databricks compares each field.
 pub const CALENDAR_EQUALITY: &str =
     "no rule groups INTERVAL values as Databricks does: DuckDB counts 30 days equal to a month";
@@ -1437,13 +1431,16 @@ pub const DATE_TRUNC_UNITS: &[(&str, &[&str])] = &[
 /// Raised for TIME_BUCKET of a time before 1970, whose bucket no recording shows Databricks counting.
 pub const TIME_BUCKET_ORIGIN_ERROR: &str =
     "no rule writes TIME_BUCKET of a time before 1970-01-01, which no recording shows";
+/// The names DATE_PART reads as the day field.
+pub const DATE_PART_DAYS: &[&str] = &["DAY", "D", "DAYS"];
 /// The fields DATE_PART names other than SECOND, as Spark spells them, with the DuckDB SQL of each and whether it needs a time of day.
 pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
     (&["YEAR", "Y", "YEARS", "YR", "YRS"], "year({x})", false),
+    (&["YEAROFWEEK"], "isoyear({x})", false),
     (&["QUARTER", "QTR"], "quarter({x})", false),
     (&["MONTH", "MON", "MONS", "MONTHS"], "month({x})", false),
     (&["WEEK", "W", "WEEKS"], "weekofyear({x})", false),
-    (&["DAY", "D", "DAYS"], "day({x})", false),
+    (DATE_PART_DAYS, "day({x})", false),
     (&["DAYOFWEEK", "DOW"], "dayofweek({x}) + 1", false),
     (&["DAYOFWEEK_ISO", "DOW_ISO"], "isodow({x})", false),
     (&["DOY"], "dayofyear({x})", false),

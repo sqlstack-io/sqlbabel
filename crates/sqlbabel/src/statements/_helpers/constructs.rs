@@ -229,7 +229,7 @@ fn sql_constructs(
         for occurrence in classify(statement, &lines, type_name) {
             let key = project_key(occurrence.construct.key(), own);
             let key = match case.source_dialect {
-                EvidenceDialect::Databricks => key.replace(' ', "_"),
+                EvidenceDialect::Databricks | EvidenceDialect::Bigquery => key.replace(' ', "_"),
                 _ => key,
             };
             if let Some(position) = suffixed.iter().position(|suffix| *suffix == key) {
