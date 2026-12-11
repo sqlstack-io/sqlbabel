@@ -9,8 +9,8 @@ use crate::bigquery::conversion::_helpers::expressions::literals::{
     boolean, float, literal, null, number, numeric,
 };
 use crate::bigquery::conversion::_helpers::expressions::operators::{
-    arithmetic, between, bitwise, bitwise_not, comparison, division, in_list, logical, negated,
-    not, null_test, operands, shift, truth_test,
+    arithmetic, between, bitwise, bitwise_not, comparison, division, logical, negated, not,
+    null_test, operands, shift, truth_test,
 };
 use crate::bigquery::conversion::_helpers::expressions::temporal::interval;
 use crate::bigquery::conversion::_helpers::functions::aggregates::aggregate_node;
@@ -19,6 +19,9 @@ use crate::bigquery::conversion::_helpers::functions::calls::{call, function};
 use crate::bigquery::conversion::_helpers::functions::dates::extract;
 use crate::bigquery::conversion::_helpers::functions::strings::{concatenated, like};
 use crate::bigquery::conversion::_helpers::functions::windows::window_node;
+use crate::bigquery::conversion::_helpers::queries::subqueries::{
+    exists, membership, scalar_subquery,
+};
 use crate::bigquery::conversion::_helpers::support::guards::float_value;
 use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site};
 use crate::bigquery::conversion::_helpers::support::tree::{
@@ -99,7 +102,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         }
         "like" => like(payload, site),
         "between" => between(payload, site),
-        "in" => in_list(payload, site),
+        "in" => membership(payload, site),
+        "subquery" => scalar_subquery(payload, site),
+        "exists" => exists(payload, site),
         "and" | "or" => logical(kind, payload, site),
         "not" => not(payload, site),
         "is_null" | "is_true" | "is_false" => truth_test(kind, payload, site),

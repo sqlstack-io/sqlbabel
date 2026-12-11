@@ -21,6 +21,8 @@ pub(crate) struct Scope {
     pub(crate) windows: Vec<(String, serde_json::Value)>,
     /// The name a qualified column reads the block's relation by.
     pub(crate) qualifier: Option<String>,
+    /// The tables the statement's WITH names, which a subquery may read.
+    pub(crate) relations: Vec<(String, Columns)>,
 }
 
 impl Scope {
