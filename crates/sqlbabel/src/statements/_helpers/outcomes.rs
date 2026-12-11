@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::diagnostics::constants::{
 };
 use sqlbabel_diagnostics::provenance::models::Shape;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
+use sqlbabel_evidence::bigquery::reverse::main::reverse_effect_parts::reverse_effect_parts;
 use sqlbabel_evidence::cases::main::effect_parts::effect_parts;
 use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
 use sqlbabel_evidence::verify::models::{
@@ -52,7 +53,7 @@ pub(crate) fn case_statement(
         refused,
         constructs,
         microsecond_receipt: verdict.microsecond_receipt.clone(),
-        effect: effect_citation(case),
+        effect: effect_citation(case, converter),
         calls: calls(
             verdict,
             (
@@ -142,9 +143,16 @@ fn call(shape: &Shape, prefix: &str) -> Option<Call> {
     })
 }
 
-/// The parts and counts an effect case's receipt must name; `None` for a query case.
-fn effect_citation(case: &LoadedCase) -> Option<EffectCitation> {
-    let (effect, parts) = (case.effect.as_ref()?, effect_parts(case)?);
+/// The parts and counts an effect case's receipt must name: for a DuckDB case, BigQuery's receipt of its conversion, which a refused conversion has none of; `None` for a query case.
+pub(crate) fn effect_citation(
+    case: &LoadedCase,
+    converter: &dyn CaseConverter,
+) -> Option<EffectCitation> {
+    let effect = case.effect.as_ref()?;
+    let parts = match case.source_dialect {
+        EvidenceDialect::Duckdb => reverse_effect_parts(case, converter)?,
+        _ => effect_parts(case)?,
+    };
     Some(EffectCitation {
         statements_sha256: parts.statements_sha256,
         setup_sha256: parts.setup_sha256,

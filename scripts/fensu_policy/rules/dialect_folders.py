@@ -88,10 +88,12 @@ def dialect_folders_gated(*, project: Project, ctx: RuleContext) -> list[Fault]:
         else:
             shared_files.append((facts.crate_name, path, parts, facts.source))
     faults: list[Fault] = []
+    external: dict[str, frozenset[str]] = {}
     for crate in ctx.rust.crates:
         if crate.name not in directories:
             continue
         features: CrateFeatures = crate_features(ctx=ctx, manifest_path=str(crate.manifest_path))
+        external[crate.name] = frozenset(folders[crate.name]) & features.dependencies
         manifest: Path = ctx.repo_root / str(crate.manifest_path)
         faults.extend(
             ctx.path_fault(
@@ -132,6 +134,7 @@ def dialect_folders_gated(*, project: Project, ctx: RuleContext) -> list[Fault]:
                 variants=variants,
                 folders=frozenset(folders[crate_name]),
                 crates=dialect_crates,
+                external=external[crate_name],
             ),
             registry=any(path.startswith(f"{registry}/") for registry in registries),
         )

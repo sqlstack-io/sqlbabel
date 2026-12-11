@@ -33,3 +33,19 @@ pub(crate) struct ReliedTestCase {
     pub(crate) expected_sql: &'static str,
     pub(crate) expected_divergences: &'static [&'static str],
 }
+
+/// An effect case's statements over the standard setup, the BigQuery statements expected, and the divergences relied on.
+pub(crate) struct EffectTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) probes: &'static [&'static str],
+    pub(crate) expected_statements: &'static [&'static str],
+    pub(crate) expected_divergences: &'static [&'static str],
+}
+
+/// An effect case's statements over the standard setup that conversion refuses, and a part of the reason it gives.
+pub(crate) struct EffectRefuseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) expected_reason: &'static str,
+}

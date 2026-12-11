@@ -1,0 +1,105 @@
+//! The scope of a DuckDB effect case: each statement one the allow-list starts with, holding no word that reaches a file, another database, an extension or a setting, read with DuckDB's own scanner.
+
+use sqlbabel_syntax_duckdb::scan::main::scan::scan;
+use sqlbabel_syntax_duckdb::scan::models::{Token, TokenKind};
+
+use crate::cases::models::CaseDefinition;
+use crate::duckdb::profile::constants::{
+    EFFECT_STATEMENTS, OBJECT_KINDS, OBJECT_MODIFIERS, OBJECT_STATEMENTS, OUTSIDE_WORDS,
+    PATH_CHARACTERS, READER_PREFIX, RELATION_WORDS, SCAN_SUFFIX, SEPARATOR,
+};
+
+/// Why `case`'s setup or statements could reach outside the in-memory database it runs in.
+pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<String> {
+    let Some(effect) = &case.effect else {
+        return Vec::new();
+    };
+    case.setup
+        .iter()
+        .chain(&effect.statements)
+        .filter_map(|statement| {
+            let reason = statement_problem(&scan(statement))?;
+            Some(format!("{label}: `{statement}` {reason}"))
+        })
+        .collect()
+}
+
+/// Why one statement's tokens are outside the allow-list, if they are; anything not recognised is outside it.
+fn statement_problem(tokens: &[Token]) -> Option<String> {
+    if let Some(token) = tokens
+        .iter()
+        .find(|token| matches!(token.kind, TokenKind::Fault(_) | TokenKind::Char(SEPARATOR)))
+    {
+        return Some(format!(
+            "holds `{}`, which DuckDB's scanner does not read as one statement",
+            token.value
+        ));
+    }
+    let words: Vec<String> = tokens
+        .iter()
+        .map(|token| match token.kind {
+            TokenKind::Word => token.value.to_ascii_uppercase(),
+            _ => String::new(),
+        })
+        .collect();
+    let first = match words.first() {
+        Some(first) if !first.is_empty() => first.as_str(),
+        _ => return Some("starts with no statement keyword".to_owned()),
+    };
+    if !EFFECT_STATEMENTS.contains(&first) {
+        return Some(format!(
+            "is a {first} statement, which an effect case may not run"
+        ));
+    }
+    if OBJECT_STATEMENTS.contains(&first) {
+        let kind = words
+            .iter()
+            .skip(1)
+            .find(|word| !OBJECT_MODIFIERS.contains(&word.as_str()))
+            .map_or("", String::as_str);
+        if !OBJECT_KINDS.contains(&kind) {
+            return Some(format!(
+                "acts on a {kind} object, which an effect case may not {}",
+                first.to_ascii_lowercase()
+            ));
+        }
+    }
+    if let Some(token) = tokens.iter().find(|token| reaches_outside(token)) {
+        return Some(format!(
+            "names `{}`, which reaches outside the case",
+            token.value
+        ));
+    }
+    let read = tokens
+        .windows(2)
+        .zip(words.windows(2))
+        .find(|(pair, names)| {
+            RELATION_WORDS.contains(&names[0].as_str())
+                && matches!(pair[1].kind, TokenKind::String(_) | TokenKind::DollarString)
+        });
+    read.map(|(pair, _)| {
+        format!(
+            "reads `{}` as a table, which DuckDB reads from a file",
+            pair[1].value
+        )
+    })
+}
+
+/// Whether a word or quoted name reaches outside the case: a word the list names, a file reader or scan, or a quoted name holding a path.
+fn reaches_outside(token: &Token) -> bool {
+    let word = token.value.to_ascii_lowercase();
+    match token.kind {
+        TokenKind::Word => {
+            OUTSIDE_WORDS.contains(&word.as_str())
+                || word.starts_with(READER_PREFIX)
+                || word.ends_with(SCAN_SUFFIX)
+        }
+        TokenKind::Quoted => {
+            OUTSIDE_WORDS.contains(&word.as_str())
+                || word.starts_with(READER_PREFIX)
+                || word.ends_with(SCAN_SUFFIX)
+                || word.contains(PATH_CHARACTERS)
+        }
+        _ => false,
+    }
+}

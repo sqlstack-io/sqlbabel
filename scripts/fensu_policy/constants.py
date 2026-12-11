@@ -49,6 +49,11 @@ CFG_FEATURE: re.Pattern[str] = re.compile(r'\bfeature\s*=\s*"([^"]+)"')
 ATTRIBUTE_LINE: re.Pattern[str] = re.compile(r"^\s*#!?\[.*\]\s*$")
 DIALECT_VARIANT_PATH: str = r"\b[A-Za-z]*{enum}::({variant})\b"
 DIALECT_MODULE_PATH: str = r"(::\s*{dialect}\b|\b{dialect}\s*::)"
+QUALIFIED_MODULE_PATH: str = r"::\s*{dialect}\b"
+LOCAL_MODULE: str = r"\bmod\s+{dialect}\b"
+USE_STATEMENT: re.Pattern[str] = re.compile(r"\buse\b([^;]*);")
+BOUND_NAME: str = r"\b{dialect}\b(?!\s*::)"
+EXTERNAL_CRATE_USE: str = r"(?:::)?\s*{dialect}\s*"
 MODULE_DECLARATION: str = r"(?:^|\])\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+{dialect}\s*;\s*$"
 PROFILE_NAME_CALLS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\w*profile(?:\s*\(\s*\))?\s*\.\s*name\s*\(\s*\)"),

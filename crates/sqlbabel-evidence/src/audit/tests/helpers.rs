@@ -11,6 +11,12 @@ use crate::audit::main::exempt_nondeterministic::exempt_nondeterministic;
 use crate::audit::models::AuditOutcome;
 use crate::results::main::content_sha256::content_sha256;
 
+/// BigQuery and its text type, whose probes read a table in no order.
+pub(crate) const BIGQUERY_TEXT: (&str, &str) = ("bigquery", "STRING");
+
+/// PostgreSQL and its text type, whose probes order a table's rows.
+pub(crate) const POSTGRES_TEXT: (&str, &str) = ("postgres", "TEXT");
+
 /// The hash of the one case each test records.
 pub(crate) const HASH: &str = "00325164574c7483e016fe8734294bdb4fec8449effb2c69e6c34c77a9b432ca";
 
@@ -159,6 +165,57 @@ pub(crate) fn effect_result(dir: &Path, rows: u64) {
             r#"{{"format": 1, "case_hash": "{HASH}", "statements_sha256": "{sha}", "setup_sha256": "{sha}",
 "state_sha256": "{sha}", "parameters_sha256": "{sha}",
 "outcomes": [{{"outcome": "done", "affected_rows": {rows}, "command": "UPDATE"}}], "probes": []}}"#
+        ),
+    );
+}
+
+/// An effect result recorded on `dialect`, whose one probe of text column `a`, of the dialect's type `type_name`, holds `cells` in this order both before and after its one statement.
+pub(crate) fn probed_effect_result(dir: &Path, (dialect, type_name): (&str, &str), cells: &[&str]) {
+    write(
+        dir,
+        &format!("{HASH}.json"),
+        &format!(
+            r#"{{"format": 1, "case_hash": "{HASH}", "outcome": "effect", "recorder": "test",
+"connector": "test", "query_id_sha256": null, "warehouse_version": "test", "duckdb_version": "v2.0.0",
+"recorded_at": "2026-12-10T00:00:00Z", "session_parameters": {{}}, "columns": [], "row_count": null,
+"arrow_sha256": null, "error": null, "source_dialect": "{dialect}"}}"#
+        ),
+    );
+    let schema = Arc::new(Schema::new(vec![Field::new("a", DataType::Utf8, true)]));
+    let column: ArrayRef = Arc::new(StringArray::from(
+        cells.iter().map(|cell| Some(*cell)).collect::<Vec<_>>(),
+    ));
+    let batch = RecordBatch::try_new(Arc::clone(&schema), vec![column]).expect("batch");
+    let mut shas: Vec<String> = Vec::new();
+    for phase in ["before", "after"] {
+        let path = dir.join(format!("{HASH}.p0.{phase}.arrow"));
+        let mut writer =
+            FileWriter::try_new(std::fs::File::create(&path).expect("arrow file"), &schema)
+                .expect("arrow writer");
+        writer.write(&batch).expect("batch written");
+        writer.finish().expect("arrow file finished");
+        shas.push(content_sha256(
+            &std::fs::read(&path).expect("arrow file read"),
+        ));
+    }
+    let sha = "0".repeat(64);
+    let rows = |arrow_sha: &str| {
+        format!(
+            r#"{{"columns": [{{"name": "a", "type_code": null, "type_name": "{type_name}", "precision": null,
+"scale": null, "internal_size": null, "nullable": null}}], "row_count": {}, "arrow_sha256": "{arrow_sha}"}}"#,
+            cells.len()
+        )
+    };
+    write(
+        dir,
+        &format!("{HASH}.effect.json"),
+        &format!(
+            r#"{{"format": 1, "case_hash": "{HASH}", "statements_sha256": "{sha}", "setup_sha256": "{sha}",
+"state_sha256": "{sha}", "parameters_sha256": "{sha}",
+"outcomes": [{{"outcome": "done", "command": "INSERT"}}],
+"probes": [{{"before": {}, "after": {}}}]}}"#,
+            rows(&shas[0]),
+            rows(&shas[1])
         ),
     );
 }

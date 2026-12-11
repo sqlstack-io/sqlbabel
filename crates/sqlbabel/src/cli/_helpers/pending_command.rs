@@ -235,5 +235,12 @@ pub(crate) fn import_bigquery_command(
         summary.not_recordable.len(),
         summary.unmatched
     );
+    if summary.effects > 0 {
+        let _ = writeln!(
+            stderr,
+            "sqlbabel import-bigquery: {} effect receipts written",
+            summary.effects
+        );
+    }
     ExitCode::SUCCESS
 }

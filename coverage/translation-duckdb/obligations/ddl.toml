@@ -1,0 +1,313 @@
+# Translation obligations of family ddl: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_duckdb.py from the
+# published cases' tags; boundary cases are uncited, and an obligation citing only a
+# statement of a signed declared-refusal group is a declared refusal. See README.md.
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-check.t001"
+form = "dd.ddl.alter-table.add-check"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t ADD CHECK (a > 0); INSERT INTO t VALUES (4, 'w')"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-check.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-constraint.t001"
+form = "dd.ddl.alter-table.add-constraint"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t ADD CONSTRAINT c1 UNIQUE (a)"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-constraint.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-foreign-key.t001"
+form = "dd.ddl.alter-table.add-foreign-key"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE p (a INTEGER PRIMARY KEY); INSERT INTO p VALUES (1), (2), (3); ALTER TABLE t ADD FOREIGN KEY (a) REFERENCES p (a)"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-foreign-key.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.add-primary-key.t001"
+form = "dd.ddl.alter-table.add-primary-key"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t ADD PRIMARY KEY (a)"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-primary-key.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.alter.t001"
+form = "dd.ddl.alter-table.alter"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t ALTER COLUMN a SET DEFAULT 9; INSERT INTO t (b) VALUES ('d')"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.alter.t002"
+form = "dd.ddl.alter-table.alter"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t ALTER COLUMN a TYPE BIGINT; INSERT INTO t VALUES (3000000000, 'w')"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.alter.t003"
+form = "dd.ddl.alter-table.alter"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t ADD COLUMN c DOUBLE DEFAULT 1.5"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter.toml#e003"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.drop.t001"
+form = "dd.ddl.alter-table.drop"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t DROP COLUMN b"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.drop.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.rename-to.t001"
+form = "dd.ddl.alter-table.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE u RENAME TO u2; INSERT INTO t SELECT a, c FROM u2"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.rename-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.rename-to.t002"
+form = "dd.ddl.alter-table.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t RENAME COLUMN b TO c; INSERT INTO t (c) VALUES ('r')"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.rename-to.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.rename-to.syntax.t001"
+form = "dd.ddl.alter-table.rename-to.syntax"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE IF EXISTS u RENAME TO u3; INSERT INTO t SELECT a, c FROM u3"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.rename-to.syntax.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-table.table-options.t001"
+form = "dd.ddl.alter-table.table-options"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE t SET ('comment' = 'x')"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.table-options.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.alter-view.t001"
+form = "dd.ddl.alter-view"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW v AS SELECT a, b FROM t; ALTER VIEW v RENAME TO v2; INSERT INTO t SELECT a, b FROM v2"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-view.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.constraints.t001"
+form = "dd.ddl.constraints"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE c (a INTEGER PRIMARY KEY, b VARCHAR NOT NULL DEFAULT 'd', c INTEGER CHECK (c > 0), d INTEGER UNIQUE); INSERT INTO c (a, c, d) VALUES (1, 2, 3)"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/constraints.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-schema.t001"
+form = "dd.ddl.create-schema"
+kind = "effect"
+target = "no input"
+note = "CREATE SCHEMA s; CREATE TABLE s.t AS SELECT a, b FROM t WHERE a > 1; INSERT INTO t SELECT a, b FROM s.t"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-schema.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-schema.t002"
+form = "dd.ddl.create-schema"
+kind = "effect"
+target = "no input"
+note = "CREATE SCHEMA IF NOT EXISTS s; CREATE SCHEMA IF NOT EXISTS s; CREATE TABLE s.u (a INTEGER); INSERT INTO s.u VALUES (7); INSERT INTO t SELECT a, 'u' FROM s.u"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-schema.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-schema.nested.t001"
+form = "dd.ddl.create-schema.nested"
+kind = "effect"
+target = "no input"
+note = "CREATE SCHEMA memory.s; CREATE TABLE memory.s.t AS SELECT a, b FROM t; INSERT INTO t SELECT a, b FROM memory.s.t"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-schema.nested.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-table.as.t001"
+form = "dd.ddl.create-table.as"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE t2 AS SELECT a * 2 AS a2, b FROM t WHERE a > 1; INSERT INTO t SELECT a2, b FROM t2"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table.as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-table.as.t002"
+form = "dd.ddl.create-table.as"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE TABLE t AS SELECT a FROM t WHERE a < 3"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table.as.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-table.foreign-key-on-delete-cascade.t001"
+form = "dd.ddl.create-table.foreign-key-on-delete-cascade"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE p (a INTEGER PRIMARY KEY); CREATE TABLE ch (a INTEGER REFERENCES p (a) ON DELETE CASCADE)"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table.foreign-key-on-delete-cascade.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-table.named-check.t001"
+form = "dd.ddl.create-table.named-check"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE c (a INTEGER, CONSTRAINT pos CHECK (a > 0)); INSERT INTO c VALUES (1)"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table.named-check.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-view.secure.t001"
+form = "dd.ddl.create-view.secure"
+kind = "effect"
+target = "no input"
+note = "CREATE SECURE VIEW v AS SELECT a, b FROM t; INSERT INTO t SELECT a, b FROM v"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.secure.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-view.view-as.t001"
+form = "dd.ddl.create-view.view-as"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW v AS SELECT a, b FROM t WHERE a > 1; INSERT INTO t SELECT a, b FROM v"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.view-as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.create-view.view-as.t002"
+form = "dd.ddl.create-view.view-as"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE VIEW v (x) AS SELECT a FROM t; INSERT INTO t SELECT x, 'v' FROM v"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.view-as.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.drop.t001"
+form = "dd.ddl.drop"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE t2 AS SELECT * FROM t WHERE a = 1; DROP TABLE t2; CREATE TABLE t2 AS SELECT * FROM t WHERE a = 2; INSERT INTO t SELECT * FROM t2"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop.toml#e001"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.drop.t002"
+form = "dd.ddl.drop"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE IF EXISTS nope"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop.toml#e002"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.drop.t003"
+form = "dd.ddl.drop"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW v AS SELECT a, b FROM t WHERE a = 1; DROP VIEW v; CREATE VIEW v AS SELECT a, b FROM t WHERE a = 2; INSERT INTO t SELECT a, b FROM v"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop.toml#e003"]
+required = true
+
+[[obligation]]
+id = "dd.ddl.text.column-compression.t001"
+form = "dd.ddl.text.column-compression"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE c (a VARCHAR USING COMPRESSION dictionary); INSERT INTO c VALUES ('p'), ('q'); INSERT INTO t SELECT 9, a FROM c"
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/text.column-compression.toml#e001"]
+required = true
