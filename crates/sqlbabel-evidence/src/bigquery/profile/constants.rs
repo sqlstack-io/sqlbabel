@@ -194,6 +194,14 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ),
     ("The provided JSON ", ErrorKind::InvalidArgument),
     ("A key cannot be NULL", ErrorKind::InvalidArgument),
+    (
+        "Failed to parse input timestamp string",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Entire timestamp string has been parsed before dealing with format element",
+        ErrorKind::InvalidArgument,
+    ),
     ("Too many arguments to FORMAT", ErrorKind::InvalidArgument),
     ("Too few arguments to FORMAT", ErrorKind::InvalidArgument),
     (

@@ -303,6 +303,110 @@ pub(crate) fn cast_formatted(value: &Emitted, format: &str) -> Result<Emitted, S
     Ok(typed(assembled(pieces, wall), BigqueryType::String))
 }
 
+/// `CAST(text AS DATE FORMAT format)` or `AS DATETIME`: DuckDB's strptime where the text is in the strict shape the format names, two-digit parts in range and a four-digit year from 0001, with no space around it; BigQuery's error where the text holds no digit; and a fail-closed error for any other text, which BigQuery's lenient parser may read otherwise.
+pub(crate) fn cast_parsed(
+    value: &Emitted,
+    target: BigqueryType,
+    format: &str,
+) -> Result<Emitted, String> {
+    let timed = target == BigqueryType::Datetime;
+    if !timed && target != BigqueryType::Date {
+        return Err(format!("FORMAT into {}", target.name()));
+    }
+    let mut shape = String::new();
+    let mut layout = String::new();
+    let mut seen: Vec<&str> = Vec::new();
+    let mut rest = format;
+    while let Some(first) = rest.chars().next() {
+        if first == '"' {
+            let Some(end) = rest[1..].find('"') else {
+                return Err("an unclosed quoted text".to_owned());
+            };
+            let text = &rest[1..=end];
+            if text.contains('\\') {
+                return Err("a quoted text with a backslash".to_owned());
+            }
+            shape.push_str(&regex_literal(text));
+            layout.push_str(&text.replace(PERCENT, "%%"));
+            rest = &rest[end + 2..];
+            continue;
+        }
+        if CAST_SEPARATORS.contains(first) {
+            shape.push_str(&regex_literal(&first.to_string()));
+            layout.push(first);
+            rest = &rest[first.len_utf8()..];
+            continue;
+        }
+        let Some((element, part, digits, strptime)) = PARSED_ELEMENTS
+            .iter()
+            .find(|(element, ..)| rest.starts_with(element))
+        else {
+            return Err(format!("the format element at {rest}"));
+        };
+        if (*part == CastPart::Time && !timed) || seen.contains(element) {
+            return Err(format!("{element} reading {}", target.name()));
+        }
+        seen.push(element);
+        shape.push_str(digits);
+        layout.push_str(strptime);
+        rest = &rest[element.len()..];
+    }
+    if !["YYYY", "MM", "DD"].iter().all(|part| seen.contains(part)) {
+        return Err("a format without YYYY, MM and DD".to_owned());
+    }
+    let x = &value.sql;
+    let read = format!(
+        "CAST(coalesce(try_strptime({x}, {}), error({})) AS {})",
+        quoted_text(&layout),
+        quoted_text(PARSED_TEXT_UNSUPPORTED),
+        target.duckdb_name()
+    );
+    let sql = format!(
+        "(CASE WHEN regexp_full_match({x}, {}) THEN {read} WHEN NOT regexp_matches({x}, '[0-9]') THEN error({}) ELSE error({}) END)",
+        quoted_text(&shape),
+        quoted_text(PARSED_TEXT_ERROR),
+        quoted_text(PARSED_TEXT_UNSUPPORTED)
+    );
+    Ok(typed(
+        format!(
+            "(CASE WHEN {x} IS NULL THEN CAST(NULL AS {}) ELSE {sql} END)",
+            target.duckdb_name()
+        ),
+        target,
+    ))
+}
+
+/// `text` as a regular expression matching itself.
+fn regex_literal(text: &str) -> String {
+    text.chars()
+        .map(
+            |character| match character.is_ascii_alphanumeric() || character == ' ' {
+                true => character.to_string(),
+                false => format!("\\{character}"),
+            },
+        )
+        .collect()
+}
+
+/// The elements a CAST from text reads: the part each holds, the strict shape it is converted in, and DuckDB's strptime element.
+const PARSED_ELEMENTS: [(&str, CastPart, &str, &str); 6] = [
+    (
+        "YYYY",
+        CastPart::Date,
+        "(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})",
+        "%Y",
+    ),
+    ("MM", CastPart::Date, "(?:0[1-9]|1[0-2])", "%m"),
+    ("DD", CastPart::Date, "(?:0[1-9]|[12][0-9]|3[01])", "%d"),
+    ("HH24", CastPart::Time, "(?:[01][0-9]|2[0-3])", "%H"),
+    ("MI", CastPart::Time, "[0-5][0-9]", "%M"),
+    ("SS", CastPart::Time, "[0-5][0-9]", "%S"),
+];
+/// Raised where text to read with a CAST format holds no digit, where BigQuery fails to parse it.
+const PARSED_TEXT_ERROR: &str = "argument rejected: Failed to parse input timestamp string";
+/// Raised where such text is outside the strict shape, where BigQuery's lenient parser may read it otherwise than DuckDB's strptime.
+const PARSED_TEXT_UNSUPPORTED: &str = "statement unsupported: text a CAST FORMAT reads outside its strict shape, which BigQuery's lenient parser may read otherwise";
+
 /// Whether a CAST format element reads a date's or a time's part.
 #[derive(PartialEq)]
 enum CastPart {

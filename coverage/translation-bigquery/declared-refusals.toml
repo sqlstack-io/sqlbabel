@@ -209,7 +209,7 @@ statements = [
 id = "format-float"
 refusal = "SBL0003"
 construct = "fn:FORMAT"
-reason = "FORMAT's %f, %F, %e, %E, %g and %G. BigQuery rounds the last digit it writes in a way DuckDB's printf, which rounds the exact binary value half to even, does not reproduce: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 from DuckDB. Nor does BigQuery round the exact value half up: FORMAT('%f', 5e-7) is 0.000001 there, and FORMAT('%g', 1234565.0) is 1.23456e+06 while FORMAT('%g', 12345650000.0) is 1.23457e+10, two exact ties with the same digits rounded apart. Convert refuses these specifiers; FORMAT's %d, %i, %x, %X, %o, %s, and %t and %T of STRING, INT64 and BOOL convert."
+reason = "FORMAT's %f, %F, %e, %E, %g and %G, of any argument type; a NUMERIC or BIGNUMERIC argument is refused with them, though no receipt shows it differs. BigQuery rounds the last digit it writes in a way DuckDB's printf, which rounds the exact binary value half to even, does not reproduce: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 from DuckDB. Nor does BigQuery round the exact value half up: FORMAT('%f', 5e-7) is 0.000001 there, and FORMAT('%g', 1234565.0) is 1.23456e+06 while FORMAT('%g', 12345650000.0) is 1.23457e+10, two exact ties with the same digits rounded apart. Convert refuses the specifier whatever the value, since a column's value is known only as the query runs, so a NULL, NaN or infinite row is refused too. FORMAT's %d, %i, %x, %X, %o, %s, and %t and %T of STRING, INT64 and BOOL convert, apart from the ' flag."
 receipts = [
   "translation/expressions/string.supported-format-specifiers.toml#t005_types",
 ]

@@ -16,7 +16,7 @@ use crate::bigquery::conversion::_helpers::expressions::temporal::{
 };
 use crate::bigquery::conversion::_helpers::expressions::texts::temporal_from_text;
 use crate::bigquery::conversion::_helpers::functions::arrays::retyped;
-use crate::bigquery::conversion::_helpers::functions::formats::cast_formatted;
+use crate::bigquery::conversion::_helpers::functions::formats::{cast_formatted, cast_parsed};
 use crate::bigquery::conversion::_helpers::functions::json::json_literal;
 use crate::bigquery::conversion::_helpers::functions::strings::formatted;
 use crate::bigquery::conversion::_helpers::support::guards::{
@@ -138,6 +138,21 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                 | BigqueryType::Time
                 | BigqueryType::Timestamp
         );
+        if let (Some(format), BigqueryType::String, BigqueryType::Date | BigqueryType::Datetime) =
+            (literal_format, value.data_type, target)
+        {
+            if kind != TRY_CAST_KIND {
+                let _rule = site
+                    .log
+                    .rule(crate::bigquery::conversion::constants::TEMPORAL_RULE);
+                return cast_parsed(&value, target, format).map_err(|element| {
+                    missing(
+                        Construct::new(ConstructFamily::Syntax, CAST_FORMAT_SYNTAX),
+                        format!("no rule converts CAST with a FORMAT clause of {element}"),
+                    )
+                });
+            }
+        }
         if let (Some(format), true, BigqueryType::String) = (literal_format, temporal, target) {
             let _rule = site
                 .log
