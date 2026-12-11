@@ -202,7 +202,7 @@ pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
 }
 
 /// `text`, the text of the DATE or TIMESTAMP `value`, for NULL or a `year`, counted astronomically, from 1 to 9999; any other year raises.
-fn year_written(value: &str, year: &str, text: &str) -> String {
+pub(crate) fn year_written(value: &str, year: &str, text: &str) -> String {
     format!(
         "CASE WHEN {value} IS NULL OR {year} BETWEEN 1 AND 9999 THEN {text} \
          ELSE CAST(error('{UNFORMATTED_YEAR_ERROR}') AS VARCHAR) END"

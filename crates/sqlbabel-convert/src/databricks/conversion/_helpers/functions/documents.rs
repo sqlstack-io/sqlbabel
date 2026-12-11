@@ -13,7 +13,7 @@ use crate::databricks::conversion::_helpers::functions::jsons::{
     field_pairs, struct_value, textual,
 };
 use crate::databricks::conversion::_helpers::functions::structs::{
-    double_text, struct_type, zulu_timestamp_text,
+    double_text, struct_type, year_written, zulu_timestamp_text,
 };
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -668,7 +668,7 @@ fn xml_element(
     ))
 }
 
-/// The XML text of `value`, of a type [`xml_written`] admits that is no array or struct: a string with `&` and `<` escaped, raising `unwritten` for a control character or `]]>`; a DOUBLE as `double_text` writes it; a TIMESTAMP as `zulu_timestamp_text` writes it; anything else as DuckDB writes it.
+/// The XML text of `value`, of a type [`xml_written`] admits that is no array or struct: a string with `&` and `<` escaped, raising `unwritten` for a control character or `]]>`; a DOUBLE as `double_text` writes it; a TIMESTAMP as `zulu_timestamp_text` writes it; anything else as DuckDB writes it. A DATE or TIMESTAMP outside years 1 to 9999 raises, through `year_written`.
 fn xml_text(value: &str, data_type: DatabricksType, unwritten: &str) -> String {
     match data_type {
         DatabricksType::String => format!(
@@ -676,7 +676,16 @@ fn xml_text(value: &str, data_type: DatabricksType, unwritten: &str) -> String {
              ELSE replace(replace({value}, '&', '&amp;'), '<', '&lt;') END"
         ),
         DatabricksType::Double => double_text(value),
-        DatabricksType::Timestamp => zulu_timestamp_text(value, unwritten),
+        DatabricksType::Timestamp => year_written(
+            value,
+            &format!("year({value} AT TIME ZONE 'UTC')"),
+            &zulu_timestamp_text(value, unwritten),
+        ),
+        DatabricksType::Date => year_written(
+            value,
+            &format!("year({value})"),
+            &format!("CAST({value} AS VARCHAR)"),
+        ),
         _ => format!("CAST({value} AS VARCHAR)"),
     }
 }

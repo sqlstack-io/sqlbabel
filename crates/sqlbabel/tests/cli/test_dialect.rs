@@ -455,6 +455,39 @@ fn given_a_databricks_struct_of_a_date_or_timestamp_outside_years_1_to_9999_when
 }
 
 #[test]
+fn given_databricks_to_xml_of_a_date_or_timestamp_outside_years_1_to_9999_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "a DATE field in 1 BC raises rather than writing a BC year",
+            sql: "SELECT to_xml(named_struct('d', make_date(0, 1, 1))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in 45 BC raises, though DuckDB's year of it is 45",
+            sql: "SELECT to_xml(named_struct('t', make_timestamp(-44, 3, 15, 12, 0, 0))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+        RunErrorTestCase {
+            description: "a TIMESTAMP field in year 10000 raises rather than writing five digits",
+            sql: "SELECT to_xml(named_struct('t', timestamp_seconds(253402300800))) AS r",
+            expected_mention: "the year of the time is outside",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_raises_as_databricks_does()
  {
     let test_cases = [
