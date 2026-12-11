@@ -332,7 +332,7 @@ fn array_text(source: &Emitted) -> Emitted {
     )
 }
 
-/// A unary minus; on a literal number it folds into the literal, typed as the signed literal Spark's grammar reads where the minus is `signed`, written on the literal, and as the operand otherwise, `-(2147483648)` a BIGINT; on any other integer it subtracts from 0, which DuckDB keeps in the type and raises on overflow as Databricks does, where it would fold `-` of a constant such as `CAST(-128 AS TINYINT)` into a wider type; a STRING column is read as DOUBLE first.
+/// A unary minus; on a literal number it folds into the literal, typed as the signed literal Spark's grammar reads where the minus is `signed`, written on the literal, and as the operand otherwise, `-(2147483648)` a BIGINT; any other number or interval is its [`negation`]; a STRING column is read as DOUBLE first.
 pub(crate) fn negated(operand: Emitted, signed: bool) -> Result<Emitted, Refusal> {
     let operand = as_number(operand, DatabricksType::Double);
     match (&operand.literal, operand.data_type) {
@@ -347,11 +347,8 @@ pub(crate) fn negated(operand: Emitted, signed: bool) -> Result<Emitted, Refusal
                 },
             })
         }
-        (_, data_type) if data_type.is_integral() => {
-            Ok(typed(format!("(0 - {})", operand.sql), data_type))
-        }
         (_, data_type) if data_type.is_numeric() || data_type.is_ansi_interval() => {
-            Ok(typed(format!("(- {})", operand.sql), data_type))
+            Ok(negation(&operand))
         }
         _ => Err(refused(
             "neg",
@@ -360,6 +357,14 @@ pub(crate) fn negated(operand: Emitted, signed: bool) -> Result<Emitted, Refusal
                 operand.sql
             ),
         )),
+    }
+}
+
+/// The minus of the number or interval `operand` in its type; an integer is subtracted from 0, which DuckDB keeps in the type and raises on overflow as Databricks does, where it would fold `-` of a constant such as `CAST(-128 AS TINYINT)` into a wider type.
+pub(crate) fn negation(operand: &Emitted) -> Emitted {
+    match operand.data_type.is_integral() {
+        true => typed(format!("(0 - {})", operand.sql), operand.data_type),
+        false => typed(format!("(- {})", operand.sql), operand.data_type),
     }
 }
 

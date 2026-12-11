@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 use crate::databricks::conversion::_helpers::expressions::bitwise::shifted;
 use crate::databricks::conversion::_helpers::expressions::literals::{
-    bound, cast_value, negated, typed,
+    bound, cast_value, negation, typed,
 };
 use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, comparable, whole_text,
@@ -581,7 +581,7 @@ fn null_if_zero(values: &[Emitted]) -> Option<Emitted> {
 fn negative(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
     match value.data_type.is_numeric() || value.data_type.is_ansi_interval() {
-        true => negated(value.clone(), false).ok(),
+        true => Some(negation(value)),
         false => None,
     }
 }
