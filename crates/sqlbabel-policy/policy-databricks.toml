@@ -622,8 +622,20 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 kept_under_strict = true
-reason = "Databricks reads a zone name through Java's zone rules, which accept abbreviations and offsets that DuckDB reads otherwise or not at all. The zone functions convert a zone always at offset zero and a region name such as Asia/Tokyo that DuckDB's ICU also holds, from 1970 on, where tz database releases agree on its rules; the converted SQL raises for any other text shaped like a zone name and for a region name before 1970. A region whose rules changed between the tz database release Databricks's JVM carries and DuckDB's ICU converts with DuckDB's rules; otherwise the failure is loud, never a wrong value."
+reason = "Databricks reads a zone name through Java's zone rules, which accept abbreviations and offsets that DuckDB reads otherwise or not at all. The zone functions convert a zone always at offset zero and, where zone_rules is allowed, a region name such as Asia/Tokyo that DuckDB's ICU also holds, from 1970 on; the converted SQL raises for any other text shaped like a zone name and for a region name before 1970. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: no rule reads this zone name as Databricks reads a zone*", "Invalid Input Error: no rule reads this region name before 1970 as Databricks reads it*"]
+
+# A region name's value comes from a tz database release: Databricks's from its JVM's, DuckDB's from
+# its ICU's. Releases change a region's rules when its government changes them, so the two can give
+# instants an hour or more apart with no error. Refusing zone_rules, or --strict, keeps the zone
+# functions to zones always at offset zero and raises for a region name.
+
+[divergences.zone_rules]
+constructs = ["fn:FROM_UTC_TIMESTAMP", "fn:TO_UTC_TIMESTAMP", "fn:CONVERT_TIMEZONE"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "The zone functions read a region name such as Asia/Tokyo by the rules of the tz database release DuckDB's ICU carries, where Databricks reads it by the release its JVM carries, which no receipt records. Where a region's rules changed between the two releases the converted SQL returns a value from DuckDB's rules, with no error: DuckDB 2.0.0's ICU and tz database release 2026f, for example, place America/Havana an hour apart from 2026-11-01."
 
 [divergences.timestamp_text]
 constructs = ["fn:TO_TIMESTAMP", "fn:TIMESTAMP", "fn:MINUTE", "fn:HOUR", "fn:SECOND", "node:cast"]

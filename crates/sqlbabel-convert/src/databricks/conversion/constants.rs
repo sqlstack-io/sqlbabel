@@ -5,6 +5,9 @@ use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use crate::databricks::conversion::models::{
     DatabricksType, Element, InertValue, IntervalField, Signature,
 };
+use crate::databricks::zones::constants::{
+    REGION_LOOKUP, UNREAD_ZONE_ERROR, ZONE_HISTORY_ERROR, ZONE_RULES_DIVERGENCE,
+};
 
 /// A query block: its source, filter, grouping, ordering and limit.
 pub const SELECT_RULE: &str = "rule.databricks.select";
@@ -556,10 +559,11 @@ pub const DOUBLE_SURE_DIGITS: i64 = 15;
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// The divergence of a shape no rule reads or writes as Databricks does, which a guard raises for.
 pub const SHAPE_TEXT_DIVERGENCE: &str = "shape_text";
-/// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence.
+/// Each runtime guard's message and the divergence its raise is: where the emitted SQL holds the guard, it raises for a value no rule reads as Databricks does, so the conversion relies on that divergence. The region lookup is the guard admitting a region name, whose value relies on DuckDB's zone rules.
 pub const GUARD_DIVERGENCES: &[(&str, &str)] = &[
     (UNREAD_ZONE_ERROR, "zone_names"),
     (ZONE_HISTORY_ERROR, "zone_names"),
+    (REGION_LOOKUP, ZONE_RULES_DIVERGENCE),
     (TIMESTAMP_READING_ERROR, "timestamp_text"),
     (UNCODED_CHARSET_ERROR, "charset_coding"),
     (IP_SHAPE_ERROR, "ip_text"),
@@ -1055,11 +1059,6 @@ pub const INTERVAL_SECONDS_SCALE: u8 = 6;
 pub const INTERVAL_WHOLE_SECONDS_DIGITS: u8 = 12;
 /// Zone names Java reads as a zone always at offset zero, matched exactly.
 pub const UTC_ZONE_NAMES: &[&str] = &["UTC", "GMT", "UT", "Z", "Etc/UTC", "Etc/GMT"];
-/// The error a zone name raises when no rule shows Databricks reads it as a zone at offset zero.
-pub const UNREAD_ZONE_ERROR: &str = "no rule reads this zone name as Databricks reads a zone";
-/// The error a region name raises at an instant before 1970, where tz database releases differ for regions that later became links.
-pub const ZONE_HISTORY_ERROR: &str =
-    "no rule reads this region name before 1970 as Databricks reads it";
 /// Why grouping or DISTINCT refuses an INTERVAL of months, days and microseconds: DuckDB counts 30 days as a month when comparing, Databricks compares each field.
 pub const CALENDAR_EQUALITY: &str =
     "no rule groups INTERVAL values as Databricks does: DuckDB counts 30 days equal to a month";

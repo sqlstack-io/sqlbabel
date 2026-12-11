@@ -1,14 +1,14 @@
-//! Zone functions: FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE, for zones always at offset zero and region names ICU reads as Java does.
+//! Zone functions: FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE, for zones always at offset zero and, where the divergence `zone_rules` is allowed, region names ICU reads as Java does.
 
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
-use crate::databricks::conversion::constants::{
-    UNREAD_ZONE_ERROR, UTC_ZONE_NAMES, ZONE_HISTORY_ERROR,
-};
+use crate::databricks::conversion::constants::UTC_ZONE_NAMES;
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::zones::constants::{REGION_LOOKUP, UNREAD_ZONE_ERROR, ZONE_HISTORY_ERROR};
+use crate::databricks::zones::main::_zone_rules_allowed::zone_rules_allowed;
 
 /// Text that might name a zone to Java's `ZoneId.of` once control characters and spaces at its ends are trimmed: a region ID, an offset with or without a `UTC`, `GMT` or `UT` prefix, or `Z`; other text is no zone.
 const ZONE_SHAPED_TEXT: &str =
@@ -19,8 +19,8 @@ const INVALID_ZONE_ERROR: &str = "the text names no time zone";
 const ICU_ONLY_REGION_NAMES: &str = "SystemV/.*|Canada/East-Saskatchewan|US/Pacific-New";
 /// The first instant a region name converts at: tz database releases agree on each region's rules from 1970 on, and earlier differ for regions that later became links.
 const ZONE_HISTORY_START: &str = "TIMESTAMPTZ '1970-01-01 00:00:00+00'";
-/// The hours a wall-clock time is moved back to read it before any shift of a zone's clocks, more than any shift.
-const SHIFT_HOURS: u8 = 3;
+/// The hours a wall-clock time is moved back to read it before a zone's clocks go back: more than any region has moved them back since 1970, Antarctica/Vostok's seven hours on 1994-02-01, and with the widest offset of 14 hours still within the day before the instant that the 1970 check reads.
+const SHIFT_HOURS: u8 = 8;
 
 /// The rewrite of the zone function `name`.
 pub(crate) fn zone_rewrite(name: &str) -> Option<Rewrite> {
@@ -49,6 +49,11 @@ fn icu_zone(zone: &Emitted) -> Option<String> {
     }
 }
 
+/// Whether `zone` is a literal name of a zone always at offset zero, which needs no region rules.
+fn at_offset_zero(zone: &Emitted) -> bool {
+    matches!(&zone.literal, Some(Literal::Text(name)) if UTC_ZONE_NAMES.contains(&name.as_str()))
+}
+
 /// The zone names always at offset zero, as a list of DuckDB string literals.
 fn utc_names() -> String {
     UTC_ZONE_NAMES
@@ -58,16 +63,21 @@ fn utc_names() -> String {
         .join(", ")
 }
 
-/// The `WHEN` clauses that raise unless `zone` is a zone at offset zero or a region name ICU reads as Java does, and for a region name before ZONE_HISTORY_START, read at `instant`; `None` for a type Databricks reads as no zone text: text no zone ID can be raises as Databricks does, other text loudly; a timestamp's text always holds a space, so it is never a zone.
+/// The `WHEN` clauses that raise unless `zone` is a zone at offset zero or, where the divergence `zone_rules` is allowed, a region name ICU reads as Java does, and for a region name before ZONE_HISTORY_START, read at `instant`; `None` for a type Databricks reads as no zone text: text no zone ID can be raises as Databricks does, other text loudly; a timestamp's text always holds a space, so it is never a zone.
 fn zone_check(zone: &Emitted, instant: &str, result: &str) -> Option<String> {
     let z = &zone.sql;
     let invalid = format!("CAST(error('{ARGUMENT_REJECTED}: {INVALID_ZONE_ERROR}') AS {result})");
     match zone.data_type {
+        DatabricksType::String if !zone_rules_allowed() || at_offset_zero(zone) => Some(format!(
+            "WHEN {z} NOT IN ({}) THEN CASE WHEN NOT regexp_full_match({z}, '{ZONE_SHAPED_TEXT}') \
+             THEN {invalid} ELSE CAST(error('{UNREAD_ZONE_ERROR}') AS {result}) END",
+            utc_names()
+        )),
         DatabricksType::String => {
             let names = utc_names();
             Some(format!(
                 "WHEN {z} NOT IN ({names}) AND NOT (strpos({z}, '/') > 0 \
-                 AND {z} IN (SELECT name FROM pg_timezone_names()) \
+                 AND {z} IN ({REGION_LOOKUP}) \
                  AND NOT regexp_full_match({z}, '{ICU_ONLY_REGION_NAMES}')) \
                  THEN CASE WHEN NOT regexp_full_match({z}, '{ZONE_SHAPED_TEXT}') \
                  THEN {invalid} ELSE CAST(error('{UNREAD_ZONE_ERROR}') AS {result}) END \

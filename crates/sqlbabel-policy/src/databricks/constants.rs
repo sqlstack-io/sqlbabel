@@ -307,10 +307,30 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
             "FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE are affected. Text no \
              zone name can be raises the error Databricks raises.",
         ),
-        fine_when: "Every zone the query names is UTC or another name always at offset zero.",
-        wrong_when: "A zone name is any other region, abbreviation or offset: DuckDB raises an \
-                     error where Databricks returns a value, never a different value.",
+        fine_when: "Every zone the query names is UTC or another name always at offset zero, \
+                    or a region name read from 1970 on while region names are allowed.",
+        wrong_when: "A zone name is an abbreviation or offset, a region name before 1970, or a \
+                     region name while region names are refused: DuckDB raises an error where \
+                     Databricks returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "zone_rules",
+        title: "Time zone functions read a region name by DuckDB's tz database release",
+        differs: "Databricks reads a region name such as Asia/Tokyo by the rules of the tz \
+                  database release its JVM carries, and DuckDB by the release its ICU carries. \
+                  Releases change a region's rules when its government changes them.",
+        details: Some(
+            "FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE of a region name are \
+             affected. Refusing this difference, or --strict, raises for a region name instead.",
+        ),
+        fine_when: "The region's rules for the instants the query reads are the same in both \
+                    releases, as they are for most regions and for instants well before a recent \
+                    change.",
+        wrong_when: "A region changed its rules between the two releases, such as America/Havana \
+                     from 2026-11-01: DuckDB returns an instant an hour or more from \
+                     Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
     },
     KnownDifference {
         name: "timestamp_text",

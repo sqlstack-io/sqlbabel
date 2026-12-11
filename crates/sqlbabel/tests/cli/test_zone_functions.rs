@@ -1,5 +1,5 @@
-use crate::helpers::databricks_column;
-use crate::test_types::{ChainValueTestCase, RunErrorTestCase};
+use crate::helpers::{databricks_column, databricks_column_with};
+use crate::test_types::{ChainValueTestCase, FlaggedColumnTestCase, RunErrorTestCase};
 
 #[test]
 fn given_databricks_zone_functions_of_region_names_when_running_then_duckdb_returns_what_databricks_returned()
@@ -29,6 +29,16 @@ fn given_databricks_zone_functions_of_region_names_when_running_then_duckdb_retu
             description: "TO_UTC_TIMESTAMP of a time the clocks skip moves it later by the shift, and of a time they repeat takes the earlier instant, as Java does",
             sql: "SELECT to_utc_timestamp(t, 'America/New_York') = e AS r FROM VALUES (TIMESTAMP_NTZ'2024-03-10 02:30:00', TIMESTAMP'2024-03-10 07:30:00'), (TIMESTAMP_NTZ'2024-11-03 01:30:00', TIMESTAMP'2024-11-03 05:30:00') AS v(t, e)",
             expected_value: "Boolean(true), Boolean(true)",
+        },
+        ChainValueTestCase {
+            description: "TO_UTC_TIMESTAMP of a time Antarctica/Vostok repeats when its clocks went back seven hours on 1994-02-01 takes the earlier instant, as Java does, and of the hour after it the only one",
+            sql: "SELECT to_utc_timestamp(t, 'Antarctica/Vostok') = e AS r FROM VALUES (TIMESTAMP_NTZ'1994-01-31 20:30:00', TIMESTAMP'1994-01-31 13:30:00'), (TIMESTAMP_NTZ'1994-01-31 23:00:00', TIMESTAMP'1994-01-31 16:00:00'), (TIMESTAMP_NTZ'1994-02-01 00:30:00', TIMESTAMP'1994-02-01 00:30:00') AS v(t, e)",
+            expected_value: "Boolean(true), Boolean(true), Boolean(true)",
+        },
+        ChainValueTestCase {
+            description: "CONVERT_TIMEZONE from Antarctica/Vostok reads a repeated wall clock at its earlier instant",
+            sql: "SELECT convert_timezone('Antarctica/Vostok', 'UTC', t) = e AS r FROM VALUES (TIMESTAMP_NTZ'1994-01-31 20:30:00', TIMESTAMP_NTZ'1994-01-31 13:30:00') AS v(t, e)",
+            expected_value: "Boolean(true)",
         },
     ];
     for test_case in test_cases {
@@ -68,6 +78,52 @@ fn given_databricks_zone_functions_of_zones_no_rule_reads_when_running_then_duck
                 .as_deref()
                 .is_some_and(|error| error.contains(test_case.expected_mention)),
             "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_zone_functions_under_strict_when_running_then_only_zones_at_offset_zero_convert()
+ {
+    let test_cases = [
+        FlaggedColumnTestCase {
+            description: "--strict refuses zone_rules, so a region name raises rather than read DuckDB's tz database release",
+            sql: "SELECT to_utc_timestamp(t, z) AS r FROM VALUES (TIMESTAMP_NTZ'2024-01-01 00:00:00', 'UTC'), (TIMESTAMP_NTZ'2024-01-01 00:00:00', 'Asia/Tokyo') AS v(t, z)",
+            flags: &["--strict"],
+            expected_value: None,
+            expected_mention: "no rule reads this zone name as Databricks reads a zone",
+        },
+        FlaggedColumnTestCase {
+            description: "--strict still converts a zone at offset zero",
+            sql: "SELECT to_utc_timestamp(t, 'UTC') = TIMESTAMP'2024-01-01 00:00:00' AS r FROM VALUES (TIMESTAMP_NTZ'2024-01-01 00:00:00') AS v(t)",
+            flags: &["--strict"],
+            expected_value: Some("Boolean(true)"),
+            expected_mention: "",
+        },
+        FlaggedColumnTestCase {
+            description: "without --strict the same region name reads DuckDB's zone rules",
+            sql: "SELECT to_utc_timestamp(t, z) = TIMESTAMP'2023-12-31 15:00:00' AS r FROM VALUES (TIMESTAMP_NTZ'2024-01-01 00:00:00', 'Asia/Tokyo') AS v(t, z)",
+            flags: &[],
+            expected_value: Some("Boolean(true)"),
+            expected_mention: "",
+        },
+    ];
+    for test_case in test_cases {
+        let outcome = databricks_column_with(test_case.sql, test_case.flags);
+
+        assert_eq!(
+            outcome.as_deref().ok(),
+            test_case.expected_value,
+            "{}: {outcome:?}",
+            test_case.description
+        );
+        assert!(
+            outcome
+                .as_ref()
+                .err()
+                .is_none_or(|error| error.contains(test_case.expected_mention)),
+            "{}: {outcome:?}",
             test_case.description
         );
     }
