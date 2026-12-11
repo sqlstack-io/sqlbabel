@@ -153,19 +153,47 @@ fn parsed(a: &str) -> String {
     )
 }
 
-/// A STRUCT of `s`, text or bytes, read as `accepts` takes it: the address fields of [`parsed`], `p` the prefix length of a block.
+/// A STRUCT of `s`, text or bytes, read as `accepts` takes it: the address fields of [`parsed`], `p` the prefix length of a block. Bytes of 4 or 16 are an address; bytes of 5 or 17 a block, its address followed by one byte of prefix length, as Databricks writes a block, and no address when that prefix is past the address's bits; any other length is no address.
 fn read(s: &Emitted, accepts: Accepts) -> String {
     let x = &s.sql;
     if s.data_type == DatabricksType::Binary {
-        let n = format!("CAST(('0x' || hex({x})) AS UHUGEINT)");
-        let k = match accepts {
-            Accepts::Block => 2,
-            Accepts::Address | Accepts::Either => 0,
+        let h = format!("hex({x})");
+        let n = |digits: u8| wide(format!("('0x' || left({h}, {digits}))"));
+        let unknown = format!(
+            "{{'k': 2, 'v': 0, 'n': {}, 'p': NULL::INTEGER}}",
+            wide("NULL")
+        );
+        let address = |v: u8, digits: u8| match accepts {
+            Accepts::Block => unknown.clone(),
+            Accepts::Address | Accepts::Either => {
+                format!(
+                    "{{'k': 0, 'v': {v}, 'n': {}, 'p': NULL::INTEGER}}",
+                    n(digits)
+                )
+            }
+        };
+        let prefix = format!("CAST(('0x' || right({h}, 2)) AS INTEGER)");
+        let rejected = format!(
+            "{{'k': 1, 'v': 0, 'n': {}, 'p': NULL::INTEGER}}",
+            wide("NULL")
+        );
+        let block = |v: u8, digits: u8, most: u8| {
+            let read = match accepts {
+                Accepts::Block => {
+                    format!("{{'k': 0, 'v': {v}, 'n': {}, 'p': {prefix}}}", n(digits))
+                }
+                Accepts::Address | Accepts::Either => unknown.clone(),
+            };
+            format!("CASE WHEN {prefix} > {most} THEN {rejected} ELSE {read} END")
         };
         return format!(
-            "(CASE WHEN octet_length({x}) = 4 THEN {{'k': {k}, 'v': 4, 'n': {n}, 'p': NULL::INTEGER}} \
-             WHEN octet_length({x}) = 16 THEN {{'k': {k}, 'v': 6, 'n': {n}, 'p': NULL::INTEGER}} \
+            "(CASE WHEN octet_length({x}) = 4 THEN {} WHEN octet_length({x}) = 16 THEN {} \
+             WHEN octet_length({x}) = 5 THEN {} WHEN octet_length({x}) = 17 THEN {} \
              ELSE {{'k': 1, 'v': 0, 'n': {}, 'p': NULL::INTEGER}} END)",
+            address(4, 8),
+            address(6, 32),
+            block(4, 8, 32),
+            block(6, 32, 128),
             wide("NULL")
         );
     }
@@ -242,6 +270,14 @@ fn bytes(v: &str, n: &str) -> String {
     format!("unhex(lpad(hex({n}), CASE WHEN {v} = 4 THEN 8 ELSE 32 END, '0'))")
 }
 
+/// The bytes of the block of address `n` of version `v` and prefix length `p`: the address followed by one byte of prefix length.
+fn block_bytes(v: &str, n: &str, p: &str) -> String {
+    format!(
+        "({} || unhex(lpad(hex(CAST({p} AS UTINYINT)), 2, '0')))",
+        bytes(v, n)
+    )
+}
+
 /// A one-argument IP function of text or bytes; NULL for NULL.
 fn single(values: &[Emitted], function: Function, try_read: bool) -> Option<Emitted> {
     let [value] = values else { return None };
@@ -261,24 +297,30 @@ fn single(values: &[Emitted], function: Function, try_read: bool) -> Option<Emit
     };
     let bound = typed(IP_BOUND.to_owned(), value.data_type);
     let network = format!("(ip['n'] & ~{})", host_mask("ip['v']", "ip['p']"));
+    let last = format!("(ip['n'] | {})", host_mask("ip['v']", "ip['p']"));
     let answer = match (function, binary) {
-        (Function::Host, true) => IP_BOUND.to_owned(),
+        (Function::Host | Function::AsBinary, true) => IP_BOUND.to_owned(),
         (Function::Host, false) => text("ip['v']", "ip['n']"),
         (Function::Version, _) => "ip['v']".to_owned(),
         (Function::AsString, true) => text("ip['v']", "ip['n']"),
-        (Function::AsBinary, false) => format!(
-            "(CASE WHEN contains({IP_BOUND}, '/') THEN {} ELSE {} END)",
+        (Function::AsString, false) => format!(
+            "(CASE WHEN ip['p'] IS NOT NULL THEN {} ELSE {} END)",
             unread(result),
-            bytes("ip['v']", "ip['n']")
+            text("ip['v']", "ip['n']")
+        ),
+        (Function::AsBinary, false) => format!(
+            "(CASE WHEN ip['p'] IS NULL THEN {} WHEN {network} = ip['n'] THEN {} ELSE {} END)",
+            bytes("ip['v']", "ip['n']"),
+            block_bytes("ip['v']", "ip['n']", "ip['p']"),
+            unread(result)
         ),
         (Function::Cidr, false) => format!("{} || '/' || ip['p']", text("ip['v']", &network)),
+        (Function::Cidr, true) => block_bytes("ip['v']", &network, "ip['p']"),
         (Function::First, false) => text("ip['v']", &network),
-        (Function::Last, false) => text(
-            "ip['v']",
-            &format!("(ip['n'] | {})", host_mask("ip['v']", "ip['p']")),
-        ),
-        (Function::Prefix, false) => "ip['p']".to_owned(),
-        _ => unread(result),
+        (Function::First, true) => bytes("ip['v']", &network),
+        (Function::Last, false) => text("ip['v']", &last),
+        (Function::Last, true) => bytes("ip['v']", &last),
+        (Function::Prefix, _) => "ip['p']".to_owned(),
     };
     Some(typed(
         format!(
@@ -294,7 +336,7 @@ fn single(values: &[Emitted], function: Function, try_read: bool) -> Option<Emit
     ))
 }
 
-/// `IP_CIDR_CONTAINS(block, address)` of text or bytes: NULL for a NULL argument, FALSE across versions, else whether the block holds the address; bytes of an address's length raise loudly, as no recording shows how it reads them.
+/// `IP_CIDR_CONTAINS(block, address)` of text or bytes: NULL for a NULL argument, FALSE across versions, else whether the block holds the address.
 fn cidr_contains(values: &[Emitted]) -> Option<Emitted> {
     let [block, address] = values else {
         return None;
@@ -308,10 +350,6 @@ fn cidr_contains(values: &[Emitted]) -> Option<Emitted> {
     if !readable(block) || !readable(address) {
         return None;
     }
-    let address_accepts = match address.data_type {
-        DatabricksType::Binary => Accepts::Block,
-        _ => Accepts::Address,
-    };
     let result = DatabricksType::Boolean;
     let raise = |state: &str| {
         format!(
@@ -330,7 +368,7 @@ fn cidr_contains(values: &[Emitted]) -> Option<Emitted> {
              {} {} WHEN ip_b['v'] <> ip_h['v'] THEN FALSE \
              ELSE (ip_h['n'] & ~{mask}) = (ip_b['n'] & ~{mask}) END)[1])[1] END)[1]",
             read(&field("b", block), Accepts::Block),
-            read(&field("a", address), address_accepts),
+            read(&field("a", address), Accepts::Address),
             raise("ip_b"),
             raise("ip_h"),
             b = block.sql,
