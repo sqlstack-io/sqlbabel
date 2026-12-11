@@ -371,9 +371,9 @@ fn split(arguments: &[Value]) -> (Vec<&Value>, Vec<(String, &Value)>) {
 }
 
 /// The known value of the named argument `option` of the call, `default` where it is absent; another named argument, or one known only when the query runs, is refused.
-fn option<'a>(
+fn option(
     name: &str,
-    named: &'a [(String, &Value)],
+    named: &[(String, &Value)],
     allowed: &[&str],
     option: &str,
     site: Site<'_>,

@@ -251,6 +251,10 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "TO_BASE32",
     "FROM_BASE32",
     "FORMAT",
+    "REGEXP_EXTRACT",
+    "REGEXP_SUBSTR",
+    "REGEXP_INSTR",
+    "REGEXP_EXTRACT_ALL",
 ];
 /// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
@@ -330,6 +334,14 @@ pub const NAMED_ARGUMENTS: &[(&str, &str, usize)] = &[("EDIT_DISTANCE", "max_dis
 pub const POSITION_ERROR: &str = "argument rejected: Position must be non-zero";
 /// The message of a guard raising for an INSTR occurrence below 1.
 pub const OCCURRENCE_ERROR: &str = "argument rejected: Occurrence must be positive";
+/// The message of a guard raising for a REGEXP_EXTRACT, REGEXP_SUBSTR or REGEXP_INSTR position below 1.
+pub const POSITIVE_POSITION_ERROR: &str = "argument rejected: Position must be positive";
+/// The message of a guard raising for a regular expression of more than one capturing group passed to an extraction function.
+pub const EXTRACTION_GROUPS_ERROR: &str = "argument rejected: Regular expressions passed into extraction functions must not have more than 1 capturing group";
+/// Raised where DuckDB found an empty match among those a REGEXP_ function reads, where BigQuery steps past one and stops at the end of the text otherwise.
+pub const REGEXP_EMPTY_MATCH_ERROR: &str = "statement unsupported: an empty match, which BigQuery's regular expressions step past and stop after otherwise than DuckDB's";
+/// Raised where REGEXP_INSTR's capturing group matched text found more than once in its match, so its position there is unknown to DuckDB's regular expressions.
+pub const REGEXP_INSTR_GROUP_ERROR: &str = "statement unsupported: REGEXP_INSTR of a capturing group whose text appears more than once in its match, where DuckDB's regular expressions do not report the group's position";
 /// The lambda parameter INSTR's occurrence lists name, renamed when an argument's SQL holds it.
 pub const POSITION_PARAMETER: &str = "i";
 /// The lambda parameter naming a character where FORMAT's `%T` writes a STRING as a literal, with POSITION_PARAMETER its position, renamed when an argument's SQL holds it.

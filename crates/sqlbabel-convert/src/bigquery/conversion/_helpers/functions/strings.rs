@@ -7,6 +7,7 @@ use serde_json::Value;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::literals::text_value;
 use crate::bigquery::conversion::_helpers::functions::case_sets::{LOWER_SPECIAL, UPPER_SPECIAL};
+use crate::bigquery::conversion::_helpers::functions::regexps::extracted;
 use crate::bigquery::conversion::_helpers::functions::text_format::text_format;
 use crate::bigquery::conversion::_helpers::support::guards::{
     Conditions, conditions, guarded, part, quoted_text, typed,
@@ -80,6 +81,11 @@ pub(crate) fn string_call(
         ("STRPOS", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("CONCAT", _, _) if !values.is_empty() => concatenated(name, values),
         ("FORMAT", [Text, ..], _) => text_format(values),
+        (
+            "REGEXP_EXTRACT" | "REGEXP_SUBSTR" | "REGEXP_INSTR" | "REGEXP_EXTRACT_ALL",
+            [Text, Text, rest @ ..] | [Bytes, Bytes, rest @ ..],
+            _,
+        ) if rest.iter().all(|kind| *kind == Int64) => extracted(name, values, site),
         ("INSTR", [Text, Text] | [Bytes, Bytes], [x, y]) => Ok(position(x, y)),
         ("INSTR", [Text, Text, Int64, Int64], [x, y, p, o]) => Ok(occurrence(x, y, p, o)),
         ("REGEXP_CONTAINS", [Bytes, Bytes], [x, r]) => {
@@ -460,7 +466,7 @@ fn occurrence(x: &Emitted, y: &Emitted, p: &Emitted, o: &Emitted) -> Emitted {
 }
 
 /// The BYTES `x` as text of one character per byte, the character of the byte's value, so DuckDB's LIKE and RE2 read it as BigQuery's read bytes; a literal of printable ASCII as it is.
-fn latin1(x: &Emitted) -> String {
+pub(crate) fn latin1(x: &Emitted) -> String {
     match &x.constant {
         Some(Constant::Bytes(bytes)) if bytes.iter().all(|byte| (b' '..=b'~').contains(byte)) => {
             quoted_text(&String::from_utf8_lossy(bytes))
@@ -473,14 +479,19 @@ fn latin1(x: &Emitted) -> String {
 }
 
 /// BYTES from text `latin1` wrote.
-fn from_latin1(sql: String) -> String {
+pub(crate) fn from_latin1(sql: String) -> String {
     unhexed(format!(
         "array_to_string(list_transform(regexp_extract_all({sql}, '(?s).'), lambda c: printf('%02X', unicode(c))), '')"
     ))
 }
 
 /// The check that a BYTES regular expression of `x` and pattern `r` sets the `i` flag where a byte above 0x7F could fold, logging the `bytes_case_folding` divergence it raises, and its message.
-fn case_folding(name: &str, x: &Emitted, r: &Emitted, site: Site<'_>) -> (Conditions, String) {
+pub(crate) fn case_folding(
+    name: &str,
+    x: &Emitted,
+    r: &Emitted,
+    site: Site<'_>,
+) -> (Conditions, String) {
     let folding = match (&r.constant, &x.constant) {
         (Some(Constant::Bytes(pattern)), _) if !regex_case_flag(pattern) => None,
         (Some(Constant::Bytes(pattern)), Some(Constant::Bytes(value)))

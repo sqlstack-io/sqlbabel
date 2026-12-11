@@ -111,10 +111,9 @@ fn parsed(pattern: &str) -> Result<Vec<Part>, Refusal> {
             flags.push(flag);
         }
         let width = digits(&mut characters);
-        let precision = match characters.next_if_eq(&'.') {
-            Some(_) => Some(digits(&mut characters).unwrap_or(0)),
-            None => None,
-        };
+        let precision = characters
+            .next_if_eq(&'.')
+            .map(|_| digits(&mut characters).unwrap_or(0));
         let Some(character) = characters.next() else {
             return Err(refused("a pattern ending in %"));
         };

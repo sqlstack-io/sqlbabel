@@ -10,6 +10,7 @@ pub(crate) mod json;
 pub(crate) mod net;
 pub(crate) mod parses;
 pub(crate) mod ranges;
+pub(crate) mod regexps;
 pub(crate) mod strings;
 pub(crate) mod text_format;
 pub(crate) mod windows;
