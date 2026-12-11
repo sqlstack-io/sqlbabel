@@ -19,7 +19,7 @@ const INVALID_ZONE_ERROR: &str = "the text names no time zone";
 const ICU_ONLY_REGION_NAMES: &str = "SystemV/.*|Canada/East-Saskatchewan|US/Pacific-New";
 /// The first instant a region name converts at: tz database releases agree on each region's rules from 1970 on, and earlier differ for regions that later became links.
 const ZONE_HISTORY_START: &str = "TIMESTAMPTZ '1970-01-01 00:00:00+00'";
-/// The hours a wall-clock time is moved back to read it before a zone's clocks go back: more than any region has moved them back since 1970, Antarctica/Vostok's seven hours on 1994-02-01, and with the widest offset of 14 hours still within the day before the instant that the 1970 check reads.
+/// The hours a wall-clock time is moved back to read it before a zone's clocks go back. A region name raises unless the instant one day before the value is from 1970 on, and 8 hours back at the widest offset of 14 hours stays within that day, so every reading is from 1970 on, where the largest fall-back is Antarctica/Vostok's 7 hours on 1994-02-01. Earlier, ICU's data holds fall-backs of a whole day, such as Alaska's in 1867, which BigQuery's 24 hours cover.
 const SHIFT_HOURS: u8 = 8;
 
 /// The rewrite of the zone function `name`.
