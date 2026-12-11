@@ -210,6 +210,51 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
         .map_err(|error| error.to_string())
 }
 
+/// The first column of every row BigQuery `sql` returns once converted and run on DuckDB in UTC, after the helper macros its report lists, as DuckDB's typed values joined by commas, or DuckDB's error.
+pub(crate) fn bigquery_column(sql: &str) -> Result<String, String> {
+    let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
+        .args(["convert", "--dialect", "bigquery", "--json", "--no-config"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .and_then(|mut child| {
+            child
+                .stdin
+                .take()
+                .expect("stdin piped")
+                .write_all(sql.as_bytes())?;
+            child.wait_with_output()
+        })
+        .expect("sqlbabel runs");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("a JSON report");
+    assert_eq!(report["converted"], true, "{sql} converts: {report}");
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    connection
+        .execute_batch("SET TimeZone = 'UTC'")
+        .expect("UTC session");
+    for helper in report["macros"].as_array().into_iter().flatten() {
+        connection
+            .execute_batch(helper.as_str().unwrap_or_default())
+            .expect("the reported helper macros install");
+    }
+    connection
+        .prepare(report["sql"].as_str().unwrap_or_default())
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| row.get::<_, duckdb::types::Value>(0))
+                .and_then(|rows| rows.collect::<Result<Vec<_>, _>>())
+        })
+        .map(|values| {
+            values
+                .iter()
+                .map(|value| format!("{value:?}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .map_err(|error| error.to_string())
+}
+
 /// The rows of `table` after the Databricks script `sql`, converted and run on DuckDB from a UTC session, each its columns as text joined by `|`, or why it was not converted or failed to run.
 pub(crate) fn databricks_script_rows(sql: &str, table: &str) -> Result<Vec<String>, String> {
     let (converted, stderr) = convert_streams(sql, &["--no-config", "--dialect", "databricks"]);

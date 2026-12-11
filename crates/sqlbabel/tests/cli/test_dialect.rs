@@ -1,6 +1,6 @@
 use crate::helpers::{
-    convert_outcome, convert_streams, databricks_column, databricks_script_rows, run_beside_policy,
-    run_convert, run_with_input,
+    bigquery_column, convert_outcome, convert_streams, databricks_column, databricks_script_rows,
+    run_beside_policy, run_convert, run_with_input,
 };
 use crate::test_types::{
     CaseMappingTestCase, ChainValueTestCase, ConvertTestCase, DialectReportTestCase,
@@ -1967,6 +1967,41 @@ fn given_databricks_to_json_or_to_csv_of_a_date_or_timestamp_outside_years_1_to_
                 .as_deref()
                 .is_some_and(|error| error.contains(test_case.expected_mention)),
             "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_bigquery_wall_time_a_zone_repeats_when_running_then_duckdb_returns_its_earlier_instant()
+{
+    let test_cases = [
+        ChainValueTestCase {
+            description: "Los Angeles fell back an hour on 2016-11-06, so 01:30 is first 08:30 UTC",
+            sql: "SELECT UNIX_SECONDS(TIMESTAMP('2016-11-06 01:30:00', 'America/Los_Angeles')) AS r",
+            expected_value: "BigInt(1478421000)",
+        },
+        ChainValueTestCase {
+            description: "Vostok fell back 7 hours on 1994-02-01, so 23:59 the night before is first 16:59 UTC",
+            sql: "SELECT UNIX_SECONDS(TIMESTAMP('1994-01-31 23:59:00', 'Antarctica/Vostok')) AS r",
+            expected_value: "BigInt(760035540)",
+        },
+        ChainValueTestCase {
+            description: "Kwajalein fell back 23 hours on 1969-10-01, so 23:59 the night before is first 12:59 UTC",
+            sql: "SELECT UNIX_SECONDS(TIMESTAMP('1969-09-30 23:59:00', 'Pacific/Kwajalein')) AS r",
+            expected_value: "BigInt(-7988460)",
+        },
+        ChainValueTestCase {
+            description: "Juneau fell back 24 hours on 1867-10-19, the most of any zone, so a time just before the repeat ends is its reading a day earlier",
+            sql: "SELECT UNIX_SECONDS(TIMESTAMP('1867-10-19 15:33:00', 'America/Juneau')) AS r",
+            expected_value: "BigInt(-3225223759)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            bigquery_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
             test_case.description
         );
     }
