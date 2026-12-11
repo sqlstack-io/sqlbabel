@@ -136,7 +136,10 @@ pub(crate) fn select(
         (None, Value::Null) => None,
         (None, from) => Some(relation(from, cx)?),
     };
-    let mut scope = Scope::default();
+    let mut scope = Scope {
+        relations: cx.relations.to_vec(),
+        ..Scope::default()
+    };
     if let Some(source) = &source {
         scope.columns = source.columns.clone();
         scope.qualifier = source.qualifier.clone();
@@ -148,23 +151,12 @@ pub(crate) fn select(
             field(window, "spec").clone(),
         ));
     }
-    let mut outputs: Vec<(String, Emitted)> = Vec::new();
-    let mut keyed: Vec<bool> = Vec::new();
-    for item in list(select, "expressions") {
-        if let Some(("star", star)) = node_kind(item) {
-            understood(star, "star", &[])?;
-            outputs.extend(scope.columns.iter().map(column_output));
-            keyed.resize(outputs.len(), true);
-            continue;
-        }
-        keyed.push(groups_under_all(item));
-        let site = Site {
-            log,
-            scope: &scope,
-            outputs: false,
-        };
-        outputs.push(projected(item, site)?);
-    }
+    let site = Site {
+        log,
+        scope: &scope,
+        outputs: false,
+    };
+    let (outputs, keyed) = select_items(list(select, "expressions"), site, cx.top)?;
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
@@ -294,6 +286,34 @@ pub(crate) fn select(
     Ok((sql, columns))
 }
 
+/// The block's select items and, for each, whether GROUP BY ALL keys it; below the result an unnamed item takes BigQuery's name `f<n>_`.
+fn select_items(
+    items: &[Value],
+    site: Site<'_>,
+    top: bool,
+) -> Result<(Vec<(String, Emitted)>, Vec<bool>), Refusal> {
+    let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    let mut keyed: Vec<bool> = Vec::new();
+    for item in items {
+        if let Some(("star", star)) = node_kind(item) {
+            understood(star, "star", &[])?;
+            outputs.extend(site.scope.columns.iter().map(column_output));
+            keyed.resize(outputs.len(), true);
+            continue;
+        }
+        keyed.push(groups_under_all(item));
+        let unnamed = !matches!(node_kind(item), Some(("alias" | "column", _)));
+        match unnamed && !top {
+            true => {
+                let name = format!("f{}_", outputs.len());
+                outputs.push((name, expression(item, site)?));
+            }
+            false => outputs.push(projected(item, site)?),
+        }
+    }
+    Ok((outputs, keyed))
+}
+
 /// A select item whose name is also a column's but which is not that column, so a bare name could mean either.
 fn shadowing(outputs: &[(String, Emitted)], columns: &Columns) -> Option<String> {
     for (name, emitted) in outputs {
@@ -394,6 +414,19 @@ fn clause<'a>(select: &'a Payload, name: &str) -> Result<Option<&'a Value>, Refu
 /// The relation FROM reads: a table the statement's WITH names, aliased or not, or GAP_FILL over the input fixture.
 pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal> {
     let payload = understood(from, "from", &["expressions"])?;
+    if let [source] = list(payload, "expressions")
+        && let Some(("subquery", subquery)) = node_kind(source)
+    {
+        let subquery = understood(subquery, "subquery", &["this", "alias"])?;
+        let (sql, columns) = query(field(subquery, "this"), Context { top: false, ..cx })?;
+        let mut source = Source::subquery(&sql, columns);
+        if let alias @ Value::Object(_) = field(subquery, "alias") {
+            let alias = identifier(alias)?;
+            source.qualifier = Some(alias.clone());
+            source.alias = Some(alias);
+        }
+        return Ok(source);
+    }
     if let [source] = list(payload, "expressions")
         && let Some(("table", table)) = node_kind(source)
     {

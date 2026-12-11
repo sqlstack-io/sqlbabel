@@ -28,6 +28,11 @@ pub const ARRAY_EMPTY_ERRORS: [&str; 2] = [
 pub const GENERATE_ARRAY_STEP_ERROR: &str = "argument rejected: GENERATE_ARRAY step cannot be 0";
 /// The message of the guard raising BigQuery's error for a result array holding a NULL.
 pub const ARRAY_NULL_ELEMENT_ERROR: &str = "argument rejected: Array cannot have a null element";
+/// The rule writing a scalar, EXISTS, IN or ARRAY subquery.
+pub const SUBQUERY_RULE: &str = "bigquery.subquery";
+/// The message of the guard raising BigQuery's error for a scalar subquery of more than one row.
+pub const SCALAR_SUBQUERY_ERROR: &str =
+    "argument rejected: Scalar subquery produced more than one element";
 /// The rule writing a numbering or navigation call over a window.
 pub const WINDOW_RULE: &str = "bigquery.window";
 /// BigQuery's aggregate functions, which `GROUP BY ALL` leaves out of its keys.
@@ -388,6 +393,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         &[OVERFLOW, DIVISION_BY_ZERO, INVALID_ARGUMENT, NUMBER_TEXT],
     ),
     (STRING_RULE, &[INVALID_ARGUMENT]),
+    (SUBQUERY_RULE, &[INVALID_ARGUMENT]),
     (
         TEMPORAL_RULE,
         &[OVERFLOW, INVALID_ARGUMENT, DIVISION_BY_ZERO],

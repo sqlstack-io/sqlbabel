@@ -22,6 +22,7 @@ use crate::bigquery::conversion::_helpers::functions::net::net_call;
 use crate::bigquery::conversion::_helpers::functions::parses::parse_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
+use crate::bigquery::conversion::_helpers::queries::subqueries::{array_subquery, is_query};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, typed,
 };
@@ -87,6 +88,15 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         ));
     }
     let qualified = list(node, "qualified_name");
+    if qualified.is_empty()
+        && field(node, "name")
+            .as_str()
+            .is_some_and(|name| name.eq_ignore_ascii_case("ARRAY"))
+        && let [subquery] = list(node, "args")
+        && is_query(subquery)
+    {
+        return array_subquery(subquery, site);
+    }
     if qualified.is_empty()
         && let Some(result) = plain_aggregate(
             field(node, "name").as_str().unwrap_or_default(),

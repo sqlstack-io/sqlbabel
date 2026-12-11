@@ -14,6 +14,16 @@ const SERIES_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST(DATETIME 
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_bigquery_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "a scalar subquery that may return several rows raises as BigQuery does, one of a single aggregate needs no guard",
+            query: "SELECT (SELECT x1 FROM input) AS r, (SELECT MAX(x1) FROM input) AS m",
+            expected_select: "SELECT (SELECT CASE WHEN count(*) > 1 THEN error('argument rejected: Scalar subquery produced more than one element') ELSE any_value(\"x1\") END FROM (SELECT \"x1\" AS \"x1\" FROM \"input\")) AS \"r\", (SELECT MAX(\"x1\") AS \"f0_\" FROM \"input\") AS \"m\"",
+        },
+        ConvertTestCase {
+            description: "IN UNNEST reads the array's elements as a subquery's rows, and NOT IN negates the test",
+            query: "SELECT x1 NOT IN UNNEST([1, -7]) AS r FROM input",
+            expected_select: "SELECT (NOT (\"x1\" IN (SELECT unnest(CAST([1, -7] AS BIGINT[]))))) AS \"r\"",
+        },
+        ConvertTestCase {
             description: "a pipe's ORDER BY, LIMIT and SELECT fold into one block, since SQL projects rows the same before ordering them",
             query: "FROM input |> ORDER BY ordinal DESC |> LIMIT 1 |> SELECT x1",
             expected_select: "SELECT \"x1\" AS \"x1\" FROM \"input\" ORDER BY \"ordinal\" DESC LIMIT 1",
@@ -536,6 +546,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
 #[test]
 fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "a correlated subquery, whose reading of the outer row no rule proves",
+            query: "SELECT EXISTS(SELECT 1 FROM input AS i WHERE i.x1 = o.x1) AS r FROM input AS o",
+            expected_construct: "node:column",
+            expected_reason: "qualified column",
+        },
         RefuseTestCase {
             description: "a pipe SELECT after ORDER BY whose item takes a name the ORDER BY read as a column",
             query: "FROM input |> ORDER BY x1 |> SELECT ordinal AS x1",

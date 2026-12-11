@@ -65,6 +65,10 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     (
+        "Scalar subquery produced more than one element",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "GENERATE_ARRAY step cannot be 0",
         ErrorKind::InvalidArgument,
     ),
