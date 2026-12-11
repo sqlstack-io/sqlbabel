@@ -44,6 +44,10 @@ const JSON_FUNCTIONS: &[&str] = &[
     "JSON_STRIP_NULLS",
     "JSON_ARRAY_APPEND",
     "JSON_ARRAY_INSERT",
+    "JSON_QUERY_ARRAY",
+    "JSON_EXTRACT_ARRAY",
+    "JSON_VALUE_ARRAY",
+    "JSON_EXTRACT_STRING_ARRAY",
 ];
 /// The JSON types `json_type` names a number by.
 const NUMBER_TYPES: &str = "('BIGINT', 'UBIGINT', 'DOUBLE')";
@@ -465,6 +469,22 @@ fn json_function(
             no_options(&[])?;
             Ok(extracted(x, &[], false, &construct, site))
         }
+        (
+            "JSON_QUERY_ARRAY"
+            | "JSON_EXTRACT_ARRAY"
+            | "JSON_VALUE_ARRAY"
+            | "JSON_EXTRACT_STRING_ARRAY",
+            [x, path @ ..],
+        ) if matches!(x.data_type, Json | String | Null) && path.len() <= 1 => {
+            no_options(&[])?;
+            let legacy = name.starts_with("JSON_EXTRACT");
+            let steps = match path {
+                [path] => json_path(name, path, legacy)?,
+                _ => Vec::new(),
+            };
+            let scalar = matches!(name, "JSON_VALUE_ARRAY" | "JSON_EXTRACT_STRING_ARRAY");
+            Ok(extracted_array(x, &steps, scalar, &construct, site))
+        }
         ("JSON_TYPE", [x]) if matches!(x.data_type, Json | Null) => {
             no_options(&[])?;
             Ok(json_type_name(x))
@@ -694,6 +714,47 @@ fn extracted(
         (false, BigqueryType::Json) => found.clone(),
         (false, _) => format!("CAST({found} AS VARCHAR)"),
     };
+    let text = match x.data_type {
+        BigqueryType::Json => JsonText::Written {
+            sql: &found,
+            clean: written_alike(x),
+            more: None,
+        },
+        _ => JsonText::Read(x),
+    };
+    json_form(text, result, data_type, construct, site)
+}
+
+/// JSON_QUERY_ARRAY or JSON_EXTRACT_ARRAY of `x` at `steps`, the elements of the array there, or with `scalar` JSON_VALUE_ARRAY or JSON_EXTRACT_STRING_ARRAY, their values as STRING, NULL where one is an object or an array; NULL where there is no array.
+fn extracted_array(
+    x: &Emitted,
+    steps: &[Step],
+    scalar: bool,
+    construct: &str,
+    site: Site<'_>,
+) -> Emitted {
+    let data_type = match (x.data_type, scalar) {
+        (BigqueryType::Json, false) => BigqueryType::ArrayJson,
+        _ => BigqueryType::ArrayString,
+    };
+    if is_null(x) {
+        return null_of(data_type);
+    }
+    let path = duckdb_path(steps);
+    let (array, every) = (quoted_text(&path), quoted_text(&format!("{path}[*]")));
+    let s = &x.sql;
+    let elements = match (scalar, x.data_type) {
+        (true, _) => format!("json_extract_string({s}, {every})"),
+        (false, BigqueryType::Json) => format!("json_extract({s}, {every})"),
+        (false, _) => format!("CAST(json_extract({s}, {every}) AS VARCHAR[])"),
+    };
+    let scalars = match scalar {
+        true => format!(" AND NOT list_has_any(json_type({s}, {every}), ['OBJECT', 'ARRAY'])"),
+        false => std::string::String::new(),
+    };
+    let result =
+        format!("(CASE WHEN json_type({s}, {array}) = 'ARRAY'{scalars} THEN {elements} END)");
+    let found = format!("json_extract({s}, {array})");
     let text = match x.data_type {
         BigqueryType::Json => JsonText::Written {
             sql: &found,

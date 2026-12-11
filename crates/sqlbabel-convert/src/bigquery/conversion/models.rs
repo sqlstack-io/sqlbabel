@@ -57,6 +57,8 @@ pub enum BigqueryType {
     ArrayTimestamp,
     /// `JSON`, a DuckDB JSON value holding BigQuery's canonical text of it.
     Json,
+    /// `ARRAY<JSON>`.
+    ArrayJson,
 }
 
 impl BigqueryType {
@@ -86,6 +88,7 @@ impl BigqueryType {
             Self::ArrayDate => "DATE[]",
             Self::ArrayTimestamp => "TIMESTAMPTZ[]",
             Self::Json => "JSON",
+            Self::ArrayJson => "JSON[]",
         }
     }
 
@@ -104,7 +107,8 @@ impl BigqueryType {
             | Self::ArrayString
             | Self::ArrayBytes
             | Self::ArrayDate
-            | Self::ArrayTimestamp => "ARRAY",
+            | Self::ArrayTimestamp
+            | Self::ArrayJson => "ARRAY",
             other => other.duckdb_name(),
         }
     }
@@ -135,6 +139,7 @@ impl BigqueryType {
             Self::ArrayDate => "ARRAY<DATE>",
             Self::ArrayTimestamp => "ARRAY<TIMESTAMP>",
             Self::Json => "JSON",
+            Self::ArrayJson => "ARRAY<JSON>",
         }
     }
 
@@ -159,6 +164,7 @@ impl BigqueryType {
             Self::ArrayBytes => Some(Self::Bytes),
             Self::ArrayDate => Some(Self::Date),
             Self::ArrayTimestamp => Some(Self::Timestamp),
+            Self::ArrayJson => Some(Self::Json),
             _ => None,
         }
     }
@@ -174,6 +180,7 @@ impl BigqueryType {
             Self::Bytes => Some(Self::ArrayBytes),
             Self::Date => Some(Self::ArrayDate),
             Self::Timestamp => Some(Self::ArrayTimestamp),
+            Self::Json => Some(Self::ArrayJson),
             _ => None,
         }
     }
