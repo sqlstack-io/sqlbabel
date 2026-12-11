@@ -127,18 +127,6 @@ statements = [
 ]
 
 [[refused]]
-id = "struct-array-element"
-refusal = "SBL0002"
-construct = "cast:OBJECT"
-reason = "MAP_FROM_ENTRIES of an array of structs that the input fixture casts in. No rule maps an ARRAY whose elements are structs to DuckDB yet, so convert refuses the fixture's cast; the conversion of nested arrays and structs that will map it is still in progress."
-receipts = [
-  "translation/functions/map-from-entries.structs.np.hand.toml#p001",
-]
-statements = [
-  "translation/functions/map-from-entries.structs.np.hand.toml#p001",
-]
-
-[[refused]]
 id = "time-window-function"
 refusal = "SBL0002"
 construct = "fn:WINDOW"

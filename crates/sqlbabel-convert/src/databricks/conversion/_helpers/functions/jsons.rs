@@ -346,9 +346,10 @@ fn to_json(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let value = expression(value, site)?;
     let written = match value.data_type {
         DatabricksType::Variant => Some(variant_text(&value.sql, site.log)),
-        DatabricksType::Struct(_) | DatabricksType::Array(_) | DatabricksType::Map(..) => {
-            json_written(&value.sql, value.data_type, 0)
-        }
+        DatabricksType::Struct(_)
+        | DatabricksType::Array(_)
+        | DatabricksType::StructArray(_)
+        | DatabricksType::Map(..) => json_written(&value.sql, value.data_type, 0),
         DatabricksType::Null => None,
         other => {
             return Err(outside_function(

@@ -436,6 +436,7 @@ fn set_operation(
                     | DatabricksType::CalendarInterval
                     | DatabricksType::Map(..)
                     | DatabricksType::Struct(_)
+                    | DatabricksType::StructArray(_)
                     | DatabricksType::Variant
             ) || data_type.is_shape()
                 || matches!(data_type, DatabricksType::Array(element) if element.is_float())
@@ -1250,6 +1251,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             !RENDERED_ELEMENTS.contains(&key) || !RENDERED_ELEMENTS.contains(&value)
         }
         DatabricksType::Struct(fields) => !rendered_fields(fields),
+        DatabricksType::StructArray(_) => true,
         _ => false,
     });
     match untyped {
@@ -1378,7 +1380,7 @@ fn item(key: Emitted, ordered: &Payload) -> Result<String, Refusal> {
     if let Some(reason) = unordered {
         return Err(refused("order_by", reason.to_owned()));
     }
-    if let DatabricksType::Array(_) = key.data_type {
+    if let DatabricksType::Array(_) | DatabricksType::StructArray(_) = key.data_type {
         return Err(refused(
             "order_by",
             "no rule orders by an array as Databricks does".to_owned(),

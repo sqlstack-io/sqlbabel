@@ -9,7 +9,7 @@ use crate::databricks::conversion::_helpers::functions::arrays::{captured, eleme
 use crate::databricks::conversion::_helpers::functions::maps::{checked_keys, entry_types};
 use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, outside_function, understood,
+    field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
     LAMBDA_ELEMENT, LAMBDA_KIND, LAMBDA_PARAMETER_PREFIX, LAMBDA_RULE, MAP_ENTRY,
@@ -352,12 +352,21 @@ fn array_argument(
     site: Site<'_>,
 ) -> Result<(Emitted, Element), Refusal> {
     let array = expression(array, site.without_aggregates())?;
-    let element_type = element(&array).ok_or_else(|| {
-        outside(
-            name,
-            &format!("a {} argument, not an array", array.data_type.name()),
-        )
-    })?;
+    let element_type = match (element(&array), array.data_type) {
+        (Some(element_type), _) => element_type,
+        (None, DatabricksType::StructArray(_)) => {
+            return Err(refused_function(
+                name,
+                format!("no rule converts {name} of an array of structs"),
+            ));
+        }
+        (None, other) => {
+            return Err(outside(
+                name,
+                &format!("a {} argument, not an array", other.name()),
+            ));
+        }
+    };
     Ok((array, element_type))
 }
 
