@@ -602,6 +602,12 @@ pub const SLICE_START_ERROR: &str = "the slice start is 0, as the first element 
 pub const SLICE_LENGTH_ERROR: &str = "the slice length is negative";
 /// What a raise for an index past either end of an array says after the rejected-argument fragment.
 pub const INDEX_BOUNDS_ERROR: &str = "the index is outside the array";
+/// What a subscript by a BIGINT index outside INT's range raises: Databricks reads the index as an INT, and no recording shows how it narrows one.
+pub const WIDE_INDEX_ERROR: &str =
+    "no recording shows how Databricks reads a BIGINT array index outside the range of INT";
+/// What a subscript of a STRING-keyed MAP by an integer raises where the integer's text is a key: the recordings show only keys that are absent.
+pub const MAP_KEY_TEXT_ERROR: &str =
+    "no recording shows Databricks reading a STRING-keyed map by an integer that names a key";
 /// What a raise for vectors of unequal dimensions says after the rejected-argument fragment, as VECTOR_DIMENSION_MISMATCH.
 pub const VECTOR_DIMENSION_ERROR: &str = "the vectors have different dimensions";
 /// How many products Databricks adds left to right into one block before adding the block to a vector sum.

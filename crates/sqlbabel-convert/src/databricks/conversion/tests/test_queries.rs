@@ -310,9 +310,14 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no string or integer literal of the column's type",
         },
         RefuseTestCase {
-            description: "a map subscript by a key of another type, which Databricks would cast",
-            query: ", t AS (SELECT map(s, x1) AS m FROM input) SELECT m[1] AS r FROM t",
-            expected_reason: "no rule converts a subscript of a MAP<STRING, INT> by a INT",
+            description: "a map subscript by a key no recording shows Databricks reading",
+            query: ", t AS (SELECT map(s, x1) AS m FROM input) SELECT m[true] AS r FROM t",
+            expected_reason: "no rule converts a subscript of a MAP<STRING, INT> by a BOOLEAN",
+        },
+        RefuseTestCase {
+            description: "a subscript of a STRING, which Databricks rejects",
+            query: "SELECT s[0] AS r FROM input",
+            expected_reason: "Databricks extracts a value only from an ARRAY, MAP or STRUCT, not a STRING",
         },
         RefuseTestCase {
             description: "SORT BY with LIMIT, whose rows a per-partition sort chooses",

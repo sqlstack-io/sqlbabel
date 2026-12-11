@@ -314,12 +314,24 @@ pub(crate) fn collation(payload: &Value, site: Site<'_>) -> Result<(String, Emit
     Ok((name, text))
 }
 
-/// `value[index]` of an array or a map.
+/// `value[index]` of an array or a map; Databricks rejects a subscript of a value that is no ARRAY, MAP or STRUCT.
 fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let subscript = understood(payload, "subscript", &["this", "index"])?;
     let value = expression(field(subscript, "this"), site)?;
     let index = expression(field(subscript, "index"), site)?;
     let _rule = site.log.rule(INDEX_RULE);
+    if !matches!(
+        value.data_type,
+        DatabricksType::Array(_) | DatabricksType::Map(..) | DatabricksType::Struct(_)
+    ) {
+        return Err(outside(
+            "subscript",
+            format!(
+                "Databricks extracts a value only from an ARRAY, MAP or STRUCT, not a {}",
+                value.data_type.name()
+            ),
+        ));
+    }
     subscripted(&value, &index).ok_or_else(|| {
         refused(
             "subscript",
