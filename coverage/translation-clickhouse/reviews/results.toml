@@ -1,2 +1,15 @@
-# Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed.
+# Sign-offs of the result-matching measure's link map, function links and not-translatable groups.
+# Each binds the content it was reviewed at; a change to that content leaves it unsigned until a
+# reviewer reads it again.
+
+[[signoff]]
+subject = "form-links"
+sha256 = "3a20b422a45aa3587c0d0d337f3a5fe72e082fef458810a15dc551b1abdaccf2"
+scope = "full"
+reviewed_utc = "2026-12-11T01:11:17Z"
+
+[[signoff]]
+subject = "function-links"
+sha256 = "c1b89e749f1a1988c6d9d62090a2b1e714598cf9be68edb27c5367c7dcac9d9c"
+scope = "full"
+reviewed_utc = "2026-12-11T01:11:17Z"
