@@ -16,6 +16,7 @@ use crate::bigquery::conversion::_helpers::expressions::temporal::{
 };
 use crate::bigquery::conversion::_helpers::expressions::texts::temporal_from_text;
 use crate::bigquery::conversion::_helpers::functions::arrays::retyped;
+use crate::bigquery::conversion::_helpers::functions::json::json_literal;
 use crate::bigquery::conversion::_helpers::functions::strings::formatted;
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
@@ -89,6 +90,18 @@ fn temporal_kind(target: BigqueryType) -> Option<&'static str> {
     }
 }
 
+/// A FLOAT64's text as BigQuery's cast to STRING writes it: 15 significant digits where they read back as the same double, 17 otherwise, and `nan` where `nan` may hold.
+pub(crate) fn float_text_sql(x: &str, nan: bool) -> std::string::String {
+    let short = format!("printf('%.15g', {x})");
+    let nan = match nan {
+        true => format!("WHEN isnan({x}) THEN 'nan' "),
+        false => std::string::String::new(),
+    };
+    format!(
+        "(CASE {nan}WHEN CAST({short} AS DOUBLE) = {x} THEN {short} ELSE printf('%.17g', {x}) END)"
+    )
+}
+
 /// `CAST(x AS T)` or `SAFE_CAST(x AS T)`.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, kind, &["this", "to", "format", "inferred_type"])?;
@@ -128,6 +141,15 @@ pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             "no rule converts CAST with a FORMAT clause".to_owned(),
         ));
     }
+    if target == BigqueryType::Json
+        && value.data_type != BigqueryType::Json
+        && field(node, "inferred_type").is_null()
+    {
+        return Err(missing(
+            Construct::new(ConstructFamily::Cast, JSON_CAST_KEY.to_owned()),
+            format!("BigQuery casts no {} to JSON", value.data_type.name()),
+        ));
+    }
     let _rule = site.log.rule(CAST_RULE);
     cast_value(&value, target, kind == TRY_CAST_KIND)
 }
@@ -162,6 +184,7 @@ fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
         Some("boolean") => Ok(BigqueryType::Bool),
         Some("string") => Ok(BigqueryType::String),
         Some("var_binary") => Ok(BigqueryType::Bytes),
+        Some(JSON_TYPE_NAME) => Ok(BigqueryType::Json),
         Some("array") => {
             let element = target_type(field(data_type, "element_type"))?;
             BigqueryType::array_of(element).ok_or_else(|| {
@@ -173,12 +196,8 @@ fn target_type(node: &Value) -> Result<BigqueryType, Refusal> {
         }
         other => {
             let name = other.unwrap_or_default();
-            let key = match name {
-                JSON_TYPE_NAME => JSON_CAST_KEY.to_owned(),
-                _ => name.to_ascii_uppercase(),
-            };
             Err(missing(
-                Construct::new(ConstructFamily::Cast, key),
+                Construct::new(ConstructFamily::Cast, name.to_ascii_uppercase()),
                 format!("no rule casts to `{name}`"),
             ))
         }
@@ -199,6 +218,19 @@ pub(crate) fn cast_value(
     }
     if value.data_type == target {
         return Ok(value.clone());
+    }
+    if target == BigqueryType::Json || value.data_type == BigqueryType::Json {
+        return match (&value.constant, target) {
+            (Some(Constant::Text(text)), BigqueryType::Json) => json_literal(text),
+            _ => Err(missing(
+                Construct::new(ConstructFamily::Cast, target.cast_key().to_owned()),
+                format!(
+                    "BigQuery casts no {} to {}",
+                    value.data_type.name(),
+                    target.name()
+                ),
+            )),
+        };
     }
     if target.array_element().is_some() {
         return retyped(value, target).ok_or_else(|| {
@@ -233,19 +265,7 @@ pub(crate) fn cast_value(
         }
         (Bool, Int64) => plain("BIGINT"),
         (Bool, String) => plain("VARCHAR"),
-        (Float64, String) => {
-            let short = format!("printf('%.15g', {x})");
-            let nan = match may_be_nan(value) {
-                true => format!("WHEN isnan({x}) THEN 'nan' "),
-                false => std::string::String::new(),
-            };
-            typed(
-                format!(
-                    "(CASE {nan}WHEN CAST({short} AS DOUBLE) = {x} THEN {short} ELSE printf('%.17g', {x}) END)"
-                ),
-                target,
-            )
-        }
+        (Float64, String) => typed(float_text_sql(x, may_be_nan(value)), target),
         (Numeric, String) => typed(
             format!("rtrim(rtrim(CAST({x} AS VARCHAR), '0'), '.')"),
             target,
@@ -381,7 +401,7 @@ fn integer_text(value: &Emitted, safe: bool) -> Emitted {
 }
 
 /// FLOAT64 as BigQuery writes it: C's `%.15g`, or `%.17g` where that does not read back as the same number, and `nan`, `inf` or `-inf`.
-fn float_string(number: f64) -> std::string::String {
+pub(crate) fn float_string(number: f64) -> std::string::String {
     match number {
         number if number.is_nan() => "nan".to_owned(),
         number if number.is_infinite() && number > DOUBLE_ZERO => "inf".to_owned(),

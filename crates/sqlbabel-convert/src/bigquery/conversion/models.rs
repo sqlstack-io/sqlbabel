@@ -3,6 +3,8 @@
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
+use crate::bigquery::conversion::constants::JSON_CAST_KEY;
+
 /// A BigQuery type a converted value is known to have.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Hash)]
 #[serde(rename_all = "snake_case")]
@@ -53,6 +55,8 @@ pub enum BigqueryType {
     ArrayDate,
     /// `ARRAY<TIMESTAMP>`.
     ArrayTimestamp,
+    /// `JSON`, a DuckDB JSON value holding BigQuery's canonical text of it.
+    Json,
 }
 
 impl BigqueryType {
@@ -81,6 +85,7 @@ impl BigqueryType {
             Self::ArrayBytes => "BLOB[]",
             Self::ArrayDate => "DATE[]",
             Self::ArrayTimestamp => "TIMESTAMPTZ[]",
+            Self::Json => "JSON",
         }
     }
 
@@ -91,6 +96,7 @@ impl BigqueryType {
             Self::Bytes => "VARBINARY",
             Self::Numeric => "DECIMAL",
             Self::RangeDate | Self::RangeDatetime | Self::RangeTimestamp => "UNKNOWN",
+            Self::Json => JSON_CAST_KEY,
             Self::ArrayBool
             | Self::ArrayInt64
             | Self::ArrayFloat64
@@ -128,6 +134,7 @@ impl BigqueryType {
             Self::ArrayBytes => "ARRAY<BYTES>",
             Self::ArrayDate => "ARRAY<DATE>",
             Self::ArrayTimestamp => "ARRAY<TIMESTAMP>",
+            Self::Json => "JSON",
         }
     }
 
@@ -231,4 +238,6 @@ pub(crate) enum Constant {
     },
     /// A RANGE's bounds in canonical text, `None` where unbounded.
     Range(Option<String>, Option<String>),
+    /// A JSON value in BigQuery's canonical text.
+    Json(String),
 }

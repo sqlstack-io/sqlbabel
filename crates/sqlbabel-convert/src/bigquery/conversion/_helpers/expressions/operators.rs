@@ -555,6 +555,9 @@ pub(crate) fn compared(kind: &str, left: &Emitted, right: &Emitted) -> Result<Em
         Some(data_type) => data_type,
         None => return Err(uncombined(kind, left, right)),
     };
+    if data_type == BigqueryType::Json {
+        return Err(outside(kind, "BigQuery compares no JSON values".to_owned()));
+    }
     if data_type == BigqueryType::Interval || data_type.range_element().is_some() {
         return Err(outside(
             kind,

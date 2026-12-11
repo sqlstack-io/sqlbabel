@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
+use crate::bigquery::conversion::_helpers::functions::json::json_subscript;
 use crate::bigquery::conversion::_helpers::functions::strings::{pairs, unhexed};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, guarded, part, quoted_text, typed,
@@ -195,7 +196,7 @@ pub(crate) fn array_call(
 pub(crate) fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let node = understood(payload, "subscript", &["this", "index"])?;
     let array = expression(field(node, "this"), site)?;
-    let (wrapper, index) = match node_kind(field(node, "index")) {
+    let (wrapper, index, bare) = match node_kind(field(node, "index")) {
         Some(("function", call))
             if matches!(
                 call.get("name").and_then(Value::as_str),
@@ -209,11 +210,18 @@ pub(crate) fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
                     "an array position takes one argument".to_owned(),
                 ));
             };
-            (field(call, "name").as_str().unwrap_or_default(), index)
+            (
+                field(call, "name").as_str().unwrap_or_default(),
+                index,
+                false,
+            )
         }
-        _ => ("OFFSET", field(node, "index")),
+        _ => ("OFFSET", field(node, "index"), true),
     };
     let index = expression(index, site)?;
+    if array.data_type == BigqueryType::Json && bare {
+        return json_subscript(&array, &index, site);
+    }
     let Some(element) = array.data_type.array_element() else {
         return Err(outside(
             "subscript",

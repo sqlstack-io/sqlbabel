@@ -793,6 +793,12 @@ pub(crate) fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal>
             None => "",
         };
         let key = expression(field(ordered, "this"), site)?;
+        if key.data_type == BigqueryType::Json {
+            return Err(outside(
+                "ordered",
+                "BigQuery orders no JSON values".to_owned(),
+            ));
+        }
         if key.data_type.range_element().is_some() {
             return Err(outside(
                 "ordered",

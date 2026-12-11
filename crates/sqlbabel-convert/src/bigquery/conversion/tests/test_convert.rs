@@ -769,10 +769,10 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "not before its end",
         },
         RefuseTestCase {
-            description: "a cast to JSON names the JSON type's cast key, so the refusal counts against JSON and not against CAST",
+            description: "a STRING cast to JSON, which BigQuery rejects, names the JSON type's cast key, so the refusal counts against JSON and not against CAST",
             query: "SELECT CAST('1' AS JSON) AS r FROM input ORDER BY ordinal",
             expected_construct: "cast:VARIANT",
-            expected_reason: "no rule casts to `json`",
+            expected_reason: "BigQuery casts no STRING to JSON",
         },
         RefuseTestCase {
             description: "a STRING cast to INTERVAL names the INTERVAL type's cast key",

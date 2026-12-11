@@ -185,6 +185,16 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Invalid codepoint", ErrorKind::InvalidArgument),
     ("Invalid ASCII value", ErrorKind::InvalidArgument),
     (
+        "Invalid input: syntax error while parsing",
+        ErrorKind::JsonParse,
+    ),
+    (
+        "Invalid input: attempting to parse an empty input",
+        ErrorKind::JsonParse,
+    ),
+    ("The provided JSON ", ErrorKind::InvalidArgument),
+    ("A key cannot be NULL", ErrorKind::InvalidArgument),
+    (
         "Elements in input array to RANGE_BUCKET",
         ErrorKind::InvalidArgument,
     ),

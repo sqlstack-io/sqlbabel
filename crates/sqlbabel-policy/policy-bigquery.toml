@@ -113,6 +113,14 @@ failure = "loud"
 reason = "BigQuery matches a BYTES regular expression byte by byte in RE2's Latin-1 mode, which folds case for ASCII letters only; the converted SQL reads each byte as the character of its value in DuckDB's UTF-8 RE2, which folds case for every Latin-1 letter. It raises for a pattern setting the i flag where the value or the pattern holds a byte above 0x7F; every other match is the same. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: bytes_case_folding: *"]
 
+[divergences.json_text_form]
+constructs = ["fn:JSON_QUERY", "fn:JSON_VALUE", "fn:JSON_EXTRACT", "fn:JSON_EXTRACT_SCALAR", "fn:LAX_INT64", "fn:LAX_FLOAT64", "fn:PARSE_JSON", "fn:TO_JSON", "fn:TO_JSON_STRING", "fn:JSON_OBJECT", "fn:JSON_ARRAY", "fn:JSON_SET", "fn:JSON_REMOVE", "fn:JSON_STRIP_NULLS", "fn:JSON_ARRAY_APPEND", "fn:JSON_ARRAY_INSERT", "node:subscript"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "BigQuery writes JSON as canonical text: keys sorted bytewise with the first of duplicates kept, numbers in their shortest digits with an exponent below 1e-4 and from 1e15, control characters escaped in lower case. It reads the STRING of JSON_QUERY, JSON_VALUE and their legacy forms leniently and keeps its text as written. DuckDB's JSON functions write numbers in those ranges without an exponent, escape six control characters in upper case, keep the last of duplicate keys when they sort, and read text strictly. The converted SQL raises where the JSON DuckDB wrote, or the STRING it read, holds such a part, where PARSE_JSON's text holds duplicate keys or a wide number that may lose digits, and where LAX_INT64 or LAX_FLOAT64 reads number text with an exponent or in hexadecimal; every other JSON is written and read alike. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: json_text_form: *"]
+
 [divergences.edit_distance_alphabet]
 constructs = ["fn:EDIT_DISTANCE"]
 replay = "warn"

@@ -489,3 +489,48 @@ pub const JSON_TYPE_NAME: &str = "json";
 
 /// The cast key of a cast to JSON.
 pub const JSON_CAST_KEY: &str = "VARIANT";
+/// The rule converting the JSON type and its functions.
+pub const JSON_RULE: &str = "bigquery.json";
+/// The divergence the JSON functions rely on: DuckDB writes some JSON text otherwise than BigQuery, where the converted SQL raises.
+pub const JSON_TEXT_FORM_DIVERGENCE: &str = "json_text_form";
+/// The construct the `json_text_form` divergence names for a JSON subscript.
+pub const JSON_SUBSCRIPT_CONSTRUCT: &str = "node:subscript";
+/// A JSON string in any spelling.
+pub const JSON_STRING_PATTERN: &str = r#""(?:[^"\\]|\\.)*""#;
+/// A JSON string as DuckDB writes one BigQuery writes alike: its only `\u` escapes those of control characters whose hex has no letter.
+pub const JSON_PLAIN_STRING_PATTERN: &str = r#""(?:[^"\\]|\\[^u]|\\u00[01][0-9])*""#;
+/// What is left of JSON text DuckDB wrote, once its plain strings are dropped, that BigQuery writes otherwise: an escape, a number in scientific form, from 1e15 or below 1e-4, or a non-finite number.
+pub const JSON_REWRITTEN_PATTERN: &str = r"\\u|[0-9][eE]|[0-9]{16}\.|(?:^|[^0-9.])-?0\.0000|[NI]";
+/// Strings, whitespace and the letters of NaN and Infinity in JSON text; replaced by `\1\2\2`, strings stay, whitespace goes and such a letter doubles, so the text equals DuckDB's writing of it only where BigQuery keeps the same text.
+pub const JSON_SPACE_PATTERN: &str = r#"("(?:[^"\\]|\\.)*")|[ \t\n\r]+|([NI])"#;
+/// The replacement [`JSON_SPACE_PATTERN`] takes.
+pub const JSON_SPACE_REPLACEMENT: &str = r"\1\2\2";
+/// Text that starts like a JSON value, which BigQuery may read in part where it is no valid JSON.
+pub const JSON_VALUE_START: &str = r#"^[ \t\n\r]*[-0-9{\["tfn]"#;
+/// What is left of JSON text, once its strings are dropped, that DuckDB reads but BigQuery's PARSE_JSON rejects: a non-finite number or a trailing comma.
+pub const JSON_LENIENT_PATTERN: &str = r"(?i:nan|inf)|,[ \t\n\r]*[\]}]";
+/// A number of 16 or more significant digits, which may not round-trip through a double; one of at most 15 always does.
+pub const JSON_WIDE_NUMBER_PATTERN: &str = r"[1-9](?:\.?[0-9]){15}";
+/// The largest magnitude of an INT64 BigQuery writes in JSON as a number when asked to keep numbers a double holds exactly.
+pub const JSON_EXACT_INTEGER: i64 = 9_007_199_254_740_992;
+/// The message of a guard raising for a NULL JSON_OBJECT key.
+pub const JSON_KEY_ERROR: &str = "argument rejected: A key cannot be NULL";
+/// The message of a guard raising where INT64, FLOAT64, BOOL or STRING reads JSON of another type.
+pub const JSON_READ_ERROR: &str = "argument rejected: The provided JSON input is not";
+/// Text LAX_INT64 reads as a decimal number, its digits past the 18th after the point dropped, which keeps rounding to an integer exact.
+pub const LAX_DECIMAL_TEXT: &str =
+    r"^[ \t\n\r]*([+-]?(?:[0-9]+\.?[0-9]{0,18}|\.[0-9]{1,18}))[0-9]*[ \t\n\r]*$";
+/// Number text with an exponent, which LAX_INT64 reads exactly and DuckDB's DECIMAL rounds first.
+pub const LAX_EXPONENT_TEXT: &str =
+    r"^[ \t\n\r]*[+-]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)[eE][+-]?[0-9]+[ \t\n\r]*$";
+/// Text LAX_FLOAT64 reads as a double.
+pub const LAX_FLOAT_TEXT: &str = r"^[ \t\n\r]*([+-]?(?:(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|(?i:inf|infinity|nan)))[ \t\n\r]*$";
+/// Hexadecimal text, which LAX_FLOAT64 reads as a number and DuckDB as none.
+pub const LAX_HEX_TEXT: &str = r"^[ \t\n\r]*[+-]?0[xX]";
+/// Null elements of JSON arrays outside strings; replaced by `\1\2\3`, strings stay and the elements go.
+pub const JSON_ARRAY_NULLS_PATTERN: &str = r#"("(?:[^"\\]|\\.)*")|(\[)(?:null(?:,|(\])))+|,null"#;
+/// The replacement [`JSON_ARRAY_NULLS_PATTERN`] takes.
+pub const JSON_ARRAY_NULLS_REPLACEMENT: &str = r"\1\2\3";
+/// The message of a guard raising where PARSE_JSON rejects text DuckDB reads as JSON: a non-finite number or a trailing comma.
+pub const JSON_LENIENT_ERROR: &str =
+    "Malformed JSON: BigQuery reads no NaN, Infinity or trailing comma";

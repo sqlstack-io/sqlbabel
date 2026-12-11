@@ -6,6 +6,7 @@ pub(crate) mod case_sets;
 pub(crate) mod dates;
 pub(crate) mod formats;
 pub(crate) mod intervals;
+pub(crate) mod json;
 pub(crate) mod net;
 pub(crate) mod parses;
 pub(crate) mod ranges;
