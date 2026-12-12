@@ -275,7 +275,7 @@ fn catalog_name(node: &Value) -> Result<String, Refusal> {
 }
 
 /// The words of a utility statement's option, such as `CASCADE` or `COMMENT`.
-fn option_word(option: &Value) -> Option<&str> {
+pub(crate) fn option_word(option: &Value) -> Option<&str> {
     option
         .pointer("/property/this/var/this")
         .and_then(Value::as_str)

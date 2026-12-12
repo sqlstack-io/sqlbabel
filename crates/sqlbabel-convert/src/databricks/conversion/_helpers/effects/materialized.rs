@@ -123,6 +123,7 @@ fn create(
     };
     let query = &query;
     unqualified(&name, "utility_statement")?;
+    catalog.unvolumed(&name, "utility_statement")?;
     match catalog.relation(&name) {
         Ok(existing) if existing.materialized && existing.streaming == streaming && replace => {}
         Ok(existing)

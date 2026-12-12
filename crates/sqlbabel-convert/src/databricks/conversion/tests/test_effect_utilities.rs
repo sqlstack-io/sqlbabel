@@ -1106,3 +1106,286 @@ fn given_sql_function_arguments_when_converted_then_a_column_of_the_parameter_ty
         );
     }
 }
+
+#[test]
+fn given_volumes_when_converted_then_the_catalog_lists_them_or_file_statements_are_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "SHOW VOLUMES lists the case's volumes by name beside its schema",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v2", "CREATE VOLUME v1", "SHOW VOLUMES"],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "SELECT current_schema() AS \"database\", volume_name AS \"volume_name\" FROM unnest(CAST(['v2', 'v1'] AS VARCHAR[])) AS shown(volume_name) ORDER BY 2",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW VOLUMES LIKE lists the volumes its pattern matches",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE VOLUME w1",
+                "SHOW VOLUMES LIKE 'v*'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "SELECT current_schema() AS \"database\", volume_name AS \"volume_name\" FROM unnest(CAST(['v1', 'w1'] AS VARCHAR[])) AS shown(volume_name) WHERE regexp_full_match(volume_name, '(v.*)') ORDER BY 2",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP VOLUME IF EXISTS of a missing volume does nothing; without it the drop raises",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["DROP VOLUME IF EXISTS v9", "DROP VOLUME v9"],
+            expected_statements: &[
+                "CHECKPOINT",
+                "SELECT error('object missing: the volume `v9`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a dropped volume is listed no more",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE VOLUME v2",
+                "DROP VOLUME v1",
+                "SHOW VOLUMES",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "SELECT current_schema() AS \"database\", volume_name AS \"volume_name\" FROM unnest(CAST(['v2'] AS VARCHAR[])) AS shown(volume_name) ORDER BY 2",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE VOLUME IF NOT EXISTS of an existing volume does nothing; without it the create raises",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE VOLUME IF NOT EXISTS v1",
+                "CREATE VOLUME v1",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "SELECT error('object exists: the volume `v1`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a volume created with a comment is kept in the script, as DuckDB holds no volume",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1 COMMENT 'c'"],
+            expected_statements: &["CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET LOCATION of a partition raises, as Databricks rejects it for a Delta table",
+            setup: &["CREATE TABLE t (a INT, p INT) PARTITIONED BY (p)"],
+            statements: &["ALTER TABLE t PARTITION (p = 1) SET LOCATION '/Volumes/x/y/v1/l1'"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: SET LOCATION of a partition of the Delta table `t`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET LOCATION of a column that partitions nothing is refused",
+            setup: &["CREATE TABLE t (a INT, p INT) PARTITIONED BY (p)"],
+            statements: &["ALTER TABLE t PARTITION (a = 1) SET LOCATION '/Volumes/x/y/v1/l1'"],
+            expected_statements: &[],
+            expected_refusal: "naming other than the table's partition columns",
+        },
+        EffectTestCase {
+            description: "INSERT OVERWRITE DIRECTORY is refused as not yet converted",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "INSERT OVERWRITE DIRECTORY '/Volumes/x/y/v1/d1' USING CSV SELECT a, b FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule converts an INSERT that writes files to a directory yet",
+        },
+        EffectTestCase {
+            description: "read_files is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "INSERT INTO log SELECT a, b FROM read_files('/Volumes/x/y/v1/d1', format => 'csv', schema => 'a INT, b STRING')",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule converts the generator READ_FILES",
+        },
+        EffectTestCase {
+            description: "DESCRIBE VOLUME stays refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "DESCRIBE VOLUME v1"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts DESCRIBE VOLUME",
+        },
+        EffectTestCase {
+            description: "UNDROP VOLUME stays refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "DROP VOLUME v1", "UNDROP VOLUME v1"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts a undrop statement",
+        },
+        EffectTestCase {
+            description: "SHOW VOLUMES DROPPED stays refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "DROP VOLUME v1", "SHOW VOLUMES DROPPED"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW VOLUMES DROPPED",
+        },
+        EffectTestCase {
+            description: "ALTER VOLUME stays refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "ALTER VOLUME v1 RENAME TO v2"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts ALTER VOLUME",
+        },
+        EffectTestCase {
+            description: "a volume named as a table is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME t"],
+            expected_statements: &[],
+            expected_refusal: "names a table or view, and no recording shows whether Databricks lets a volume share its name",
+        },
+        EffectTestCase {
+            description: "a table named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "CREATE TABLE v1 (a INT)"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a view named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "CREATE VIEW v1 AS SELECT a FROM t"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a table renamed to a volume's name is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "ALTER TABLE t RENAME TO v1"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a view renamed to a volume's name is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VIEW w AS SELECT a FROM t",
+                "CREATE VOLUME v1",
+                "ALTER VIEW w RENAME TO v1",
+            ],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a materialized view named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE MATERIALIZED VIEW v1 AS SELECT a FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let got = converted.map_or_else(|_| Vec::new(), |converted| converted.statements);
+        assert_eq!(
+            (
+                got,
+                reason.contains(test_case.expected_refusal),
+                reason.is_empty()
+            ),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+                test_case.expected_refusal.is_empty(),
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}

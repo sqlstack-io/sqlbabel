@@ -432,7 +432,7 @@ fn scope_name(scope: &Value) -> Result<(Option<String>, String), Refusal> {
 }
 
 /// A `SHOW TABLES` pattern as a regular expression: lower-case letters, digits and `*` wildcards, alternatives split by `|`.
-fn table_pattern(pattern: &Value) -> Result<String, Refusal> {
+pub(crate) fn table_pattern(pattern: &Value) -> Result<String, Refusal> {
     let text = string_literal(pattern).unwrap_or_default();
     let plain = !text.is_empty()
         && text.bytes().all(|byte| {

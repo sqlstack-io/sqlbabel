@@ -721,11 +721,11 @@ reason = "DuckDB's JSON keeps decimal numbers as doubles, reads a different set 
 # for its own DESCRIBE statements and never tells DuckDB, so anything reading DuckDB's catalog later finds none.
 
 [divergences.script_only_metadata]
-constructs = ["syntax:stmt_create_schema", "syntax:stmt_create_database", "syntax:stmt_create_catalog", "syntax:stmt_create_table", "syntax:stmt_alter_table_add_column", "syntax:stmt_alter_table_add_columns", "node:create_view", "syntax:stmt_column_constraint", "syntax:stmt_table_constraint", "syntax:stmt_table_constraint_novalidate", "syntax:stmt_alter_table_add_constraint", "syntax:stmt_alter_table_add_constraint_novalidate"]
+constructs = ["syntax:stmt_create_schema", "syntax:stmt_create_database", "syntax:stmt_create_catalog", "syntax:stmt_create_volume", "syntax:stmt_create_table", "syntax:stmt_alter_table_add_column", "syntax:stmt_alter_table_add_columns", "node:create_view", "syntax:stmt_column_constraint", "syntax:stmt_table_constraint", "syntax:stmt_table_constraint_novalidate", "syntax:stmt_alter_table_add_constraint", "syntax:stmt_alter_table_add_constraint_novalidate"]
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table's or view's column is defined with, and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, and the converted SQL does not pass a column's defined comment on, so it keeps them only for the same script's DESCRIBE statements. A query that later reads DuckDB's catalog finds no comment and no key, silently. Strict mode refuses them."
+reason = "Databricks stores a volume, a schema's or catalog's COMMENT, the COMMENT a table's or view's column is defined with, and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, and the converted SQL does not pass a column's defined comment on, so it keeps them only for the same script's DESCRIBE statements. DuckDB holds no volume, so the script keeps the volumes it creates only for its own SHOW VOLUMES. A query that later reads DuckDB's catalog finds no comment, key or volume, silently. Strict mode refuses them."
 
 # A random draw cannot give Databricks's values: Databricks draws from its own generator, seeded per
 # partition, and DuckDB from another. A draw converts only without a seed; a seeded draw, which

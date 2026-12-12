@@ -19,6 +19,9 @@ use crate::databricks::conversion::_helpers::effects::rejected::{
 };
 use crate::databricks::conversion::_helpers::effects::statement_forms::set_keys;
 use crate::databricks::conversion::_helpers::effects::statements::zone_recorded;
+use crate::databricks::conversion::_helpers::effects::volumes::{
+    create_volume, drop_volume, show_volumes,
+};
 use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, identifier, list, node_kind, quoted, refused, refused_syntax,
@@ -107,6 +110,9 @@ pub(crate) fn utility(
         ("SET COLLATION", _) => session_collation(operands, (catalog, log)),
         ("CREATE CATALOG", _) => create_catalog(operands, (catalog, log)),
         ("DROP CATALOG", _) => drop_catalog(operands, (catalog, log)),
+        ("CREATE VOLUME", _) => create_volume(operands, (catalog, log)),
+        ("DROP VOLUME", _) => drop_volume(operands, (catalog, log)),
+        ("SHOW VOLUMES", _) => show_volumes(operands, (catalog, log)),
         (kind, _) => Err(refused(
             "utility_statement",
             format!("no rule converts {kind}"),

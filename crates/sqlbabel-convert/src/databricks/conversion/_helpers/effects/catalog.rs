@@ -171,6 +171,8 @@ pub(crate) struct Catalog {
     pub(crate) scripted_schemas: Vec<String>,
     /// The catalogs the case created and has not dropped.
     pub(crate) catalogs: Vec<CaseCatalog>,
+    /// The volumes the case created in its schema and has not dropped, by plain name.
+    pub(crate) volumes: Vec<String>,
     /// The catalogs the script creates anywhere, setup included, which `SHOW CATALOGS LIKE` may name before they exist.
     pub(crate) scripted_catalogs: Vec<String>,
     /// Where `USE` moved the session, `None` while it stays in the case's schema.
@@ -295,6 +297,24 @@ impl Catalog {
         self.relations
             .iter()
             .any(|relation| relation.name.eq_ignore_ascii_case(name))
+    }
+
+    /// Refuses `name` for a table or view where a volume the case created has it, as no recording shows whether Unity Catalog lets a volume and a table or view share a name.
+    pub(crate) fn unvolumed(&self, name: &str, kind: &str) -> Result<(), Refusal> {
+        let name = self.resolved(name);
+        match self
+            .volumes
+            .iter()
+            .any(|volume| volume.eq_ignore_ascii_case(&name))
+        {
+            true => Err(refused(
+                kind,
+                format!(
+                    "`{name}` names a volume, and no recording shows whether Databricks lets a table or view share its name"
+                ),
+            )),
+            false => Ok(()),
+        }
     }
 
     /// Refuses where a view exists that `kind` could change the reading of: Databricks binds a view's columns when it is created, DuckDB when it is read.

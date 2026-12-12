@@ -14,14 +14,18 @@ use crate::databricks::conversion::_helpers::effects::objects::{
 use crate::databricks::conversion::_helpers::effects::properties::{
     Features, own_key, property_text,
 };
+use crate::databricks::conversion::_helpers::effects::rejected::location_rejected;
 use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, refused_syntax, understood,
 };
-use crate::databricks::conversion::constants::{DDL_RULE, INERT_STATEMENT, SCRIPT_ONLY_METADATA};
+use crate::databricks::conversion::constants::{
+    DDL_RULE, INERT_STATEMENT, SCRIPT_ONLY_METADATA, SET_LOCATION_ACTION,
+};
 use crate::databricks::conversion::models::DatabricksType;
 use crate::databricks::statement_keys::constants::{
     ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY,
+    PARTITION_LOCATION_KEY,
 };
 
 /// `ALTER TABLE name action, ...`, each action one DuckDB statement, run in order.
@@ -32,7 +36,7 @@ pub(crate) fn alter_table(
     let alter = understood(
         payload,
         "alter_table",
-        &["name", "actions", "columns_parenthesized"],
+        &["name", "actions", "columns_parenthesized", "partition"],
     )?;
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("alter_table")?;
@@ -40,6 +44,10 @@ pub(crate) fn alter_table(
     catalog.table(&name, "alter_table")?;
     catalog.lasting(&name, "alter_table")?;
     let actions = list(alter, "actions");
+    let partition = list(alter, "partition");
+    if !partition.is_empty() {
+        return partition_location(&name, partition, actions, (catalog, log));
+    }
     if actions.is_empty() {
         return Err(refused(
             "alter_table",
@@ -83,6 +91,46 @@ pub(crate) fn alter_table(
         written.push(sql);
     }
     Ok(written.join("; "))
+}
+
+/// `ALTER TABLE t PARTITION (c = value, ...) SET LOCATION 'path'` naming the table's own partition columns, which Databricks rejects for every Delta table, as each table of an effect case is; any other action on a partition is refused.
+fn partition_location(
+    table: &str,
+    partition: &[Value],
+    actions: &[Value],
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let [action] = actions else {
+        return Err(refused(
+            "alter_table",
+            "no rule converts an ALTER TABLE of a partition other than one SET LOCATION".to_owned(),
+        ));
+    };
+    if action.get(SET_LOCATION_ACTION).is_none() {
+        return Err(refused(
+            "alter_table",
+            "no rule converts an ALTER TABLE of a partition other than SET LOCATION".to_owned(),
+        ));
+    }
+    let relation = catalog.table(table, "alter_table")?;
+    for item in partition {
+        let column = match item.as_array().map(Vec::as_slice) {
+            Some([column, _]) => identifier(column)?,
+            _ => String::new(),
+        };
+        if !relation
+            .layout
+            .iter()
+            .any(|laid| laid.eq_ignore_ascii_case(&column))
+        {
+            return Err(refused_syntax(
+                PARTITION_LOCATION_KEY,
+                "no rule converts a partition spec naming other than the table's partition columns"
+                    .to_owned(),
+            ));
+        }
+    }
+    Ok(location_rejected(table, log))
 }
 
 /// `ADD COLUMN c type`, the statement form `form`: Databricks reads every existing row's new column as NULL, so a default or `NOT NULL`, which DuckDB would fill rows with, is refused. Its comment, which DuckDB is not told, relies on script_only_metadata.
@@ -251,6 +299,7 @@ fn rename_table(
     let rename = understood(payload, "rename_table", &["name"])?;
     unqualified(table, "rename_table")?;
     let target = plain_name(&identifier(field(rename, "name"))?, "rename_table")?;
+    catalog.unvolumed(&target, "rename_table")?;
     if catalog.defines(&target) {
         return Err(refused(
             "rename_table",

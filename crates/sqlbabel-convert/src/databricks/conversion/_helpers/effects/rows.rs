@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Relation, object_name, relation_sql, row_site, storable, stored,
 };
+use crate::databricks::conversion::_helpers::effects::statement_forms::insert_key;
 use crate::databricks::conversion::_helpers::expressions::dispatch::{
     expression, reads_lower_case,
 };
@@ -19,9 +20,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::constants::{
-    COUNT_COLUMN, DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE, FUNCTION_KIND,
-    INSERT_KEYWORD, INSERTED_ROWS_VARIABLE, KEYWORD_KIND, LOWER_CASE_READ, POSITIONAL_COLUMN,
-    REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND, TEMPORARY_WRITE_KIND,
+    COUNT_COLUMN, DEFAULT_KEYWORD, DEFAULT_KEYWORD_KIND, DELETE_KEYWORD, DML_RULE,
+    FILE_OUTPUT_REASON, FUNCTION_KIND, INSERT_KEYWORD, INSERTED_ROWS_VARIABLE, KEYWORD_KIND,
+    LOWER_CASE_READ, POSITIONAL_COLUMN, REPLACE_SOURCE, SELECT_GENERATORS, STAR_KIND,
+    TEMPORARY_WRITE_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 use crate::databricks::statement_keys::constants::PARTITION_SPEC_KEY;
@@ -75,6 +77,15 @@ pub(crate) fn insert(
         return Err(refused_syntax(
             PARTITION_SPEC_KEY,
             "no rule converts an INSERT into a partition spec".to_owned(),
+        ));
+    }
+    if payload
+        .get("directory")
+        .is_some_and(|directory| !directory.is_null())
+    {
+        return Err(refused_syntax(
+            insert_key(payload),
+            FILE_OUTPUT_REASON.to_owned(),
         ));
     }
     let insert = understood(
