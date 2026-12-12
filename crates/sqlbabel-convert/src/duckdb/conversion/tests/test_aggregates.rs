@@ -18,6 +18,11 @@ fn given_duckdb_aggregates_when_converted_to_bigquery_then_groups_and_filters_ke
             expected_sql: "SELECT g, SUM(x) AS r FROM input GROUP BY g HAVING COUNT(*) > 1 ORDER BY g",
         },
         ConvertTestCase {
+            description: "sum of a DECIMAL is NUMERIC's exact sum, which raises past 29 digits before the point where DuckDB's DECIMAL(38,s) does not",
+            query: "SELECT sum(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input",
+            expected_sql: "SELECT SUM(CAST(ordinal AS NUMERIC)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "FILTER keeps only the rows its condition holds for, NULL where it does not",
             query: "SELECT count(*) FILTER (WHERE x > 0) AS a, count(DISTINCT x) FILTER (WHERE x > 0) AS b FROM input",
             expected_sql: "SELECT COUNTIF(x > 0) AS a, COUNT(DISTINCT IF(x > 0, x, NULL)) AS b FROM input",
@@ -190,11 +195,6 @@ fn given_an_aggregate_whose_result_rows_could_differ_when_converted_then_it_is_r
             description: "quantile_disc of DOUBLE values, whose NaN DuckDB sorts last",
             query: "SELECT quantile_disc(d, 0.5) AS r FROM input",
             expected_reason: "no rule orders DOUBLE values",
-        },
-        RefuseTestCase {
-            description: "sum of a DECIMAL, which DuckDB types DECIMAL(38,s), wider than BigQuery's NUMERIC",
-            query: "SELECT sum(CAST(ordinal AS DECIMAL(15,2))) AS r FROM input",
-            expected_reason: "no rule converts sum of DECIMAL(15,2)",
         },
         RefuseTestCase {
             description: "avg of a DECIMAL with 5 places, whose count would have to stay below 1",

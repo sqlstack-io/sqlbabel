@@ -119,8 +119,8 @@ fn number_type(left: &Emitted, right: &Emitted, kind: &str) -> Result<DuckdbType
 
 /// The DECIMAL type DuckDB gives `operator` over two DECIMALs or integers.
 fn decimal_type(operator: Arithmetic, left: DuckdbType, right: DuckdbType) -> DuckdbType {
-    let (p1, s1) = decimal_width(left);
-    let (p2, s2) = decimal_width(right);
+    let (p1, s1) = left.as_decimal().unwrap_or((10, 0));
+    let (p2, s2) = right.as_decimal().unwrap_or((10, 0));
     let scale = s1.max(s2);
     let whole = (p1 - s1).max(p2 - s2);
     let (precision, scale) = match operator {
@@ -135,22 +135,10 @@ fn decimal_type(operator: Arithmetic, left: DuckdbType, right: DuckdbType) -> Du
     }
 }
 
-/// The precision and scale DuckDB gives an operand of DECIMAL arithmetic: an integer type's as many digits as its widest value, such as 19 for BIGINT.
-fn decimal_width(data_type: DuckdbType) -> (u8, u8) {
-    data_type
-        .as_decimal()
-        .or_else(|| {
-            let (low, high) = data_type.integer_range()?;
-            let widest = low.unsigned_abs().max(high.unsigned_abs());
-            Some((u8::try_from(widest.to_string().len()).map_or(38, |digits| digits.min(38)), 0))
-        })
-        .unwrap_or((10, 0))
-}
-
 /// Whether DuckDB keeps a DECIMAL product in 18 digits and raises past them: its operands' digits add up to more than 18, neither operand has more than 18 and the product has fewer than 18 places.
 fn narrow_product(left: DuckdbType, right: DuckdbType) -> bool {
-    let (p1, s1) = decimal_width(left);
-    let (p2, s2) = decimal_width(right);
+    let (p1, s1) = left.as_decimal().unwrap_or((10, 0));
+    let (p2, s2) = right.as_decimal().unwrap_or((10, 0));
     p1 + p2 > INT64_DECIMAL_WIDTH && p1.max(p2) <= INT64_DECIMAL_WIDTH && s1 + s2 < INT64_DECIMAL_WIDTH
 }
 
