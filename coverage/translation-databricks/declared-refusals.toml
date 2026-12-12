@@ -91,6 +91,18 @@ statements = [
 ]
 
 [[refused]]
+id = "to-date-pattern"
+refusal = "SBL0002"
+construct = "fn:TO_DATE"
+reason = "TO_DATE with a pattern, which Databricks reads by its datetime pattern letters under the session's time parser policy. The recorded case reads a single-digit month and day under yyyy-MM-dd and raises, as the policy the profile pins, CORRECTED, requires two digits; no rule reads Databricks's pattern letters on DuckDB, whose strptime accepts the single digits, so convert refuses TO_DATE with a pattern."
+receipts = [
+  "translation/transaction_session/legacy-time-parser-policy.s13.hand.toml#e001",
+]
+statements = [
+  "translation/transaction_session/legacy-time-parser-policy.s13.hand.toml#e001",
+]
+
+[[refused]]
 id = "alter-database-dbproperties"
 refusal = "SBL0002"
 construct = "syntax:stmt_alter_database"
