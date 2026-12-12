@@ -736,7 +736,7 @@ constructs = ["fn:RAND", "fn:RANDOM", "fn:RANDN", "fn:RANDSTR", "fn:UNIFORM"]
 replay = "warn"
 default = "allow"
 failure = "value"
-reason = "RAND, RANDOM, RANDN, RANDSTR and UNIFORM without a seed draw from DuckDB's generator over the range Databricks draws from: RAND and RANDOM a DOUBLE in [0, 1), RANDN a standard normal DOUBLE, RANDSTR letters and digits, and UNIFORM of integer bounds an integer between them inclusive, or of DOUBLE bounds a DOUBLE between them. The values differ from Databricks's, as Databricks's differ from run to run, with no error. A seeded draw, a bound or length that is no constant, and DECIMAL or FLOAT bounds are refused."
+reason = "RAND, RANDOM, RANDN, RANDSTR and UNIFORM without a seed draw from DuckDB's generator over the range Databricks draws from: RAND and RANDOM a DOUBLE in [0, 1), RANDN a standard normal DOUBLE, RANDSTR letters and digits, and UNIFORM of DOUBLE bounds a DOUBLE between them. The values differ from Databricks's, as Databricks's differ from run to run, with no error. A seeded draw, a bound or length that is no constant, integer UNIFORM bounds, whose drawn range no recording yet shows, and DECIMAL or FLOAT bounds are refused."
 
 # Recorded cases whose rows reach a loud known difference: the converted SQL raises where Databricks returned a value.
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.

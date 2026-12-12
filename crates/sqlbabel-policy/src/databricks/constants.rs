@@ -466,7 +466,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "Only draws without a seed convert, over the range Databricks draws from. A seeded \
              draw, which Databricks repeats on every row, is refused, and so is a bound or length \
-             that is not a constant.",
+             that is not a constant, or UNIFORM of two integer bounds, whose drawn range no \
+             recording yet shows.",
         ),
         fine_when: "The query needs only values drawn at random from the documented range.",
         wrong_when: "Something expects the exact values a Databricks run drew: DuckDB returns \

@@ -524,8 +524,6 @@ pub const RANDOM_DRAWS: &str = "random_draws";
 pub const RANDSTR_ALPHABET: &str = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 /// The longest RANDSTR a rule writes, as DuckDB builds the string from a list of its characters.
 pub const RANDSTR_MAX_LENGTH: i64 = 65536;
-/// The largest bound, and count of values, of an integer UNIFORM a rule writes: 2^53, below which a DOUBLE draw scaled to the range reaches every integer in it.
-pub const UNIFORM_MAX_RANGE: i64 = 1 << 53;
 /// The functions whose conversion of a count wider than INT raises beyond the epoch bound, relying on the divergence EPOCH_RANGE.
 pub const EPOCH_FUNCTIONS: &[&str] = &[
     "TIMESTAMP_SECONDS",

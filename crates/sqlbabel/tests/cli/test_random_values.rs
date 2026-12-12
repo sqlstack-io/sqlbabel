@@ -26,21 +26,6 @@ fn given_random_draws_without_a_seed_when_running_then_duckdb_draws_over_the_ran
             expected_value: "Boolean(true)",
         },
         ChainValueTestCase {
-            description: "UNIFORM of INT bounds is an INT reaching both bounds, given in either order",
-            sql: "SELECT typeof(uniform(1, 3)) || ' ' || min(uniform(1, 3)) || '-' || max(uniform(3, 1)) || ' ' || count(DISTINCT uniform(1, 3)) AS r FROM explode(sequence(1, 2000)) AS t(i)",
-            expected_value: r#"Text("int 1-3 3")"#,
-        },
-        ChainValueTestCase {
-            description: "UNIFORM of an INT and a BIGINT bound is a BIGINT",
-            sql: "SELECT typeof(uniform(10, 20L)) AS r",
-            expected_value: r#"Text("bigint")"#,
-        },
-        ChainValueTestCase {
-            description: "UNIFORM of a TINYINT and a negative INT bound is an INT between them",
-            sql: "SELECT typeof(uniform(7Y, -2)) AS r FROM explode(sequence(1, 2000)) AS t(i) GROUP BY ALL HAVING bool_and(uniform(7Y, -2) BETWEEN -2 AND 7)",
-            expected_value: r#"Text("int")"#,
-        },
-        ChainValueTestCase {
             description: "UNIFORM of DOUBLE bounds is a DOUBLE between them, as recorded",
             sql: "SELECT typeof(uniform(0.5D, 1.5D)) AS r FROM explode(sequence(1, 2000)) AS t(i) GROUP BY ALL HAVING bool_and(uniform(0.5D, 1.5D) BETWEEN 0.5D AND 1.5D)",
             expected_value: r#"Text("double")"#,
@@ -78,6 +63,13 @@ fn given_a_seeded_or_unknown_random_draw_when_converting_then_it_is_refused() {
             sql: "SELECT uniform(1, 1000, 7) AS r",
             flags: &["--dialect", "databricks"],
             mention: "no rule converts UNIFORM of (INT, INT, INT)",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "UNIFORM of integer bounds, which Spark truncates toward zero and no recording yet shows, is refused",
+            sql: "SELECT uniform(1, 1000) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "no rule converts UNIFORM of (INT, INT)",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {

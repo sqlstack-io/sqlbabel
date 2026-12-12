@@ -3,7 +3,7 @@
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
-    LAMBDA_ELEMENT, RANDSTR_ALPHABET, RANDSTR_MAX_LENGTH, UNIFORM_MAX_RANGE,
+    LAMBDA_ELEMENT, RANDSTR_ALPHABET, RANDSTR_MAX_LENGTH,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -60,30 +60,11 @@ fn randstr(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `UNIFORM(a, b)` of constant bounds: for integer bounds an integer of the wider type in the closed range between them, given in either order, each equally likely; for DOUBLE bounds, or one DOUBLE and one integer, `a + (b - a) * RAND()`.
+/// `UNIFORM(a, b)` of constant DOUBLE bounds, or one DOUBLE and one integer: `a + (b - a) * RAND()`, as Spark computes it. Integer bounds are refused: Spark casts that DOUBLE to the integer type, truncating toward zero, and no recording yet shows which integers Databricks draws.
 fn uniform(values: &[Emitted]) -> Option<Emitted> {
     let [low, high] = values else { return None };
     if low.data_type.is_integral() && high.data_type.is_integral() {
-        let (a, b) = (integer(low)?, integer(high)?);
-        let (least, most) = (a.min(b), a.max(b));
-        if least < -UNIFORM_MAX_RANGE || most > UNIFORM_MAX_RANGE {
-            return None;
-        }
-        let data_type = match integer_rank(low.data_type) >= integer_rank(high.data_type) {
-            true => low.data_type,
-            false => high.data_type,
-        };
-        let size = i128::from(most) - i128::from(least) + 1;
-        if size > i128::from(UNIFORM_MAX_RANGE) {
-            return None;
-        }
-        return Some(typed(
-            format!(
-                "CAST(CAST({least} AS BIGINT) + CAST(floor(random() * {size}) AS BIGINT) AS {})",
-                data_type.duckdb_name()
-            ),
-            data_type,
-        ));
+        return None;
     }
     let numeric = |value: &Emitted| {
         constant_number(value).is_some()
@@ -124,14 +105,4 @@ fn constant_number(value: &Emitted) -> Option<String> {
     let (whole, fraction) = digits.split_once('.').unwrap_or((digits, "0"));
     let decimal = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
     (sql != value.sql && decimal(whole) && decimal(fraction)).then(|| sql.to_owned())
-}
-
-/// The order of an integer type by width, which UNIFORM's result takes the wider of.
-fn integer_rank(data_type: DatabricksType) -> u8 {
-    match data_type {
-        DatabricksType::TinyInt => 1,
-        DatabricksType::SmallInt => 2,
-        DatabricksType::Int => 3,
-        _ => 4,
-    }
 }
