@@ -84,7 +84,7 @@ pub(crate) fn variant_call(
     }))
 }
 
-/// `VARIANT_GET(variant, path, type)` or, `trying`, TRY_VARIANT_GET, of a literal path of plain fields and indexes and a literal integer or STRING type: NULL where the path finds nothing or JSON null; an integer read as an integer type, raising for one outside it; a plain decimal, which Databricks holds as a DECIMAL, cast to an integer type by truncating toward zero; a string of a whole number inside an integer type read as that number; a string read as STRING; a whole number or plain decimal read as a DOUBLE, correctly rounded as Databricks converts the DECIMAL it holds a plain decimal as; a boolean read as BOOLEAN; a whole number or plain decimal read as a DECIMAL, rounded half away from zero to its scale as Databricks rounds it, raising Databricks's invalid-cast error where it overflows the precision or for an object or array, or NULL when trying. A string without digits, an object or an array cast to an integer type raises Databricks's invalid-cast error, or is NULL when trying; any other value raises, as no recording shows how Databricks casts it. An array read as an ARRAY of an integer type, STRING, DOUBLE or BOOLEAN has each element read so, a JSON null element NULL; any other value read as an ARRAY raises, as no recording shows how Databricks casts it.
+/// `VARIANT_GET(variant, path, type)` or, `trying`, TRY_VARIANT_GET, of a literal path of plain fields and indexes and a literal integer or STRING type: NULL where the path finds nothing or JSON null; an integer read as an integer type, raising for one outside it; a plain decimal, which Databricks holds as a DECIMAL, cast to an integer type by truncating toward zero; a string of a whole number inside an integer type read as that number; a string read as STRING, and an object or array as its JSON text, as TO_JSON writes a VARIANT; a whole number or plain decimal read as a DOUBLE, correctly rounded as Databricks converts the DECIMAL it holds a plain decimal as; a boolean read as BOOLEAN; a whole number or plain decimal read as a DECIMAL, rounded half away from zero to its scale as Databricks rounds it, raising Databricks's invalid-cast error where it overflows the precision or for an object or array, or NULL when trying. A string without digits, an object or an array cast to an integer type raises Databricks's invalid-cast error, or is NULL when trying; any other value raises, as no recording shows how Databricks casts it. An array read as an ARRAY of an integer type, STRING, DOUBLE or BOOLEAN has each element read so, a JSON null element NULL; any other value read as an ARRAY raises, as no recording shows how Databricks casts it. Any value read as VARIANT is the value found, JSON null kept as a VARIANT null.
 fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value, path, target] = args else {
         return Err(refused_function(
@@ -132,6 +132,7 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
                 | DatabricksType::Double
                 | DatabricksType::Boolean
                 | DatabricksType::Decimal { .. }
+                | DatabricksType::Variant
         )
     {
         return Err(refused_function(
@@ -152,7 +153,6 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
     let value = expression(value, site)?;
     variant_operand(name, &value)?;
     site.log.divergence(JSON_FIDELITY, &format!("fn:{name}"));
-    let trying = name == TRY_VARIANT_GET_NAME;
     let d = LAMBDA_DOCUMENT;
     let found = match steps.as_str() {
         "$" => d.to_owned(),
@@ -165,14 +165,15 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
             format!(
                 "CASE WHEN {found} IS NULL OR {kind} = 'NULL' THEN NULL \
                  WHEN {kind} = 'ARRAY' THEN list_transform(json_extract({found}, '$[*]'), lambda {e}: {}) ELSE {} END",
-                value_read(name, e, element.scalar(), trying),
+                value_read(name, e, element.scalar(), site.log),
                 raised(&format!(
                     "{JSON_FIDELITY}: {name} of a value other than an array, which no recording shows Databricks casting to {}",
                     data_type.name()
                 ))
             )
         }
-        _ => value_read(name, &found, data_type, trying),
+        DatabricksType::Variant => found,
+        _ => value_read(name, &found, data_type, site.log),
     };
     Ok(typed(
         format!(
@@ -184,8 +185,9 @@ fn variant_get(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Re
     ))
 }
 
-/// The JSON value `found` read as `data_type`, as [`variant_get`] reads it: NULL for nothing or JSON null.
-fn value_read(name: &str, found: &str, data_type: DatabricksType, trying: bool) -> String {
+/// The JSON value `found` read as `data_type`, as [`variant_get`] reads it for `name`, TRY_VARIANT_GET reading NULL where VARIANT_GET raises the invalid-cast error: NULL for nothing or JSON null.
+fn value_read(name: &str, found: &str, data_type: DatabricksType, log: &ProvenanceLog) -> String {
+    let trying = name == TRY_VARIANT_GET_NAME;
     let decimal = matches!(data_type, DatabricksType::Decimal { .. });
     let text = format!("json_extract_string({found}, '$')");
     let kind = format!("json_type({found})");
@@ -203,8 +205,10 @@ fn value_read(name: &str, found: &str, data_type: DatabricksType, trying: bool) 
     let read = match data_type {
         DatabricksType::String => format!(
             "CASE WHEN {kind} = 'VARCHAR' THEN {text} \
-             WHEN {kind} IN ('BIGINT', 'UBIGINT') THEN {text} ELSE {} END",
-            unsure("a value other than a string or a whole number")
+             WHEN {kind} IN ('BIGINT', 'UBIGINT') THEN {text} \
+             WHEN {kind} IN ('OBJECT', 'ARRAY') THEN {} ELSE {} END",
+            variant_text(found, log),
+            unsure("a value other than a string, a whole number, an object or an array")
         ),
         DatabricksType::Double => format!(
             "CASE WHEN {kind} IN ('BIGINT', 'UBIGINT') \

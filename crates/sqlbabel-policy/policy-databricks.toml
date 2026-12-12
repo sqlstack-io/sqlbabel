@@ -214,6 +214,26 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
 
 [[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<key: STRING NOT NULL, value: INT>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of each struct as a JSON object of its fields' text in declared order, a NULL field or element as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<x1: INT>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of each struct as a JSON object of its fields' text in declared order, a NULL field or element as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<x1: STRING>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of each struct as a JSON object of its fields' text in declared order, a NULL field or element as null."
+
+[[comparator.type_equality]]
+snowflake = "ARRAY<STRUCT<x1: INT, x2: STRING>>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON list of each struct as a JSON object of its fields' text in declared order, a NULL field or element as null."
+
+[[comparator.type_equality]]
 snowflake = "STRUCT<x1: INT NOT NULL>"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
@@ -521,13 +541,14 @@ native_errors = ["Invalid Input Error: the total is too large for an exact DOUBL
 
 # COLLECT_LIST and ARRAY_AGG follow Snowflake's array_agg_order: Spark documents collect_list as
 # non-deterministic, its order depending on the order rows arrive after a shuffle.
+# COLLECT_SET returns its distinct values in the order of its hash set.
 
 [divergences.collect_list_order]
-constructs = ["fn:COLLECT_LIST", "fn:ARRAY_AGG"]
+constructs = ["fn:COLLECT_LIST", "fn:COLLECT_SET", "fn:ARRAY_AGG"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "COLLECT_LIST and ARRAY_AGG return their non-NULL values in the order rows arrive, which neither engine defines. Passed straight into SIZE, CARDINALITY, ARRAY_SIZE, ARRAY_MAX, ARRAY_MIN, SORT_ARRAY or ARRAY_SORT without a comparator, whose results no order changes, the converted SQL returns the array unchecked; anywhere else it returns the array where it holds at most one distinct value, and raises otherwise. The failure is loud, never a wrong value."
+reason = "COLLECT_LIST and ARRAY_AGG return their non-NULL values in the order rows arrive, and COLLECT_SET its distinct non-NULL values in the order of its hash set, which neither engine defines. Passed straight into SIZE, CARDINALITY, ARRAY_SIZE, ARRAY_MAX, ARRAY_MIN, SORT_ARRAY or ARRAY_SORT without a comparator, whose results no order changes, the converted SQL returns the array unchecked; anywhere else it returns the array where it holds at most one distinct value, and raises otherwise. The failure is loud, never a wrong value."
 
 # FIRST, FIRST_VALUE, LAST and LAST_VALUE as aggregates return the value of the first or last row
 # to arrive, which neither engine defines.
@@ -772,6 +793,10 @@ reason = "RAND, RANDOM, RANDN, RANDSTR and UNIFORM without a seed draw from Duck
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]
 "translation/functions/approx-top-k.big.hand.toml#p001" = "top_k_cutoff"
+"translation/functions/collect-set.np.hand.toml#p001" = "collect_list_order"
+"translation/functions/collect-set.np.hand.toml#p002" = "collect_list_order"
+"translation/functions/collect-set.toml#t002_types_2" = "collect_list_order"
+"translation/functions/collect-set.toml#t003_types_3" = "collect_list_order"
 "translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"

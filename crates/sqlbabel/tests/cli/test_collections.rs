@@ -1,0 +1,106 @@
+use crate::helpers::{convert_outcome, databricks_column, run_convert};
+use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase};
+
+#[test]
+fn given_databricks_subscripts_map_dots_collected_sets_and_collection_json_when_running_then_duckdb_returns_what_databricks_returns()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "an array subscript by a BIGINT counts from 0, as by an INT",
+            sql: "SELECT x1[x2] AS r FROM VALUES (array(3, 1, 2), CAST(2 AS BIGINT)) AS input(x1, x2)",
+            expected_value: "Int(2)",
+        },
+        ChainValueTestCase {
+            description: "a STRING-keyed map subscript by an INT reads the key the INT's text spells, NULL for a key the map lacks",
+            sql: "SELECT m[x] AS r FROM VALUES (1, map('1', 10, 'b', 2), 1), (2, map('a', 1), 0) AS input(ordinal, m, x) ORDER BY ordinal",
+            expected_value: "Int(10), Null",
+        },
+        ChainValueTestCase {
+            description: "a dot on a STRING-keyed map reads the key the identifier spells, NULL for a key the map lacks",
+            sql: "SELECT map('three', x1).three AS a, map('three', x1).four AS b FROM VALUES (3) AS input(x1)",
+            expected_value: "Int(3)",
+        },
+        ChainValueTestCase {
+            description: "COLLECT_SET of one distinct value besides NULLs returns it once",
+            sql: "SELECT collect_set(x1) AS r FROM VALUES ('x'), ('x'), (NULL) AS input(x1)",
+            expected_value: r#"Text("[\"x\"]")"#,
+        },
+        ChainValueTestCase {
+            description: "COLLECT_SET over no rows is the empty array",
+            sql: "SELECT collect_set(x1) AS r FROM VALUES (1) AS input(x1) WHERE x1 > 5",
+            expected_value: r#"Text("[]")"#,
+        },
+        ChainValueTestCase {
+            description: "SIZE of COLLECT_SET counts the distinct values whatever their order",
+            sql: "SELECT size(collect_set(x1)) AS r FROM VALUES (1), (2), (2), (NULL) AS input(x1)",
+            expected_value: "Int(2)",
+        },
+        ChainValueTestCase {
+            description: "TO_JSON of an array of structs writes each struct's JSON without its NULL fields",
+            sql: "SELECT to_json(array(named_struct('p', x1, 'q', NULL), named_struct('p', CAST(NULL AS INT), 'q', NULL))) AS r \
+                  FROM VALUES (4) AS input(x1)",
+            expected_value: r#"Text("[{\"p\":4},{}]")"#,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_subscripts_and_collected_sets_whose_result_no_rule_reproduces_when_running_then_duckdb_raises()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "an array subscript by a BIGINT past the array's end raises as by an INT",
+            sql: "SELECT x1[x2] AS r FROM VALUES (array(3, 1, 2), CAST(3 AS BIGINT)) AS input(x1, x2)",
+            expected_mention: "the index is outside the array",
+        },
+        RunErrorTestCase {
+            description: "an array subscript by a BIGINT outside INT, which Databricks narrows to INT, raises",
+            sql: "SELECT x1[x2] AS r FROM VALUES (array(3, 1, 2), CAST(4294967296 AS BIGINT)) AS input(x1, x2)",
+            expected_mention: "no rule reads an array index outside INT",
+        },
+        RunErrorTestCase {
+            description: "COLLECT_SET of several distinct values, whose order Databricks does not define, raises",
+            sql: "SELECT collect_set(x1) AS r FROM VALUES ('a'), ('b') AS input(x1)",
+            expected_mention: "collect_list_order",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_subscript_of_a_scalar_when_converting_then_convert_refuses_it_as_databricks_rejects_it()
+ {
+    let test_cases = [ConvertTestCase {
+        description: "a subscript of a STRING, which Databricks rejects",
+        sql: "SELECT x1[0] AS r FROM VALUES ('x') AS input(x1)",
+        flags: &["--dialect", "databricks"],
+        mention: "error[SBL0003]",
+        expected_outcome: convert_outcome(1, false),
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}

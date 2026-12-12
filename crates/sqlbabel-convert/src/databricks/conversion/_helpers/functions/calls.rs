@@ -10,7 +10,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::policy::constants::{ANY_VALUE_CHOICE, DATABRICKS_SESSION_ZONE, ESTIMATE};
 
 use crate::databricks::clocks::constants::{
-    BARE_CLOCK_NAMES, CURRENT_TIMEZONE_NAME, DUCKDB_SESSION_ZONE, SESSION_ZONE_READERS,
+    BARE_CLOCK_NAMES, CLOCK_PRECISION_ERROR, CURRENT_TIMEZONE_NAME, DUCKDB_SESSION_ZONE,
+    MICROSECOND_DIGITS, SESSION_ZONE_READERS,
 };
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
@@ -22,6 +23,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, narrowed_arguments, text_arguments,
 };
+use crate::databricks::conversion::_helpers::functions::arrays::arrays_zip;
 use crate::databricks::conversion::_helpers::functions::documents::document_call;
 use crate::databricks::conversion::_helpers::functions::estimates::{
     approx_percentile, approx_top_k,
@@ -169,6 +171,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             format!("{name} is no aggregate DISTINCT applies to"),
         )),
         "CONCAT" => concat(args, site),
+        "ARRAYS_ZIP" => arrays_zip(&name, args, site),
         "SEARCH" => search(&name, args, false, site),
         "ISEARCH" => search(&name, args, true, site),
         IDENTIFIER_NAME => match args {
@@ -217,6 +220,15 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                     ),
                 )
             })
+        }
+        "NOW" | "CURRENT_TIMESTAMP"
+            if matches!(
+                arguments(args, site)?.as_slice(),
+                [precision] if matches!(&precision.literal, Some(Literal::Number(digits))
+                    if digits.parse::<u32>().is_ok_and(|digits| digits < MICROSECOND_DIGITS))
+            ) =>
+        {
+            Err(outside_function(&name, CLOCK_PRECISION_ERROR.to_owned()))
         }
         "GROUPING" | "GROUPING_ID" => grouping(&name, args, site),
         COUNTER_DIFF_NAME => {
@@ -693,26 +705,32 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ),
             T::Double,
         )),
-        ("COLLECT_LIST" | "ARRAY_AGG", data_type) if !distinct => Element::of(data_type)
-            .filter(|element| !element.is_float())
-            .map(|element| {
-                let list = DatabricksType::Array(element).duckdb_name();
-                let x = &value.sql;
-                let collected = format!(
-                    "coalesce(list({x}) FILTER (WHERE {x} IS NOT NULL), CAST([] AS {list}))"
-                );
-                let sql = match free {
-                    true => collected,
-                    false => {
-                        site.log.divergence(COLLECT_ORDER, &format!("fn:{name}"));
-                        format!(
-                            "(CASE WHEN count(DISTINCT {x}) > 1 THEN {raise} ELSE {collected} END)",
-                            raise = raised(COLLECT_ORDER_ERROR)
-                        )
-                    }
-                };
-                typed(sql, T::Array(element))
-            }),
+        ("COLLECT_LIST" | "ARRAY_AGG" | "COLLECT_SET", data_type) if !distinct => Element::of(
+            data_type,
+        )
+        .filter(|element| !element.is_float())
+        .map(|element| {
+            let list = DatabricksType::Array(element).duckdb_name();
+            let x = &value.sql;
+            let once = match name {
+                "COLLECT_SET" => "DISTINCT ",
+                _ => "",
+            };
+            let collected = format!(
+                "coalesce(list({once}{x}) FILTER (WHERE {x} IS NOT NULL), CAST([] AS {list}))"
+            );
+            let sql = match free {
+                true => collected,
+                false => {
+                    site.log.divergence(COLLECT_ORDER, &format!("fn:{name}"));
+                    format!(
+                        "(CASE WHEN count(DISTINCT {x}) > 1 THEN {raise} ELSE {collected} END)",
+                        raise = raised(COLLECT_ORDER_ERROR)
+                    )
+                }
+            };
+            typed(sql, T::Array(element))
+        }),
         ("BOOL_AND" | "EVERY" | "BOOL_OR" | "SOME" | "ANY", T::Boolean) => {
             Some(typed(call, T::Boolean))
         }

@@ -15,6 +15,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 };
 use crate::databricks::conversion::_helpers::expressions::patterns::{like, trim};
 use crate::databricks::conversion::_helpers::expressions::windows::window;
+use crate::databricks::conversion::_helpers::functions::arrays::known;
 use crate::databricks::conversion::_helpers::functions::calls::{call, within_group};
 use crate::databricks::conversion::_helpers::functions::dates::extract;
 use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
@@ -27,12 +28,12 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, ARITHMETIC_RULE, BINARY_COLLATION, COLLATION_KIND, COLUMN_RULE,
-    FUNCTION_KIND, INDEX_RULE, JSON_EXTRACT_KIND, LOWER_CASE_READ, MAP_DOT_KIND,
+    FUNCTION_KIND, INDEX_RULE, JSON_EXTRACT_KIND, LOWER_CASE_READ, MAP_DOT_KIND, MAP_RULE,
     NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_EVALUATED_RECORDED, NULL_FIRST_RECORDED,
     NULL_FIRST_SUMMARY_RECORDED, NULL_FOLDED_OPERATORS, NULL_FOLDED_RECORDED, NULL_OPERAND_REASON,
     STRUCT_RULE, SUBQUERY_KINDS, WINDOW_KIND,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 
 /// `node` as DuckDB SQL with its Databricks type, or the refusal of the first unhandled part.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -342,6 +343,15 @@ fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let value = expression(field(subscript, "this"), site)?;
     let index = expression(field(subscript, "index"), site)?;
     let _rule = site.log.rule(INDEX_RULE);
+    if !value.data_type.is_nested() && value.data_type != DatabricksType::Null {
+        return Err(outside(
+            "subscript",
+            format!(
+                "Databricks rejects a subscript of a {}: it extracts only from an array, map or struct",
+                value.data_type.name()
+            ),
+        ));
+    }
     subscripted(&value, &index).ok_or_else(|| {
         refused(
             "subscript",
@@ -354,11 +364,20 @@ fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     })
 }
 
-/// `value.field` of a struct: the one field whose name matches in any case, as Databricks resolves it. A dot on a MAP, which reads the value for a key, is refused as the map dot.
+/// `value.field` of a struct: the one field whose name matches in any case, as Databricks resolves it; or `map.key` of a STRING-keyed map, the value for the key the identifier spells, NULL for a key it lacks. A dot on any other map is refused as the map dot.
 fn field_access(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let dot = understood(payload, "dot", &["this", "field"])?;
     let value = expression(field(dot, "this"), site)?;
     let name = identifier(field(dot, "field"))?;
+    if let DatabricksType::Map(Element::String, entry) = value.data_type
+        && let Some(entry) = known(entry)
+    {
+        let _rule = site.log.rule(MAP_RULE);
+        return Ok(typed(
+            format!("map_extract_value({}, {})", value.sql, quoted_text(&name)),
+            entry.scalar(),
+        ));
+    }
     let _rule = site.log.rule(STRUCT_RULE);
     let DatabricksType::Struct(fields) = value.data_type else {
         let kind = match value.data_type {

@@ -337,6 +337,7 @@ pub const WHOLE_AGGREGATES: &[&str] = &[
     "TRY_AVG",
     "MEDIAN",
     "COLLECT_LIST",
+    "COLLECT_SET",
     "ARRAY_AGG",
     "VAR_POP",
     "VAR_SAMP",
@@ -346,11 +347,10 @@ pub const WHOLE_AGGREGATES: &[&str] = &[
     "STD",
     "STDDEV_POP",
 ];
-/// The divergence of COLLECT_LIST and ARRAY_AGG, whose element order neither engine defines.
+/// The divergence of COLLECT_LIST, COLLECT_SET and ARRAY_AGG, whose element order neither engine defines.
 pub const COLLECT_ORDER: &str = "collect_list_order";
-/// What COLLECT_LIST or ARRAY_AGG raises for several distinct values where their order could show.
-pub const COLLECT_ORDER_ERROR: &str =
-    "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
+/// What COLLECT_LIST, COLLECT_SET or ARRAY_AGG raises for several distinct values where their order could show.
+pub const COLLECT_ORDER_ERROR: &str = "collect_list_order: COLLECT_LIST, COLLECT_SET or ARRAY_AGG of several distinct values in no defined order";
 /// The divergence of a schema's or catalog's comment and an informational key, which DuckDB is not told and only the script's own statements read.
 pub const SCRIPT_ONLY_METADATA: &str = "script_only_metadata";
 /// The construct of `CREATE VIEW`, whose column comments rely on SCRIPT_ONLY_METADATA.
@@ -602,6 +602,9 @@ pub const SLICE_START_ERROR: &str = "the slice start is 0, as the first element 
 pub const SLICE_LENGTH_ERROR: &str = "the slice length is negative";
 /// What a raise for an index past either end of an array says after the rejected-argument fragment.
 pub const INDEX_BOUNDS_ERROR: &str = "the index is outside the array";
+/// What an array subscript raises for a BIGINT index outside INT, which Databricks narrows to INT and no recording shows.
+pub const BIGINT_INDEX_ERROR: &str =
+    "no rule reads an array index outside INT, which Databricks narrows to an INT";
 /// What a raise for vectors of unequal dimensions says after the rejected-argument fragment, as VECTOR_DIMENSION_MISMATCH.
 pub const VECTOR_DIMENSION_ERROR: &str = "the vectors have different dimensions";
 /// How many products Databricks adds left to right into one block before adding the block to a vector sum.
@@ -1567,6 +1570,7 @@ pub const INT_SPAN: u64 = 4_294_967_296;
 /// The aggregates converted, with the DuckDB function computing each.
 pub const AGGREGATES: &[(&str, &str)] = &[
     ("COLLECT_LIST", "list"),
+    ("COLLECT_SET", "list"),
     ("ARRAY_AGG", "list"),
     ("COUNT", "count"),
     (APPROX_COUNT_DISTINCT_NAME, "count"),

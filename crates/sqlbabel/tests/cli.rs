@@ -18,6 +18,8 @@ mod test_case_subject;
 mod test_charsets_and_column_patterns;
 #[path = "cli/test_check.rs"]
 mod test_check;
+#[path = "cli/test_collections.rs"]
+mod test_collections;
 #[path = "cli/test_compare.rs"]
 mod test_compare;
 #[path = "cli/test_convert.rs"]

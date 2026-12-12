@@ -10,10 +10,10 @@ use crate::databricks::conversion::_helpers::functions::arrays::{
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::support::typing::same_cast;
 use crate::databricks::conversion::constants::{
-    INDEX_BOUNDS_ERROR, INDEX_ZERO_ERROR, INSERT_LENGTH_ERROR, LAMBDA_ELEMENT, MAX_ARRAY_LENGTH,
-    SLICE_LENGTH_ERROR, SLICE_START_ERROR,
+    BIGINT_INDEX_ERROR, INDEX_BOUNDS_ERROR, INDEX_ZERO_ERROR, INSERT_LENGTH_ERROR, LAMBDA_ELEMENT,
+    MAX_ARRAY_LENGTH, SLICE_LENGTH_ERROR, SLICE_START_ERROR,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
 /// The rewrite of the indexing function `name`, `None` when no rewrite handles it.
 pub(crate) fn index_rewrite(name: &str) -> Option<Rewrite> {
@@ -173,30 +173,41 @@ fn elt(values: &[Emitted]) -> Option<Emitted> {
     Some(typed(sql, DatabricksType::String))
 }
 
-/// `a[i]` of an array, counting from 0 and raising past either end as Databricks does, or `m[k]` of a map, NULL for a key it lacks; `None` outside those.
+/// `a[i]` of an array by an integer up to INT, or by a BIGINT inside INT's range, counting from 0 and raising past either end as Databricks does, or `m[k]` of a map, NULL for a key it lacks, an integer key of a STRING-keyed map read as its decimal text; `None` outside those.
 pub(crate) fn subscripted(value: &Emitted, index: &Emitted) -> Option<Emitted> {
     match value.data_type {
         DatabricksType::Array(element) => {
             let element = known(element)?;
-            small_index(index)?;
+            let (a, i) = (&value.sql, &index.sql);
+            let narrowed = match index.data_type {
+                DatabricksType::BigInt => format!(
+                    "WHEN {i} NOT BETWEEN -2147483648 AND 2147483647 THEN error('{BIGINT_INDEX_ERROR}') "
+                ),
+                _ => {
+                    small_index(index)?;
+                    String::new()
+                }
+            };
             Some(typed(
                 format!(
-                    "CASE WHEN {a} IS NULL OR {i} IS NULL THEN NULL \
+                    "CASE WHEN {a} IS NULL OR {i} IS NULL THEN NULL {narrowed}\
                      WHEN {i} < 0 OR {i} >= len({a}) THEN error('{ARGUMENT_REJECTED}: {INDEX_BOUNDS_ERROR}') \
-                     ELSE list_extract({a}, {i} + 1) END",
-                    a = value.sql,
-                    i = index.sql
+                     ELSE list_extract({a}, {i} + 1) END"
                 ),
                 element.scalar(),
             ))
         }
         DatabricksType::Map(key, entry) => {
             let (key, entry) = (known(key)?, known(entry)?);
-            if index.data_type != key.scalar() {
-                return None;
-            }
+            let key_sql = match (key, index.data_type) {
+                (key, data_type) if data_type == key.scalar() => index.sql.clone(),
+                (Element::String, data_type) if data_type.is_integral() => {
+                    format!("CAST({} AS VARCHAR)", index.sql)
+                }
+                _ => return None,
+            };
             Some(typed(
-                format!("map_extract_value({}, {})", value.sql, index.sql),
+                format!("map_extract_value({}, {key_sql})", value.sql),
                 entry.scalar(),
             ))
         }
