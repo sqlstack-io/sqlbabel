@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::duckdb::conversion::_helpers::expressions::aggregates::holds_aggregate;
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
 use crate::duckdb::conversion::_helpers::queries::query::{constant_relation, fixture_cte, query};
+use crate::duckdb::conversion::_helpers::queries::set_operations::zero_signs_kept;
 use crate::duckdb::conversion::_helpers::queries::table_functions::table_function;
 use crate::duckdb::conversion::_helpers::support::scope::{Columns, Scope, Site, Source};
 use crate::duckdb::conversion::_helpers::support::text::quoted;
@@ -156,6 +157,7 @@ fn recursive_cte(
             "the recursive CTE's step returns other types than its first term, which DuckDB casts to".to_owned(),
         ));
     }
+    zero_signs_kept("cte", &columns)?;
     log.divergence(RECURSION_DIVERGENCE, "with");
     Ok((
         format!("{} AS ({first_sql} UNION ALL {step_sql})", quoted(&name)),
@@ -611,7 +613,7 @@ fn on(
     }
 }
 
-/// `VALUES` rows of typed constants as BigQuery `SELECT`s joined by `UNION ALL`, their columns named `col0`, `col1`, ... as DuckDB names them unless a column list names them.
+/// `VALUES` rows of typed constants as [`constant_relation`] writes them, their columns named `col0`, `col1`, ... as DuckDB names them unless a column list names them.
 pub(crate) fn values(
     payload: &Value,
     (log, options): (&ProvenanceLog, DuckdbOptions),
@@ -658,8 +660,8 @@ pub(crate) fn values(
     if !constant {
         return Err(refusal);
     }
-    let (selects, scope) = constant_relation(&names, &rows, &refusal)?;
-    Ok((selects.join(" UNION ALL "), scope.columns))
+    let (sql, scope) = constant_relation(&names, &rows, &refusal)?;
+    Ok((sql, scope.columns))
 }
 
 /// The names a list of identifiers gives.

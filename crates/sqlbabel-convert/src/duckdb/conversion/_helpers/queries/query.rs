@@ -527,7 +527,7 @@ fn keyed(
     Ok((keys.join(", "), emitted))
 }
 
-/// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)`, as BigQuery reads it, and the relation it defines.
+/// The input fixture's CTE `input AS (SELECT 1 AS ordinal, CAST(v AS T) AS x1 UNION ALL ...)` as BigQuery reads it, its rows written as [`constant_relation`] writes them, and the relation it defines.
 pub(crate) fn fixture_cte(
     cte: &Value,
     log: &ProvenanceLog,
@@ -569,9 +569,9 @@ pub(crate) fn fixture_cte(
         }
         rows.push(row);
     }
-    let (selects, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
+    let (sql, scope) = constant_relation(&names, &rows, &not_fixture(&name))?;
     Ok((
-        format!("{} AS ({})", quoted(&name), selects.join(" UNION ALL ")),
+        format!("{} AS ({sql})", quoted(&name)),
         Scope {
             relation: Some(name),
             ..scope
@@ -579,12 +579,12 @@ pub(crate) fn fixture_cte(
     ))
 }
 
-/// Rows of typed constants as BigQuery `SELECT`s, the first naming the columns `names`, and the relation they make, or `refusal` where a column holds two types, no typed value, or no cell in some row.
+/// Rows of typed constants as the BigQuery query reading them, its columns named `names`, and the relation they make, or `refusal` where a column holds two types, no typed value, or no cell in some row. One row is a `SELECT` of its constants; more are `UNNEST` of an array of STRUCTs, which BigQuery keeps row by row, where it would fold a `UNION ALL` of `SELECT`s and merge equal constants across them, 0.0 with -0.0.
 pub(crate) fn constant_relation(
     names: &[String],
     rows: &[Vec<Emitted>],
     refusal: &Refusal,
-) -> Result<(Vec<String>, Scope), Refusal> {
+) -> Result<(String, Scope), Refusal> {
     let width = names.len();
     if width == 0 || rows.iter().any(|row| row.len() != width) {
         return Err(refusal.clone());
@@ -619,11 +619,18 @@ pub(crate) fn constant_relation(
         }
         columns.push((column.clone(), data_type));
     }
-    let selects: Vec<String> = rows
+    let cells: Vec<String> = rows
         .iter()
         .enumerate()
-        .map(|(index, row)| fixture_select(index, row, &columns))
+        .map(|(index, row)| row_cells(index, row, &columns))
         .collect();
+    let sql = match cells.as_slice() {
+        [only] => format!("SELECT {only}"),
+        _ => format!(
+            "SELECT * FROM UNNEST([STRUCT({})])",
+            cells.join("), STRUCT(")
+        ),
+    };
     let scope = Scope {
         columns,
         never_null,
@@ -631,7 +638,7 @@ pub(crate) fn constant_relation(
         structs,
         ..Scope::default()
     };
-    Ok((selects, scope))
+    Ok((sql, scope))
 }
 
 /// The `SELECT`s a `UNION ALL` chain joins, in order.
@@ -657,8 +664,8 @@ fn union_rows(node: &Value) -> Result<Vec<&Value>, Refusal> {
     }
 }
 
-/// One fixture row as a `SELECT` of its constants, the first row naming the columns.
-fn fixture_select(index: usize, row: &[Emitted], columns: &Columns) -> String {
+/// One row's constants, comma-separated, the first row naming the columns.
+fn row_cells(index: usize, row: &[Emitted], columns: &Columns) -> String {
     let cells: Vec<String> = row
         .iter()
         .zip(columns)
@@ -676,7 +683,7 @@ fn fixture_select(index: usize, row: &[Emitted], columns: &Columns) -> String {
             }
         })
         .collect();
-    format!("SELECT {}", cells.join(", "))
+    cells.join(", ")
 }
 
 /// The fields every STRUCT cell of column `index` has, with no SQL; `None` where two differ or a field holds no type.

@@ -5,7 +5,7 @@ use crate::duckdb::conversion::tests::test_types::{ConvertTestCase, RefuseTestCa
 /// Two DOUBLE lists, the second NULL in one row; two DOUBLE[3] arrays, the second NULL in one row; and an INTEGER list.
 const FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, CAST([1.0, 2.0] AS DOUBLE[]) AS p, CAST([3.0, 4.0] AS DOUBLE[]) AS q, CAST([1.0, 2.0, 3.0] AS DOUBLE[3]) AS a, CAST([2.0, 0.0, 1.0] AS DOUBLE[3]) AS b, CAST([1, 2] AS INTEGER[]) AS k UNION ALL SELECT 2, CAST([0.5] AS DOUBLE[]), CAST(NULL AS DOUBLE[]), CAST([0.0, 0.0, 0.0] AS DOUBLE[3]), CAST(NULL AS DOUBLE[3]), CAST([3] AS INTEGER[])) ";
 /// The fixture as BigQuery SQL.
-const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT 1 AS ordinal, [1.0, 2.0] AS p, [3.0, 4.0] AS q, [1.0, 2.0, 3.0] AS a, [2.0, 0.0, 1.0] AS b, [1, 2] AS k UNION ALL SELECT 2, [0.5], CAST(NULL AS ARRAY<FLOAT64>), [0.0, 0.0, 0.0], CAST(NULL AS ARRAY<FLOAT64>), [3]) ";
+const BIGQUERY_FIXTURE: &str = "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, [1.0, 2.0] AS p, [3.0, 4.0] AS q, [1.0, 2.0, 3.0] AS a, [2.0, 0.0, 1.0] AS b, [1, 2] AS k), STRUCT(2, [0.5], CAST(NULL AS ARRAY<FLOAT64>), [0.0, 0.0, 0.0], CAST(NULL AS ARRAY<FLOAT64>), [3])])) ";
 /// The raise where an element is NULL.
 const NULL_ELEMENT: &str =
     "ERROR('Invalid Input Error: a vector function argument can not contain NULL values')";

@@ -431,7 +431,7 @@ fn given_duckdb_joins_ctes_and_values_when_converted_to_bigquery_then_they_read_
         ConvertTestCase {
             description: "VALUES rows of constants, columns named col0, col1 unless a list names them",
             query: "SELECT * FROM (VALUES (1, 'a'), (2, NULL)) v (n)",
-            expected_sql: "SELECT v.n, v.col1 FROM (SELECT 1 AS n, 'a' AS col1 UNION ALL SELECT 2, CAST(NULL AS STRING)) AS v",
+            expected_sql: "SELECT v.n, v.col1 FROM (SELECT * FROM UNNEST([STRUCT(1 AS n, 'a' AS col1), STRUCT(2, CAST(NULL AS STRING))])) AS v",
         },
     ];
     for test_case in test_cases {
@@ -590,6 +590,11 @@ fn given_a_recursive_cte_bigquery_rejects_when_converted_then_it_is_refused() {
             description: "a step of another type than the first term",
             query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT 1 UNION ALL SELECT CAST(n + 1 AS BIGINT) FROM r WHERE n < 4) SELECT n FROM r",
             expected_reason: "other types than its first term",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE counter, as the first term and each step are branches of a UNION ALL whose zeros BigQuery may merge",
+            query: "WITH RECURSIVE input AS (SELECT 1 AS ordinal), r(n) AS (SELECT CAST(1 AS DOUBLE) UNION ALL SELECT n + 1 FROM r WHERE n < 4) SELECT n FROM r",
+            expected_reason: "holding zeros of both signs",
         },
         RefuseTestCase {
             description: "WITH RECURSIVE inside a subquery, which BigQuery takes only at the top",
