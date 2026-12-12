@@ -535,11 +535,12 @@ fn is_finding(check: &ErrorCheck) -> bool {
     )
 }
 
-fn error_note(check: &ErrorCheck, dialect: &str) -> String {
+/// The verify line's note on an error check, naming `dialect`, the engine that recorded the case.
+pub(crate) fn error_note(check: &ErrorCheck, dialect: &str) -> String {
     match check {
         ErrorCheck::Agrees { .. } | ErrorCheck::DivergenceRaise { .. } => String::new(),
         ErrorCheck::UnknownSnowflakeError { errno, sqlstate } => format!(
-            "; error check: Snowflake error {} (SQLSTATE {}) is not in the taxonomy",
+            "; error check: {dialect} error {} (SQLSTATE {}) is not in the taxonomy",
             errno.unwrap_or_default(),
             sqlstate.as_deref().unwrap_or("unknown")
         ),
