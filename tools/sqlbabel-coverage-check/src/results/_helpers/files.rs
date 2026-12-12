@@ -439,6 +439,7 @@ pub(crate) fn load_files(
         retired,
         argument_types,
         tolerance: BTreeSet::new(),
+        estimates: BTreeSet::new(),
         policy_sha256: String::new(),
         unreached,
         unfitted,

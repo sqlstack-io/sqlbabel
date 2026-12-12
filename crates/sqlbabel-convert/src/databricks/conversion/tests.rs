@@ -20,6 +20,8 @@ mod test_decimal_elements;
 mod test_documents;
 #[path = "tests/test_effect_utilities.rs"]
 mod test_effect_utilities;
+#[path = "tests/test_estimates.rs"]
+mod test_estimates;
 #[path = "tests/test_geometries.rs"]
 mod test_geometries;
 #[path = "tests/test_guards.rs"]

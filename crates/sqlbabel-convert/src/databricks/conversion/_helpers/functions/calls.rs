@@ -5,8 +5,9 @@ use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
+use sqlbabel_diagnostics::provenance::models::Estimate;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_policy::policy::constants::{ANY_VALUE_CHOICE, DATABRICKS_SESSION_ZONE};
+use sqlbabel_policy::policy::constants::{ANY_VALUE_CHOICE, DATABRICKS_SESSION_ZONE, ESTIMATE};
 
 use crate::databricks::clocks::constants::{
     BARE_CLOCK_NAMES, CURRENT_TIMEZONE_NAME, DUCKDB_SESSION_ZONE, SESSION_ZONE_READERS,
@@ -22,6 +23,9 @@ use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, narrowed_arguments, text_arguments,
 };
 use crate::databricks::conversion::_helpers::functions::documents::document_call;
+use crate::databricks::conversion::_helpers::functions::estimates::{
+    approx_percentile, approx_top_k,
+};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_aggregate;
 use crate::databricks::conversion::_helpers::functions::jsons::json_call;
 use crate::databricks::conversion::_helpers::functions::lambdas::higher_order;
@@ -56,6 +60,9 @@ use crate::databricks::conversion::constants::{
     UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
+use crate::databricks::estimates::constants::{
+    APPROX_COUNT_DISTINCT_NAME, DEFAULT_RELATIVE_SD, HLL_DEVIATION_CONSTANT, HLL_MIN_ADDRESS_BITS,
+};
 
 /// A call the parser kept as a function or an aggregate function.
 pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -253,6 +260,8 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         "REGR_COUNT" => pair_count(args, site),
         _ if let Some(converted) = statistic(&name, args, site) => converted,
         PERCENTILE_NAME => percentile(args, site),
+        "APPROX_PERCENTILE" | "PERCENTILE_APPROX" => approx_percentile(&name, args, site),
+        "APPROX_TOP_K" => approx_top_k(&name, args, site),
         "MAX_BY" | "MIN_BY" => picked_by(&name, args, site),
         "MODE" => mode(args, site),
         "TYPEOF" => type_of(&name, args, site),
@@ -464,6 +473,74 @@ fn picked(name: &str, args: &[Value], site: Site<'_>) -> Result<(Emitted, bool),
     Ok((value, ignore_nulls))
 }
 
+/// `APPROX_COUNT_DISTINCT(x [, relativeSD])`'s counted argument, converted as the exact distinct count and relying on estimate: Databricks's page says its estimate lies within relativeSD of the exact count, 0.05 when the call gives none.
+fn estimated_count<'a>(
+    name: &str,
+    args: &'a [Value],
+    over: Option<&str>,
+    site: Site<'_>,
+) -> Result<&'a [Value], Refusal> {
+    if over.is_some() {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} as a window function"),
+        ));
+    }
+    let (counted, relative_sd) = match args {
+        [counted] => (counted, DEFAULT_RELATIVE_SD.to_owned()),
+        [counted, relative_sd] => (counted, deviation(name, relative_sd, site)?),
+        _ => {
+            return Err(refused_function(
+                name,
+                format!("only {name} of one or two arguments converts"),
+            ));
+        }
+    };
+    site.log.divergence(ESTIMATE, &format!("fn:{name}"));
+    site.log.estimate(Estimate::CountDistinct { relative_sd });
+    Ok(std::slice::from_ref(counted))
+}
+
+/// A relative standard deviation written as a decimal literal that Databricks accepts: one leaving its HyperLogLog++ sketch at least 4 bits of register address, `ceil(2 * log2(1.106 / relativeSD)) >= 4`.
+fn deviation(name: &str, relative_sd: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    let written = expression(relative_sd, site.without_aggregates())?;
+    let decimal = match &written.literal {
+        Some(Literal::Number(number))
+            if number.split_once('.').is_some_and(|(whole, fraction)| {
+                !whole.is_empty()
+                    && !fraction.is_empty()
+                    && whole
+                        .bytes()
+                        .chain(fraction.bytes())
+                        .all(|byte| byte.is_ascii_digit())
+            }) =>
+        {
+            number.clone()
+        }
+        _ => {
+            return Err(refused_function(
+                name,
+                format!(
+                    "only {name} with a relative standard deviation written as a decimal converts"
+                ),
+            ));
+        }
+    };
+    let accepted = decimal.parse::<f64>().is_ok_and(|sd| {
+        let registers = (HLL_DEVIATION_CONSTANT / sd).powi(2);
+        sd.is_normal() && registers.log2().ceil() >= HLL_MIN_ADDRESS_BITS
+    });
+    match accepted {
+        true => Ok(decimal),
+        false => Err(refused_function(
+            name,
+            format!(
+                "no rule converts {name} with a relative standard deviation Databricks rejects"
+            ),
+        )),
+    }
+}
+
 /// An aggregate of one argument or `COUNT(*)`, typed as Databricks types it: an INT SUM as BIGINT, COUNT_IF 0 over NULLs, a DOUBLE SUM only where every order of addition is exact, relying on float_sum_order.
 pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let Aggregate {
@@ -479,6 +556,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             format!("no rule converts {name} where an aggregate cannot appear"),
         ));
     }
+    let (args, distinct) = match name {
+        APPROX_COUNT_DISTINCT_NAME => (estimated_count(name, args, over, site)?, true),
+        _ => (args, distinct),
+    };
     let [argument] = args else {
         return Err(refused_function(
             name,
@@ -532,12 +613,18 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     };
     use DatabricksType as T;
     let result = match (name, value.data_type) {
-        ("COUNT", T::CalendarInterval | T::StructArray(_)) if distinct => None,
-        ("COUNT", shape) if distinct && shape.is_shape() => None,
-        ("COUNT", T::Array(element)) if distinct && element.is_float() => {
+        ("COUNT" | APPROX_COUNT_DISTINCT_NAME, T::CalendarInterval | T::StructArray(_))
+            if distinct =>
+        {
+            None
+        }
+        ("COUNT" | APPROX_COUNT_DISTINCT_NAME, shape) if distinct && shape.is_shape() => None,
+        ("COUNT" | APPROX_COUNT_DISTINCT_NAME, T::Array(element))
+            if distinct && element.is_float() =>
+        {
             return Err(outside_function(name, FLOAT_ELEMENTS.to_owned()));
         }
-        ("COUNT", _) => Some(typed(call, T::BigInt)),
+        ("COUNT" | APPROX_COUNT_DISTINCT_NAME, _) => Some(typed(call, T::BigInt)),
         (_, T::Null) => None,
         (
             "MIN" | "MAX",

@@ -549,6 +549,30 @@ default = "allow"
 failure = "member"
 reason = "ANY_VALUE returns any one of its group's values, NULL among them unless the second argument is TRUE, and Databricks and DuckDB may choose different ones. The converted SQL returns one of the group's values, never a value outside the group."
 
+# APPROX_COUNT_DISTINCT returns an estimate, which the conversion replaces with the exact count. A
+# case relying on it is judged against the bound the function's page documents and never reads as
+# matching.
+
+[divergences.estimate]
+constructs = [
+  "fn:APPROX_COUNT_DISTINCT",
+  "fn:APPROX_PERCENTILE",
+  "fn:PERCENTILE_APPROX",
+  "fn:APPROX_TOP_K",
+]
+replay = "warn"
+default = "allow"
+failure = "value"
+estimate = true
+reason = "APPROX_COUNT_DISTINCT, APPROX_PERCENTILE (and its synonym PERCENTILE_APPROX) and APPROX_TOP_K return estimates, which the converted SQL computes exactly. Databricks's pages bound them: a distinct count usually within relativeSD of the exact count (0.05 when the call gives none) and sometimes further; a percentile whose rank lies within 1/accuracy of the fraction (accuracy 10000 by default); each top item's count within 2 * rows / maxItemsTracked (10000 by default). APPROX_TOP_K can also return fewer than k items, or none, when the rows hold more distinct items than its sketch tracks."
+
+[divergences.top_k_cutoff]
+constructs = ["fn:APPROX_TOP_K"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "APPROX_TOP_K returns only the items its frequent-items sketch tells apart from its error, so fewer than k, or none, once the rows hold more distinct items than the sketch keeps exactly: tracking 100 items over 1,000 values whose counts run from 1 to 1,999 was recorded returning no item. The converted SQL raises there unless the k-th most frequent item's count exceeds twice the sketch's largest error, 3.5 * rows / its map size, the power of two from 4/3 of maxItemsTracked. The failure is loud, never a wrong value."
+
 # MAX_BY and MIN_BY return the value of one of the rows tying on the ordering that decides the
 # result, which neither engine defines.
 
@@ -747,6 +771,7 @@ reason = "RAND, RANDOM, RANDN, RANDSTR and UNIFORM without a seed draw from Duck
 # Recorded cases whose rows reach a loud known difference: the converted SQL raises where Databricks returned a value.
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]
+"translation/functions/approx-top-k.big.hand.toml#p001" = "top_k_cutoff"
 "translation/functions/conv.double.pa.hand.toml#p001" = "java_double_digits"
 "translation/functions/date-from-unix-date.toml#t005_boundary_1" = "epoch_count_range"
 "translation/functions/format-number.double-digits.pa.hand.toml#p001" = "java_double_digits"

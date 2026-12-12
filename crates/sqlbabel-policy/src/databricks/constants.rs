@@ -481,4 +481,39 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      other values, with no error.",
         failure: DivergenceFailure::Value,
     },
+    KnownDifference {
+        name: "estimate",
+        title: "Approximate aggregates return exact values",
+        differs: "APPROX_COUNT_DISTINCT, APPROX_PERCENTILE, PERCENTILE_APPROX and APPROX_TOP_K \
+                  estimate on Databricks and compute exactly on DuckDB. A distinct count usually \
+                  lies within the relative standard deviation the call gives (0.05 by default), a \
+                  percentile's rank within 1/accuracy of the fraction (accuracy 10000 by default), \
+                  and each top item's count within 2 * rows / maxItemsTracked (10000 by default).",
+        details: Some(
+            "APPROX_TOP_K can also return fewer than k items, or none, when the rows hold more \
+             distinct items than it tracks, where DuckDB returns the k most frequent. Arguments \
+             that are not constants, values Databricks rejects, and the functions used as windows \
+             are refused. APPROX_PERCENTILE converts only for integers up to INT, and APPROX_TOP_K \
+             only for integers, STRING, BOOLEAN and DATE.",
+        ),
+        fine_when: "The query needs the exact distinct count, percentile or most frequent items, \
+                    not Databricks's estimate of them.",
+        wrong_when: "Something expects the exact estimate a Databricks run returned: DuckDB \
+                     returns the exact value, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "top_k_cutoff",
+        title: "APPROX_TOP_K over many distinct items raises",
+        differs: "Databricks's APPROX_TOP_K returns fewer than k items, or none, when the rows \
+                  hold more distinct items than it tracks and the top counts are too small to \
+                  tell apart from its error. DuckDB would return the k most frequent items.",
+        details: None,
+        fine_when: "The top items are frequent: each of the k most frequent appears in more than \
+                    about 7 * rows / maxItemsTracked rows, or the rows hold fewer distinct items \
+                    than maxItemsTracked.",
+        wrong_when: "Neither holds: DuckDB raises an error where Databricks returns a value, \
+                     never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
 ];
