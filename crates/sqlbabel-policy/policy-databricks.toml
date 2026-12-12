@@ -346,6 +346,8 @@ duckdb_time_zone = "Etc/UTC"
 [session_profiles.dbx-default-v1.pinned]
 TIMEZONE = "UTC"
 ANSI_MODE = true
+# The time parser policy a case reads after RESET LEGACY_TIME_PARSER_POLICY; SET -v does not list it.
+LEGACY_TIME_PARSER_POLICY = "CORRECTED"
 
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against Databricks SQL's recorded results."
