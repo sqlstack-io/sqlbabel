@@ -171,7 +171,7 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "BigQuery's CAST reads less text as a number, a boolean, a date or a time than DuckDB's: it rejects '1.5' and '1e3' as integers, '1_000' as any number, 't', 'yes' and '1' as booleans, and a date or time with a missing seconds field, a space around it, an offset DuckDB ignores or more than six digits after the point. Text both read converts to the same value; text only DuckDB reads raises. The failure is loud, never a wrong value."
-native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
+native_errors = ["Bad int64 value*", "Bad double value*", "Bad bool value*", "Bad BIGNUMERIC value*", "Invalid NUMERIC value*", "Invalid date*", "Invalid datetime string*", "Invalid time string*"]
 
 [divergences.int64_raise]
 constructs = ["fn:factorial", "fn:!", "fn:parse_formatted_bytes", "node:add", "node:sub", "node:mul", "node:cast", "fn:list_sum", "fn:array_sum", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:sum", "fn:avg", "fn:mean", "fn:weighted_avg", "fn:wavg"]

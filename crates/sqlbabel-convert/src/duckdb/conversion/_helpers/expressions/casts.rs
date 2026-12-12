@@ -37,6 +37,22 @@ use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 const DEFAULT_DECIMAL: (u8, u8) = (18, 3);
 /// How a guard words text DuckDB cannot read as the target integer type: as BigQuery's own rejection, a NumberText error.
 const INTEGER_TEXT_ERROR: &str = "Bad int64 value";
+/// A guard's message where DuckDB raises on text it cannot read as a BLOB, worded as DuckDB's own error.
+const BLOB_TEXT_ERROR: &str = "Conversion Error: Invalid hex escape code encountered in string -> blob conversion: the text holds a non-ASCII character or a backslash starting no \\xHH escape";
+/// Why a guard raises on number text DuckDB may read and BigQuery cannot read alike.
+const UNREAD_TEXT: &str = "DuckDB reads this number text, with an underscore, a 0b prefix, 30 digits in a row or an exponent past 9, where BigQuery cannot read it alike";
+/// The most digits after the point a NUMERIC holds.
+const NUMERIC_SCALE: u8 = 9;
+/// The most digits before the point a NUMERIC holds.
+const NUMERIC_WHOLE_DIGITS: u8 = 29;
+
+/// A regular expression for number text DuckDB may read where BigQuery's BIGNUMERIC cannot, or can only by rounding twice: underscores between digits, a binary prefix for integers, 30 digits in a row or an exponent of two digits.
+fn unread_text_pattern(integer: bool) -> &'static str {
+    match integer {
+        true => r"r'_|\A0[bB]|[0-9]{30}|[eE][+-]?0*[1-9][0-9]'",
+        false => r"r'_|[0-9]{30}|[eE][+-]?0*[1-9][0-9]'",
+    }
+}
 
 /// A `cast` or `try_cast` node.
 pub(crate) fn cast(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -152,6 +168,7 @@ pub(crate) fn target_type(to: &Value) -> Result<DuckdbType, Refusal> {
                 )),
             }
         }
+        "uuid" => Ok(DuckdbType::Uuid),
         "float" => Err(outside(
             "cast",
             "FLOAT is a 32-bit float, which BigQuery has no type for".to_owned(),
@@ -199,6 +216,8 @@ pub(crate) fn converted(
         (_, target) if target.is_integer() => to_integer(value, target, try_cast, site),
         (_, DuckdbType::Double) => to_double(value, try_cast, site),
         (_, DuckdbType::Decimal { .. }) => to_decimal(value, target, try_cast, site),
+        (DuckdbType::Varchar, DuckdbType::Uuid) => to_uuid(value, try_cast),
+        (DuckdbType::Uuid, DuckdbType::Varchar) => Ok(retyped(value, target)),
         (DuckdbType::Json, DuckdbType::Varchar) => Ok(Emitted {
             data_type: DuckdbType::Varchar,
             ..value
@@ -206,7 +225,7 @@ pub(crate) fn converted(
         (_, DuckdbType::Varchar) => to_text(value, site),
         (DuckdbType::Varchar, DuckdbType::Json) => parsed_json(value, site),
         (_, DuckdbType::Boolean) => to_boolean(value, try_cast, site),
-        (DuckdbType::Varchar | DuckdbType::Blob, DuckdbType::Blob) => to_blob(value),
+        (DuckdbType::Varchar | DuckdbType::Blob, DuckdbType::Blob) => to_blob(value, try_cast),
         (DuckdbType::Varchar, DuckdbType::Interval) => match &value.constant {
             Some(Constant::Text(text)) => match interval_text(text) {
                 Some(span) => Ok(interval_constant(span, "cast", site)),
@@ -361,10 +380,16 @@ fn to_integer(
             };
             Ok(bounded(format!("CAST({} AS INT64)", value.sql), target, bounds, site))
         }
-        DuckdbType::Varchar => Err(outside(
-            "try_cast",
-            "DuckDB's TRY_CAST reads text such as '1.5' and '1e3' as integers where BigQuery's SAFE_CAST gives NULL".to_owned(),
-        )),
+        DuckdbType::Varchar => {
+            site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
+            let x = &value.sql;
+            let sql = format!(
+                r"IF(REGEXP_CONTAINS({x}, r'\A0[xX][0-9a-fA-F]+\z'), SAFE_CAST({x} AS INT64), IF(REGEXP_CONTAINS({x}, {}), ERROR({}), SAFE_CAST(ROUND(SAFE_CAST({x} AS BIGNUMERIC)) AS INT64)))",
+                unread_text_pattern(true),
+                string_literal(&format!("{INTEGER_TEXT_ERROR}: {UNREAD_TEXT}"))
+            );
+            Ok(bounded(sql, target, Bounds { low, high, outside: outcome }, site))
+        }
         DuckdbType::Double => Err(outside(
             "cast",
             "DuckDB rounds a DOUBLE half to even when casting it to an integer and BigQuery half away from zero, and they raise different errors for NaN and infinities".to_owned(),
@@ -480,6 +505,21 @@ fn to_decimal(
                 false => Ok(limited(sql, target, whole, outcome)),
             }
         }
+        DuckdbType::Varchar if scale <= NUMERIC_SCALE && precision - scale <= NUMERIC_WHOLE_DIGITS => {
+            site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
+            let x = &value.sql;
+            let cast = match try_cast {
+                true => "SAFE_CAST",
+                false => "CAST",
+            };
+            let sql = format!(
+                "IF(REGEXP_CONTAINS({x}, {}), ERROR({}), ROUND({cast}({x} AS BIGNUMERIC), {scale}))",
+                unread_text_pattern(false),
+                string_literal(&format!("Bad BIGNUMERIC value: {UNREAD_TEXT}"))
+            );
+            let guarded = limited(sql, target, whole, outcome);
+            Ok(computed(format!("CAST({} AS NUMERIC)", guarded.sql), target, true))
+        }
         source => Err(outside(
             "cast",
             format!(
@@ -568,19 +608,35 @@ fn to_boolean(value: Emitted, try_cast: bool, site: Site<'_>) -> Result<Emitted,
 }
 
 /// Known text as a BLOB, read as DuckDB reads it: ASCII as written and `\xHH` as one byte.
-fn to_blob(value: Emitted) -> Result<Emitted, Refusal> {
+/// Text or bytes cast to a BLOB: DuckDB reads ASCII text whose every backslash starts a `\xHH` escape, and raises on other text, or gives NULL under TRY_CAST.
+fn to_blob(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
     let bytes = match &value.constant {
         Some(Constant::Bytes(bytes)) => Some(bytes.clone()),
         Some(Constant::Text(text)) => blob_text(text),
         _ => None,
     };
-    match bytes {
-        Some(bytes) => Ok(constant(Constant::Bytes(bytes), DuckdbType::Blob)),
-        None => Err(outside(
-            "cast",
-            "DuckDB reads `\\x` escapes in text cast to a BLOB, and BigQuery takes its UTF-8 bytes; only known text converts".to_owned(),
-        )),
+    if let Some(bytes) = bytes {
+        return Ok(constant(Constant::Bytes(bytes), DuckdbType::Blob));
     }
+    if value.data_type != DuckdbType::Varchar || value.constant.is_some() {
+        return Err(outside(
+            "cast",
+            "no rule converts known text DuckDB cannot read as a BLOB".to_owned(),
+        ));
+    }
+    let x = &value.sql;
+    let valid = format!(r"REGEXP_CONTAINS({x}, r'\A(?:[\x00-\x5b\x5d-\x7f]|\\x[0-9a-fA-F]{{2}})*\z')");
+    let decoded = format!(
+        r"IFNULL((SELECT STRING_AGG(IF(STARTS_WITH(t, '\\'), FROM_HEX(SUBSTR(t, 3)), CAST(t AS BYTES)), b'' ORDER BY o) FROM UNNEST(REGEXP_EXTRACT_ALL({x}, r'\\x[0-9a-fA-F]{{2}}|[^\\]+')) AS t WITH OFFSET AS o), b'')"
+    );
+    let sql = match try_cast {
+        true => format!("IF({valid}, {decoded}, NULL)"),
+        false => format!(
+            "CASE WHEN {valid} THEN {decoded} WHEN {x} IS NOT NULL THEN ERROR({}) END",
+            string_literal(BLOB_TEXT_ERROR)
+        ),
+    };
+    Ok(computed(sql, DuckdbType::Blob, true))
 }
 
 fn blob_text(text: &str) -> Option<Vec<u8>> {
@@ -720,4 +776,52 @@ fn unconverted(source: DuckdbType, target: DuckdbType) -> Refusal {
         "cast",
         format!("no rule converts a {} to {}", source.name(), target.name()),
     )
+}
+
+/// Text cast to a UUID: DuckDB reads 32 hexadecimal digits with hyphens anywhere, inside braces or not, and writes them lowercase as 8-4-4-4-12; it raises on other text, or gives NULL under TRY_CAST.
+fn to_uuid(value: Emitted, try_cast: bool) -> Result<Emitted, Refusal> {
+    if let Some(Constant::Text(text)) = &value.constant {
+        return match uuid_text(text) {
+            Some(uuid) => Ok(constant(Constant::Text(uuid), DuckdbType::Uuid)),
+            None if try_cast => Ok(constant(Constant::Null, DuckdbType::Uuid)),
+            None => Err(outside(
+                "cast",
+                format!("DuckDB cannot read `{text}` as a UUID and raises"),
+            )),
+        };
+    }
+    let x = &value.sql;
+    let otherwise = match try_cast {
+        true => String::new(),
+        false => format!(
+            " WHEN {x} IS NOT NULL THEN ERROR(CONCAT('Conversion Error: Could not convert string \\'', {x}, '\\' to UUID'))"
+        ),
+    };
+    Ok(computed(
+        format!(
+            r"WITH(h AS LOWER(REPLACE(REGEXP_REPLACE({x}, r'\A\{{(.*)\}}\z', r'\1'), '-', '')), CASE WHEN REGEXP_CONTAINS(h, r'\A[0-9a-f]{{32}}\z') THEN CONCAT(SUBSTR(h, 1, 8), '-', SUBSTR(h, 9, 4), '-', SUBSTR(h, 13, 4), '-', SUBSTR(h, 17, 4), '-', SUBSTR(h, 21)){otherwise} END)"
+        ),
+        DuckdbType::Uuid,
+        true,
+    ))
+}
+
+/// DuckDB's text of the UUID `text` reads as; `None` where DuckDB cannot read it.
+fn uuid_text(text: &str) -> Option<String> {
+    let inner = match (text.strip_prefix('{'), text.strip_suffix('}')) {
+        (Some(_), Some(_)) if text.len() >= 2 => &text[1..text.len() - 1],
+        _ => text,
+    };
+    let hex: String = inner.chars().filter(|c| *c != '-').collect::<String>().to_ascii_lowercase();
+    if hex.len() != 32 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    Some(format!(
+        "{}-{}-{}-{}-{}",
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
+    ))
 }

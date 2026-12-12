@@ -243,6 +243,38 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             ))
         }
         "factorial" | "!" => factorial(name, &args, site),
+        "gen_random_uuid" | "uuid" | "uuidv4" => {
+            none(name, &args)?;
+            Ok(computed("GENERATE_UUID()".to_owned(), DuckdbType::Uuid, true))
+        }
+        "uuid_extract_version" | "uuid_extract_timestamp" => {
+            let [x] = one(name, &args)?;
+            let x = converted(x.clone(), DuckdbType::Uuid, false, site)?;
+            if let Some(Constant::Null) = x.constant {
+                let result = match name {
+                    "uuid_extract_version" => DuckdbType::Unsigned { bits: 32 },
+                    _ => DuckdbType::TimestampTz,
+                };
+                return Ok(constant(Constant::Null, result));
+            }
+            let version = |uuid: &str| format!("CAST(CONCAT('0x', SUBSTR({uuid}, 15, 1)) AS INT64)");
+            match name {
+                "uuid_extract_version" => Ok(computed(
+                    version(&x.sql),
+                    DuckdbType::Unsigned { bits: 32 },
+                    true,
+                )),
+                _ => Ok(computed(
+                    format!(
+                        "WITH(u AS {}, v AS {}, CASE WHEN v = 7 THEN TIMESTAMP_MILLIS(CAST(CONCAT('0x', REPLACE(LEFT(u, 13), '-', '')) AS INT64)) WHEN v IS NOT NULL THEN ERROR(CONCAT('Invalid Input Error: Given UUID is with version ', v, ', not version 7.')) END)",
+                        x.sql,
+                        version("u")
+                    ),
+                    DuckdbType::TimestampTz,
+                    true,
+                )),
+            }
+        }
         "atan2" => {
             let [y, x] = two(name, &args)?;
             let _rule = site.log.rule(MATH_RULE);
