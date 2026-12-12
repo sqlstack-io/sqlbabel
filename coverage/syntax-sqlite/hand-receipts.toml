@@ -77,12 +77,12 @@ sql = "WITH a AS (SELECT 1 AS x) SELECT y FROM (WITH a AS (SELECT 2 AS y) SELECT
 
 [[statement]]
 id = "sweep-cte-columns-with-c-x-as-select-1-select-x-from-c"
-reason = "Closed-scope sweep, cte-columns: a CTE's column list renames its outputs and keeps the unrenamed ones; check must not refuse what SQLite 3.54.1 accepts."
+reason = "Closed-scope sweep, cte-columns: a CTE's column list names its outputs, one name for each, as SQLite requires; check must not refuse what SQLite 3.54.1 accepts."
 sql = "WITH c(x) AS (SELECT 1) SELECT x FROM c"
 
 [[statement]]
 id = "sweep-cte-columns-with-c-x-y-as-values-1-2-select-y-from-c"
-reason = "Closed-scope sweep, cte-columns: a CTE's column list renames its outputs and keeps the unrenamed ones; check must not refuse what SQLite 3.54.1 accepts."
+reason = "Closed-scope sweep, cte-columns: a CTE's column list names its outputs, one name for each, as SQLite requires; check must not refuse what SQLite 3.54.1 accepts."
 sql = "WITH c(x, y) AS (VALUES (1, 2)) SELECT y FROM c"
 
 [[statement]]
