@@ -2,7 +2,7 @@
 
 /// The deepest tree conversion walks.
 pub const MAX_TREE_DEPTH: usize = 128;
-/// The rule writing the input fixture: a `UNION ALL` of one-row `SELECT`s of typed constants, written as `UNNEST` of an array of STRUCTs.
+/// The rule writing the input fixture: a `UNION ALL` of one-row `SELECT`s of typed constants, written as `UNNEST` of an array of STRUCTs where it holds two rows or more.
 pub const FIXTURE_RULE: &str = "duckdb.fixture";
 /// The rule writing a query block over the fixture: its select list, `WHERE` and `ORDER BY`.
 pub const QUERY_RULE: &str = "duckdb.query";

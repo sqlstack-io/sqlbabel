@@ -733,17 +733,17 @@ fn given_rows_of_literals_when_converted_then_they_read_as_unnest_of_structs_whi
             expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, CAST('-0' AS FLOAT64) AS x1), STRUCT(2, 0.0), STRUCT(3, 2.0)])) SELECT x1 AS r FROM input WHERE ordinal <= 2",
         },
         ConvertTestCase {
-            description: "input fixture rows of -0.0, 0.0 and a third of another value convert, as BigQuery merges a column only where every row holds an equal constant",
+            description: "input fixture rows of -0.0, 0.0 and 2.0",
             query: "WITH input AS (SELECT 1 AS ordinal, CAST('-0.0' AS DOUBLE) AS x1 UNION ALL SELECT 2, CAST('0.0' AS DOUBLE) UNION ALL SELECT 3, CAST('2.0' AS DOUBLE)) SELECT x1 AS r FROM input",
             expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, CAST('-0' AS FLOAT64) AS x1), STRUCT(2, 0.0), STRUCT(3, 2.0)])) SELECT x1 AS r FROM input",
         },
         ConvertTestCase {
-            description: "input fixture rows of lists [-0.0] and [0.0, 1.0] convert, as the lists differ",
+            description: "input fixture rows of lists [-0.0] and [0.0, 1.0] of different lengths",
             query: "WITH input AS (SELECT 1 AS ordinal, [CAST('-0.0' AS DOUBLE)] AS x1 UNION ALL SELECT 2, [CAST('0.0' AS DOUBLE), CAST('1.0' AS DOUBLE)]) SELECT x1 AS r FROM input",
             expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, [CAST('-0' AS FLOAT64)] AS x1), STRUCT(2, [0.0, 1.0])])) SELECT x1 AS r FROM input",
         },
         ConvertTestCase {
-            description: "input fixture rows of STRUCTs whose DOUBLE member holds no zero, beside a NULL STRUCT, convert",
+            description: "input fixture rows of STRUCTs beside a NULL STRUCT, which keeps its STRUCT type",
             query: "WITH input AS (SELECT 1 AS ordinal, {'a': CAST('1.5' AS DOUBLE)} AS x1 UNION ALL SELECT 2, {'a': CAST('2.5' AS DOUBLE)} UNION ALL SELECT 3, CAST(NULL AS STRUCT(a DOUBLE))) SELECT x1 AS r FROM input",
             expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, STRUCT(1.5 AS a) AS x1), STRUCT(2, STRUCT(2.5 AS a)), STRUCT(3, CAST(NULL AS STRUCT<a FLOAT64>))])) SELECT x1 AS r FROM input",
         },
