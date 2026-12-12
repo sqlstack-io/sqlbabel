@@ -31,6 +31,7 @@ tags = ["type-combination"]
 pub(crate) fn answered(fields: serde_json::Value) -> serde_json::Value {
     let mut line = json!({
         "key": "translation/math/form.toml#t001",
+        "job_id_sha256": content_sha256(b"job-1"),
         "recorded_at": "2026-12-07T00:00:00Z",
         "bytes_billed": 0,
     });
