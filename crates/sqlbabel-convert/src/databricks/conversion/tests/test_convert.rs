@@ -198,12 +198,17 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
         },
         ConvertTestCase {
             description: "TYPEOF is the type's lower-case name, and TRY_MAKE_TIMESTAMP checks the hour DuckDB would roll over",
-            query: "SELECT typeof(x1) AS t, try_make_timestamp(x1, 1, 1, x1, 0, 0) AS m FROM input",
+            query: "SELECT typeof(x1) AS t, try_make_timestamp(x1, 1, 1, x1, 0, 0) AS m, typeof(array(x1)) AS a FROM input",
             expected_sql: &[
                 "'int' AS \"t\"",
+                "'array<int>' AS \"a\"",
                 "NOT (\"x1\" BETWEEN 0 AND 23 AND 0 BETWEEN 0 AND 59",
             ],
-            expected_types: &[DatabricksType::String, DatabricksType::Timestamp],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Timestamp,
+                DatabricksType::String,
+            ],
         },
         ConvertTestCase {
             description: "PMOD wraps its INT sum as Java does, and UNIX_SECONDS rounds before 1970 down",

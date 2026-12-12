@@ -384,22 +384,6 @@ pub const VARIANT_EXPLODE_NAME: &str = "VARIANT_EXPLODE";
 pub const VARIANT_EXPLODE_OUTER_NAME: &str = "VARIANT_EXPLODE_OUTER";
 /// What VARIANT_GET raises for a value it cannot cast to the type asked for.
 pub const VARIANT_CAST_ERROR: &str = "the variant value cannot be cast to the type asked for";
-/// FROM_JSON, which reads JSON text into a struct of a literal schema.
-pub const FROM_JSON_NAME: &str = "FROM_JSON";
-/// TO_JSON, which writes a struct, array, map or VARIANT as JSON text.
-pub const TO_JSON_NAME: &str = "TO_JSON";
-/// SCHEMA_OF_JSON, the schema Databricks infers from JSON text.
-pub const SCHEMA_OF_JSON_NAME: &str = "SCHEMA_OF_JSON";
-/// FROM_CSV, which reads CSV text into a struct of a literal schema.
-pub const FROM_CSV_NAME: &str = "FROM_CSV";
-/// TO_CSV, which writes a struct as one CSV line.
-pub const TO_CSV_NAME: &str = "TO_CSV";
-/// SCHEMA_OF_CSV, the schema Databricks infers from a literal CSV line.
-pub const SCHEMA_OF_CSV_NAME: &str = "SCHEMA_OF_CSV";
-/// SCHEMA_OF_AVRO, the type Databricks names for a literal Avro schema.
-pub const SCHEMA_OF_AVRO_NAME: &str = "SCHEMA_OF_AVRO";
-/// TO_XML, which writes a struct or VARIANT as XML text.
-pub const TO_XML_NAME: &str = "TO_XML";
 /// The lambda parameter binding a document's text once.
 pub const LAMBDA_TEXT: &str = "document_text";
 /// The lambda parameter binding a JSON document once.
@@ -517,12 +501,23 @@ pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
 /// Each function relying on a divergence whenever it converts, beside the floating-point functions: TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 4] = [
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 9] = [
     ("TO_BINARY", "to_binary_odd_hex"),
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
     ("URL_DECODE", "url_decode_invalid_utf8"),
     ("TRY_URL_DECODE", "url_decode_invalid_utf8"),
+    ("RAND", RANDOM_DRAWS),
+    ("RANDOM", RANDOM_DRAWS),
+    ("RANDN", RANDOM_DRAWS),
+    ("RANDSTR", RANDOM_DRAWS),
+    ("UNIFORM", RANDOM_DRAWS),
 ];
+/// The divergence every random draw relies on: DuckDB's generator draws other values than Databricks's.
+pub const RANDOM_DRAWS: &str = "random_draws";
+/// The characters RANDSTR draws from, each equally likely.
+pub const RANDSTR_ALPHABET: &str = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/// The longest RANDSTR a rule writes, as DuckDB builds the string from a list of its characters.
+pub const RANDSTR_MAX_LENGTH: i64 = 65536;
 /// The functions whose conversion of a count wider than INT raises beyond the epoch bound, relying on the divergence EPOCH_RANGE.
 pub const EPOCH_FUNCTIONS: &[&str] = &[
     "TIMESTAMP_SECONDS",
@@ -568,12 +563,14 @@ pub const GUARD_DIVERGENCES: &[(&str, &str)] = &[
 pub const MAP_RULE: &str = "rule.databricks.map";
 /// A struct built from constant field names, written as Databricks returns it.
 pub const STRUCT_RULE: &str = "rule.databricks.struct";
-/// Functions whose rewrite types a bare NULL argument itself, as the common type of its other arguments: the `map(...)` constructor, whose NULL keys raise and whose NULL values take the other values' type.
-pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
+/// Functions whose rewrite types a bare NULL argument itself: the `map(...)` constructor, whose NULL keys raise and whose NULL values take the other values' type, and `named_struct`, whose NULL value is a VOID field and whose NULL name it refuses.
+pub const NULL_TYPED_FUNCTIONS: [&str; 2] = ["MAP", "NAMED_STRUCT"];
 /// SEQUENCE of integer bounds and ARRAY_REPEAT, raising where Databricks rejects the step or the length.
 pub const ARRAY_LENGTH_RULE: &str = "rule.databricks.array_length";
 /// The IP address functions, rejecting text no reading takes as an address or block.
 pub const IP_RULE: &str = "rule.databricks.ip";
+/// A random draw without a seed, from DuckDB's generator over the range Databricks draws from.
+pub const RANDOM_RULE: &str = "rule.databricks.random";
 /// RAISE_ERROR and ASSERT_TRUE, raising the query's own message with DuckDB's `error()`.
 pub const RAISE_RULE: &str = "rule.databricks.raise";
 /// What a raise for a NULL map key says after the rejected-argument fragment.
@@ -667,6 +664,8 @@ pub const SELECT_GENERATORS: &[&str] = &[
     "EXPLODE_OUTER",
     "POSEXPLODE",
     "POSEXPLODE_OUTER",
+    "INLINE",
+    "INLINE_OUTER",
     "JSON_TUPLE",
     "STACK",
 ];
@@ -1753,13 +1752,19 @@ pub const MATERIALIZED_STATEMENTS: &[&str] = &[
     "delete",
     "utility_statement",
 ];
-/// The utility statements that create, alter or refresh a materialized view.
+/// The utility statements that create, alter or refresh a materialized view, or create or alter a streaming table.
 pub const MATERIALIZED_VIEW_UTILITIES: &[&str] = &[
     "CREATE MATERIALIZED VIEW",
     REPLACE_MATERIALIZED_VIEW,
     ALTER_MATERIALIZED_VIEW,
     REFRESH_MATERIALIZED_VIEW,
+    CREATE_STREAMING_TABLE,
+    ALTER_STREAMING_TABLE,
 ];
+/// The utility statement creating a streaming table.
+pub const CREATE_STREAMING_TABLE: &str = "CREATE STREAMING TABLE";
+/// The utility statement altering a streaming table.
+pub const ALTER_STREAMING_TABLE: &str = "ALTER STREAMING TABLE";
 /// The utility statement replacing a materialized view.
 pub const REPLACE_MATERIALIZED_VIEW: &str = "CREATE OR REPLACE MATERIALIZED VIEW";
 /// The utility statement scheduling a materialized view.
@@ -1857,31 +1862,8 @@ pub const COLUMN_MAPPING_NAME: &str = "name";
 pub const RESERVED_PROPERTY_PREFIXES: &[&str] = &[
     "delta.", "spark.", "option.", "external", "location", "owner", "provider", "comment",
 ];
-/// The spellings of the time zone setting in `SET`.
-pub const TIME_ZONE_NAMES: &[&str] = &["TIME ZONE", "TIMEZONE"];
-/// ICU's placeholder for a zone it does not know: DuckDB sets it without an error and reads times in UTC there.
-pub const UNKNOWN_ICU_ZONE: &str = "Etc/Unknown";
-/// The zone both engines name alike besides `Area/Place` names.
-pub const UTC_ZONE: &str = "UTC";
-/// Why a statement reading or writing times is refused once the script sets a zone other than UTC, before the zone.
-pub const SCRIPT_ZONE_REASON: &str = "session_zone: no rule converts a statement reading or writing times after the script sets the session time zone to";
-/// The functions a statement may call under a session zone other than UTC: those recorded reading times in that zone as DuckDB, set to it, reads them.
-pub const ZONE_RECORDED_READS: &[&str] = &["FROM_UNIXTIME", "HOUR", "TO_DATE"];
-/// The calls of ZONE_RECORDED_READS recorded reading ZONE_RECORDED_INSTANT of a literal under a session zone.
-pub const ZONE_INSTANT_READERS: &[&str] = &["HOUR", "TO_DATE"];
-/// The instant ZONE_INSTANT_READERS are recorded reading under a session zone.
-pub const ZONE_RECORDED_INSTANT: &str = "TIMESTAMP_SECONDS";
 /// The node kinds of a call, whose `name` ZONE_RECORDED_READS is matched against.
 pub const CALL_KINDS: &[&str] = &["function", "aggregate_function"];
-/// The literal kinds TIMESTAMP, on both sides of `=`, and ZONE_RECORDED_INSTANT are recorded reading under any session zone: epoch seconds, an instant.
-pub const ZONE_RECORDED_TIMESTAMP_ARGUMENTS: &[&str] = &["number"];
-/// The literal kind TIMESTAMP reads as the start of its day in the session zone, recorded only under ZONE_RECORDED_MIDNIGHTS.
-pub const ZONE_MIDNIGHT_ARGUMENT: &str = "date";
-/// The session zones recorded reading a DATE's start of day as DuckDB does: zones whose local midnight is never repeated. Where a transition repeats midnight, DuckDB takes the later offset and Java's start of day probably the earlier one.
-pub const ZONE_RECORDED_MIDNIGHTS: &[&str] = &["Asia/Kolkata"];
-/// Why, after the zone: the conversions of times hold for a UTC session only, beyond ZONE_RECORDED_READS.
-pub const SCRIPT_ZONE_DETAIL: &str =
-    "where Databricks reads and writes times in that zone and the converted SQL reads them in UTC";
 /// The node of the keyword `DEFAULT` written in a value's place.
 pub const DEFAULT_KEYWORD_KIND: &str = "default_keyword";
 /// The node of a bare keyword, such as `DEFAULT` or `DELETE`.

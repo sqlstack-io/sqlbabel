@@ -236,12 +236,6 @@ scope = "full"
 reviewed_utc = "2026-12-08T19:03:40Z"
 
 [[signoff]]
-subject = "declared-convert-refusal:struct-array-element"
-sha256 = "642a98a5d924c6eb31eece011c1ebbdff1b844a5ca83e8e932134de0267e6dc7"
-scope = "full"
-reviewed_utc = "2026-12-08T19:03:40Z"
-
-[[signoff]]
 subject = "declared-convert-refusal:time-window-function"
 sha256 = "f93ab60a37b21c6d9fa601ebcf623e08b84fd1366e4be75287582bf2dc431a66"
 scope = "full"
@@ -270,3 +264,33 @@ subject = "not-translatable:volumes-storage-and-access-policies"
 sha256 = "d6c089d14cca7e998b674910579854947de8cf40f7850af6ea5f32fc6cabe48e"
 scope = "full"
 reviewed_utc = "2026-12-11T21:40:24Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:seeded-rand"
+sha256 = "c5ef7a437cd46df713b7c18dff6c600d3da0d615f2c370f9f87fd49b84405f5f"
+scope = "full"
+reviewed_utc = "2026-12-12T06:17:05Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:seeded-randn"
+sha256 = "af8ed1fc80a9c051b23ab8d91952a9c544587fa3093e32aaf95c0d563402310d"
+scope = "full"
+reviewed_utc = "2026-12-12T06:17:05Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:seeded-random"
+sha256 = "e01b419c03be078bc32c61c772afb30da03b25bc3453454448c1f7978f8ab3e2"
+scope = "full"
+reviewed_utc = "2026-12-12T06:17:05Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:seeded-randstr"
+sha256 = "24953af258784560b48f2376d27bbc5f368ddbf326d983f0d8bfd43f58b6c945"
+scope = "full"
+reviewed_utc = "2026-12-12T06:17:05Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:seeded-uniform"
+sha256 = "987fae713dd04f1e42a2fd85bef7bbb02db139341fbfe5afa37a3534c8715944"
+scope = "full"
+reviewed_utc = "2026-12-12T06:17:05Z"

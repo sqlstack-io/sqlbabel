@@ -332,7 +332,10 @@ fn to_variant_object(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitt
                 .collect();
             checks.join(" OR ")
         }
-        DatabricksType::Array(_) | DatabricksType::Map(..) | DatabricksType::Struct(_) => {
+        DatabricksType::Array(_)
+        | DatabricksType::Map(..)
+        | DatabricksType::Struct(_)
+        | DatabricksType::StructArray(_) => {
             return Err(refused_function(
                 name,
                 format!("no rule converts {name} of {}", value.data_type.name()),

@@ -79,6 +79,21 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
+            description: "TYPEOF of a struct, which Databricks spells without spaces and in its field names' case, lacks a rule",
+            query: "SELECT typeof(named_struct('A', x1)) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "TYPEOF of a map, which Databricks spells without a space after the comma, lacks a rule",
+            query: "SELECT typeof(map(x1, s)) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "TYPEOF of an array of structs lacks a rule",
+            query: "SELECT typeof(array(named_struct('a', x1))) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "ORDER BY a position past the last output, which Databricks rejects at compile time",
             query: "SELECT x1 AS r FROM input ORDER BY 2",
             expected_category: RefusalCategory::TypeCondition,
@@ -185,7 +200,7 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
         },
         CategoryTestCase {
             description: "a function no rule converts at all",
-            query: "SELECT randn() AS r FROM input",
+            query: "SELECT uuid() AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
     ];

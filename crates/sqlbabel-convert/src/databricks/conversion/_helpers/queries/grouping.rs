@@ -310,6 +310,9 @@ fn key(key: Emitted) -> Result<String, Refusal> {
         DatabricksType::Struct(_) | DatabricksType::Variant => {
             Some("no rule groups by a struct or VARIANT as Databricks does")
         }
+        DatabricksType::StructArray(_) => {
+            Some("no rule groups by an array of structs as Databricks does")
+        }
         DatabricksType::LowerCaseString => Some(LOWER_CASE_READ),
         _ => None,
     };

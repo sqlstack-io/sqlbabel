@@ -333,6 +333,7 @@ reason = "Compared by Databricks's text, such as 1 years 2 months 1 days."
 "CREATE TABLE" = "Databricks reports no affected rows for CREATE TABLE ... AS a query; DuckDB reports the rows it stored. The table probes compare the rows stored."
 "REFRESH" = "Databricks reports no affected rows for REFRESH MATERIALIZED VIEW; DuckDB reports the rows of the table it stores the view's rows in again. A later read of the view compares the rows stored."
 "CREATE MATERIALIZED" = "Databricks reports no affected rows for CREATE MATERIALIZED VIEW; DuckDB reports the rows of the table it stores the view's rows in. A later read of the view compares the rows stored."
+"CREATE STREAMING" = "Databricks reports no affected rows for CREATE STREAMING TABLE; DuckDB reports the rows of the table it stores the first build's rows in. A later read of the streaming table compares the rows stored."
 
 [session_profiles.dbx-default-v1]
 description = "Databricks SQL warehouse defaults: the session in UTC, which it reports as Etc/UTC, with ANSI mode on."
@@ -727,6 +728,17 @@ replay = "warn"
 default = "allow"
 failure = "value"
 reason = "Databricks stores a volume, a schema's or catalog's COMMENT, the COMMENT a table's or view's column is defined with, and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, and the converted SQL does not pass a column's defined comment on, so it keeps them only for the same script's DESCRIBE statements. DuckDB holds no volume, so the script keeps the volumes it creates only for its own SHOW VOLUMES. A query that later reads DuckDB's catalog finds no comment, key or volume, silently. Strict mode refuses them."
+
+# A random draw cannot give Databricks's values: Databricks draws from its own generator, seeded per
+# partition, and DuckDB from another. A draw converts only without a seed; a seeded draw, which
+# Databricks repeats on each row, is refused.
+
+[divergences.random_draws]
+constructs = ["fn:RAND", "fn:RANDOM", "fn:RANDN", "fn:RANDSTR", "fn:UNIFORM"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "RAND, RANDOM, RANDN, RANDSTR and UNIFORM without a seed draw from DuckDB's generator over the range Databricks draws from: RAND and RANDOM a DOUBLE in [0, 1), RANDN a standard normal DOUBLE, RANDSTR letters and digits, and UNIFORM of DOUBLE bounds a DOUBLE between them. The values differ from Databricks's, as Databricks's differ from run to run, with no error. A seeded draw, a bound or length that is no constant, integer UNIFORM bounds, whose drawn range no recording yet shows, and DECIMAL or FLOAT bounds are refused."
 
 # Recorded cases whose rows reach a loud known difference: the converted SQL raises where Databricks returned a value.
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.

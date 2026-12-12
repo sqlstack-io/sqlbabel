@@ -7,6 +7,7 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, read_text, text_column, try_read_text,
 };
+use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
@@ -255,6 +256,22 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
     }
     if let (DatabricksType::Struct(from), DatabricksType::Struct(to)) = (source.data_type, target) {
         return struct_cast(source, (from, to));
+    }
+    if let (DatabricksType::StructArray(from), DatabricksType::StructArray(to)) =
+        (source.data_type, target)
+        && from != to
+    {
+        let element = typed(LAMBDA_ELEMENT.to_owned(), DatabricksType::Struct(from));
+        let cast = struct_cast(&element, (from, to))?;
+        return (!captured(&source.sql)).then(|| {
+            typed(
+                format!(
+                    "list_transform({}, lambda {LAMBDA_ELEMENT}: {})",
+                    source.sql, cast.sql
+                ),
+                target,
+            )
+        });
     }
     if let (DatabricksType::Array(element), DatabricksType::String) = (source.data_type, target) {
         return (element != Element::Null && !element.is_float()).then(|| array_text(source));
