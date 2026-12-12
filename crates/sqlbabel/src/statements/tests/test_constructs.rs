@@ -949,15 +949,15 @@ fn given_a_refused_effect_case_when_finding_where_it_stopped_then_the_refused_st
     let test_cases = [
         RefusedStatementTestCase {
             description: "a setup volume no rule converts stops the case before its statements run",
-            setup: &["CREATE TABLE log (a INT)", "CREATE VOLUME v1"],
+            setup: &["CREATE TABLE log (a INT)", "DESCRIBE VOLUME v1"],
             statements: &["INSERT INTO log VALUES (1)"],
-            expected_stopped: Some((true, "spelling:stmt_create_volume")),
+            expected_stopped: Some((true, "spelling:stmt_describe_volume")),
         },
         RefusedStatementTestCase {
             description: "the second statement under test is refused after the first converted",
             setup: &["CREATE TABLE log (a INT)"],
-            statements: &["INSERT INTO log VALUES (1)", "CREATE VOLUME v1"],
-            expected_stopped: Some((false, "spelling:stmt_create_volume")),
+            statements: &["INSERT INTO log VALUES (1)", "DESCRIBE VOLUME v1"],
+            expected_stopped: Some((false, "spelling:stmt_describe_volume")),
         },
         RefusedStatementTestCase {
             description: "a case that converts stopped nowhere",
