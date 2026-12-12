@@ -21,7 +21,7 @@ use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
     EXACT_HALF_LIMIT, EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
-    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR, NUMERIC_RANGE_DIVERGENCE,
+    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, MEDIAN_HALF_ERROR, MEDIAN_ZERO_SIGN_ERROR, QUANTILE_ZERO_SIGN_ERROR, NUMERIC_RANGE_DIVERGENCE,
     RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION,
     RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR,
     WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
@@ -76,6 +76,8 @@ pub(crate) const AGGREGATES: &[&str] = &[
     "regr_avgy",
     "weighted_avg",
     "wavg",
+    "mode",
+    "mad",
 ];
 
 /// The quantile 0.5 as a fraction in lowest terms.
@@ -281,10 +283,16 @@ fn aggregated(
         "countif" | "count_if" => counted_if(&name, &args, &modifiers),
         "string_agg" | "listagg" | "group_concat" => joined(&name, &args, &modifiers),
         "json_group_array" | "json_group_object" => json_grouped(&name, &args, &modifiers, site),
-        "quantile_disc" | "quantile" | "percentile_disc" => quantiled(&name, &args, &modifiers),
+        "quantile_disc" | "quantile" | "percentile_disc" => {
+            quantiled(&name, (&args, raw), &modifiers, inner)
+        }
         "first" | "arbitrary" | "last" => picked(&name, &args, &modifiers, site),
         "list" | "array_agg" => collected(&name, &args, &modifiers),
         "median" => interpolated(&name, args.first(), &modifiers, site),
+        "mode" | "mad" => Err(refused_function(
+            &name,
+            "no rule converts this aggregate: it computes over a group's values once collected, which BigQuery does only in a second query level, as it refuses an aggregate inside UNNEST, and no rule writes that level".to_owned(),
+        )),
         "reservoir_quantile" => sampled(&args, &modifiers, site),
         "avg" | "mean" => match args.as_slice() {
             [x] => summed((&name, true), x, &modifiers, site),
@@ -507,18 +515,17 @@ fn json_grouped(
     ))
 }
 
-/// `quantile_disc(x, q)`: the `max(ceil(n * q), 1)`th smallest of the `n` non-NULL values, which DuckDB computes exactly for a known decimal `q`, as the converted SQL does in integers.
-fn quantiled(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emitted, Refusal> {
+/// `quantile_disc(x, q)`: the `max(ceil(n * q), 1)`th smallest of the `n` non-NULL values, which DuckDB computes exactly for a known decimal `q`, as the converted SQL does in integers. DOUBLE values order NaN after every number, as DuckDB orders them; zeros of both signs tie and DuckDB picks either, so the SQL raises where it picks a zero and the values hold both signs, relying on zero_sign_ties. A list of known quantiles gives the list of their picks, NULL where no value is left.
+fn quantiled(
+    name: &str,
+    (args, raw): (&[Emitted], &[Value]),
+    modifiers: &Modifiers,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let [x, q] = args else {
         return Err(arity(name, args.len()));
     };
-    let Some((numerator, denominator)) = fraction(q) else {
-        return Err(outside_function(
-            name,
-            "no rule converts a quantile other than one known number from 0 to 1, written as a decimal".to_owned(),
-        ));
-    };
-    if modifiers.distinct || !orders_alike(x.data_type) {
+    if modifiers.distinct || !(orders_alike(x.data_type) || x.data_type == DuckdbType::Double) {
         return Err(outside_function(
             name,
             format!(
@@ -528,6 +535,44 @@ fn quantiled(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emit
         ));
     }
     let value = filtered(x, modifiers);
+    let rank = |q: &Emitted| picked_rank(name, (&value, x.data_type), q, (modifiers.descending, site));
+    if !matches!(q.data_type, DuckdbType::List(_)) {
+        return Ok(computed(rank(q)?, x.data_type, true));
+    }
+    let items = match raw {
+        [_, quantiles] => match node_kind(quantiles) {
+            Some(("array", payload)) => list(understood(payload, "array", &["expressions"])?, "expressions"),
+            _ => &[],
+        },
+        _ => &[],
+    };
+    if items.is_empty() {
+        return Err(outside_function(
+            name,
+            "no rule converts a list of quantiles other than a list literal of known numbers".to_owned(),
+        ));
+    }
+    let picks: Vec<String> = items
+        .iter()
+        .map(|item| expression(item, site).and_then(|q| rank(&q)))
+        .collect::<Result<_, _>>()?;
+    let sql = format!("IF(COUNT({value}) = 0, NULL, [{}])", picks.join(", "));
+    Ok(computed(sql, DuckdbType::list_of(x.data_type), true))
+}
+
+/// The `max(ceil(n * q), 1)`th smallest non-NULL `value`, or largest where `descending`, for one known quantile `q`.
+fn picked_rank(
+    name: &str,
+    (value, data_type): (&str, DuckdbType),
+    q: &Emitted,
+    (descending, site): (bool, Site<'_>),
+) -> Result<String, Refusal> {
+    let Some((numerator, denominator)) = fraction(q) else {
+        return Err(outside_function(
+            name,
+            "no rule converts a quantile other than one known number from 0 to 1, written as a decimal".to_owned(),
+        ));
+    };
     let count = format!("COUNT({value})");
     let rank = match (numerator, denominator) {
         (0, _) => "1".to_owned(),
@@ -543,13 +588,24 @@ fn quantiled(name: &str, args: &[Emitted], modifiers: &Modifiers) -> Result<Emit
             )
         }
     };
-    let direction = match modifiers.descending {
+    let direction = match descending {
         true => " DESC",
         false => "",
     };
-    let sql =
-        format!("ARRAY_AGG({value} IGNORE NULLS ORDER BY {value}{direction})[ORDINAL({rank})]");
-    Ok(computed(sql, x.data_type, true))
+    if data_type != DuckdbType::Double {
+        return Ok(format!(
+            "ARRAY_AGG({value} IGNORE NULLS ORDER BY {value}{direction})[ORDINAL({rank})]"
+        ));
+    }
+    site.log.divergence(ZERO_SIGN_DIVERGENCE, name);
+    let pick = format!(
+        "ARRAY_AGG({value} IGNORE NULLS ORDER BY IS_NAN({value}){direction}, {value}{direction})[ORDINAL({rank})]"
+    );
+    let zero = format!("IF({value} = 0, IEEE_DIVIDE(1, {value}), NULL)");
+    Ok(format!(
+        "IF({pick} = 0 AND MIN({zero}) <> MAX({zero}), ERROR({}), {pick})",
+        string_literal(QUANTILE_ZERO_SIGN_ERROR)
+    ))
 }
 
 /// Whether BigQuery orders and compares values of `data_type` as DuckDB does.

@@ -164,7 +164,7 @@ reason = "Compared by BigQuery's canonical text of JSON: no spaces, object keys 
 # BigQuery, so `native_errors` are the starts of BigQuery's messages, as recorded.
 
 [divergences.float_raise]
-constructs = ["node:add", "node:sub", "node:mul", "node:operator", "fn:sqrt", "fn:exp", "fn:ln", "fn:log", "fn:log10", "fn:sin", "fn:cos", "fn:tan", "fn:asin", "fn:acos", "fn:atan", "fn:sinh", "fn:cosh", "fn:tanh", "fn:asinh", "fn:acosh", "fn:atanh", "fn:pow", "fn:power", "fn:degrees", "fn:radians", "fn:round"]
+constructs = ["node:add", "node:sub", "node:mul", "node:operator", "fn:sqrt", "fn:exp", "fn:ln", "fn:log", "fn:log10", "fn:sin", "fn:cos", "fn:tan", "fn:asin", "fn:acos", "fn:atan", "fn:sinh", "fn:cosh", "fn:tanh", "fn:asinh", "fn:acosh", "fn:atanh", "fn:pow", "fn:power", "fn:degrees", "fn:radians", "fn:round", "fn:list_mad", "fn:array_mad"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -254,7 +254,7 @@ reason = "BigQuery has no split by a regular expression, so the converted SQL re
 native_errors = ["BigQuery splits text by a regular expression here only where the text holds no NUL character*"]
 
 [divergences.float_sum_order]
-constructs = ["fn:list_sum", "fn:array_sum", "fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:list_inner_product", "fn:list_dot_product", "fn:array_inner_product", "fn:array_dot_product", "fn:list_negative_inner_product", "fn:list_negative_dot_product", "fn:array_negative_inner_product", "fn:array_negative_dot_product", "fn:list_distance", "fn:array_distance", "fn:list_cosine_similarity", "fn:array_cosine_similarity", "fn:list_cosine_distance", "fn:array_cosine_distance", "fn:array_cross_product", "node:operator", "fn:sum", "fn:avg", "fn:mean", "fn:regr_avgx", "fn:regr_avgy", "fn:weighted_avg", "fn:wavg", "fn:median", "fn:quantile_cont", "fn:percentile_cont", "fn:list_median", "fn:array_median"]
+constructs = ["fn:list_sum", "fn:array_sum", "fn:list_avg", "fn:array_avg", "fn:list_aggregate", "fn:array_aggregate", "fn:list_aggr", "fn:array_aggr", "fn:aggregate", "fn:list_inner_product", "fn:list_dot_product", "fn:array_inner_product", "fn:array_dot_product", "fn:list_negative_inner_product", "fn:list_negative_dot_product", "fn:array_negative_inner_product", "fn:array_negative_dot_product", "fn:list_distance", "fn:array_distance", "fn:list_cosine_similarity", "fn:array_cosine_similarity", "fn:list_cosine_distance", "fn:array_cosine_distance", "fn:array_cross_product", "node:operator", "fn:sum", "fn:avg", "fn:mean", "fn:regr_avgx", "fn:regr_avgy", "fn:weighted_avg", "fn:wavg", "fn:median", "fn:quantile_cont", "fn:percentile_cont", "fn:list_median", "fn:array_median", "fn:list_mad", "fn:array_mad"]
 replay = "warn"
 default = "allow"
 failure = "loud"
@@ -395,11 +395,11 @@ reason = "DuckDB's regexp_full_match matches the whole text against a pattern. W
 native_errors = ["DuckDB matches this whole pattern, which quotes or escapes past its end*"]
 
 [divergences.zero_sign_ties]
-constructs = ["fn:min", "fn:max", "fn:median", "fn:quantile_cont", "fn:percentile_cont", "fn:list_median", "fn:array_median"]
+constructs = ["fn:min", "fn:max", "fn:median", "fn:quantile_cont", "fn:percentile_cont", "fn:list_median", "fn:array_median", "fn:quantile_disc", "fn:quantile", "fn:percentile_disc"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. A DOUBLE median picks its middle values in the same order, and the converted SQL raises where both are zero and the values hold both signs. The failure is loud, never a wrong value."
+reason = "DuckDB's min and max of DOUBLE values order NaN after every number, which the converted SQL follows, and treat 0.0 and -0.0 as equal, returning the one the order DuckDB reads rows in reaches; BigQuery returns its own pick. The converted SQL returns the same value everywhere else and raises where the result is zero and the values hold zeros of both signs. A DOUBLE median or quantile picks its values in the same order, and the converted SQL raises where it picks only zeros and the values hold both signs. The failure is loud, never a wrong value."
 native_errors = ["DuckDB returns either signed zero where min or max reaches a zero*"]
 
 [divergences.arg_max_ties]

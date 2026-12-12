@@ -13,8 +13,9 @@ use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
 use crate::duckdb::conversion::constants::{
-    AVERAGE_COUNT_LIMIT, AVERAGE_ROUNDING_DIVERGENCE, AVERAGE_ROUNDING_ERROR, EXACT_SUM_LIMIT,
-    EXACT_VECTOR_SCALE, INT64_RAISE_DIVERGENCE, LIST_RULE, LIST_SUM_ORDER_ERROR,
+    AVERAGE_COUNT_LIMIT, AVERAGE_ROUNDING_DIVERGENCE, AVERAGE_ROUNDING_ERROR, EXACT_HALF_LIMIT,
+    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FLOAT_RAISE_DIVERGENCE, INT64_RAISE_DIVERGENCE, LIST_RULE,
+    LIST_SUM_ORDER_ERROR, MAD_HALF_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
@@ -36,7 +37,7 @@ const AGGREGATE_NAMES: &[&str] = &[
 /// The list aggregates this module converts, by the aggregate's name: `list_<name>` and `array_<name>` call it.
 const AGGREGATES: &[&str] = &[
     "sum", "avg", "min", "max", "count", "bit_and", "bit_or", "bit_xor", "bool_and", "bool_or",
-    "median", "mode",
+    "median", "mode", "mad",
 ];
 
 /// The list aggregate `name` of converted arguments; `None` where `name` is no list aggregate.
@@ -128,6 +129,9 @@ fn aggregated(
         let sql = format!("(SELECT {} FROM UNNEST({}) AS {e})", value.sql, list.sql);
         return Ok(computed(sql, value.data_type, true));
     }
+    if aggregate == "mad" {
+        return deviation(name, list, element, site);
+    }
     let (shape, data_type) = typed(name, aggregate, element)?;
     let _rule = site.log.rule(LIST_RULE);
     if is_null(list) {
@@ -191,6 +195,81 @@ fn aggregated(
         "count" => unless_null(&[list], value, site),
         _ => value,
     })
+}
+
+/// `list_mad(list)` of integers or DOUBLEs, which DuckDB reads as DOUBLEs: the median of each element's distance from the elements' median, each median the halves of its two middle values added, with NaN sorted last. Halves of integers and of their distances are exact. A DOUBLE's half is exact unless it lies between zero and 2^-1021, where the SQL raises, relying on float_sum_order; a distance past the largest DOUBLE raises in BigQuery, relying on float_raise.
+fn deviation(
+    name: &str,
+    list: &Emitted,
+    element: DuckdbType,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let int64 = element
+        .integer_range()
+        .is_some_and(|(low, high)| low >= i128::from(i64::MIN) && high <= i128::from(i64::MAX));
+    if !int64 && element != DuckdbType::Double {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} over {} elements; it converts integers and DOUBLEs",
+                element.name()
+            ),
+        ));
+    }
+    let _rule = site.log.rule(LIST_RULE);
+    let (e, center, d, v) = (
+        Rows::at(site).element,
+        site.scope.fresh("m"),
+        site.scope.fresh("d"),
+        site.scope.fresh("v"),
+    );
+    let middle = |x: &str, (nan, cast): (bool, bool)| {
+        let order = match nan {
+            true => format!("IS_NAN({x}), {x}"),
+            false => x.to_owned(),
+        };
+        let pick = |offset: &str| {
+            let picked =
+                format!("ARRAY_AGG({x} IGNORE NULLS ORDER BY {order})[SAFE_OFFSET(DIV({offset}, 2))]");
+            match cast {
+                true => format!("CAST({picked} AS FLOAT64) * 0.5"),
+                false => format!("{picked} * 0.5"),
+            }
+        };
+        format!(
+            "{} + {}",
+            pick(&format!("COUNT({x}) - 1")),
+            pick(&format!("COUNT({x})"))
+        )
+    };
+    let median = format!(
+        "(SELECT {} FROM UNNEST({}) AS {center})",
+        middle(&center, (!int64, int64)),
+        list.sql
+    );
+    let (distances, select) = match int64 {
+        true => (
+            format!("SELECT ABS({e} - {median}) AS {d} FROM UNNEST({}) AS {e}", list.sql),
+            middle(&d, (false, false)),
+        ),
+        false => {
+            site.log.divergence(FLOAT_SUM_ORDER, name);
+            site.log.divergence(FLOAT_RAISE_DIVERGENCE, name);
+            (
+                format!(
+                    "SELECT ABS({e} - {median}) AS {d}, {e} AS {v} FROM UNNEST({}) AS {e}",
+                    list.sql
+                ),
+                format!(
+                    "IF(COUNTIF({d} <> 0 AND {d} < {EXACT_HALF_LIMIT} OR {v} <> 0 AND ABS({v}) < {EXACT_HALF_LIMIT}) > 0, ERROR({}), {})",
+                    string_literal(MAD_HALF_ERROR),
+                    middle(&d, (true, false))
+                ),
+            )
+        }
+    };
+    let sql = format!("(SELECT {select} FROM ({distances}))");
+    Ok(computed(sql, DuckdbType::Double, true))
 }
 
 /// How the converted SQL aggregates a list's elements.

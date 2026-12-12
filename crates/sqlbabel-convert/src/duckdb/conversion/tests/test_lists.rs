@@ -256,6 +256,16 @@ fn given_duckdb_list_aggregates_when_converted_then_each_aggregates_the_unnested
             expected_sql: "SELECT (SELECT CASE WHEN ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1) - 1, 2))] = 0 AND ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1), 2))] = 0 AND MIN(IF(e1 = 0, IEEE_DIVIDE(1, e1), NULL)) <> MAX(IF(e1 = 0, IEEE_DIVIDE(1, e1), NULL)) THEN ERROR('DuckDB returns either signed zero where the median reaches a zero the values hold with both signs') WHEN COUNTIF(e1 <> 0 AND ABS(e1) < 4.450147717014403e-308) > 0 THEN ERROR('float_sum_order: BigQuery takes the median of these DOUBLE values as DuckDB does only where none lies between zero and 2^-1021, whose halves may round') ELSE ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1) - 1, 2))] * 0.5 + ARRAY_AGG(e1 IGNORE NULLS ORDER BY IS_NAN(e1), e1)[SAFE_OFFSET(DIV(COUNT(e1), 2))] * 0.5 END FROM UNNEST(d) AS e1) AS r FROM input",
         },
         ConvertTestCase {
+            description: "list_mad of integers takes the median distance from the median in DOUBLEs, whose halves are exact",
+            query: "SELECT list_mad(l) AS r FROM input",
+            expected_sql: "SELECT (SELECT ARRAY_AGG(d1 IGNORE NULLS ORDER BY d1)[SAFE_OFFSET(DIV(COUNT(d1) - 1, 2))] * 0.5 + ARRAY_AGG(d1 IGNORE NULLS ORDER BY d1)[SAFE_OFFSET(DIV(COUNT(d1), 2))] * 0.5 FROM (SELECT ABS(e1 - (SELECT CAST(ARRAY_AGG(m IGNORE NULLS ORDER BY m)[SAFE_OFFSET(DIV(COUNT(m) - 1, 2))] AS FLOAT64) * 0.5 + CAST(ARRAY_AGG(m IGNORE NULLS ORDER BY m)[SAFE_OFFSET(DIV(COUNT(m), 2))] AS FLOAT64) * 0.5 FROM UNNEST(l) AS m)) AS d1 FROM UNNEST(l) AS e1)) AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "list_mad of DOUBLEs raises where a value or distance lies so near zero that its half may round",
+            query: "SELECT list_mad(d) AS r FROM input",
+            expected_sql: "SELECT (SELECT IF(COUNTIF(d1 <> 0 AND d1 < 4.450147717014403e-308 OR v <> 0 AND ABS(v) < 4.450147717014403e-308) > 0, ERROR('float_sum_order: BigQuery takes the median distance of these DOUBLE values as DuckDB does only where no value or distance lies between zero and 2^-1021, whose halves may round'), ARRAY_AGG(d1 IGNORE NULLS ORDER BY IS_NAN(d1), d1)[SAFE_OFFSET(DIV(COUNT(d1) - 1, 2))] * 0.5 + ARRAY_AGG(d1 IGNORE NULLS ORDER BY IS_NAN(d1), d1)[SAFE_OFFSET(DIV(COUNT(d1), 2))] * 0.5) FROM (SELECT ABS(e1 - (SELECT ARRAY_AGG(m IGNORE NULLS ORDER BY IS_NAN(m), m)[SAFE_OFFSET(DIV(COUNT(m) - 1, 2))] * 0.5 + ARRAY_AGG(m IGNORE NULLS ORDER BY IS_NAN(m), m)[SAFE_OFFSET(DIV(COUNT(m), 2))] * 0.5 FROM UNNEST(d) AS m)) AS d1, e1 AS v FROM UNNEST(d) AS e1)) AS r FROM input",
+        },
+        ConvertTestCase {
             description: "array_bit_xor is BigQuery's BIT_XOR",
             query: "SELECT array_bit_xor(l) AS r FROM input",
             expected_sql: "SELECT (SELECT BIT_XOR(e1) FROM UNNEST(l) AS e1) AS r FROM input",
