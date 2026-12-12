@@ -433,3 +433,15 @@ subject = "not-translatable:net-public-suffix"
 sha256 = "4f53c5cd5bb4adef3a53bbd44b9c9ef9239dd3e7cfe359cd9cc564e63ac0c261"
 scope = "full"
 reviewed_utc = "2026-12-08T11:24:17Z"
+
+[[signoff]]
+subject = "declared-refusal:unicode-normalization"
+sha256 = "389fedccf5fd042fa9274e624a14bbefee05921052b1ec0d42e220bcf69c66c7"
+scope = "full"
+reviewed_utc = "2026-12-12T03:18:51Z"
+
+[[signoff]]
+subject = "declared-refusal:json-text-form"
+sha256 = "b34fee7225cdf9f54e1de086f28d1b9136bed84a97b6144b9c4a4f0369c3d0ea"
+scope = "full"
+reviewed_utc = "2026-12-12T03:18:51Z"
