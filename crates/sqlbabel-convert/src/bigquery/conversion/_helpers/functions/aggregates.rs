@@ -14,8 +14,9 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, refused, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    AGGREGATE_RULE, APPROXIMATE_AGGREGATES, CORR_ZERO_COVARIANCE_ERROR, ESTIMATE_REFUSAL,
-    FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR, INTEGER_OVERFLOW_ERROR,
+    AGGREGATE_RULE, ANY_VALUE_NAME, APPROXIMATE_AGGREGATES, CORR_ZERO_COVARIANCE_ERROR,
+    ESTIMATE_REFUSAL, FLOAT_AGGREGATE_DIVERGENCE, FLOAT_AGGREGATE_OVERFLOW_ERROR,
+    INTEGER_OVERFLOW_ERROR, MAX_BY_NAME, STRING_AGG_NAME, SUM_RANGE_DIVERGENCE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -178,11 +179,12 @@ fn known(name: &str) -> bool {
     )
 }
 
+/// One aggregate call as DuckDB SQL: DuckDB's any_value skips NULLs as BigQuery's does, which value of several it returns being unspecified in both; DuckDB orders NaN above every number, so its FLOAT64 max is NaN for a NaN input as BigQuery's MIN and MAX are; BigQuery's LIMIT counts the values left once NULLs are skipped, and DuckDB's string_agg takes no BLOB.
 fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(AGGREGATE_RULE);
     let name = call.name.as_str();
     let collects = matches!(name, "ARRAY_AGG" | "ARRAY_CONCAT_AGG");
-    let limit = match (call.limit, collects || name == "STRING_AGG") {
+    let limit = match (call.limit, collects || name == STRING_AGG_NAME) {
         (None, _) => String::new(),
         (Some(limit), true) => match count(limit) {
             Some(rows) => format!("[1:{rows}]"),
@@ -278,22 +280,25 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
             },
             BigqueryType::Int64,
         )),
-        // DuckDB's any_value skips NULLs as BigQuery's does; which value of several it returns is unspecified in both.
         ("ANY_VALUE", _, []) => Ok(typed(format!("any_value({argument}){over}"), data_type)),
-        ("MAX_BY" | "MIN_BY", _, [by]) => Ok(extreme_by(value, by, name == "MAX_BY", over)?),
-        ("SUM", BigqueryType::Int64, []) => Ok(summed(&argument, distinct, over)),
-        ("SUM", BigqueryType::Numeric, []) => Ok(typed(
-            format!(
-                "CAST(sum({distinct}{argument}){over} AS {})",
-                BigqueryType::Numeric.duckdb_name()
-            ),
-            BigqueryType::Numeric,
-        )),
+        ("MAX_BY" | "MIN_BY", _, [by]) => Ok(extreme_by(value, by, name == MAX_BY_NAME, over)?),
+        ("SUM", BigqueryType::Int64 | BigqueryType::Numeric, []) => {
+            site.log.divergence(SUM_RANGE_DIVERGENCE, &format!("fn:{name}"));
+            Ok(match data_type {
+                BigqueryType::Int64 => summed(&argument, distinct, over),
+                _ => typed(
+                    format!(
+                        "CAST(sum({distinct}{argument}){over} AS {})",
+                        BigqueryType::Numeric.duckdb_name()
+                    ),
+                    BigqueryType::Numeric,
+                ),
+            })
+        }
         ("SUM", BigqueryType::Float64, []) => Err(outside_function(
             name,
             "a FLOAT64 sum rounds as the engine orders its additions, which differs".to_owned(),
         )),
-        // DuckDB orders NaN above every number, so its max is NaN for a NaN input as BigQuery's MIN and MAX are.
         ("MAX", BigqueryType::Float64, []) => {
             Ok(typed(format!("max({argument}){over}"), data_type))
         }
@@ -340,7 +345,6 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
                     data_type,
                 ));
             }
-            // BigQuery's LIMIT counts the values left once NULLs are skipped; DuckDB's string_agg takes no BLOB.
             let values = collected(
                 format!(
                     "list({distinct}{argument}{ordering}) FILTER (WHERE {argument} IS NOT NULL)"
@@ -423,7 +427,7 @@ fn aggregate(call: &Call<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
 /// `ANY_VALUE(x HAVING MAX y)` or `HAVING MIN y`: `x` of a row where `y` is greatest or least, as MAX_BY and MIN_BY are.
 fn having_extreme(call: &Call<'_>, having: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let having = understood(having, "having_max", &["this", "expression", "max"])?;
-    if call.name != "ANY_VALUE" || call.distinct {
+    if call.name != ANY_VALUE_NAME || call.distinct {
         return Err(refused(
             "having_max",
             format!("no rule converts {} with HAVING MAX or MIN", call.name),

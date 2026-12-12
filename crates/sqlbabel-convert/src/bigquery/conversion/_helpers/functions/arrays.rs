@@ -19,10 +19,10 @@ use crate::bigquery::conversion::_helpers::support::tree::{
 };
 use crate::bigquery::conversion::constants::{
     ARRAY_EMPTY_ERRORS, ARRAY_INDEX_OVERFLOW_ERROR, ARRAY_INDEX_UNDERFLOW_ERROR,
-    ARRAY_NULL_ELEMENT_ERROR, ARRAY_RULE, ASCII_VALUE_ERROR, CODE_POINT_ERROR, FLOAT_SERIES_ERROR,
-    FLOAT_SERIES_LIMIT, GENERATE_ARRAY_INFINITE_ERROR, GENERATE_ARRAY_NAN_ERROR,
-    GENERATE_ARRAY_STEP_ERROR, RANGE_BUCKET_NAN_ERROR, RANGE_BUCKET_NULL_ERROR,
-    RANGE_BUCKET_ORDER_ERROR, STRUCT_RULE,
+    ARRAY_NULL_ELEMENT_ERROR, ARRAY_RULE, ASCII_VALUE_ERROR, CODE_POINT_ERROR, DOUBLE_ZERO,
+    FLOAT_SERIES_ERROR, FLOAT_SERIES_LIMIT, GENERATE_ARRAY_INFINITE_ERROR,
+    GENERATE_ARRAY_NAN_ERROR, GENERATE_ARRAY_STEP_ERROR, RANGE_BUCKET_NAN_ERROR,
+    RANGE_BUCKET_NULL_ERROR, RANGE_BUCKET_ORDER_ERROR, STRUCT_RULE,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -225,9 +225,10 @@ pub(crate) fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refu
     if let BigqueryType::Struct(shape) = array.data_type {
         let first = i64::from(matches!(wrapper, "ORDINAL" | "SAFE_ORDINAL"));
         let position = match (bare, index.constant.as_ref()) {
-            (false, Some(Constant::Int(value))) => usize::try_from(value - first)
-                .ok()
-                .filter(|position| *position < shape.fields.len()),
+            (false, Some(Constant::Int(value))) => match usize::try_from(value - first) {
+                Ok(position) if position < shape.fields.len() => Some(position),
+                Ok(_) | Err(_) => None,
+            },
             _ => None,
         };
         let Some(position) = position else {
@@ -437,7 +438,7 @@ fn float_series(values: &[Emitted]) -> Option<Emitted> {
         Some(Constant::Int(number)) => test(*number as f64).then(String::new),
         _ => Some(sql),
     };
-    let zero = known(&z, &|number| number == 0.0, format!("{c} = 0"));
+    let zero = known(&z, &|number| number == DOUBLE_ZERO, format!("{c} = 0"));
     let nan: Vec<String> = [&x, &y, &z]
         .iter()
         .filter_map(|value| {
@@ -544,7 +545,7 @@ fn temporal_series(name: &str, values: &[Emitted]) -> Option<Emitted> {
         return Some(null_of(array));
     }
     if zero {
-        let parts = [start, end]
+        let parts: Vec<Option<String>> = [start, end]
             .iter()
             .map(|bound| part(bound, |_| true, format!("{} IS NOT NULL", bound.sql)))
             .collect();

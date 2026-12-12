@@ -34,7 +34,8 @@ use crate::statements::_helpers::sqlite_spellings::{
     sqlite_token_spellings, sqlite_tree_spellings,
 };
 use crate::statements::constants::{
-    CALL, CAST_PREFIX, MAP_DOT, MAP_FUNCTIONS, NTZ_CAST_TYPE, SPELLING, WRITTEN_CAST_TYPES,
+    ALIASED_EXPRESSION, CALL, CAST_PREFIX, MAP_DOT, MAP_FUNCTIONS, NTZ_CAST_TYPE, SPELLING,
+    WRITTEN_CAST_TYPES,
 };
 
 /// The upper-case names of the functions the case itself defines.
@@ -192,7 +193,7 @@ fn mentions(alias: &serde_json::Value, name: &str) -> bool {
         serde_json::Value::String(text) => text.eq_ignore_ascii_case(name),
         serde_json::Value::Object(object) => object
             .iter()
-            .any(|(key, child)| key != "this" && mentions(child, name)),
+            .any(|(key, child)| key != ALIASED_EXPRESSION && mentions(child, name)),
         serde_json::Value::Array(items) => items.iter().any(|child| mentions(child, name)),
         _ => false,
     }

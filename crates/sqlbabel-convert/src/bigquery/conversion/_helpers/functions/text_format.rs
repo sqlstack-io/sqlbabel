@@ -8,7 +8,7 @@ use crate::bigquery::conversion::_helpers::support::tree::outside_function;
 use crate::bigquery::conversion::constants::{
     FORMAT_CHARACTER_PARAMETER, FORMAT_FLOAT_REASON, FORMAT_INTEGER_CONVERSION,
     FORMAT_NEGATIVE_ERROR, FORMAT_PATTERN_ERROR, FORMAT_STRING_CONVERSION, FORMAT_TEXT_PARAMETER,
-    FORMAT_TEXT_RUN, FORMAT_TOO_FEW_ERROR, FORMAT_TOO_MANY_ERROR, POSITION_PARAMETER,
+    FORMAT_TEXT_RUN, FORMAT_TOO_FEW_ERROR, FORMAT_TOO_MANY_ERROR, POSITION_PARAMETER, ZERO_FLAG,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -157,7 +157,7 @@ fn refused(reason: &str) -> Refusal {
 
 /// The parts of `pattern`, refused where it holds a conversion this module does not write.
 fn parsed(pattern: &str) -> Result<Vec<Part>, Refusal> {
-    let mut parts = Vec::new();
+    let mut parts: Vec<Part> = Vec::new();
     let mut text = String::new();
     let mut characters = pattern.chars().peekable();
     while let Some(character) = characters.next() {
@@ -337,7 +337,7 @@ fn signed_digits(conversion: &Conversion, sign: &str, magnitude: &str) -> String
         ));
     }
     let signed = |digits: String| format!("{} || {digits}", quoted_text(sign));
-    let zeros = c_flags(flags, *precision, "0") == "0";
+    let zeros = c_flags(flags, *precision, ZERO_FLAG) == ZERO_FLAG;
     match width {
         Some(width) if zeros && *width > sign.len() => {
             signed(digits(format!("{alternate}0{}", width - sign.len())))

@@ -39,9 +39,10 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE, MOD_NAME,
-    NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, ROUND_EXTRA_ARGUMENTS,
-    SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR, STRING_RULE,
+    COLLATE_NAME, CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE,
+    MOD_NAME, NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN,
+    ROUND_EXTRA_ARGUMENTS, SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR, STRING_RULE,
+    STRUCT_NAME,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -189,10 +190,10 @@ pub(crate) fn call(
     if let Some(result) = normalize_call(&name, arguments, safe, site) {
         return result;
     }
-    if name == "COLLATE" {
+    if name == COLLATE_NAME {
         return collate(arguments, safe, false, site);
     }
-    if name == "STRUCT" && !safe {
+    if name == STRUCT_NAME && !safe {
         return struct_call(arguments, site);
     }
     let values: Vec<Emitted> = arguments

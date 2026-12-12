@@ -86,3 +86,5 @@ pub const CALL_ORDERED: &str = "call_ordered:";
 pub const CALL_SIMILAR: &str = "call_similar:";
 /// The key prefix of a call pairing keys with values by `VALUE` or `:`.
 pub const CALL_KEY_VALUE: &str = "call_key_value:";
+/// The key of an alias node holding the expression it renames.
+pub const ALIASED_EXPRESSION: &str = "this";

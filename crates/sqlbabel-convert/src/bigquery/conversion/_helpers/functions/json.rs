@@ -11,11 +11,14 @@ use crate::bigquery::conversion::_helpers::support::json_text::{canonical_json, 
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::{node_kind, outside_function};
 use crate::bigquery::conversion::constants::{
-    JSON_ARRAY_NULLS_PATTERN, JSON_ARRAY_NULLS_REPLACEMENT, JSON_EXACT_INTEGER, JSON_KEY_ERROR,
-    JSON_LENIENT_ERROR, JSON_LENIENT_PATTERN, JSON_PLAIN_STRING_PATTERN, JSON_READ_ERROR,
-    JSON_REWRITTEN_PATTERN, JSON_RULE, JSON_SPACE_PATTERN, JSON_SPACE_REPLACEMENT,
-    JSON_STRING_PATTERN, JSON_SUBSCRIPT_CONSTRUCT, JSON_TEXT_FORM_DIVERGENCE, JSON_VALUE_START,
-    JSON_WIDE_NUMBER_PATTERN, LAX_DECIMAL_TEXT, LAX_EXPONENT_TEXT, LAX_FLOAT_TEXT, LAX_HEX_TEXT,
+    EXACT_WIDE_NUMBERS, FLOAT64_NAME, HEX_BASE, JSON_ARRAY_NULLS_PATTERN,
+    JSON_ARRAY_NULLS_REPLACEMENT, JSON_EXACT_INTEGER, JSON_EXTRACT_NAME, JSON_EXTRACT_SCALAR_NAME,
+    JSON_FIRST_PRINTABLE, JSON_KEY_ERROR, JSON_LENIENT_ERROR, JSON_LENIENT_PATTERN,
+    JSON_PLAIN_STRING_PATTERN, JSON_READ_ERROR, JSON_REWRITTEN_PATTERN, JSON_RULE,
+    JSON_SPACE_PATTERN, JSON_SPACE_REPLACEMENT, JSON_STRING_PATTERN, JSON_SUBSCRIPT_CONSTRUCT,
+    JSON_TEXT_FORM_DIVERGENCE, JSON_VALUE_START, JSON_WIDE_NUMBER_PATTERN, LAST_DECIMAL_DIGIT,
+    LAX_DECIMAL_TEXT, LAX_EXPONENT_TEXT, LAX_FLOAT_TEXT, LAX_HEX_TEXT, ROUND_WIDE_NUMBERS,
+    STRING_NAME,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -49,6 +52,18 @@ const JSON_FUNCTIONS: &[&str] = &[
     "JSON_VALUE_ARRAY",
     "JSON_EXTRACT_STRING_ARRAY",
 ];
+/// The JSON functions that write JSON rather than read it.
+const JSON_WRITING_FUNCTIONS: &[&str] = &[
+    "TO_JSON",
+    "TO_JSON_STRING",
+    "JSON_OBJECT",
+    "JSON_ARRAY",
+    "JSON_SET",
+    "JSON_REMOVE",
+    "JSON_STRIP_NULLS",
+    "JSON_ARRAY_APPEND",
+    "JSON_ARRAY_INSERT",
+];
 /// The JSON types `json_type` names a number by.
 const NUMBER_TYPES: &str = "('BIGINT', 'UBIGINT', 'DOUBLE')";
 /// JSON's null, as DuckDB JSON.
@@ -69,8 +84,7 @@ pub(crate) enum JsonText<'a> {
 /// `result` of a JSON function `construct` names, behind the one check every JSON function shares: it raises the `json_text_form` divergence where DuckDB's text of the JSON differs from BigQuery's, and is no check where the inputs are known to be written alike.
 pub(crate) fn json_form(
     text: JsonText<'_>,
-    result: String,
-    data_type: BigqueryType,
+    (result, data_type): (String, BigqueryType),
     construct: &str,
     site: Site<'_>,
 ) -> Emitted {
@@ -163,9 +177,9 @@ fn written_alike(value: &Emitted) -> bool {
             canonical_json(text).is_ok_and(|(_, rewritten)| !rewritten)
         }
         (Some(Constant::Text(text)), _) => !text.contains(|character: char| {
-            u32::from(character) < 0x20
+            u32::from(character) < JSON_FIRST_PRINTABLE
                 && !"\u{08}\u{0C}\n\r\t".contains(character)
-                && (u32::from(character) % 16) > 9
+                && (u32::from(character) % HEX_BASE) > LAST_DECIMAL_DIGIT
         }),
         (Some(Constant::Float(number)), _) => {
             number.is_finite() && !double_json(*number).contains('e')
@@ -247,7 +261,7 @@ fn json_path(name: &str, path: &Emitted, legacy: bool) -> Result<Vec<Step>, Refu
     let Some(mut rest) = text.strip_prefix('$') else {
         return refused("a JSONPath starts with $");
     };
-    let mut steps = Vec::new();
+    let mut steps: Vec<Step> = Vec::new();
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix(".\"").filter(|_| !legacy) {
             let Some((key, tail)) = after.split_once('"') else {
@@ -332,7 +346,7 @@ pub(crate) fn json_call(
         Ok(values) => values,
         Err(refusal) => return Some(Err(refusal)),
     };
-    if name == "STRING"
+    if name == STRING_NAME
         && values
             .first()
             .is_none_or(|value| value.data_type != BigqueryType::Json)
@@ -351,8 +365,8 @@ pub(crate) fn json_call(
 
 /// A call's positional arguments and its named ones, by name.
 fn split(arguments: &[Value]) -> (Vec<&Value>, Vec<(String, &Value)>) {
-    let mut positional = Vec::new();
-    let mut named = Vec::new();
+    let mut positional: Vec<&Value> = Vec::new();
+    let mut named: Vec<(String, &Value)> = Vec::new();
     for argument in arguments {
         match node_kind(argument) {
             Some(("named_argument", payload)) => {
@@ -373,8 +387,7 @@ fn split(arguments: &[Value]) -> (Vec<&Value>, Vec<(String, &Value)>) {
 /// The known value of the named argument `option` of the call, `default` where it is absent; another named argument, or one known only when the query runs, is refused.
 fn option(
     name: &str,
-    named: &[(String, &Value)],
-    allowed: &[&str],
+    (named, allowed): (&[(String, &Value)], &[&str]),
     option: &str,
     site: Site<'_>,
 ) -> Result<Option<Constant>, Refusal> {
@@ -403,13 +416,11 @@ fn option(
 /// A known BOOL option, `default` where absent.
 fn flag_option(
     name: &str,
-    named: &[(String, &Value)],
-    allowed: &[&str],
-    option_name: &str,
-    default: bool,
+    (named, allowed): (&[(String, &Value)], &[&str]),
+    (option_name, default): (&str, bool),
     site: Site<'_>,
 ) -> Result<bool, Refusal> {
-    match option(name, named, allowed, option_name, site)? {
+    match option(name, (named, allowed), option_name, site)? {
         None => Ok(default),
         Some(Constant::Bool(value)) => Ok(value),
         Some(_) => Err(outside_function(name, format!("{option_name} is a BOOL"))),
@@ -421,53 +432,68 @@ fn construct(name: &str) -> String {
     format!("fn:{name}")
 }
 
-/// A JSON function of `values`.
+/// A JSON function of `values`: one writing JSON, or one reading JSON or text.
 fn json_function(
     name: &str,
     values: &[Emitted],
     named: &[(String, &Value)],
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
+    match JSON_WRITING_FUNCTIONS.contains(&name) {
+        true => json_writing(name, values, named, site),
+        false => json_reading(name, values, named, site),
+    }
+}
+
+/// The refusal of a JSON function of arguments no rule converts.
+fn arity(name: &str, values: &[Emitted]) -> Result<Emitted, Refusal> {
+    Err(outside_function(
+        name,
+        format!(
+            "no rule converts {name} of {}",
+            values
+                .iter()
+                .map(|value| value.data_type.name())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    ))
+}
+
+/// A JSON function reading JSON or text: a JSONPath extraction, JSON_TYPE, a conversion from JSON, or PARSE_JSON.
+fn json_reading(
+    name: &str,
+    values: &[Emitted],
+    named: &[(String, &Value)],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     use BigqueryType::{Json, Null, String};
-    let arity = || {
-        Err(outside_function(
-            name,
-            format!(
-                "no rule converts {name} of {}",
-                values
-                    .iter()
-                    .map(|value| value.data_type.name())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-        ))
-    };
     let construct = construct(name);
-    let no_options = |allowed: &[&str]| option(name, named, allowed, "", site).map(|_| ());
+    let no_options = |allowed: &[&str]| option(name, (named, allowed), "", site).map(|_| ());
     match (name, values) {
         ("JSON_QUERY" | "JSON_EXTRACT", [x, path])
             if matches!(x.data_type, Json | String | Null) =>
         {
             no_options(&[])?;
-            let steps = json_path(name, path, name == "JSON_EXTRACT")?;
-            Ok(extracted(x, &steps, false, &construct, site))
+            let steps = json_path(name, path, name == JSON_EXTRACT_NAME)?;
+            Ok(extracted(x, (&steps, false), &construct, site))
         }
         ("JSON_VALUE" | "JSON_EXTRACT_SCALAR", [x])
             if matches!(x.data_type, Json | String | Null) =>
         {
             no_options(&[])?;
-            Ok(extracted(x, &[], true, &construct, site))
+            Ok(extracted(x, (&[], true), &construct, site))
         }
         ("JSON_VALUE" | "JSON_EXTRACT_SCALAR", [x, path])
             if matches!(x.data_type, Json | String | Null) =>
         {
             no_options(&[])?;
-            let steps = json_path(name, path, name == "JSON_EXTRACT_SCALAR")?;
-            Ok(extracted(x, &steps, true, &construct, site))
+            let steps = json_path(name, path, name == JSON_EXTRACT_SCALAR_NAME)?;
+            Ok(extracted(x, (&steps, true), &construct, site))
         }
         ("JSON_QUERY" | "JSON_EXTRACT", [x]) if matches!(x.data_type, Json | String | Null) => {
             no_options(&[])?;
-            Ok(extracted(x, &[], false, &construct, site))
+            Ok(extracted(x, (&[], false), &construct, site))
         }
         (
             "JSON_QUERY_ARRAY"
@@ -483,17 +509,22 @@ fn json_function(
                 _ => Vec::new(),
             };
             let scalar = matches!(name, "JSON_VALUE_ARRAY" | "JSON_EXTRACT_STRING_ARRAY");
-            Ok(extracted_array(x, &steps, scalar, &construct, site))
+            Ok(extracted_array(x, (&steps, scalar), &construct, site))
         }
         ("JSON_TYPE", [x]) if matches!(x.data_type, Json | Null) => {
             no_options(&[])?;
             Ok(json_type_name(x))
         }
         ("INT64" | "FLOAT64" | "BOOL" | "STRING", [x]) if matches!(x.data_type, Json | Null) => {
-            if name == "FLOAT64" {
-                match option(name, named, &["wide_number_mode"], "wide_number_mode", site)? {
+            if name == FLOAT64_NAME {
+                match option(
+                    name,
+                    (named, &["wide_number_mode"]),
+                    "wide_number_mode",
+                    site,
+                )? {
                     None => {}
-                    Some(Constant::Text(mode)) if mode == "round" => {}
+                    Some(Constant::Text(mode)) if mode == ROUND_WIDE_NUMBERS => {}
                     Some(_) => {
                         return Err(outside_function(
                             name,
@@ -514,22 +545,39 @@ fn json_function(
             Ok(lax_read(name, x, &construct, site))
         }
         ("PARSE_JSON", [x]) if matches!(x.data_type, String | Null) => {
-            let exact = match option(name, named, &["wide_number_mode"], "wide_number_mode", site)?
-            {
+            let exact = match option(
+                name,
+                (named, &["wide_number_mode"]),
+                "wide_number_mode",
+                site,
+            )? {
                 None => true,
-                Some(Constant::Text(mode)) if mode == "exact" => true,
-                Some(Constant::Text(mode)) if mode == "round" => false,
-                Some(_) => return arity(),
+                Some(Constant::Text(mode)) if mode == EXACT_WIDE_NUMBERS => true,
+                Some(Constant::Text(mode)) if mode == ROUND_WIDE_NUMBERS => false,
+                Some(_) => return arity(name, values),
             };
             Ok(parsed(x, exact, &construct, site))
         }
+        _ => arity(name, values),
+    }
+}
+
+/// A JSON function writing JSON: TO_JSON, TO_JSON_STRING, a JSON constructor, or an edit of JSON.
+fn json_writing(
+    name: &str,
+    values: &[Emitted],
+    named: &[(String, &Value)],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    use BigqueryType::{Json, Null};
+    let construct = construct(name);
+    let no_options = |allowed: &[&str]| option(name, (named, allowed), "", site).map(|_| ());
+    match (name, values) {
         ("TO_JSON", [x]) => {
             let stringify = flag_option(
                 name,
-                named,
-                &["stringify_wide_numbers"],
-                "stringify_wide_numbers",
-                false,
+                (named, &["stringify_wide_numbers"]),
+                ("stringify_wide_numbers", false),
                 site,
             )?;
             if is_null(x) {
@@ -542,8 +590,7 @@ fn json_function(
                     clean: written_alike(x),
                     more: None,
                 },
-                sql.clone(),
-                Json,
+                (sql.clone(), Json),
                 &construct,
                 site,
             ))
@@ -582,8 +629,7 @@ fn json_function(
                     clean: items.iter().all(written_alike),
                     more: None,
                 },
-                sql.clone(),
-                Json,
+                (sql.clone(), Json),
                 &construct,
                 site,
             ))
@@ -593,13 +639,11 @@ fn json_function(
         {
             let create = flag_option(
                 name,
-                named,
-                &["create_if_missing"],
-                "create_if_missing",
-                true,
+                (named, &["create_if_missing"]),
+                ("create_if_missing", true),
                 site,
             )?;
-            json_set(x, rest, create, &construct, site)
+            json_set(x, (rest, create), &construct, site)
         }
         ("JSON_REMOVE", [x, paths @ ..])
             if matches!(x.data_type, Json | Null) && !paths.is_empty() =>
@@ -622,16 +666,15 @@ fn json_function(
                     clean: written_alike(x),
                     more: None,
                 },
-                sql.clone(),
-                Json,
+                (sql.clone(), Json),
                 &construct,
                 site,
             ))
         }
         ("JSON_STRIP_NULLS", [x]) if matches!(x.data_type, Json | Null) => {
             let allowed = ["include_arrays", "remove_empty"];
-            let arrays = flag_option(name, named, &allowed, "include_arrays", true, site)?;
-            if flag_option(name, named, &allowed, "remove_empty", false, site)? {
+            let arrays = flag_option(name, (named, &allowed), ("include_arrays", true), site)?;
+            if flag_option(name, (named, &allowed), ("remove_empty", false), site)? {
                 return Err(outside_function(
                     name,
                     "no rule converts JSON_STRIP_NULLS with remove_empty".to_owned(),
@@ -652,8 +695,7 @@ fn json_function(
                     clean: written_alike(x),
                     more: None,
                 },
-                sql.clone(),
-                Json,
+                (sql.clone(), Json),
                 &construct,
                 site,
             ))
@@ -665,7 +707,7 @@ fn json_function(
                 "JSON_ARRAY_APPEND" => "append_each_element",
                 _ => "insert_each_element",
             };
-            let each = flag_option(name, named, &[each], each, true, site)?;
+            let each = flag_option(name, (named, &[each]), (each, true), site)?;
             if each && value.data_type.array_element().is_some() {
                 return Err(outside_function(
                     name,
@@ -673,9 +715,9 @@ fn json_function(
                 ));
             }
             let steps = json_path(name, path, false)?;
-            array_edit(name, x, &steps, value, &construct, site)
+            array_edit((name, &construct), x, (&steps, value), site)
         }
-        _ => arity(),
+        _ => arity(name, values),
     }
 }
 
@@ -691,8 +733,7 @@ fn json_constant(text: &str) -> Emitted {
 /// JSON_QUERY or JSON_EXTRACT of `x` at `steps`, or with `scalar` JSON_VALUE or JSON_EXTRACT_SCALAR: JSON from JSON, STRING from a STRING BigQuery reads leniently.
 fn extracted(
     x: &Emitted,
-    steps: &[Step],
-    scalar: bool,
+    (steps, scalar): (&[Step], bool),
     construct: &str,
     site: Site<'_>,
 ) -> Emitted {
@@ -722,14 +763,13 @@ fn extracted(
         },
         _ => JsonText::Read(x),
     };
-    json_form(text, result, data_type, construct, site)
+    json_form(text, (result, data_type), construct, site)
 }
 
 /// JSON_QUERY_ARRAY or JSON_EXTRACT_ARRAY of `x` at `steps`, the elements of the array there, or with `scalar` JSON_VALUE_ARRAY or JSON_EXTRACT_STRING_ARRAY, their values as STRING, NULL where one is an object or an array; NULL where there is no array.
 fn extracted_array(
     x: &Emitted,
-    steps: &[Step],
-    scalar: bool,
+    (steps, scalar): (&[Step], bool),
     construct: &str,
     site: Site<'_>,
 ) -> Emitted {
@@ -763,7 +803,7 @@ fn extracted_array(
         },
         _ => JsonText::Read(x),
     };
-    json_form(text, result, data_type, construct, site)
+    json_form(text, (result, data_type), construct, site)
 }
 
 /// JSON_TYPE: the name BigQuery gives the JSON value's type.
@@ -932,8 +972,7 @@ fn lax_read(name: &str, value: &Emitted, construct: &str, site: Site<'_>) -> Emi
                 clean: true,
                 more: Some(raise),
             },
-            result,
-            data_type,
+            (result, data_type),
             construct,
             site,
         ),
@@ -975,8 +1014,7 @@ fn parsed(x: &Emitted, exact: bool, construct: &str, site: Site<'_>) -> Emitted 
             clean: false,
             more: Some(more.join(" OR ")),
         },
-        sql.clone(),
-        BigqueryType::Json,
+        (sql.clone(), BigqueryType::Json),
         construct,
         site,
     );
@@ -1038,8 +1076,7 @@ fn json_string(
         Some(Constant::Float(number)) => Some(float_string(*number)),
         Some(Constant::Bool(value)) => Some(value.to_string()),
         Some(Constant::Text(text)) => {
-            let mut out = std::string::String::new();
-            write_text(text, &mut out);
+            let out = write_text(text);
             Some(
                 out.replace('\u{2028}', "\\u2028")
                     .replace('\u{2029}', "\\u2029"),
@@ -1060,8 +1097,7 @@ fn json_string(
                     clean: written_alike(x),
                     more: Some(format!("contains(CAST({s} AS VARCHAR), '    ')")),
                 },
-                format!("replace({printed}, '    ', '  ')"),
-                String,
+                (format!("replace({printed}, '    ', '  ')"), String),
                 construct,
                 site,
             );
@@ -1113,8 +1149,7 @@ fn json_string(
                 clean: false,
                 more: None,
             },
-            sql,
-            String,
+            (sql, String),
             construct,
             site,
         ),
@@ -1178,8 +1213,7 @@ fn json_object(pairs: &[Emitted], construct: &str, site: Site<'_>) -> Result<Emi
             clean,
             more,
         },
-        sql.clone(),
-        BigqueryType::Json,
+        (sql.clone(), BigqueryType::Json),
         construct,
         site,
     );
@@ -1205,8 +1239,7 @@ fn json_object(pairs: &[Emitted], construct: &str, site: Site<'_>) -> Result<Emi
 /// JSON_SET of path and value pairs: with `create`, a missing key of an object is added and the keys sorted, and a JSON null becomes an object first.
 fn json_set(
     x: &Emitted,
-    rest: &[Emitted],
-    create: bool,
+    (rest, create): (&[Emitted], bool),
     construct: &str,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
@@ -1254,8 +1287,7 @@ fn json_set(
             clean,
             more: None,
         },
-        sql.clone(),
-        BigqueryType::Json,
+        (sql.clone(), BigqueryType::Json),
         construct,
         site,
     ))
@@ -1263,11 +1295,9 @@ fn json_set(
 
 /// JSON_ARRAY_APPEND or JSON_ARRAY_INSERT of `value` at `steps`: an array there gains it, a JSON null becomes an array of it, anything else stays.
 fn array_edit(
-    name: &str,
+    (name, construct): (&str, &str),
     x: &Emitted,
-    steps: &[Step],
-    value: &Emitted,
-    construct: &str,
+    (steps, value): (&[Step], &Emitted),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     if is_null(x) {
@@ -1307,8 +1337,7 @@ fn array_edit(
             clean: written_alike(x) && written_alike(value),
             more: None,
         },
-        sql.clone(),
-        BigqueryType::Json,
+        (sql.clone(), BigqueryType::Json),
         construct,
         site,
     ))
@@ -1361,8 +1390,7 @@ pub(crate) fn json_subscript(
             clean: written_alike(x),
             more: None,
         },
-        sql.clone(),
-        BigqueryType::Json,
+        (sql.clone(), BigqueryType::Json),
         JSON_SUBSCRIPT_CONSTRUCT,
         site,
     ))

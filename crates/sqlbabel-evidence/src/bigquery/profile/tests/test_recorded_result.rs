@@ -1,10 +1,10 @@
 //! BigQuery's cell text, read as the values DuckDB holds by each column's recorded type.
 
-use arrow::array::Int64Array;
+use arrow::array::{Array, AsArray, Int64Array};
 use arrow::compute::cast;
-use arrow::datatypes::{DataType, TimeUnit};
+use arrow::datatypes::{DataType, TimeUnit, TimestampMicrosecondType};
 
-use crate::bigquery::profile::tests::helpers::{read, read_column};
+use crate::bigquery::profile::tests::helpers::{compared_type, read, read_column};
 use crate::bigquery::profile::tests::test_types::{RecordedCellsTestCase, TimestampCellsTestCase};
 
 #[test]
@@ -193,6 +193,46 @@ fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails()
             expected_values: Some(&["[{x: 1, y: a}, {x: 2, y: b}]"]),
         },
         RecordedCellsTestCase {
+            description: "a DATE range reads as its bounds, an UNBOUNDED bound NULL and a NULL range NULL",
+            type_name: "RANGE<DATE>",
+            cells: &[
+                Some("[2020-01-01, 2020-02-01)"),
+                Some("[UNBOUNDED, 2020-02-01)"),
+                Some("[UNBOUNDED, UNBOUNDED)"),
+                None,
+            ],
+            expected_values: Some(&[
+                "{lo: 2020-01-01, hi: 2020-02-01}",
+                "{lo: , hi: 2020-02-01}",
+                "{lo: , hi: }",
+                "",
+            ]),
+        },
+        RecordedCellsTestCase {
+            description: "a DATETIME range keeps its bounds' microseconds",
+            type_name: "RANGE<DATETIME>",
+            cells: &[Some("[2020-01-01T10:00:00, 2020-01-01T12:30:00.500000)")],
+            expected_values: Some(&["{lo: 2020-01-01T10:00:00, hi: 2020-01-01T12:30:00.500}"]),
+        },
+        RecordedCellsTestCase {
+            description: "an array of ranges reads each element's bounds",
+            type_name: "ARRAY<RANGE<DATE>>",
+            cells: &[Some(r#"[{"v": "[2020-01-01, 2020-01-02)"}, {"v": "[2020-01-02, UNBOUNDED)"}]"#)],
+            expected_values: Some(&["[{lo: 2020-01-01, hi: 2020-01-02}, {lo: 2020-01-02, hi: }]"]),
+        },
+        RecordedCellsTestCase {
+            description: "a range cell without its brackets fails",
+            type_name: "RANGE<DATE>",
+            cells: &[Some("2020-01-01, 2020-02-01")],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
+            description: "a range of a type BigQuery ranges do not hold fails",
+            type_name: "RANGE<INT64>",
+            cells: &[Some("[1, 2)")],
+            expected_values: None,
+        },
+        RecordedCellsTestCase {
             description: "an array cell that is not the jobs API's JSON fails",
             type_name: "ARRAY<INT64>",
             cells: &[Some("[1")],
@@ -268,4 +308,56 @@ fn given_bigquery_timestamp_cells_when_read_then_they_are_utc_microseconds() {
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_a_null_range_and_an_unbounded_one_when_read_then_only_the_null_one_is_null() {
+    let column = read_column("RANGE<DATE>", &[None, Some("[UNBOUNDED, UNBOUNDED)")])
+        .expect("range cells read");
+    let range = column.as_struct();
+    assert_eq!(
+        (
+            range.is_null(0),
+            range.is_null(1),
+            range.column(0).is_null(1),
+            range.column(1).is_null(1)
+        ),
+        (true, false, true, true),
+        "a NULL range is NULL; the range unbounded at both ends is a range of two NULL bounds"
+    );
+}
+
+#[test]
+fn given_a_timestamp_range_when_read_then_its_bounds_are_utc_microseconds() {
+    let column = read_column("RANGE<TIMESTAMP>", &[Some("[1577836800000000, UNBOUNDED)")])
+        .expect("range cells read");
+    let range = column.as_struct();
+    let start = range.column(0).as_primitive::<TimestampMicrosecondType>();
+    assert_eq!(
+        (
+            start.value(0),
+            start.timezone(),
+            range.column(1).is_null(0)
+        ),
+        (1_577_836_800_000_000, Some("UTC"), true),
+        "the start is the instant in UTC and the unbounded end NULL"
+    );
+}
+
+#[test]
+fn given_a_range_column_when_compared_then_it_reads_as_the_struct_of_its_bounds() {
+    let compared: Vec<String> = ["RANGE<DATE>", "ARRAY<RANGE<DATETIME>>", "STRUCT<r RANGE<TIMESTAMP>, n INT64>", "INT64"]
+        .into_iter()
+        .map(compared_type)
+        .collect();
+    assert_eq!(
+        compared,
+        [
+            "STRUCT<lo DATE, hi DATE>",
+            "ARRAY<STRUCT<lo DATETIME, hi DATETIME>>",
+            "STRUCT<r STRUCT<lo TIMESTAMP, hi TIMESTAMP>, n INT64>",
+            "INT64",
+        ],
+        "each RANGE, nested or not, compares as the struct DuckDB holds; other types are unchanged"
+    );
 }

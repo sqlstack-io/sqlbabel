@@ -10,6 +10,7 @@ use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site, UserFun
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
+use crate::bigquery::conversion::constants::FUNCTION_KIND;
 use crate::bigquery::conversion::models::Emitted;
 
 /// Functions whose every evaluation gives another value: a macro may evaluate an argument once per use of its parameter, where BigQuery evaluates it once.
@@ -188,15 +189,21 @@ pub(crate) fn calls_aggregate(node: &Value, functions: &[UserFunction]) -> bool 
 fn volatile(node: &Value) -> bool {
     match node {
         Value::Object(object) => object.iter().any(|(key, value)| {
-            (key == "function"
-                && value.get("name").and_then(Value::as_str).is_some_and(|name| {
-                    VOLATILE_FUNCTIONS
-                        .iter()
-                        .any(|volatile| volatile.eq_ignore_ascii_case(name))
-                }))
+            (key == FUNCTION_KIND
+                && value
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .is_some_and(volatile_name))
                 || volatile(value)
         }),
         Value::Array(values) => values.iter().any(volatile),
         _ => false,
     }
+}
+
+/// Whether `name` names a function giving another value at each evaluation.
+fn volatile_name(name: &str) -> bool {
+    VOLATILE_FUNCTIONS
+        .iter()
+        .any(|volatile| volatile.eq_ignore_ascii_case(name))
 }

@@ -2,6 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use crate::bigquery::conversion::constants::{
+    DOUBLE_ZERO, JSON_FIRST_PRINTABLE, JSON_FIRST_PRINTABLE_BYTE,
+};
+
 /// The exponent at or past which, or below `PLAIN_DOUBLE_BELOW`, BigQuery writes a double in scientific form.
 const SCIENTIFIC_FROM: i32 = 15;
 /// The exponent below which BigQuery writes a double in scientific form.
@@ -35,22 +39,25 @@ pub(crate) fn canonical_json(text: &str) -> Result<(String, bool), String> {
     if reader.at != reader.text.len() {
         return Err(format!("unexpected text at byte {}", reader.at));
     }
-    let mut written = String::new();
-    let rewritten = write(&value, &mut written);
-    Ok((written, rewritten))
+    Ok(write(&value))
 }
 
 /// A double as BigQuery writes it in JSON: its shortest digits, in scientific form below 1e-4 or from 1e15, with `.0` when integral.
 pub(crate) fn double_json(value: f64) -> String {
-    if value == 0.0 {
+    if value == DOUBLE_ZERO {
         return match value.is_sign_negative() {
             true => "-0.0".to_owned(),
             false => "0.0".to_owned(),
         };
     }
     let scientific = format!("{value:e}");
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-    let exponent: i32 = exponent.parse().unwrap_or_default();
+    let (mantissa, exponent): (&str, i32) = match scientific.split_once('e') {
+        Some((mantissa, exponent)) => match exponent.parse::<i32>() {
+            Ok(exponent) => (mantissa, exponent),
+            Err(_) => (mantissa, 0),
+        },
+        None => (&scientific, 0),
+    };
     if !(PLAIN_DOUBLE_BELOW..SCIENTIFIC_FROM).contains(&exponent) {
         let sign = match exponent < 0 {
             true => '-',
@@ -65,56 +72,56 @@ pub(crate) fn double_json(value: f64) -> String {
     }
 }
 
-/// Writes `value` canonically to `out`; true where DuckDB writes some part otherwise: a double in scientific form or a control character it escapes in upper case.
-fn write(value: &Json, out: &mut String) -> bool {
+/// `value`'s canonical text, and true where DuckDB writes some part otherwise: a double in scientific form or a control character it escapes in upper case.
+fn write(value: &Json) -> (String, bool) {
     match value {
-        Json::Null => out.push_str("null"),
-        Json::Bool(true) => out.push_str("true"),
-        Json::Bool(false) => out.push_str("false"),
-        Json::Integer(digits) => out.push_str(digits),
+        Json::Null => ("null".to_owned(), false),
+        Json::Bool(true) => ("true".to_owned(), false),
+        Json::Bool(false) => ("false".to_owned(), false),
+        Json::Integer(digits) => (digits.clone(), false),
         Json::Double(number) => {
             let text = double_json(*number);
-            out.push_str(&text);
-            return text.contains('e');
+            let rewritten = text.contains('e');
+            (text, rewritten)
         }
-        Json::Text(text) => {
-            write_text(text, out);
-            return text.contains(UPPER_HEX_CONTROLS);
-        }
+        Json::Text(text) => (write_text(text), text.contains(UPPER_HEX_CONTROLS)),
         Json::Array(items) => {
-            out.push('[');
+            let mut out = String::from('[');
             let mut rewritten = false;
             for (index, item) in items.iter().enumerate() {
                 if index > 0 {
                     out.push(',');
                 }
-                rewritten |= write(item, out);
+                let (item_text, item_rewritten) = write(item);
+                out.push_str(&item_text);
+                rewritten |= item_rewritten;
             }
             out.push(']');
-            return rewritten;
+            (out, rewritten)
         }
         Json::Object(members) => {
-            out.push('{');
+            let mut out = String::from('{');
             let mut rewritten = false;
             for (index, (key, member)) in members.iter().enumerate() {
                 if index > 0 {
                     out.push(',');
                 }
-                write_text(key, out);
+                out.push_str(&write_text(key));
                 rewritten |= key.contains(UPPER_HEX_CONTROLS);
                 out.push(':');
-                rewritten |= write(member, out);
+                let (member_text, member_rewritten) = write(member);
+                out.push_str(&member_text);
+                rewritten |= member_rewritten;
             }
             out.push('}');
-            return rewritten;
+            (out, rewritten)
         }
     }
-    false
 }
 
 /// A JSON string as BigQuery writes it: quotes, backslashes and control characters escaped, every other character as itself.
-pub(crate) fn write_text(text: &str, out: &mut String) {
-    out.push('"');
+pub(crate) fn write_text(text: &str) -> String {
+    let mut out = String::from('"');
     for character in text.chars() {
         match character {
             '"' => out.push_str("\\\""),
@@ -124,13 +131,14 @@ pub(crate) fn write_text(text: &str, out: &mut String) {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            control if u32::from(control) < 0x20 => {
+            control if u32::from(control) < JSON_FIRST_PRINTABLE => {
                 out.push_str(&format!("\\u{:04x}", u32::from(control)));
             }
             other => out.push(other),
         }
     }
     out.push('"');
+    out
 }
 
 /// A strict JSON reader over the document's bytes.
@@ -176,7 +184,7 @@ impl Reader<'_> {
     /// `[value, ...]`.
     fn array(&mut self) -> Result<Json, String> {
         self.at += 1;
-        let mut items = Vec::new();
+        let mut items: Vec<Json> = Vec::new();
         self.space();
         if self.text.get(self.at) == Some(&b']') {
             self.at += 1;
@@ -199,7 +207,7 @@ impl Reader<'_> {
     /// `{"key": value, ...}`, keeping the first of duplicate keys.
     fn object(&mut self) -> Result<Json, String> {
         self.at += 1;
-        let mut members = BTreeMap::new();
+        let mut members: BTreeMap<String, Json> = BTreeMap::new();
         self.space();
         if self.text.get(self.at) == Some(&b'}') {
             self.at += 1;
@@ -234,7 +242,7 @@ impl Reader<'_> {
         loop {
             let start = self.at;
             while let Some(&byte) = self.text.get(self.at) {
-                if byte == b'"' || byte == b'\\' || byte < 0x20 {
+                if byte == b'"' || byte == b'\\' || byte < JSON_FIRST_PRINTABLE_BYTE {
                     break;
                 }
                 self.at += 1;
@@ -290,12 +298,18 @@ impl Reader<'_> {
 
     /// Four hex digits.
     fn hex4(&mut self) -> Result<u32, String> {
-        let digits = self
-            .text
-            .get(self.at..self.at + 4)
-            .and_then(|digits| std::str::from_utf8(digits).ok())
-            .and_then(|digits| u32::from_str_radix(digits, 16).ok())
-            .ok_or_else(|| format!("invalid \\u escape at byte {}", self.at))?;
+        let invalid = format!("invalid \\u escape at byte {}", self.at);
+        let Some(digits) = self.text.get(self.at..self.at + 4) else {
+            return Err(invalid);
+        };
+        let digits = match std::str::from_utf8(digits) {
+            Ok(digits) => digits,
+            Err(_) => return Err(invalid),
+        };
+        let digits = match u32::from_str_radix(digits, 16) {
+            Ok(digits) => digits,
+            Err(_) => return Err(invalid),
+        };
         self.at += 4;
         Ok(digits)
     }

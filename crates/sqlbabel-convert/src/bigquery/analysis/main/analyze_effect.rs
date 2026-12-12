@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_syntax::Expression;
 
-use crate::bigquery::analysis::main::analyze::one_statement;
+use crate::bigquery::analysis::_helpers::statements::one_statement;
 use crate::bigquery::conversion::main::_convert_effect::convert_effect;
 use crate::bigquery::conversion::models::{ConvertedEffect, EffectProbe};
 

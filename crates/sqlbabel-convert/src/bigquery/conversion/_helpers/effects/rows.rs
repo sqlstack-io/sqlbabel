@@ -14,7 +14,7 @@ use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::{DML_RULE, NUMERIC_COLUMN_SCALE};
+use crate::bigquery::conversion::constants::{DML_RULE, DOUBLE_ZERO, NUMERIC_COLUMN_SCALE};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The DuckDB SQL of an INSERT, UPDATE, DELETE, MERGE or TRUNCATE TABLE statement.
@@ -605,11 +605,13 @@ fn into_column(value: &Emitted, column: &Column, what: &str) -> Result<Emitted, 
 /// A FLOAT64 value as BigQuery stores it in a column, -0.0 as 0.0: its query results keep the sign, its tables do not, and DuckDB's do. Adding 0.0 clears the sign and leaves every other value, NaN and infinities included; a constant needs no addition, and -0.0 is written as 0.0.
 fn unsigned_zero(value: Emitted) -> Emitted {
     match value.constant {
-        Some(Constant::Float(number)) if number == 0.0 && number.is_sign_negative() => Emitted {
-            sql: "0.0".to_owned(),
-            data_type: value.data_type,
-            constant: Some(Constant::Float(0.0)),
-        },
+        Some(Constant::Float(number)) if number == DOUBLE_ZERO && number.is_sign_negative() => {
+            Emitted {
+                sql: "0.0".to_owned(),
+                data_type: value.data_type,
+                constant: Some(Constant::Float(0.0)),
+            }
+        }
         Some(Constant::Float(_) | Constant::Null) => value,
         _ => Emitted {
             sql: format!("({} + 0.0)", value.sql),

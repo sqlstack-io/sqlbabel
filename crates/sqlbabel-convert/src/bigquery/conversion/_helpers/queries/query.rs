@@ -404,7 +404,6 @@ fn row_clauses(select: &Payload, named: Site<'_>, shadowed: &[String]) -> Result
     Ok(tail)
 }
 
-/// The block's select items and, for each, whether GROUP BY ALL keys it; below the result an unnamed item takes BigQuery's name `f<n>_`, and in it each item's columns rely on the divergences the item and the block's sources used.
 /// The names GROUP BY, HAVING, QUALIFY and ORDER BY write, any of which may read an output; `None` when DISTINCT, GROUP BY ALL or a key by position may read any output.
 fn reread_outputs(select: &Payload) -> Option<Vec<String>> {
     if flag(select, "distinct") {
@@ -432,13 +431,14 @@ fn reread_outputs(select: &Payload) -> Option<Vec<String>> {
     }
     let mut names: Vec<String> = Vec::new();
     for clause in clauses {
-        column_names(clause, &mut names);
+        names.extend(column_names(clause));
     }
     Some(names)
 }
 
 /// Every unqualified column name under `node`.
-fn column_names(node: &Value, names: &mut Vec<String>) {
+fn column_names(node: &Value) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
     if let Some(("column", column)) = node_kind(node)
         && column.get("table").is_none_or(Value::is_null)
         && let Some(name) = column
@@ -449,12 +449,14 @@ fn column_names(node: &Value, names: &mut Vec<String>) {
         names.push(name.to_owned());
     }
     match node {
-        Value::Object(object) => object.values().for_each(|child| column_names(child, names)),
-        Value::Array(items) => items.iter().for_each(|child| column_names(child, names)),
+        Value::Object(object) => names.extend(object.values().flat_map(column_names)),
+        Value::Array(items) => names.extend(items.iter().flat_map(column_names)),
         _ => {}
     }
+    names
 }
 
+/// The block's select items and, for each, whether GROUP BY ALL keys it; below the result an unnamed item takes BigQuery's name `f<n>_`, and in it each item's columns rely on the divergences the item and the block's sources used.
 fn select_items(
     items: &[Value],
     site: Site<'_>,

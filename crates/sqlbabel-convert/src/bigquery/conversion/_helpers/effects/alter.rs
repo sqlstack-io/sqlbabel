@@ -16,7 +16,10 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::rendered;
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::{COMMENT_RULE, DESCRIPTION_OPTION, INERT_STATEMENT};
+use crate::bigquery::conversion::constants::{
+    ADD_COLUMN_ACTION, ADD_CONSTRAINT_ACTION, COMMENT_RULE, DESCRIPTION_OPTION, DROP_COLUMN_ACTION,
+    DROP_CONSTRAINT_ACTION, DROP_PRIMARY_KEY_ACTION, INERT_STATEMENT, RENAME_COLUMN_ACTION,
+};
 use crate::bigquery::conversion::models::BigqueryType;
 
 /// The DuckDB SQL of `ALTER TABLE name action` or `ALTER VIEW name SET OPTIONS (...)`.
@@ -63,7 +66,7 @@ pub(crate) fn alter(
     }
     if view {
         return match verb {
-            "SET OPTIONS" => described(&name, None, true, rest, log),
+            "SET OPTIONS" => described((&name, None, true), rest, log),
             _ => Err(refused(
                 "alter_object",
                 format!("no rule converts ALTER VIEW ... {verb}"),
@@ -72,25 +75,39 @@ pub(crate) fn alter(
     }
     let head = format!("ALTER TABLE {}", written(&name));
     match (verb, rest) {
-        ("ADD COLUMN" | "ADD COLUMN IF NOT EXISTS", [definition]) => {
-            add_column(&head, &name, verb != "ADD COLUMN", definition, (catalog, log))
-        }
-        ("DROP COLUMN" | "DROP COLUMN IF EXISTS", [target]) => {
-            drop_column(&head, &name, verb != "DROP COLUMN", target, (catalog, log))
-        }
-        ("RENAME COLUMN" | "RENAME COLUMN IF EXISTS", [from, to]) => {
-            rename_column(&head, &name, verb != "RENAME COLUMN", (from, to), (catalog, log))
-        }
+        ("ADD COLUMN" | "ADD COLUMN IF NOT EXISTS", [definition]) => add_column(
+            (&head, &name),
+            verb != ADD_COLUMN_ACTION,
+            definition,
+            (catalog, log),
+        ),
+        ("DROP COLUMN" | "DROP COLUMN IF EXISTS", [target]) => drop_column(
+            (&head, &name),
+            verb != DROP_COLUMN_ACTION,
+            target,
+            (catalog, log),
+        ),
+        ("RENAME COLUMN" | "RENAME COLUMN IF EXISTS", [from, to]) => rename_column(
+            (&head, &name),
+            verb != RENAME_COLUMN_ACTION,
+            (from, to),
+            (catalog, log),
+        ),
         ("RENAME TO", [to]) => rename(&head, &name, to, (catalog, log)),
-        ("ALTER COLUMN", [target, change]) => alter_column(&head, &name, target, change, (catalog, log)),
-        ("SET OPTIONS", options) => described(&name, None, false, options, log),
-        ("ADD", [key]) => add_primary_key(&name, key, (catalog, log)),
-        ("ADD CONSTRAINT" | "ADD CONSTRAINT IF NOT EXISTS", [key_name, key]) => {
-            add_foreign_key(&name, verb != "ADD CONSTRAINT", (key_name, key), (catalog, log))
+        ("ALTER COLUMN", [target, change]) => {
+            alter_column((&head, &name), target, change, (catalog, log))
         }
+        ("SET OPTIONS", options) => described((&name, None, false), options, log),
+        ("ADD", [key]) => add_primary_key(&name, key, (catalog, log)),
+        ("ADD CONSTRAINT" | "ADD CONSTRAINT IF NOT EXISTS", [key_name, key]) => add_foreign_key(
+            &name,
+            verb != ADD_CONSTRAINT_ACTION,
+            (key_name, key),
+            (catalog, log),
+        ),
         ("DROP PRIMARY KEY" | "DROP PRIMARY KEY IF EXISTS", []) => {
             let table = catalog.table_mut(&name)?;
-            match (table.primary_key.take(), verb != "DROP PRIMARY KEY") {
+            match (table.primary_key.take(), verb != DROP_PRIMARY_KEY_ACTION) {
                 (None, false) => Err(outside(
                     "alter_object",
                     format!("`{}` has no primary key, which BigQuery rejects", name.1),
@@ -98,9 +115,12 @@ pub(crate) fn alter(
                 _ => Ok(INERT_STATEMENT.to_owned()),
             }
         }
-        ("DROP CONSTRAINT" | "DROP CONSTRAINT IF EXISTS", [key_name]) => {
-            drop_constraint(&name, verb != "DROP CONSTRAINT", key_name, (catalog, log))
-        }
+        ("DROP CONSTRAINT" | "DROP CONSTRAINT IF EXISTS", [key_name]) => drop_constraint(
+            &name,
+            verb != DROP_CONSTRAINT_ACTION,
+            key_name,
+            (catalog, log),
+        ),
         _ => Err(refused(
             "alter_object",
             format!("no rule converts ALTER TABLE ... {verb}"),
@@ -118,8 +138,7 @@ fn named(node: &Value) -> Result<String, Refusal> {
 
 /// `ADD COLUMN [IF NOT EXISTS] definition`: a nullable column without a default, which BigQuery leaves NULL in each row.
 fn add_column(
-    head: &str,
-    name: &Name,
+    (head, name): (&str, &Name),
     if_not_exists: bool,
     definition: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -163,8 +182,7 @@ fn add_column(
 
 /// `DROP COLUMN [IF EXISTS] column` of a column outside the primary key, the table keeping one at least.
 fn drop_column(
-    head: &str,
-    name: &Name,
+    (head, name): (&str, &Name),
     if_exists: bool,
     target: &Value,
     (catalog, _): (&mut Catalog, &ProvenanceLog),
@@ -198,8 +216,7 @@ fn drop_column(
 
 /// `RENAME COLUMN [IF EXISTS] from TO to`, to a name no other column has.
 fn rename_column(
-    head: &str,
-    name: &Name,
+    (head, name): (&str, &Name),
     if_exists: bool,
     (from, to): (&Value, &Value),
     (catalog, _): (&mut Catalog, &ProvenanceLog),
@@ -273,8 +290,7 @@ fn rename(head: &str, name: &Name, to: &Value, (catalog, _): (&mut Catalog, &Pro
 
 /// `ALTER COLUMN column` then `SET DATA TYPE`, `SET DEFAULT`, `DROP DEFAULT`, `DROP NOT NULL` or `SET OPTIONS (description = ...)`.
 fn alter_column(
-    head: &str,
-    name: &Name,
+    (head, name): (&str, &Name),
     target: &Value,
     change: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -335,7 +351,7 @@ fn alter_column(
             changed(catalog, &|column| column.required = false)?;
             Ok(format!("{head} DROP NOT NULL"))
         }
-        ("SET OPTIONS", options) => described(name, Some(&current.name), false, options, log),
+        ("SET OPTIONS", options) => described((name, Some(&current.name), false), options, log),
         _ => Err(refused(
             "alter_object",
             format!("no rule converts ALTER COLUMN ... {verb}"),
@@ -477,9 +493,7 @@ fn drop_constraint(
 
 /// `SET OPTIONS (description = text)` of a table, view or column, as a DuckDB comment; any other option is refused.
 fn described(
-    name: &Name,
-    column: Option<&str>,
-    view: bool,
+    (name, column, view): (&Name, Option<&str>, bool),
     options: &[Value],
     log: &ProvenanceLog,
 ) -> Result<String, Refusal> {

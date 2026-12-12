@@ -1,10 +1,12 @@
 //! The scope of a BigQuery effect case: what it may run and name before the recorder runs it on live datasets.
 
 use crate::bigquery::profile::main::bigquery_evidence::bigquery_evidence;
+use crate::bigquery::profile::tests::helpers::toml_list;
 use crate::bigquery::profile::tests::test_types::EffectScopeTestCase;
 use crate::cases::models::CaseDefinition;
 use crate::dialects::types::EvidenceProfile;
 
+/// A case with no expected problem has none, as an empty fragment is in every problem found.
 #[test]
 fn given_a_bigquery_effect_case_when_checking_its_scope_then_only_the_default_dataset_and_its_own_are_reached()
  {
@@ -172,22 +174,13 @@ fn given_a_bigquery_effect_case_when_checking_its_scope_then_only_the_default_da
             toml_list(test_case.statements)
         ))
         .expect("the case parses");
-        let problems = bigquery_evidence().effect_problems("case", &case);
-        match test_case.expected_problem {
-            None => assert_eq!(problems, Vec::<String>::new(), "{}", test_case.description),
-            Some(fragment) => assert!(
-                problems.iter().any(|problem| problem.contains(fragment)),
-                "{}: expected `{fragment}` in {problems:?}",
-                test_case.description
-            ),
-        }
+        let problems: Vec<String> = bigquery_evidence().effect_problems("case", &case);
+        let fragment: &str = test_case.expected_problem.unwrap_or_default();
+        assert_eq!(
+            problems.iter().any(|problem| problem.contains(fragment)),
+            test_case.expected_problem.is_some(),
+            "{}: expected `{fragment}` in {problems:?}",
+            test_case.description
+        );
     }
-}
-
-fn toml_list(items: &[&str]) -> String {
-    let quoted: Vec<String> = items
-        .iter()
-        .map(|item| serde_json::to_string(item).expect("a string serialises"))
-        .collect();
-    format!("[{}]", quoted.join(", "))
 }

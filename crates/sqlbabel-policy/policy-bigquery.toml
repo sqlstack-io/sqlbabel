@@ -101,6 +101,10 @@ required = ["type-combination"]
 description = "Per-form effect obligations: each DDL, DML and transaction form's cases, their statements' outcomes and the state their probes read before and after, measured against BigQuery's recorded receipts."
 required = ["effect"]
 
+[uncounted_statements]
+CREATE_TABLE = "BigQuery reports no affected rows for CREATE TABLE ... CLONE or COPY; DuckDB reports the rows it copied. The table probes compare the rows stored."
+CREATE_TABLE_AS_SELECT = "BigQuery reports no affected rows for CREATE TABLE ... AS a query; DuckDB reports the rows it stored. The table probes compare the rows stored."
+
 # A region name's value comes from a tz database release: BigQuery's from its own, DuckDB's from its
 # ICU's. Releases change a region's rules when its government changes them, so the two can give
 # instants an hour or more apart with no error. Refusing zone_rules, or --strict, refuses a statement
@@ -164,6 +168,15 @@ native_errors = ["Invalid Input Error: edit_distance_alphabet: *"]
 # A divergence that sets `float64_ulps` lets a FLOAT64 result column relying on it differ by that many
 # units in the last place; NUMERIC, INT64 and text columns still compare exactly, and a value beyond
 # the limit fails as a wrong translation.
+
+[divergences.sum_range]
+constructs = ["fn:SUM"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+kept_under_strict = true
+reason = "BigQuery adds INT64 SUM inputs in the order rows arrive, which it does not define, and raises once a running total leaves INT64: [MAX, 1, -1] raises where [1, -1, MAX] returns MAX. The converted SQL raises wherever the positive or the negative inputs alone leave INT64, the inputs for which some order raises. DuckDB sums NUMERIC in a 38-digit accumulator and raises once its running total passes about 1.7e29, where BigQuery, recorded on [9e28, 9e28, -9e28], returns the total. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: Overflow: int64 overflow*", "Out of Range Error: Overflow in HUGEINT addition*"]
 
 [divergences.float_aggregate_order]
 constructs = ["fn:VARIANCE", "fn:VAR_POP", "fn:VAR_SAMP", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:CORR"]

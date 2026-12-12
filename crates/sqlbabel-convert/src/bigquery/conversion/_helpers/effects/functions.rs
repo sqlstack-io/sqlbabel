@@ -15,7 +15,7 @@ use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site, UserFun
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::bigquery::conversion::constants::DEFAULT_DATASET;
+use crate::bigquery::conversion::constants::{DEFAULT_DATASET, DROP_OBJECT_KIND};
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
 /// A function's kind as `CREATE` names it.
@@ -33,7 +33,7 @@ struct Parts<'a> {
     body: &'a Value,
 }
 
-/// `CREATE [OR REPLACE] [TEMP] [AGGREGATE | TABLE] FUNCTION [IF NOT EXISTS] [dataset.]name(parameters) [RETURNS type] AS body` as `CREATE [OR REPLACE] [TEMP] MACRO`.
+/// `CREATE [OR REPLACE] [TEMP] [AGGREGATE | TABLE] FUNCTION [IF NOT EXISTS] [dataset.]name(parameters) [RETURNS type] AS body` as `CREATE [OR REPLACE] [TEMP] MACRO`; DuckDB reads a TEMP macro before one in `main`, even when the call names `main`.
 pub(crate) fn create_function(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -74,7 +74,6 @@ pub(crate) fn create_function(
     let (dataset, name) = function_name(field(create, "name"), temporary, catalog)?;
     let parts = parts(list(create, "operands"))?;
     let reads = names_read(parts.body, catalog)?;
-    // DuckDB reads a TEMP macro before one in `main`, even when the call names `main`.
     let counterpart = match dataset.as_deref() {
         None => Some(Some(DEFAULT_DATASET)),
         Some(DEFAULT_DATASET) => Some(None),
@@ -201,7 +200,7 @@ pub(crate) fn drop_function(
     payload: &Value,
     (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let table = kind == "drop_object";
+    let table = kind == DROP_OBJECT_KIND;
     let drop = match table {
         true => understood(payload, kind, &["kind", "name", "if_exists"])?,
         false => understood(payload, kind, &["name", "if_exists"])?,

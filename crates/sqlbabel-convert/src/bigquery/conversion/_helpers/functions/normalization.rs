@@ -7,8 +7,10 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, i
 use crate::bigquery::conversion::_helpers::expressions::literals::boolean;
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::functions::case_sets::{
-    CASEFOLD_SPECIAL, FOLDED_INTO_ASCII, NFC_ADDED, NFC_UNSTABLE, NFD_UNSTABLE, NFKC_SPECIAL,
-    NFKC_UNSTABLE, NFKD_UNSTABLE,
+    CASEFOLD_SPECIAL, FOLDED_INTO_ASCII, NFC_ADDED, NFKC_SPECIAL,
+};
+use crate::bigquery::conversion::_helpers::functions::quick_check_sets::{
+    NFC_UNSTABLE, NFD_UNSTABLE, NFKC_UNSTABLE, NFKD_UNSTABLE,
 };
 use crate::bigquery::conversion::_helpers::functions::strings::{character_class, in_ranges};
 use crate::bigquery::conversion::_helpers::support::guards::{

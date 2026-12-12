@@ -6,6 +6,7 @@ use crate::bigquery::conversion::_helpers::expressions::literals::float;
 use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
 use crate::bigquery::conversion::_helpers::support::tree::outside_function;
+use crate::bigquery::conversion::constants::{DOUBLE_ZERO, PERCENTILE_CONT_NAME};
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// The most bits of a percentile's binary fraction the converted SQL computes with: the product's fraction must fit in 64 bits.
@@ -38,7 +39,7 @@ pub(crate) fn percentile(name: &str, values: &[Emitted], window: &str) -> Result
             "no rule converts the percentile {p}, whose binary fraction has more than {MAX_FRACTION_BITS} bits"
         ));
     }
-    let continuous = name == "PERCENTILE_CONT";
+    let continuous = name == PERCENTILE_CONT_NAME;
     let (element, data_type) = match (continuous, value.data_type) {
         (true, BigqueryType::Float64) => (value.sql.clone(), BigqueryType::Float64),
         (true, BigqueryType::Int64) => (
@@ -123,7 +124,7 @@ pub(crate) fn percentile(name: &str, values: &[Emitted], window: &str) -> Result
 
 /// `p` as `mantissa * 2^-bits` with the mantissa odd, or 0 and 0 bits for zero.
 fn fraction(p: f64) -> (u64, u32) {
-    if p == 0.0 {
+    if p == DOUBLE_ZERO {
         return (0, 0);
     }
     let raw = p.to_bits();

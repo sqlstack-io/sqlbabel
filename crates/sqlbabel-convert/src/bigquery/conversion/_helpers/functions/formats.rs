@@ -107,6 +107,89 @@ struct Clock {
     offset: Offset,
 }
 
+/// An element a CAST from text reads: its name, the part it holds, the strict shape it is converted in, and DuckDB's strptime element.
+struct ParsedElement {
+    element: &'static str,
+    part: CastPart,
+    digits: &'static str,
+    strptime: &'static str,
+}
+/// The elements a CAST from text reads.
+const PARSED_ELEMENTS: [ParsedElement; 6] = [
+    ParsedElement {
+        element: "YYYY",
+        part: CastPart::Date,
+        digits: "(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})",
+        strptime: "%Y",
+    },
+    ParsedElement {
+        element: "MM",
+        part: CastPart::Date,
+        digits: "(?:0[1-9]|1[0-2])",
+        strptime: "%m",
+    },
+    ParsedElement {
+        element: "DD",
+        part: CastPart::Date,
+        digits: "(?:0[1-9]|[12][0-9]|3[01])",
+        strptime: "%d",
+    },
+    ParsedElement {
+        element: "HH24",
+        part: CastPart::Time,
+        digits: "(?:[01][0-9]|2[0-3])",
+        strptime: "%H",
+    },
+    ParsedElement {
+        element: "MI",
+        part: CastPart::Time,
+        digits: "[0-5][0-9]",
+        strptime: "%M",
+    },
+    ParsedElement {
+        element: "SS",
+        part: CastPart::Time,
+        digits: "[0-5][0-9]",
+        strptime: "%S",
+    },
+];
+/// Raised where text to read with a CAST format holds no digit, where BigQuery fails to parse it.
+const PARSED_TEXT_ERROR: &str = "argument rejected: Failed to parse input timestamp string";
+/// Raised where text in the strict shape is no date DuckDB's strptime reads, such as a 30th of February.
+const PARSED_TEXT_UNSUPPORTED: &str =
+    "statement unsupported: text a CAST FORMAT reads in its strict shape that names no date";
+/// Raised where such text holds a digit but is outside the strict shape: the `cast_format_lenient` divergence, as BigQuery's lenient parser may read it.
+const PARSED_TEXT_LENIENT: &str = "cast_format_lenient: text a CAST FORMAT reads outside its strict shape, which BigQuery's lenient parser may read";
+
+/// Whether a CAST format element reads a date's or a time's part.
+#[derive(PartialEq)]
+enum CastPart {
+    Date,
+    Time,
+}
+
+/// How a CAST format element is written: one strftime element, one in capitals, or the year in four digits.
+enum CastPiece {
+    Strftime(&'static str),
+    Upper(&'static str),
+    Year,
+}
+
+/// The CAST format elements this rule writes, longest first where one starts another, as BigQuery writes each: `DAY` and `MONTH` in capitals without padding, as recorded.
+const CAST_ELEMENTS: [(&str, CastPart, CastPiece); 9] = [
+    ("YYYY", CastPart::Date, CastPiece::Year),
+    ("MONTH", CastPart::Date, CastPiece::Upper("%B")),
+    ("MM", CastPart::Date, CastPiece::Strftime("%m")),
+    ("DAY", CastPart::Date, CastPiece::Upper("%A")),
+    ("DD", CastPart::Date, CastPiece::Strftime("%d")),
+    ("HH24", CastPart::Time, CastPiece::Strftime("%H")),
+    ("MI", CastPart::Time, CastPiece::Strftime("%M")),
+    ("SS", CastPart::Time, CastPiece::Strftime("%S")),
+    ("FF6", CastPart::Time, CastPiece::Strftime("%f")),
+];
+/// The characters a CAST format writes as they stand.
+const CAST_SEPARATORS: &str = "-.,/;: ";
+
 /// `name(arguments)` for the FORMAT_ functions over dates and times; `None` for any other function.
 pub(crate) fn format_call(
     name: &str,
@@ -348,9 +431,14 @@ pub(crate) fn cast_parsed(
             rest = &rest[first.len_utf8()..];
             continue;
         }
-        let Some((element, part, digits, strptime)) = PARSED_ELEMENTS
+        let Some(ParsedElement {
+            element,
+            part,
+            digits,
+            strptime,
+        }) = PARSED_ELEMENTS
             .iter()
-            .find(|(element, ..)| rest.starts_with(element))
+            .find(|parsed| rest.starts_with(parsed.element))
         else {
             return Err(format!("the format element at {rest}"));
         };
@@ -398,57 +486,6 @@ fn regex_literal(text: &str) -> String {
         )
         .collect()
 }
-
-/// The elements a CAST from text reads: the part each holds, the strict shape it is converted in, and DuckDB's strptime element.
-const PARSED_ELEMENTS: [(&str, CastPart, &str, &str); 6] = [
-    (
-        "YYYY",
-        CastPart::Date,
-        "(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})",
-        "%Y",
-    ),
-    ("MM", CastPart::Date, "(?:0[1-9]|1[0-2])", "%m"),
-    ("DD", CastPart::Date, "(?:0[1-9]|[12][0-9]|3[01])", "%d"),
-    ("HH24", CastPart::Time, "(?:[01][0-9]|2[0-3])", "%H"),
-    ("MI", CastPart::Time, "[0-5][0-9]", "%M"),
-    ("SS", CastPart::Time, "[0-5][0-9]", "%S"),
-];
-/// Raised where text to read with a CAST format holds no digit, where BigQuery fails to parse it.
-const PARSED_TEXT_ERROR: &str = "argument rejected: Failed to parse input timestamp string";
-/// Raised where text in the strict shape is no date DuckDB's strptime reads, such as a 30th of February.
-const PARSED_TEXT_UNSUPPORTED: &str =
-    "statement unsupported: text a CAST FORMAT reads in its strict shape that names no date";
-/// Raised where such text holds a digit but is outside the strict shape: the `cast_format_lenient` divergence, as BigQuery's lenient parser may read it.
-const PARSED_TEXT_LENIENT: &str = "cast_format_lenient: text a CAST FORMAT reads outside its strict shape, which BigQuery's lenient parser may read";
-
-/// Whether a CAST format element reads a date's or a time's part.
-#[derive(PartialEq)]
-enum CastPart {
-    Date,
-    Time,
-}
-
-/// How a CAST format element is written: one strftime element, one in capitals, or the year in four digits.
-enum CastPiece {
-    Strftime(&'static str),
-    Upper(&'static str),
-    Year,
-}
-
-/// The CAST format elements this rule writes, longest first where one starts another, as BigQuery writes each: `DAY` and `MONTH` in capitals without padding, as recorded.
-const CAST_ELEMENTS: [(&str, CastPart, CastPiece); 9] = [
-    ("YYYY", CastPart::Date, CastPiece::Year),
-    ("MONTH", CastPart::Date, CastPiece::Upper("%B")),
-    ("MM", CastPart::Date, CastPiece::Strftime("%m")),
-    ("DAY", CastPart::Date, CastPiece::Upper("%A")),
-    ("DD", CastPart::Date, CastPiece::Strftime("%d")),
-    ("HH24", CastPart::Time, CastPiece::Strftime("%H")),
-    ("MI", CastPart::Time, CastPiece::Strftime("%M")),
-    ("SS", CastPart::Time, CastPiece::Strftime("%S")),
-    ("FF6", CastPart::Time, CastPiece::Strftime("%f")),
-];
-/// The characters a CAST format writes as they stand.
-const CAST_SEPARATORS: &str = "-.,/;: ";
 
 /// The clock of a value with no zone, or of a TIMESTAMP at a fixed offset of `minutes`.
 fn plain_clock(kind: BigqueryType, sql: &str, minutes: i64) -> Clock {

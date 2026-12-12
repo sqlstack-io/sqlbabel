@@ -48,19 +48,19 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "a table without FLOAT64 columns is probed in DuckDB's own order",
+            description: "a table without FLOAT64 columns is probed by every value, NULLs last whatever the session's order",
             setup: &["CREATE TABLE t (a INT64, b STRING)"],
             statements: &[],
             probes: &["t"],
-            expected: &["SELECT * FROM \"t\" ORDER BY ALL"],
+            expected: &["SELECT * FROM \"t\" ORDER BY COLUMNS(*) ASC NULLS LAST"],
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "a table with FLOAT64 columns is probed by every value, then each FLOAT64's text, which puts -0.0 first as BigQuery's sign keys do",
+            description: "a table with FLOAT64 columns is probed by every value, NULLs last, then by the row's text, which orders values DuckDB holds equal",
             setup: &["CREATE SCHEMA s2", "CREATE TABLE s2.f (x FLOAT64, k INT64, y FLOAT64)"],
             statements: &[],
             probes: &["s2.f"],
-            expected: &["SELECT * FROM \"s2\".\"f\" ORDER BY \"x\", \"k\", \"y\", CAST(\"x\" AS VARCHAR), CAST(\"y\" AS VARCHAR)"],
+            expected: &["SELECT * FROM \"s2\".\"f\" ORDER BY COLUMNS(*) ASC NULLS LAST, CAST(\"f\" AS VARCHAR)"],
             expected_refusal: "",
         },
         EffectTestCase {
@@ -145,19 +145,33 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             (&owned(test_case.setup), &owned(test_case.statements)),
             &probes,
         );
-        match (converted, test_case.expected_refusal) {
-            (Ok(converted), "") => {
-                let written: Vec<String> =
-                    converted.statements.into_iter().chain(converted.probes).collect();
-                assert_eq!(written, test_case.expected, "{}", test_case.description);
-            }
-            (Err(refusal), fragment) if !fragment.is_empty() => assert!(
-                refusal.reason.contains(fragment),
-                "{}: expected `{fragment}` in `{}`",
-                test_case.description,
-                refusal.reason
+        let written: Vec<String> = converted.as_ref().map_or_else(
+            |_| Vec::new(),
+            |converted| {
+                converted
+                    .statements
+                    .iter()
+                    .chain(&converted.probes)
+                    .cloned()
+                    .collect()
+            },
+        );
+        let reason: String = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        assert_eq!(
+            (
+                written,
+                reason.contains(test_case.expected_refusal),
+                reason.is_empty()
             ),
-            (outcome, _) => panic!("{}: {outcome:?}", test_case.description),
-        }
+            (
+                owned(test_case.expected),
+                true,
+                test_case.expected_refusal.is_empty()
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
     }
 }

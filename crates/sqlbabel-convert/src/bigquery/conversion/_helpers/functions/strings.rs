@@ -23,13 +23,18 @@ use crate::bigquery::conversion::constants::{
     EDIT_ALPHABET, EDIT_ALPHABET_DIVERGENCE, HEX_ERROR, HEX_PATTERN, INITCAP_DELIMITERS,
     LEFT_ERROR, MAX_DISTANCE_ERROR, NON_ASCII_PATTERN, OCCURRENCE_ERROR, OUTPUT_LIMIT,
     PAD_EMPTY_ERROR, PAD_OUTPUT_ERROR, PAD_SIZE_ERROR, POSITION_ERROR, POSITION_PARAMETER,
-    REPEAT_ERROR, REPEAT_OUTPUT_ERROR, RIGHT_ERROR, SPECIAL_CASING_CONSTRUCT_LOWER,
+    REPEAT_ERROR, REPEAT_OUTPUT_ERROR, RIGHT_ERROR, SOUNDEX_LENGTH, SPECIAL_CASING_CONSTRUCT_LOWER,
     SPECIAL_CASING_CONSTRUCT_UPPER, SPECIAL_CASING_DIVERGENCE, STRING_FUNCTIONS, STRING_RULE,
     SUBSTR_ERROR, TRANSLATE_ERROR, TRIM_SPACE_CLASS, UNICODE_MAX, UNICODE_SURROGATES, UTF8_WIDTH,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 use BigqueryType::{Bool, Bytes, Int64, String as Text};
+
+/// Each ASCII letter's SOUNDEX digit, `a` to `z`: 0 for a vowel, Y, H and W, which BigQuery skips without ending a run of one digit.
+const SOUNDEX_DIGITS: &str = "01230120022455012623010202";
+/// Hex digits of one whole UTF-8 sequence, or of any one byte.
+const UTF8_SEQUENCE_OR_BYTE: &str = "[0-7].|C[2-9A-F][89AB].|D.[89AB].|E0[AB].[89AB].|E[1-9A-CEF][89AB].[89AB].|ED[89].[89AB].|F0[9AB].[89AB].[89AB].|F[1-3][89AB].[89AB].[89AB].|F48.[89AB].[89AB].|..";
 
 /// The STRING or BYTES function `name` of `values`; `None` when `name` is no such function.
 pub(crate) fn string_call(
@@ -292,9 +297,6 @@ fn case_mapped(name: &str, x: &Emitted, site: Site<'_>) -> Emitted {
     guarded(vec![(test, &message)], plain, Text, false)
 }
 
-/// Each ASCII letter's SOUNDEX digit, `a` to `z`: 0 for a vowel, Y, H and W, which BigQuery skips without ending a run of one digit.
-const SOUNDEX_DIGITS: &str = "01230120022455012623010202";
-
 /// `SOUNDEX(x)` as ZetaSQL computes it: of x's ASCII letters alone, the first as written, then the digits of the rest, skipping 0s and any digit equal to the last one written, to three digits padded with 0; empty without a letter.
 fn soundex(x: &Emitted) -> Emitted {
     if let Some(Constant::Text(text)) = &x.constant {
@@ -328,7 +330,7 @@ fn soundex_code(text: &str) -> String {
         if code.is_empty() {
             code.push(letter);
             previous = digit;
-        } else if digit != '0' && digit != previous && code.len() < 4 {
+        } else if digit != '0' && digit != previous && code.len() < SOUNDEX_LENGTH {
             code.push(digit);
             previous = digit;
         }
@@ -611,9 +613,6 @@ pub(crate) fn pairs(sql: &str) -> String {
 fn from_pairs(list: String) -> Emitted {
     typed(unhexed(format!("array_to_string({list}, '')")), Bytes)
 }
-
-/// Hex digits of one whole UTF-8 sequence, or of any one byte.
-const UTF8_SEQUENCE_OR_BYTE: &str = "[0-7].|C[2-9A-F][89AB].|D.[89AB].|E0[AB].[89AB].|E[1-9A-CEF][89AB].[89AB].|ED[89].[89AB].|F0[9AB].[89AB].[89AB].|F[1-3][89AB].[89AB].[89AB].|F48.[89AB].[89AB].|..";
 
 /// BYTES `x` read as UTF-8, each byte that begins no whole sequence written as U+FFFD, as SAFE_CONVERT_BYTES_TO_STRING writes it.
 pub(crate) fn utf8_replaced(x: &Emitted) -> Emitted {

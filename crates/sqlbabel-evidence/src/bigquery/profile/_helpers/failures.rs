@@ -30,13 +30,16 @@ fn column_limit(message: &str) -> bool {
     else {
         return false;
     };
-    LIMITED_TYPES.iter().any(|limited| {
-        rest.strip_prefix(limited).is_some_and(|parameters| {
-            LIMIT_FRAGMENTS.iter().any(|fragment| {
-                parameters
-                    .split_once(fragment)
-                    .is_some_and(|(digits, _)| !digits.contains(')'))
-            })
-        })
+    LIMITED_TYPES
+        .iter()
+        .any(|limited| rest.strip_prefix(limited).is_some_and(limited_parameters))
+}
+
+/// Whether what follows a limited type in an error closes its parameters with a length or a precision.
+fn limited_parameters(parameters: &str) -> bool {
+    LIMIT_FRAGMENTS.iter().any(|fragment| {
+        parameters
+            .split_once(fragment)
+            .is_some_and(|(digits, _)| !digits.contains(')'))
     })
 }

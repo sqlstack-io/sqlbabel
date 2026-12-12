@@ -18,7 +18,8 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::bigquery::conversion::constants::{
-    DDL_RULE, DEFAULT_DATASET, NUMERIC_COLUMN_SCALE, NUMERIC_INTEGER_DIGITS, TRANSACTION_RULE,
+    ALTER_OBJECT_KIND, DDL_RULE, DEFAULT_DATASET, DROP_VIEW_KIND, NUMERIC_COLUMN_SCALE,
+    NUMERIC_INTEGER_DIGITS, TRANSACTION_RULE, TRUNCATE_KIND,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Emitted};
 
@@ -40,7 +41,7 @@ pub(crate) fn effect_statement(
             format!("no rule converts a {kind} statement inside a transaction"),
         ));
     }
-    if rows || kind == "truncate" {
+    if rows || kind == TRUNCATE_KIND {
         reads_known(node, catalog)?;
         return rows_statement(kind, payload, catalog, log);
     }
@@ -51,7 +52,7 @@ pub(crate) fn effect_statement(
         }
         _ => {
             let _rule = log.rule(DDL_RULE);
-            if kind != "alter_object" {
+            if kind != ALTER_OBJECT_KIND {
                 reads_known(node, catalog)?;
             }
             match kind {
@@ -204,7 +205,7 @@ fn create_table(
             ));
         }
     };
-    let columns = columns
+    let columns: Vec<Column> = columns
         .into_iter()
         .map(|(name, data_type)| Column {
             name,
@@ -437,7 +438,7 @@ fn keys(
     catalog: &Catalog,
 ) -> Result<(Option<Vec<String>>, Vec<String>), Refusal> {
     let mut primary = None;
-    let mut foreign = Vec::new();
+    let mut foreign: Vec<String> = Vec::new();
     for constraint in constraints {
         match node_kind(constraint) {
             Some(("PrimaryKey", key)) if primary.is_none() => {
@@ -481,19 +482,19 @@ pub(crate) fn key_columns(
 
 /// The columns a key names, each an identifier, bare or as an `identifier` node, naming a column of the table.
 pub(crate) fn key_columns_of(nodes: &[Value], columns: &[Column]) -> Result<Vec<String>, Refusal> {
-    nodes
-        .iter()
-        .map(|node| {
-            let name = match node_kind(node) {
-                Some(("identifier", payload)) => identifier(payload)?,
-                _ => identifier(node)?,
-            };
-            match columns.iter().any(|column| column.name.eq_ignore_ascii_case(&name)) {
-                true => Ok(name),
-                false => Err(outside("constraint", format!("`{name}` is no column of the table"))),
-            }
-        })
-        .collect()
+    nodes.iter().map(|node| key_column(node, columns)).collect()
+}
+
+/// The column one key node names, an identifier, bare or as an `identifier` node, naming a column of the table.
+fn key_column(node: &Value, columns: &[Column]) -> Result<String, Refusal> {
+    let name = match node_kind(node) {
+        Some(("identifier", payload)) => identifier(payload)?,
+        _ => identifier(node)?,
+    };
+    match columns.iter().any(|column| column.name.eq_ignore_ascii_case(&name)) {
+        true => Ok(name),
+        false => Err(outside("constraint", format!("`{name}` is no column of the table"))),
+    }
 }
 
 /// Refuses a key without `NOT ENFORCED`, which BigQuery rejects.
@@ -660,7 +661,7 @@ fn drop_schema(payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -
 
 /// `DROP TABLE [IF EXISTS] name` or `DROP VIEW [IF EXISTS] name`, of a relation of that kind.
 fn drop_relation(kind: &str, payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
-    let view = kind == "drop_view";
+    let view = kind == DROP_VIEW_KIND;
     let (name, if_exists) = match view {
         true => {
             let drop = understood(payload, kind, &["name", "if_exists"])?;
@@ -706,9 +707,7 @@ fn reads_known(node: &Value, catalog: &Catalog) -> Result<(), Refusal> {
 
 /// The relations `node` reads or writes, each one the case made; common tables are left out.
 pub(crate) fn names_read(node: &Value, catalog: &Catalog) -> Result<Vec<Name>, Refusal> {
-    let mut common: Vec<String> = Vec::new();
-    let mut tables: Vec<&Value> = Vec::new();
-    collect(node, &mut common, &mut tables);
+    let (common, tables): (Vec<String>, Vec<&Value>) = collect(node);
     let mut names: Vec<Name> = Vec::new();
     for table in tables {
         let name = identifier(field_of(table, "name"))?;
@@ -744,20 +743,23 @@ pub(crate) fn names_read(node: &Value, catalog: &Catalog) -> Result<Vec<Name>, R
 
 /// Whether `node` names a table without its dataset, other than a common table it names: BigQuery makes a view or persistent function whose query does, then rejects every read or call of it.
 pub(crate) fn names_unqualified(node: &Value) -> bool {
-    let mut common: Vec<String> = Vec::new();
-    let mut tables: Vec<&Value> = Vec::new();
-    collect(node, &mut common, &mut tables);
-    tables.iter().any(|table| {
-        field_of(table, "schema").is_null()
-            && field_of(table, "name")
-                .get("name")
-                .and_then(Value::as_str)
-                .is_none_or(|name| !common.iter().any(|cte| cte.eq_ignore_ascii_case(name)))
-    })
+    let (common, tables): (Vec<String>, Vec<&Value>) = collect(node);
+    tables.iter().any(|table| unqualified(table, &common))
+}
+
+/// Whether a table node names no dataset and no common table of `common`.
+fn unqualified(table: &Value, common: &[String]) -> bool {
+    field_of(table, "schema").is_null()
+        && field_of(table, "name")
+            .get("name")
+            .and_then(Value::as_str)
+            .is_none_or(|name| !common.iter().any(|cte| cte.eq_ignore_ascii_case(name)))
 }
 
 /// The names of common tables and the table nodes under `node`: a `table` whose `name` is an identifier node, unlike a column's qualifier.
-fn collect<'a>(node: &'a Value, common: &mut Vec<String>, tables: &mut Vec<&'a Value>) {
+fn collect(node: &Value) -> (Vec<String>, Vec<&Value>) {
+    let mut common: Vec<String> = Vec::new();
+    let mut tables: Vec<&Value> = Vec::new();
     match node {
         Value::Object(object) => {
             for (key, value) in object {
@@ -776,12 +778,21 @@ fn collect<'a>(node: &'a Value, common: &mut Vec<String>, tables: &mut Vec<&'a V
                     }
                     _ => {}
                 }
-                collect(value, common, tables);
+                let (inner_common, inner_tables): (Vec<String>, Vec<&Value>) = collect(value);
+                common.extend(inner_common);
+                tables.extend(inner_tables);
             }
         }
-        Value::Array(values) => values.iter().for_each(|value| collect(value, common, tables)),
+        Value::Array(values) => {
+            for value in values {
+                let (inner_common, inner_tables): (Vec<String>, Vec<&Value>) = collect(value);
+                common.extend(inner_common);
+                tables.extend(inner_tables);
+            }
+        }
         _ => {}
     }
+    (common, tables)
 }
 
 fn field_of<'a>(node: &'a Value, name: &str) -> &'a Value {

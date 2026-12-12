@@ -20,7 +20,7 @@ use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted, Struc
 pub(crate) fn struct_call(arguments: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let items = struct_items(arguments, site)?;
     let _rule = site.log.rule(STRUCT_RULE);
-    let fields = items
+    let fields: Vec<(Option<String>, BigqueryType)> = items
         .iter()
         .map(|(name, value)| {
             let data_type = match value.data_type {
@@ -256,12 +256,10 @@ pub(crate) fn struct_compared(
             "BigQuery compares no STRUCTs of different numbers of fields".to_owned(),
         ));
     }
-    let terms = (0..a.fields.len())
-        .map(|position| {
-            compared("eq", &field_at(left, position), &field_at(right, position))
-                .map(|term| term.sql)
-        })
-        .collect::<Result<Vec<String>, Refusal>>()?;
+    let mut terms: Vec<String> = Vec::new();
+    for position in 0..a.fields.len() {
+        terms.push(compared("eq", &field_at(left, position), &field_at(right, position))?.sql);
+    }
     let all = terms.join(" AND ");
     Ok(typed(
         match kind {

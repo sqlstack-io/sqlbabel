@@ -35,8 +35,23 @@ DECOMPOSITION_FIELD: int = 5
 UPPER_FIELD: int = 12
 LOWER_FIELD: int = 13
 HEX_BASE: int = 16
+MAPPING_FIELD: int = 2
+NO_COMBINING_CLASS: str = "0"
+NFKC_QUICK_CHECK: str = "NFKC_QC"
+NFKC_CASE_FOLD: str = "NFKC_CF"
+QUICK_CHECK_MAYBE: str = "M"
+QUICK_CHECK_UNSTABLE: frozenset[str] = frozenset({"N", "M"})
+FULL_CASE_FOLDS: frozenset[str] = frozenset({"C", "F"})
 TARGET: Path = Path(
     "crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/case_sets.rs"
+)
+QUICK_CHECK_TARGET: Path = Path(
+    "crates/sqlbabel-convert/src/bigquery/conversion/_helpers/functions/quick_check_sets.rs"
+)
+QUICK_CHECK_HEADER: str = (
+    "//! Characters each Unicode normalization form may change, reorder or compose, from "
+    "scripts/build_bigquery_case_sets.py (Unicode {latest} quick check properties and combining "
+    "classes).\n"
 )
 HEADER: str = (
     "//! Characters BigQuery cases or normalizes unlike DuckDB, from "

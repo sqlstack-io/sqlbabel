@@ -13,7 +13,7 @@ use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::outside_function;
 use crate::bigquery::conversion::constants::{
     EXTRACTION_GROUPS_ERROR, OCCURRENCE_ERROR, POSITION_PARAMETER, POSITIVE_POSITION_ERROR,
-    REGEXP_EMPTY_MATCH_ERROR, REGEXP_INSTR_GROUP_ERROR,
+    REGEXP_EMPTY_MATCH_ERROR, REGEXP_INSTR_GROUP_ERROR, REGEXP_INSTR_NAME,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -126,7 +126,7 @@ pub(crate) fn extracted(
     let matches = format!("regexp_extract_all({from}, {pattern})");
     let never = pattern_text(p).is_some_and(|text| never_empty(&text));
     let empty = match (name, first(occurrence)) {
-        _ if never || name == "REGEXP_INSTR" => None,
+        _ if never || name == REGEXP_INSTR_NAME => None,
         ("REGEXP_EXTRACT_ALL", _) => Some(vec![format!(
             "len({matches}) > 1 AND list_contains({matches}, '')"
         )]),
@@ -342,7 +342,7 @@ fn joined(p: &Emitted, pattern: &str, before: &str, after: &str) -> String {
 }
 
 /// How many capturing groups RE2 reads in `pattern`, skipping escapes, `\Q...\E` and classes; `None` where a class does not close.
-fn capture_groups(pattern: &str) -> Option<usize> {
+pub(crate) fn capture_groups(pattern: &str) -> Option<usize> {
     let characters: Vec<char> = pattern.chars().collect();
     let at = |index: usize| characters.get(index).copied();
     let mut count = 0;
@@ -398,155 +398,116 @@ fn capture_groups(pattern: &str) -> Option<usize> {
 }
 
 /// Whether every match of `pattern` holds a character: an alternation all of whose branches, or a sequence one of whose items, must consume one; `false` wherever this reading of RE2's syntax is unsure.
-fn never_empty(pattern: &str) -> bool {
+pub(crate) fn never_empty(pattern: &str) -> bool {
     let characters: Vec<char> = pattern.chars().collect();
-    let mut index = 0;
-    let consumes = sequence(&characters, &mut index);
-    consumes == Some(true) && index == characters.len()
+    match sequence(&characters, 0) {
+        Some((consumes, end)) => consumes && end == characters.len(),
+        None => false,
+    }
 }
 
-/// Whether the alternation from `index` up to a closing `)` or the end must consume a character, `index` left at that `)`; `None` where it cannot tell.
-fn sequence(characters: &[char], index: &mut usize) -> Option<bool> {
+/// Whether the alternation from `start` up to a closing `)` or the end must consume a character, and the index of that `)`; `None` where it cannot tell.
+fn sequence(characters: &[char], start: usize) -> Option<(bool, usize)> {
+    let mut index: usize = start;
     let mut every_branch = true;
     let mut this_branch = false;
-    while let Some(&character) = characters.get(*index) {
+    while let Some(&character) = characters.get(index) {
         let item = match character {
             ')' => break,
             '|' => {
                 every_branch &= this_branch;
                 this_branch = false;
-                *index += 1;
+                index += 1;
                 continue;
             }
             '^' | '$' => {
-                *index += 1;
+                index += 1;
                 false
             }
-            '\\' => match characters.get(*index + 1)? {
+            '\\' => match characters.get(index + 1)? {
                 'b' | 'B' | 'A' | 'z' => {
-                    *index += 2;
+                    index += 2;
                     false
                 }
                 'd' | 'D' | 's' | 'S' | 'w' | 'W' | 'n' | 't' | 'r' | 'f' | 'v' => {
-                    *index += 2;
+                    index += 2;
                     true
                 }
                 letter if letter.is_ascii_alphanumeric() => return None,
                 _ => {
-                    *index += 2;
+                    index += 2;
                     true
                 }
             },
             '[' => {
-                *index += 1;
-                if characters.get(*index) == Some(&'^') {
-                    *index += 1;
+                index += 1;
+                if characters.get(index) == Some(&'^') {
+                    index += 1;
                 }
-                if characters.get(*index) == Some(&']') {
-                    *index += 1;
+                if characters.get(index) == Some(&']') {
+                    index += 1;
                 }
                 loop {
-                    match characters.get(*index)? {
-                        '\\' => *index += 2,
+                    match characters.get(index)? {
+                        '\\' => index += 2,
                         '[' => return None,
                         ']' => break,
-                        _ => *index += 1,
+                        _ => index += 1,
                     }
                 }
-                *index += 1;
+                index += 1;
                 true
             }
             '(' => {
-                *index += 1;
-                if characters.get(*index) == Some(&'?') {
-                    match characters.get(*index + 1)? {
-                        ':' => *index += 2,
+                index += 1;
+                if characters.get(index) == Some(&'?') {
+                    match characters.get(index + 1)? {
+                        ':' => index += 2,
                         _ => return None,
                     }
                 }
-                let inner = sequence(characters, index)?;
-                if characters.get(*index) != Some(&')') {
+                let (inner, after) = sequence(characters, index)?;
+                index = after;
+                if characters.get(index) != Some(&')') {
                     return None;
                 }
-                *index += 1;
+                index += 1;
                 inner
             }
             '*' | '+' | '?' | '{' => return None,
             _ => {
-                *index += 1;
+                index += 1;
                 true
             }
         };
-        let required = match characters.get(*index) {
+        let required = match characters.get(index) {
             Some('*' | '?') => {
-                *index += 1;
+                index += 1;
                 false
             }
             Some('+') => {
-                *index += 1;
+                index += 1;
                 item
             }
             Some('{') => {
-                let close = characters[*index..].iter().position(|c| *c == '}')? + *index;
-                let least: String = characters[*index + 1..close]
+                let close = characters[index..].iter().position(|c| *c == '}')? + index;
+                let least: String = characters[index + 1..close]
                     .iter()
                     .take_while(|c| c.is_ascii_digit())
                     .collect();
-                *index = close + 1;
-                item && least.parse::<u32>().ok()? > 0
+                index = close + 1;
+                match (item, least.parse::<u32>()) {
+                    (false, _) => false,
+                    (true, Ok(least)) => least > 0,
+                    (true, Err(_)) => return None,
+                }
             }
             _ => item,
         };
-        if characters.get(*index) == Some(&'?') {
-            *index += 1;
+        if characters.get(index) == Some(&'?') {
+            index += 1;
         }
         this_branch |= required;
     }
-    Some(every_branch && this_branch)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{capture_groups, never_empty};
-
-    /// A pattern reads as never empty only where one of its items, or one in every branch, must consume a character.
-    #[test]
-    fn reads_patterns_that_never_match_empty() {
-        for (pattern, never) in [
-            ("[a-z]+", true),
-            ("(B)ig", true),
-            ("^a*$", false),
-            ("x*", false),
-            ("a|b", true),
-            ("a|", false),
-            ("(?:ab)?c", true),
-            ("(a)?", false),
-            ("a{0,2}", false),
-            ("a{2}", true),
-            (r"\bfoo", true),
-            (r"\b", false),
-            ("", false),
-            ("(?i)a", false),
-        ] {
-            assert_eq!(never_empty(pattern), never, "{pattern}");
-        }
-    }
-
-    /// RE2's capturing groups, not the parentheses an escape, a class, a quote or a non-capturing group holds.
-    #[test]
-    fn counts_capturing_groups() {
-        for (pattern, groups) in [
-            ("ab", Some(0)),
-            ("(a)b", Some(1)),
-            ("(a)(b)", Some(2)),
-            ("(?:a)(?P<n>b)(?<m>c)", Some(2)),
-            ("(?i)a", Some(0)),
-            (r"[(]\(\Q(\E", Some(0)),
-            (r"[]()][[:alpha:](]\Q(", Some(0)),
-            ("[^](]+(x)", Some(1)),
-            ("[a", None),
-        ] {
-            assert_eq!(capture_groups(pattern), groups, "{pattern}");
-        }
-    }
+    Some((every_branch && this_branch, index))
 }

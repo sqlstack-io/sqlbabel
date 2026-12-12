@@ -6,7 +6,7 @@ use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_convert::bigquery::analysis::main::analyze::analyze;
 use sqlbabel_convert::bigquery::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::bigquery::conversion::models::EffectProbe;
-use sqlbabel_evidence::cases::models::LoadedCase;
+use sqlbabel_evidence::cases::models::{LoadedCase, StateProbe};
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
 
 use crate::analysis::constants::{BIGQUERY_CASE_EXTRAS, CASE_SETUP_UNREPLAYED, STATEMENT_REFUSAL};
@@ -76,15 +76,7 @@ pub(crate) fn bigquery_effect_conversion(case: &LoadedCase) -> EffectConversion 
             BIGQUERY_CASE_EXTRAS.to_owned(),
         );
     }
-    let probes: Vec<EffectProbe> = effect
-        .state
-        .iter()
-        .map(|probe| EffectProbe {
-            catalogue: probe.catalogue.map(|kind| kind.name().to_owned()),
-            table: probe.table.clone(),
-            names: probe.names.clone(),
-        })
-        .collect();
+    let probes: Vec<EffectProbe> = effect.state.iter().map(effect_probe).collect();
     match analyze_effect((&case.setup, &effect.statements), &probes) {
         Ok(converted) => {
             let texts: Vec<&str> = converted
@@ -108,5 +100,14 @@ pub(crate) fn bigquery_effect_conversion(case: &LoadedCase) -> EffectConversion 
             refused_construct(&refusal),
             format!("{}: {}", refusal.category, refusal.reason),
         ),
+    }
+}
+
+/// A case's state probe as the BigQuery converter reads it.
+fn effect_probe(probe: &StateProbe) -> EffectProbe {
+    EffectProbe {
+        catalogue: probe.catalogue.map(|kind| kind.name().to_owned()),
+        table: probe.table.clone(),
+        names: probe.names.clone(),
     }
 }

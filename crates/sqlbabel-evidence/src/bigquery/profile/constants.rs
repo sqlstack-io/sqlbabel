@@ -30,6 +30,15 @@ pub const UTC_ZONE: &str = "UTC";
 pub const ARRAY_START: &str = "ARRAY<";
 /// How the recorded type of a struct column starts: `STRUCT<name type, ...>`.
 pub const STRUCT_START: &str = "STRUCT<";
+/// How the recorded type of a range column starts: `RANGE<element>`, of DATE, DATETIME or TIMESTAMP.
+pub const RANGE_START: &str = "RANGE<";
+/// How the jobs API writes a range: `[start, end)`, a missing bound as `UNBOUNDED`.
+pub const RANGE_OPEN: &str = "[";
+pub const RANGE_CLOSE: &str = ")";
+pub const RANGE_SEPARATOR: &str = ", ";
+pub const UNBOUNDED_TEXT: &str = "UNBOUNDED";
+/// The fields a range decodes to, as the conversion writes a range: its start and its end, NULL when unbounded.
+pub const RANGE_FIELDS: [&str; 2] = ["lo", "hi"];
 /// The name of an array's element field in Arrow, as DuckDB names it.
 pub const LIST_ITEM: &str = "l";
 /// NUMERIC's 38 digits, 9 after the point.
@@ -44,13 +53,13 @@ pub const SPECIAL_FLOATS: [(&str, f64); 3] = [
     ("Infinity", f64::INFINITY),
     ("-Infinity", f64::NEG_INFINITY),
 ];
-/// The kinds of BigQuery runtime errors by how their message starts.
 /// The start of BigQuery's error for a value a parameterized column's limit rejects: `Field <name>: ` before the column's type.
 pub const COLUMN_LIMIT_START: &str = "Field ";
 /// The parameterized types whose limits BigQuery checks when writing a column, each as its error names it before its parameters.
 pub const LIMITED_TYPES: &[&str] = &["STRING(", "BYTES(", "NUMERIC(", "BIGNUMERIC("];
 /// What follows a limited type's parameters in its error: a STRING or BYTES length, or a NUMERIC or BIGNUMERIC precision and scale.
 pub const LIMIT_FRAGMENTS: &[&str] = &[") has maximum length ", ") has precision "];
+/// The kinds of BigQuery runtime errors by how their message starts.
 pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("division by zero", ErrorKind::DivisionByZero),
     ("Integer Overflow", ErrorKind::NumericOverflow),

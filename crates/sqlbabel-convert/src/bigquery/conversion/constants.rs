@@ -293,6 +293,8 @@ pub const STRING_FUNCTIONS: &[&str] = &[
 pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
 /// The divergence UPPER and LOWER of a STRING rely on: a character Unicode cases to several, or that DuckDB's older tables case otherwise.
 pub const SPECIAL_CASING_DIVERGENCE: &str = "special_casing";
+/// The divergence SUM of INT64 or NUMERIC relies on: it raises where a running total leaves the range in some order of the rows, or DuckDB's accumulator.
+pub const SUM_RANGE_DIVERGENCE: &str = "sum_range";
 /// The divergence the statistical aggregates rely on: FLOAT64 running sums BigQuery orders and rounds in a way it does not publish.
 pub const FLOAT_AGGREGATE_DIVERGENCE: &str = "float_aggregate_order";
 /// Raised where such an aggregate of finite FLOAT64 values is not finite: its sums overflowed, which DuckDB and BigQuery resolve apart.
@@ -644,3 +646,55 @@ pub const DESCRIPTION_OPTION: &str = "description";
 pub const DUCKDB_TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
      table_name AS name FROM information_schema.tables \
      WHERE table_catalog = current_database() AND table_schema = 'main' ORDER BY kind, name";
+/// The `ALTER TABLE` actions whose `IF [NOT] EXISTS` form is told apart by differing from the plain one.
+pub const ADD_COLUMN_ACTION: &str = "ADD COLUMN";
+pub const DROP_COLUMN_ACTION: &str = "DROP COLUMN";
+pub const RENAME_COLUMN_ACTION: &str = "RENAME COLUMN";
+pub const ADD_CONSTRAINT_ACTION: &str = "ADD CONSTRAINT";
+pub const DROP_PRIMARY_KEY_ACTION: &str = "DROP PRIMARY KEY";
+pub const DROP_CONSTRAINT_ACTION: &str = "DROP CONSTRAINT";
+/// The statement kind of `DROP TABLE FUNCTION`, unlike `drop_function` of a scalar one.
+pub const DROP_OBJECT_KIND: &str = "drop_object";
+/// The statement kind of `TRUNCATE TABLE`.
+pub const TRUNCATE_KIND: &str = "truncate";
+/// The statement kind of `ALTER TABLE` and `ALTER VIEW`.
+pub const ALTER_OBJECT_KIND: &str = "alter_object";
+/// The statement kind of `DROP VIEW`, unlike `drop_table`.
+pub const DROP_VIEW_KIND: &str = "drop_view";
+/// The aggregate taking a LIMIT as ARRAY_AGG and ARRAY_CONCAT_AGG do.
+pub const STRING_AGG_NAME: &str = "STRING_AGG";
+/// The aggregate of a row's value where another is greatest, unlike MIN_BY.
+pub const MAX_BY_NAME: &str = "MAX_BY";
+/// The aggregate taking `HAVING MAX` or `HAVING MIN`.
+pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
+/// The function setting a STRING's collation.
+pub const COLLATE_NAME: &str = "COLLATE";
+/// The function building a STRUCT from its arguments.
+pub const STRUCT_NAME: &str = "STRUCT";
+/// The JSON functions reading a JSONPath's `['key']` as BigQuery's legacy JSONPath does.
+pub const JSON_EXTRACT_NAME: &str = "JSON_EXTRACT";
+pub const JSON_EXTRACT_SCALAR_NAME: &str = "JSON_EXTRACT_SCALAR";
+/// The conversion from JSON taking a `wide_number_mode`.
+pub const FLOAT64_NAME: &str = "FLOAT64";
+/// The function that is a JSON function only of a JSON value.
+pub const STRING_NAME: &str = "STRING";
+/// The `wide_number_mode` rounding a number a FLOAT64 cannot hold exactly.
+pub const ROUND_WIDE_NUMBERS: &str = "round";
+/// The `wide_number_mode` rejecting a number a FLOAT64 cannot hold exactly.
+pub const EXACT_WIDE_NUMBERS: &str = "exact";
+/// The first character JSON text holds without an escape; those before it are control characters.
+pub const JSON_FIRST_PRINTABLE: u32 = 0x20;
+/// The same, as a byte.
+pub const JSON_FIRST_PRINTABLE_BYTE: u8 = 0x20;
+/// The base of a hexadecimal digit.
+pub const HEX_BASE: u32 = 16;
+/// The greatest hexadecimal digit written as a decimal digit, above which it is a letter.
+pub const LAST_DECIMAL_DIGIT: u32 = 9;
+/// The function returning a match's position, which an empty match leaves alone.
+pub const REGEXP_INSTR_NAME: &str = "REGEXP_INSTR";
+/// The percentile function interpolating between values, unlike PERCENTILE_DISC.
+pub const PERCENTILE_CONT_NAME: &str = "PERCENTILE_CONT";
+/// The characters of a SOUNDEX code: its first letter and three digits.
+pub const SOUNDEX_LENGTH: usize = 4;
+/// FORMAT's flag padding a number with zeros, as its C flags write it.
+pub const ZERO_FLAG: &str = "0";

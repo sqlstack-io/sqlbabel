@@ -946,32 +946,37 @@ fn given_input_columns_when_reading_column_types_then_only_a_referenced_column_a
 #[test]
 fn given_a_struct_input_column_when_a_field_of_it_is_read_then_its_type_counts_unless_a_relation_has_its_name()
  {
-    let bigquery = |description, query, expected_counted| StructColumnTypesTestCase {
-        description,
-        policy: "policy-bigquery.toml",
-        construct: "bq.expressions.data-types.struct",
-        session_profile: "bigquery-default-v1",
-        struct_type: "STRUCT<a INT64>",
-        row: "STRUCT(1 AS a)",
-        query,
-        expected_counted,
-    };
     let test_cases = [
-        bigquery(
-            "x1.a reads a field of the STRUCT column x1",
-            "SELECT x1.a AS r FROM input ORDER BY ordinal",
-            true,
-        ),
-        bigquery(
-            "x1.a reads the column a of the table aliased x1, not the STRUCT column",
-            "SELECT x1.a AS r FROM input AS x1 ORDER BY ordinal",
-            false,
-        ),
-        bigquery(
-            "x1.a reads the column a of the subquery aliased x1, not the STRUCT column",
-            "SELECT x1.a AS r FROM (SELECT 1 AS a) AS x1",
-            false,
-        ),
+        StructColumnTypesTestCase {
+            description: "x1.a reads a field of the STRUCT column x1",
+            policy: "policy-bigquery.toml",
+            construct: "bq.expressions.data-types.struct",
+            session_profile: "bigquery-default-v1",
+            struct_type: "STRUCT<a INT64>",
+            row: "STRUCT(1 AS a)",
+            query: "SELECT x1.a AS r FROM input ORDER BY ordinal",
+            expected_counted: true,
+        },
+        StructColumnTypesTestCase {
+            description: "x1.a reads the column a of the table aliased x1, not the STRUCT column",
+            policy: "policy-bigquery.toml",
+            construct: "bq.expressions.data-types.struct",
+            session_profile: "bigquery-default-v1",
+            struct_type: "STRUCT<a INT64>",
+            row: "STRUCT(1 AS a)",
+            query: "SELECT x1.a AS r FROM input AS x1 ORDER BY ordinal",
+            expected_counted: false,
+        },
+        StructColumnTypesTestCase {
+            description: "x1.a reads the column a of the subquery aliased x1, not the STRUCT column",
+            policy: "policy-bigquery.toml",
+            construct: "bq.expressions.data-types.struct",
+            session_profile: "bigquery-default-v1",
+            struct_type: "STRUCT<a INT64>",
+            row: "STRUCT(1 AS a)",
+            query: "SELECT x1.a AS r FROM (SELECT 1 AS a) AS x1",
+            expected_counted: false,
+        },
         StructColumnTypesTestCase {
             description: "x1.a reads the column a of the LATERAL VIEW named x1, whose alias the tree holds as bare text",
             policy: "policy-databricks.toml",
