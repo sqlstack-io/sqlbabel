@@ -30,7 +30,7 @@ exclude = ["fuzz"]
 resolver = "2"
 
 [workspace.package]
-version = "0.72.0"
+version = "0.73.0"
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/sqlstack-io/sqlbabel"
@@ -45,6 +45,7 @@ arrow = { version = "60", default-features = false, features = ["ipc"] }
 base64 = "0.23"
 clap = { version = "4.5", features = ["derive"] }
 duckdb = "=1.20000.0"
+libm = "0.2.16"
 proc-macro2 = "1"
 quote = "1"
 rayon = "1"

@@ -131,6 +131,41 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT COUNT(*) FILTER (WHERE (\"x1\" > 0)) AS \"r\", COUNT(DISTINCT \"x1\") AS \"d\", COUNT(*) AS \"n\"",
         },
         ConvertTestCase {
+            description: "a FLOAT64 key sorts NaN after NULL and before every number, as BigQuery does",
+            query: "SELECT ARRAY_AGG(f ORDER BY f DESC) AS r FROM input",
+            expected_select: "list(\"f\" ORDER BY NOT isnan(\"f\") DESC, \"f\" DESC)",
+        },
+        ConvertTestCase {
+            description: "MIN of FLOAT64 is NaN for a NaN input, as DuckDB's max is",
+            query: "SELECT MIN(f) AS r FROM input",
+            expected_select: "SELECT (-max(-\"f\")) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "MAX_BY skips a NULL key and prefers a non-NULL value among the tied rows",
+            query: "SELECT MAX_BY(x1, ordinal) AS r, ANY_VALUE(x1 HAVING MIN ordinal) AS s FROM input",
+            expected_select: "SELECT arg_max_null(\"x1\", (\"ordinal\", \"x1\" IS NOT NULL)) FILTER (WHERE \"ordinal\" IS NOT NULL) AS \"r\", arg_min_null(\"x1\", (\"ordinal\", \"x1\" IS NULL)) FILTER (WHERE \"ordinal\" IS NOT NULL) AS \"s\"",
+        },
+        ConvertTestCase {
+            description: "STRING_AGG with LIMIT keeps that many non-NULL values; of BYTES it joins them with BYTES",
+            query: "SELECT STRING_AGG(CAST(x1 AS STRING), '-' ORDER BY ordinal LIMIT 1) AS r, STRING_AGG(CAST(CAST(x1 AS STRING) AS BYTES) ORDER BY ordinal) AS b FROM input",
+            expected_select: "SELECT array_to_string((list(CAST(\"x1\" AS VARCHAR) ORDER BY \"ordinal\") FILTER (WHERE CAST(\"x1\" AS VARCHAR) IS NOT NULL))[1:1], '-') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_BUCKET counts the elements at most the point; a known sorted array needs no check",
+            query: "SELECT RANGE_BUCKET(x1, [0, 10]) AS r FROM input",
+            expected_select: "SELECT (CASE WHEN \"x1\" IS NULL THEN NULL ELSE len(list_filter(CAST([0, 10] AS BIGINT[]), lambda e: e <= \"x1\")) END) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "GENERATE_DATE_ARRAY steps months from the day each element reached, as DuckDB's series does",
+            query: "SELECT GENERATE_DATE_ARRAY(DATE '2016-01-31', DATE '2016-05-31', INTERVAL 1 MONTH) AS r FROM input",
+            expected_select: "list_transform(generate_series(DATE '2016-01-31', DATE '2016-05-31', INTERVAL '1' MONTH), lambda d: CAST(d AS DATE))",
+        },
+        ConvertTestCase {
+            description: "ARRAY_TO_STRING by a delimiter read from a column writes it before each element and cuts the first",
+            query: "SELECT ARRAY_TO_STRING(['a', NULL, 'b'], CAST(x1 AS STRING)) AS r FROM input",
+            expected_select: "substr(array_to_string(list_transform(",
+        },
+        ConvertTestCase {
             description: "STRING_AGG keeps its ORDER BY and writes BigQuery's default delimiter",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY ordinal DESC) AS r FROM input",
             expected_select: "string_agg(CAST(\"x1\" AS VARCHAR), ',' ORDER BY \"ordinal\" DESC) AS \"r\"",
@@ -231,6 +266,81 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (DATE '2020-01-15' <= DATE '2020-02-01') AS \"r\"",
         },
         ConvertTestCase {
+            description: "a RANGE result is the struct of its bounds, an UNBOUNDED one NULL",
+            query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT {'lo': DATE '2020-01-01', 'hi': CAST(NULL AS DATE)} AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE of a column raises where its start is not before its end",
+            query: "SELECT RANGE(DATE_FROM_UNIX_DATE(x1), DATE '2020-01-01') AS r FROM input ORDER BY ordinal",
+            expected_select: ">= DATE '2020-01-01' THEN error('argument rejected: Range start element must be smaller than range end element')",
+        },
+        ConvertTestCase {
+            description: "RANGE_INTERSECT of two literals folds to their overlap",
+            query: "SELECT RANGE_INTERSECT(RANGE<DATE> '[2020-01-01, 2020-03-01)', RANGE<DATE> '[2020-02-01, UNBOUNDED)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT {'lo': DATE '2020-02-01', 'hi': DATE '2020-03-01'} AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_INTERSECT of two literals that only meet folds to BigQuery's error",
+            query: "SELECT RANGE_INTERSECT(RANGE<DATE> '[2020-01-01, 2020-02-01)', RANGE<DATE> '[2020-02-01, UNBOUNDED)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('argument rejected: Provided RANGE inputs do not overlap') AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "SAFE.RANGE_INTERSECT of two literals that only meet folds to NULL",
+            query: "SELECT SAFE.RANGE_INTERSECT(RANGE<DATE> '[2020-01-01, 2020-02-01)', RANGE<DATE> '[2020-02-01, UNBOUNDED)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "GENERATE_RANGE_ARRAY of a literal a few years long needs no length check",
+            query: "SELECT GENERATE_RANGE_ARRAY(RANGE<DATE> '[2020-01-31, 2020-05-01)', INTERVAL 1 MONTH) AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN list_count(list_transform(list_filter(range(0, date_diff('month', DATE '2020-01-31', DATE '2020-05-01') // 1 + 2)",
+        },
+        ConvertTestCase {
+            description: "GENERATE_RANGE_ARRAY of a literal spanning millennia by day keeps the length check",
+            query: "SELECT GENERATE_RANGE_ARRAY(RANGE<DATE> '[0001-01-01, 9999-01-01)', INTERVAL 1 DAY) AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN date_diff('day', DATE '0001-01-01', DATE '9999-01-01') // 1 >= 100000 THEN",
+        },
+        ConvertTestCase {
+            description: "a comma join of an UNNEST reads the row beside it",
+            query: "SELECT ordinal, v FROM input, UNNEST([x1, ordinal]) AS v ORDER BY ordinal, v",
+            expected_select: "FROM \"input\" AS \"input\", (SELECT unnest(CAST([\"input\".\"x1\", \"input\".\"ordinal\"] AS BIGINT[])) AS \"v\") AS \"v\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_SESSIONIZE by default joins ranges that meet, each starting a session only past every earlier end",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k, RANGE_START(session_range) AS s FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k']) ORDER BY k",
+            expected_select: "count(*) FILTER (WHERE NOT \"lo#\" <= \"reach#\") OVER (PARTITION BY \"k\" ORDER BY \"lo#\", \"hi#\" ROWS UNBOUNDED PRECEDING)",
+        },
+        ConvertTestCase {
+            description: "RANGE_SESSIONIZE raises on every row of a partition holding an unbounded range, so a filter cannot skip the raise",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k']) ORDER BY k",
+            expected_select: "CASE WHEN bool_or(\"lo#\" IS NULL OR \"hi#\" IS NULL) OVER (PARTITION BY \"k\") THEN error(",
+        },
+        ConvertTestCase {
+            description: "RANGE_INTERSECT of DATETIME literals ending and starting at one instant written with different fractions folds to BigQuery's error",
+            query: "SELECT RANGE_INTERSECT(RANGE<DATETIME> '[2020-01-01 00:00:00, 2020-01-01 12:00:00.0)', RANGE<DATETIME> '[2020-01-01 12:00:00, 2020-01-02 00:00:00)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('argument rejected: Provided RANGE inputs do not overlap') AS STRUCT(lo TIMESTAMP, hi TIMESTAMP)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE of DATETIME literals naming one instant with different fractions folds to BigQuery's error",
+            query: "SELECT RANGE(DATETIME '2020-01-01 00:00:00', DATETIME '2020-01-01 00:00:00.0') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('argument rejected: Range start element must be smaller than range end element')",
+        },
+        ConvertTestCase {
+            description: "RANGE_SESSIONIZE with OVERLAPS keeps ranges that only meet apart",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k'], 'OVERLAPS') ORDER BY k",
+            expected_select: "FILTER (WHERE NOT \"lo#\" < \"reach#\")",
+        },
+        ConvertTestCase {
+            description: "CAST FORMAT reads a delimited year of 1 to 4 digits, a delimited one-digit month and leading spaces, as BigQuery was recorded reading them",
+            query: "SELECT CAST(CAST(x1 AS STRING) AS DATE FORMAT 'YYYY-MM-DD') AS r FROM input ORDER BY ordinal",
+            expected_select: "' *(?:0{0,3}[1-9]|0{0,2}[1-9][0-9]|0?[1-9][0-9]{2}|[1-9][0-9]{3})\\-(?:0?[1-9]|1[0-2])\\-(?:0[1-9]|[12][0-9]|3[01])'",
+        },
+        ConvertTestCase {
+            description: "CAST FORMAT reads an undelimited year and month in their full digits",
+            query: "SELECT CAST(CAST(x1 AS STRING) AS DATE FORMAT 'YYYYMMDD') AS r FROM input ORDER BY ordinal",
+            expected_select: "' *(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])'",
+        },
+        ConvertTestCase {
             description: "RANGE_START of a literal with an UNBOUNDED start is a NULL date",
             query: "SELECT RANGE_START(RANGE<DATE> '[UNBOUNDED, 2020-02-01)') AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(NULL AS DATE) AS \"r\"",
@@ -319,6 +429,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             description: "UNICODE of a literal folds to its first code point, 0 when empty",
             query: "SELECT UNICODE('') AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT 0 AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "STRUCT equality compares field by field, so a NULL field gives NULL as in BigQuery and not DuckDB's struct equality",
+            query: "SELECT STRUCT(x1, 'a') = STRUCT(1, 'a') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT ((struct_extract(struct_pack(f1 := \"x1\", f2 := 'a'), 'f1') = struct_extract(struct_pack(f1 := CAST(1 AS BIGINT), f2 := 'a'), 'f1')) AND (struct_extract(struct_pack(f1 := \"x1\", f2 := 'a'), 'f2') = struct_extract(struct_pack(f1 := CAST(1 AS BIGINT), f2 := 'a'), 'f2'))) AS \"r\"",
         },
         ConvertTestCase {
             description: "UPPER of ß raises special_casing",
@@ -555,6 +670,51 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             query: "SELECT DATETIME(TIMESTAMP '1960-01-01 00:00:00+00', 'Europe/Amsterdam') AS r FROM input ORDER BY ordinal",
             expected_select: "error('statement unsupported: DuckDB time zone data differs from BigQuery for this zone before 1970')",
         },
+        ConvertTestCase {
+            description: "PERCENTILE_DISC at 1 is the partition's largest value, at index ceil(n * p) - 1",
+            query: "SELECT PERCENTILE_DISC(x1, 1) OVER () AS r FROM input ORDER BY ordinal",
+            expected_select: "CASE WHEN len(s) = 0 THEN NULL ELSE s[len(s)] END",
+        },
+        ConvertTestCase {
+            description: "a case-insensitive COLLATE result column no clause reads is its value, which a collation leaves alone",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(\"x1\" AS VARCHAR) AS \"r\" FROM \"input\" ORDER BY \"ordinal\"",
+        },
+        ConvertTestCase {
+            description: "the binary collation is every STRING's, so COLLATE to it is its value wherever it is read",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), '') = '1' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT (CAST(\"x1\" AS VARCHAR) = '1') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE NFD of a precomposed letter, which BigQuery decomposes and DuckDB cannot, raises",
+            query: "SELECT NORMALIZE('é', NFD) AS r FROM input ORDER BY ordinal",
+            expected_select: "CAST(error('unicode_normalization: NORMALIZE NFD of a character DuckDB does not normalize alike') AS VARCHAR) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE NFD of a lone combining mark, which its quick check marks, raises",
+            query: "SELECT NORMALIZE('\u{301}', NFD) AS r FROM input ORDER BY ordinal",
+            expected_select: "CAST(error('unicode_normalization: NORMALIZE NFD of a character DuckDB does not normalize alike') AS VARCHAR) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE NFKD of an emoji and CJK text, which its quick check accepts, is the text unchanged",
+            query: "SELECT NORMALIZE('😀漢字', NFKD) AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT '😀漢字' AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE NFD of a column raises only for text holding a character its quick check marks",
+            query: "SELECT NORMALIZE(CAST(x1 AS STRING), NFD) AS r FROM input ORDER BY ordinal",
+            expected_select: "THEN error('unicode_normalization: NORMALIZE NFD of a character DuckDB does not normalize alike') ELSE CAST(\"x1\" AS VARCHAR) END",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE_AND_CASEFOLD of accented capitals the quick check accepts is DuckDB's lower",
+            query: "SELECT NORMALIZE_AND_CASEFOLD('É😀 Ü') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT lower('É😀 Ü') AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "NORMALIZE_AND_CASEFOLD of a sharp s, which folds to ss where DuckDB's lower keeps it, raises",
+            query: "SELECT NORMALIZE_AND_CASEFOLD('ß') AS r FROM input ORDER BY ordinal",
+            expected_select: "CAST(error('unicode_normalization: NORMALIZE_AND_CASEFOLD NFC of a character DuckDB does not normalize alike') AS VARCHAR) AS \"r\"",
+        },
     ];
     for test_case in test_cases {
         let sql = format!("{FIXTURE}{}", test_case.query);
@@ -616,6 +776,42 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "without ORDER BY",
         },
         RefuseTestCase {
+            description: "APPROX_COUNT_DISTINCT, whose estimate comes from a sketch BigQuery does not publish",
+            query: "SELECT APPROX_COUNT_DISTINCT(x1) AS r FROM input",
+            expected_construct: "fn:APPROX_COUNT_DISTINCT",
+            expected_reason: "does not publish",
+        },
+        RefuseTestCase {
+            description: "APPROX_QUANTILES with IGNORE NULLS, which the parser reads as an aggregate node",
+            query: "SELECT APPROX_QUANTILES(x1, 2 IGNORE NULLS) AS r FROM input",
+            expected_construct: "fn:APPROX_QUANTILES",
+            expected_reason: "does not publish",
+        },
+        RefuseTestCase {
+            description: "a case-insensitive COLLATE a comparison reads, which BigQuery compares ignoring case",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') = 'A' AS r FROM input",
+            expected_construct: "fn:COLLATE",
+            expected_reason: "only a result column's value converts",
+        },
+        RefuseTestCase {
+            description: "a case-insensitive COLLATE result column ORDER BY reads by its name",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input ORDER BY r",
+            expected_construct: "fn:COLLATE",
+            expected_reason: "only a result column's value converts",
+        },
+        RefuseTestCase {
+            description: "a case-insensitive COLLATE result column GROUP BY reads by its position",
+            query: "SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input GROUP BY 1",
+            expected_construct: "fn:COLLATE",
+            expected_reason: "only a result column's value converts",
+        },
+        RefuseTestCase {
+            description: "a case-insensitive COLLATE result column of a subquery, which the query around it may compare",
+            query: "SELECT r FROM (SELECT COLLATE(CAST(x1 AS STRING), 'und:ci') AS r FROM input)",
+            expected_construct: "fn:COLLATE",
+            expected_reason: "only a result column's value converts",
+        },
+        RefuseTestCase {
             description: "ROW_NUMBER over a window that orders no rows",
             query: "SELECT ROW_NUMBER() OVER () AS r FROM input",
             expected_construct: "fn:ROW_NUMBER",
@@ -646,12 +842,6 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "differ in number or type",
         },
         RefuseTestCase {
-            description: "ARRAY_TO_STRING of a delimiter read per row, whose NULL BigQuery and DuckDB treat apart",
-            query: "SELECT ARRAY_TO_STRING(['a'], CAST(x1 AS STRING)) AS r FROM input",
-            expected_construct: "fn:ARRAY_TO_STRING",
-            expected_reason: "no rule converts ARRAY_TO_STRING of ARRAY<STRING>, STRING",
-        },
-        RefuseTestCase {
             description: "a cast between arrays of other element types, which BigQuery rejects",
             query: "SELECT CAST([1.5] AS ARRAY<INT64>) AS r FROM input",
             expected_construct: "cast:ARRAY",
@@ -659,9 +849,9 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         },
         RefuseTestCase {
             description: "a RANGE offset, which measures the order key's values rather than counting rows",
-            query: "SELECT COUNT(x1) OVER (ORDER BY ordinal RANGE 2 PRECEDING) AS r FROM input",
+            query: "SELECT COUNT(x1) OVER (ORDER BY f RANGE 2 PRECEDING) AS r FROM input",
             expected_construct: "node:frame",
-            expected_reason: "ROWS count",
+            expected_reason: "one INT64 key",
         },
         RefuseTestCase {
             description: "RANK over a window that orders nothing, which BigQuery rejects",
@@ -676,12 +866,6 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "rounds as the engine orders",
         },
         RefuseTestCase {
-            description: "MIN of FLOAT64, which BigQuery makes NaN for a NaN input",
-            query: "SELECT MIN(f) AS r FROM input",
-            expected_construct: "fn:MIN",
-            expected_reason: "NaN",
-        },
-        RefuseTestCase {
             description: "STRING_AGG ordered by a constant, which the engines need not read alike",
             query: "SELECT STRING_AGG(CAST(x1 AS STRING) ORDER BY 1) AS r FROM input",
             expected_construct: "node:ordered",
@@ -689,8 +873,8 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         },
         RefuseTestCase {
             description: "an aggregate with LIMIT, which DuckDB's has no form of",
-            query: "SELECT STRING_AGG(CAST(x1 AS STRING) LIMIT 1) AS r FROM input",
-            expected_construct: "fn:STRING_AGG",
+            query: "SELECT COUNT(x1 LIMIT 1) AS r FROM input",
+            expected_construct: "fn:COUNT",
             expected_reason: "takes no LIMIT",
         },
         RefuseTestCase {
@@ -744,14 +928,14 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         RefuseTestCase {
             description: "timestamp bounds ordered as text but not in UTC: 10:00 UTC is after 11:00+05:00",
             query: "SELECT RANGE<TIMESTAMP> '[2020-01-01 10:00:00+00, 2020-01-01 11:00:00+05:00)' AS r FROM input ORDER BY ordinal",
-            expected_construct: "node:cast",
+            expected_construct: "cast:UNKNOWN",
             expected_reason: "not before its end",
         },
         RefuseTestCase {
-            description: "a cast to JSON names the JSON type's cast key, so the refusal counts against JSON and not against CAST",
+            description: "a STRING cast to JSON, which BigQuery rejects, names the JSON type's cast key, so the refusal counts against JSON and not against CAST",
             query: "SELECT CAST('1' AS JSON) AS r FROM input ORDER BY ordinal",
             expected_construct: "cast:VARIANT",
-            expected_reason: "no rule casts to `json`",
+            expected_reason: "BigQuery casts no STRING to JSON",
         },
         RefuseTestCase {
             description: "a STRING cast to INTERVAL names the INTERVAL type's cast key",
@@ -760,10 +944,28 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule casts STRING to INTERVAL",
         },
         RefuseTestCase {
-            description: "a RANGE result has no DuckDB value to compare with",
-            query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
-            expected_construct: "node:select",
-            expected_reason: "DuckDB has no range type",
+            description: "RANGE_SESSIONIZE of a table with a column named as one the conversion adds, which would shadow it",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r, ordinal AS `reach#` FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k']) ORDER BY k",
+            expected_construct: "fn:RANGE_SESSIONIZE",
+            expected_reason: "column named `reach#`",
+        },
+        RefuseTestCase {
+            description: "a DATETIME range literal whose bounds name one instant with different fractions, which BigQuery rejects",
+            query: "SELECT RANGE<DATETIME> '[2020-01-01 00:00:00, 2020-01-01 00:00:00.000)' AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:UNKNOWN",
+            expected_reason: "not before its end",
+        },
+        RefuseTestCase {
+            description: "RANGE_SESSIONIZE by an option BigQuery does not document",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k'], 'TOUCHES') ORDER BY k",
+            expected_construct: "fn:RANGE_SESSIONIZE",
+            expected_reason: "other than 'MEETS' or 'OVERLAPS'",
+        },
+        RefuseTestCase {
+            description: "GENERATE_RANGE_ARRAY by a step of two parts, which BigQuery rejects",
+            query: "SELECT GENERATE_RANGE_ARRAY(RANGE<DATE> '[2020-01-01, 2020-02-01)', INTERVAL '1 1' DAY TO HOUR) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:GENERATE_RANGE_ARRAY",
+            expected_reason: "one positive part",
         },
         RefuseTestCase {
             description: "intervals compare differently in DuckDB, which counts a month as 30 days",

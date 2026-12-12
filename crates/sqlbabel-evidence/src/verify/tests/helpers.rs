@@ -37,7 +37,7 @@ use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
 use crate::verify::_helpers::judge::relied_comparator;
 use crate::verify::main::verify_cases::verify_cases;
-use crate::verify::models::{EffectConversion, VerifyInputs};
+use crate::verify::models::{EffectConversion, VerifyInputs, VerifyReport};
 use crate::verify::tests::test_types::{
     ClockBoundTestCase, ClockTestCase, FloatToleranceTestCase, MembersForTests, ReceiptTampering,
     RoundTrip, Tampering, UnchangedEffectsForTests, UnchangedSqlForTests,
@@ -412,10 +412,58 @@ pub(crate) fn round_trip_with_defaults(
 
 /// As `round_trip_with_defaults`, verifying with `converter`.
 pub(crate) fn round_trip_converted(
-    (tampering, tampered): (Tampering, &str),
+    tampering: (Tampering, &str),
     defaults: Option<SessionDefaults>,
     converter: &dyn CaseConverter,
 ) -> RoundTrip {
+    let (pending_before, pending_after, report) = verified(tampering, defaults, converter);
+    RoundTrip {
+        pending_before,
+        pending_after,
+        unproven_sessions: report.unproven_sessions,
+        verdicts: report
+            .cases
+            .iter()
+            .map(|case| {
+                serde_json::to_value(&case.verdict).expect("verdict serialises")["verdict"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned()
+            })
+            .collect(),
+    }
+}
+
+/// The reason of each failed verdict of a round trip, in the cases' order.
+pub(crate) fn failure_reasons(
+    tampering: (Tampering, &str),
+    converter: &dyn CaseConverter,
+) -> Vec<String> {
+    let (_, _, report) = verified(tampering, None, converter);
+    report
+        .cases
+        .iter()
+        .filter_map(|case| {
+            serde_json::to_value(&case.verdict).expect("verdict serialises")["reason"]
+                .as_str()
+                .map(str::to_owned)
+        })
+        .collect()
+}
+
+/// Records the stand-in result as DuckDB's, as the reverse arm records it.
+pub(crate) fn recorded_by_duckdb(results: &Path, hash: &str) {
+    edit_metadata(results, hash, |metadata| {
+        metadata.source_dialect = EvidenceDialect::Duckdb;
+    });
+}
+
+/// Writes pending files, records DuckDB stand-ins for them, tampers with one, and verifies: the pending counts before and after, and the report.
+fn verified(
+    (tampering, tampered): (Tampering, &str),
+    defaults: Option<SessionDefaults>,
+    converter: &dyn CaseConverter,
+) -> (usize, usize, VerifyReport) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
     let cases_dir = root.join("cases").join("numeric");
@@ -455,21 +503,7 @@ pub(crate) fn round_trip_converted(
         replay_cache: None,
     })
     .expect("verify runs");
-    RoundTrip {
-        pending_before: before.written,
-        pending_after: after.written,
-        unproven_sessions: report.unproven_sessions,
-        verdicts: report
-            .cases
-            .iter()
-            .map(|case| {
-                serde_json::to_value(&case.verdict).expect("verdict serialises")["verdict"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .to_owned()
-            })
-            .collect(),
-    }
+    (before.written, after.written, report)
 }
 
 /// The test policy.
@@ -800,6 +834,7 @@ fn written_rows(path: &Path, rows: &ResultSet) -> ProbeRows {
             .map(RecordBatch::num_rows)
             .sum::<usize>() as u64,
         arrow_sha256: sha256_hex(&bytes),
+        bytes_billed: None,
     }
 }
 

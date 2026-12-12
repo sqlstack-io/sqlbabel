@@ -1,0 +1,115 @@
+# Translation obligations of family dml: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_bigquery.py from the
+# published cases' tags; boundary cases and the statements a signed declared-refusal group
+# sets aside are uncited. See README.md.
+
+[[obligation]]
+id = "bq.dml.delete.t001"
+form = "bq.dml.delete"
+kind = "effect"
+target = "no input"
+note = "DELETE with WHERE, and DELETE WHERE TRUE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.dml.delete.t002"
+form = "bq.dml.delete"
+kind = "effect"
+target = "no input"
+note = "DELETE with a subquery. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.dml.insert.t001"
+form = "bq.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT of VALUES and of a query, with a column list in another order. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.dml.insert.t002"
+form = "bq.dml.insert"
+kind = "effect"
+target = "no input"
+note = "A probe orders tied keys, NaN, NULL, -0.0 and non-ASCII text as DuckDB does. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.dml.merge.t001"
+form = "bq.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE updating matched rows, inserting unmatched source rows and deleting unmatched target rows. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.dml.merge.t002"
+form = "bq.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE with INSERT ROW and a conditional DELETE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.toml#e002"]
+required = true
+
+[[obligation]]
+id = "bq.dml.merge.t003"
+form = "bq.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE where a target row matches two source rows raises. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.toml#e003"]
+required = true
+
+[[obligation]]
+id = "bq.dml.truncate-table.t001"
+form = "bq.dml.truncate-table"
+kind = "effect"
+target = "no input"
+note = "TRUNCATE TABLE removes every row and keeps the columns. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/truncate-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.dml.update.t001"
+form = "bq.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE with WHERE, and UPDATE ... FROM matching one row each. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e001"]
+required = true
+
+[[obligation]]
+id = "bq.dml.update.t002"
+form = "bq.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE ... FROM where a target row matches two source rows raises. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e002"]
+required = true

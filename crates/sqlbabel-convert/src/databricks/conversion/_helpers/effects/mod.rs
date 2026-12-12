@@ -1,8 +1,10 @@
 pub(crate) mod alter;
+pub(crate) mod ansi;
 pub(crate) mod catalog;
 pub(crate) mod functions;
 pub(crate) mod listings;
 pub(crate) mod maintenance;
+pub(crate) mod masks;
 pub(crate) mod materialized;
 pub(crate) mod namespaces;
 pub(crate) mod objects;
@@ -14,3 +16,4 @@ pub(crate) mod schemas;
 pub(crate) mod session;
 pub(crate) mod statement_forms;
 pub(crate) mod statements;
+pub(crate) mod volumes;

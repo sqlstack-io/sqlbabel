@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::functions::aggregates::windowed_aggregate;
+use crate::bigquery::conversion::_helpers::functions::percentiles::percentile;
 use crate::bigquery::conversion::_helpers::queries::grouping::keyable;
 use crate::bigquery::conversion::_helpers::queries::query::key_order;
 use crate::bigquery::conversion::_helpers::support::guards::typed;
@@ -90,6 +91,15 @@ pub(crate) fn window_node(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
             ),
         )
     };
+    if matches!(name.as_str(), "PERCENTILE_CONT" | "PERCENTILE_DISC") {
+        if window.ordered || window.framed {
+            return Err(outside_function(
+                &name,
+                format!("BigQuery's {name} takes a window that only partitions"),
+            ));
+        }
+        return percentile(&name, &values, &window.sql);
+    }
     let lower = name.to_ascii_lowercase();
     let (sql, data_type) = match (name.as_str(), values.as_slice(), args) {
         ("ROW_NUMBER" | "RANK" | "DENSE_RANK", [], _) => {
@@ -225,7 +235,14 @@ pub(crate) fn specification(spec: &Value, site: Site<'_>) -> Result<Window, Refu
     }
     let framed = !field(spec, "frame").is_null();
     if framed {
-        parts.push(frame(field(spec, "frame"))?);
+        let measured = match list(spec, "order_by") {
+            [key] => {
+                let key = understood(key, "ordered", &["this", "desc", "nulls_first"])?;
+                expression(field(key, "this"), site)?.data_type == BigqueryType::Int64
+            }
+            _ => false,
+        };
+        parts.push(frame(field(spec, "frame"), measured)?);
     }
     Ok(Window {
         sql: format!("({})", parts.join(" ")),
@@ -234,8 +251,8 @@ pub(crate) fn specification(spec: &Value, site: Site<'_>) -> Result<Window, Refu
     })
 }
 
-/// `ROWS` or `RANGE` between bounds; a RANGE offset is refused, since it measures the order key's values.
-fn frame(frame: &Value) -> Result<String, Refusal> {
+/// `ROWS` or `RANGE` between bounds; a RANGE offset measures the order key's values, so it needs one INT64 key, which DuckDB measures alike.
+fn frame(frame: &Value, measured: bool) -> Result<String, Refusal> {
     let frame = understood(frame, "frame", &["kind", "start", "end", "kind_text"])?;
     let rows = match field(frame, "kind").as_str() {
         Some("Rows") => true,
@@ -248,12 +265,14 @@ fn frame(frame: &Value) -> Result<String, Refusal> {
         }
     };
     let bound = |bound: &Value| -> Result<String, Refusal> {
-        let offset = |direction: &str, offset: &Value| match count(offset) {
-            Some(offset) if rows => Ok(format!("{offset} {direction}")),
+        let offset = |direction: &str, offset: &Value| {
+            match count(offset) {
+            Some(offset) if rows || measured => Ok(format!("{offset} {direction}")),
             _ => Err(outside(
                 "frame",
-                "no rule converts a frame offset other than a ROWS count".to_owned(),
+                "no rule converts a frame offset other than a ROWS count or a RANGE count over one INT64 key".to_owned(),
             )),
+        }
         };
         match (bound.as_str(), node_kind(bound)) {
             (Some("UnboundedPreceding"), _) => Ok("UNBOUNDED PRECEDING".to_owned()),

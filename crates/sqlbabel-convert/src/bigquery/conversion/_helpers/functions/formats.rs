@@ -107,6 +107,96 @@ struct Clock {
     offset: Offset,
 }
 
+/// An element a CAST from text reads: its name, the part it holds, the strict shape it is converted in, the shape BigQuery reads it in when a separator follows it, and DuckDB's strptime element, which reads both.
+struct ParsedElement {
+    element: &'static str,
+    part: CastPart,
+    digits: &'static str,
+    delimited: &'static str,
+    strptime: &'static str,
+}
+/// The elements a CAST from text reads.
+const PARSED_ELEMENTS: [ParsedElement; 6] = [
+    ParsedElement {
+        element: "YYYY",
+        part: CastPart::Date,
+        digits: "(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})",
+        delimited: "(?:0{0,3}[1-9]|0{0,2}[1-9][0-9]|0?[1-9][0-9]{2}|[1-9][0-9]{3})",
+        strptime: "%Y",
+    },
+    ParsedElement {
+        element: "MM",
+        part: CastPart::Date,
+        digits: "(?:0[1-9]|1[0-2])",
+        delimited: "(?:0?[1-9]|1[0-2])",
+        strptime: "%m",
+    },
+    ParsedElement {
+        element: "DD",
+        part: CastPart::Date,
+        digits: "(?:0[1-9]|[12][0-9]|3[01])",
+        delimited: "(?:0[1-9]|[12][0-9]|3[01])",
+        strptime: "%d",
+    },
+    ParsedElement {
+        element: "HH24",
+        part: CastPart::Time,
+        digits: "(?:[01][0-9]|2[0-3])",
+        delimited: "(?:[01][0-9]|2[0-3])",
+        strptime: "%H",
+    },
+    ParsedElement {
+        element: "MI",
+        part: CastPart::Time,
+        digits: "[0-5][0-9]",
+        delimited: "[0-5][0-9]",
+        strptime: "%M",
+    },
+    ParsedElement {
+        element: "SS",
+        part: CastPart::Time,
+        digits: "[0-5][0-9]",
+        delimited: "[0-5][0-9]",
+        strptime: "%S",
+    },
+];
+/// Raised where text to read with a CAST format holds no digit, where BigQuery fails to parse it.
+const PARSED_TEXT_ERROR: &str = "argument rejected: Failed to parse input timestamp string";
+/// Raised where text in the strict shape is no date DuckDB's strptime reads, such as a 30th of February.
+const PARSED_TEXT_UNSUPPORTED: &str =
+    "statement unsupported: text a CAST FORMAT reads in its strict shape that names no date";
+/// Raised where such text holds a digit but is outside the strict shape: the `cast_format_lenient` divergence, as BigQuery's lenient parser may read it.
+const PARSED_TEXT_LENIENT: &str = "cast_format_lenient: text a CAST FORMAT reads outside its strict shape, which BigQuery's lenient parser may read";
+
+/// Whether a CAST format element reads a date's or a time's part.
+#[derive(PartialEq)]
+enum CastPart {
+    Date,
+    Time,
+}
+
+/// How a CAST format element is written: one strftime element, one in capitals, or the year in four digits.
+enum CastPiece {
+    Strftime(&'static str),
+    Upper(&'static str),
+    Year,
+}
+
+/// The CAST format elements this rule writes, longest first where one starts another, as BigQuery writes each: `DAY` and `MONTH` in capitals without padding, as recorded.
+const CAST_ELEMENTS: [(&str, CastPart, CastPiece); 9] = [
+    ("YYYY", CastPart::Date, CastPiece::Year),
+    ("MONTH", CastPart::Date, CastPiece::Upper("%B")),
+    ("MM", CastPart::Date, CastPiece::Strftime("%m")),
+    ("DAY", CastPart::Date, CastPiece::Upper("%A")),
+    ("DD", CastPart::Date, CastPiece::Strftime("%d")),
+    ("HH24", CastPart::Time, CastPiece::Strftime("%H")),
+    ("MI", CastPart::Time, CastPiece::Strftime("%M")),
+    ("SS", CastPart::Time, CastPiece::Strftime("%S")),
+    ("FF6", CastPart::Time, CastPiece::Strftime("%f")),
+];
+/// The characters a CAST format writes as they stand.
+const CAST_SEPARATORS: &str = "-.,/;: ";
+
 /// `name(arguments)` for the FORMAT_ functions over dates and times; `None` for any other function.
 pub(crate) fn format_call(
     name: &str,
@@ -253,6 +343,165 @@ fn formatted(
             Ok(typed(sql, BigqueryType::String))
         }
     }
+}
+
+/// `CAST(value AS STRING FORMAT format)` of a DATE, DATETIME, TIME or TIMESTAMP, a TIMESTAMP read in UTC: each element of `format` as a piece; an element this rule does not write, or one the type does not hold, is refused by name.
+pub(crate) fn cast_formatted(value: &Emitted, format: &str) -> Result<Emitted, String> {
+    let kind = value.data_type;
+    let dated = matches!(
+        kind,
+        BigqueryType::Date | BigqueryType::Datetime | BigqueryType::Timestamp
+    );
+    let timed = matches!(
+        kind,
+        BigqueryType::Time | BigqueryType::Datetime | BigqueryType::Timestamp
+    );
+    if !dated && !timed {
+        return Err(format!("FORMAT of {}", kind.name()));
+    }
+    let clock = plain_clock(kind, &value.sql, 0);
+    let wall = &clock.wall;
+    let mut pieces: Vec<Piece> = Vec::new();
+    let mut rest = format;
+    while let Some(first) = rest.chars().next() {
+        if first == '"' {
+            let Some(end) = rest[1..].find('"') else {
+                return Err("an unclosed quoted text".to_owned());
+            };
+            let text = &rest[1..=end];
+            if text.contains('\\') {
+                return Err("a quoted text with a backslash".to_owned());
+            }
+            pieces.push(Piece::Text(text.to_owned()));
+            rest = &rest[end + 2..];
+            continue;
+        }
+        if CAST_SEPARATORS.contains(first) {
+            pieces.push(Piece::Text(first.to_string()));
+            rest = &rest[first.len_utf8()..];
+            continue;
+        }
+        let Some((element, holds, piece)) = CAST_ELEMENTS
+            .iter()
+            .find(|(element, _, _)| rest.starts_with(element))
+        else {
+            return Err(format!("the format element at {rest}"));
+        };
+        if (*holds == CastPart::Date && !dated) || (*holds == CastPart::Time && !timed) {
+            return Err(format!("{element} of {}", kind.name()));
+        }
+        pieces.push(match piece {
+            CastPiece::Strftime(element) => Piece::Strftime((*element).to_owned()),
+            CastPiece::Upper(element) => {
+                Piece::Sql(format!("upper(strftime({wall}, '{element}'))"))
+            }
+            CastPiece::Year => Piece::Sql(format!(
+                "lpad(CAST(year({wall}) AS VARCHAR), {PADDED_YEAR_DIGITS}, '0')"
+            )),
+        });
+        rest = &rest[element.len()..];
+    }
+    Ok(typed(assembled(pieces, wall), BigqueryType::String))
+}
+
+/// `CAST(text AS DATE FORMAT format)` or `AS DATETIME`: DuckDB's strptime where the text is in the shape BigQuery was recorded reading, two-digit parts in range and a four-digit year from 0001, except that a separator after the year lets it take 1 to 4 digits and one after the month lets it take one, and spaces may lead a format that starts with an element; BigQuery's error where the text holds no digit; and a fail-closed error for any other text, which BigQuery's lenient parser may read otherwise.
+pub(crate) fn cast_parsed(
+    value: &Emitted,
+    target: BigqueryType,
+    format: &str,
+) -> Result<Emitted, String> {
+    let timed = target == BigqueryType::Datetime;
+    if !timed && target != BigqueryType::Date {
+        return Err(format!("FORMAT into {}", target.name()));
+    }
+    let mut shape = String::new();
+    let mut layout = String::new();
+    let mut seen: Vec<&str> = Vec::new();
+    let mut rest = format;
+    while let Some(first) = rest.chars().next() {
+        if first == '"' {
+            let Some(end) = rest[1..].find('"') else {
+                return Err("an unclosed quoted text".to_owned());
+            };
+            let text = &rest[1..=end];
+            if text.contains('\\') {
+                return Err("a quoted text with a backslash".to_owned());
+            }
+            shape.push_str(&regex_literal(text));
+            layout.push_str(&text.replace(PERCENT, "%%"));
+            rest = &rest[end + 2..];
+            continue;
+        }
+        if CAST_SEPARATORS.contains(first) {
+            shape.push_str(&regex_literal(&first.to_string()));
+            layout.push(first);
+            rest = &rest[first.len_utf8()..];
+            continue;
+        }
+        let Some(ParsedElement {
+            element,
+            part,
+            digits,
+            delimited,
+            strptime,
+        }) = PARSED_ELEMENTS
+            .iter()
+            .find(|parsed| rest.starts_with(parsed.element))
+        else {
+            return Err(format!("the format element at {rest}"));
+        };
+        if (*part == CastPart::Time && !timed) || seen.contains(element) {
+            return Err(format!("{element} reading {}", target.name()));
+        }
+        if shape.is_empty() {
+            shape.push_str(" *");
+        }
+        seen.push(element);
+        let after = rest[element.len()..].chars().next();
+        shape.push_str(
+            match after.is_some_and(|next| CAST_SEPARATORS.contains(next)) {
+                true => delimited,
+                false => digits,
+            },
+        );
+        layout.push_str(strptime);
+        rest = &rest[element.len()..];
+    }
+    if !["YYYY", "MM", "DD"].iter().all(|part| seen.contains(part)) {
+        return Err("a format without YYYY, MM and DD".to_owned());
+    }
+    let x = &value.sql;
+    let read = format!(
+        "CAST(coalesce(try_strptime({x}, {}), error({})) AS {})",
+        quoted_text(&layout),
+        quoted_text(PARSED_TEXT_UNSUPPORTED),
+        target.duckdb_name()
+    );
+    let sql = format!(
+        "(CASE WHEN regexp_full_match({x}, {}) THEN {read} WHEN NOT regexp_matches({x}, '[0-9]') THEN error({}) ELSE error({}) END)",
+        quoted_text(&shape),
+        quoted_text(PARSED_TEXT_ERROR),
+        quoted_text(PARSED_TEXT_LENIENT)
+    );
+    Ok(typed(
+        format!(
+            "(CASE WHEN {x} IS NULL THEN CAST(NULL AS {}) ELSE {sql} END)",
+            target.duckdb_name()
+        ),
+        target,
+    ))
+}
+
+/// `text` as a regular expression matching itself.
+fn regex_literal(text: &str) -> String {
+    text.chars()
+        .map(
+            |character| match character.is_ascii_alphanumeric() || character == ' ' {
+                true => character.to_string(),
+                false => format!("\\{character}"),
+            },
+        )
+        .collect()
 }
 
 /// The clock of a value with no zone, or of a TIMESTAMP at a fixed offset of `minutes`.

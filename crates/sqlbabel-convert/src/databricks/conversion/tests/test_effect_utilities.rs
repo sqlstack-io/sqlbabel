@@ -357,6 +357,154 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "without ANSI mode, a text that names no integer casts to NULL",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT CAST(NULL AS INTEGER) AS \"sqlbabel_column_0\", 'cast' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a division by zero gives NULL",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST(1 / 0 AS INT), 'div'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT CAST(NULL AS INTEGER) AS \"sqlbabel_column_0\", 'div' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, digits a TINYINT does not hold cast to NULL, and digits it holds keep their value",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST('300' AS TINYINT), 'big'",
+                "INSERT INTO t SELECT CAST('-12' AS TINYINT), 'small'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT CAST(NULL AS TINYINT) AS \"sqlbabel_column_0\", 'big' AS \"sqlbabel_column_1\"",
+                "INSERT INTO \"t\" SELECT CAST('-12' AS TINYINT) AS \"sqlbabel_column_0\", 'small' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, arithmetic of integer literals whose result fits INT converts",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT 2 + 3 * -4, 'sum'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT (2 + (3 * -4)) AS \"sqlbabel_column_0\", 'sum' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, arithmetic of integer literals that overflows INT is refused, as Databricks wraps it and DuckDB raises",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT 2147483647 + 1, 'over'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "overflows INT",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a minus written on a literal is part of it, so -2147483648 is an INT and -2147483648 + 1 fits",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -2147483648 + 1, 'low'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT (CAST(-2147483648 AS BIGINT) + CAST(1 AS BIGINT)) AS \"sqlbabel_column_0\", 'low' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, -2147483648 - 1 overflows INT, which Databricks wraps before a BIGINT column stores it, so it is refused",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -2147483648 - 1, 'low'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "result -2147483649 overflows INT",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a minus on a parenthesised literal negates a BIGINT, so -(2147483648) - 1 fits",
+            setup: &["CREATE TABLE t (a BIGINT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT -(2147483648) - 1, 'wide'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"t\" SELECT (CAST(-2147483648 AS BIGINT) - CAST(1 AS BIGINT)) AS \"sqlbabel_column_0\", 'wide' AS \"sqlbabel_column_1\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, arithmetic of a column is refused, as nothing shows it cannot overflow",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["SET ANSI_MODE = FALSE", "UPDATE t SET a = a + 1"],
+            expected_statements: &[],
+            expected_refusal: "a statement other than an INSERT after SET ANSI_MODE = FALSE",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, an INSERT of a SELECT reading a table is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT a * 2, b FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "reads a table or clauses after SET ANSI_MODE = FALSE",
+        },
+        EffectTestCase {
+            description: "without ANSI mode, a text of digits and letters cast to an integer type is refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "INSERT INTO t SELECT CAST('5.7' AS INT), 'x'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "a cast of the text `5.7` to an integer type",
+        },
+        EffectTestCase {
+            description: "ANSI mode set to the quoted text 'false' is not FALSE, so a later statement is still refused",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = 'false'",
+                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "after SET ANSI_MODE changed how Databricks evaluates it",
+        },
+        EffectTestCase {
+            description: "ANSI mode off beside another evaluation setting is refused by that setting",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &[
+                "SET ANSI_MODE = FALSE",
+                "SET LEGACY_TIME_PARSER_POLICY = LEGACY",
+                "INSERT INTO t SELECT CAST('q' AS INT), 'cast'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "changed how Databricks evaluates it",
+        },
+        EffectTestCase {
             description: "a bare SET and SET -v list settings and change nothing, where the case does not read them",
             setup: &[],
             statements: &["SET", "SET -v"],
@@ -373,6 +521,72 @@ fn given_session_settings_when_converted_then_later_statements_convert_under_the
             ],
             expected_statements: &["CHECKPOINT", "CHECKPOINT", "INSERT INTO \"t\" VALUES (3)"],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "under SYSTEM_PATH a call of the case's function fails as of a missing routine; DEFAULT_PATH resolves it again",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE FUNCTION f1(x INT) RETURNS INT RETURN x + 10",
+            ],
+            statements: &[
+                "SET PATH = SYSTEM_PATH",
+                "INSERT INTO log SELECT f1(1), b FROM t",
+                "SET PATH = DEFAULT_PATH",
+                "INSERT INTO log SELECT f1(1), b FROM t",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "SELECT error('object missing: the routine `f1` on the search path')",
+                "CHECKPOINT",
+                "INSERT INTO \"log\" SELECT (CAST(((CAST(1 AS INTEGER)) + 10) AS INTEGER)) AS \"sqlbabel_column_0\", \"b\" AS \"b\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "under SYSTEM_PATH, CURRENT_SCHEMA a call of the case's function resolves as under the default path",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE FUNCTION f1(x INT) RETURNS INT RETURN x + 10",
+            ],
+            statements: &[
+                "SET PATH = SYSTEM_PATH, CURRENT_SCHEMA",
+                "INSERT INTO log SELECT f1(1), b FROM t",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"log\" SELECT (CAST(((CAST(1 AS INTEGER)) + 10) AS INTEGER)) AS \"sqlbabel_column_0\", \"b\" AS \"b\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a call of a temporary function under SYSTEM_PATH, CURRENT_SCHEMA is refused, as the path leaves out the session's functions",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE TEMPORARY FUNCTION f1(x INT) RETURNS INT RETURN x + 10",
+            ],
+            statements: &[
+                "SET PATH = SYSTEM_PATH, CURRENT_SCHEMA",
+                "INSERT INTO log SELECT f1(1), b FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "a call of a temporary function after SET PATH",
+        },
+        EffectTestCase {
+            description: "a statement other than an INSERT under SYSTEM_PATH is refused",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["SET PATH = SYSTEM_PATH", "UPDATE t SET a = 2"],
+            expected_statements: &[],
+            expected_refusal: "after SET PATH set a search path other than the default",
+        },
+        EffectTestCase {
+            description: "a search path naming a schema is refused",
+            setup: &[],
+            statements: &["SET PATH = SYSTEM_PATH, main.s1"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts a search path other than",
         },
         EffectTestCase {
             description: "RESET TIMEZONE sets DuckDB to the zone a Databricks session starts in",
@@ -835,6 +1049,358 @@ fn given_session_listings_a_case_reads_when_converted_then_they_are_refused() {
             .unwrap_or_default();
         assert!(
             reason.contains(test_case.expected_refusal),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_sql_function_arguments_when_converted_then_a_column_of_the_parameter_type_binds_or_is_refused()
+ {
+    let test_cases = [
+        EffectTestCase {
+            description: "a SQL function passed a column of its parameter's type reads the column in the body",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f(a INT DEFAULT 5) RETURNS INT RETURN a + 1",
+            ],
+            statements: &["UPDATE t SET a = f(a)"],
+            expected_statements: &[
+                "UPDATE \"t\" SET \"a\" = (CAST(((CAST(\"a\" AS INTEGER)) + 1) AS INTEGER))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a SQL function passed a column of another type is refused, as Databricks coerces it by its own rules",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f(a INT DEFAULT 5) RETURNS INT RETURN a + 1",
+            ],
+            statements: &["UPDATE t SET a = f(b)"],
+            expected_statements: &[],
+            expected_refusal: "parameter a column of type STRING",
+        },
+        EffectTestCase {
+            description: "a SQL table function passed a column is refused, as only literals bind to its parameters",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f1(n INT) RETURNS TABLE (c INT) RETURN SELECT n",
+            ],
+            statements: &["INSERT INTO t SELECT c, b FROM t, f1(a)"],
+            expected_statements: &[],
+            expected_refusal: "an argument other than a literal it stores",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let written = converted.map_or_else(|_| Vec::new(), |converted| converted.statements);
+        assert_eq!(
+            (written, reason.contains(test_case.expected_refusal)),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_volumes_when_converted_then_the_catalog_lists_them_or_file_statements_are_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "SHOW VOLUMES lists the case's volumes by name beside its schema",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v2", "CREATE VOLUME v1", "SHOW VOLUMES"],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "SELECT current_schema() AS \"database\", volume_name AS \"volume_name\" FROM unnest(CAST(['v2', 'v1'] AS VARCHAR[])) AS shown(volume_name) ORDER BY 2",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW VOLUMES LIKE lists the volumes its pattern matches",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE VOLUME w1",
+                "SHOW VOLUMES LIKE 'v*'",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "SELECT current_schema() AS \"database\", volume_name AS \"volume_name\" FROM unnest(CAST(['v1', 'w1'] AS VARCHAR[])) AS shown(volume_name) WHERE regexp_full_match(volume_name, '(v.*)') ORDER BY 2",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP VOLUME IF EXISTS of a missing volume does nothing; without it the drop raises",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["DROP VOLUME IF EXISTS v9", "DROP VOLUME v9"],
+            expected_statements: &[
+                "CHECKPOINT",
+                "SELECT error('object missing: the volume `v9`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a dropped volume is listed no more",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE VOLUME v2",
+                "DROP VOLUME v1",
+                "SHOW VOLUMES",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "SELECT current_schema() AS \"database\", volume_name AS \"volume_name\" FROM unnest(CAST(['v2'] AS VARCHAR[])) AS shown(volume_name) ORDER BY 2",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE VOLUME IF NOT EXISTS of an existing volume does nothing; without it the create raises",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE VOLUME IF NOT EXISTS v1",
+                "CREATE VOLUME v1",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "CHECKPOINT",
+                "SELECT error('object exists: the volume `v1`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a volume created with a comment is kept in the script, as DuckDB holds no volume",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1 COMMENT 'c'"],
+            expected_statements: &["CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET LOCATION of a partition raises, as Databricks rejects it for a Delta table",
+            setup: &["CREATE TABLE t (a INT, p INT) PARTITIONED BY (p)"],
+            statements: &["ALTER TABLE t PARTITION (p = 1) SET LOCATION '/Volumes/x/y/v1/l1'"],
+            expected_statements: &[
+                "SELECT error('statement unsupported: SET LOCATION of a partition of the Delta table `t`')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET LOCATION of a column that partitions nothing is refused",
+            setup: &["CREATE TABLE t (a INT, p INT) PARTITIONED BY (p)"],
+            statements: &["ALTER TABLE t PARTITION (a = 1) SET LOCATION '/Volumes/x/y/v1/l1'"],
+            expected_statements: &[],
+            expected_refusal: "naming other than the table's partition columns",
+        },
+        EffectTestCase {
+            description: "INSERT OVERWRITE DIRECTORY is refused as not yet converted",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "INSERT OVERWRITE DIRECTORY '/Volumes/x/y/v1/d1' USING CSV SELECT a, b FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule converts an INSERT that writes files to a directory yet",
+        },
+        EffectTestCase {
+            description: "read_files is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "INSERT INTO log SELECT a, b FROM read_files('/Volumes/x/y/v1/d1', format => 'csv', schema => 'a INT, b STRING')",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule converts the generator READ_FILES",
+        },
+        EffectTestCase {
+            description: "DESCRIBE VOLUME stays refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "DESCRIBE VOLUME v1"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts DESCRIBE VOLUME",
+        },
+        EffectTestCase {
+            description: "UNDROP VOLUME stays refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "DROP VOLUME v1", "UNDROP VOLUME v1"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts a undrop statement",
+        },
+        EffectTestCase {
+            description: "SHOW VOLUMES DROPPED stays refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "DROP VOLUME v1", "SHOW VOLUMES DROPPED"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW VOLUMES DROPPED",
+        },
+        EffectTestCase {
+            description: "ALTER VOLUME stays refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "ALTER VOLUME v1 RENAME TO v2"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts ALTER VOLUME",
+        },
+        EffectTestCase {
+            description: "a volume named as a table is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME t"],
+            expected_statements: &[],
+            expected_refusal: "names a table or view, and no recording shows whether Databricks lets a volume share its name",
+        },
+        EffectTestCase {
+            description: "a table named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "CREATE TABLE v1 (a INT)"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a view named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "CREATE VIEW v1 AS SELECT a FROM t"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a table renamed to a volume's name is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "ALTER TABLE t RENAME TO v1"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a view renamed to a volume's name is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VIEW w AS SELECT a FROM t",
+                "CREATE VOLUME v1",
+                "ALTER VIEW w RENAME TO v1",
+            ],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a materialized view named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE MATERIALIZED VIEW v1 AS SELECT a FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[], false);
+        let reason = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let got = converted.map_or_else(|_| Vec::new(), |converted| converted.statements);
+        assert_eq!(
+            (
+                got,
+                reason.contains(test_case.expected_refusal),
+                reason.is_empty()
+            ),
+            (
+                test_case
+                    .expected_statements
+                    .iter()
+                    .map(|sql| (*sql).to_owned())
+                    .collect::<Vec<String>>(),
+                true,
+                test_case.expected_refusal.is_empty(),
+            ),
             "{}: {reason}",
             test_case.description
         );

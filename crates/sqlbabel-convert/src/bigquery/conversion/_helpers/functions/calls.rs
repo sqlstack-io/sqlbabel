@@ -16,13 +16,20 @@ use crate::bigquery::conversion::_helpers::expressions::operators::{
 use crate::bigquery::conversion::_helpers::functions::aggregates::plain_aggregate;
 use crate::bigquery::conversion::_helpers::functions::arrays::array_call;
 use crate::bigquery::conversion::_helpers::functions::buckets::bucket_call;
+use crate::bigquery::conversion::_helpers::functions::collation::collate;
 use crate::bigquery::conversion::_helpers::functions::dates::date_call;
+use crate::bigquery::conversion::_helpers::functions::distances::distance_call;
 use crate::bigquery::conversion::_helpers::functions::formats::format_call;
 use crate::bigquery::conversion::_helpers::functions::intervals::interval_call;
+use crate::bigquery::conversion::_helpers::functions::json::json_call;
 use crate::bigquery::conversion::_helpers::functions::net::net_call;
+use crate::bigquery::conversion::_helpers::functions::normalization::normalize_call;
 use crate::bigquery::conversion::_helpers::functions::parses::parse_call;
 use crate::bigquery::conversion::_helpers::functions::ranges::range_call;
 use crate::bigquery::conversion::_helpers::functions::strings::string_call;
+use crate::bigquery::conversion::_helpers::functions::strings::utf8_replaced;
+use crate::bigquery::conversion::_helpers::functions::structs::struct_call;
+use crate::bigquery::conversion::_helpers::functions::user_functions::user_call;
 use crate::bigquery::conversion::_helpers::queries::subqueries::{array_subquery, is_query};
 use crate::bigquery::conversion::_helpers::support::guards::{
     conditions, finite_part, guarded, number_holds, part, typed,
@@ -32,9 +39,10 @@ use crate::bigquery::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::bigquery::conversion::constants::{
-    CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE, MOD_NAME,
-    NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN, ROUND_EXTRA_ARGUMENTS,
-    SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR,
+    COLLATE_NAME, CONDITIONAL_RULE, DOMAIN_ERROR, DOUBLE_ONE, DOUBLE_ZERO, LEAST_NAME, MATH_RULE,
+    MOD_NAME, NAMED_ARGUMENTS, NET_QUALIFIER, NUMBER_TEXT_ERROR, NUMERIC_PATTERN,
+    ROUND_EXTRA_ARGUMENTS, SAFE_PREFIX, SAFE_QUALIFIER, SAFE_RULE, SQRT_ERROR, STRING_RULE,
+    STRUCT_NAME,
 };
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
@@ -87,6 +95,9 @@ pub(crate) fn function(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             field(node, "name").as_str().unwrap_or_default(),
             "no rule converts DISTINCT or ALL in a call".to_owned(),
         ));
+    }
+    if let Some(result) = user_call(node, site) {
+        return result;
     }
     let qualified = list(node, "qualified_name");
     if qualified.is_empty()
@@ -167,11 +178,23 @@ pub(crate) fn call(
     if let Some(result) = net_call(&name, arguments, safe, site) {
         return result;
     }
+    if let Some(result) = json_call(&name, arguments, safe, site) {
+        return result;
+    }
     if let Some(result) = format_call(&name, arguments, safe, site) {
         return result;
     }
     if let Some(result) = parse_call(&name, arguments, safe, site) {
         return result;
+    }
+    if let Some(result) = normalize_call(&name, arguments, safe, site) {
+        return result;
+    }
+    if name == COLLATE_NAME {
+        return collate(arguments, safe, false, site);
+    }
+    if name == STRUCT_NAME && !safe {
+        return struct_call(arguments, site);
     }
     let values: Vec<Emitted> = arguments
         .iter()
@@ -202,13 +225,16 @@ pub(crate) fn call(
             if let Some(result) = string_call(&name, &values, site) {
                 return result;
             }
-            if let Some(result) = range_call(&name, &values, site) {
+            if let Some(result) = range_call(&name, &values, safe, site) {
                 return result;
             }
             if let Some(result) = array_call(&name, &values, site) {
                 return result;
             }
             let _rule = site.log.rule(MATH_RULE);
+            if let Some(result) = distance_call(&name, &values) {
+                return result;
+            }
             maths(&name, &values, safe, site.log)
         }
     }
@@ -224,6 +250,15 @@ fn safe_function(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("MULTIPLY", [left, right]) => arithmetic_of("mul", left, right, true),
         ("DIVIDE", [left, right]) => division_of(left, right, true),
         ("NEGATE", [value]) => negated(value.clone(), site, true),
+        ("CONVERT_BYTES_TO_STRING", [value])
+            if matches!(value.data_type, BigqueryType::Bytes | BigqueryType::Null) =>
+        {
+            let _rule = site.log.rule(STRING_RULE);
+            Ok(match is_null(value) {
+                true => null_of(BigqueryType::String),
+                false => utf8_replaced(value),
+            })
+        }
         _ => {
             return Err(refused_function(
                 &function,

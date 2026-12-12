@@ -205,6 +205,21 @@ statements = [
   "translation/functions/mathematical.cbrt.toml#t004_boundary",
 ]
 
+[[refused]]
+id = "format-float"
+refusal = "SBL0003"
+construct = "fn:FORMAT"
+reason = "FORMAT's %f, %F, %e, %E, %g and %G, of any argument type; a NUMERIC or BIGNUMERIC argument is refused with them, though no receipt shows it differs. BigQuery rounds the last digit it writes in a way DuckDB's printf, which rounds the exact binary value half to even, does not reproduce: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 from DuckDB. Convert refuses the specifier whatever the value, since a column's value is known only as the query runs, so a NULL, NaN or infinite row is refused too. FORMAT's %d, %i, %x, %X, %o, %s, and %t and %T of STRING, INT64 and BOOL convert, apart from the ' flag."
+receipts = [
+  "translation/expressions/string.supported-format-specifiers.toml#t005_types",
+]
+statements = [
+  "translation/expressions/string.supported-format-specifiers.toml#t005_types",
+  "translation/expressions/string.supported-format-specifiers.toml#t006_null",
+  "translation/expressions/string.supported-format-specifiers.toml#t007_boundary",
+  "translation/expressions/string.supported-format-specifiers.toml#t008_boundary",
+]
+
 [[declared]]
 id = "special-casing"
 divergence = "special_casing"

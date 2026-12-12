@@ -9,17 +9,21 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 use crate::databricks::clocks::constants::{CLOCK_DEFAULT_REASON, CLOCK_IN_TRANSACTION_REASON};
 use crate::databricks::clocks::main::_reads_clock::reads_clock;
 use crate::databricks::conversion::_helpers::effects::alter::alter_table;
+use crate::databricks::conversion::_helpers::effects::ansi::without_ansi;
 use crate::databricks::conversion::_helpers::effects::catalog::Catalog;
 use crate::databricks::conversion::_helpers::effects::functions::{
-    create_function, drop_function, inlined,
+    case_calls, create_function, drop_function, inlined,
 };
 use crate::databricks::conversion::_helpers::effects::listings::{describe, show};
+use crate::databricks::conversion::_helpers::effects::masks::masked_reads;
 use crate::databricks::conversion::_helpers::effects::materialized::after_materialized;
 use crate::databricks::conversion::_helpers::effects::namespaces::{drop_schema, use_namespace};
 use crate::databricks::conversion::_helpers::effects::objects::{
     alter_view, comment, create_table, create_view, drop_table, drop_view,
 };
-use crate::databricks::conversion::_helpers::effects::rejected::{atomic_block, rejected_insert};
+use crate::databricks::conversion::_helpers::effects::rejected::{
+    atomic_block, missing_raise, rejected_insert,
+};
 use crate::databricks::conversion::_helpers::effects::rows::{
     delete, insert, merge, truncate, update,
 };
@@ -35,7 +39,8 @@ use crate::databricks::conversion::constants::{
     ZONE_RECORDED_TIMESTAMP_ARGUMENTS,
 };
 use crate::databricks::conversion::main::statement_keys::statement_keys;
-use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::conversion::models::{DatabricksType, SearchPath};
+use crate::databricks::settings::constants::{ANSI_SETTING, SEARCH_PATH_STATEMENTS};
 use crate::databricks::statement_keys::main::_refusal_keys::refusal_keys;
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -54,6 +59,37 @@ pub(crate) fn effect_statement(
     effect_node(node, (catalog, log))
 }
 
+/// What a statement runs as under a search path `SET PATH` set other than the default, `None` where it converts as under the default path. Only an INSERT and the session statements convert. A call of a temporary function the case created is refused, as `SYSTEM_PATH` leaves out the session's functions. Under `SYSTEM_PATH` alone, a call of the case's other functions fails as of a missing routine, as Databricks resolves the name only on the built-in functions.
+fn under_search_path(
+    node: &Value,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<Option<String>, Refusal> {
+    let Some((path, key)) = catalog.path else {
+        return Ok(None);
+    };
+    let kind = node_kind(node).map_or("statement", |(kind, _)| kind);
+    if !SEARCH_PATH_STATEMENTS.contains(&kind) {
+        return Err(refused_syntax(
+            key,
+            "no rule converts this statement after SET PATH set a search path other than the default".to_owned(),
+        ));
+    }
+    let called = case_calls(node, catalog);
+    if called.iter().any(|function| function.temporary) {
+        return Err(refused_syntax(
+            key,
+            "no rule converts a call of a temporary function after SET PATH left the session's functions off the search path".to_owned(),
+        ));
+    }
+    match (path, called.first()) {
+        (SearchPath::System, Some(function)) => Ok(Some(missing_raise(
+            &format!("the routine `{}` on the search path", function.name),
+            log,
+        ))),
+        _ => Ok(None),
+    }
+}
+
 /// The statement `node`, a parsed tree as JSON, as DuckDB SQL, the catalog updated with what it defines.
 pub(crate) fn effect_node(
     node: Value,
@@ -62,15 +98,20 @@ pub(crate) fn effect_node(
     if catalog.in_transaction && reads_clock(&node) {
         return Err(refused("statement", CLOCK_IN_TRANSACTION_REASON.to_owned()));
     }
+    if let Some(raised) = under_search_path(&node, (catalog, log))? {
+        return Ok(raised);
+    }
     let node = match node_kind(&node) {
         Some(("create_function", _)) => node,
         Some((kind @ ("create_table" | "alter_table"), _)) if defaults_read_clock(&node) => {
             return Err(refused(kind, CLOCK_DEFAULT_REASON.to_owned()));
         }
         Some((kind @ ("create_view" | "alter_view"), _)) => {
+            let kind = kind.to_owned();
+            let node = masked_reads(node, catalog)?;
             if !matches!(inlined(&node, (catalog, log)), Ok(same) if same == node) {
                 return Err(refused(
-                    kind,
+                    &kind,
                     "no rule converts a view that calls a SQL function the case created, which Databricks resolves each time the view is read"
                         .to_owned(),
                 ));
@@ -86,11 +127,24 @@ pub(crate) fn effect_node(
                     .to_owned(),
             ));
         }
-        _ => inlined(&node, (catalog, log))?,
+        _ => inlined(&masked_reads(node, catalog)?, (catalog, log))?,
     };
     let node = match catalog.lower_case_session {
         true => lower_case_session(node)?,
         false => node,
+    };
+    let session_statement = matches!(
+        node_kind(&node),
+        Some(("set_statement" | "reset_statement", _))
+    );
+    let without_ansi_mode = catalog.ansi_off
+        && catalog
+            .unreset
+            .iter()
+            .all(|(setting, _)| setting == ANSI_SETTING);
+    let node = match (catalog.unreset.first(), session_statement) {
+        (Some((_, key)), false) if without_ansi_mode => without_ansi(node, key)?,
+        _ => node,
     };
     let Some((kind, payload)) = node_kind(&node) else {
         return Err(refused(
@@ -99,7 +153,8 @@ pub(crate) fn effect_node(
         ));
     };
     if let Some((setting, key)) = catalog.unreset.first()
-        && !matches!(kind, "set_statement" | "reset_statement")
+        && !session_statement
+        && !without_ansi_mode
     {
         return Err(refused_syntax(
             key,

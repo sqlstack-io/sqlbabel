@@ -1,7 +1,9 @@
 //! Date, datetime, time, timestamp, interval and range literals, each written as DuckDB's literal of the same value.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::{expression, is_null};
@@ -181,6 +183,15 @@ pub(crate) fn decimal(text: &str) -> Option<i64> {
                 .then(|| total.checked_mul(10)?.checked_add(i64::from(byte - b'0')))
                 .flatten()
         }),
+    }
+}
+
+/// The instant a range bound's canonical text names, in microseconds, so bounds compare by value: a DATETIME's `00:00:00` and `00:00:00.0` are one instant, though their texts differ. `None` for a timestamp in a named zone.
+pub(crate) fn bound_micros(element: BigqueryType, canonical: &str) -> Option<i128> {
+    match element {
+        BigqueryType::Timestamp => utc_micros(canonical),
+        BigqueryType::Datetime => utc_micros(&format!("{canonical}+00:00")),
+        _ => utc_micros(&format!("{canonical} 00:00:00+00:00")),
     }
 }
 
@@ -483,6 +494,14 @@ pub(crate) fn interval_value(months: i64, days: i64, micros: i64) -> Emitted {
     }
 }
 
+/// A refusal of a range literal, keyed as the cast to RANGE it reads as, so it names the range type's form and not every cast's.
+fn range_refused(reason: String) -> Refusal {
+    missing(
+        Construct::new(ConstructFamily::Cast, BigqueryType::RangeDate.cast_key()),
+        reason,
+    )
+}
+
 /// `'[lo, hi)'` cast to a range of `element`, as a DuckDB struct of its bounds, an `UNBOUNDED` bound NULL.
 pub(crate) fn range_literal(
     text: &str,
@@ -491,12 +510,12 @@ pub(crate) fn range_literal(
 ) -> Result<Emitted, Refusal> {
     let element = data_type
         .range_element()
-        .ok_or_else(|| refused("cast", "not a range type".to_owned()))?;
+        .ok_or_else(|| range_refused("not a range type".to_owned()))?;
     let wrong = || {
-        refused(
-            "cast",
-            format!("`{text}` is not a {} BigQuery reads", data_type.name()),
-        )
+        range_refused(format!(
+            "`{text}` is not a {} BigQuery reads",
+            data_type.name()
+        ))
     };
     let inner = text
         .strip_prefix('[')
@@ -515,31 +534,27 @@ pub(crate) fn range_literal(
         };
         match temporal_literal(kind, part, at)?.constant {
             Some(Constant::Temporal(value)) => Ok(Some(value)),
-            _ => Err(refused(
-                "cast",
-                format!("no rule writes the range bound `{part}`, in a named zone"),
-            )),
+            _ => Err(range_refused(format!(
+                "no rule writes the range bound `{part}`, in a named zone"
+            ))),
         }
     };
     let (lo, hi) = (bound(lo)?, bound(hi)?);
     if let (Some(start), Some(end)) = (&lo, &hi) {
-        let ordered = match element {
-            BigqueryType::Timestamp => utc_micros(start).zip(utc_micros(end)).map(|(a, b)| a < b),
-            _ => Some(start < end),
-        };
+        let ordered = bound_micros(element, start)
+            .zip(bound_micros(element, end))
+            .map(|(a, b)| a < b);
         match ordered {
             Some(true) => {}
             Some(false) => {
-                return Err(refused(
-                    "cast",
-                    format!("BigQuery rejects `{text}`: its start is not before its end"),
-                ));
+                return Err(range_refused(format!(
+                    "BigQuery rejects `{text}`: its start is not before its end"
+                )));
             }
             None => {
-                return Err(refused(
-                    "cast",
-                    format!("no rule orders the bounds of `{text}`, written in a named zone"),
-                ));
+                return Err(range_refused(format!(
+                    "no rule orders the bounds of `{text}`, written in a named zone"
+                )));
             }
         }
     }

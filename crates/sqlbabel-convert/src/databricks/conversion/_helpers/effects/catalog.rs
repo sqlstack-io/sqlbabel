@@ -12,7 +12,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::MAX_EFFECT_NAME_BYTES;
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, SearchPath};
 
 /// One column of a table the case defined.
 #[derive(Clone, Debug)]
@@ -63,6 +63,8 @@ pub(crate) struct Relation {
     pub(crate) scheduled: bool,
     /// The materialized view's query as DuckDB SQL, which a refresh runs again.
     pub(crate) materialized_query: String,
+    /// Each masked column and the SQL function its `SET MASK` named, whose value every read of the column returns.
+    pub(crate) masks: Vec<(String, String)>,
 }
 
 /// A session variable the case declared: its name, type and default as DuckDB SQL of that type.
@@ -167,6 +169,8 @@ pub(crate) struct Catalog {
     pub(crate) scripted_schemas: Vec<String>,
     /// The catalogs the case created and has not dropped.
     pub(crate) catalogs: Vec<CaseCatalog>,
+    /// The volumes the case created in its schema and has not dropped, by plain name.
+    pub(crate) volumes: Vec<String>,
     /// The catalogs the script creates anywhere, setup included, which `SHOW CATALOGS LIKE` may name before they exist.
     pub(crate) scripted_catalogs: Vec<String>,
     /// Where `USE` moved the session, `None` while it stays in the case's schema.
@@ -175,8 +179,12 @@ pub(crate) struct Catalog {
     pub(crate) lower_case_session: bool,
     /// The settings a SET changed that change how Databricks evaluates later statements, not yet reset, each with the key of its SET.
     pub(crate) unreset: Vec<(String, &'static str)>,
+    /// Whether the last SET of ANSI mode gave it the literal FALSE, under which the rule for statements without ANSI mode applies.
+    pub(crate) ansi_off: bool,
     /// The query tags the session set, by key, in the order set.
     pub(crate) query_tags: Vec<(String, String)>,
+    /// The search path `SET PATH` last set, with the key of its SET, `None` while the session keeps the default path.
+    pub(crate) path: Option<(SearchPath, &'static str)>,
     /// The tables whose CREATE Databricks rejected, so a later INSERT naming one fails as of a missing table.
     pub(crate) rejected_tables: Vec<String>,
     /// Each materialized view the case created and a table or view its query reads.
@@ -291,6 +299,24 @@ impl Catalog {
             .any(|relation| relation.name.eq_ignore_ascii_case(name))
     }
 
+    /// Refuses `name` for a table or view where a volume the case created has it, as no recording shows whether Unity Catalog lets a volume and a table or view share a name.
+    pub(crate) fn unvolumed(&self, name: &str, kind: &str) -> Result<(), Refusal> {
+        let name = self.resolved(name);
+        match self
+            .volumes
+            .iter()
+            .any(|volume| volume.eq_ignore_ascii_case(&name))
+        {
+            true => Err(refused(
+                kind,
+                format!(
+                    "`{name}` names a volume, and no recording shows whether Databricks lets a table or view share its name"
+                ),
+            )),
+            false => Ok(()),
+        }
+    }
+
     /// Refuses where a view exists that `kind` could change the reading of: Databricks binds a view's columns when it is created, DuckDB when it is read.
     pub(crate) fn unviewed(&self, kind: &str, except: Option<&str>) -> Result<(), Refusal> {
         let viewed = self.relations.iter().any(|relation| {
@@ -344,6 +370,22 @@ impl Catalog {
         self.schemas
             .iter()
             .find(|schema| schema.name.eq_ignore_ascii_case(name))
+    }
+
+    /// Whether a column mask names the SQL function `name`, compared without case.
+    pub(crate) fn masking(&self, name: &str) -> bool {
+        self.relations
+            .iter()
+            .flat_map(|relation| &relation.masks)
+            .any(|(_, function)| function.eq_ignore_ascii_case(name))
+    }
+
+    /// The table or view called `name`, compared without case, when it has a column mask.
+    pub(crate) fn masked(&self, name: &str) -> Option<&Relation> {
+        let name = self.resolved(name);
+        self.relations.iter().find(|relation| {
+            relation.name.eq_ignore_ascii_case(&name) && !relation.masks.is_empty()
+        })
     }
 
     /// The SQL function called `name`, compared without case.
@@ -400,6 +442,14 @@ impl Relation {
         self.columns
             .iter()
             .any(|column| column.name.eq_ignore_ascii_case(name))
+    }
+
+    /// The SQL function masking the column called `name`, compared without case, `None` when it has no mask.
+    pub(crate) fn mask(&self, name: &str) -> Option<&str> {
+        self.masks
+            .iter()
+            .find(|(column, _)| column.eq_ignore_ascii_case(name))
+            .map(|(_, function)| function.as_str())
     }
 
     /// The column called `name`, compared without case.

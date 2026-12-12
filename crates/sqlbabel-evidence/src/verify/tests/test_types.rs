@@ -43,6 +43,40 @@ impl CaseConverter for ClaimingTypesForTests {
     }
 }
 
+/// Test-only converter: as `UnchangedSqlForTests`, except that `reference` converts to SQL DuckDB raises on.
+#[derive(Debug)]
+pub(crate) struct RaisingForTests {
+    pub(crate) reference: &'static str,
+}
+
+impl CaseConverter for RaisingForTests {
+    fn convert(&self, case: &LoadedCase) -> Conversion {
+        match UnchangedSqlForTests.convert(case) {
+            Conversion::Converted {
+                setup,
+                provenance,
+                raises,
+                python,
+                ..
+            } if case.reference == self.reference => Conversion::Converted {
+                sql: "SELECT error('raised') AS r".to_owned(),
+                setup,
+                provenance,
+                raises,
+                python,
+            },
+            other => other,
+        }
+    }
+}
+
+/// A source engine a recording names and the start of the failure verify reports where DuckDB raised.
+pub(crate) struct SourceEngineTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) tampering: Tampering,
+    pub(crate) expected_reason: &'static str,
+}
+
 /// Alters the stand-in result named by a hash in a results directory.
 pub(crate) type Tampering = fn(&Path, &str);
 

@@ -16,6 +16,17 @@ cases = ["cases/translation/functions/aggregate.any-value.toml#t001_type"]
 required = true
 
 [[obligation]]
+id = "bq.functions.aggregate.array-agg.t008"
+form = "bq.functions.aggregate.array-agg"
+kind = "type_combination"
+target = "INT64"
+note = "ARRAY_AGG without ORDER BY: the elements' order is unstated, so only their multiset is fixed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.aggregate.array-agg.t001"
 form = "bq.functions.aggregate.array-agg"
 kind = "type_combination"
@@ -112,6 +123,17 @@ note = "ARRAY_CONCAT_AGG per group with LIMIT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.array-concat-agg.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.aggregate.avg.t007"
+form = "bq.functions.aggregate.avg"
+kind = "type_combination"
+target = "INT64"
+note = "AVG of INT64 values whose running mean in row order differs from sum over count. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -775,6 +797,17 @@ cases = ["cases/translation/functions/aggregate.min-by.toml#t002_type"]
 required = true
 
 [[obligation]]
+id = "bq.functions.aggregate.string-agg.t008"
+form = "bq.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "STRING"
+note = "STRING_AGG without ORDER BY: the rows' order is unstated, so only the multiset of the pieces between delimiters is fixed. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.aggregate.string-agg.t001"
 form = "bq.functions.aggregate.string-agg"
 kind = "type_combination"
@@ -852,6 +885,17 @@ cases = ["cases/translation/functions/aggregate.string-agg.toml#t008_type"]
 required = true
 
 [[obligation]]
+id = "bq.functions.aggregate.sum.t007"
+form = "bq.functions.aggregate.sum"
+kind = "type_combination"
+target = "INT64"
+note = "SUM of INT64 values whose positive part alone overflows, the maximum first. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.aggregate.sum.t001"
 form = "bq.functions.aggregate.sum"
 kind = "type_combination"
@@ -918,6 +962,17 @@ cases = ["cases/translation/functions/aggregate.sum.toml#t007_type"]
 required = true
 
 [[obligation]]
+id = "bq.functions.approximate-aggregate.approx-count-distinct.t005"
+form = "bq.functions.approximate-aggregate.approx-count-distinct"
+kind = "type_combination"
+target = "INT64"
+note = "APPROX_COUNT_DISTINCT of 5000 distinct integers, which BigQuery estimates as 5004 (probes approx1): receipt of the approximate-aggregates refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-count-distinct.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.approximate-aggregate.approx-count-distinct.t001"
 form = "bq.functions.approximate-aggregate.approx-count-distinct"
 kind = "type_combination"
@@ -962,6 +1017,17 @@ cases = ["cases/translation/functions/approximate-aggregate.approx-count-distinc
 required = true
 
 [[obligation]]
+id = "bq.functions.approximate-aggregate.approx-quantiles.t003"
+form = "bq.functions.approximate-aggregate.approx-quantiles"
+kind = "type_combination"
+target = "INT64"
+note = "APPROX_QUANTILES(v, 4) of 1 to 1000, whose median BigQuery estimates as 498 (probes approx1): receipt of the approximate-aggregates refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-quantiles.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.approximate-aggregate.approx-quantiles.t001"
 form = "bq.functions.approximate-aggregate.approx-quantiles"
 kind = "type_combination"
@@ -984,6 +1050,17 @@ cases = ["cases/translation/functions/approximate-aggregate.approx-quantiles.tom
 required = true
 
 [[obligation]]
+id = "bq.functions.approximate-aggregate.approx-top-count.t002"
+form = "bq.functions.approximate-aggregate.approx-top-count"
+kind = "type_combination"
+target = "STRING"
+note = "APPROX_TOP_COUNT of two values tied at 2, which BigQuery returns in its sketch's order, b before a (probes approx1). Receipt of the approximate-aggregates refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-top-count.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.approximate-aggregate.approx-top-count.t001"
 form = "bq.functions.approximate-aggregate.approx-top-count"
 kind = "type_combination"
@@ -992,6 +1069,17 @@ note = "APPROX_TOP_COUNT of a small input."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/approximate-aggregate.approx-top-count.toml#t001_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.approximate-aggregate.approx-top-sum.t002"
+form = "bq.functions.approximate-aggregate.approx-top-sum"
+kind = "type_combination"
+target = "INT64"
+note = "APPROX_TOP_SUM over 3000 groups, whose sums BigQuery overestimates: 952480954 where the sum is 6767000 (probes approx1). Receipt of the approximate-aggregates refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/approximate-aggregate.approx-top-sum.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -1179,6 +1267,39 @@ note = "ARRAY_TO_STRING of BYTES."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/array.array-to-string.toml#t003_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-array.t005"
+form = "bq.functions.array.generate-array"
+kind = "type_combination"
+target = "FLOAT64, FLOAT64, FLOAT64"
+note = "GENERATE_ARRAY of FLOAT64 adding the step to each element in turn, an overflow ending the series, -0.0 and an infinite single element (probes garr1). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-array.t006"
+form = "bq.functions.array.generate-array"
+kind = "error_parity"
+target = "FLOAT64"
+note = "GENERATE_ARRAY of FLOAT64 with a NaN bound, which BigQuery rejects. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-array.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.array.generate-array.t007"
+form = "bq.functions.array.generate-array"
+kind = "error_parity"
+target = "FLOAT64"
+note = "GENERATE_ARRAY of FLOAT64 with an infinite step, which BigQuery rejects. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.generate-array.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -6451,6 +6572,17 @@ cases = ["cases/translation/functions/json.json-object.toml#t009_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.json.json-query.t007"
+form = "bq.functions.json.json-query"
+kind = "type_combination"
+target = "JSON"
+note = "JSON_QUERY of a number 1e15 known only as the query runs, which BigQuery writes 1e+15: the converted SQL raises json_text_form. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-query.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.json.json-query.t001"
 form = "bq.functions.json.json-query"
 kind = "type_combination"
@@ -6987,6 +7119,28 @@ note = "LAX_STRING(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.lax-string.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.json.parse-json.t005"
+form = "bq.functions.json.parse-json"
+kind = "type_combination"
+target = "STRING"
+note = "PARSE_JSON of text with a duplicate key, whose first value BigQuery keeps and the converted SQL raises json_text_form on rather than keep the last. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.parse-json.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.json.parse-json.t006"
+form = "bq.functions.json.parse-json"
+kind = "type_combination"
+target = "STRING"
+note = "PARSE_JSON of clean run-time text, which the converted SQL writes as BigQuery does: keys sorted, numbers kept. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.parse-json.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -7573,6 +7727,61 @@ cases = ["cases/translation/functions/mathematical.cosh.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.mathematical.cosine-distance.t003"
+form = "bq.functions.mathematical.cosine-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "COSINE_DISTANCE where a large first or last term changes the sums' rounding. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cosine-distance.t004"
+form = "bq.functions.mathematical.cosine-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "COSINE_DISTANCE of a zero vector: BigQuery's Cannot compute cosine distance error. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cosine-distance.t005"
+form = "bq.functions.mathematical.cosine-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "COSINE_DISTANCE of empty arrays: BigQuery's Cannot compute cosine distance error. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cosine-distance.t006"
+form = "bq.functions.mathematical.cosine-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "COSINE_DISTANCE of NaN, and of tiny values whose squared lengths are subnormal, which BigQuery divides in doubles as DuckDB does (probes cos3). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.cosine-distance.t007"
+form = "bq.functions.mathematical.cosine-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "COSINE_DISTANCE of a value whose square underflows to 0: BigQuery's zero vector error (probes cos3). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.cosine-distance.hand.toml#h005"]
+required = true
+
+[[obligation]]
 id = "bq.functions.mathematical.cosine-distance.t001"
 form = "bq.functions.mathematical.cosine-distance"
 kind = "type_combination"
@@ -7735,6 +7944,61 @@ note = "DIV(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/mathematical.div.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.euclidean-distance.t003"
+form = "bq.functions.mathematical.euclidean-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "EUCLIDEAN_DISTANCE where a large first or last term changes the sum's rounding: the sums run in BigQuery's order. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.euclidean-distance.t004"
+form = "bq.functions.mathematical.euclidean-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "EUCLIDEAN_DISTANCE whose square overflows: BigQuery's double overflow error. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.euclidean-distance.t005"
+form = "bq.functions.mathematical.euclidean-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "EUCLIDEAN_DISTANCE of an array holding NULL: BigQuery's Unexpected NULL element error. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.euclidean-distance.t006"
+form = "bq.functions.mathematical.euclidean-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "EUCLIDEAN_DISTANCE of infinity, which BigQuery returns as Infinity, and of empty arrays, 0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "bq.functions.mathematical.euclidean-distance.t007"
+form = "bq.functions.mathematical.euclidean-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT64>, ARRAY<FLOAT64>"
+note = "EUCLIDEAN_DISTANCE of infinity and a term whose square overflows: BigQuery's double overflow error. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/mathematical.euclidean-distance.hand.toml#h005"]
 required = true
 
 [[obligation]]
@@ -9443,6 +9707,39 @@ cases = ["cases/translation/functions/navigation.nth-value.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.navigation.percentile-cont.t003"
+form = "bq.functions.navigation.percentile-cont"
+kind = "type_combination"
+target = "INT64, FLOAT64"
+note = "PERCENTILE_CONT between two values where double weights, long double weights and DuckDB's quantile_cont round apart (probes pct1). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-cont.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-cont.t004"
+form = "bq.functions.navigation.percentile-cont"
+kind = "type_combination"
+target = "FLOAT64"
+note = "PERCENTILE_CONT with NaN, which BigQuery orders first, and NULL, which it ignores. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-cont.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-cont.t005"
+form = "bq.functions.navigation.percentile-cont"
+kind = "type_combination"
+target = "INT64"
+note = "PERCENTILE_CONT at 0 and 1 of an INT64 partition, the smallest and largest values as FLOAT64. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-cont.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "bq.functions.navigation.percentile-cont.t001"
 form = "bq.functions.navigation.percentile-cont"
 kind = "type_combination"
@@ -9462,6 +9759,28 @@ note = "PERCENTILE_CONT 0.25 of INT64."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/navigation.percentile-cont.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-disc.t003"
+form = "bq.functions.navigation.percentile-disc"
+kind = "type_combination"
+target = "STRING"
+note = "PERCENTILE_DISC of STRING at 0, 0.5, 0.75 and 1, ignoring a NULL: 1 picks the largest value (probes pdisc1). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-disc.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.navigation.percentile-disc.t004"
+form = "bq.functions.navigation.percentile-disc"
+kind = "type_combination"
+target = "FLOAT64"
+note = "PERCENTILE_DISC of FLOAT64 with NaN, which BigQuery orders first (probes pdisc1). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/navigation.percentile-disc.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -9982,6 +10301,61 @@ cases = ["cases/translation/functions/numbering.row-number.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.range.generate-range-array.t001"
+form = "bq.functions.range.generate-range-array"
+kind = "type_combination"
+target = "RANGE<DATE>, RANGE<DATETIME>"
+note = "GENERATE_RANGE_ARRAY splitting date and datetime ranges by a step that leaves a partial last range, which it drops by default. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.generate-range-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.range.generate-range-array.t002"
+form = "bq.functions.range.generate-range-array"
+kind = "error_parity"
+target = "RANGE<DATE>"
+note = "GENERATE_RANGE_ARRAY over an unbounded range raises. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.generate-range-array.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.range.range.t001"
+form = "bq.functions.range.range"
+kind = "type_combination"
+target = "DATE, DATE, DATETIME, TIMESTAMP"
+note = "RANGE of DATE, DATETIME and TIMESTAMP bounds, NULL bounds read as UNBOUNDED. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.range.range.t002"
+form = "bq.functions.range.range"
+kind = "error_parity"
+target = "DATE, DATE"
+note = "RANGE with the lower bound after the upper one raises. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.range.range.t003"
+form = "bq.functions.range.range"
+kind = "error_parity"
+target = "DATE, DATE"
+note = "RANGE with equal bounds raises, as a range is half-open. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "bq.functions.range.range-contains.t001"
 form = "bq.functions.range.range-contains"
 kind = "type_combination"
@@ -10004,6 +10378,28 @@ cases = ["cases/translation/functions/range.range-end.toml#t004_type"]
 required = true
 
 [[obligation]]
+id = "bq.functions.range.range-intersect.t001"
+form = "bq.functions.range.range-intersect"
+kind = "type_combination"
+target = "RANGE<DATE>, RANGE<DATE>"
+note = "RANGE_INTERSECT of overlapping, nested and unbounded date ranges, and with NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range-intersect.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.range.range-intersect.t002"
+form = "bq.functions.range.range-intersect"
+kind = "error_parity"
+target = "RANGE<TIMESTAMP>, RANGE<TIMESTAMP>"
+note = "RANGE_INTERSECT of timestamp ranges sharing one bound only raises, as they do not overlap. Hand-written."
+catches = "a value returned where BigQuery rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range-intersect.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "bq.functions.range.range-overlaps.t001"
 form = "bq.functions.range.range-overlaps"
 kind = "type_combination"
@@ -10012,6 +10408,17 @@ note = "RANGE_OVERLAPS of date ranges against a range literal."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/range.range-overlaps.toml#t002_type"]
+required = true
+
+[[obligation]]
+id = "bq.functions.range.range-sessionize.t001"
+form = "bq.functions.range.range-sessionize"
+kind = "type_combination"
+target = "INT64, RANGE<DATE>"
+note = "RANGE_SESSIONIZE merging overlapping and adjacent date ranges per key, as its default MEETS does. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/range.range-sessionize.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -10906,6 +11313,127 @@ cases = ["cases/translation/functions/string.ends-with.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.string.format.t007"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "STRING"
+note = "FORMAT %T of text holding a newline, a control character, a backslash and capital and small letters. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t008"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "STRING"
+note = "FORMAT %T of text holding a double quote, and of a double quote, a single quote and a backslash. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t009"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "INT64"
+note = "FORMAT of the # + space 0 - flags, width and precision with %x and %o of 255, -255 and 0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t010"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "INT64"
+note = "FORMAT %d with zero padding, left justification, precision and signs. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t011"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "STRING"
+note = "FORMAT %s with a precision and a width counting characters, not bytes. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t012"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "INT64"
+note = "FORMAT %T and %t of INT64, with widths, and of NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t013"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "BOOL"
+note = "FORMAT %T and %t of a NULL BOOL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t014"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "STRING"
+note = "FORMAT of a run-time pattern naming more values than it gets: BigQuery's Too few arguments error. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h008"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t015"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "FLOAT64"
+note = "FORMAT %.2f of 2.675 and %.1f of 0.35, whose last digit BigQuery rounds otherwise than DuckDB's printf: receipt of the format-float refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h009"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t016"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "FLOAT64"
+note = "FORMAT %f of 5e-7, which BigQuery writes 0.000001: receipt of the format-float refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h010"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.format.t017"
+form = "bq.functions.string.format"
+kind = "type_combination"
+target = "FLOAT64"
+note = "FORMAT %g of 1234565.0 and 12345650000.0, two exact ties BigQuery rounds apart: receipt of the format-float refusal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.format.hand.toml#h011"]
+required = true
+
+[[obligation]]
 id = "bq.functions.string.format.t001"
 form = "bq.functions.string.format"
 kind = "type_combination"
@@ -11599,6 +12127,72 @@ cases = ["cases/translation/functions/string.ltrim.toml#t008_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.string.normalize.t007"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE NFC composing e and a combining acute, which converts. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t008"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE NFD of a precomposed letter, which BigQuery decomposes and DuckDB cannot: the guard raises unicode_normalization. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t009"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE NFD of a lone combining acute, which the NFD quick check marks: the guard raises unicode_normalization. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t010"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE NFD of ASCII, an emoji and CJK text, which the quick check accepts: BigQuery and the converted SQL leave each unchanged. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t011"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE NFKD of ASCII, an emoji and CJK text, which the quick check accepts: BigQuery and the converted SQL leave each unchanged. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize.t012"
+form = "bq.functions.string.normalize"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE NFKC of a ligature whose compatibility mapping differs from its canonical one: the guard raises unicode_normalization. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize.hand.toml#h006"]
+required = true
+
+[[obligation]]
 id = "bq.functions.string.normalize.t001"
 form = "bq.functions.string.normalize"
 kind = "type_combination"
@@ -11662,6 +12256,39 @@ note = "NORMALIZE(x1, NFD) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.normalize.toml#t010_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize-and-casefold.t005"
+form = "bq.functions.string.normalize-and-casefold"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE_AND_CASEFOLD NFKD of capital ASCII, an emoji and CJK text, which the quick check accepts and fold as DuckDB's lower does. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize-and-casefold.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize-and-casefold.t006"
+form = "bq.functions.string.normalize-and-casefold"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE_AND_CASEFOLD of a sharp s, which folds to ss where DuckDB's lower keeps it: the guard raises unicode_normalization. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize-and-casefold.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.normalize-and-casefold.t007"
+form = "bq.functions.string.normalize-and-casefold"
+kind = "type_combination"
+target = "STRING"
+note = "NORMALIZE_AND_CASEFOLD NFC of capital accented letters the quick check accepts, which fold as DuckDB's lower does. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.normalize-and-casefold.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -11959,6 +12586,28 @@ note = "REGEXP_EXTRACT_GROUPS(x1, b'(a)(b)') with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.regexp-extract-groups.toml#t006_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t010"
+form = "bq.functions.string.regexp-instr"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "REGEXP_INSTR of a NULL run-time pattern with position, occurrence and option. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.regexp-instr.t011"
+form = "bq.functions.string.regexp-instr"
+kind = "type_combination"
+target = "STRING"
+note = "REGEXP_INSTR where . does not match a newline. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.regexp-instr.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -12556,6 +13205,17 @@ cases = ["cases/translation/functions/string.rtrim.toml#t008_null"]
 required = true
 
 [[obligation]]
+id = "bq.functions.string.safe-convert-bytes-to-string.t003"
+form = "bq.functions.string.safe-convert-bytes-to-string"
+kind = "type_combination"
+target = "BYTES"
+note = "SAFE_CONVERT_BYTES_TO_STRING writing U+FFFD for each byte of a truncated, surrogate or overlong sequence (probes scb1). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.safe-convert-bytes-to-string.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.functions.string.safe-convert-bytes-to-string.t001"
 form = "bq.functions.string.safe-convert-bytes-to-string"
 kind = "type_combination"
@@ -12575,6 +13235,17 @@ note = "SAFE_CONVERT_BYTES_TO_STRING(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.safe-convert-bytes-to-string.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.string.soundex.t003"
+form = "bq.functions.string.soundex"
+kind = "type_combination"
+target = "STRING"
+note = "SOUNDEX where H and W do not end a run of one digit, a vowel does, and the first letter keeps its case. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/string.soundex.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -14885,6 +15556,17 @@ note = "STRING(x1, x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/timestamp.string.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "bq.functions.timestamp.timestamp.t013"
+form = "bq.functions.timestamp.timestamp"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "TIMESTAMP of civil times on Antarctica/Vostok's 1994 offset change, read in that zone. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestamp.timestamp.hand.toml#h001"]
 required = true
 
 [[obligation]]

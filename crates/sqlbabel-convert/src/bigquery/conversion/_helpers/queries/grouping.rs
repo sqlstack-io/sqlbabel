@@ -151,6 +151,14 @@ pub(crate) fn keyable(data_type: BigqueryType) -> Result<(), Refusal> {
             "group_by",
             "BigQuery groups no ARRAY values".to_owned(),
         )),
+        BigqueryType::Json => Err(outside(
+            "group_by",
+            "BigQuery groups no JSON values".to_owned(),
+        )),
+        BigqueryType::Struct(_) => Err(outside(
+            "group_by",
+            "no rule groups or sorts STRUCT values".to_owned(),
+        )),
         _ => Ok(()),
     }
 }

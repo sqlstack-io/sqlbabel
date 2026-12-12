@@ -19,6 +19,7 @@ use crate::databricks::conversion::constants::{
     WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::maths::constants::MATH_TEXT_READINGS;
 
 /// A STRING column read as DOUBLE as Databricks casts it: NULL stays NULL, a plain number converts, digitless text raises.
 fn text_as_double(text: &Emitted) -> Emitted {
@@ -242,6 +243,7 @@ pub(crate) fn read_text(value: &Emitted, target: DatabricksType) -> Option<Emitt
 pub(crate) fn text_arguments(name: &str, values: Vec<Emitted>, site: Site<'_>) -> Vec<Emitted> {
     let Some((_, target, positions)) = TEXT_READINGS
         .iter()
+        .chain(MATH_TEXT_READINGS)
         .find(|(function, _, _)| *function == name)
     else {
         return values;

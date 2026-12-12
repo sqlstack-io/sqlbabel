@@ -7,20 +7,25 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Relation, object_name, plain_name, relation_sql, stored, unqualified, value,
 };
+use crate::databricks::conversion::_helpers::effects::masks::mask_action;
 use crate::databricks::conversion::_helpers::effects::objects::{
     column_definition, column_sql, foreign_key, key_columns,
 };
 use crate::databricks::conversion::_helpers::effects::properties::{
     Features, own_key, property_text,
 };
+use crate::databricks::conversion::_helpers::effects::rejected::location_rejected;
 use crate::databricks::conversion::_helpers::effects::statement_forms::constraint_key;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, refused_syntax, understood,
 };
-use crate::databricks::conversion::constants::{DDL_RULE, INERT_STATEMENT, SCRIPT_ONLY_METADATA};
+use crate::databricks::conversion::constants::{
+    DDL_RULE, INERT_STATEMENT, SCRIPT_ONLY_METADATA, SET_LOCATION_ACTION,
+};
 use crate::databricks::conversion::models::DatabricksType;
 use crate::databricks::statement_keys::constants::{
     ADD_COLUMN_KEY, ADD_COLUMNS_KEY, ADD_CONSTRAINT_KEY, ADD_CONSTRAINT_NOVALIDATE_KEY,
+    PARTITION_LOCATION_KEY,
 };
 
 /// `ALTER TABLE name action, ...`, each action one DuckDB statement, run in order.
@@ -31,7 +36,7 @@ pub(crate) fn alter_table(
     let alter = understood(
         payload,
         "alter_table",
-        &["name", "actions", "columns_parenthesized"],
+        &["name", "actions", "columns_parenthesized", "partition"],
     )?;
     let _rule = log.rule(DDL_RULE);
     catalog.outside_transaction("alter_table")?;
@@ -39,6 +44,10 @@ pub(crate) fn alter_table(
     catalog.table(&name, "alter_table")?;
     catalog.lasting(&name, "alter_table")?;
     let actions = list(alter, "actions");
+    let partition = list(alter, "partition");
+    if !partition.is_empty() {
+        return partition_location(&name, partition, actions, (catalog, log));
+    }
     if actions.is_empty() {
         return Err(refused(
             "alter_table",
@@ -68,6 +77,7 @@ pub(crate) fn alter_table(
             }
             "AlterColumn" => alter_column(&name, payload, (catalog, log))?,
             "SetTableProperties" => set_properties(&name, payload, catalog)?,
+            "SetProperty" => mask_action(&name, payload, catalog)?,
             "UnsetTableProperties" => unset_properties(payload)?,
             "AddConstraint" => add_constraint(&name, payload, (catalog, log))?,
             "DropConstraint" => drop_constraint(&name, payload, (catalog, log))?,
@@ -81,6 +91,46 @@ pub(crate) fn alter_table(
         written.push(sql);
     }
     Ok(written.join("; "))
+}
+
+/// `ALTER TABLE t PARTITION (c = value, ...) SET LOCATION 'path'` naming the table's own partition columns, which Databricks rejects for every Delta table, as each table of an effect case is; any other action on a partition is refused.
+fn partition_location(
+    table: &str,
+    partition: &[Value],
+    actions: &[Value],
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let [action] = actions else {
+        return Err(refused(
+            "alter_table",
+            "no rule converts an ALTER TABLE of a partition other than one SET LOCATION".to_owned(),
+        ));
+    };
+    if action.get(SET_LOCATION_ACTION).is_none() {
+        return Err(refused(
+            "alter_table",
+            "no rule converts an ALTER TABLE of a partition other than SET LOCATION".to_owned(),
+        ));
+    }
+    let relation = catalog.table(table, "alter_table")?;
+    for item in partition {
+        let column = match item.as_array().map(Vec::as_slice) {
+            Some([column, _]) => identifier(column)?,
+            _ => String::new(),
+        };
+        if !relation
+            .layout
+            .iter()
+            .any(|laid| laid.eq_ignore_ascii_case(&column))
+        {
+            return Err(refused_syntax(
+                PARTITION_LOCATION_KEY,
+                "no rule converts a partition spec naming other than the table's partition columns"
+                    .to_owned(),
+            ));
+        }
+    }
+    Ok(location_rejected(table, log))
 }
 
 /// `ADD COLUMN c type`, the statement form `form`: Databricks reads every existing row's new column as NULL, so a default or `NOT NULL`, which DuckDB would fill rows with, is refused. Its comment, which DuckDB is not told, relies on script_only_metadata.
@@ -163,6 +213,7 @@ fn drop_column(
         return Ok(INERT_STATEMENT.to_owned());
     }
     let column = relation.column(&column)?.name.clone();
+    unmasked(relation, &column, "drop_column")?;
     if relation.layout.contains(&column) || keyed(relation, &column) {
         return Err(refused(
             "drop_column",
@@ -185,6 +236,19 @@ fn drop_column(
     ))
 }
 
+/// Refuses `column` of `relation` when a mask covers it, as no recording shows what Databricks does to the mask.
+fn unmasked(relation: &Relation, column: &str, kind: &str) -> Result<(), Refusal> {
+    match relation.mask(column) {
+        Some(_) => Err(refused(
+            kind,
+            format!(
+                "`{column}` is masked, and no recording shows what Databricks does to its mask"
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// `RENAME COLUMN c TO d`, on a table with column mapping.
 fn rename_column(
     table: &str,
@@ -197,6 +261,7 @@ fn rename_column(
     let new = plain_name(&identifier(field(rename, "new_name"))?, "rename_column")?;
     let relation = catalog.relation_mut(table)?;
     let old = relation.column(&old)?.name.clone();
+    unmasked(relation, &old, "rename_column")?;
     if relation.has_column(&new) {
         return Err(refused(
             "rename_column",
@@ -234,10 +299,19 @@ fn rename_table(
     let rename = understood(payload, "rename_table", &["name"])?;
     unqualified(table, "rename_table")?;
     let target = plain_name(&identifier(field(rename, "name"))?, "rename_table")?;
+    catalog.unvolumed(&target, "rename_table")?;
     if catalog.defines(&target) {
         return Err(refused(
             "rename_table",
             format!("`{target}` exists, and Databricks raises an error DuckDB words otherwise"),
+        ));
+    }
+    if !catalog.relation(table)?.masks.is_empty() {
+        return Err(refused(
+            "rename_table",
+            format!(
+                "`{table}` has a column mask, and no recording shows whether Databricks keeps it when the table is renamed"
+            ),
         ));
     }
     catalog.unviewed("rename_table", None)?;

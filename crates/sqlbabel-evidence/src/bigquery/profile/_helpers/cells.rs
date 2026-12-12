@@ -22,8 +22,9 @@ use crate::bigquery::profile::constants::{
     ARRAY_START, BOOL_TYPE, BYTES_TYPE, DATE_TYPE, DATETIME_TYPE, FALSE_TEXT, FLOAT64_TYPE,
     INT64_TYPE, INTERVAL_FRACTION_DIGITS, INTERVAL_TYPE, JSON_TYPE, LIST_ITEM, MICROS_PER_SECOND,
     MICROSECOND_DIGITS, MINUTES_PER_HOUR, MONTHS_PER_YEAR, NANOS_PER_MICRO, NUMERIC_PRECISION,
-    NUMERIC_SCALE, NUMERIC_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, STRUCT_START,
-    TIME_TYPE, TIMESTAMP_TYPE, TRUE_TEXT, UTC_ZONE,
+    NUMERIC_SCALE, NUMERIC_TYPE, RANGE_CLOSE, RANGE_FIELDS, RANGE_OPEN, RANGE_SEPARATOR,
+    RANGE_START, SECONDS_PER_MINUTE, SPECIAL_FLOATS, STRING_TYPE, STRUCT_START, TIME_TYPE,
+    TIMESTAMP_TYPE, TRUE_TEXT, UNBOUNDED_TEXT, UTC_ZONE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -108,7 +109,7 @@ pub(crate) fn cell_result(
         .iter()
         .map(|column| RecordedColumn {
             name: column.name.clone(),
-            snowflake_type: column.type_name.clone(),
+            snowflake_type: compared_type(&column.type_name),
             sub_microsecond_checked: false,
         })
         .collect();
@@ -116,6 +117,25 @@ pub(crate) fn cell_result(
         columns: recorded_columns,
         rows: ResultSet { schema, batches },
     })
+}
+
+/// The type a recorded column compares as: each `RANGE<element>` as the struct of its bounds it decodes to, `STRUCT<lo element, hi element>`.
+fn compared_type(type_name: &str) -> String {
+    let mut compared = String::new();
+    let mut rest = type_name;
+    while let Some(at) = rest.find(RANGE_START) {
+        let element_start = at + RANGE_START.len();
+        let Some(length) = rest[element_start..].find('>') else {
+            break;
+        };
+        let element = &rest[element_start..element_start + length];
+        let [lo, hi] = RANGE_FIELDS;
+        compared.push_str(&rest[..at]);
+        compared.push_str(&format!("{STRUCT_START}{lo} {element}, {hi} {element}>"));
+        rest = &rest[element_start + length + 1..];
+    }
+    compared.push_str(rest);
+    compared
 }
 
 /// How a column's cells nest: a scalar, an array of one shape, or a struct of named fields.
@@ -127,6 +147,8 @@ enum Shape {
     Array(Box<Shape>),
     /// `STRUCT<name type, ...>`: the jobs API's `{"f": [{"v": field}, ...]}`.
     Struct(Vec<(String, Shape)>),
+    /// `RANGE<element>`: the jobs API's `[start, end)`, decoded as a struct of its bounds, NULL where unbounded.
+    Range(Cells),
 }
 
 /// How cells of the recorded type `type_name` nest and decode, or why they cannot.
@@ -138,6 +160,12 @@ fn shape(type_name: &str) -> Result<Shape, String> {
     };
     if let Some(element) = inner(ARRAY_START) {
         return Ok(Shape::Array(Box::new(shape(element)?)));
+    }
+    if let Some(element) = inner(RANGE_START) {
+        return match cells(element)? {
+            kind @ (Cells::Date | Cells::Datetime | Cells::Timestamp) => Ok(Shape::Range(kind)),
+            _ => Err(format!("a RANGE of {element} is not a BigQuery type")),
+        };
     }
     if let Some(members) = inner(STRUCT_START) {
         return top_level_parts(members)
@@ -181,7 +209,16 @@ fn shape_type(shape: &Shape) -> DataType {
             DataType::List(Arc::new(Field::new(LIST_ITEM, shape_type(element), true)))
         }
         Shape::Struct(members) => DataType::Struct(struct_fields(members)),
+        Shape::Range(kind) => DataType::Struct(range_fields(*kind)),
     }
+}
+
+/// The Arrow fields of a range of `kind`: its start and its end.
+fn range_fields(kind: Cells) -> Fields {
+    RANGE_FIELDS
+        .iter()
+        .map(|name| Field::new(*name, data_type(kind), true))
+        .collect()
 }
 
 /// The Arrow fields of a struct's `members`.
@@ -200,6 +237,9 @@ fn shaped(array: &dyn Array, shape: &Shape) -> Result<ArrayRef, String> {
     let texts = array
         .as_string_opt::<i32>()
         .ok_or_else(|| "the cells are not text".to_owned())?;
+    if let Shape::Range(kind) = shape {
+        return ranges(&texts.iter().collect::<Vec<_>>(), *kind);
+    }
     let values: Vec<Option<Value>> = texts
         .iter()
         .map(|cell| cell.map(json_cell).transpose())
@@ -257,6 +297,17 @@ fn nested(values: &[Option<&Value>], shape: &Shape) -> Result<ArrayRef, String> 
                 .map_err(|error| error.to_string())?,
             ))
         }
+        Shape::Range(kind) => {
+            let texts: Vec<Option<&str>> = values
+                .iter()
+                .map(|value| match value {
+                    None | Some(Value::Null) => Ok(None),
+                    Some(Value::String(text)) => Ok(Some(text.as_str())),
+                    Some(other) => Err(format!("`{other}` is not a range cell")),
+                })
+                .collect::<Result<_, String>>()?;
+            ranges(&texts, *kind)
+        }
         Shape::Struct(members) => {
             let mut present: Vec<bool> = Vec::with_capacity(values.len());
             let mut columns: Vec<Vec<Option<&Value>>> = vec![Vec::new(); members.len()];
@@ -291,6 +342,36 @@ fn nested(values: &[Option<&Value>], shape: &Shape) -> Result<ArrayRef, String> 
             ))
         }
     }
+}
+
+/// Range cells, each `[start, end)` or NULL, as structs of their bounds decoded as `kind`, an `UNBOUNDED` bound NULL.
+fn ranges(texts: &[Option<&str>], kind: Cells) -> Result<ArrayRef, String> {
+    let mut bounds: [Vec<Option<&str>>; 2] = [Vec::new(), Vec::new()];
+    for text in texts {
+        let pair = match text {
+            None => [None, None],
+            Some(text) => {
+                let (start, end) = text
+                    .strip_prefix(RANGE_OPEN)
+                    .and_then(|rest| rest.strip_suffix(RANGE_CLOSE))
+                    .and_then(|rest| rest.split_once(RANGE_SEPARATOR))
+                    .ok_or_else(|| format!("`{text}` is not a range"))?;
+                [start, end].map(|bound| (bound != UNBOUNDED_TEXT).then_some(bound))
+            }
+        };
+        for (column, bound) in bounds.iter_mut().zip(pair) {
+            column.push(bound);
+        }
+    }
+    let arrays: Vec<ArrayRef> = bounds
+        .iter()
+        .map(|column| decoded(&column.iter().copied().collect::<StringArray>(), kind))
+        .collect::<Result<_, _>>()?;
+    let present: Vec<bool> = texts.iter().map(Option::is_some).collect();
+    Ok(Arc::new(
+        StructArray::try_new(range_fields(kind), arrays, Some(NullBuffer::from(present)))
+            .map_err(|error| error.to_string())?,
+    ))
 }
 
 /// The value under `key` of the jobs API's wrapper `item`, as `{"v": value}`; NULL when absent.
