@@ -405,9 +405,15 @@ fn try_mod(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `TYPEOF(x)`: the argument's type in Databricks's lower-case spelling, whatever its value.
+/// `TYPEOF(x)`: the argument's type in Databricks's lower-case spelling, whatever its value; `None` for a map or struct, whose result-metadata spelling adds spaces and lower-cases field names Databricks keeps.
 fn type_name(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
+    if matches!(
+        value.data_type,
+        DatabricksType::Map(..) | DatabricksType::Struct(_) | DatabricksType::StructArray(_)
+    ) {
+        return None;
+    }
     let name = value.data_type.name().to_ascii_lowercase();
     Some(typed(format!("'{name}'"), DatabricksType::String))
 }
