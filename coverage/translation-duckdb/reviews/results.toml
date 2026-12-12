@@ -235,3 +235,27 @@ subject = "declared-refusal:grapheme-raise"
 sha256 = "005cf62ca385072ea2b4e0486c1c6f4afc01b2a9ab583953c2540d98caf2aa47"
 scope = "full"
 reviewed_utc = "2026-12-12T10:48:06Z"
+
+[[signoff]]
+subject = "declared-refusal:unicode-normalization"
+sha256 = "3ee3c15fc7e387f26cc9f8150847fea1c6fe34d21f8f3f3d8415b12ca15bfe93"
+scope = "full"
+reviewed_utc = "2026-12-12T11:05:49Z"
+
+[[signoff]]
+subject = "declared-refusal:case-raise"
+sha256 = "3346839b595731bf8b0b79280740c5e132e44652fac23c38fe1f25e0be0467f1"
+scope = "full"
+reviewed_utc = "2026-12-12T11:05:49Z"
+
+[[signoff]]
+subject = "declared-refusal:size-raise"
+sha256 = "530d41366b7de00c4a08e65313f2a2f9fec46848a79a9de22c3225f31effdae6"
+scope = "full"
+reviewed_utc = "2026-12-12T11:05:49Z"
+
+[[signoff]]
+subject = "declared-refusal:json-syntax-raise"
+sha256 = "d8be4dc24d83c4b8ee31d4b3008e3a40ba2e933581b374a9f575b38bbd37793f"
+scope = "full"
+reviewed_utc = "2026-12-12T11:05:49Z"
