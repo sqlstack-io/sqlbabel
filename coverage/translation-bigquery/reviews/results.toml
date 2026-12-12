@@ -4,9 +4,9 @@
 
 [[signoff]]
 subject = "form-links"
-sha256 = "2408512451998805c48d0fb2c7a700706fb5eefd7f671ef320e46c27273675d7"
+sha256 = "cf1ea4c2b0ce38922b764a57fafde150dd7686dbd7e46e836330c08808de611a"
 scope = "full"
-reviewed_utc = "2026-12-11T19:39:33Z"
+reviewed_utc = "2026-12-12T02:00:18Z"
 
 [[signoff]]
 subject = "function-links"
@@ -385,6 +385,12 @@ subject = "declared-convert-refusal:cbrt"
 sha256 = "88c6ede0b69e0f3657b02f9546d8fabc32e113952fb174c482f311c772d651e3"
 scope = "full"
 reviewed_utc = "2026-12-07T22:19:25Z"
+
+[[signoff]]
+subject = "declared-convert-refusal:format-float"
+sha256 = "d6bae639e8eb1cbe30201435cb618459029e74ca980caba6633f20bfdba06f4b"
+scope = "full"
+reviewed_utc = "2026-12-12T02:00:18Z"
 
 [[signoff]]
 subject = "not-translatable:sha512"

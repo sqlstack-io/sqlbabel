@@ -137,6 +137,7 @@ pub(crate) fn create_function(
             )
         })
         .collect();
+    shadowing(&parts.parameters, catalog, parts.body)?;
     let (sql, returns, columns) = match kind {
         Kind::Table => {
             if parts.returns.is_some() {
@@ -145,7 +146,6 @@ pub(crate) fn create_function(
                     "no rule converts RETURNS TABLE".to_owned(),
                 ));
             }
-            shadowing(&parts.parameters, catalog)?;
             let (sql, columns) =
                 query_over(parts.body, (&catalog.readable(), &visible, &variables), log)?;
             (format!("TABLE {sql}"), BigqueryType::Null, Some(columns))
@@ -347,8 +347,12 @@ fn replaceable(catalog: &Catalog, name: &str) -> Result<(), Refusal> {
     }
 }
 
-/// Refuses a table function's parameter named as a column of a table, where the body may mean either.
-fn shadowing(parameters: &[(String, BigqueryType)], catalog: &Catalog) -> Result<(), Refusal> {
+/// Refuses a parameter named as a column of a table, or as any name the body gives a column, an alias or a field: BigQuery reads such a name in the body as the column, and the DuckDB macro would read it as the parameter.
+fn shadowing(
+    parameters: &[(String, BigqueryType)],
+    catalog: &Catalog,
+    body: &Value,
+) -> Result<(), Refusal> {
     for (parameter, _) in parameters {
         if let Some(relation) = catalog
             .relations
@@ -363,8 +367,31 @@ fn shadowing(parameters: &[(String, BigqueryType)], catalog: &Catalog) -> Result
                 ),
             ));
         }
+        if names_besides_columns(body, parameter) {
+            return Err(refused(
+                "create_function",
+                format!(
+                    "the body names something `{parameter}` other than by reading it, which may be a column BigQuery reads before the parameter"
+                ),
+            ));
+        }
     }
     Ok(())
+}
+
+/// Whether a node of the tree other than a column reference has the name `name`.
+fn names_besides_columns(tree: &Value, name: &str) -> bool {
+    match tree {
+        Value::Object(object) => object
+            .iter()
+            .any(|(key, child)| match (key.as_str(), child) {
+                ("column", _) => false,
+                ("name", Value::String(text)) => text.eq_ignore_ascii_case(name),
+                _ => names_besides_columns(child, name),
+            }),
+        Value::Array(items) => items.iter().any(|child| names_besides_columns(child, name)),
+        _ => false,
+    }
 }
 
 /// The parameters, the return type and the body; any other part, such as LANGUAGE or OPTIONS, is refused.

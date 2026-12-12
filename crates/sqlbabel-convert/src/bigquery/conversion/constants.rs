@@ -400,7 +400,7 @@ pub const FORMAT_NEGATIVE_ERROR: &str = "statement unsupported: %x, %X or %o of 
 /// The lambda parameter naming the escaped STRING `%T` then quotes.
 pub const FORMAT_TEXT_PARAMETER: &str = "e";
 /// Why FORMAT's `%f`, `%e` and `%g` are refused.
-pub const FORMAT_FLOAT_REASON: &str = "a FLOAT64, whose last digit BigQuery rounds otherwise than DuckDB's printf: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 in DuckDB";
+pub const FORMAT_FLOAT_REASON: &str = "%f, %e or %g, of any argument type, whose last digit BigQuery rounds otherwise than DuckDB's printf: FORMAT('%.2f', 0.125) is 0.13 in BigQuery and 0.12 in DuckDB";
 /// The most bytes BigQuery's LPAD, RPAD and REPEAT write.
 pub const OUTPUT_LIMIT: i64 = 1_048_576;
 /// The most bytes one UTF-8 character takes.
@@ -556,7 +556,7 @@ pub const RANGE_UNBOUNDED_ERROR: &str =
 pub const RANGE_ARRAY_LIMIT: u32 = 100_000;
 /// Raised where a GENERATE_RANGE_ARRAY would pass that limit.
 pub const RANGE_ARRAY_ERROR: &str = "statement unsupported: a GENERATE_RANGE_ARRAY of more than 100000 ranges, beyond which BigQuery's limit is not known";
-/// Raised where RANGE_SESSIONIZE reads a NULL range or one with a missing bound, whose session no recording shows.
+/// Raised for every row of a RANGE_SESSIONIZE partition holding a NULL range or one with a missing bound, whose sessions no recording shows.
 pub const SESSION_UNBOUNDED_ERROR: &str = "statement unsupported: no recording shows how RANGE_SESSIONIZE sessionizes a NULL or unbounded range";
 /// Microseconds in a day, the length BigQuery adds for a day of a TIMESTAMP range's step.
 pub const MICROS_PER_DAY: i64 = 86_400_000_000;

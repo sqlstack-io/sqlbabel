@@ -14,6 +14,8 @@ use crate::bigquery::conversion::constants::{SESSION_UNBOUNDED_ERROR, TEMPORAL_R
 const SESSIONIZE: &str = "RANGE_SESSIONIZE";
 /// The column holding each row's session.
 const SESSION_COLUMN: &str = "session_range";
+/// The columns the conversion adds, which a table column of the same name would shadow.
+const HELPER_COLUMNS: [&str; 5] = [SESSION_COLUMN, "lo#", "hi#", "reach#", "session#"];
 
 /// The relation `RANGE_SESSIONIZE(...) [AS name]` reads; `None` for any other relation.
 pub(crate) fn sessionized(node: &Value, cx: Context<'_>) -> Option<Result<Source, Refusal>> {
@@ -103,10 +105,23 @@ fn sessions(call: &Value, alias: Option<&Value>, cx: Context<'_>) -> Result<Sour
         .iter()
         .map(|(name, _)| quoted(name))
         .collect();
+    if let Some((taken, _)) = source.columns.iter().find(|(name, _)| {
+        HELPER_COLUMNS
+            .iter()
+            .any(|helper| helper.eq_ignore_ascii_case(name))
+    }) {
+        return refuse(&format!(
+            "no rule sessionizes a table with a column named `{taken}`, which the conversion's own columns would shadow"
+        ));
+    }
     let session = by("\"session#\"");
+    let unbounded = format!(
+        "bool_or(\"lo#\" IS NULL OR \"hi#\" IS NULL) OVER ({})",
+        by("")
+    );
     let r = quoted(range);
     let sql = format!(
-        "(SELECT {}, CASE WHEN \"lo#\" IS NULL OR \"hi#\" IS NULL THEN error({}) \
+        "(SELECT {}, CASE WHEN {unbounded} THEN error({}) \
          ELSE {{'lo': min(\"lo#\") OVER ({session}), 'hi': max(\"hi#\") OVER ({session})}} END AS {} \
          FROM (SELECT *, count(*) FILTER (WHERE NOT \"lo#\" {joins} \"reach#\") OVER ({ordered} ROWS UNBOUNDED PRECEDING) AS \"session#\" \
          FROM (SELECT *, max(\"hi#\") OVER ({ordered} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS \"reach#\" \

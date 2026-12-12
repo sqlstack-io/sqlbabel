@@ -186,6 +186,15 @@ pub(crate) fn decimal(text: &str) -> Option<i64> {
     }
 }
 
+/// The instant a range bound's canonical text names, in microseconds, so bounds compare by value: a DATETIME's `00:00:00` and `00:00:00.0` are one instant, though their texts differ. `None` for a timestamp in a named zone.
+pub(crate) fn bound_micros(element: BigqueryType, canonical: &str) -> Option<i128> {
+    match element {
+        BigqueryType::Timestamp => utc_micros(canonical),
+        BigqueryType::Datetime => utc_micros(&format!("{canonical}+00:00")),
+        _ => utc_micros(&format!("{canonical} 00:00:00+00:00")),
+    }
+}
+
 /// Microseconds since 1970-01-01 in UTC of a timestamp's canonical text with an offset; `None` in a named zone.
 pub(crate) fn utc_micros(canonical: &str) -> Option<i128> {
     let (local, zone) = canonical.split_at(canonical.len().checked_sub(6)?);
@@ -532,10 +541,9 @@ pub(crate) fn range_literal(
     };
     let (lo, hi) = (bound(lo)?, bound(hi)?);
     if let (Some(start), Some(end)) = (&lo, &hi) {
-        let ordered = match element {
-            BigqueryType::Timestamp => utc_micros(start).zip(utc_micros(end)).map(|(a, b)| a < b),
-            _ => Some(start < end),
-        };
+        let ordered = bound_micros(element, start)
+            .zip(bound_micros(element, end))
+            .map(|(a, b)| a < b);
         match ordered {
             Some(true) => {}
             Some(false) => {

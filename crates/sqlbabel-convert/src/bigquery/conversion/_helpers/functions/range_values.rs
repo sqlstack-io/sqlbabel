@@ -4,7 +4,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::is_null;
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
-use crate::bigquery::conversion::_helpers::expressions::temporal::{temporal, utc_micros};
+use crate::bigquery::conversion::_helpers::expressions::temporal::{bound_micros, temporal};
 use crate::bigquery::conversion::_helpers::functions::ranges::{
     Bound, End, bound_sql, bounds, ordered,
 };
@@ -64,12 +64,9 @@ pub(crate) fn constructed(values: &[Emitted], safe: bool) -> Result<Emitted, Ref
     Ok(emitted)
 }
 
-/// Whether the canonical text `start` comes before `end`; `None` when a timestamp names a zone, which converting cannot order.
+/// Whether the bound `start` comes before `end` as instants; `None` when a timestamp names a zone, which converting cannot order.
 fn before(element: BigqueryType, start: &str, end: &str) -> Option<bool> {
-    match element {
-        BigqueryType::Timestamp => Some(utc_micros(start)? < utc_micros(end)?),
-        _ => Some(start < end),
-    }
+    Some(bound_micros(element, start)? < bound_micros(element, end)?)
 }
 
 /// The range of `element`; `None` for a type BigQuery ranges do not hold.

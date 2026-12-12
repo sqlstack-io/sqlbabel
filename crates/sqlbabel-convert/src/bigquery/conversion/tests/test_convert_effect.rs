@@ -94,6 +94,28 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "the probe cannot order `g` as DuckDB does: `arr` is ARRAY<INT64>",
         },
         EffectTestCase {
+            description: "a table function whose body names a column as its parameter is refused, as BigQuery reads the column and the macro would read the parameter",
+            setup: &[],
+            statements: &[
+                "CREATE TABLE FUNCTION f(p INT64) AS (SELECT p AS r FROM UNNEST([42]) AS p)",
+            ],
+            probes: &[],
+            expected: &[],
+            expected_refusal: "the body names something `p` other than by reading it",
+        },
+        EffectTestCase {
+            description: "a table function whose body reads its parameter beside other names converts",
+            setup: &[],
+            statements: &[
+                "CREATE TABLE FUNCTION f(p INT64) AS (SELECT p + v AS r FROM UNNEST([42]) AS v)",
+            ],
+            probes: &[],
+            expected: &[
+                "CREATE MACRO \"main\".\"f\"(\"p\") AS TABLE SELECT (\"p\" + \"v\") AS \"r\" FROM (SELECT unnest(CAST([42] AS BIGINT[])) AS \"v\")",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "statements ending inside a transaction are refused, as what they commit is unknown",
             setup: &["CREATE TABLE t (a INT64)"],
             statements: &["BEGIN", "INSERT INTO t (a) VALUES (1)"],

@@ -311,6 +311,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "count(*) FILTER (WHERE NOT \"lo#\" <= \"reach#\") OVER (PARTITION BY \"k\" ORDER BY \"lo#\", \"hi#\" ROWS UNBOUNDED PRECEDING)",
         },
         ConvertTestCase {
+            description: "RANGE_SESSIONIZE raises on every row of a partition holding an unbounded range, so a filter cannot skip the raise",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k']) ORDER BY k",
+            expected_select: "CASE WHEN bool_or(\"lo#\" IS NULL OR \"hi#\" IS NULL) OVER (PARTITION BY \"k\") THEN error(",
+        },
+        ConvertTestCase {
+            description: "RANGE_INTERSECT of DATETIME literals ending and starting at one instant written with different fractions folds to BigQuery's error",
+            query: "SELECT RANGE_INTERSECT(RANGE<DATETIME> '[2020-01-01 00:00:00, 2020-01-01 12:00:00.0)', RANGE<DATETIME> '[2020-01-01 12:00:00, 2020-01-02 00:00:00)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('argument rejected: Provided RANGE inputs do not overlap') AS STRUCT(lo TIMESTAMP, hi TIMESTAMP)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE of DATETIME literals naming one instant with different fractions folds to BigQuery's error",
+            query: "SELECT RANGE(DATETIME '2020-01-01 00:00:00', DATETIME '2020-01-01 00:00:00.0') AS r FROM input ORDER BY ordinal",
+            expected_select: "error('argument rejected: Range start element must be smaller than range end element')",
+        },
+        ConvertTestCase {
             description: "RANGE_SESSIONIZE with OVERLAPS keeps ranges that only meet apart",
             query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k'], 'OVERLAPS') ORDER BY k",
             expected_select: "FILTER (WHERE NOT \"lo#\" < \"reach#\")",
@@ -927,6 +942,18 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             query: "SELECT CAST(CAST(x1 AS STRING) AS INTERVAL) AS r FROM input ORDER BY ordinal",
             expected_construct: "cast:INTERVAL",
             expected_reason: "no rule casts STRING to INTERVAL",
+        },
+        RefuseTestCase {
+            description: "RANGE_SESSIONIZE of a table with a column named as one the conversion adds, which would shadow it",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r, ordinal AS `reach#` FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k']) ORDER BY k",
+            expected_construct: "fn:RANGE_SESSIONIZE",
+            expected_reason: "column named `reach#`",
+        },
+        RefuseTestCase {
+            description: "a DATETIME range literal whose bounds name one instant with different fractions, which BigQuery rejects",
+            query: "SELECT RANGE<DATETIME> '[2020-01-01 00:00:00, 2020-01-01 00:00:00.000)' AS r FROM input ORDER BY ordinal",
+            expected_construct: "cast:UNKNOWN",
+            expected_reason: "not before its end",
         },
         RefuseTestCase {
             description: "RANGE_SESSIONIZE by an option BigQuery does not document",
