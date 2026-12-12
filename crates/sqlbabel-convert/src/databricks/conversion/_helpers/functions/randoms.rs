@@ -104,10 +104,10 @@ fn uniform(values: &[Emitted]) -> Option<Emitted> {
 
 /// The integer a constant argument is, `None` for any other argument.
 fn integer(value: &Emitted) -> Option<i64> {
-    match constant_number(value)?.parse::<i64>() {
-        Ok(number) => Some(number),
-        Err(_) => None,
-    }
+    let Ok(number) = constant_number(value)?.parse::<i64>() else {
+        return None;
+    };
+    Some(number)
 }
 
 /// The number a constant argument is: a numeric literal, or one under the casts a typed literal such as `20L` or `0.5D` converts to; `None` for any other argument.
