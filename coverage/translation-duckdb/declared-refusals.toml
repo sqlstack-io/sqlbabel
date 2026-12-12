@@ -515,3 +515,39 @@ statements = [
   "translation/functions/text.nfc-normalize.hand.toml#h002",
   "translation/functions/text.nfc-normalize.hand.toml#h003",
 ]
+
+[[declared]]
+id = "case-raise"
+divergence = "case_raise"
+reason = "DuckDB's lower and upper map a few rare characters, such as the capital I with a dot, to another case than BigQuery's LOWER and UPPER do; the converted SQL raises on text holding a character of the short class that contains every such character rather than return other text."
+statements = [
+  "translation/functions/text.lower.toml#t009_boundary",
+  "translation/functions/text.lower.toml#t010_boundary",
+  "translation/functions/text.upper.toml#t009_boundary",
+  "translation/functions/text.upper.toml#t010_boundary",
+]
+
+[[declared]]
+id = "size-raise"
+divergence = "size_raise"
+reason = "BigQuery's REPEAT, LPAD and RPAD raise once their output passes 1 MB, where DuckDB returns up to 4 GB; the converted SQL raises on such an output rather than return another value."
+statements = [
+  "translation/functions/blob.repeat.toml#t005_boundary",
+  "translation/functions/text.lpad.toml#t010_boundary",
+  "translation/functions/text.repeat.toml#t006_boundary",
+  "translation/functions/text.rpad.toml#t010_boundary",
+]
+
+[[declared]]
+id = "json-syntax-raise"
+divergence = "json_syntax_raise"
+reason = "DuckDB reads JSON spellings standard JSON forbids, a trailing comma, NaN or Infinity and a number past the double range, and nesting past 500 levels, all of which BigQuery's parser rejects; the converted JSON read raises on such a document rather than return another answer."
+statements = [
+  "translation/functions/json-functions.json-array-length.toml#t010_boundary",
+  "translation/functions/json-functions.json-exists.toml#t011_boundary",
+  "translation/functions/json-functions.json-type.toml#t016_boundary",
+  "translation/functions/json-functions.json-valid.toml#t010_boundary",
+  "translation/functions/json-functions.json-valid.toml#t012_boundary",
+  "translation/functions/json-functions.json-valid.toml#t013_boundary",
+  "translation/functions/json-functions.json-valid.toml#t014_boundary",
+]
