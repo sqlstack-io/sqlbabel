@@ -509,7 +509,9 @@ statements = [
 [[declared]]
 id = "unicode-normalization"
 divergence = "unicode_normalization"
-reason = "DuckDB 2.0 normalizes with Unicode 15.1's tables and leaves alone a character Unicode added later, which BigQuery's NFC may compose, reorder or decompose, and its strip of marks may remove; the converted nfc_normalize and strip_accents raise on text holding one rather than return other text."
+reason = "DuckDB 2.0 normalizes with Unicode 15.1's tables and leaves alone a character Unicode added later, or a pair a later version composes, which BigQuery's NFC may compose, reorder or decompose, and its strip of marks may remove; the converted nfc_normalize and strip_accents raise on text holding one rather than return other text."
 statements = [
   "translation/functions/text.nfc-normalize.hand.toml#h001",
+  "translation/functions/text.nfc-normalize.hand.toml#h002",
+  "translation/functions/text.nfc-normalize.hand.toml#h003",
 ]
