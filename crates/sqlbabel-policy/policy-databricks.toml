@@ -726,6 +726,17 @@ default = "allow"
 failure = "value"
 reason = "Databricks stores a schema's or catalog's COMMENT, the COMMENT a table's or view's column is defined with, and a table's informational PRIMARY KEY and FOREIGN KEY in its catalog. DuckDB stores no comment on a schema or catalog and would enforce a key, and the converted SQL does not pass a column's defined comment on, so it keeps them only for the same script's DESCRIBE statements. A query that later reads DuckDB's catalog finds no comment and no key, silently. Strict mode refuses them."
 
+# A random draw cannot give Databricks's values: Databricks draws from its own generator, seeded per
+# partition, and DuckDB from another. A draw converts only without a seed; a seeded draw, which
+# Databricks repeats on each row, is refused.
+
+[divergences.random_draws]
+constructs = ["fn:RAND", "fn:RANDOM", "fn:RANDN", "fn:RANDSTR", "fn:UNIFORM"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "RAND, RANDOM, RANDN, RANDSTR and UNIFORM without a seed draw from DuckDB's generator over the range Databricks draws from: RAND and RANDOM a DOUBLE in [0, 1), RANDN a standard normal DOUBLE, RANDSTR letters and digits, and UNIFORM of integer bounds an integer between them inclusive, or of DOUBLE bounds a DOUBLE between them. The values differ from Databricks's, as Databricks's differ from run to run, with no error. A seeded draw, a bound or length that is no constant, and DECIMAL or FLOAT bounds are refused."
+
 # Recorded cases whose rows reach a loud known difference: the converted SQL raises where Databricks returned a value.
 # The evidence is append-only, so the expected divergence is named here; coverage leaves these cases uncredited.
 [expected_divergences]

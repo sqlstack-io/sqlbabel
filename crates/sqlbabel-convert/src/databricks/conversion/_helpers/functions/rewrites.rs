@@ -32,6 +32,7 @@ use crate::databricks::conversion::_helpers::functions::maths::math_rewrite;
 use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, number_rewrite, remainder,
 };
+use crate::databricks::conversion::_helpers::functions::randoms::random_rewrite;
 use crate::databricks::conversion::_helpers::functions::regexes::regex_rewrite;
 use crate::databricks::conversion::_helpers::functions::strings::{
     digest, jvm_bounded, lpad_reaches_window, string_rewrite,
@@ -49,7 +50,7 @@ use crate::databricks::conversion::constants::{
     EPOCH_FUNCTIONS, EPOCH_RANGE, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES,
     GEOMETRY_RULE, INDEX_RULE, INT_COUNT_ERROR, IP_RULE, JAVA_DOUBLE_DIGITS, JAVA_DOUBLE_FUNCTIONS,
     LPAD_FUNCTION, LPAD_WINDOW, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE,
-    REGEX_RULE, REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS,
+    RANDOM_RULE, REGEX_RULE, REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS,
     STRING_FUNCTION_RULE, STRUCT_RULE, UNIX_DATE_FUNCTION,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
@@ -64,7 +65,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 23] = [
+    let families: [(&str, Family); 24] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -88,6 +89,7 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (RAISE_RULE, raise_rewrite),
         (IP_RULE, ip_rewrite),
         (GEOMETRY_RULE, geometry_rewrite),
+        (RANDOM_RULE, random_rewrite),
     ];
     for (rule, family) in families {
         if let Some(rewrite) = family(name) {

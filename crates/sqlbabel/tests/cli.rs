@@ -54,6 +54,8 @@ mod test_output_names;
 mod test_project;
 #[path = "cli/test_qualified_calls.rs"]
 mod test_qualified_calls;
+#[path = "cli/test_random_values.rs"]
+mod test_random_values;
 #[path = "cli/test_read_check.rs"]
 mod test_read_check;
 #[path = "cli/test_review.rs"]
