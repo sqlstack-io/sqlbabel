@@ -495,7 +495,7 @@ pub(crate) fn relied_comparator<'policy>(
     Cow::Owned(comparator)
 }
 
-/// Passes only a declared divergence where Snowflake returned rows and DuckDB raised.
+/// Passes only a declared divergence where the source engine returned rows and DuckDB raised.
 fn divergence_verdict(
     case: &LoadedCase,
     (stored, replayed): (&StoredResult, Replayed),
@@ -534,7 +534,8 @@ fn divergence_verdict(
         {
             Verdict::Passed => Verdict::Failed {
                 reason: format!(
-                    "the case expects divergence `{divergence}`, but DuckDB matched Snowflake"
+                    "the case expects divergence `{divergence}`, but DuckDB matched {}",
+                    stored.metadata.source_dialect.title()
                 ),
             },
             other => other,
@@ -614,7 +615,8 @@ fn replayed_verdict(
         },
         (Some(_), Err(error)) => Verdict::Failed {
             reason: format!(
-                "Snowflake returned rows, but DuckDB failed{}: {error}",
+                "{} returned rows, but DuckDB failed{}: {error}",
+                stored.metadata.source_dialect.title(),
                 raised_at(&error, raises)
             ),
         },

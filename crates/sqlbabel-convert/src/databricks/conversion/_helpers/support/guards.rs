@@ -1,6 +1,5 @@
 //! The divergences the runtime guards of emitted DuckDB SQL stand for.
 
-use sqlbabel_diagnostics::provenance::constants::QUERY_CONSTRUCT;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::databricks::conversion::constants::GUARD_DIVERGENCES;
@@ -15,16 +14,6 @@ pub(crate) fn log_added_guards(
         let held: usize = inputs.iter().map(|sql| sql.matches(guard).count()).sum();
         if emitted.matches(guard).count() > held {
             log.divergence(divergence, construct);
-        }
-    }
-}
-
-/// Records in `log`, on the whole query, the divergence of each runtime guard `sql` holds that no construct's rule recorded where it wrote it.
-pub(crate) fn log_guard_divergences(sql: &str, log: &ProvenanceLog) {
-    let recorded = log.snapshot().divergences;
-    for (guard, divergence) in GUARD_DIVERGENCES {
-        if sql.contains(guard) && !recorded.contains_key(*divergence) {
-            log.divergence(divergence, QUERY_CONSTRUCT);
         }
     }
 }

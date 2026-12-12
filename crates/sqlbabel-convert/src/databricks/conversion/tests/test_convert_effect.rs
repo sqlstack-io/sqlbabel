@@ -831,16 +831,6 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "a SQL function passed a column is refused, as only literals bind to its parameters",
-            setup: &[
-                "CREATE TABLE t (a INT, b STRING)",
-                "CREATE FUNCTION f(a INT DEFAULT 5) RETURNS INT RETURN a + 1",
-            ],
-            statements: &["UPDATE t SET a = f(a)"],
-            expected_statements: &[],
-            expected_refusal: "an argument other than a literal it stores",
-        },
-        EffectTestCase {
             description: "a function named as a built-in is refused, as Databricks calls the built-in",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
             statements: &["CREATE FUNCTION upper(x STRING) RETURNS STRING RETURN x"],

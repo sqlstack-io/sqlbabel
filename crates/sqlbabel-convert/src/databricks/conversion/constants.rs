@@ -506,16 +506,8 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
-/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
-    ("SIN", "sin_last_place"),
-    ("COS", "cos_last_place"),
-    ("ASIN", "asin_last_place"),
-    ("ATAN", "atan_last_place"),
-    ("POW", "pow_last_place"),
-    ("POWER", "pow_last_place"),
-    ("LN", "ln_last_place"),
-    ("LOG", "ln_last_place"),
+/// Each function relying on a divergence whenever it converts, beside the floating-point functions: TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 4] = [
     ("TO_BINARY", "to_binary_odd_hex"),
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
     ("URL_DECODE", "url_decode_invalid_utf8"),
@@ -680,6 +672,8 @@ pub const PIVOT_RULE: &str = "rule.databricks.pivot";
 pub const COLUMN_KIND: &str = "column";
 /// The node kind of a literal.
 pub const LITERAL_KIND: &str = "literal";
+/// The field marking a cast that binds a column to a SQL function's parameter, which converts only when the column has the parameter's type.
+pub const BOUND_COLUMN: &str = "bound_column";
 /// The clause naming a column or table by a string, `IDENTIFIER('...')`.
 pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
 /// The word `LIMIT ALL` reads as a variable, keeping every row.
@@ -818,17 +812,6 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("SHIFTLEFT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHTUNSIGNED", DatabricksType::Int, &[0, 1]),
-    ("DEGREES", DatabricksType::Double, &[0]),
-    ("RADIANS", DatabricksType::Double, &[0]),
-    ("SIN", DatabricksType::Double, &[0]),
-    ("COS", DatabricksType::Double, &[0]),
-    ("ASIN", DatabricksType::Double, &[0]),
-    ("ATAN", DatabricksType::Double, &[0]),
-    ("RINT", DatabricksType::Double, &[0]),
-    ("LN", DatabricksType::Double, &[0]),
-    ("LOG", DatabricksType::Double, &[0]),
-    ("POW", DatabricksType::Double, &[0, 1]),
-    ("POWER", DatabricksType::Double, &[0, 1]),
     ("SQRT", DatabricksType::Double, &[0]),
     ("CEIL", DatabricksType::Double, &[0]),
     ("CEILING", DatabricksType::Double, &[0]),
@@ -1833,6 +1816,19 @@ pub const LOWER_CASE_SESSION_STATEMENTS: &[&str] = &[
 pub const COMPARISON_KINDS: &[&str] = &["eq", "neq", "lt", "lte", "gt", "gte", "null_safe_eq"];
 /// What a statement converts to when nothing a probe or a later statement reads changes on DuckDB: it reports no count.
 pub const INERT_STATEMENT: &str = "CHECKPOINT";
+/// The property an `ALTER TABLE ... ALTER COLUMN c SET MASK f` writes.
+pub const MASK_SET_PROPERTY: &str = "COLUMN SET MASK";
+/// The property an `ALTER TABLE ... ALTER COLUMN c DROP MASK` writes.
+pub const MASK_DROP_PROPERTY: &str = "COLUMN DROP MASK";
+/// The statements naming a masked table that are refused, as no recording shows how Databricks masks the rows they read: UPDATE, DELETE and MERGE, a view, which reads its tables each time it is read, and the utility statements, among them a materialized view's.
+pub const MASK_UNREAD_KINDS: &[&str] = &[
+    "update",
+    "delete",
+    "merge",
+    "create_view",
+    "alter_view",
+    "utility_statement",
+];
 /// The longest table, view or variable name an effect case defines.
 pub const MAX_EFFECT_NAME_BYTES: usize = 63;
 /// The table format every effect case's tables use, Databricks's default.

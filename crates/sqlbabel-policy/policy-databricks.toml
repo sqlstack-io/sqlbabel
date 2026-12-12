@@ -356,9 +356,11 @@ description = "Per-form effect obligations: each DDL, DML and session form's cas
 required = ["effect"]
 
 # Known divergences, as in `policy.toml`. A divergence that sets `float64_ulps` lets a DOUBLE result
-# of a case relying on it differ by that many units in the last place, and at most 1. Two doubles
+# of a case relying on it differ by that many units in the last place, and at most 16. Two doubles
 # each within 1 ulp of the exact value, with errors summing below 2, are at most 1 unit in the last
-# place apart. Databricks's side: Spark computes each such function with one java.lang.Math or
+# place apart, which the `*_last_place` divergences below rest on; `math_last_digits` allows 16 for
+# the functions DuckDB computes by a formula or a libm whose error is not bounded below 1 ulp.
+# Databricks's side: Spark computes each `*_last_place` function with one java.lang.Math or
 # java.lang.StrictMath call, whose Java contract is within 1 ulp; each reason cites the line of
 # Spark's mathExpressions.scala at commit e55fe54b5aa6a44b56af1a24124d5b458245324c
 # (https://github.com/apache/spark/blob/e55fe54b5aa6a44b56af1a24124d5b458245324c/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/mathExpressions.scala).
@@ -416,6 +418,24 @@ default = "allow"
 failure = "value"
 float64_ulps = 1
 reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case class Logarithm) compute as java.lang.StrictMath.log, within 1 ulp; DuckDB's ln has largest known errors of 0.520 ulp in GNU libc 2.44, 0.508 in Apple and 0.577 in MSVC (Table 3, log). The two results can differ in their last bit; which libm Photon uses is undocumented."
+
+# The other floating-point functions. ACOS (line 209), CBRT (line 271), COSH (line 446), SINH (line
+# 966), TAN (line 1030), TANH (line 1075), ATAN2 (line 1408, each argument plus 0.0) and HYPOT
+# (line 1611) call java.lang.Math once; EXP (line 573), EXPM1 (line 594), LOG10 (line 832) and LOG1P
+# (line 850) java.lang.StrictMath once; ACOSH (line 468) and ASINH (line 986) fdlibm's algorithms;
+# ATANH (line 1097) 0.5 * (log1p(x) - log1p(-x)); LOG2 (line 802) log(x) / log(2); COT (line 1050),
+# SEC (line 421) and CSC (line 942) 1 / tan, cos or sin. DuckDB computes most with its libm, whose
+# error Table 3 bounds above 1 ulp for some of them, and EXPM1, LOG1P, SINH and HYPOT by formulas over
+# exp, ln and sqrt that keep their accuracy near zero and at the overflow points. Every recorded row
+# is within 2 ulps, and the committed random-input check within 16 at every magnitude, exact on
+# zeros, infinities and NaN.
+[divergences.math_last_digits]
+constructs = ["fn:ACOS", "fn:ACOSH", "fn:ASINH", "fn:ATANH", "fn:ATAN2", "fn:CBRT", "fn:COSH", "fn:COT", "fn:CSC", "fn:EXP", "fn:EXPM1", "fn:HYPOT", "fn:LOG10", "fn:LOG1P", "fn:LOG2", "fn:SEC", "fn:SINH", "fn:TAN", "fn:TANH"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 16
+reason = "These functions compute with Java's Math or StrictMath, fdlibm's algorithms or a formula over them, and DuckDB with its libm or, for EXPM1, LOG1P, SINH and HYPOT, a formula over exp, ln and sqrt. Each result is within 16 units in the last place of Databricks's, and the same on zeros, infinities and NaN; which libm Photon uses is undocumented."
 
 # VAR_POP runs as Spark's HashAggregate of CentralMomentAgg (updateExpressions, momentOrder 2): the
 # SKEWNESS and KURTOSIS update the same state to momentOrder 3 and 4; COVAR_POP, COVAR_SAMP and
