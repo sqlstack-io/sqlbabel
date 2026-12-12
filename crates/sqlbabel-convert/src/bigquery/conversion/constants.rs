@@ -607,7 +607,7 @@ pub const JSON_SPACE_PATTERN: &str = r#"("(?:[^"\\]|\\.)*")|[ \t\n\r]+|([NI])"#;
 pub const JSON_SPACE_REPLACEMENT: &str = r"\1\2\2";
 /// Text that starts like a JSON value, which BigQuery may read in part where it is no valid JSON.
 pub const JSON_VALUE_START: &str = r#"^[ \t\n\r]*[-0-9{\["tfn]"#;
-/// What is left of JSON text, once its strings are dropped, that DuckDB reads but BigQuery's PARSE_JSON rejects: a non-finite number or a trailing comma.
+/// What is left of JSON text, once each string is emptied, that DuckDB reads but BigQuery's PARSE_JSON rejects: a non-finite number or a trailing comma.
 pub const JSON_LENIENT_PATTERN: &str = r"(?i:nan|inf)|,[ \t\n\r]*[\]}]";
 /// A number of 16 or more significant digits, which may not round-trip through a double; one of at most 15 always does.
 pub const JSON_WIDE_NUMBER_PATTERN: &str = r"[1-9](?:\.?[0-9]){15}";

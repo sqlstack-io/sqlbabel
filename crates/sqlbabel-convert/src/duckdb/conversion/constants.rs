@@ -119,6 +119,10 @@ pub const JSON_ROOT_PATH: &str = "'$'";
 pub const UBIGINT_MAX: &str = "BIGNUMERIC '18446744073709551615'";
 /// The divergence of a JSON number whose text DuckDB prints and BigQuery cannot write alike: a real whose shortest form has 16 significant digits, or one below the normal double range.
 pub const JSON_NUMBER_RAISE_DIVERGENCE: &str = "json_number_raise";
+/// The divergence of a DOUBLE whose text DuckDB writes and BigQuery cannot write alike: a NaN, a shortest form of 16 significant digits, or a value below the normal double range.
+pub const DOUBLE_TEXT_DIVERGENCE: &str = "double_text_raise";
+/// The guard's message where BigQuery cannot write a DOUBLE as text as DuckDB does.
+pub const DOUBLE_PRINT_ERROR: &str = "DuckDB writes this DOUBLE as text in a form BigQuery cannot write: it is NaN, its shortest form has 16 significant digits or it is below 2.2e-308";
 /// The known difference of reading JSON numbers with the text they are stored as, where DuckDB re-prints them.
 pub const JSON_NUMBER_TEXT_DIVERGENCE: &str = "json_number_text";
 /// The guard's message where BigQuery cannot print a JSON number as DuckDB does.
@@ -257,8 +261,67 @@ pub const MICROS_PER_DAY: i64 = 86_400_000_000;
 pub const DAYS_PER_MONTH: i64 = 30;
 /// The divergence of BigQuery raising beyond INT64 where a HUGEINT or UBIGINT holds the value.
 pub const INT64_RAISE_DIVERGENCE: &str = "int64_raise";
+/// The divergence of a DECIMAL sum past NUMERIC's 29 digits before the point, which DuckDB's DECIMAL(38, s) holds and BigQuery raises on.
+pub const NUMERIC_RANGE_DIVERGENCE: &str = "numeric_range_raise";
 /// The divergence of BigQuery's REPEAT, LPAD and RPAD raising past 1 MB of output, where DuckDB returns up to 4 GB.
 pub const SIZE_RAISE_DIVERGENCE: &str = "size_raise";
+/// The code points below which JSON text escapes a character as `\uXXXX`.
+pub const JSON_CONTROL_LIMIT: u32 = 0x20;
+/// The hexadecimal digits of a UUID.
+pub const UUID_HEX_DIGITS: usize = 32;
+/// The divergence of text holding a character Unicode added after DuckDB 2.0's 15.1 tables, which BigQuery's normalization may compose, reorder, decompose or strip as a mark.
+pub const UNICODE_NORMALIZATION_DIVERGENCE: &str = "unicode_normalization";
+/// The guard's message where text holds such a character.
+pub const UNICODE_NORMALIZATION_ERROR: &str =
+    "DuckDB's Unicode tables predate a character of this text, which BigQuery normalizes";
+/// The characters Unicode 16, 17 and 18 added that NFC may compose, reorder or decompose, that start or end a composition, or that are marks: DuckDB 2.0 leaves each alone, where BigQuery's NFC or a strip of marks may not.
+pub const NORMALIZATION_ADDED: &[(u32, u32)] = &[
+    (0x05C8, 0x05C9),
+    (0x0897, 0x0897),
+    (0x0B53, 0x0B54),
+    (0x1ACF, 0x1AF0),
+    (0x105C9, 0x105C9),
+    (0x105D2, 0x105D2),
+    (0x105DA, 0x105DA),
+    (0x105E4, 0x105E4),
+    (0x10D69, 0x10D6D),
+    (0x10ECB, 0x10ECF),
+    (0x10EF0, 0x10EFC),
+    (0x11382, 0x11385),
+    (0x1138B, 0x1138B),
+    (0x1138E, 0x1138E),
+    (0x11390, 0x11391),
+    (0x113B8, 0x113C0),
+    (0x113C2, 0x113C2),
+    (0x113C5, 0x113C5),
+    (0x113C7, 0x113CA),
+    (0x113CC, 0x113D0),
+    (0x113D2, 0x113D2),
+    (0x113E1, 0x113E2),
+    (0x11B60, 0x11B67),
+    (0x11DF0, 0x11DF0),
+    (0x11F5A, 0x11F5A),
+    (0x1611E, 0x1612F),
+    (0x16D63, 0x16D63),
+    (0x16D67, 0x16D6A),
+    (0x1D127, 0x1D128),
+    (0x1D250, 0x1D252),
+    (0x1D25B, 0x1D25C),
+    (0x1D25F, 0x1D25F),
+    (0x1D280, 0x1D281),
+    (0x1E5EE, 0x1E5EF),
+    (0x1E6E3, 0x1E6E3),
+    (0x1E6E6, 0x1E6E6),
+    (0x1E6EE, 0x1E6EF),
+    (0x1E6F5, 0x1E6F5),
+];
+/// The divergence of text holding a character that may join its neighbour in one grapheme cluster, which DuckDB's grapheme functions count as one and BigQuery's as several.
+pub const GRAPHEME_RAISE_DIVERGENCE: &str = "grapheme_raise";
+/// The guard's message where text holds a character that may join a grapheme cluster.
+pub const GRAPHEME_ERROR: &str =
+    "DuckDB counts this text by grapheme clusters, which join characters BigQuery counts apart";
+/// An RE2 pattern for a character that may join its neighbour in a grapheme cluster, as DuckDB's grapheme functions and reverse read them: a mark, a format character such as a joiner, a code point RE2 knows no category of, a conjoining Hangul jamo, a regional indicator, an emoji modifier, a halfwidth sound mark, a spacing mark or prepended letter, and every character of the historic Brahmic scripts from U+11000, which hold the remaining prepended letters. A carriage return and line feed stay two in DuckDB.
+pub const GRAPHEME_JOINER_PATTERN: &str = r"[^\p{L}\p{N}\p{P}\p{S}\p{Z}\p{Cc}\p{Co}]|[\x{1100}-\x{11FF}\x{A960}-\x{A97F}\x{D7B0}-\x{D7FF}\x{1F1E6}-\x{1F1FF}\x{1F3FB}-\x{1F3FF}\x{FF9E}\x{FF9F}\x{E33}\x{EB3}\x{D4E}\x{11000}-\x{11FFF}]";
 /// The most digits a DECIMAL may hold for median to average it exactly, as DuckDB does in doubles.
 pub const MEDIAN_DIGITS: u8 = 15;
 /// DuckDB's quantile over a reservoir sample of its input.
@@ -288,6 +351,16 @@ pub const ROW_CHOICE_DIVERGENCE: &str = "row_choice";
 pub const LAST_FUNCTION: &str = "last";
 /// The divergence of arg_max and arg_min raising where rows of several values tie on the value that decides the result.
 pub const ARG_TIES_DIVERGENCE: &str = "arg_max_ties";
+/// The divergence of `signbit` of a NaN, whose sign DuckDB reads and BigQuery cannot.
+pub const NAN_SIGN_DIVERGENCE: &str = "nan_sign_raise";
+/// The guard's message where `signbit` reads a NaN.
+pub const NAN_SIGN_ERROR: &str = "DuckDB reads the sign bit of a NaN, which BigQuery cannot read";
+/// The divergence of `regexp_full_match` raising for a column pattern that opens a `\\Q` quote it never closes or ends in a lone backslash.
+pub const PATTERN_QUOTE_DIVERGENCE: &str = "pattern_quote_raise";
+/// The divergence of `min` or `max` over DOUBLE values reaching a zero both signs of which are among them, where DuckDB returns either.
+pub const ZERO_SIGN_DIVERGENCE: &str = "zero_sign_ties";
+/// The guard's message where `min` or `max` reaches a zero both signs of which are among the values.
+pub const ZERO_SIGN_ERROR: &str = "DuckDB returns either signed zero where min or max reaches a zero the values hold with both signs";
 /// The guard's message where rows of several values tie on the value deciding arg_max or arg_min.
 pub const ARG_TIES_ERROR: &str = "DuckDB returns the value of any one of the rows tying on the value deciding arg_max or arg_min, and these rows hold several values";
 /// The characters of one base64 group, and the most `=` that may pad the last.
@@ -305,6 +378,8 @@ pub const POSITION_ARGUMENTS: usize = 2;
 pub const ILIKE_KIND: &str = "i_like";
 /// The function that keeps the first characters, where `right` keeps the last.
 pub const LEFT_FUNCTION: &str = "left";
+/// DuckDB's path function that also takes whether to trim the extension.
+pub const PARSE_FILENAME_FUNCTION: &str = "parse_filename";
 /// The most bytes BigQuery's REPEAT, LPAD and RPAD return.
 pub const BIGQUERY_OUTPUT_LIMIT: i128 = 1_048_576;
 /// The most bytes a DuckDB string holds; repeat past it raises DuckDB's Out of Range error.
@@ -319,6 +394,19 @@ pub const SUBSTRING_OFFSET_ERROR: &str =
 /// A guard's message where DuckDB's substring or left raises on its length, worded as DuckDB's own error.
 pub const SUBSTRING_LENGTH_ERROR: &str =
     "Out of Range Error: Substring length outside of supported range";
+/// A guard's message where DuckDB's hamming raises on strings of different byte lengths, worded as DuckDB's own error.
+pub const HAMMING_LENGTH_ERROR: &str =
+    "Invalid Input Error: Mismatch Function: Strings must be of equal length!";
+/// A guard's message where DuckDB's hamming raises on two empty strings, worded as DuckDB's own error.
+pub const HAMMING_EMPTY_ERROR: &str =
+    "Invalid Input Error: Mismatch Function: Strings must be of length > 0!";
+/// A guard's message where DuckDB's jaccard raises on an empty string, worded as DuckDB's own error.
+pub const JACCARD_EMPTY_ERROR: &str =
+    "Invalid Input Error: Jaccard Function: An argument too short!";
+/// The start of DuckDB's error where url_decode decodes bytes that are no UTF-8, followed by the text.
+pub const URL_DECODE_ERROR: &str = "Invalid Input Error: Failed to decode string \"";
+/// The end of DuckDB's error where url_decode decodes bytes that are no UTF-8.
+pub const URL_DECODE_ERROR_END: &str = "\" using URL decoding - decoded value is invalid UTF8";
 /// The node kind of `TRY_CAST`, which returns NULL where `CAST` raises.
 pub const TRY_CAST_KIND: &str = "try_cast";
 /// The most digits a DuckDB DECIMAL holds.
@@ -327,6 +415,11 @@ pub const MAX_DECIMAL_PRECISION: u8 = 38;
 pub const DOUBLE_ZERO: f64 = 0.0;
 /// The fractional digits BigQuery's NUMERIC holds.
 pub const NUMERIC_SCALE: u8 = 9;
+/// The most digits of a DECIMAL DuckDB stores in 64 bits, where it keeps a product of two such DECIMALs and raises past them.
+pub const INT64_DECIMAL_WIDTH: u8 = 18;
+/// How DuckDB's error starts where a DECIMAL product kept in 18 digits overflows them.
+pub const DECIMAL_PRODUCT_OVERFLOW_ERROR: &str =
+    "Out of Range Error: Overflow in multiplication of DECIMAL(18)";
 /// The integer digits BigQuery's NUMERIC holds.
 pub const NUMERIC_INTEGER_DIGITS: u8 = 29;
 /// The magnitude below which a DOUBLE rounds to an integer an i128 holds, so a cast of it folds.
@@ -504,3 +597,12 @@ pub const DEFAULT_CATALOG: &str = "memory";
 pub const EFFECT_RULE: &str = "duckdb.effect";
 /// The divergence of `UPDATE ... FROM` where a target row matches several source rows: DuckDB writes one of them, BigQuery raises.
 pub const UPDATE_MATCH_DIVERGENCE: &str = "update_match_raise";
+/// The divergence an unordered JSON group relies on: DuckDB writes the values in the order rows arrive.
+pub const ROW_ORDER_DIVERGENCE: &str = "row_order_raise";
+/// DuckDB's error for a NULL key of json_object.
+pub const JSON_NULL_KEY_ERROR: &str = "Invalid Input Error: JSON key cannot be NULL";
+/// DuckDB's error for a NULL key of json_group_object.
+pub const JSON_GROUP_NULL_KEY_ERROR: &str =
+    "Invalid Input Error: json_group_object key cannot be NULL";
+/// A guard's message where an unordered JSON group holds values that differ, whose order DuckDB takes from the order rows arrive.
+pub const ROW_ORDER_ERROR: &str = "DuckDB writes a group's values in the order rows arrive, and these rows hold values that differ";

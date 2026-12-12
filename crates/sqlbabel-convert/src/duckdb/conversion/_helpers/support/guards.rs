@@ -11,8 +11,8 @@ use crate::duckdb::conversion::constants::{
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted, ListNull};
 
-/// The most digits a DECIMAL may have for both engines to read it as the same FLOAT64.
-const EXACT_DOUBLE_DIGITS: u8 = 15;
+/// The most digits a DECIMAL may have for both engines to read it as the same FLOAT64: DuckDB's DECIMAL of up to 18 digits and BigQuery's NUMERIC both round to the nearest double.
+const EXACT_DOUBLE_DIGITS: u8 = 18;
 /// The largest magnitude a value folded at convert time may reach for both engines to agree it is finite.
 const SAFE_MAGNITUDE: f64 = 1e300;
 
@@ -123,7 +123,7 @@ pub(crate) fn doubled(kind: &str, operand: &Emitted) -> Result<Emitted, Refusal>
             DuckdbType::Double,
         )),
         (DuckdbType::Decimal { scale, .. }, Some(Constant::Decimal(unscaled))) => Ok(constant(
-            Constant::Double(*unscaled as f64 / 10f64.powi(i32::from(scale))),
+            Constant::Double(format!("{unscaled}e-{scale}").parse().unwrap_or(f64::NAN)),
             DuckdbType::Double,
         )),
         (data_type, _) if data_type.is_integer() => Ok(as_double(operand.sql.clone())),

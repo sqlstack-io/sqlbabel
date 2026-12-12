@@ -65,6 +65,12 @@ pub(crate) fn table_function(
         "unnest" => unnested(&call, &qualifier, site)?,
         "repeat" => repeated(&call, &qualifier, site)?,
         "repeat_row" => repeated_row(&call, &qualifier, site)?,
+        "json_each" => {
+            return Err(refused(
+                "function",
+                "json_each lists an object's members in document order with every duplicate and DuckDB's own node ids, where BigQuery's JSON type sorts the keys and keeps one of each".to_owned(),
+            ));
+        }
         name => {
             return Err(refused(
                 "function",

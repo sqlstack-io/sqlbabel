@@ -1556,6 +1556,28 @@ cases = ["cases/translation/functions/aggregates.mad.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.aggregates.max.t006"
+form = "dd.functions.aggregates.max"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "max of 0.0 times 1.0 and 0.0 times -1.0, zeros of both signs computed at run time, beside a value on the far side so BigQuery cannot merge the zeros as one constant: DuckDB returns whichever it reaches last. Receipt of zero_sign_ties. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.max.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.max.t007"
+form = "dd.functions.aggregates.max"
+kind = "type_combination"
+target = "DOUBLE"
+note = "max of -0.0 read from text and 0.0, beside a value on the far side: DuckDB returns whichever zero it reaches last. Receipt of zero_sign_ties. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.max.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "dd.functions.aggregates.max.t001"
 form = "dd.functions.aggregates.max"
 kind = "type_combination"
@@ -1674,6 +1696,28 @@ note = "SELECT g, median(CAST(x1 AS DECIMAL(15,3))) AS r FROM input GROUP BY g O
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregates.median.toml#t006_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.min.t006"
+form = "dd.functions.aggregates.min"
+kind = "type_combination"
+target = "DOUBLE, DOUBLE"
+note = "min of 0.0 times 1.0 and 0.0 times -1.0, zeros of both signs computed at run time, beside a value on the far side so BigQuery cannot merge the zeros as one constant: DuckDB returns whichever it reaches last. Receipt of zero_sign_ties. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.min.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.aggregates.min.t007"
+form = "dd.functions.aggregates.min"
+kind = "type_combination"
+target = "DOUBLE"
+note = "min of -0.0 read from text and 0.0, beside a value on the far side: DuckDB returns whichever zero it reaches last. Receipt of zero_sign_ties. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregates.min.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -3877,6 +3921,17 @@ cases = ["cases/translation/functions/creating-json.json-merge-patch.toml#t003_n
 required = true
 
 [[obligation]]
+id = "dd.functions.creating-json.json-object.t004"
+form = "dd.functions.creating-json.json-object"
+kind = "type_combination"
+target = "VARCHAR"
+note = "json_object with a NULL key: DuckDB raises that a JSON key cannot be NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/creating-json.json-object.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "dd.functions.creating-json.json-object.t001"
 form = "dd.functions.creating-json.json-object"
 kind = "type_combination"
@@ -3907,6 +3962,39 @@ note = "json_object('k', x1, 'v', x2) with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/creating-json.json-object.toml#t003_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.creating-json.to-json.t011"
+form = "dd.functions.creating-json.to-json"
+kind = "type_combination"
+target = "DOUBLE"
+note = "to_json of 0.0 and of 0.0 times -1.0, a -0.0 computed at run time: DuckDB writes 0.0 and -0.0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/creating-json.to-json.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.creating-json.to-json.t012"
+form = "dd.functions.creating-json.to-json"
+kind = "type_combination"
+target = "DOUBLE"
+note = "to_json of -0.0 read from text: DuckDB writes -0.0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/creating-json.to-json.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.creating-json.to-json.t013"
+form = "dd.functions.creating-json.to-json"
+kind = "type_combination"
+target = "DOUBLE"
+note = "to_json of a -0.0 the query writes as a constant: DuckDB writes -0.0. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/creating-json.to-json.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -6492,6 +6580,28 @@ note = "SELECT ordinal, json_group_array(x1) AS r FROM input GROUP BY ordinal ov
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json-functions.json-group-array.toml#t001_types"]
+required = true
+
+[[obligation]]
+id = "dd.functions.json-functions.json-group-object.t002"
+form = "dd.functions.json-functions.json-group-object"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "json_group_object over a group holding a NULL key: DuckDB raises that the key cannot be NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json-functions.json-group-object.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.json-functions.json-group-object.t003"
+form = "dd.functions.json-functions.json-group-object"
+kind = "type_combination"
+target = "VARCHAR, BIGINT"
+note = "json_group_object over a group whose only key is NULL: DuckDB raises that the key cannot be NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json-functions.json-group-object.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -13139,6 +13249,39 @@ cases = ["cases/translation/functions/numeric.sign.toml#t005_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.numeric.signbit.t003"
+form = "dd.functions.numeric.signbit"
+kind = "type_combination"
+target = "DOUBLE"
+note = "signbit of 0.0 and of 0.0 times -1.0, a -0.0 computed at run time: DuckDB reads the sign bit of each. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.signbit.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.numeric.signbit.t004"
+form = "dd.functions.numeric.signbit"
+kind = "type_combination"
+target = "DOUBLE"
+note = "signbit of -0.0 read from text: DuckDB reads its sign bit. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.signbit.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.numeric.signbit.t005"
+form = "dd.functions.numeric.signbit"
+kind = "type_combination"
+target = "DOUBLE"
+note = "signbit of a -0.0 the query writes as a constant, where the row holds NULL: DuckDB reads its sign bit. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/numeric.signbit.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "dd.functions.numeric.signbit.t001"
 form = "dd.functions.numeric.signbit"
 kind = "type_combination"
@@ -13447,6 +13590,39 @@ cases = ["cases/translation/functions/numeric.xor.toml#t004_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.regular-expressions.regexp-extract.t009"
+form = "dd.functions.regular-expressions.regexp-extract"
+kind = "type_combination"
+target = "VARCHAR"
+note = "regexp_extract of group 1 where a character class opens with ] and holds parentheses: the class captures nothing, so group 1 is (a). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regular-expressions.regexp-extract.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.regular-expressions.regexp-extract.t010"
+form = "dd.functions.regular-expressions.regexp-extract"
+kind = "type_combination"
+target = "VARCHAR"
+note = "regexp_extract of group 1 where a named class inside a bracket precedes parentheses: the bracket holds the parentheses, so the group takes the letters before ?. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regular-expressions.regexp-extract.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.regular-expressions.regexp-extract.t011"
+form = "dd.functions.regular-expressions.regexp-extract"
+kind = "type_combination"
+target = "VARCHAR"
+note = "regexp_extract of group 1 after a bracket holding a named class and parentheses: the bracket captures nothing, so group 1 is (a). Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regular-expressions.regexp-extract.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "dd.functions.regular-expressions.regexp-extract.t001"
 form = "dd.functions.regular-expressions.regexp-extract"
 kind = "type_combination"
@@ -13620,6 +13796,61 @@ note = "regexp_extract_all(x1, 'd', 0, 'i') with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/regular-expressions.regexp-extract-all.toml#t014_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.regular-expressions.regexp-full-match.t005"
+form = "dd.functions.regular-expressions.regexp-full-match"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "regexp_full_match with patterns read from a column, NULL included. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regular-expressions.regexp-full-match.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.regular-expressions.regexp-full-match.t006"
+form = "dd.functions.regular-expressions.regexp-full-match"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "regexp_full_match with a column pattern opening a \\Q quote it never closes: DuckDB matches the text a, which the anchored pattern cannot. Receipt of pattern_quote_raise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regular-expressions.regexp-full-match.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.regular-expressions.regexp-full-match.t007"
+form = "dd.functions.regular-expressions.regexp-full-match"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "regexp_full_match with a column pattern ending in a lone backslash: DuckDB raises that the pattern has a trailing backslash, and so does the converted SQL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regular-expressions.regexp-full-match.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "dd.functions.regular-expressions.regexp-full-match.t008"
+form = "dd.functions.regular-expressions.regexp-full-match"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "regexp_full_match with a column pattern whose \\Q quote runs to a final backslash: DuckDB reads the backslash literally and returns false for the text a, which the anchored pattern cannot reach. Receipt of pattern_quote_raise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regular-expressions.regexp-full-match.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "dd.functions.regular-expressions.regexp-full-match.t009"
+form = "dd.functions.regular-expressions.regexp-full-match"
+kind = "type_combination"
+target = "VARCHAR, VARCHAR"
+note = "regexp_full_match of a NULL text with column patterns that quote or escape past their end: DuckDB returns NULL. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/regular-expressions.regexp-full-match.hand.toml#h005"]
 required = true
 
 [[obligation]]
@@ -16054,6 +16285,39 @@ cases = ["cases/translation/functions/text.md5-number-upper.toml#t002_null"]
 required = true
 
 [[obligation]]
+id = "dd.functions.text.nfc-normalize.t003"
+form = "dd.functions.text.nfc-normalize"
+kind = "type_combination"
+target = "VARCHAR"
+note = "nfc_normalize of an a with the Arabic pepet, a combining mark Unicode 16 added after DuckDB's 15.1 tables: DuckDB returns the text unchanged. Receipt of unicode_normalization. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.nfc-normalize.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "dd.functions.text.nfc-normalize.t004"
+form = "dd.functions.text.nfc-normalize"
+kind = "type_combination"
+target = "VARCHAR"
+note = "nfc_normalize of the Todhri letter U+105D2 with a combining dot above: Unicode 16 composes them into U+105C9, a composition DuckDB's 15.1 tables lack, so DuckDB returns the text unchanged. Receipt of unicode_normalization. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.nfc-normalize.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "dd.functions.text.nfc-normalize.t005"
+form = "dd.functions.text.nfc-normalize"
+kind = "type_combination"
+target = "VARCHAR"
+note = "nfc_normalize of the Todhri letter U+105DA with a combining dot above: Unicode 16 composes them into U+105E4, a composition DuckDB's 15.1 tables lack, so DuckDB returns the text unchanged. Receipt of unicode_normalization. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.nfc-normalize.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "dd.functions.text.nfc-normalize.t001"
 form = "dd.functions.text.nfc-normalize"
 kind = "type_combination"
@@ -16975,6 +17239,17 @@ note = "replace(x1, x2, '-') with NULL as argument 2."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/text.replace.toml#t007_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.text.reverse.t003"
+form = "dd.functions.text.reverse"
+kind = "type_combination"
+target = "VARCHAR"
+note = "reverse of an e with a combining acute accent before an x: DuckDB keeps the accent on its e, reversing grapheme clusters, where BigQuery's REVERSE would move it to the x. Receipt of grapheme_raise. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/text.reverse.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -21188,6 +21463,17 @@ note = "uuid_extract_timestamp(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where DuckDB returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/utility.uuid-extract-timestamp.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "dd.functions.utility.uuid-extract-version.t003"
+form = "dd.functions.utility.uuid-extract-version"
+kind = "type_combination"
+target = "UUID"
+note = "uuid_extract_version of UUIDs whose version nibble is a letter: DuckDB subtracts the code of '0' from the nibble's character, giving 49 for a and 54 for f. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/utility.uuid-extract-version.hand.toml#h001"]
 required = true
 
 [[obligation]]

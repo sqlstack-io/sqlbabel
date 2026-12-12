@@ -19,7 +19,7 @@ use crate::duckdb::conversion::_helpers::expressions::lists::{
 use crate::duckdb::conversion::_helpers::expressions::literals::{literal, null};
 use crate::duckdb::conversion::_helpers::expressions::operators::{
     Arithmetic, arithmetic, between, bitwise, bitwise_not, comparison, logical, negated, not,
-    null_test, plus,
+    null_test, plus, shift,
 };
 use crate::duckdb::conversion::_helpers::expressions::patterns::{
     glob_node, insensitive_match, like_node, similar_node,
@@ -92,6 +92,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         CASE_KIND => case(payload, site),
         IN_KIND => in_list(payload, site),
         "bitwise_and" | "bitwise_or" => bitwise(kind, payload, site),
+        "bitwise_left_shift" | "bitwise_right_shift" => shift(kind, payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "cast" | "try_cast" => cast(kind, payload, site),
         "extract" => extract_node(payload, site),
