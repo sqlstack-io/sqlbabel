@@ -1,2 +1,38 @@
 # Translation obligation ids that no longer exist, each with its reason and the obligations that
 # replace it. An id listed here is never reused.
+
+[[retired]]
+id = "bq.functions.json.json-query.t007"
+form = "bq.functions.json.json-query"
+reason = "Its case json.json-query.hand.toml#h001 is a receipt of the signed declared-refusal group json-text-form, which sets the statement aside, so the generator cites it nowhere. The case stays recorded and the group credits the form apart from it."
+
+[[retired]]
+id = "bq.functions.json.parse-json.t005"
+form = "bq.functions.json.parse-json"
+reason = "Its case json.parse-json.hand.toml#h001 is a receipt of the signed declared-refusal group json-text-form, which sets the statement aside, so the generator cites it nowhere. The case stays recorded and the group credits the form apart from it."
+
+[[retired]]
+id = "bq.functions.string.normalize.t008"
+form = "bq.functions.string.normalize"
+reason = "Its case string.normalize.hand.toml#h002 is a receipt of the signed declared-refusal group unicode-normalization, which sets the statement aside, so the generator cites it nowhere. The case stays recorded and the group credits the form apart from it."
+
+[[retired]]
+id = "bq.functions.string.normalize.t009"
+form = "bq.functions.string.normalize"
+reason = "Its case string.normalize.hand.toml#h003 is a receipt of the signed declared-refusal group unicode-normalization, which sets the statement aside, so the generator cites it nowhere. The case stays recorded and the group credits the form apart from it."
+
+[[retired]]
+id = "bq.functions.string.normalize.t012"
+form = "bq.functions.string.normalize"
+reason = "Its case string.normalize.hand.toml#h006 is a receipt of the signed declared-refusal group unicode-normalization, which sets the statement aside, so the generator cites it nowhere. The case stays recorded and the group credits the form apart from it."
+
+[[retired]]
+id = "bq.functions.string.normalize-and-casefold.t006"
+form = "bq.functions.string.normalize-and-casefold"
+reason = "Its case string.normalize-and-casefold.hand.toml#h002 is a receipt of the signed declared-refusal group unicode-normalization, which sets the statement aside, so the generator cites it nowhere. The case stays recorded and the group credits the form apart from it."
+
+[[retired]]
+id = "bq.expressions.functions-reference.named-arguments.t001"
+form = "bq.expressions.functions-reference.named-arguments"
+reason = "Its case functions-reference.named-arguments.toml#t001_type is a receipt of the signed declared-refusal group json-text-form, which sets the statement aside, so the generator cites it nowhere. The hand case h001 passes the same named argument over JSON BigQuery reads as written."
+replaced_by = ["bq.expressions.functions-reference.named-arguments.t002"]

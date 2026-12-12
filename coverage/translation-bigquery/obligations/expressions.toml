@@ -1919,14 +1919,14 @@ cases = ["cases/translation/expressions/functions-reference.chained-function-cal
 required = true
 
 [[obligation]]
-id = "bq.expressions.functions-reference.named-arguments.t001"
+id = "bq.expressions.functions-reference.named-arguments.t002"
 form = "bq.expressions.functions-reference.named-arguments"
 kind = "type_combination"
 target = "STRING"
-note = "A named argument."
+note = "A named argument, wide_number_mode => 'round', to PARSE_JSON of JSON holding no wide number, no duplicate key and no number from 1e15: BigQuery reads each as written. Hand-written."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/expressions/functions-reference.named-arguments.toml#t001_type"]
+cases = ["cases/translation/expressions/functions-reference.named-arguments.hand.toml#h001"]
 required = true
 
 [[obligation]]

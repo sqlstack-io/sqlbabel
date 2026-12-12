@@ -6649,17 +6649,6 @@ cases = ["cases/translation/functions/json.json-object.toml#t009_null"]
 required = true
 
 [[obligation]]
-id = "bq.functions.json.json-query.t007"
-form = "bq.functions.json.json-query"
-kind = "type_combination"
-target = "JSON"
-note = "JSON_QUERY of a number 1e15 known only as the query runs, which BigQuery writes 1e+15: the converted SQL raises json_text_form. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.json-query.hand.toml#h001"]
-required = true
-
-[[obligation]]
 id = "bq.functions.json.json-query.t008"
 form = "bq.functions.json.json-query"
 kind = "type_combination"
@@ -7207,17 +7196,6 @@ note = "LAX_STRING(x1) with NULL as argument 1."
 catches = "a NULL argument returning a value, or raising where BigQuery returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/json.lax-string.toml#t002_null"]
-required = true
-
-[[obligation]]
-id = "bq.functions.json.parse-json.t005"
-form = "bq.functions.json.parse-json"
-kind = "type_combination"
-target = "STRING"
-note = "PARSE_JSON of text with a duplicate key, whose first value BigQuery keeps and the converted SQL raises json_text_form on rather than keep the last. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/json.parse-json.hand.toml#h001"]
 required = true
 
 [[obligation]]
@@ -12699,28 +12677,6 @@ cases = ["cases/translation/functions/string.normalize.hand.toml#h001"]
 required = true
 
 [[obligation]]
-id = "bq.functions.string.normalize.t008"
-form = "bq.functions.string.normalize"
-kind = "type_combination"
-target = "STRING"
-note = "NORMALIZE NFD of a precomposed letter, which BigQuery decomposes and DuckDB cannot: the guard raises unicode_normalization. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.normalize.hand.toml#h002"]
-required = true
-
-[[obligation]]
-id = "bq.functions.string.normalize.t009"
-form = "bq.functions.string.normalize"
-kind = "type_combination"
-target = "STRING"
-note = "NORMALIZE NFD of a lone combining acute, which the NFD quick check marks: the guard raises unicode_normalization. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.normalize.hand.toml#h003"]
-required = true
-
-[[obligation]]
 id = "bq.functions.string.normalize.t010"
 form = "bq.functions.string.normalize"
 kind = "type_combination"
@@ -12740,17 +12696,6 @@ note = "NORMALIZE NFKD of ASCII, an emoji and CJK text, which the quick check ac
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.normalize.hand.toml#h005"]
-required = true
-
-[[obligation]]
-id = "bq.functions.string.normalize.t012"
-form = "bq.functions.string.normalize"
-kind = "type_combination"
-target = "STRING"
-note = "NORMALIZE NFKC of a ligature whose compatibility mapping differs from its canonical one: the guard raises unicode_normalization. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.normalize.hand.toml#h006"]
 required = true
 
 [[obligation]]
@@ -12828,17 +12773,6 @@ note = "NORMALIZE_AND_CASEFOLD NFKD of capital ASCII, an emoji and CJK text, whi
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/string.normalize-and-casefold.hand.toml#h001"]
-required = true
-
-[[obligation]]
-id = "bq.functions.string.normalize-and-casefold.t006"
-form = "bq.functions.string.normalize-and-casefold"
-kind = "type_combination"
-target = "STRING"
-note = "NORMALIZE_AND_CASEFOLD of a sharp s, which folds to ss where DuckDB's lower keeps it: the guard raises unicode_normalization. Hand-written."
-catches = "the argument types read another way, or the result typed otherwise"
-reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/string.normalize-and-casefold.hand.toml#h002"]
 required = true
 
 [[obligation]]

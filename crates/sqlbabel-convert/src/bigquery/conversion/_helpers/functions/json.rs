@@ -996,7 +996,7 @@ fn parsed(x: &Emitted, exact: bool, construct: &str, site: Site<'_>) -> Emitted 
     let read = format!("json({s})");
     let sql = format!("CAST(CAST({read} AS VARIANT) AS JSON)");
     let bare = format!(
-        "regexp_replace({s}, {}, '', 'g')",
+        "regexp_replace({s}, {}, '\"\"', 'g')",
         quoted_text(JSON_STRING_PATTERN)
     );
     let mut more = vec![format!("length({read}) <> length({sql})")];
