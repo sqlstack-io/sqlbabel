@@ -730,7 +730,7 @@ fn json_constant(text: &str) -> Emitted {
     }
 }
 
-/// JSON_QUERY or JSON_EXTRACT of `x` at `steps`, or with `scalar` JSON_VALUE or JSON_EXTRACT_SCALAR: JSON from JSON, STRING from a STRING BigQuery reads leniently.
+/// JSON_QUERY or JSON_EXTRACT of `x` at `steps`, or with `scalar` JSON_VALUE or JSON_EXTRACT_SCALAR: JSON from JSON, STRING from a STRING BigQuery reads leniently, SQL NULL where it selects a JSON null.
 fn extracted(
     x: &Emitted,
     (steps, scalar): (&[Step], bool),
@@ -753,7 +753,7 @@ fn extracted(
     let result = match (scalar, x.data_type) {
         (true, _) => format!("({found} ->> '$')"),
         (false, BigqueryType::Json) => found.clone(),
-        (false, _) => format!("CAST({found} AS VARCHAR)"),
+        (false, _) => format!("NULLIF(CAST({found} AS VARCHAR), 'null')"),
     };
     let text = match x.data_type {
         BigqueryType::Json => JsonText::Written {

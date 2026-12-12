@@ -2986,6 +2986,17 @@ cases = ["cases/translation/expressions/operators.field-access-operator.toml#t00
 required = true
 
 [[obligation]]
+id = "bq.expressions.operators.in-operator.t004"
+form = "bq.expressions.operators.in-operator"
+kind = "type_combination"
+target = "INT64"
+note = "NOT IN a subquery holding a NULL is NULL for every value it does not hold, and FALSE for one it holds. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/operators.in-operator.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "bq.expressions.operators.in-operator.t001"
 form = "bq.expressions.operators.in-operator"
 kind = "type_combination"
@@ -5865,6 +5876,17 @@ note = "SELECT CURRENT_TIMESTAMP > TIMESTAMP '2026-01-01 00:00:00+00' AS r FROM 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/timestamp.current-timestamp.toml#t002_types"]
+required = true
+
+[[obligation]]
+id = "bq.expressions.window-function-calls.referencing-a-named-window.t003"
+form = "bq.expressions.window-function-calls.referencing-a-named-window"
+kind = "type_combination"
+target = "STRING, INT64, INT64"
+note = "a named window with an explicitly ascending ORDER BY. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-function-calls.referencing-a-named-window.hand.toml#h001"]
 required = true
 
 [[obligation]]

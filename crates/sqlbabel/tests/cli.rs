@@ -1,5 +1,7 @@
 #[path = "cli/helpers.rs"]
 mod helpers;
+#[path = "cli/test_bigquery_convert.rs"]
+mod test_bigquery_convert;
 #[path = "cli/test_bigquery_zones.rs"]
 mod test_bigquery_zones;
 #[path = "cli/test_bind_check.rs"]

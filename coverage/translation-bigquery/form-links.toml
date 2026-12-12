@@ -1066,5 +1066,5 @@ constructs = ["clause:query_hint"]
 
 # Functions a case defines with CREATE FUNCTION or CREATE TABLE FUNCTION, called by their own names.
 [[no_form]]
-constructs = ["fn:TWICE", "fn:PLUS_ONE", "fn:ABOVE", "fn:MAIN.ABOVE", "fn:MAIN.TAGGED", "fn:MAIN.TWICE", "fn:S2.TWICE"]
+constructs = ["fn:TWICE", "fn:PLUS_ONE", "fn:ABOVE", "fn:MAIN.ABOVE", "fn:MAIN.TAGGED", "fn:MAIN.TWICE", "fn:S2.TWICE", "fn:S.F", "fn:S.TOTAL"]
 reason = "A call of a function the case defines names no built-in function form; the CREATE and DROP statements around it link to theirs."
