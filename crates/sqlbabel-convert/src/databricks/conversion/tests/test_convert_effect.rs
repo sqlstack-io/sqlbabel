@@ -487,11 +487,21 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no rule compares under the collation `UNICODE_CI`",
         },
         EffectTestCase {
-            description: "resetting a setting that changes results is refused",
+            description: "resetting a setting that changes how Databricks evaluates, never set, leaves the session at its start, so a later statement converts",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "RESET LEGACY_TIME_PARSER_POLICY",
+                "INSERT INTO t VALUES (1)",
+            ],
+            expected_statements: &["CHECKPOINT", "INSERT INTO \"t\" VALUES (1)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "resetting a setting no rule knows is refused",
             setup: &[],
-            statements: &["RESET ANSI_MODE"],
+            statements: &["RESET STORE_ASSIGNMENT_POLICY"],
             expected_statements: &[],
-            expected_refusal: "no rule converts resetting `ANSI_MODE`",
+            expected_refusal: "no rule converts resetting `STORE_ASSIGNMENT_POLICY`",
         },
         EffectTestCase {
             description: "a value Databricks may reject for an inert setting is refused, not dropped",
