@@ -1,6 +1,6 @@
 //! Session setting constants.
 
-use crate::databricks::conversion::models::InertValue;
+use crate::databricks::conversion::models::{InertValue, SearchPath};
 
 /// The settings that change only how the warehouse splits files, reuses cached results or labels queries, never a statement's result, so their SET and RESET change nothing on DuckDB: each with whether its value is a boolean.
 pub(crate) const INERT_SETTINGS: &[(&str, InertValue)] = &[
@@ -16,6 +16,19 @@ pub(crate) const EVALUATION_SETTINGS: &[(&str, Option<&str>)] = &[
     ("ANSI_MODE", Some("true")),
     ("LEGACY_TIME_PARSER_POLICY", None),
 ];
+/// The setting `SET PATH` sets.
+pub(crate) const PATH_SETTING: &str = "PATH";
+/// The search paths `SET PATH` may set, by the words naming them: the default path, and the system path of the built-in functions with or without the current schema after it.
+pub(crate) const SEARCH_PATHS: &[(&[&str], SearchPath)] = &[
+    (&["DEFAULT_PATH"], SearchPath::Default),
+    (&["SYSTEM_PATH"], SearchPath::System),
+    (
+        &["SYSTEM_PATH", "CURRENT_SCHEMA"],
+        SearchPath::SystemThenSchema,
+    ),
+];
+/// The statements a session under a search path other than the default may run, by the parser's node: an INSERT, and the session statements.
+pub(crate) const SEARCH_PATH_STATEMENTS: &[&str] = &["insert", "set_statement", "reset_statement"];
 /// The value `SET QUERY_TAGS['key'] = UNSET` gives to remove a tag.
 pub(crate) const UNSET_TAG: &str = "UNSET";
 /// The name a SET item has in `SET -v`, which lists every setting with its meaning.

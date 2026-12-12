@@ -1361,6 +1361,7 @@ dependencies = [
  "arrow",
  "clap",
  "duckdb",
+ "libm",
  "rayon",
  "serde",
  "serde_json",

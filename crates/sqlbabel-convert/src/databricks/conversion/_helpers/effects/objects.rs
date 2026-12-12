@@ -94,6 +94,14 @@ pub(crate) fn create_table(
                 format!("`{name}` is a shallow clone, which Unity Catalog does not replace"),
             ));
         }
+        Ok(existing) if replace && !existing.masks.is_empty() => {
+            return Err(refused(
+                "create_table",
+                format!(
+                    "`{name}` has a column mask, and no recording shows whether Databricks keeps it when the table is replaced"
+                ),
+            ));
+        }
         Ok(_) if replace => catalog.unviewed("create_table", None)?,
         Ok(_) => {
             return Err(refused(
@@ -167,10 +175,11 @@ pub(crate) fn create_table(
                 || source.defaults
                 || source.catalog_managed
                 || source.column_mapping
+                || !source.masks.is_empty()
             {
                 return Err(refused(
                     "create_table",
-                    "no rule shows which of the source's constraints, defaults, features and layout CLONE copies"
+                    "no rule shows which of the source's constraints, defaults, features, masks and layout CLONE copies"
                         .to_owned(),
                 ));
             }
@@ -195,10 +204,11 @@ pub(crate) fn create_table(
                 .iter()
                 .any(|column| column.not_null || column.default.is_some())
                 || !source.layout.is_empty()
+                || !source.masks.is_empty()
             {
                 return Err(refused(
                     "create_table",
-                    "no rule shows which of the source's constraints, defaults and layout LIKE copies"
+                    "no rule shows which of the source's constraints, defaults, masks and layout LIKE copies"
                         .to_owned(),
                 ));
             }
