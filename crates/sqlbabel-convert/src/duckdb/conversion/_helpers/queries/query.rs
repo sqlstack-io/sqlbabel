@@ -616,6 +616,11 @@ pub(crate) fn constant_relation(
                 structs.push((column.clone(), layout));
                 merges
             }
+            DuckdbType::List(element) | DuckdbType::Array { element, .. }
+                if element.get() == DuckdbType::Double =>
+            {
+                equal_but_signed(rows.iter().map(|row| row[index].constant.as_ref()))
+            }
             _ => false,
         };
         if merges {
@@ -669,6 +674,24 @@ fn mixed_zero_signs<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> b
 /// Whether BigQuery may merge the DOUBLE member at `position` of STRUCT column `index` of `rows` into one zero.
 fn member_merges(rows: &[Vec<Emitted>], index: usize, position: usize) -> bool {
     mixed_zero_signs(rows.iter().map(|row| struct_member(&row[index], position)))
+}
+
+/// Whether BigQuery may merge `values`, a list column's value in each row: every value that is not NULL equals the others, as BigQuery compares them, though their zeros' signs differ. BigQuery merges a column whose every row holds an equal constant.
+fn equal_but_signed<'a>(values: impl Iterator<Item = Option<&'a Constant>>) -> bool {
+    let mut known: Vec<&Constant> = Vec::new();
+    for value in values {
+        match value {
+            Some(Constant::Null) => {}
+            Some(value) => known.push(value),
+            None => return true,
+        }
+    }
+    let Some(first) = known.first() else {
+        return false;
+    };
+    let spelled = format!("{first:?}");
+    known.iter().all(|value| value == first)
+        && known.iter().any(|value| format!("{value:?}") != spelled)
 }
 
 /// The value of the member at `position` of the STRUCT `cell`: NULL where the STRUCT is NULL, and none where conversion does not know it.

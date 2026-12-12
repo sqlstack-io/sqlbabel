@@ -660,17 +660,22 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
         RefuseTestCase {
             description: "a set operation of a -0.0 literal and a 0.0 literal refuses, as BigQuery merges equal constants across UNION ALL branches",
             query: "SELECT CAST('-0' AS DOUBLE) AS r FROM input UNION ALL SELECT CAST(0 AS DOUBLE) FROM input",
-            expected_reason: "zeros of both signs",
+            expected_reason: "holding zeros of both signs",
         },
         RefuseTestCase {
             description: "a set operation of zeros computed from the input refuses, as BigQuery folds them to constants and merges them",
             query: "SELECT d * 0 AS r FROM input UNION ALL SELECT -(d * 0) FROM input",
-            expected_reason: "zeros of both signs",
+            expected_reason: "holding zeros of both signs",
+        },
+        RefuseTestCase {
+            description: "a set operation of lists of DOUBLEs refuses, as BigQuery merges equal list constants too",
+            query: "SELECT [CAST('-0' AS DOUBLE)] AS r FROM input UNION ALL SELECT [d * 0] FROM input",
+            expected_reason: "holding zeros of both signs",
         },
         RefuseTestCase {
             description: "a set operation of STRUCTs holding a DOUBLE refuses, as BigQuery merges equal STRUCT constants too",
             query: "SELECT {'a': CAST('-0' AS DOUBLE)} AS r FROM input UNION ALL SELECT {'a': d * 0} FROM input",
-            expected_reason: "zeros of both signs",
+            expected_reason: "holding zeros of both signs",
         },
     ];
     for test_case in test_cases {
@@ -695,17 +700,22 @@ fn given_rows_of_literals_all_zeros_of_both_signs_when_converted_then_they_are_r
         RefuseTestCase {
             description: "input fixture rows of -0.0 and 0.0 refuse",
             query: "WITH input AS (SELECT 1 AS ordinal, CAST('-0.0' AS DOUBLE) AS x1 UNION ALL SELECT 2, CAST('0.0' AS DOUBLE)) SELECT x1 AS r FROM input",
-            expected_reason: "zeros of both signs",
+            expected_reason: "holding zeros of both signs",
         },
         RefuseTestCase {
             description: "input fixture rows of STRUCTs whose DOUBLE member holds -0.0 and 0.0 refuse",
             query: "WITH input AS (SELECT 1 AS ordinal, {'a': CAST('-0.0' AS DOUBLE)} AS x1 UNION ALL SELECT 2, {'a': CAST('0.0' AS DOUBLE)}) SELECT x1 AS r FROM input",
-            expected_reason: "zeros of both signs",
+            expected_reason: "holding zeros of both signs",
+        },
+        RefuseTestCase {
+            description: "input fixture rows of lists [-0.0] and [0.0] refuse, as the lists are equal",
+            query: "WITH input AS (SELECT 1 AS ordinal, [CAST('-0.0' AS DOUBLE)] AS x1 UNION ALL SELECT 2, [CAST('0.0' AS DOUBLE)]) SELECT x1 AS r FROM input",
+            expected_reason: "holding zeros of both signs",
         },
         RefuseTestCase {
             description: "VALUES rows of 0.0, NULL and -0.0 refuse, as a NULL row does not keep the zeros apart",
             query: "SELECT r FROM (VALUES (CAST('0.0' AS DOUBLE)), (CAST(NULL AS DOUBLE)), (CAST('-0.0' AS DOUBLE))) AS v(r)",
-            expected_reason: "zeros of both signs",
+            expected_reason: "holding zeros of both signs",
         },
     ];
     for test_case in test_cases {
@@ -728,6 +738,11 @@ fn given_rows_of_zeros_of_both_signs_beside_another_value_when_converted_then_th
             description: "input fixture rows of -0.0, 0.0 and a third of another value convert, as BigQuery merges a column only where every row holds an equal constant",
             query: "WITH input AS (SELECT 1 AS ordinal, CAST('-0.0' AS DOUBLE) AS x1 UNION ALL SELECT 2, CAST('0.0' AS DOUBLE) UNION ALL SELECT 3, CAST('2.0' AS DOUBLE)) SELECT x1 AS r FROM input",
             expected_sql: "WITH input AS (SELECT 1 AS ordinal, CAST('-0' AS FLOAT64) AS x1 UNION ALL SELECT 2, 0.0 UNION ALL SELECT 3, 2.0) SELECT x1 AS r FROM input",
+        },
+        ConvertTestCase {
+            description: "input fixture rows of lists [-0.0] and [0.0, 1.0] convert, as the lists differ",
+            query: "WITH input AS (SELECT 1 AS ordinal, [CAST('-0.0' AS DOUBLE)] AS x1 UNION ALL SELECT 2, [CAST('0.0' AS DOUBLE), CAST('1.0' AS DOUBLE)]) SELECT x1 AS r FROM input",
+            expected_sql: "WITH input AS (SELECT 1 AS ordinal, [CAST('-0' AS FLOAT64)] AS x1 UNION ALL SELECT 2, [0.0, 1.0]) SELECT x1 AS r FROM input",
         },
         ConvertTestCase {
             description: "input fixture rows of STRUCTs whose DOUBLE member holds no zero, beside a NULL STRUCT, convert",
