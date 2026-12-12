@@ -1758,13 +1758,19 @@ pub const MATERIALIZED_STATEMENTS: &[&str] = &[
     "delete",
     "utility_statement",
 ];
-/// The utility statements that create, alter or refresh a materialized view.
+/// The utility statements that create, alter or refresh a materialized view, or create or alter a streaming table.
 pub const MATERIALIZED_VIEW_UTILITIES: &[&str] = &[
     "CREATE MATERIALIZED VIEW",
     REPLACE_MATERIALIZED_VIEW,
     ALTER_MATERIALIZED_VIEW,
     REFRESH_MATERIALIZED_VIEW,
+    CREATE_STREAMING_TABLE,
+    ALTER_STREAMING_TABLE,
 ];
+/// The utility statement creating a streaming table.
+pub const CREATE_STREAMING_TABLE: &str = "CREATE STREAMING TABLE";
+/// The utility statement altering a streaming table.
+pub const ALTER_STREAMING_TABLE: &str = "ALTER STREAMING TABLE";
 /// The utility statement replacing a materialized view.
 pub const REPLACE_MATERIALIZED_VIEW: &str = "CREATE OR REPLACE MATERIALIZED VIEW";
 /// The utility statement scheduling a materialized view.

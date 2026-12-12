@@ -241,6 +241,99 @@ fn given_column_masks_when_converted_then_reads_return_the_mask_or_are_refused()
             expected_statements: &[],
             expected_refusal: "masks and layout CLONE copies",
         },
+        EffectTestCase {
+            description: "a read of a materialized view's column after SET MASK reads the mask function's value",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE FUNCTION f1(b STRING) RETURNS STRING RETURN '***'",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a, b FROM t",
+            ],
+            statements: &[
+                "ALTER MATERIALIZED VIEW mv ALTER COLUMN b SET MASK f1",
+                "INSERT INTO log SELECT a, b FROM mv",
+            ],
+            expected_statements: &[
+                "CHECKPOINT",
+                "INSERT INTO \"log\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM (SELECT \"a\" AS \"a\", (CAST('***' AS VARCHAR)) AS \"b\" FROM \"mv\") AS \"mv\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a comment on a materialized view's column comments the column of the table DuckDB holds it as",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a, b FROM t",
+            ],
+            statements: &[
+                "ALTER MATERIALIZED VIEW mv ALTER COLUMN b COMMENT 'it\\'s c'",
+                "INSERT INTO log SELECT a, b FROM mv",
+            ],
+            expected_statements: &[
+                "COMMENT ON COLUMN \"mv\".\"b\" IS 'it''s c'",
+                "INSERT INTO \"log\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"mv\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a mask on a materialized view another one reads is refused, as no recording shows whether its refresh reads the mask",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f1(b STRING) RETURNS STRING RETURN '***'",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a, b FROM t",
+                "CREATE MATERIALIZED VIEW mv2 AS SELECT b FROM mv",
+            ],
+            statements: &["ALTER MATERIALIZED VIEW mv ALTER COLUMN b SET MASK f1"],
+            expected_statements: &[],
+            expected_refusal: "another materialized view reads `mv`",
+        },
+        EffectTestCase {
+            description: "REFRESH of a materialized view with a mask is refused, as no recording shows whether the mask survives it",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f1(b STRING) RETURNS STRING RETURN '***'",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a, b FROM t",
+            ],
+            statements: &[
+                "ALTER MATERIALIZED VIEW mv ALTER COLUMN b SET MASK f1",
+                "REFRESH MATERIALIZED VIEW mv",
+            ],
+            expected_statements: &[],
+            expected_refusal: "applies a column mask",
+        },
+        EffectTestCase {
+            description: "a mask on a materialized view's column by a function of another type is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE FUNCTION f2(a INT) RETURNS INT RETURN 0",
+                "CREATE MATERIALIZED VIEW mv AS SELECT a, b FROM t",
+            ],
+            statements: &["ALTER MATERIALIZED VIEW mv ALTER COLUMN b SET MASK f2"],
+            expected_statements: &[],
+            expected_refusal: "no rule masks a STRING column with `f2`",
+        },
+        EffectTestCase {
+            description: "a streaming table's column takes a mask, which later reads apply, and a comment",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+                "CREATE FUNCTION f1(b STRING) RETURNS STRING RETURN '***'",
+            ],
+            statements: &[
+                "CREATE STREAMING TABLE st AS SELECT a, b FROM STREAM(t)",
+                "ALTER STREAMING TABLE st ALTER COLUMN a COMMENT 'c'",
+                "ALTER STREAMING TABLE st ALTER COLUMN b SET MASK f1",
+                "INSERT INTO log SELECT a, b FROM st",
+            ],
+            expected_statements: &[
+                "CREATE TABLE \"st\" AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\"",
+                "COMMENT ON COLUMN \"st\".\"a\" IS 'c'",
+                "CHECKPOINT",
+                "INSERT INTO \"log\" SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM (SELECT \"a\" AS \"a\", (CAST('***' AS VARCHAR)) AS \"b\" FROM \"st\") AS \"st\"",
+            ],
+            expected_refusal: "",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case
