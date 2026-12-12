@@ -90,14 +90,14 @@ fn given_databricks_zone_functions_under_strict_when_running_then_only_zones_at_
         FlaggedColumnTestCase {
             description: "--strict refuses zone_rules, so a region name raises rather than read DuckDB's tz database release",
             sql: "SELECT to_utc_timestamp(t, z) AS r FROM VALUES (TIMESTAMP_NTZ'2024-01-01 00:00:00', 'UTC'), (TIMESTAMP_NTZ'2024-01-01 00:00:00', 'Asia/Tokyo') AS v(t, z)",
-            flags: &["--strict"],
+            flags: &["--strict", "--session", "TIMEZONE=Etc/UTC"],
             expected_value: None,
             expected_mention: "no rule reads this zone name as Databricks reads a zone",
         },
         FlaggedColumnTestCase {
             description: "--strict still converts a zone at offset zero",
             sql: "SELECT to_utc_timestamp(t, 'UTC') = TIMESTAMP'2024-01-01 00:00:00' AS r FROM VALUES (TIMESTAMP_NTZ'2024-01-01 00:00:00') AS v(t)",
-            flags: &["--strict"],
+            flags: &["--strict", "--session", "TIMEZONE=Etc/UTC"],
             expected_value: Some("Boolean(true)"),
             expected_mention: "",
         },
