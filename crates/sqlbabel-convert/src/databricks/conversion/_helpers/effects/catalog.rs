@@ -63,6 +63,8 @@ pub(crate) struct Relation {
     pub(crate) scheduled: bool,
     /// The materialized view's query as DuckDB SQL, which a refresh runs again.
     pub(crate) materialized_query: String,
+    /// Each masked column and the SQL function its `SET MASK` named, whose value every read of the column returns.
+    pub(crate) masks: Vec<(String, String)>,
 }
 
 /// A session variable the case declared: its name, type and default as DuckDB SQL of that type.
@@ -348,6 +350,22 @@ impl Catalog {
             .find(|schema| schema.name.eq_ignore_ascii_case(name))
     }
 
+    /// Whether a column mask names the SQL function `name`, compared without case.
+    pub(crate) fn masking(&self, name: &str) -> bool {
+        self.relations
+            .iter()
+            .flat_map(|relation| &relation.masks)
+            .any(|(_, function)| function.eq_ignore_ascii_case(name))
+    }
+
+    /// The table or view called `name`, compared without case, when it has a column mask.
+    pub(crate) fn masked(&self, name: &str) -> Option<&Relation> {
+        let name = self.resolved(name);
+        self.relations.iter().find(|relation| {
+            relation.name.eq_ignore_ascii_case(&name) && !relation.masks.is_empty()
+        })
+    }
+
     /// The SQL function called `name`, compared without case.
     pub(crate) fn function(&self, name: &str) -> Option<&Function> {
         self.functions
@@ -402,6 +420,14 @@ impl Relation {
         self.columns
             .iter()
             .any(|column| column.name.eq_ignore_ascii_case(name))
+    }
+
+    /// The SQL function masking the column called `name`, compared without case, `None` when it has no mask.
+    pub(crate) fn mask(&self, name: &str) -> Option<&str> {
+        self.masks
+            .iter()
+            .find(|(column, _)| column.eq_ignore_ascii_case(name))
+            .map(|(_, function)| function.as_str())
     }
 
     /// The column called `name`, compared without case.

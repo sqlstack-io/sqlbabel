@@ -71,6 +71,9 @@ pub(crate) fn create_function(
     comment_only(list(create, "options"))?;
     let temporary = flag(create, "temporary");
     let (replace, if_not_exists) = (flag(create, "or_replace"), flag(create, "if_not_exists"));
+    if replace && catalog.masking(&name) {
+        return Err(masking_refusal("create_function", &name));
+    }
     if let Some(existing) = catalog.function(&name) {
         match (existing.temporary == temporary, replace, if_not_exists) {
             (true, false, true) => return Ok(INERT_STATEMENT.to_owned()),
@@ -157,6 +160,9 @@ pub(crate) fn drop_function(
     catalog.outside_transaction("drop_function")?;
     let name = object_name(field(drop, "name"))?;
     unqualified(&name, "drop_function")?;
+    if catalog.masking(&name) {
+        return Err(masking_refusal("drop_function", &name));
+    }
     let if_exists = flag(drop, "if_exists");
     if !if_exists && catalog.function(&name).is_none() && !builtin(&name) {
         return Ok(missing_raise(&format!("the function `{name}`"), log));
@@ -612,6 +618,17 @@ fn call_body(
     }
 }
 
+/// The value of `function`, a one-parameter value function, for `argument`, an expression every read evaluates alike, such as a column: the body with the parameter replaced by the argument cast to its type, cast to the return type. A body reads nothing but its parameters, so the argument cannot name another thing in it.
+pub(crate) fn applied(function: &Function, argument: &Value) -> Option<Value> {
+    match (function.parameters.as_slice(), &function.returns) {
+        ([parameter], Returns::Value(_, type_node)) => {
+            let replacements = [(parameter.name.clone(), cast(argument, &parameter.type_node))];
+            Some(cast(&replaced(&function.body, &replacements), type_node))
+        }
+        _ => None,
+    }
+}
+
 /// `{"paren": CAST(node AS type)}`, which the converter reads as Databricks reads the cast.
 fn cast(node: &Value, type_node: &Value) -> Value {
     json!({ "paren": { "this": { "cast": { "this": node, "to": type_node } } } })
@@ -686,6 +703,14 @@ fn node_of(kind: &str, payload: Value) -> Value {
     let mut node = Map::new();
     node.insert(kind.to_owned(), payload);
     Value::Object(node)
+}
+
+/// The refusal of replacing or dropping `name` while a column mask names it, which no recording shows.
+fn masking_refusal(kind: &str, name: &str) -> Refusal {
+    refused(
+        kind,
+        format!("`{name}` masks a column, and no recording shows what Databricks does to the mask"),
+    )
 }
 
 /// A missing-rule refusal of a call of the SQL function `name`.

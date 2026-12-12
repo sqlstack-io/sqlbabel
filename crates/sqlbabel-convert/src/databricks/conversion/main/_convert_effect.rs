@@ -74,6 +74,18 @@ pub(crate) fn convert_effect(
                 .to_owned(),
         ));
     }
+    if probes.iter().any(|probe| {
+        probe
+            .table
+            .as_deref()
+            .and_then(|table| catalog.masked(table))
+            .is_some()
+    }) {
+        return Err(refused(
+            "probe",
+            "a probe reads a masked table, which no recording shows Databricks returning to the probe".to_owned(),
+        ));
+    }
     let home = catalog.position.is_some();
     let probes: Vec<String> = probes
         .iter()
