@@ -66,22 +66,26 @@ fn sessions(call: &Value, alias: Option<&Value>, cx: Context<'_>) -> Result<Sour
     if range_type.range_element().is_none() {
         return refuse("RANGE_SESSIONIZE sessionizes a RANGE column");
     }
-    let partitions: Option<Vec<String>> = match node_kind(partitions) {
+    let unpartitioned = || {
+        refuse(
+            "no rule partitions sessions by other than an array literal of the table's column names",
+        )
+    };
+    let names = match node_kind(partitions) {
         Some(("function", Value::Object(array)))
             if array.get("name").and_then(Value::as_str) == Some("ARRAY") =>
         {
             list(array, "args")
-                .iter()
-                .map(|name| column(text(name)).map(|(column, _)| quoted(column)))
-                .collect()
         }
-        _ => None,
+        _ => return unpartitioned(),
     };
-    let Some(partitions) = partitions else {
-        return refuse(
-            "no rule partitions sessions by other than an array literal of the table's column names",
-        );
-    };
+    let mut partitions: Vec<String> = Vec::new();
+    for name in names {
+        let Some((partition, _)) = column(text(name)) else {
+            return unpartitioned();
+        };
+        partitions.push(quoted(partition));
+    }
     let joins = match option.map(text) {
         None | Some(Some("MEETS")) => "<=",
         Some(Some("OVERLAPS")) => "<",
@@ -105,14 +109,12 @@ fn sessions(call: &Value, alias: Option<&Value>, cx: Context<'_>) -> Result<Sour
         .iter()
         .map(|(name, _)| quoted(name))
         .collect();
-    if let Some((taken, _)) = source.columns.iter().find(|(name, _)| {
-        HELPER_COLUMNS
-            .iter()
-            .any(|helper| helper.eq_ignore_ascii_case(name))
-    }) {
-        return refuse(&format!(
-            "no rule sessionizes a table with a column named `{taken}`, which the conversion's own columns would shadow"
-        ));
+    for helper in HELPER_COLUMNS {
+        if let Some((taken, _)) = column(Some(helper)) {
+            return refuse(&format!(
+                "no rule sessionizes a table with a column named `{taken}`, which the conversion's own columns would shadow"
+            ));
+        }
     }
     let session = by("\"session#\"");
     let unbounded = format!(

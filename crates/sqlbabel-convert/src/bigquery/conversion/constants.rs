@@ -714,3 +714,5 @@ pub const PERCENTILE_CONT_NAME: &str = "PERCENTILE_CONT";
 pub const SOUNDEX_LENGTH: usize = 4;
 /// FORMAT's flag padding a number with zeros, as its C flags write it.
 pub const ZERO_FLAG: &str = "0";
+/// Columns a query reads under names it need not write: an UNNEST's `WITH OFFSET` and RANGE_SESSIONIZE's session.
+pub const IMPLICIT_COLUMNS: [&str; 2] = ["offset", "session_range"];

@@ -323,15 +323,16 @@ fn within_limit(constant: &Option<Constant>, unit: &str, count: i64) -> bool {
     let Some(Constant::Range(Some(lo), Some(hi))) = constant else {
         return false;
     };
-    let year = |text: &str| text.split('-').next()?.parse::<i128>().ok();
+    let year = |text: &str| text.split('-').next().unwrap_or_default().parse::<i128>();
+    let (Ok(lo), Ok(hi)) = (year(lo), year(hi)) else {
+        return false;
+    };
     let per_year: i128 = match unit {
         "month" => 12,
         "day" => 366,
         _ => 366 * i128::from(MICROS_PER_DAY),
     };
-    year(lo).zip(year(hi)).is_some_and(|(lo, hi)| {
-        (hi - lo + 2) * per_year < i128::from(RANGE_ARRAY_LIMIT) * i128::from(count)
-    })
+    (hi - lo + 2) * per_year < i128::from(RANGE_ARRAY_LIMIT) * i128::from(count)
 }
 
 /// The unit `date_diff` counts a step in, how many of it the step is, and the step as a DuckDB interval: months or days for a DATE range, months or microseconds for a DATETIME one, microseconds for a TIMESTAMP one, a day of a timestamp being 24 hours as BigQuery adds it. `None` for a step of several parts, of none, or of a part the range's type does not take.

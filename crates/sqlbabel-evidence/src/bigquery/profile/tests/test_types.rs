@@ -46,3 +46,19 @@ pub(crate) struct EffectScopeTestCase {
     pub(crate) statements: &'static [&'static str],
     pub(crate) expected_problem: Option<&'static str>,
 }
+
+/// `RANGE` cells of a column recorded as `type_name`, the type its bounds read as, and each row's bounds as text: `None` for a NULL range, a NULL bound for an unbounded end.
+pub(crate) struct RangeCellsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_name: &'static str,
+    pub(crate) cells: &'static [Option<&'static str>],
+    pub(crate) expected_bound_type: DataType,
+    pub(crate) expected_rows: &'static [Option<(Option<&'static str>, Option<&'static str>)>],
+}
+
+/// A recorded column type, and the type its values are compared as.
+pub(crate) struct ComparedTypeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_name: &'static str,
+    pub(crate) expected_type: &'static str,
+}
