@@ -59,6 +59,8 @@ pub(crate) struct Relation {
     pub(crate) temporary: bool,
     /// Whether it is a materialized view, held as a DuckDB table of the rows its query returned when created.
     pub(crate) materialized: bool,
+    /// Whether the materialized view is a streaming table, held as the rows its first build read from its streams.
+    pub(crate) streaming: bool,
     /// Whether the materialized view has a refresh schedule.
     pub(crate) scheduled: bool,
     /// The materialized view's query as DuckDB SQL, which a refresh runs again.

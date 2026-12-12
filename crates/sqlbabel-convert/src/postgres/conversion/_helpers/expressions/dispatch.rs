@@ -36,11 +36,33 @@ use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::postgres::conversion::constants::{AT_LOCAL_FUNCTION, COLUMN_RULE};
+use crate::postgres::conversion::constants::{
+    AT_LOCAL_FUNCTION, COLUMN_RULE, SESSION_ZONE_DIVERGENCE,
+};
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
-/// `node` as DuckDB SQL with its PostgreSQL type, or the refusal of the first unhandled part.
+/// `node` as DuckDB SQL with its PostgreSQL type, or the refusal of the first unhandled part. A value of a type the session time zone writes or reads relies on both sessions running in UTC.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let emitted = converted(node, site)?;
+    if emitted.data_type.is_zoned() {
+        let construct = match node_kind(node) {
+            Some(("function", call)) => format!(
+                "fn:{}",
+                call.get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_ascii_uppercase()
+            ),
+            Some((kind, _)) => format!("node:{kind}"),
+            None => "node:expression".to_owned(),
+        };
+        site.log.divergence(SESSION_ZONE_DIVERGENCE, &construct);
+    }
+    Ok(emitted)
+}
+
+/// `node` as DuckDB SQL with its PostgreSQL type, by the rule for its kind.
+fn converted(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     if let Some(plain) = plain_spelling(node, site.scope)? {
         return expression(&plain, site);
     }

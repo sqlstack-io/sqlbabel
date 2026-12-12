@@ -107,6 +107,7 @@ pub(crate) fn search(
             DatabricksType::Array(_)
             | DatabricksType::Map(..)
             | DatabricksType::Struct(_)
+            | DatabricksType::StructArray(_)
             | DatabricksType::Variant => {
                 return Err(refusal(
                     "of an array, map, struct or VARIANT, whose strings it searches",
@@ -513,6 +514,7 @@ fn concat_ws(values: &[Emitted]) -> Option<Emitted> {
             DatabricksType::Array(_)
             | DatabricksType::Map(..)
             | DatabricksType::Struct(_)
+            | DatabricksType::StructArray(_)
             | DatabricksType::Variant => None,
             _ => cast_value(value, DatabricksType::String),
         })

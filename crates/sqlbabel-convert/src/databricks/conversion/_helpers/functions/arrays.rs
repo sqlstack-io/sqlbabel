@@ -4,12 +4,13 @@ use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use crate::databricks::conversion::_helpers::functions::structs::interned;
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
     ARRAY_LENGTH_ERROR, ARRAY_LENGTH_LIMIT, JOINED, LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL,
     SEQUENCE_SPAN_ERROR, SEQUENCE_STEP_ERROR,
 };
-use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, StructField};
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 /// The rewrite of the array function `name`, `None` when no rewrite handles it.
@@ -40,8 +41,18 @@ pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
     Some(rewrite)
 }
 
-/// `array(a, b, ...)`: a DuckDB list of the arguments' common type; `array()` holds VOID.
+/// `array(a, b, ...)`: a DuckDB list of the arguments' common type; `array()` holds VOID, and structs widen field by field.
 fn construct(values: &[Emitted]) -> Option<Emitted> {
+    if let Some(fields) = common_struct(values) {
+        let items: Vec<String> = values
+            .iter()
+            .map(|value| as_type(value, DatabricksType::Struct(fields)))
+            .collect();
+        return Some(typed(
+            format!("[{}]", items.join(", ")),
+            DatabricksType::struct_array(fields)?,
+        ));
+    }
     let element = Element::of(common_type(values)?)?;
     let items: Vec<String> = values
         .iter()
@@ -51,6 +62,33 @@ fn construct(values: &[Emitted]) -> Option<Emitted> {
         format!("[{}]", items.join(", ")),
         DatabricksType::Array(element),
     ))
+}
+
+/// The struct that structs of the same field names and NULLs widen to, each field to its values' common type, as Databricks types an array of them; `None` without a struct or with any other value.
+fn common_struct(values: &[Emitted]) -> Option<&'static [StructField]> {
+    let mut shapes: Vec<&'static [StructField]> = Vec::new();
+    for value in values {
+        match value.data_type {
+            DatabricksType::Struct(fields) => shapes.push(fields),
+            DatabricksType::Null => {}
+            _ => return None,
+        }
+    }
+    let (first, rest) = shapes.split_first()?;
+    let names = |fields: &[StructField]| fields.iter().map(|field| field.name).collect::<Vec<_>>();
+    if rest.iter().any(|fields| names(fields) != names(first)) {
+        return None;
+    }
+    let mut widened: Vec<(String, DatabricksType)> = Vec::new();
+    for (position, field) in first.iter().enumerate() {
+        let members: Vec<Emitted> = shapes
+            .iter()
+            .filter_map(|fields| fields.get(position))
+            .map(|member| typed(String::new(), member.data_type))
+            .collect();
+        widened.push((field.name.to_owned(), common_type(&members)?));
+    }
+    Some(interned(&widened))
 }
 
 /// `SIZE`, `CARDINALITY` and `ARRAY_SIZE`: the element or entry count as INT, NULL for a NULL array or map.

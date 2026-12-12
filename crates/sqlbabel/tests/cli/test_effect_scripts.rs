@@ -1,0 +1,126 @@
+//! BigQuery and DuckDB DDL, DML and transaction scripts converted by `sqlbabel convert` with the effect rules.
+
+use crate::helpers::{convert_streams, script_rows};
+use crate::test_types::{ScriptTestCase, ZoneScriptTestCase};
+
+#[test]
+fn given_a_bigquery_script_of_ddl_dml_and_session_statements_when_converted_and_run_on_duckdb_then_the_tables_hold_what_bigquery_leaves()
+ {
+    let tables =
+        "(SELECT table_name FROM information_schema.tables WHERE table_schema = 's' ORDER BY 1)";
+    let test_cases = [
+        ZoneScriptTestCase {
+            description: "CREATE SCHEMA and CREATE TABLE make the table",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); CREATE TABLE s.u (x INT64)",
+            table: tables,
+            expected_rows: &["t", "u"],
+        },
+        ZoneScriptTestCase {
+            description: "ALTER TABLE adds a column the next INSERT fills",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64); ALTER TABLE s.t ADD COLUMN y STRING; INSERT INTO s.t VALUES (1, 'a')",
+            table: "s.t",
+            expected_rows: &["1|a"],
+        },
+        ZoneScriptTestCase {
+            description: "DROP TABLE removes the table",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64); CREATE TABLE s.u (x INT64); DROP TABLE s.u",
+            table: tables,
+            expected_rows: &["t"],
+        },
+        ZoneScriptTestCase {
+            description: "INSERT then UPDATE",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); INSERT INTO s.t VALUES (1, 'a'), (2, 'b'); UPDATE s.t SET y = 'c' WHERE x = 2",
+            table: "(SELECT * FROM s.t ORDER BY x)",
+            expected_rows: &["1|a", "2|c"],
+        },
+        ZoneScriptTestCase {
+            description: "INSERT then DELETE",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); INSERT INTO s.t VALUES (1, 'a'), (2, 'b'); DELETE FROM s.t WHERE x = 1",
+            table: "s.t",
+            expected_rows: &["2|b"],
+        },
+        ZoneScriptTestCase {
+            description: "MERGE inserts the unmatched source row",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); CREATE TABLE s.u (x INT64, y STRING); INSERT INTO s.t VALUES (1, 'a'); INSERT INTO s.u VALUES (1, 'z'), (3, 'c'); MERGE s.t USING s.u ON t.x = u.x WHEN NOT MATCHED THEN INSERT ROW",
+            table: "(SELECT * FROM s.t ORDER BY x)",
+            expected_rows: &["1|a", "3|c"],
+        },
+        ZoneScriptTestCase {
+            description: "a committed transaction keeps its INSERT",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); BEGIN TRANSACTION; INSERT INTO s.t VALUES (1, 'a'); COMMIT TRANSACTION",
+            table: "s.t",
+            expected_rows: &["1|a"],
+        },
+        ZoneScriptTestCase {
+            description: "a rolled-back transaction undoes its INSERT",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INT64, y STRING); INSERT INTO s.t VALUES (1, 'a'); BEGIN TRANSACTION; INSERT INTO s.t VALUES (2, 'b'); ROLLBACK TRANSACTION",
+            table: "s.t",
+            expected_rows: &["1|a"],
+        },
+    ];
+    for test_case in test_cases {
+        let rows = script_rows("bigquery", test_case.sql, test_case.table);
+
+        assert_eq!(
+            rows.as_deref(),
+            Ok(test_case
+                .expected_rows
+                .iter()
+                .map(|row| (*row).to_owned())
+                .collect::<Vec<_>>()
+                .as_slice()),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_duckdb_script_of_statements_when_converting_for_bigquery_then_each_reads_what_the_ones_before_it_defined()
+ {
+    let test_cases = [
+        ScriptTestCase {
+            description: "a duckdb schema and table created, then rows inserted, updated and deleted, for BigQuery",
+            dialect: "duckdb",
+            sql: "CREATE SCHEMA s; CREATE TABLE s.t (x INTEGER, y VARCHAR); INSERT INTO s.t VALUES (1, 'a'), (2, 'b'); UPDATE s.t SET y = 'c' WHERE x = 2; DELETE FROM s.t WHERE x = 1",
+            expected_stdout: "CREATE SCHEMA s;\nCREATE TABLE s.t (x INT64, y STRING);\nINSERT INTO s.t VALUES (1, 'a'), (2, 'b');\nUPDATE s.t SET y = 'c' WHERE x = 2;\nDELETE FROM s.t WHERE x = 1\n",
+            expected_mention: "sqlbabel convert: done, converted\n",
+        },
+        ScriptTestCase {
+            description: "a duckdb view created and dropped, then a table truncated, for BigQuery",
+            dialect: "duckdb",
+            sql: "CREATE TABLE t (x INTEGER); CREATE VIEW v AS SELECT x FROM t; DROP VIEW v; TRUNCATE t",
+            expected_stdout: "CREATE TABLE main.t (x INT64);\nCREATE VIEW main.v AS SELECT x FROM main.t;\nDROP VIEW main.v;\nTRUNCATE TABLE main.t\n",
+            expected_mention: "sqlbabel convert: done, converted\n",
+        },
+        ScriptTestCase {
+            description: "one duckdb CREATE TABLE, for BigQuery",
+            dialect: "duckdb",
+            sql: "CREATE TABLE t (x INTEGER)",
+            expected_stdout: "CREATE TABLE main.t (x INT64)\n",
+            expected_mention: "sqlbabel convert: done, converted\n",
+        },
+    ];
+    for test_case in test_cases {
+        let (stdout, stderr) = convert_streams(
+            test_case.sql,
+            &[
+                "--no-config",
+                "--dialect",
+                test_case.dialect,
+                "--target",
+                "bigquery",
+            ],
+        );
+        assert_eq!(
+            stdout, test_case.expected_stdout,
+            "{}",
+            test_case.description
+        );
+        assert!(
+            stderr.contains(test_case.expected_mention),
+            "{}: {stderr}",
+            test_case.description
+        );
+    }
+}

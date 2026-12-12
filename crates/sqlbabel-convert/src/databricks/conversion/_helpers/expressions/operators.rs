@@ -700,8 +700,7 @@ pub(crate) fn comparable(left: &Emitted, right: &Emitted) -> Option<(String, Str
     use DatabricksType as T;
     let exact = |data_type: T| data_type.is_integral() || matches!(data_type, T::Decimal { .. });
     match (left.data_type, right.data_type) {
-        (T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant, _)
-        | (_, T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant) => None,
+        (nested, _) | (_, nested) if nested.is_nested() => None,
         (T::LowerCaseString, _) | (_, T::LowerCaseString) => None,
         (T::CalendarInterval, _) | (_, T::CalendarInterval) => None,
         (shape, _) | (_, shape) if shape.is_shape() => None,

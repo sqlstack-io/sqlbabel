@@ -33,15 +33,20 @@ pub(crate) fn struct_rewrite(name: &str) -> Option<Rewrite> {
     }
 }
 
-/// The STRUCT type of `fields` in order; each distinct shape is interned once for the process.
+/// The STRUCT type of `fields` in order.
 pub(crate) fn struct_type(fields: &[(String, DatabricksType)]) -> DatabricksType {
+    DatabricksType::Struct(interned(fields))
+}
+
+/// `fields` in order as a struct's fields; each distinct shape is interned once for the process.
+pub(crate) fn interned(fields: &[(String, DatabricksType)]) -> &'static [StructField] {
     type Shapes = HashMap<Vec<(String, DatabricksType)>, &'static [StructField]>;
     static SHAPES: OnceLock<Mutex<Shapes>> = OnceLock::new();
     let mut shapes = SHAPES
         .get_or_init(Mutex::default)
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
-    let interned: &'static [StructField] = shapes.entry(fields.to_vec()).or_insert_with(|| {
+    shapes.entry(fields.to_vec()).or_insert_with(|| {
         let leaked: Vec<StructField> = fields
             .iter()
             .map(|(name, data_type)| StructField {
@@ -50,8 +55,7 @@ pub(crate) fn struct_type(fields: &[(String, DatabricksType)]) -> DatabricksType
             })
             .collect();
         Box::leak(leaked.into_boxed_slice())
-    });
-    DatabricksType::Struct(interned)
+    })
 }
 
 /// Whether DuckDB writes a field of `data_type` as Databricks writes it inside a struct.

@@ -613,6 +613,7 @@ fn keys(over: &serde_json::Map<String, Value>, site: Site<'_>) -> Result<String,
             DatabricksType::Array(_)
                 | DatabricksType::Map(..)
                 | DatabricksType::Struct(_)
+                | DatabricksType::StructArray(_)
                 | DatabricksType::Variant
                 | DatabricksType::Float
                 | DatabricksType::Double

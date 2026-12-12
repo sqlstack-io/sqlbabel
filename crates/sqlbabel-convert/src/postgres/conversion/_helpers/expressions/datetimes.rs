@@ -25,10 +25,10 @@ use crate::postgres::conversion::constants::{
     MINUTES_PER_HOUR, MONTH_STRIDE_ERROR, NAN_TIMESTAMP_ERROR, NEVER_IN_RANGE, OFFSET_TEXT,
     ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT, PLAIN_INTERVAL_TEXT, PLAIN_TIME_TEXT,
     PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT, PLAIN_TIMETZ_TEXT, POSTGRES_EPOCH_SECONDS,
-    POSTGRES_EPOCH_TEXT, SECONDS_FIELD, SECONDS_PER_DAY, SECONDS_PER_MINUTE, STRIDE_ERROR,
-    TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR, TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS,
-    UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR, UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE,
-    YEAR_DIGITS, ZONE_NAME_TEXT,
+    POSTGRES_EPOCH_TEXT, SECONDS_FIELD, SECONDS_PER_DAY, SECONDS_PER_MINUTE,
+    SESSION_ZONE_DIVERGENCE, STRIDE_ERROR, TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR,
+    TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS, UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR,
+    UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE, YEAR_DIGITS, ZONE_NAME_TEXT,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
@@ -1053,6 +1053,9 @@ fn age(args: &[Emitted], site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
         values.push(read);
     }
     let _rule = site.log.rule(DATETIME_RULE);
+    if let [_] = values.as_slice() {
+        site.log.divergence(SESSION_ZONE_DIVERGENCE, "fn:AGE");
+    }
     let call = match values.as_slice() {
         [(b, _)] if to == T::Timestamp => format!("age({b})"),
         [(b, _)] => format!(
@@ -1091,6 +1094,10 @@ fn finite_literal(sql: &str, to: PostgresType) -> bool {
 
 /// `current_date`, `current_timestamp`, `localtimestamp`, `localtime` or `current_time` written without parentheses, or `now()`, `transaction_timestamp()` or `statement_timestamp()`: the start of the transaction in the session's zone, as the DuckDB calls in `CLOCK_CALLS` and its `now()` read it. `statement_timestamp()` is the statement's start, the same instant while each statement commits alone; an effect statement inside an explicit transaction that calls it is refused before it reaches here.
 pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal> {
+    site.log.divergence(
+        SESSION_ZONE_DIVERGENCE,
+        &format!("fn:{}", name.to_ascii_uppercase()),
+    );
     let data_type = match name {
         "current_date" => PostgresType::Date,
         "current_timestamp" => PostgresType::Timestamptz,
@@ -1144,6 +1151,10 @@ pub(crate) fn rounded_clock_value(
         ));
     };
     let _rule = site.log.rule(DATETIME_RULE);
+    site.log.divergence(
+        SESSION_ZONE_DIVERGENCE,
+        &format!("fn:{}", name.to_ascii_uppercase()),
+    );
     if let PostgresType::Time | PostgresType::Timetz = data_type {
         let stamp = rounded_timestamp(
             clock_call("localtimestamp"),

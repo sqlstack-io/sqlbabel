@@ -28,7 +28,7 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
             expected_sql: &[
                 "WHEN (geo_source = '' OR (NOT regexp_matches(geo_source, '^\\s') AND NOT regexp_matches(upper(geo_source), '^(POINT|",
                 "THEN CAST(error('argument rejected: the text is no WKT shape') AS GEOMETRY)",
-                "regexp_replace(geo_source, ' *([(),]) *', '\\1', 'g') = replace(replace(ST_AsText(TRY_CAST(geo_source AS GEOMETRY)), ', ', ','), ' (', '(')",
+                "upper(regexp_replace(regexp_replace(geo_source, ' +', ' ', 'g'), ' *([(),]) *', '\\1', 'g')) = replace(replace(ST_AsText(TRY_CAST(geo_source AS GEOMETRY)), ', ', ','), ' (', '(')",
                 "error('no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value')",
             ],
             expected_types: &[DatabricksType::Geometry(Some(0))],
@@ -55,7 +55,7 @@ fn given_geometry_functions_when_converted_then_duckdb_reads_and_writes_the_reco
             query: "SELECT st_geogfromwkb(b) AS w, st_geogfromgeojson(s) AS j, to_geography(s) AS t, try_to_geography(b) AS y FROM input",
             expected_sql: &[
                 "ST_AsWKB(TRY(ST_GeomFromWKB(geo_source))) = geo_source",
-                "error('no recording shows how Databricks returns a GEOMETRY or GEOGRAPHY value')",
+                "'SRID=4326;' || replace(replace(ST_AsText(",
                 "abs(CAST(geo_coordinate AS DOUBLE)) > CASE WHEN geo_position % 2 = 1 THEN 180 ELSE 90 END",
             ],
             expected_types: &[

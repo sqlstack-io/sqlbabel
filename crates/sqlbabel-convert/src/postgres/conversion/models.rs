@@ -592,6 +592,17 @@ impl PostgresType {
         matches!(self, Self::Date | Self::Timestamp | Self::Timestamptz)
     }
 
+    /// Whether the type holds an instant or an offset the session time zone writes or reads: `timestamptz`, `timetz` or a range of `timestamptz`.
+    pub fn is_zoned(self) -> bool {
+        matches!(
+            self,
+            Self::Timestamptz
+                | Self::Timetz
+                | Self::Range(Subtype::Tstz)
+                | Self::Multirange(Subtype::Tstz)
+        )
+    }
+
     /// Whether the type is a float.
     pub fn is_float(self) -> bool {
         matches!(self, Self::Real | Self::Double)
