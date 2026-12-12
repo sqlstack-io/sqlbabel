@@ -432,6 +432,7 @@ fn ctes_reach(
                 });
                 visit(cte, &own)
             }
+            false if reads_own => visit(cte, &without(&reach, &name)),
             false => visit(cte, &reach),
         };
         query.faulted = faulted;
@@ -453,6 +454,15 @@ fn reads_itself(cte: &Cte, name: &str, context: LineageContext<'_>) -> bool {
         }
         _ => false,
     })
+}
+
+/// `reach` without the CTEs named `name`, which a CTE reading itself hides from its own body.
+fn without(reach: &[NamedQuery], name: &str) -> Vec<NamedQuery> {
+    reach
+        .iter()
+        .filter(|named| named.key != name)
+        .cloned()
+        .collect()
 }
 
 /// A recursive CTE: its anchor, then each iteration merged in; DuckDB keeps the anchor's types.
@@ -480,7 +490,7 @@ fn recursive_query(
         .map(|column| column.lineage.data_type.clone())
         .collect();
     for _ in 0..RECURSION_LIMIT {
-        let mut iteration: Vec<NamedQuery> = reach.to_vec();
+        let mut iteration: Vec<NamedQuery> = without(reach, name);
         iteration.push(NamedQuery {
             key: name.to_owned(),
             query: current.clone(),

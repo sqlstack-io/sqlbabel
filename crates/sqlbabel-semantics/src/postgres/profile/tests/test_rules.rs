@@ -555,6 +555,26 @@ fn given_a_neighbour_postgres_18_6_accepts_when_checking_then_no_rule_is_found()
             sql: "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) CYCLE n SET is_cycle USING path SELECT is_cycle, path FROM r",
             expected_code: None,
         },
+        RefusalTestCase {
+            description: "an unmodeled output under a cast, which keeps its own name (18.6: accepted, named timezone)",
+            sql: "SELECT timezone FROM (SELECT (now() AT TIME ZONE 'UTC')::text) s",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "an unmodeled output as CASE's ELSE, which names the CASE (18.6: accepted, named timezone)",
+            sql: "SELECT timezone FROM (SELECT CASE WHEN true THEN null ELSE now() AT TIME ZONE 'UTC' END) s",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "an unmodeled output of a scalar sub-select, which names it (18.6: accepted, named timezone)",
+            sql: "SELECT timezone FROM (SELECT (SELECT now() AT TIME ZONE 'UTC')) s",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "a recursive CTE reading itself, not the outer CTE of its name (18.6: accepted)",
+            sql: "WITH c AS (SELECT 1 a) SELECT * FROM (WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM c WHERE n<3) SELECT * FROM c) s",
+            expected_code: None,
+        },
     ];
     for test_case in test_cases {
         assert_eq!(

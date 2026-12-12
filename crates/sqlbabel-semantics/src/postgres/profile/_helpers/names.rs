@@ -147,7 +147,10 @@ fn first_output(query: &Expression) -> (Strength, String) {
     match query {
         Expression::Select(select) => match select.expressions.first() {
             Some(Expression::Alias(alias)) => named(&alias.alias.name),
-            Some(first) => (Strength::Named, postgres_name(first)),
+            Some(first) => match figured(first) {
+                unmodeled @ (Strength::Unmodeled, _) => unmodeled,
+                _ => (Strength::Named, postgres_name(first)),
+            },
             None => (Strength::None, String::new()),
         },
         Expression::Union(node) => first_output(&node.left),
@@ -182,11 +185,11 @@ fn figured(expression: &Expression) -> (Strength, String) {
             (Strength::Named, function_name(&function.name, false))
         }
         Expression::Cast(cast) => match figured(&cast.this) {
-            found @ (Strength::Named, _) => found,
+            found @ (Strength::Named | Strength::Unmodeled, _) => found,
             other => type_name(&cast.to).map_or(other, |name| (Strength::TypeName, name)),
         },
         Expression::Case(case) => match case.else_.as_ref().map(figured) {
-            Some(found @ (Strength::Named, _)) => found,
+            Some(found @ (Strength::Named | Strength::Unmodeled, _)) => found,
             _ => (Strength::TypeName, "case".to_owned()),
         },
         Expression::Subquery(subquery) => first_output(&subquery.this),
