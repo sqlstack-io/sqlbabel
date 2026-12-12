@@ -445,6 +445,39 @@ cases = ["cases/translation/transaction_session/drop-variable.toml#e002"]
 required = true
 
 [[obligation]]
+id = "db.transaction_session.legacy-time-parser-policy.t005"
+form = "db.transaction_session.legacy-time-parser-policy"
+kind = "effect"
+target = "no input"
+note = "After RESET, the session-start policy reads a single-digit month and day under a two-digit pattern and raises, so the INSERT adds no row: [CANNOT_PARSE_TIMESTAMP] Text '2026-1-5' could not be parsed at index 5 (SQLSTATE 22007), the CORRECTED policy's error. It reads the workspace's default policy, CORRECTED, as session_defaults.json records it. Hand-written for session 13."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/legacy-time-parser-policy.s13.hand.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.legacy-time-parser-policy.t006"
+form = "db.transaction_session.legacy-time-parser-policy"
+kind = "effect"
+target = "no input"
+note = "Under the LEGACY policy, a statement that reads no time pattern stores what it stores under any policy. Hand-written for session 13."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/legacy-time-parser-policy.s13.hand.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.legacy-time-parser-policy.t007"
+form = "db.transaction_session.legacy-time-parser-policy"
+kind = "effect"
+target = "no input"
+note = "Under the LEGACY policy, 29 February 1500 reads by the hybrid Julian calendar, where 1500 is a leap year. Hand-written for session 13."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/legacy-time-parser-policy.s13.hand.toml#e003"]
+required = true
+
+[[obligation]]
 id = "db.transaction_session.legacy-time-parser-policy.t001"
 form = "db.transaction_session.legacy-time-parser-policy"
 kind = "effect"

@@ -434,6 +434,28 @@ cases = ["cases/translation/expressions/json-path.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.expressions.lambda-functions.t001"
+form = "db.expressions.lambda-functions"
+kind = "type_combination"
+target = "ARRAY<INT>, INT"
+note = "Lambda functions with one bare parameter, with two parenthesized parameters reading the element index, and reading a column of the outer query, over arrays with a NULL element, an empty array and a NULL array. Hand-written for session 13."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lambda-functions.s13.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.lambda-functions.t002"
+form = "db.expressions.lambda-functions"
+kind = "type_combination"
+target = "ARRAY<INT>"
+note = "A lambda function nested in another reading the outer lambda's parameter, a finish lambda, and a lambda returning BOOLEAN, over arrays with a NULL element, an empty array and a NULL array. Hand-written for session 13."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/lambda-functions.s13.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.expressions.map-type.t001"
 form = "db.expressions.map-type"
 kind = "type_combination"
