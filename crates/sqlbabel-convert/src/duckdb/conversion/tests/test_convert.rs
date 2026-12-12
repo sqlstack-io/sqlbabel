@@ -718,6 +718,11 @@ fn given_rows_of_literals_when_converted_then_they_read_as_unnest_of_structs_whi
             expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, [CAST('-0' AS FLOAT64)] AS x1), STRUCT(2, [0.0])])) SELECT x1 AS r FROM input",
         },
         ConvertTestCase {
+            description: "input fixture rows of lists [-0.0, NaN] and [0.0, NaN]",
+            query: "WITH input AS (SELECT 1 AS ordinal, [CAST('-0.0' AS DOUBLE), CAST('nan' AS DOUBLE)] AS x1 UNION ALL SELECT 2, [CAST('0.0' AS DOUBLE), CAST('nan' AS DOUBLE)]) SELECT x1 AS r FROM input",
+            expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, [CAST('-0' AS FLOAT64), CAST('nan' AS FLOAT64)] AS x1), STRUCT(2, [0.0, CAST('nan' AS FLOAT64)])])) SELECT x1 AS r FROM input",
+        },
+        ConvertTestCase {
             description: "zeros computed from input fixture rows of 1.5 and -1.5, which BigQuery would fold in each UNION ALL branch and merge",
             query: "WITH input AS (SELECT 1 AS ordinal, CAST(1.5 AS DOUBLE) AS x1 UNION ALL SELECT 2, CAST(-1.5 AS DOUBLE)) SELECT x1 * 0 AS r FROM input",
             expected_sql: "WITH input AS (SELECT * FROM UNNEST([STRUCT(1 AS ordinal, 1.5 AS x1), STRUCT(2, -1.5)])) SELECT x1 * 0.0 AS r FROM input",
