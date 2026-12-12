@@ -374,22 +374,6 @@ pub const VARIANT_EXPLODE_NAME: &str = "VARIANT_EXPLODE";
 pub const VARIANT_EXPLODE_OUTER_NAME: &str = "VARIANT_EXPLODE_OUTER";
 /// What VARIANT_GET raises for a value it cannot cast to the type asked for.
 pub const VARIANT_CAST_ERROR: &str = "the variant value cannot be cast to the type asked for";
-/// FROM_JSON, which reads JSON text into a struct of a literal schema.
-pub const FROM_JSON_NAME: &str = "FROM_JSON";
-/// TO_JSON, which writes a struct, array, map or VARIANT as JSON text.
-pub const TO_JSON_NAME: &str = "TO_JSON";
-/// SCHEMA_OF_JSON, the schema Databricks infers from JSON text.
-pub const SCHEMA_OF_JSON_NAME: &str = "SCHEMA_OF_JSON";
-/// FROM_CSV, which reads CSV text into a struct of a literal schema.
-pub const FROM_CSV_NAME: &str = "FROM_CSV";
-/// TO_CSV, which writes a struct as one CSV line.
-pub const TO_CSV_NAME: &str = "TO_CSV";
-/// SCHEMA_OF_CSV, the schema Databricks infers from a literal CSV line.
-pub const SCHEMA_OF_CSV_NAME: &str = "SCHEMA_OF_CSV";
-/// SCHEMA_OF_AVRO, the type Databricks names for a literal Avro schema.
-pub const SCHEMA_OF_AVRO_NAME: &str = "SCHEMA_OF_AVRO";
-/// TO_XML, which writes a struct or VARIANT as XML text.
-pub const TO_XML_NAME: &str = "TO_XML";
 /// The lambda parameter binding a document's text once.
 pub const LAMBDA_TEXT: &str = "document_text";
 /// The lambda parameter binding a JSON document once.

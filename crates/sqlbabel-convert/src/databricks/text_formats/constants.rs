@@ -103,3 +103,19 @@ pub(crate) const DOCUMENT_RECORDING_ERROR: &str =
 pub(crate) const JAVA_ISO_MILLIS: &str = "%Y-%m-%dT%H:%M:%S.%g";
 /// The largest DECIMAL scale, six, whose Java BigDecimal text is never scientific, so DuckDB's text of it is Java's.
 pub(crate) const JAVA_PLAIN_DECIMAL_SCALE: u8 = 6;
+/// FROM_JSON, which reads JSON text into a struct of a literal schema.
+pub(crate) const FROM_JSON_NAME: &str = "FROM_JSON";
+/// TO_JSON, which writes a struct, array, map or VARIANT as JSON text.
+pub(crate) const TO_JSON_NAME: &str = "TO_JSON";
+/// SCHEMA_OF_JSON, the schema Databricks infers from JSON text.
+pub(crate) const SCHEMA_OF_JSON_NAME: &str = "SCHEMA_OF_JSON";
+/// FROM_CSV, which reads CSV text into a struct of a literal schema.
+pub(crate) const FROM_CSV_NAME: &str = "FROM_CSV";
+/// TO_CSV, which writes a struct as one CSV line.
+pub(crate) const TO_CSV_NAME: &str = "TO_CSV";
+/// SCHEMA_OF_CSV, the schema Databricks infers from a literal CSV line.
+pub(crate) const SCHEMA_OF_CSV_NAME: &str = "SCHEMA_OF_CSV";
+/// SCHEMA_OF_AVRO, the type Databricks names for a literal Avro schema.
+pub(crate) const SCHEMA_OF_AVRO_NAME: &str = "SCHEMA_OF_AVRO";
+/// TO_XML, which writes a struct or VARIANT as XML text.
+pub(crate) const TO_XML_NAME: &str = "TO_XML";
