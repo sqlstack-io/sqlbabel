@@ -59,6 +59,16 @@ fn outcome(
             };
         }
     };
+    if stored
+        .metadata
+        .query_id_sha256
+        .as_ref()
+        .is_some_and(|id| fresh.metadata.query_id_sha256.as_ref() == Some(id))
+    {
+        return AuditOutcome::Invalid {
+            detail: "the re-recording carries the stored result's query id, so it is a copy, not a second run".to_owned(),
+        };
+    }
     if stored.metadata.outcome == RecordedOutcome::Effect
         && fresh.metadata.outcome == RecordedOutcome::Effect
     {

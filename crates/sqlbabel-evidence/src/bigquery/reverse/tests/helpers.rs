@@ -61,6 +61,7 @@ pub(crate) fn reverse_verdict(
     answer.into_iter().for_each(|mut line| {
         line["key"] = json!(pending_case.case_reference);
         line["recorded_at"] = json!("2026-12-08T00:00:00Z");
+        line["job_id_sha256"] = json!("ab");
         line["bytes_billed"] = json!(0);
         line["sql_sha256"] = json!(content_sha256(pending_case.source_sql.as_bytes()));
         let journal = root.join("journal.jsonl");
@@ -214,6 +215,7 @@ pub(crate) fn effect_verdict(
     answer.into_iter().for_each(|mut line| {
         line["key"] = json!(case.case_reference);
         line["recorded_at"] = json!("2026-12-10T00:00:00Z");
+        line["job_id_sha256"] = json!("ab");
         line["sql_sha256"] = json!(content_sha256(case.source_sql.as_bytes()));
         line["effect"]["case_hash"] = json!(case.case_hash);
         let journal = root.join("journal.jsonl");

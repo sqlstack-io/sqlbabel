@@ -128,7 +128,7 @@ pub(crate) fn metadata(
         outcome: [RecordedOutcome::Error, RecordedOutcome::Rows][usize::from(rows)],
         recorder: format!("{IMPORTER} {}", env!("CARGO_PKG_VERSION")),
         connector: BIGQUERY_CONNECTOR.to_owned(),
-        query_id_sha256: None,
+        query_id_sha256: Some(row.job_id_sha256.clone()),
         warehouse_version: engine_version.to_owned(),
         duckdb_version: case.duckdb_version.clone(),
         recorded_at: row.recorded_at.clone(),

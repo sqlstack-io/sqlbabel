@@ -1,6 +1,6 @@
 use crate::audit::tests::helpers::{
-    BIGQUERY_TEXT, HASH, POSTGRES_TEXT, audited, effect_result, error_result, probed_effect_result,
-    write,
+    BIGQUERY_TEXT, HASH, POSTGRES_TEXT, audited, effect_result, error_result,
+    identified_error_result, probed_effect_result, write,
 };
 use crate::audit::tests::test_types::AuditTestCase;
 
@@ -20,6 +20,20 @@ fn given_a_re_recorded_case_when_compared_then_only_the_same_answer_matches() {
             fresh: |dir| error_result(dir, "22012"),
             expected_outcome: "differed",
             expected_detail: "22012",
+        },
+        AuditTestCase {
+            description: "a re-recording with a query ID of its own matches",
+            stored: |dir| identified_error_result(dir, ("42804", "\"aa\"")),
+            fresh: |dir| identified_error_result(dir, ("42804", "\"bb\"")),
+            expected_outcome: "matched",
+            expected_detail: "",
+        },
+        AuditTestCase {
+            description: "a re-recording carrying the stored result's query ID is a copy, so invalid",
+            stored: |dir| identified_error_result(dir, ("42804", "\"aa\"")),
+            fresh: |dir| identified_error_result(dir, ("42804", "\"aa\"")),
+            expected_outcome: "invalid",
+            expected_detail: "a copy, not a second run",
         },
         AuditTestCase {
             description: "a fresh result that does not parse is invalid",
