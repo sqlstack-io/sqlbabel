@@ -81,36 +81,8 @@ pub(crate) fn create_table(
             "Databricks turns catalog commits on only in a plain CREATE TABLE".to_owned(),
         ));
     }
-    match catalog.relation(&name) {
-        Ok(existing) if existing.view => {
-            return Err(refused(
-                "create_table",
-                format!("`{name}` names a view, which Databricks does not replace with a table"),
-            ));
-        }
-        Ok(_) if if_not_exists => return Ok(INERT_STATEMENT.to_owned()),
-        Ok(existing) if replace && existing.shallow_clone => {
-            return Err(refused(
-                "create_table",
-                format!("`{name}` is a shallow clone, which Unity Catalog does not replace"),
-            ));
-        }
-        Ok(existing) if replace && !existing.masks.is_empty() => {
-            return Err(refused(
-                "create_table",
-                format!(
-                    "`{name}` has a column mask, and no recording shows whether Databricks keeps it when the table is replaced"
-                ),
-            ));
-        }
-        Ok(_) if replace => catalog.unviewed("create_table", None)?,
-        Ok(_) => {
-            return Err(refused(
-                "create_table",
-                format!("`{name}` exists, and Databricks raises an error DuckDB words otherwise"),
-            ));
-        }
-        Err(_) => {}
+    if existing_relation(&name, (replace, if_not_exists), catalog)? {
+        return Ok(INERT_STATEMENT.to_owned());
     }
     let head = format!(
         "CREATE {}{}TABLE {}{}",
@@ -407,6 +379,37 @@ pub(crate) fn drop_temporary_table(
                 "`{name}` is no temporary table the case created, so Databricks raises an error DuckDB words otherwise"
             ),
         )),
+    }
+}
+
+/// Whether a `CREATE TABLE` of `name` does nothing because the table exists and IF NOT EXISTS is given; an existing relation that Databricks would not replace, or would reject, is refused.
+fn existing_relation(
+    name: &str,
+    (replace, if_not_exists): (bool, bool),
+    catalog: &Catalog,
+) -> Result<bool, Refusal> {
+    match catalog.relation(name) {
+        Ok(existing) if existing.view => Err(refused(
+            "create_table",
+            format!("`{name}` names a view, which Databricks does not replace with a table"),
+        )),
+        Ok(_) if if_not_exists => Ok(true),
+        Ok(existing) if replace && existing.shallow_clone => Err(refused(
+            "create_table",
+            format!("`{name}` is a shallow clone, which Unity Catalog does not replace"),
+        )),
+        Ok(existing) if replace && !existing.masks.is_empty() => Err(refused(
+            "create_table",
+            format!(
+                "`{name}` has a column mask, and no recording shows whether Databricks keeps it when the table is replaced"
+            ),
+        )),
+        Ok(_) if replace => catalog.unviewed("create_table", None).map(|()| false),
+        Ok(_) => Err(refused(
+            "create_table",
+            format!("`{name}` exists, and Databricks raises an error DuckDB words otherwise"),
+        )),
+        Err(_) => Ok(false),
     }
 }
 
