@@ -131,7 +131,7 @@ fn unprintable() -> String {
 pub(crate) fn printed_double_sql(v: &str) -> String {
     format!(
         "WITH(x AS {v}, {parts}, CASE WHEN IS_INF(x) THEN IF(x > 0, 'inf', '-inf') \
-         WHEN x = 0 THEN IF(STARTS_WITH(CAST(x AS STRING), '-'), '-0.0', '0.0') \
+         WHEN x = 0 THEN IF(IEEE_DIVIDE(1, x) < 0, '-0.0', '0.0') \
          WHEN IS_NAN(x) OR {unprintable} THEN ERROR({error}) \
          WHEN e BETWEEN -4 AND 15 THEN CONCAT(IF(x < 0, '-', ''), IF(e >= 0, \
          CONCAT(RPAD(SUBSTR(d, 1, e + 1), e + 1, '0'), '.', IFNULL(NULLIF(SUBSTR(d, e + 2), ''), '0')), \
@@ -148,7 +148,7 @@ pub(crate) fn printed_double_sql(v: &str) -> String {
 pub(crate) fn json_double_sql(v: &str) -> String {
     format!(
         "WITH(x AS {v}, {parts}, CASE WHEN IS_NAN(x) THEN 'NaN' WHEN IS_INF(x) THEN IF(x > 0, 'Infinity', '-Infinity') \
-         WHEN x = 0 THEN IF(STARTS_WITH(CAST(x AS STRING), '-'), '-0.0', '0.0') \
+         WHEN x = 0 THEN IF(IEEE_DIVIDE(1, x) < 0, '-0.0', '0.0') \
          WHEN {unprintable} THEN ERROR({error}) \
          WHEN e BETWEEN -6 AND 20 THEN CONCAT(IF(x < 0, '-', ''), IF(e >= 0, \
          CONCAT(RPAD(SUBSTR(d, 1, e + 1), e + 1, '0'), '.', IFNULL(NULLIF(SUBSTR(d, e + 2), ''), '0')), \

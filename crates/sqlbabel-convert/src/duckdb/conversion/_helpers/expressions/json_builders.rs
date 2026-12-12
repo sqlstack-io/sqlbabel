@@ -10,7 +10,9 @@ use crate::duckdb::conversion::_helpers::expressions::text::arity;
 use crate::duckdb::conversion::_helpers::support::scope::Site;
 use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::outside_function;
-use crate::duckdb::conversion::constants::{DOUBLE_TEXT_DIVERGENCE, JSON_CONTROL_LIMIT, JSON_RULE};
+use crate::duckdb::conversion::constants::{
+    DOUBLE_TEXT_DIVERGENCE, JSON_CONTROL_LIMIT, JSON_NULL_KEY_ERROR, JSON_RULE,
+};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
 /// The JSON builder `name` of converted arguments; `None` when `name` is none of these.
@@ -75,7 +77,7 @@ fn object(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refus
                 "DuckDB rejects json_object keys other than VARCHAR".to_owned(),
             ));
         }
-        let key = member(name, key, site)?;
+        let key = key_member(name, key, JSON_NULL_KEY_ERROR, site)?;
         let value = member(name, value, site)?;
         members.push(format!("{key}, ':', {value}"));
     }
@@ -170,6 +172,27 @@ pub(crate) fn member(name: &str, x: &Emitted, site: Site<'_>) -> Result<String, 
         }
         Some(Constant::Int(value)) => Ok(string_literal(&value.to_string())),
         _ => Ok(format!("IFNULL({}, 'null')", element(name, x, site)?)),
+    }
+}
+
+/// The JSON text of a VARCHAR object key, raising DuckDB's `error` where the key is NULL; a NULL constant key refuses.
+pub(crate) fn key_member(
+    name: &str,
+    key: &Emitted,
+    error: &str,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    match &key.constant {
+        Some(Constant::Null) => Err(outside_function(
+            name,
+            "DuckDB rejects a NULL object key".to_owned(),
+        )),
+        Some(Constant::Text(_)) => member(name, key, site),
+        _ => Ok(format!(
+            "IFNULL({}, ERROR({}))",
+            element(name, key, site)?,
+            string_literal(error)
+        )),
     }
 }
 

@@ -214,7 +214,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             site.log.divergence(NAN_SIGN_DIVERGENCE, name);
             Ok(computed(
                 format!(
-                    "WITH(x AS {}, IF(IS_NAN(x), ERROR({}), x < 0 OR x = 0 AND STARTS_WITH(CAST(x AS STRING), '-')))",
+                    "WITH(x AS {}, IF(IS_NAN(x), ERROR({}), x < 0 OR x = 0 AND IEEE_DIVIDE(1, x) < 0))",
                     x.sql,
                     string_literal(NAN_SIGN_ERROR)
                 ),
@@ -240,7 +240,7 @@ fn function(name: &str, args: Vec<Emitted>, site: Site<'_>) -> Result<Emitted, R
             let version = |uuid: &str| format!("CAST(CONCAT('0x', SUBSTR({uuid}, 15, 1)) AS INT64)");
             match name {
                 "uuid_extract_version" => Ok(computed(
-                    version(&x.sql),
+                    format!("UNICODE(LOWER(SUBSTR({}, 15, 1))) - {}", x.sql, u32::from(b'0')),
                     DuckdbType::Unsigned { bits: 32 },
                     true,
                 )),

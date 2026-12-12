@@ -129,6 +129,14 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     (
+        "Invalid Input Error: JSON key cannot be NULL",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Invalid Input Error: json_group_object key cannot be NULL",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "Invalid Input Error: Mismatch Function: Strings must be of equal length!",
         ErrorKind::InvalidArgument,
     ),

@@ -386,6 +386,14 @@ failure = "loud"
 reason = "DuckDB's signbit reads a NaN's sign bit, which depends on how the NaN arose: 'NaN' cast from text is positive and inf - inf negative on x86. BigQuery has no function reading a NaN's sign, so the converted SQL raises for a NaN and returns DuckDB's answer for every other value, -0.0 included. The failure is loud, never a wrong value."
 native_errors = ["DuckDB reads the sign bit of a NaN*"]
 
+[divergences.pattern_quote_raise]
+constructs = ["fn:regexp_full_match"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's regexp_full_match matches the whole text against a pattern. Where the pattern comes from a column, the converted SQL anchors it inside a group, which keeps its meaning unless the pattern opens a \\Q quote it never closes or ends in a lone backslash: those swallow the group's end. The converted SQL raises for such a pattern and returns DuckDB's answer for every other. The failure is loud, never a wrong value."
+native_errors = ["DuckDB matches this whole pattern, which quotes or escapes past its end*"]
+
 [divergences.zero_sign_ties]
 constructs = ["fn:min", "fn:max"]
 replay = "warn"

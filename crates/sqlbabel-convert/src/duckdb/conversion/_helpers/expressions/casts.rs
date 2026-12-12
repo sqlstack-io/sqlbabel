@@ -41,16 +41,18 @@ const INTEGER_TEXT_ERROR: &str = "Bad int64 value";
 const BLOB_TEXT_ERROR: &str = "Conversion Error: Invalid hex escape code encountered in string -> blob conversion: the text holds a non-ASCII character or a backslash starting no \\xHH escape";
 /// Why a guard raises on number text DuckDB may read and BigQuery cannot read alike.
 const UNREAD_TEXT: &str = "DuckDB reads this number text, with an underscore, a 0b prefix, 30 digits in a row or an exponent past 9, where BigQuery cannot read it alike";
+/// Why a guard raises on DECIMAL text DuckDB may read and BigQuery cannot read alike.
+const UNREAD_DECIMAL_TEXT: &str = "DuckDB reads this DECIMAL text, with an underscore, 30 digits in a row or an exponent, where BigQuery cannot read it alike";
 /// The most digits after the point a NUMERIC holds.
 const NUMERIC_SCALE: u8 = 9;
 /// The most digits before the point a NUMERIC holds.
 const NUMERIC_WHOLE_DIGITS: u8 = 29;
 
-/// A regular expression for number text DuckDB may read where BigQuery's BIGNUMERIC cannot, or can only by rounding twice: underscores between digits, a binary prefix for integers, 30 digits in a row or an exponent of two digits.
+/// A regular expression for number text DuckDB may read where BigQuery's BIGNUMERIC cannot, or can only by rounding twice: underscores between digits, a binary prefix for integers, 30 digits in a row, or an exponent: of two digits for integers, and any for a DECIMAL, whose width DuckDB checks on the digits before the exponent applies.
 fn unread_text_pattern(integer: bool) -> &'static str {
     match integer {
-        true => r"r'_|\A0[bB]|[0-9]{30}|[eE][+-]?0*[1-9][0-9]'",
-        false => r"r'_|[0-9]{30}|[eE][+-]?0*[1-9][0-9]'",
+        true => r"r'_|\A[ \t\n\v\f\r]*0[bB]|[0-9]{30}|[eE][+-]?0*[1-9][0-9]'",
+        false => r"r'_|[0-9]{30}|[eE]'",
     }
 }
 
@@ -383,11 +385,31 @@ fn to_integer(
         DuckdbType::Varchar => {
             site.log.divergence(TEXT_RAISE_DIVERGENCE, &target.name());
             let x = &value.sql;
-            let sql = format!(
-                r"IF(REGEXP_CONTAINS({x}, r'\A0[xX][0-9a-fA-F]+\z'), SAFE_CAST({x} AS INT64), IF(REGEXP_CONTAINS({x}, {}), ERROR({}), SAFE_CAST(ROUND(SAFE_CAST({x} AS BIGNUMERIC)) AS INT64)))",
+            let wide = low < i128::from(i64::MIN) || high > i128::from(i64::MAX);
+            let overflowed = format!("ERROR({})", string_literal(&overflow));
+            let hex = format!(r"SAFE_CAST(LTRIM({x}, ' \t\n\v\f\r') AS INT64)");
+            let read = format!("ROUND(SAFE_CAST({x} AS BIGNUMERIC))");
+            let (hex, number) = match wide {
+                true => (
+                    format!("IFNULL({hex}, {overflowed})"),
+                    format!(
+                        "WITH(n AS {read}, IF(n NOT BETWEEN {} AND {}, {overflowed}, CAST(n AS INT64)))",
+                        i64::MIN,
+                        i64::MAX
+                    ),
+                ),
+                false => (hex, format!("SAFE_CAST({read} AS INT64)")),
+            };
+            let mut sql = format!(
+                r"IF(REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*0[xX][0-9a-fA-F]+\z'), {hex}, IF(REGEXP_CONTAINS({x}, {}), ERROR({}), {number}))",
                 unread_text_pattern(true),
                 string_literal(&format!("{INTEGER_TEXT_ERROR}: {UNREAD_TEXT}"))
             );
+            if low == 0 {
+                sql = format!(
+                    r"IF(REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*-') AND NOT REGEXP_CONTAINS({x}, r'\A[ \t\n\v\f\r]*-0+\z'), NULL, {sql})"
+                );
+            }
             Ok(bounded(sql, target, Bounds { low, high, outside: outcome }, site))
         }
         DuckdbType::Double => Err(outside(
@@ -517,7 +539,7 @@ fn to_decimal(
             let sql = format!(
                 "IF(REGEXP_CONTAINS({x}, {}), ERROR({}), ROUND({cast}({x} AS BIGNUMERIC), {scale}))",
                 unread_text_pattern(false),
-                string_literal(&format!("Bad BIGNUMERIC value: {UNREAD_TEXT}"))
+                string_literal(&format!("Bad BIGNUMERIC value: {UNREAD_DECIMAL_TEXT}"))
             );
             let guarded = limited(sql, target, whole, outcome);
             Ok(computed(

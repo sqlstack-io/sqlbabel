@@ -437,6 +437,23 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "pattern_quote_raise",
+        title: "regexp_full_match raises for a column pattern that quotes or escapes past its end",
+        differs: "DuckDB matches the whole text against the pattern. The converted SQL anchors a \
+                  pattern from a column inside a group, which a \\Q quote left open or a lone \
+                  trailing backslash would swallow.",
+        details: Some(
+            "The converted SQL raises \"DuckDB matches this whole pattern, which quotes or \
+             escapes past its end\" for such a pattern and returns DuckDB's answer for every \
+             other. A pattern written in the statement is anchored at conversion.",
+        ),
+        fine_when: "No pattern read from a column opens a \\Q quote it never closes or ends in a \
+                    lone backslash.",
+        wrong_when: "A pattern does: the converted SQL raises an error where DuckDB returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "zero_sign_ties",
         title: "min and max of DOUBLE values raise where zeros of both signs tie",
         differs: "DuckDB's min and max treat 0.0 and -0.0 as equal and return whichever the order \

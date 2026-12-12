@@ -533,6 +533,11 @@ fn given_duckdb_sql_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule converts regexp_extract of a group nested in another",
         },
         RefuseTestCase {
+            description: "regexp_extract of group 10 refuses, as DuckDB raises past group 9 where BigQuery would read the group",
+            query: "SELECT regexp_extract(CAST(i AS VARCHAR), '(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)', 10) AS r FROM input",
+            expected_reason: "DuckDB raises for a group number past 9",
+        },
+        RefuseTestCase {
             description: "json_valid of literal text nested past 128 levels refuses, which DuckDB reads",
             query: "SELECT json_valid('[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]') AS r FROM input",
             expected_reason: "no rule here reads JSON nested past 128 levels",

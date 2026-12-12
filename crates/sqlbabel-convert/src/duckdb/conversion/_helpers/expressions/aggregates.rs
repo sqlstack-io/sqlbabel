@@ -4,7 +4,9 @@ use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::duckdb::conversion::_helpers::expressions::dispatch::expression;
-use crate::duckdb::conversion::_helpers::expressions::json_builders::member as json_member;
+use crate::duckdb::conversion::_helpers::expressions::json_builders::{
+    key_member, member as json_member,
+};
 use crate::duckdb::conversion::_helpers::expressions::operators::computed;
 use crate::duckdb::conversion::_helpers::expressions::strings::known_text;
 use crate::duckdb::conversion::_helpers::expressions::text::arity;
@@ -18,11 +20,11 @@ use crate::duckdb::conversion::_helpers::support::tree::{
 use crate::duckdb::conversion::constants::{
     AGGREGATE_RULE, ARG_TIES_DIVERGENCE, ARG_TIES_ERROR, AVERAGE_COUNT_LIMIT, AVERAGE_ERROR,
     AVERAGE_MAX_SCALE, AVERAGE_ROUNDING_DIVERGENCE, DECIMAL_AVERAGE_DIGITS, DECIMAL_AVERAGE_SCALE,
-    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE, LAST_FUNCTION,
-    MEDIAN_DIGITS, NUMERIC_RANGE_DIVERGENCE, RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE,
-    RESERVOIR_ERROR, RESERVOIR_FUNCTION, RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE,
-    ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR, WITHIN_GROUP_KIND,
-    ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
+    EXACT_SUM_LIMIT, EXACT_VECTOR_SCALE, FUNCTION_KIND, INT64_RAISE_DIVERGENCE,
+    JSON_GROUP_NULL_KEY_ERROR, LAST_FUNCTION, MEDIAN_DIGITS, NUMERIC_RANGE_DIVERGENCE,
+    RESERVOIR_DENOMINATOR, RESERVOIR_DIVERGENCE, RESERVOIR_ERROR, RESERVOIR_FUNCTION,
+    RESERVOIR_SIZE, ROW_CHOICE_DIVERGENCE, ROW_ORDER_DIVERGENCE, ROW_ORDER_ERROR, SUM_ORDER_ERROR,
+    WITHIN_GROUP_KIND, ZERO_SIGN_DIVERGENCE, ZERO_SIGN_ERROR,
 };
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Element, Emitted};
 use sqlbabel_blocks::floats::constants::{EXACT_DOUBLE_INTEGER, FLOAT_SUM_ORDER};
@@ -480,7 +482,7 @@ fn json_grouped(
         ("json_group_object", [key, value]) if key.data_type == DuckdbType::Varchar => (
             format!(
                 "CONCAT({}, ':', {})",
-                json_member(name, key, site)?,
+                key_member(name, key, JSON_GROUP_NULL_KEY_ERROR, site)?,
                 json_member(name, value, site)?
             ),
             "{",
@@ -973,7 +975,7 @@ fn double_extreme(name: &str, x: &Emitted, modifiers: &Modifiers, site: Site<'_>
         }
         _ => format!("MAX({value}){over}"),
     };
-    let zero = format!("IF({value} = 0, CAST({value} AS STRING), NULL)");
+    let zero = format!("IF({value} = 0, IEEE_DIVIDE(1, {value}), NULL)");
     let sql = format!(
         "IF({result} = 0 AND MIN({zero}){over} <> MAX({zero}){over}, ERROR({}), {result})",
         string_literal(ZERO_SIGN_ERROR)

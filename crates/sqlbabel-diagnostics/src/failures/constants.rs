@@ -270,6 +270,11 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "Jaccard Function: An argument too short!",
         ErrorKind::InvalidArgument,
     ),
+    ("JSON key cannot be NULL", ErrorKind::InvalidArgument),
+    (
+        "json_group_object key cannot be NULL",
+        ErrorKind::InvalidArgument,
+    ),
     (
         "argument can not contain NULL values",
         ErrorKind::InvalidArgument,

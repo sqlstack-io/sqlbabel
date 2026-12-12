@@ -99,6 +99,11 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::InvalidArgument),
         },
         DuckdbMessageTestCase {
+            description: "json_group_object of a NULL key",
+            message: "Invalid Input Error: json_group_object key cannot be NULL".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
             description: "a vector function given a NULL element",
             message: "Invalid Input Error: \"<->\": left argument can not contain NULL values".to_owned(),
             expected_failure: untagged(ErrorKind::InvalidArgument),

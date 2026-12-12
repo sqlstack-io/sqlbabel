@@ -382,6 +382,7 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 | [Local dates, times and parts of a TIMESTAMPTZ read in UTC](#duckdb_session_zone_utc) | `duckdb_session_zone_utc` | allowed | a different value |
 | [first, last and any_value without ORDER BY can return another of the group's values](#row_choice) | `row_choice` | allowed | another of the group's values |
 | [signbit raises for a NaN](#nan_sign_raise) | `nan_sign_raise` | allowed | an error |
+| [regexp_full_match raises for a column pattern that quotes or escapes past its end](#pattern_quote_raise) | `pattern_quote_raise` | allowed | an error |
 | [min and max of DOUBLE values raise where zeros of both signs tie](#zero_sign_ties) | `zero_sign_ties` | allowed | an error |
 | [arg_max and arg_min raise where tied rows hold several values](#arg_max_ties) | `arg_max_ties` | allowed | an error |
 | [json_group_array and json_group_object raise where a group's values differ](#row_order_raise) | `row_order_raise` | allowed | an error |
@@ -621,6 +622,15 @@ Converting DuckDB SQL to BigQuery relies on these. The converted SQL runs on Big
 - **Fine when:** No value whose sign bit is read is NaN.
 - **Wrong when:** A value is NaN: the converted SQL raises an error where DuckDB returns a value, never a different value.
 - **Details:** The converted SQL raises "DuckDB reads the sign bit of a NaN" and returns DuckDB's answer for every other value, -0.0 included.
+
+### `pattern_quote_raise`
+
+**regexp_full_match raises for a column pattern that quotes or escapes past its end.** Allowed by default.
+
+- **What differs:** DuckDB matches the whole text against the pattern. The converted SQL anchors a pattern from a column inside a group, which a \Q quote left open or a lone trailing backslash would swallow.
+- **Fine when:** No pattern read from a column opens a \Q quote it never closes or ends in a lone backslash.
+- **Wrong when:** A pattern does: the converted SQL raises an error where DuckDB returns a value, never a different value.
+- **Details:** The converted SQL raises "DuckDB matches this whole pattern, which quotes or escapes past its end" for such a pattern and returns DuckDB's answer for every other. A pattern written in the statement is anchored at conversion.
 
 ### `zero_sign_ties`
 

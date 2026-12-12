@@ -355,6 +355,8 @@ pub const ARG_TIES_DIVERGENCE: &str = "arg_max_ties";
 pub const NAN_SIGN_DIVERGENCE: &str = "nan_sign_raise";
 /// The guard's message where `signbit` reads a NaN.
 pub const NAN_SIGN_ERROR: &str = "DuckDB reads the sign bit of a NaN, which BigQuery cannot read";
+/// The divergence of `regexp_full_match` raising for a column pattern that opens a `\\Q` quote it never closes or ends in a lone backslash.
+pub const PATTERN_QUOTE_DIVERGENCE: &str = "pattern_quote_raise";
 /// The divergence of `min` or `max` over DOUBLE values reaching a zero both signs of which are among them, where DuckDB returns either.
 pub const ZERO_SIGN_DIVERGENCE: &str = "zero_sign_ties";
 /// The guard's message where `min` or `max` reaches a zero both signs of which are among the values.
@@ -597,5 +599,10 @@ pub const EFFECT_RULE: &str = "duckdb.effect";
 pub const UPDATE_MATCH_DIVERGENCE: &str = "update_match_raise";
 /// The divergence an unordered JSON group relies on: DuckDB writes the values in the order rows arrive.
 pub const ROW_ORDER_DIVERGENCE: &str = "row_order_raise";
+/// DuckDB's error for a NULL key of json_object.
+pub const JSON_NULL_KEY_ERROR: &str = "Invalid Input Error: JSON key cannot be NULL";
+/// DuckDB's error for a NULL key of json_group_object.
+pub const JSON_GROUP_NULL_KEY_ERROR: &str =
+    "Invalid Input Error: json_group_object key cannot be NULL";
 /// A guard's message where an unordered JSON group holds values that differ, whose order DuckDB takes from the order rows arrive.
 pub const ROW_ORDER_ERROR: &str = "DuckDB writes a group's values in the order rows arrive, and these rows hold values that differ";

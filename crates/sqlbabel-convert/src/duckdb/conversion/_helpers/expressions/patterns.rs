@@ -16,9 +16,13 @@ use crate::duckdb::conversion::_helpers::support::text::string_literal;
 use crate::duckdb::conversion::_helpers::support::tree::{
     field, flag, outside_function, understood,
 };
-use crate::duckdb::conversion::constants::{ILIKE_KIND, TEXT_RULE};
+use crate::duckdb::conversion::constants::{ILIKE_KIND, PATTERN_QUOTE_DIVERGENCE, TEXT_RULE};
 use crate::duckdb::conversion::models::{Constant, DuckdbType, Emitted};
 
+/// The highest group number DuckDB's regexp_extract takes.
+const DUCKDB_MAX_GROUP: u8 = 9;
+/// Why a full match raises on a pattern that quotes or escapes past its end, which no wrapping keeps whole.
+const UNWRAPPED_PATTERN_ERROR: &str = "DuckDB matches this whole pattern, which quotes or escapes past its end, so the converted SQL cannot anchor it";
 /// The most capture groups a pattern may hold for its first match to be rewritten: the rewrite adds two, and RE2 rewrites name groups by one digit.
 const FIRST_MATCH_GROUPS: usize = 7;
 
@@ -236,11 +240,13 @@ fn matched(name: &str, args: &[Emitted], full: bool, site: Site<'_>) -> Result<E
                 true => "(?i)",
                 false => "",
             };
+            site.log.divergence(PATTERN_QUOTE_DIVERGENCE, name);
             return Ok(computed(
                 format!(
-                    r"IF(REGEXP_CONTAINS('', {0} || '|'), REGEXP_CONTAINS({1}, CONCAT(r'{flags}\A(?:', {0}, r')\z')), NULL)",
+                    r"CASE WHEN {0} IS NULL THEN NULL WHEN REGEXP_CONTAINS('', {0} || '|') THEN REGEXP_CONTAINS({1}, CONCAT(r'{flags}\A(?:', {0}, r')\z')) ELSE ERROR({2}) END",
                     pattern.operand(),
-                    x.sql
+                    x.sql,
+                    string_literal(UNWRAPPED_PATTERN_ERROR)
                 ),
                 DuckdbType::Boolean,
                 true,
@@ -381,6 +387,12 @@ fn extracted(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
             Ok(unless_null(&[&x], built(name, fields)?, site))
         }
         None => Ok(computed(extract(0)?, DuckdbType::Varchar, true)),
+        Some(Some(Constant::Int(group))) if *group > i128::from(DUCKDB_MAX_GROUP) => {
+            Err(outside_function(
+                name,
+                format!("DuckDB raises for a group number past {DUCKDB_MAX_GROUP}"),
+            ))
+        }
         Some(Some(Constant::Int(group))) if *group > groups as i128 => {
             Ok(computed(format!("LEFT({}, 0)", x.sql), DuckdbType::Varchar, true))
         }
@@ -628,6 +640,12 @@ pub(crate) fn capturing_only(pattern: &str, keep: usize) -> Option<String> {
             '[' if !in_class => {
                 in_class = true;
                 written.push(character);
+                for opening in ['^', ']'] {
+                    if characters.get(index + 1) == Some(&opening) {
+                        index += 1;
+                        written.push(opening);
+                    }
+                }
             }
             ']' if in_class => {
                 in_class = false;

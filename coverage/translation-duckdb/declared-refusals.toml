@@ -551,3 +551,24 @@ statements = [
   "translation/functions/json-functions.json-valid.toml#t013_boundary",
   "translation/functions/json-functions.json-valid.toml#t014_boundary",
 ]
+
+[[declared]]
+id = "zero-sign-ties"
+divergence = "zero_sign_ties"
+reason = "DuckDB's min and max of DOUBLE values return whichever signed zero the order it reads rows in reaches where the values hold both 0.0 and -0.0, which BigQuery has no way to follow; the converted SQL raises there rather than return a zero of the other sign."
+statements = [
+  "translation/functions/aggregates.max.hand.toml#h001",
+  "translation/functions/aggregates.max.hand.toml#h002",
+  "translation/functions/aggregates.min.hand.toml#h001",
+  "translation/functions/aggregates.min.hand.toml#h002",
+]
+
+[[declared]]
+id = "pattern-quote-raise"
+divergence = "pattern_quote_raise"
+reason = "regexp_full_match of a pattern read from a column that opens a \\Q quote it never closes or ends in a lone backslash: no group the converted SQL wraps around it keeps it whole, so it raises rather than return another answer, and DuckDB raises for the lone backslash too."
+statements = [
+  "translation/functions/regular-expressions.regexp-full-match.hand.toml#h002",
+  "translation/functions/regular-expressions.regexp-full-match.hand.toml#h003",
+  "translation/functions/regular-expressions.regexp-full-match.hand.toml#h004",
+]
