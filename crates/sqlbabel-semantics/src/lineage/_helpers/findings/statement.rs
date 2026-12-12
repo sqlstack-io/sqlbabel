@@ -19,7 +19,7 @@ pub(crate) fn statement_findings(
     let rules = dialect_rules(context.profile);
     let mut found: Vec<NameFinding> = {
         let _analysis: Analysis = analysing();
-        rules.reported_findings(statement, analysed_findings(statement, context))
+        rules.reported_findings_in(statement, analysed_findings(statement, context), context)
     };
     found.extend(rules.statement_refusals(statement, context));
     ordered_findings(statement, found)

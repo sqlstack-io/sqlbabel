@@ -419,6 +419,7 @@ fn ctes_reach(
                 context,
             ),
         };
+        query.open |= !cte.search_cycle.is_empty();
         let sees_itself: bool =
             reads_own && dialect_rules(context.profile).self_reading_ctes_see_themselves();
         let faulted: bool = match sees_itself {
@@ -431,6 +432,7 @@ fn ctes_reach(
                 });
                 visit(cte, &own)
             }
+            false if reads_own => visit(cte, &without(&reach, &name)),
             false => visit(cte, &reach),
         };
         query.faulted = faulted;
@@ -452,6 +454,15 @@ fn reads_itself(cte: &Cte, name: &str, context: LineageContext<'_>) -> bool {
         }
         _ => false,
     })
+}
+
+/// `reach` without the CTEs named `name`, which a CTE reading itself hides from its own body.
+fn without(reach: &[NamedQuery], name: &str) -> Vec<NamedQuery> {
+    reach
+        .iter()
+        .filter(|named| named.key != name)
+        .cloned()
+        .collect()
 }
 
 /// A recursive CTE: its anchor, then each iteration merged in; DuckDB keeps the anchor's types.
@@ -479,7 +490,7 @@ fn recursive_query(
         .map(|column| column.lineage.data_type.clone())
         .collect();
     for _ in 0..RECURSION_LIMIT {
-        let mut iteration: Vec<NamedQuery> = reach.to_vec();
+        let mut iteration: Vec<NamedQuery> = without(reach, name);
         iteration.push(NamedQuery {
             key: name.to_owned(),
             query: current.clone(),
@@ -863,7 +874,7 @@ pub(crate) fn after_windows(
     named_windows(windows, scope, context)
 }
 
-/// The columns a star selects (a bare star's merged join keys once each), EXCLUDE etc. applied.
+/// The columns a star selects (a bare star's merged join keys once each), EXCLUDE etc. applied; open when its qualifier names no FROM item, as a struct column's `s.*` does.
 pub(crate) fn expanded_star(
     star: &Star,
     scope: &LineageScope<'_>,
@@ -926,7 +937,7 @@ pub(crate) fn expanded_star(
     };
     ResolvedQuery {
         columns: Rc::new(columns),
-        open: !open.is_empty(),
+        open: !open.is_empty() || (qualifier.is_some() && selected.is_empty()),
         open_relation: only.and_then(|only| only.query.open_relation.clone()),
         stored_relation: None,
         from_values: false,

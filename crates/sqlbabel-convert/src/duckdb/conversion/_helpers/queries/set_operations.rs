@@ -87,14 +87,25 @@ pub(crate) fn set_operation(
     Ok((format!("{prefix}{body}{tail}"), columns))
 }
 
-/// Refuses a set operation `kind` with a DOUBLE column, or a STRUCT that may hold one: conversion does not know its rows, which BigQuery may fold to equal constants and merge, 0.0 with -0.0.
+/// Refuses a set operation `kind` with a DOUBLE column, a list of DOUBLEs, or a STRUCT that may hold one: conversion does not know its rows, which BigQuery may fold to equal constants and merge, 0.0 with -0.0.
 pub(crate) fn zero_signs_kept(kind: &str, columns: &Columns) -> Result<(), Refusal> {
     match columns
         .iter()
-        .any(|(_, data_type)| matches!(data_type, DuckdbType::Double | DuckdbType::Struct))
+        .any(|(_, data_type)| holds_double(*data_type))
     {
         true => Err(outside(kind, ZERO_SIGN_MERGE_REFUSAL.to_owned())),
         false => Ok(()),
+    }
+}
+
+/// Whether a value of `data_type` is or may hold a DOUBLE: a DOUBLE, a list or array of them, or a STRUCT.
+pub(crate) fn holds_double(data_type: DuckdbType) -> bool {
+    match data_type {
+        DuckdbType::Double | DuckdbType::Struct => true,
+        DuckdbType::List(element) | DuckdbType::Array { element, .. } => {
+            element.get() == DuckdbType::Double
+        }
+        _ => false,
     }
 }
 

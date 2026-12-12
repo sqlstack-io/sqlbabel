@@ -7,7 +7,7 @@ from scripts.postgres_hand_receipts.constants import IMAGE_SHA256
 from scripts.postgres_receipts.types import Row
 
 ENTRY: Row = {"id": "join-using-alias", "reason": "why", "sql": "SELECT 1"}
-CASE: Row = hand_case(ENTRY)
+CASE: Row = hand_case(entry=ENTRY)
 CASE_ID: str = str(CASE["case_id"])
 
 

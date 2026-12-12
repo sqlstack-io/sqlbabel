@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::bigquery::journal::_helpers::effects::write_effect;
 use crate::bigquery::journal::_helpers::outcomes::{create_new, imported, pending_by_sql};
 use crate::bigquery::journal::models::{ImportSummary, JournalRow, RowImport};
+use crate::constants::CASE_HASH_LENGTH;
 use crate::errors::EvidenceError;
 use crate::pending::models::PendingCase;
 
@@ -59,6 +60,16 @@ fn import_row(
     let metadata_path = results.join(format!("{}.json", case.case_hash));
     if metadata_path.exists() {
         return Ok(RowImport::AlreadyRecorded);
+    }
+    let hashed = row.job_id_sha256.len() == CASE_HASH_LENGTH
+        && row
+            .job_id_sha256
+            .chars()
+            .all(|character| character.is_ascii_hexdigit() && !character.is_ascii_uppercase());
+    if !hashed {
+        return Ok(RowImport::NotRecordable(
+            "the line's job ID hash is not a SHA-256".to_owned(),
+        ));
     }
     if let Some(effect) = &case.effect {
         return write_effect((case, effect, row), (results, engine_version));

@@ -86,6 +86,11 @@ fn given_a_duckdb_name_not_definitely_unresolved_when_resolving_names_then_nothi
             sql: "SELECT [x.city FOR x IN u.items] AS cities FROM undeclared u",
             expected_findings: &[],
         },
+        QueryFindingsTestCase {
+            description: "a struct column's star, whose fields open its sub-select (2.0.0: accepted)",
+            sql: "SELECT a FROM (SELECT s.* FROM (SELECT {'a': 1} AS s) x) q",
+            expected_findings: &[],
+        },
     ];
     let schema = duckdb_shop_schema();
     for test_case in test_cases {

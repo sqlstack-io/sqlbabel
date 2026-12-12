@@ -37,3 +37,13 @@ class RecordedRewrite:
     parent: str
     commit: str
     lines: dict[str, frozenset[tuple[str, str]]]
+
+
+@dataclass(frozen=True)
+class RecordedRemoval:
+    """A deliberate removal of recorded evidence: the commit that made it and the paths it lost."""
+
+    reason: str
+    parent: str
+    commit: str
+    paths: frozenset[str]

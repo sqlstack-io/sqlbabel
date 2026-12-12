@@ -1,4 +1,4 @@
-"""Direct wrapper for the PostgreSQL hand receipts: write their cases, or check and scan them."""
+"""Direct wrapper for the PostgreSQL and SQLite hand receipts: write, or check and scan, them."""
 
 from __future__ import annotations
 

@@ -132,12 +132,17 @@ pub(crate) fn write(dir: &Path, name: &str, text: &str) {
 
 /// A PostgreSQL error result raising `sqlstate`.
 pub(crate) fn error_result(dir: &Path, sqlstate: &str) {
+    identified_error_result(dir, (sqlstate, "null"));
+}
+
+/// A PostgreSQL error result raising `sqlstate`, whose query ID hash is `query_id` as JSON.
+pub(crate) fn identified_error_result(dir: &Path, (sqlstate, query_id): (&str, &str)) {
     write(
         dir,
         &format!("{HASH}.json"),
         &format!(
             r#"{{"format": 1, "case_hash": "{HASH}", "outcome": "error", "recorder": "test",
-"connector": "test", "query_id_sha256": null, "warehouse_version": "18.6", "duckdb_version": "v2.0.0",
+"connector": "test", "query_id_sha256": {query_id}, "warehouse_version": "18.6", "duckdb_version": "v2.0.0",
 "recorded_at": "2026-12-10T00:00:00Z", "session_parameters": {{}}, "columns": [], "row_count": null,
 "arrow_sha256": null, "error": {{"errno": null, "sqlstate": "{sqlstate}", "message": "m"}},
 "source_dialect": "postgres"}}"#

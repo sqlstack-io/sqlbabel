@@ -12,7 +12,7 @@ use crate::lineage::models::{Engine, JoinConditionReach};
 use crate::lineage::models::{Lineage, LineageContext, NameFinding};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
-use crate::postgres::profile::_helpers::names::postgres_name;
+use crate::postgres::profile::_helpers::names::postgres_output_name;
 use crate::postgres::profile::_helpers::rules::{
     out_of_range_group_keys, statement_rules, without_missing_from_qualifiers,
 };
@@ -188,6 +188,14 @@ impl DialectRules for PostgresRules {
         false
     }
 
+    fn unknown_quoted_names_read_as_text(&self) -> bool {
+        false
+    }
+
+    fn bare_item_names_read_as_rows(&self) -> bool {
+        true
+    }
+
     fn qualifiers_reach_every_name(&self) -> bool {
         false
     }
@@ -258,7 +266,7 @@ impl DialectRules for PostgresRules {
     }
 
     fn unaliased_name(&self, projection: &Expression) -> Option<String> {
-        Some(postgres_name(projection))
+        Some(postgres_output_name(projection))
     }
 
     /// Whether `expression` calls a function PostgreSQL's catalogue runs only with OVER.
