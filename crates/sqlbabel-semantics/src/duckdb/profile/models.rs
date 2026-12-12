@@ -192,6 +192,14 @@ impl DialectRules for DuckDbRules {
         true
     }
 
+    fn unknown_quoted_names_read_as_text(&self) -> bool {
+        false
+    }
+
+    fn bare_item_names_read_as_rows(&self) -> bool {
+        true
+    }
+
     fn qualifiers_reach_every_name(&self) -> bool {
         false
     }

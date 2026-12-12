@@ -105,37 +105,22 @@ pub(crate) fn comprehension(payload: &Value, site: Site<'_>) -> Result<Emitted, 
     let node = understood(
         payload,
         "comprehension",
-        &["this", "expression", "iterator", "condition"],
+        &["this", "expression", "position", "iterator", "condition"],
     )?;
-    let names = match node_kind(field(node, "iterator")) {
-        Some(("column", column)) => vec![identifier(field(
-            understood(column, "column", &["name"])?,
-            "name",
-        ))?],
-        Some(("tuple", tuple)) => understood(tuple, "tuple", &["expressions"])?
-            .get("expressions")
-            .and_then(Value::as_array)
-            .map(Vec::as_slice)
-            .unwrap_or_default()
-            .iter()
-            .map(|item| match node_kind(item) {
-                Some(("column", column)) => {
-                    identifier(field(understood(column, "column", &["name"])?, "name"))
-                }
-                _ => Err(outside(
-                    "comprehension",
-                    "a comprehension names its variables".to_owned(),
-                )),
-            })
-            .collect::<Result<_, _>>()?,
-        _ => {
-            return Err(outside(
-                "comprehension",
-                "a comprehension names its variables".to_owned(),
-            ));
+    let variable = |value: &Value| match node_kind(value) {
+        Some(("column", column)) => {
+            identifier(field(understood(column, "column", &["name"])?, "name"))
         }
+        _ => Err(outside(
+            "comprehension",
+            "a comprehension names its variables".to_owned(),
+        )),
     };
-    let list = expression(field(node, "expression"), site)?;
+    let names: Vec<String> = match field(node, "position") {
+        Value::Null => vec![variable(field(node, "expression"))?],
+        position => vec![variable(field(node, "expression"))?, variable(position)?],
+    };
+    let list = expression(field(node, "iterator"), site)?;
     let condition = match field(node, "condition") {
         Value::Null => None,
         condition => Some(condition),

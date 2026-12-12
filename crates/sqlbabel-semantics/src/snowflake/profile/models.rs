@@ -237,6 +237,14 @@ impl DialectRules for SnowflakeRules {
         false
     }
 
+    fn unknown_quoted_names_read_as_text(&self) -> bool {
+        false
+    }
+
+    fn bare_item_names_read_as_rows(&self) -> bool {
+        false
+    }
+
     fn qualifies_calls_by_schema(&self) -> bool {
         true
     }
