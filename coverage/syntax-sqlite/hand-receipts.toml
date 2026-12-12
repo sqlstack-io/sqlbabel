@@ -24,3 +24,43 @@ sql = "WITH x AS (SELECT nope) SELECT 1"
 id = "and-zero-unknown-column"
 reason = "SQLite drops a term beside AND 0 before compiling it, so an unknown column in it is accepted."
 sql = "SELECT 1 WHERE 0 AND nope"
+
+[[statement]]
+id = "and-double-zero-unknown-column"
+reason = "sqlite3GetInt32 reads 00 as the integer 0, so SQLite drops the term beside it uncompiled and accepts the unknown column."
+sql = "SELECT 1 WHERE 00 AND nope"
+
+[[statement]]
+id = "and-hex-zero-unknown-column"
+reason = "sqlite3GetInt32 reads 0x0 as the integer 0, so SQLite drops the term beside it uncompiled and accepts the unknown column."
+sql = "SELECT 1 WHERE 0x0 AND nope"
+
+[[statement]]
+id = "and-parenthesized-zero-unknown-column"
+reason = "SQLite's parser drops the parentheses around (0), so the term beside it is dropped uncompiled and the unknown column accepted."
+sql = "SELECT 1 WHERE (0) AND nope"
+
+[[statement]]
+id = "and-float-zero-unknown-column"
+reason = "0.0 is a FLOAT, which sqlite3ExprAnd does not fold, so the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE 0.0 AND nope"
+
+[[statement]]
+id = "and-exponent-zero-unknown-column"
+reason = "0e0 is a FLOAT, which sqlite3ExprAnd does not fold, so the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE 0e0 AND nope"
+
+[[statement]]
+id = "and-negated-zero-unknown-column"
+reason = "-0 is a negation, not an integer literal, so sqlite3ExprAnd does not fold it and the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE -0 AND nope"
+
+[[statement]]
+id = "and-string-zero-unknown-column"
+reason = "'0' is a string, which sqlite3ExprAnd does not fold, so the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE '0' AND nope"
+
+[[statement]]
+id = "and-null-unknown-column"
+reason = "NULL is not the integer 0, so sqlite3ExprAnd does not fold it and the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE NULL AND nope"

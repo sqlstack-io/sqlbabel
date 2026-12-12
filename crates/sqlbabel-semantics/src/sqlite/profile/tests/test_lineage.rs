@@ -152,6 +152,87 @@ fn given_a_sqlite_query_sqlite_rejects_when_checking_then_the_broken_rule_is_fou
                 18,
             )],
         },
+        QueryFindingsTestCase {
+            description: "0.0, a FLOAT, which SQLite does not fold beside AND (no such column)",
+            sql: "SELECT 1 WHERE 0.0 AND nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                23,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "-0, which SQLite parses as a negation, not an integer (no such column)",
+            sql: "SELECT 1 WHERE -0 AND nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                22,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "0e0, a FLOAT (no such column)",
+            sql: "SELECT 1 WHERE 0e0 AND nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                23,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "'0', a string (no such column)",
+            sql: "SELECT 1 WHERE '0' AND nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                23,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "NULL, which SQLite does not fold beside AND (no such column)",
+            sql: "SELECT 1 WHERE NULL AND nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                24,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "0_0, a QNUMBER, which sqlite3GetInt32 does not read (no such column)",
+            sql: "SELECT 1 WHERE 0_0 AND nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                23,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "NULL tested for NULL, which SQLite does not fold (no such column)",
+            sql: "SELECT 1 WHERE NULL IS NULL AND nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                32,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "a literal tested IS NOT NULL, which folds to true (no such column)",
+            sql: "SELECT 1 WHERE 1 IS NOT NULL AND nope",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                33,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "an empty IN whose operand calls a function, which SQLite keeps (no such column)",
+            sql: "SELECT 1 WHERE abs(nope) IN ()",
+            expected_findings: &[(
+                "E201",
+                "Unknown column 'nope' (not found in any referenced table)",
+                19,
+            )],
+        },
     ];
     let schema = sqlite_shop_schema();
     for test_case in test_cases {
@@ -170,6 +251,51 @@ fn given_a_sqlite_query_sqlite_accepts_when_checking_then_nothing_is_found() {
         QueryFindingsTestCase {
             description: "an unknown column in a CTE nothing reads, and beside AND 0, which SQLite never compiles (accepted)",
             sql: "WITH x AS (SELECT nope) SELECT 1 FROM orders WHERE 0 AND nope",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "00, which sqlite3GetInt32 reads as 0, beside AND (accepted)",
+            sql: "SELECT 1 WHERE 00 AND nope",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "(0), parenthesized, beside AND (accepted)",
+            sql: "SELECT 1 WHERE (0) AND nope",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "0x0 beside AND (accepted)",
+            sql: "SELECT 1 WHERE 0x0 AND nope",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "0x00 after AND (accepted)",
+            sql: "SELECT 1 WHERE nope AND 0x00",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "((00)) after AND (accepted)",
+            sql: "SELECT 1 WHERE nope AND ((00))",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a literal tested IS NULL, which SQLite folds to 0, beside AND (accepted)",
+            sql: "SELECT 1 WHERE (-'a') IS NULL AND nope",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a literal IS (NULL), read as a NULL test (accepted)",
+            sql: "SELECT 1 WHERE 5 IS (NULL) AND nope",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "an empty IN, which drops its operand (accepted)",
+            sql: "SELECT nope NOT IN ()",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "an empty IN beside AND (accepted)",
+            sql: "SELECT 1 WHERE nope IN () AND nope",
             expected_findings: &[],
         },
         QueryFindingsTestCase {

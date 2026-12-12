@@ -288,6 +288,17 @@ pub(crate) trait DialectRules: Sync {
         found
     }
 
+    /// `reported_findings` of `statement`, given the `context` it was parsed in, for an engine whose rule reads the SQL text.
+    fn reported_findings_in(
+        &self,
+        statement: &Expression,
+        found: Vec<NameFinding>,
+        context: LineageContext<'_>,
+    ) -> Vec<NameFinding> {
+        let _ = context;
+        self.reported_findings(statement, found)
+    }
+
     /// Refusals the dialect's engine makes of `statement` without a schema, beyond the shared checks.
     fn statement_refusals(
         &self,

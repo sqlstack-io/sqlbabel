@@ -12,5 +12,9 @@ pub(crate) const LIKELIHOOD_MOST: f64 = 1.0;
 pub(crate) const UNKNOWN_WINDOW_CODE: &str = "E232";
 /// How that check's unknown-window findings begin, for a call's window and a window's base alike.
 pub(crate) const UNKNOWN_WINDOW: &str = "Unknown named window ";
-/// The digits of the integer literal `sqlite3ExprAnd` folds to false, written as `0` or `0x0`.
+/// The digits of an integer literal SQLite reads as 0 whatever its token: a single zero, written `0` or `0x0`.
 pub(crate) const FALSE_DIGITS: &str = "0";
+/// The digit an integer literal SQLite reads as 0 is written with alone, after any `0x`.
+pub(crate) const ZERO_DIGIT: char = '0';
+/// How SQLite's tokenizer starts a hexadecimal integer.
+pub(crate) const HEX_PREFIXES: [&str; 2] = ["0x", "0X"];
