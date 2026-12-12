@@ -712,6 +712,8 @@ pub const COLLATION_KIND: &str = "collation";
 pub const MAP_DOT_KIND: &str = "map_dot";
 /// The collation comparing strings byte by byte, the default.
 pub const BINARY_COLLATION: &str = "UTF8_BINARY";
+/// The type the parser reads `STRING COLLATE UTF8_BINARY` as where nothing else holds the collation, as a cast's target.
+pub const BINARY_STRING_TYPE: &str = "STRING COLLATE UTF8_BINARY";
 /// The collation comparing strings by their lower case, one code point at a time.
 pub const LOWER_CASE_COLLATION: &str = "UTF8_LCASE";
 /// The collation of ICU's root order, which tells case and accents apart but reads canonically equivalent and ignorable characters alike.
