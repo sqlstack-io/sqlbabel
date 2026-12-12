@@ -130,8 +130,11 @@ pub(crate) fn column_finding(
         scope = current.outer;
     }
     if level_outputs(*level, context).any(|output| context.profile.same_identifier(output, &wanted))
-        || (level.scope.sources.is_empty() && level.scope.outer.is_none())
         || keyword_function(column, level.scope, context)
+        || (column.table.is_none()
+            && column.name.quoted
+            && dialect_rules(context.profile).unknown_quoted_names_read_as_text())
+        || (column.table.is_none() && names_item_row(level.scope, &wanted, context))
     {
         return None;
     }
@@ -139,6 +142,26 @@ pub(crate) fn column_finding(
         UNKNOWN_COLUMN_CODE,
         unknown_message(&written, level.scope, context),
     ))
+}
+
+/// Whether `wanted` names a FROM item in reach, whose row the dialect reads for a bare name.
+fn names_item_row(scope: &LineageScope<'_>, wanted: &str, context: LineageContext<'_>) -> bool {
+    if !dialect_rules(context.profile).bare_item_names_read_as_rows() {
+        return false;
+    }
+    let mut reach: Option<&LineageScope<'_>> = Some(scope);
+    while let Some(current) = reach {
+        if current.sources.iter().any(|source| {
+            source
+                .key
+                .as_deref()
+                .is_some_and(|key| context.profile.same_identifier(key, wanted))
+        }) {
+            return true;
+        }
+        reach = current.outer;
+    }
+    false
 }
 
 /// A bare DuckDB value keyword no FROM item in scope offers, which DuckDB reads as its function.

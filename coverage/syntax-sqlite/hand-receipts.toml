@@ -1,0 +1,271 @@
+# Statements recorded on SQLite 3.54.1 outside the catalogue, each with why the rule scans need it.
+# `make check-postgres-hand-receipts` (scripts/check_postgres_hand_receipts.py --dialect sqlite)
+# checks that every statement has a receipt of its own SQL recorded on 3.54.1, under the evidence's
+# syntax/sqlite/hand/, and, once hand-receipts-review.toml signs off this file as it reads, that
+# `sqlbabel check --dialect sqlite` refuses none that 3.54.1 accepted. They count toward no form,
+# obligation or published figure: the coverage tools read syntax/sqlite/cases and receipts only.
+
+[[statement]]
+id = "quoted-name-reads-as-text"
+reason = "A double-quoted name no column matches reads as text; E201 must not refuse it as an unknown column."
+sql = "SELECT \"nope\" FROM (SELECT 1 AS a)"
+
+[[statement]]
+id = "sub-select-unknown-column"
+reason = "A bare column no sub-select offers is rejected without a schema (no such column), beside a quoted one read as text."
+sql = "SELECT \"nope\", nope FROM (SELECT 1 AS a)"
+
+[[statement]]
+id = "unread-cte-unknown-column"
+reason = "SQLite never compiles a CTE nothing reads, so an unknown column in it is accepted."
+sql = "WITH x AS (SELECT nope) SELECT 1"
+
+[[statement]]
+id = "and-zero-unknown-column"
+reason = "SQLite drops a term beside AND 0 before compiling it, so an unknown column in it is accepted."
+sql = "SELECT 1 WHERE 0 AND nope"
+
+[[statement]]
+id = "and-double-zero-unknown-column"
+reason = "sqlite3GetInt32 reads 00 as the integer 0, so SQLite drops the term beside it uncompiled and accepts the unknown column."
+sql = "SELECT 1 WHERE 00 AND nope"
+
+[[statement]]
+id = "and-hex-zero-unknown-column"
+reason = "sqlite3GetInt32 reads 0x0 as the integer 0, so SQLite drops the term beside it uncompiled and accepts the unknown column."
+sql = "SELECT 1 WHERE 0x0 AND nope"
+
+[[statement]]
+id = "and-parenthesized-zero-unknown-column"
+reason = "SQLite's parser drops the parentheses around (0), so the term beside it is dropped uncompiled and the unknown column accepted."
+sql = "SELECT 1 WHERE (0) AND nope"
+
+[[statement]]
+id = "and-float-zero-unknown-column"
+reason = "0.0 is a FLOAT, which sqlite3ExprAnd does not fold, so the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE 0.0 AND nope"
+
+[[statement]]
+id = "and-exponent-zero-unknown-column"
+reason = "0e0 is a FLOAT, which sqlite3ExprAnd does not fold, so the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE 0e0 AND nope"
+
+[[statement]]
+id = "and-negated-zero-unknown-column"
+reason = "-0 is a negation, not an integer literal, so sqlite3ExprAnd does not fold it and the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE -0 AND nope"
+
+[[statement]]
+id = "and-string-zero-unknown-column"
+reason = "'0' is a string, which sqlite3ExprAnd does not fold, so the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE '0' AND nope"
+
+[[statement]]
+id = "and-null-unknown-column"
+reason = "NULL is not the integer 0, so sqlite3ExprAnd does not fold it and the unknown column beside it is rejected (no such column)."
+sql = "SELECT 1 WHERE NULL AND nope"
+
+[[statement]]
+id = "sweep-cte-shadow-with-a-as-select-nope-select-1-from-with-a"
+reason = "Closed-scope sweep, cte-shadow: a nested WITH's CTE hides an outer one of its name; check must not refuse what SQLite 3.54.1 accepts."
+sql = "WITH a AS (SELECT nope) SELECT 1 FROM (WITH a AS (SELECT 1) SELECT * FROM a)"
+
+[[statement]]
+id = "sweep-cte-shadow-with-a-as-select-1-as-x-select-y-from-with"
+reason = "Closed-scope sweep, cte-shadow: a nested WITH's CTE hides an outer one of its name; check must not refuse what SQLite 3.54.1 accepts."
+sql = "WITH a AS (SELECT 1 AS x) SELECT y FROM (WITH a AS (SELECT 2 AS y) SELECT * FROM a)"
+
+[[statement]]
+id = "sweep-cte-columns-with-c-x-as-select-1-select-x-from-c"
+reason = "Closed-scope sweep, cte-columns: a CTE's column list names its outputs, one name for each, as SQLite requires; check must not refuse what SQLite 3.54.1 accepts."
+sql = "WITH c(x) AS (SELECT 1) SELECT x FROM c"
+
+[[statement]]
+id = "sweep-cte-columns-with-c-x-y-as-values-1-2-select-y-from-c"
+reason = "Closed-scope sweep, cte-columns: a CTE's column list names its outputs, one name for each, as SQLite requires; check must not refuse what SQLite 3.54.1 accepts."
+sql = "WITH c(x, y) AS (VALUES (1, 2)) SELECT y FROM c"
+
+[[statement]]
+id = "sweep-recursive-cte-with-recursive-r-n-as-select-1-union-all"
+reason = "Closed-scope sweep, recursive-cte: a recursive CTE's columns are its anchor's, or its column list's; check must not refuse what SQLite 3.54.1 accepts."
+sql = "WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r WHERE n < 3) SELECT n FROM r"
+
+[[statement]]
+id = "sweep-recursive-cte-with-recursive-r-as-select-1-as-n-union"
+reason = "Closed-scope sweep, recursive-cte: a recursive CTE's columns are its anchor's, or its column list's; check must not refuse what SQLite 3.54.1 accepts."
+sql = "WITH RECURSIVE r AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM r LIMIT 3) SELECT n FROM r"
+
+[[statement]]
+id = "sweep-values-select-column1-column2-from-values-1-2"
+reason = "Closed-scope sweep, values: a VALUES list's generated or aliased column names; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT column1, column2 FROM (VALUES (1, 2))"
+
+[[statement]]
+id = "sweep-values-select-column1-from-values-1-2-v"
+reason = "Closed-scope sweep, values: a VALUES list's generated or aliased column names; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT column1 FROM (VALUES (1), (2)) v"
+
+[[statement]]
+id = "sweep-table-function-select-key-value-from-json-each-a-1"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT key, value FROM json_each('{\"a\":1}')"
+
+[[statement]]
+id = "sweep-table-function-select-j-key-j-atom-j-id-j-parent-j-ful"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT j.key, j.atom, j.id, j.parent, j.fullkey, j.path, j.json, j.root FROM json_each('{\"a\":1}') j"
+
+[[statement]]
+id = "sweep-table-function-select-fullkey-from-json-tree-a-1"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT fullkey FROM json_tree('{\"a\":1}')"
+
+[[statement]]
+id = "sweep-table-function-select-j-value-from-select-1-as-d-x-jso"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT j.value FROM (SELECT '[1]' AS d) x, json_each(x.d) j"
+
+[[statement]]
+id = "sweep-table-function-select-value-from-select-from-json-each"
+reason = "Closed-scope sweep, table-function: a table function's columns, named by the function or its alias list, or open when unknown; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT value FROM (SELECT * FROM json_each('[1]'))"
+
+[[statement]]
+id = "sweep-using-select-a-from-select-1-as-a-2-as-b-x-join-select"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a, 2 AS b) x JOIN (SELECT 1 AS a) y USING (a)"
+
+[[statement]]
+id = "sweep-using-select-a-b-from-select-1-as-a-2-as-b-x-natural-j"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a, b FROM (SELECT 1 AS a, 2 AS b) x NATURAL JOIN (SELECT 1 AS a) y"
+
+[[statement]]
+id = "sweep-using-select-x-a-y-a-from-select-1-as-a-x-join-select"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT x.a, y.a FROM (SELECT 1 AS a) x JOIN (SELECT 1 AS a) y USING (a)"
+
+[[statement]]
+id = "sweep-using-select-a-from-select-1-as-a-x-full-join-select-2"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a) x FULL JOIN (SELECT 2 AS a) y USING (a)"
+
+[[statement]]
+id = "sweep-using-select-a-from-select-from-select-1-as-a-2-as-b-x"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT * FROM (SELECT 1 AS a, 2 AS b) x JOIN (SELECT 1 AS a) y USING (a))"
+
+[[statement]]
+id = "sweep-using-select-a-from-select-from-select-1-as-a-x-natura"
+reason = "Closed-scope sweep, using: USING and NATURAL joins merge their keys; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT * FROM (SELECT 1 AS a) x NATURAL JOIN (SELECT 1 AS a) y)"
+
+[[statement]]
+id = "sweep-star-duplicates-select-a-from-select-from-select-1-as"
+reason = "Closed-scope sweep, star-duplicates: a star over two items naming a column alike, which SQLite renames a:1; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT * FROM (SELECT 1 AS a) x, (SELECT 2 AS a) y)"
+
+[[statement]]
+id = "sweep-star-duplicates-select-a-1-from-select-from-select-1-a"
+reason = "Closed-scope sweep, star-duplicates: a star over two items naming a column alike, which SQLite renames a:1; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT \"a:1\" FROM (SELECT * FROM (SELECT 1 AS a) x, (SELECT 2 AS a) y)"
+
+[[statement]]
+id = "sweep-star-duplicates-select-a-1-from-select-1-as-a-2-as-a"
+reason = "Closed-scope sweep, star-duplicates: a star over two items naming a column alike, which SQLite renames a:1; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT \"a:1\" FROM (SELECT 1 AS a, 2 AS a)"
+
+[[statement]]
+id = "sweep-star-qualified-select-a-from-select-x-from-select-1-as"
+reason = "Closed-scope sweep, star-qualified: a FROM item's star lists its columns, so the sub-select stays closed; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT x.* FROM (SELECT 1 AS a) x)"
+
+[[statement]]
+id = "sweep-set-operation-select-a-from-select-1-as-a-union-select"
+reason = "Closed-scope sweep, set-operation: a set operation takes its first branch's names; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a UNION SELECT 2 AS b)"
+
+[[statement]]
+id = "sweep-set-operation-select-a-from-select-1-as-a-union-all-se"
+reason = "Closed-scope sweep, set-operation: a set operation takes its first branch's names; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a UNION ALL SELECT 2 INTERSECT SELECT 3)"
+
+[[statement]]
+id = "sweep-set-operation-select-a-from-select-1-as-a-except-selec"
+reason = "Closed-scope sweep, set-operation: a set operation takes its first branch's names; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT 1 AS a EXCEPT SELECT 2 AS b ORDER BY b)"
+
+[[statement]]
+id = "sweep-rowid-select-rowid-from-select-1-as-a"
+reason = "Closed-scope sweep, rowid: a sub-select has no rowid, so SQLite 3.54.1 rejects it (no such column), as check does."
+sql = "SELECT rowid FROM (SELECT 1 AS a)"
+
+[[statement]]
+id = "sweep-expression-name-select-1-1-from-select-1-1"
+reason = "Closed-scope sweep, expression-name: an unaliased expression read by the name the engine gives it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT \"1+1\" FROM (SELECT 1+1)"
+
+[[statement]]
+id = "sweep-expression-name-select-a-from-select-1-as-a"
+reason = "Closed-scope sweep, expression-name: an unaliased expression read by the name the engine gives it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT [a] FROM (SELECT 1 AS a)"
+
+[[statement]]
+id = "sweep-expression-name-select-a-from-select-1-as-a-2"
+reason = "Closed-scope sweep, expression-name: an unaliased expression read by the name the engine gives it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT `a` FROM (SELECT 1 AS a)"
+
+[[statement]]
+id = "sweep-expression-name-select-a-from-select-t-a-from-select-1"
+reason = "Closed-scope sweep, expression-name: an unaliased expression read by the name the engine gives it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT t.a FROM (SELECT 1 AS a) t)"
+
+[[statement]]
+id = "sweep-expression-name-select-t-a-from-select-t-a-from-select"
+reason = "Closed-scope sweep, expression-name: an unaliased expression read by the name the engine gives it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT \"t.a\" FROM (SELECT t.a FROM (SELECT 1 AS a) t)"
+
+[[statement]]
+id = "sweep-expression-name-select-a-from-select-a-from-select-1-a"
+reason = "Closed-scope sweep, expression-name: an unaliased expression read by the name the engine gives it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a FROM (SELECT (a) FROM (SELECT 1 AS a))"
+
+[[statement]]
+id = "sweep-expression-name-select-a-from-select-a-from-select-1-a-2"
+reason = "Closed-scope sweep, expression-name: an unaliased expression read by the name the engine gives it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT \"(a)\" FROM (SELECT (a) FROM (SELECT 1 AS a))"
+
+[[statement]]
+id = "sweep-quoted-text-select-zz-from-select-1-as-a"
+reason = "Closed-scope sweep, quoted-text: a double-quoted name no column matches reads as text; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT \"zz\" FROM (SELECT 1 AS a)"
+
+[[statement]]
+id = "sweep-grouping-select-g-from-select-a-as-g-count-from-select"
+reason = "Closed-scope sweep, grouping: a grouped sub-select's outputs; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT g FROM (SELECT a AS g, count(*) FROM (SELECT 1 AS a) x GROUP BY a)"
+
+[[statement]]
+id = "sweep-outer-reference-select-select-b-from-select-1-as-a-y-f"
+reason = "Closed-scope sweep, outer-reference: a sub-select reading an enclosing query's column; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT (SELECT b FROM (SELECT 1 AS a) y) FROM (SELECT 2 AS b) x"
+
+[[statement]]
+id = "sweep-order-alias-select-a-as-x-from-select-1-as-a-order-by"
+reason = "Closed-scope sweep, order-alias: an output alias read where the engine allows it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a AS x FROM (SELECT 1 AS a) ORDER BY x"
+
+[[statement]]
+id = "sweep-order-alias-select-a-as-x-from-select-1-as-a-where-x-0"
+reason = "Closed-scope sweep, order-alias: an output alias read where the engine allows it; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT a AS x FROM (SELECT 1 AS a) WHERE x > 0"
+
+[[statement]]
+id = "sweep-window-select-w-from-select-sum-a-over-as-w-from-selec"
+reason = "Closed-scope sweep, window: a window output's alias; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT w FROM (SELECT sum(a) OVER () AS w FROM (SELECT 1 AS a))"
+
+[[statement]]
+id = "sweep-alias-in-from-select-s-a-from-select-1-as-a-as-s"
+reason = "Closed-scope sweep, alias-in-from: a FROM item read by its alias or its schema-qualified name; check must not refuse what SQLite 3.54.1 accepts."
+sql = "SELECT s.a FROM (SELECT 1 AS a) AS s"

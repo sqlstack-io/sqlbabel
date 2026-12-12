@@ -14,11 +14,14 @@ from tests.unit.scripts.evidence_pin._test_types import (
     MakeRootsTestCase,
     PinCheckTestCase,
     PinMoveTestCase,
+    RecordedRemovalTestCase,
     RecordedRewriteTestCase,
 )
 from tests.unit.scripts.evidence_pin.helpers import (
     KEPT_RECEIPT,
     MASKED_RECEIPT,
+    OTHER_RESULT,
+    REMOVED_RESULT,
     STORED_RECEIPT,
     append_receipt,
     commit_evidence,
@@ -40,6 +43,7 @@ from tests.unit.scripts.evidence_pin.helpers import (
     pin_side_branch,
     pin_unfetched_offline,
     point_at,
+    recorded_removal_check,
     recorded_rewrite_check,
     remove_other,
     replace_history,
@@ -386,6 +390,54 @@ def test_given_recorded_rewrite_when_checking_then_only_its_lines_may_differ(
         pinned=test_case.pinned,
         key=test_case.key,
         other=test_case.other,
+    )
+
+    error: str = capsys.readouterr().err
+    assert return_code == test_case.expected_return_code
+    assert test_case.expected_fragment in error
+    assert len(error.splitlines()) == 1
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RecordedRemovalTestCase(
+            description="a pin moving past the recorded removal of its paths passes",
+            deleted=(REMOVED_RESULT,),
+            key=rewrite_commit,
+            expected_return_code=0,
+            expected_fragment="evidence pin: passed",
+        ),
+        RecordedRemovalTestCase(
+            description="another path deleted in the recorded removal's span still fails",
+            deleted=(REMOVED_RESULT, OTHER_RESULT),
+            key=rewrite_commit,
+            expected_return_code=1,
+            expected_fragment=f"{OTHER_RESULT}: recorded evidence is append-only, but it was deleted",
+        ),
+        RecordedRemovalTestCase(
+            description="the same deletion made by a commit other than the recorded one fails",
+            deleted=(REMOVED_RESULT,),
+            key=rewrite_commit_elsewhere,
+            expected_return_code=1,
+            expected_fragment=f"{REMOVED_RESULT}: recorded evidence is append-only, but it was deleted",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_recorded_removal_when_checking_then_only_its_paths_may_go(
+    test_case: RecordedRemovalTestCase,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repositories: EvidenceRepositories = evidence_repositories(tmp_path)
+
+    return_code: int = recorded_removal_check(
+        repositories=repositories,
+        monkeypatch=monkeypatch,
+        deleted=test_case.deleted,
+        key=test_case.key,
     )
 
     error: str = capsys.readouterr().err

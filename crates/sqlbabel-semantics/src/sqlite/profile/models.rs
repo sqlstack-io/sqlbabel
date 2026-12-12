@@ -181,6 +181,14 @@ impl DialectRules for SqliteRules {
         false
     }
 
+    fn unknown_quoted_names_read_as_text(&self) -> bool {
+        true
+    }
+
+    fn bare_item_names_read_as_rows(&self) -> bool {
+        false
+    }
+
     fn qualifiers_reach_every_name(&self) -> bool {
         false
     }
@@ -244,13 +252,14 @@ impl DialectRules for SqliteRules {
         Some(String::new())
     }
 
-    /// Not an unknown window in a query SQLite drops uncompiled: beside AND 0, or in a CTE nothing reads.
-    fn reported_findings(
+    /// Not an unknown window or column in a query SQLite drops uncompiled: beside a false AND, under an empty IN, or in a CTE nothing reads.
+    fn reported_findings_in(
         &self,
         statement: &Expression,
         found: Vec<NameFinding>,
+        context: LineageContext<'_>,
     ) -> Vec<NameFinding> {
-        compiled_findings(statement, found)
+        compiled_findings(statement, found, context.sql)
     }
 
     fn statement_refusals(

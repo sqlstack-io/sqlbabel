@@ -10,6 +10,8 @@ pub struct JournalRow {
     pub key: String,
     /// SHA-256 of the statement as sent, which names the case it answers.
     pub sql_sha256: String,
+    /// SHA-256 of the job ID; for an effect case, of its statements' job IDs, one per line. The ID itself is never stored.
+    pub job_id_sha256: String,
     /// When the answer arrived, in UTC, RFC 3339.
     pub recorded_at: String,
     /// `SUCCEEDED` or `FAILED`.

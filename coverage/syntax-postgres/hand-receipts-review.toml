@@ -5,3 +5,8 @@
 sha256 = "85307c47179298c7e112e6e12952a910d2d735800b83441a8fdbc2a28439bda2"
 reviewer = "dialect parity review"
 revision = "11105ddba"
+
+[[signoff]]
+sha256 = "d9d19fc1f04bd8b823736ea905249cd9ec76303bc521f138edc020babb2d069f"
+reviewer = "dialect parity review"
+revision = "eddc0a7e0"

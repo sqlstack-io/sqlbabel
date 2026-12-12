@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.evidence_pin.models import RecordedRewrite
+from scripts.evidence_pin.models import RecordedRemoval, RecordedRewrite
 
 PIN_FILE: str = "evidence.toml"
 PIN_FILE_KEYS: frozenset[str] = frozenset({"repository", "pins"})
@@ -85,3 +85,22 @@ SHA256SUM_ESCAPES: tuple[tuple[bytes, bytes], ...] = (
     (b"\r", b"\\r"),
 )
 SHA256SUM_ESCAPE_FLAG: bytes = b"\\"
+
+INTERVAL_STAND_IN_REMOVAL: RecordedRemoval = RecordedRemoval(
+    reason=(
+        "This commit removed on purpose one hand-written PostgreSQL case, which multiplied an"
+        " integer column by an interval literal to stand in for the literal's integer form,"
+        " together with its recorded result and repeat. A pin move whose span holds it may lose"
+        " exactly these four files; every other deletion of recorded evidence still fails."
+    ),
+    parent="60a7b3e976cd3ecfbb14a458e7843f3fb95d20b0",
+    commit="504f605d6b14456c64308c9efc5023d985f48e83",
+    paths=frozenset(
+        {
+            "convert/postgres/repeats/fc94b3e2e1896eb8d8bc1ba38023b74d9da4c3b5d38fd4d50fd78f619bf9e88f.arrow",
+            "convert/postgres/repeats/fc94b3e2e1896eb8d8bc1ba38023b74d9da4c3b5d38fd4d50fd78f619bf9e88f.json",
+            "convert/postgres/results/fc94b3e2e1896eb8d8bc1ba38023b74d9da4c3b5d38fd4d50fd78f619bf9e88f.arrow",
+            "convert/postgres/results/fc94b3e2e1896eb8d8bc1ba38023b74d9da4c3b5d38fd4d50fd78f619bf9e88f.json",
+        }
+    ),
+)
