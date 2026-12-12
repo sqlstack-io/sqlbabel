@@ -149,7 +149,7 @@ fn given_databricks_arrays_of_structs_outside_the_rules_when_converting_then_con
 }
 
 #[test]
-fn given_approx_top_k_either_side_of_its_cutoff_when_running_then_duckdb_returns_the_top_items_or_raises()
+fn given_approx_top_k_either_side_of_its_cutoff_or_over_no_rows_when_running_then_duckdb_returns_the_top_items_or_raises()
  {
     let test_cases = [
         FlaggedColumnTestCase {
@@ -157,6 +157,13 @@ fn given_approx_top_k_either_side_of_its_cutoff_when_running_then_duckdb_returns
             sql: "SELECT t.cnt FROM (SELECT approx_top_k(i, 1, 10) AS est FROM explode(sequence(1, 12)) AS s(i)) a LATERAL VIEW inline(a.est) t AS item, cnt",
             flags: &[],
             expected_value: Some("BigInt(1)"),
+            expected_mention: "",
+        },
+        FlaggedColumnTestCase {
+            description: "no rows return the empty ARRAY Spark builds from an empty sketch, not NULL",
+            sql: "SELECT a.est IS NULL AS r FROM (SELECT approx_top_k(i, 1, 10) AS est FROM explode(sequence(1, 3)) AS s(i) WHERE i > 5) a",
+            flags: &[],
+            expected_value: Some("Boolean(false)"),
             expected_mention: "",
         },
         FlaggedColumnTestCase {

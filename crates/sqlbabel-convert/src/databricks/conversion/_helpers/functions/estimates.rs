@@ -87,7 +87,7 @@ pub(crate) fn approx_percentile(
     Ok(typed(sql, data_type))
 }
 
-/// `APPROX_TOP_K(x [, k [, maxItemsTracked]])` of an integer, STRING, BOOLEAN or DATE, as the exact `k` most frequent items with their counts, most frequent first, NULL an item of its own, relying on estimate: Databricks's page bounds each count within 2 * rows / maxItemsTracked of the exact count, k 5 and maxItemsTracked 10000 when the call gives none. Databricks returns only the items whose count its frequent-items sketch can tell apart from its error, so fewer than k, or none, where the rows hold more distinct items than the sketch keeps exactly. Relying on top_k_cutoff, the converted SQL raises there unless the k-th count exceeds twice the sketch's largest error, 3.5 * rows / its map size, which keeps every top item. The map size is the power of two from 4/3 of maxItemsTracked, which keeps 3/4 of it exactly.
+/// `APPROX_TOP_K(x [, k [, maxItemsTracked]])` of an integer, STRING, BOOLEAN or DATE, as the exact `k` most frequent items with their counts, most frequent first, NULL an item of its own, and over no rows the empty ARRAY Spark's evaluation builds from an empty sketch, relying on estimate: Databricks's page bounds each count within 2 * rows / maxItemsTracked of the exact count, k 5 and maxItemsTracked 10000 when the call gives none. Databricks returns only the items whose count its frequent-items sketch can tell apart from its error, so fewer than k, or none, where the rows hold more distinct items than the sketch keeps exactly. Relying on top_k_cutoff, the converted SQL raises there unless the k-th count exceeds twice the sketch's largest error, 3.5 * rows / its map size, which keeps every top item. The map size is the power of two from 4/3 of maxItemsTracked, which keeps 3/4 of it exactly.
 pub(crate) fn approx_top_k(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     if !site.aggregates {
         return Err(refused_function(
@@ -161,7 +161,8 @@ pub(crate) fn approx_top_k(name: &str, args: &[Value], site: Site<'_>) -> Result
         format!(
             "CASE WHEN cardinality({counts}) > {exact_items} \
              AND CAST(list_sort(map_values({counts}), 'DESC')[{k}] AS HUGEINT) * {map_size} \
-             <= 7 * CAST(count(*) AS HUGEINT) THEN CAST({raise} AS {duckdb}) ELSE {top} END",
+             <= 7 * CAST(count(*) AS HUGEINT) THEN CAST({raise} AS {duckdb}) \
+             ELSE coalesce({top}, CAST([] AS {duckdb})) END",
             exact_items = map_size / 4 * 3,
             raise = raised(TOP_K_CUTOFF_ERROR),
             duckdb = data_type.duckdb_name()

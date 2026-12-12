@@ -275,6 +275,20 @@ fn given_a_top_k_estimate_when_judged_then_only_counts_within_two_rows_over_trac
             },
         },
         ReceiptTestCase {
+            description: "DuckDB counting an item 10 short of its exact count, though the recording lies inside the bound",
+            recorded: &[
+                &[Some(1), Some(149999), Some(150000), Some(1000000)],
+                &[None, Some(140000), Some(140000), Some(1000000)],
+            ],
+            replayed: &[
+                &[Some(1), Some(149990), Some(150000), Some(1000000)],
+                &[None, Some(140000), Some(140000), Some(1000000)],
+            ],
+            expected_verdict: Verdict::Failed {
+                reason: String::new(),
+            },
+        },
+        ReceiptTestCase {
             description: "fewer items than DuckDB returns",
             recorded: &[&[Some(1), Some(150000), Some(150000), Some(1000000)]],
             replayed: DUCKDB,

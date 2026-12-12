@@ -378,6 +378,16 @@ fn top_k_verdict(source: &Receipt, duckdb: &Receipt, max_items: &str) -> Result<
             reason: "the source and DuckDB count different rows".to_owned(),
         });
     };
+    if let Some(top) = duckdb.iter().find(|top| top.approximate != top.exact) {
+        return Ok(Verdict::Failed {
+            reason: format!(
+                "DuckDB counted the item {} {} times, not its exact {}",
+                top.item.as_deref().unwrap_or("NULL"),
+                top.approximate,
+                top.exact
+            ),
+        });
+    }
     let least = duckdb.iter().map(|top| top.exact).min().unwrap_or_default();
     let mut seen: BTreeSet<&Option<String>> = BTreeSet::new();
     let mut differed = false;
