@@ -403,11 +403,11 @@ fn try_mod(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `TYPEOF(x)`: the argument's type in Databricks's lower-case spelling, whatever its value.
+/// `TYPEOF(x)`: the argument's type as Databricks spells it (see `DatabricksType::catalog_name`), whatever its value.
 fn type_name(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
-    let name = value.data_type.name().to_ascii_lowercase();
-    Some(typed(format!("'{name}'"), DatabricksType::String))
+    let name = value.data_type.catalog_name()?;
+    Some(typed(quoted_text(&name), DatabricksType::String))
 }
 
 /// A count argument as Databricks reads it: an INT as it is, a BIGINT as INT inside INT's range, raising outside it.
