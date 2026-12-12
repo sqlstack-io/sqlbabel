@@ -12,31 +12,48 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             setup: &["CREATE TABLE t (a INT64, b STRING, c FLOAT64)"],
             statements: &["INSERT INTO t (a, b, c) VALUES (1, NULL, 2)"],
             probes: &[],
-            expected: &["INSERT INTO \"t\" (\"a\", \"b\", \"c\") VALUES (1, NULL, CAST(2.0 AS DOUBLE))"],
+            expected: &[
+                "INSERT INTO \"t\" (\"a\", \"b\", \"c\") VALUES (1, NULL, CAST(2.0 AS DOUBLE))",
+            ],
             expected_refusal: "",
         },
         EffectTestCase {
             description: "an INSERT naming no columns writes every column in order",
-            setup: &["CREATE TABLE t (a INT64, b STRING)", "CREATE TABLE u (x INT64, y STRING)"],
+            setup: &[
+                "CREATE TABLE t (a INT64, b STRING)",
+                "CREATE TABLE u (x INT64, y STRING)",
+            ],
             statements: &["INSERT INTO t SELECT x, y FROM u"],
             probes: &[],
-            expected: &["INSERT INTO \"t\" (\"a\", \"b\") SELECT \"x\" AS \"x\", \"y\" AS \"y\" FROM \"u\""],
+            expected: &[
+                "INSERT INTO \"t\" (\"a\", \"b\") SELECT \"x\" AS \"x\", \"y\" AS \"y\" FROM \"u\"",
+            ],
             expected_refusal: "",
         },
         EffectTestCase {
             description: "UPDATE ... FROM is a MERGE, which raises as BigQuery does where a target row matches several source rows",
-            setup: &["CREATE TABLE t (a INT64, b STRING)", "CREATE TABLE u (a INT64, c STRING)"],
+            setup: &[
+                "CREATE TABLE t (a INT64, b STRING)",
+                "CREATE TABLE u (a INT64, c STRING)",
+            ],
             statements: &["UPDATE t SET b = u.c FROM u WHERE t.a = u.a"],
             probes: &[],
-            expected: &["MERGE INTO \"t\" AS \"t\" USING \"u\" AS \"u\" ON (\"t\".\"a\" = \"u\".\"a\") WHEN MATCHED THEN UPDATE SET \"b\" = \"u\".\"c\""],
+            expected: &[
+                "MERGE INTO \"t\" AS \"t\" USING \"u\" AS \"u\" ON (\"t\".\"a\" = \"u\".\"a\") WHEN MATCHED THEN UPDATE SET \"b\" = \"u\".\"c\"",
+            ],
             expected_refusal: "",
         },
         EffectTestCase {
             description: "INSERT ROW takes the source's columns by position, whatever their names",
-            setup: &["CREATE TABLE t (a INT64, b STRING)", "CREATE TABLE u (y INT64, x STRING)"],
+            setup: &[
+                "CREATE TABLE t (a INT64, b STRING)",
+                "CREATE TABLE u (y INT64, x STRING)",
+            ],
             statements: &["MERGE t USING u AS s ON t.a = s.y WHEN NOT MATCHED THEN INSERT ROW"],
             probes: &[],
-            expected: &["MERGE INTO \"t\" AS \"t\" USING \"u\" AS \"s\" ON (\"t\".\"a\" = \"s\".\"y\") WHEN NOT MATCHED THEN INSERT (\"a\", \"b\") VALUES (\"s\".\"y\", \"s\".\"x\")"],
+            expected: &[
+                "MERGE INTO \"t\" AS \"t\" USING \"u\" AS \"s\" ON (\"t\".\"a\" = \"s\".\"y\") WHEN NOT MATCHED THEN INSERT (\"a\", \"b\") VALUES (\"s\".\"y\", \"s\".\"x\")",
+            ],
             expected_refusal: "",
         },
         EffectTestCase {
@@ -57,10 +74,15 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
         },
         EffectTestCase {
             description: "a table with FLOAT64 columns is probed by every value, NULLs last, then by the row's text, which orders values DuckDB holds equal",
-            setup: &["CREATE SCHEMA s2", "CREATE TABLE s2.f (x FLOAT64, k INT64, y FLOAT64)"],
+            setup: &[
+                "CREATE SCHEMA s2",
+                "CREATE TABLE s2.f (x FLOAT64, k INT64, y FLOAT64)",
+            ],
             statements: &[],
             probes: &["s2.f"],
-            expected: &["SELECT * FROM \"s2\".\"f\" ORDER BY COLUMNS(*) ASC NULLS LAST, CAST(\"f\" AS VARCHAR)"],
+            expected: &[
+                "SELECT * FROM \"s2\".\"f\" ORDER BY COLUMNS(*) ASC NULLS LAST, CAST(\"f\" AS VARCHAR)",
+            ],
             expected_refusal: "",
         },
         EffectTestCase {
@@ -105,7 +127,10 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
         },
         EffectTestCase {
             description: "a column a view reads is not dropped, as the view's SQL was converted for it",
-            setup: &["CREATE TABLE t (a INT64, b STRING)", "CREATE VIEW v AS SELECT a FROM t"],
+            setup: &[
+                "CREATE TABLE t (a INT64, b STRING)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
             statements: &["ALTER TABLE t DROP COLUMN b"],
             probes: &[],
             expected: &[],

@@ -217,7 +217,9 @@ fn given_bigquery_cell_text_when_read_then_each_column_holds_its_type_or_fails()
         RecordedCellsTestCase {
             description: "an array of ranges reads each element's bounds",
             type_name: "ARRAY<RANGE<DATE>>",
-            cells: &[Some(r#"[{"v": "[2020-01-01, 2020-01-02)"}, {"v": "[2020-01-02, UNBOUNDED)"}]"#)],
+            cells: &[Some(
+                r#"[{"v": "[2020-01-01, 2020-01-02)"}, {"v": "[2020-01-02, UNBOUNDED)"}]"#,
+            )],
             expected_values: Some(&["[{lo: 2020-01-01, hi: 2020-01-02}, {lo: 2020-01-02, hi: }]"]),
         },
         RecordedCellsTestCase {
@@ -334,11 +336,7 @@ fn given_a_timestamp_range_when_read_then_its_bounds_are_utc_microseconds() {
     let range = column.as_struct();
     let start = range.column(0).as_primitive::<TimestampMicrosecondType>();
     assert_eq!(
-        (
-            start.value(0),
-            start.timezone(),
-            range.column(1).is_null(0)
-        ),
+        (start.value(0), start.timezone(), range.column(1).is_null(0)),
         (1_577_836_800_000_000, Some("UTC"), true),
         "the start is the instant in UTC and the unbounded end NULL"
     );
@@ -346,10 +344,15 @@ fn given_a_timestamp_range_when_read_then_its_bounds_are_utc_microseconds() {
 
 #[test]
 fn given_a_range_column_when_compared_then_it_reads_as_the_struct_of_its_bounds() {
-    let compared: Vec<String> = ["RANGE<DATE>", "ARRAY<RANGE<DATETIME>>", "STRUCT<r RANGE<TIMESTAMP>, n INT64>", "INT64"]
-        .into_iter()
-        .map(compared_type)
-        .collect();
+    let compared: Vec<String> = [
+        "RANGE<DATE>",
+        "ARRAY<RANGE<DATETIME>>",
+        "STRUCT<r RANGE<TIMESTAMP>, n INT64>",
+        "INT64",
+    ]
+    .into_iter()
+    .map(compared_type)
+    .collect();
     assert_eq!(
         compared,
         [

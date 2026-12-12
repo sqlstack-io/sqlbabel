@@ -39,7 +39,10 @@ pub(crate) fn alter(
             ));
         }
     };
-    let [operand] = field(alter, "operands").as_array().map(Vec::as_slice).unwrap_or_default()
+    let [operand] = field(alter, "operands")
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
     else {
         return Err(refused(
             "alter_object",
@@ -132,7 +135,10 @@ pub(crate) fn alter(
 fn named(node: &Value) -> Result<String, Refusal> {
     match node_kind(node) {
         Some(("identifier", payload)) => identifier(payload),
-        _ => Err(refused("alter_object", "the action names no column".to_owned())),
+        _ => Err(refused(
+            "alter_object",
+            "the action names no column".to_owned(),
+        )),
     }
 }
 
@@ -144,7 +150,10 @@ fn add_column(
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let Some(("column_def", definition)) = node_kind(definition) else {
-        return Err(refused("alter_object", "ADD COLUMN defines no column".to_owned()));
+        return Err(refused(
+            "alter_object",
+            "ADD COLUMN defines no column".to_owned(),
+        ));
     };
     let added = column(definition, log)?;
     if added.required {
@@ -166,11 +175,17 @@ fn add_column(
         quoted(&added.name),
         added.data_type.duckdb_name()
     );
-    match (catalog.table(name)?.column(&added.name).is_some(), if_not_exists) {
+    match (
+        catalog.table(name)?.column(&added.name).is_some(),
+        if_not_exists,
+    ) {
         (true, true) => Ok(sql),
         (true, false) => Err(outside(
             "alter_object",
-            format!("`{}` has a column `{}`, which BigQuery rejects", name.1, added.name),
+            format!(
+                "`{}` has a column `{}`, which BigQuery rejects",
+                name.1, added.name
+            ),
         )),
         (false, _) => {
             catalog.unread(name, "adding a column")?;
@@ -198,7 +213,10 @@ fn drop_column(
     if table.columns.len() == 1 {
         return Err(outside(
             "alter_object",
-            format!("`{dropped}` is the only column of `{}`, which BigQuery keeps", name.1),
+            format!(
+                "`{dropped}` is the only column of `{}`, which BigQuery keeps",
+                name.1
+            ),
         ));
     }
     in_no_key(table, &dropped, "dropping")?;
@@ -257,7 +275,12 @@ fn rename_column(
 }
 
 /// `RENAME TO name`, in the table's own dataset, to a name no relation there has.
-fn rename(head: &str, name: &Name, to: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
+fn rename(
+    head: &str,
+    name: &Name,
+    to: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let to = match node_kind(to) {
         Some(("table", to)) => {
             let to = understood(to, "table", &["name"])?;
@@ -306,21 +329,27 @@ fn alter_column(
         (None, None) => ("", &[][..]),
     };
     let head = format!("{head} ALTER COLUMN {}", quoted(&current.name));
-    let changed = |catalog: &mut Catalog, change: &dyn Fn(&mut crate::bigquery::conversion::_helpers::effects::catalog::Column)| -> Result<(), Refusal> {
-        if let Some(column) = catalog
-            .table_mut(name)?
-            .columns
-            .iter_mut()
-            .find(|column| column.name == current.name)
-        {
-            change(column);
-        }
-        Ok(())
-    };
+    let changed =
+        |catalog: &mut Catalog,
+         change: &dyn Fn(&mut crate::bigquery::conversion::_helpers::effects::catalog::Column)|
+         -> Result<(), Refusal> {
+            if let Some(column) = catalog
+                .table_mut(name)?
+                .columns
+                .iter_mut()
+                .find(|column| column.name == current.name)
+            {
+                change(column);
+            }
+            Ok(())
+        };
     match (verb, rest) {
         ("SET DATA TYPE", [data_type]) => {
             let Some(("data_type", data_type)) = node_kind(data_type) else {
-                return Err(refused("alter_object", "SET DATA TYPE names no type".to_owned()));
+                return Err(refused(
+                    "alter_object",
+                    "SET DATA TYPE names no type".to_owned(),
+                ));
             };
             let to = target_type(data_type)?;
             widened(current.data_type, to)?;
@@ -381,7 +410,11 @@ fn widened(from: BigqueryType, to: BigqueryType) -> Result<(), Refusal> {
 }
 
 /// `ADD PRIMARY KEY (columns) NOT ENFORCED` of a table without one: BigQuery records the key and DuckDB is given none, as BigQuery enforces none.
-fn add_primary_key(name: &Name, key: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
+fn add_primary_key(
+    name: &Name,
+    key: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let parts = tuple(key).unwrap_or_default();
     let (Some("PRIMARY KEY"), [columns, enforcement]) = (
         parts.first().and_then(word),
@@ -455,7 +488,10 @@ fn add_foreign_key(
     match (exists, if_not_exists) {
         (true, false) => Err(outside(
             "alter_object",
-            format!("`{}` has a constraint `{key_name}`, which BigQuery rejects", name.1),
+            format!(
+                "`{}` has a constraint `{key_name}`, which BigQuery rejects",
+                name.1
+            ),
         )),
         (true, true) => Ok(INERT_STATEMENT.to_owned()),
         (false, _) => {
@@ -478,7 +514,11 @@ fn drop_constraint(
     table
         .foreign_keys
         .retain(|held| !held.eq_ignore_ascii_case(&key_name));
-    match (before == table.foreign_keys.len(), if_exists, table.primary_key.is_some()) {
+    match (
+        before == table.foreign_keys.len(),
+        if_exists,
+        table.primary_key.is_some(),
+    ) {
         (false, _, _) | (true, true, false) => Ok(INERT_STATEMENT.to_owned()),
         (true, _, true) => Err(refused(
             "alter_object",
@@ -486,7 +526,10 @@ fn drop_constraint(
         )),
         (true, false, false) => Err(outside(
             "alter_object",
-            format!("`{}` has no constraint `{key_name}`, which BigQuery rejects", name.1),
+            format!(
+                "`{}` has no constraint `{key_name}`, which BigQuery rejects",
+                name.1
+            ),
         )),
     }
 }
@@ -505,7 +548,10 @@ fn described(
         ));
     };
     let Some(("eq", option)) = node_kind(option) else {
-        return Err(refused("alter_object", "the option is no `name = value`".to_owned()));
+        return Err(refused(
+            "alter_object",
+            "the option is no `name = value`".to_owned(),
+        ));
     };
     let option = understood(option, "eq", &["left", "right"])?;
     let key = named(field(option, "left"))?;
@@ -516,7 +562,9 @@ fn described(
         ));
     }
     let value = constant(field(option, "right"), &[], log)?;
-    if value.constant.is_none() || !matches!(value.data_type, BigqueryType::String | BigqueryType::Null) {
+    if value.constant.is_none()
+        || !matches!(value.data_type, BigqueryType::String | BigqueryType::Null)
+    {
         return Err(outside(
             "alter_object",
             "BigQuery takes a STRING description known when the statement runs".to_owned(),
@@ -560,6 +608,9 @@ fn in_no_key(table: &Relation, column: &str, change: &str) -> Result<(), Refusal
 fn no_column(name: &Name, column: &str) -> Refusal {
     outside(
         "alter_object",
-        format!("`{}` has no column `{column}`, which BigQuery rejects", name.1),
+        format!(
+            "`{}` has no column `{column}`, which BigQuery rejects",
+            name.1
+        ),
     )
 }

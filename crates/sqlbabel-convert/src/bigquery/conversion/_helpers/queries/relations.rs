@@ -1,4 +1,4 @@
-//! Relations other than one named table: joins of named relations ON a condition or USING columns, and UNNEST of an array.
+//! Relations other than one named table: joins of named relations ON a condition or USING columns, UNNEST of an array, and a relation beside an UNNEST of its own arrays.
 
 use serde_json::{Value, json};
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -196,8 +196,78 @@ fn joined_scope(
     }
 }
 
+/// `FROM relation, UNNEST(array) AS v [WITH OFFSET [AS o]]`: each row of the relation beside each element of an array it reads, a row whose array is empty or NULL dropped, as BigQuery's comma join reads it; `None` when the second item is no UNNEST.
+pub(crate) fn cross_unnested(
+    first: &Value,
+    second: &Value,
+    cx: Context<'_>,
+) -> Result<Option<Source>, Refusal> {
+    if unnest_alias(second).is_none() {
+        return Ok(None);
+    }
+    let _rule = cx.log.rule(JOIN_RULE);
+    let left = item(first, cx)?;
+    let Some(right) = unnested_in(second, &left.tables, cx)? else {
+        return Ok(None);
+    };
+    let Some(name) = right.qualifier.clone() else {
+        return Ok(None);
+    };
+    if left
+        .tables
+        .iter()
+        .any(|(qualifier, _)| qualifier.eq_ignore_ascii_case(&name))
+    {
+        return Err(outside(
+            "join",
+            format!("`{name}` names both the relation and the array's element"),
+        ));
+    }
+    let mut tables = left.tables;
+    tables.push((name.clone(), right.columns.clone()));
+    let columns: Columns = tables
+        .iter()
+        .flat_map(|(_, columns)| columns.iter().cloned())
+        .collect();
+    Ok(Some(Source {
+        sql: format!("{}, {} AS {}", left.sql, right.sql, quoted(&name)),
+        columns,
+        tables,
+        ..Source::default()
+    }))
+}
+
+/// The alias node of `UNNEST(...) AS v`, under a WITH OFFSET when written; `None` for any other relation.
+fn unnest_alias(node: &Value) -> Option<&Value> {
+    let aliased = match node_kind(node)? {
+        ("function", call) if call.get("name").and_then(Value::as_str) == Some("WITH OFFSET") => {
+            call.get("args")?.as_array()?.first()?
+        }
+        _ => node,
+    };
+    let ("alias", alias) = node_kind(aliased)? else {
+        return None;
+    };
+    let ("function", call) = node_kind(alias.get("this")?)? else {
+        return None;
+    };
+    call.get("name")
+        .and_then(Value::as_str)
+        .is_some_and(|name| name.eq_ignore_ascii_case("UNNEST"))
+        .then_some(aliased)
+}
+
 /// `UNNEST(array) AS v [WITH OFFSET [AS o]]`: one row per element, with its 0-based offset; `None` for any other relation.
 pub(crate) fn unnested(node: &Value, cx: Context<'_>) -> Result<Option<Source>, Refusal> {
+    unnested_in(node, &[], cx)
+}
+
+/// [`unnested`] with the array read over `tables`, the relations beside it, its relation named by the element's alias.
+fn unnested_in(
+    node: &Value,
+    tables: &[(String, Columns)],
+    cx: Context<'_>,
+) -> Result<Option<Source>, Refusal> {
     let (aliased, offset) = match node_kind(node) {
         Some(("function", call))
             if call.get("name").and_then(Value::as_str) == Some("WITH OFFSET") =>
@@ -233,7 +303,7 @@ pub(crate) fn unnested(node: &Value, cx: Context<'_>) -> Result<Option<Source>, 
         return Err(refused("unnest", "UNNEST reads one array".to_owned()));
     };
     let _rule = cx.log.rule(ARRAY_RULE);
-    let scope = joined_scope(&[], &[], cx);
+    let scope = joined_scope(tables, &[], cx);
     let array = expression(
         array,
         Site {
@@ -251,13 +321,14 @@ pub(crate) fn unnested(node: &Value, cx: Context<'_>) -> Result<Option<Source>, 
     let name = identifier(field(alias, "alias"))?;
     let x = &array.sql;
     let mut items = vec![format!("unnest({x}) AS {}", quoted(&name))];
-    let mut columns: Columns = vec![(name, element)];
+    let mut columns: Columns = vec![(name.clone(), element)];
     if let Some(offset) = offset {
         items.push(format!("unnest(range(len({x}))) AS {}", quoted(&offset)));
         columns.push((offset, BigqueryType::Int64));
     }
     Ok(Some(Source {
         sql: format!("(SELECT {})", items.join(", ")),
+        qualifier: (!tables.is_empty()).then(|| name.clone()),
         columns,
         ..Source::default()
     }))

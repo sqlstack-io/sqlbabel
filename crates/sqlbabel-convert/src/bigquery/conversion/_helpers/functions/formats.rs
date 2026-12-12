@@ -107,11 +107,12 @@ struct Clock {
     offset: Offset,
 }
 
-/// An element a CAST from text reads: its name, the part it holds, the strict shape it is converted in, and DuckDB's strptime element.
+/// An element a CAST from text reads: its name, the part it holds, the strict shape it is converted in, the shape BigQuery reads it in when a separator follows it, and DuckDB's strptime element, which reads both.
 struct ParsedElement {
     element: &'static str,
     part: CastPart,
     digits: &'static str,
+    delimited: &'static str,
     strptime: &'static str,
 }
 /// The elements a CAST from text reads.
@@ -120,36 +121,42 @@ const PARSED_ELEMENTS: [ParsedElement; 6] = [
         element: "YYYY",
         part: CastPart::Date,
         digits: "(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})",
+        delimited: "(?:0{0,3}[1-9]|0{0,2}[1-9][0-9]|0?[1-9][0-9]{2}|[1-9][0-9]{3})",
         strptime: "%Y",
     },
     ParsedElement {
         element: "MM",
         part: CastPart::Date,
         digits: "(?:0[1-9]|1[0-2])",
+        delimited: "(?:0?[1-9]|1[0-2])",
         strptime: "%m",
     },
     ParsedElement {
         element: "DD",
         part: CastPart::Date,
         digits: "(?:0[1-9]|[12][0-9]|3[01])",
+        delimited: "(?:0[1-9]|[12][0-9]|3[01])",
         strptime: "%d",
     },
     ParsedElement {
         element: "HH24",
         part: CastPart::Time,
         digits: "(?:[01][0-9]|2[0-3])",
+        delimited: "(?:[01][0-9]|2[0-3])",
         strptime: "%H",
     },
     ParsedElement {
         element: "MI",
         part: CastPart::Time,
         digits: "[0-5][0-9]",
+        delimited: "[0-5][0-9]",
         strptime: "%M",
     },
     ParsedElement {
         element: "SS",
         part: CastPart::Time,
         digits: "[0-5][0-9]",
+        delimited: "[0-5][0-9]",
         strptime: "%S",
     },
 ];
@@ -397,7 +404,7 @@ pub(crate) fn cast_formatted(value: &Emitted, format: &str) -> Result<Emitted, S
     Ok(typed(assembled(pieces, wall), BigqueryType::String))
 }
 
-/// `CAST(text AS DATE FORMAT format)` or `AS DATETIME`: DuckDB's strptime where the text is in the strict shape the format names, two-digit parts in range and a four-digit year from 0001, with no space around it; BigQuery's error where the text holds no digit; and a fail-closed error for any other text, which BigQuery's lenient parser may read otherwise.
+/// `CAST(text AS DATE FORMAT format)` or `AS DATETIME`: DuckDB's strptime where the text is in the shape BigQuery was recorded reading, two-digit parts in range and a four-digit year from 0001, except that a separator after the year lets it take 1 to 4 digits and one after the month lets it take one, and spaces may lead a format that starts with an element; BigQuery's error where the text holds no digit; and a fail-closed error for any other text, which BigQuery's lenient parser may read otherwise.
 pub(crate) fn cast_parsed(
     value: &Emitted,
     target: BigqueryType,
@@ -435,6 +442,7 @@ pub(crate) fn cast_parsed(
             element,
             part,
             digits,
+            delimited,
             strptime,
         }) = PARSED_ELEMENTS
             .iter()
@@ -445,8 +453,17 @@ pub(crate) fn cast_parsed(
         if (*part == CastPart::Time && !timed) || seen.contains(element) {
             return Err(format!("{element} reading {}", target.name()));
         }
+        if shape.is_empty() {
+            shape.push_str(" *");
+        }
         seen.push(element);
-        shape.push_str(digits);
+        let after = rest[element.len()..].chars().next();
+        shape.push_str(
+            match after.is_some_and(|next| CAST_SEPARATORS.contains(next)) {
+                true => delimited,
+                false => digits,
+            },
+        );
         layout.push_str(strptime);
         rest = &rest[element.len()..];
     }

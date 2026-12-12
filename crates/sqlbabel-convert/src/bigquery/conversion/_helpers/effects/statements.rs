@@ -62,19 +62,28 @@ pub(crate) fn effect_statement(
                 "create_object" => create_function(payload, (catalog, log)),
                 "drop_table" | "drop_view" => drop_relation(kind, payload, (catalog, log)),
                 "drop_function" => drop_function(kind, payload, (catalog, log)),
-                "drop_object" if payload.get("kind").and_then(Value::as_str) == Some("TABLE FUNCTION") => {
+                "drop_object"
+                    if payload.get("kind").and_then(Value::as_str) == Some("TABLE FUNCTION") =>
+                {
                     drop_function(kind, payload, (catalog, log))
                 }
                 "drop_object" => drop_schema(payload, (catalog, log)),
                 "alter_object" => alter(payload, (catalog, log)),
-                _ => Err(refused(kind, format!("no rule converts a {kind} statement"))),
+                _ => Err(refused(
+                    kind,
+                    format!("no rule converts a {kind} statement"),
+                )),
             }
         }
     }
 }
 
 /// `BEGIN [TRANSACTION]`, `COMMIT [TRANSACTION]` and `ROLLBACK [TRANSACTION]`; ROLLBACK restores the catalog BEGIN saw.
-fn transaction(kind: &str, payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
+fn transaction(
+    kind: &str,
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     understood(payload, kind, &["transaction_keyword"])?;
     match (kind, catalog.began.take()) {
         ("transaction", None) => {
@@ -136,7 +145,9 @@ fn create_table(
                 format!("`{}` exists, which BigQuery rejects", name.1),
             ));
         }
-        (true, false, true) if field(table, "as_select").is_null() && !list(table, "columns").is_empty() => {
+        (true, false, true)
+            if field(table, "as_select").is_null() && !list(table, "columns").is_empty() =>
+        {
             let columns = list(table, "columns")
                 .iter()
                 .map(|node| column(node, log))
@@ -157,7 +168,11 @@ fn create_table(
         _ => {}
     }
     let like = list(table, "properties");
-    let (sql, columns) = match (field(table, "as_select"), field(table, "clone_source"), like) {
+    let (sql, columns) = match (
+        field(table, "as_select"),
+        field(table, "clone_source"),
+        like,
+    ) {
         (Value::Null, Value::Null, []) => {
             let columns = list(table, "columns")
                 .iter()
@@ -172,7 +187,8 @@ fn create_table(
             return Ok(format!("{head} ({})", definitions.join(", ")));
         }
         (query, Value::Null, []) if list(table, "columns").is_empty() => {
-            let (sql, columns) = query_over(query, (&catalog.readable(), &catalog.functions, &[]), log)?;
+            let (sql, columns) =
+                query_over(query, (&catalog.readable(), &catalog.functions, &[]), log)?;
             stored_types(&columns)?;
             (format!("{head} AS {sql}"), columns)
         }
@@ -180,7 +196,10 @@ fn create_table(
             let source = catalog.table(&relation_name(source, catalog)?)?.clone();
             copied(&source)?;
             (
-                format!("{head} AS FROM {}", written(&(source.dataset.clone(), source.name.clone()))),
+                format!(
+                    "{head} AS FROM {}",
+                    written(&(source.dataset.clone(), source.name.clone()))
+                ),
                 plain(&source.columns),
             )
         }
@@ -273,7 +292,13 @@ pub(crate) fn column(node: &Value, log: &ProvenanceLog) -> Result<Column, Refusa
     let def = understood(
         node,
         "column_def",
-        &["name", "data_type", "nullable", "default", "constraint_order"],
+        &[
+            "name",
+            "data_type",
+            "nullable",
+            "default",
+            "constraint_order",
+        ],
     )?;
     let name = identifier(field(def, "name"))?;
     let (node, limit) = limited(field(def, "data_type"))?;
@@ -314,17 +339,27 @@ fn limited(node: &Value) -> Result<(Value, Option<Limit>), Refusal> {
     let Some(payload) = payload else {
         return Ok((node, None));
     };
-    let number = |payload: &serde_json::Map<String, Value>, key: &str| payload.get(key).and_then(Value::as_u64);
+    let number = |payload: &serde_json::Map<String, Value>, key: &str| {
+        payload.get(key).and_then(Value::as_u64)
+    };
     let limit = match payload.get("data_type").and_then(Value::as_str) {
         Some("string" | "var_binary") => match number(payload, "length") {
-            Some(0) => return Err(outside("column_def", "BigQuery rejects a length of 0".to_owned())),
+            Some(0) => {
+                return Err(outside(
+                    "column_def",
+                    "BigQuery rejects a length of 0".to_owned(),
+                ));
+            }
             length => length.map(Limit::Length),
         },
         Some("decimal") => match (number(payload, "precision"), number(payload, "scale")) {
             (None, None) => None,
             (Some(precision), scale) => {
                 let scale = scale.unwrap_or(0);
-                if scale > NUMERIC_COLUMN_SCALE || precision <= scale || precision - scale > NUMERIC_INTEGER_DIGITS {
+                if scale > NUMERIC_COLUMN_SCALE
+                    || precision <= scale
+                    || precision - scale > NUMERIC_INTEGER_DIGITS
+                {
                     return Err(outside(
                         "column_def",
                         format!("BigQuery rejects NUMERIC({precision}, {scale})"),
@@ -332,7 +367,12 @@ fn limited(node: &Value) -> Result<(Value, Option<Limit>), Refusal> {
                 }
                 Some(Limit::Digits { precision, scale })
             }
-            (None, Some(_)) => return Err(refused("column_def", "a scale without a precision".to_owned())),
+            (None, Some(_)) => {
+                return Err(refused(
+                    "column_def",
+                    "a scale without a precision".to_owned(),
+                ));
+            }
         },
         _ => return Ok((node, None)),
     };
@@ -417,11 +457,15 @@ pub(crate) fn definition(column: &Column) -> String {
     }
     match column.limit {
         Some(Limit::Length(length)) => {
-            let measure = ["length", "octet_length"][usize::from(column.data_type == BigqueryType::Bytes)];
+            let measure =
+                ["length", "octet_length"][usize::from(column.data_type == BigqueryType::Bytes)];
             sql.push_str(&format!(" CHECK ({measure}({name}) <= {length})"));
         }
         Some(Limit::Digits { precision, scale }) if precision - scale < NUMERIC_INTEGER_DIGITS => {
-            sql.push_str(&format!(" CHECK (abs({name}) < 1{})", "0".repeat((precision - scale) as usize)));
+            sql.push_str(&format!(
+                " CHECK (abs({name}) < 1{})",
+                "0".repeat((precision - scale) as usize)
+            ));
         }
         Some(Limit::Digits { .. }) | None => {}
     }
@@ -451,7 +495,11 @@ fn keys(
                     &["name", "columns", "references", "modifiers"],
                 )?;
                 unenforced(field(key, "modifiers"))?;
-                let references = understood(field(key, "references"), "references", &["table", "columns"])?;
+                let references = understood(
+                    field(key, "references"),
+                    "references",
+                    &["table", "columns"],
+                )?;
                 catalog.table(&relation_name(field(references, "table"), catalog)?)?;
                 match field(key, "name") {
                     Value::Null => {}
@@ -475,7 +523,11 @@ pub(crate) fn key_columns(
     kind: &str,
     columns: &[Column],
 ) -> Result<Vec<String>, Refusal> {
-    let key = understood(key, kind, &["name", "columns", "modifiers", "include_columns"])?;
+    let key = understood(
+        key,
+        kind,
+        &["name", "columns", "modifiers", "include_columns"],
+    )?;
     unenforced(field(key, "modifiers"))?;
     key_columns_of(list(key, "columns"), columns)
 }
@@ -491,9 +543,15 @@ fn key_column(node: &Value, columns: &[Column]) -> Result<String, Refusal> {
         Some(("identifier", payload)) => identifier(payload)?,
         _ => identifier(node)?,
     };
-    match columns.iter().any(|column| column.name.eq_ignore_ascii_case(&name)) {
+    match columns
+        .iter()
+        .any(|column| column.name.eq_ignore_ascii_case(&name))
+    {
         true => Ok(name),
-        false => Err(outside("constraint", format!("`{name}` is no column of the table"))),
+        false => Err(outside(
+            "constraint",
+            format!("`{name}` is no column of the table"),
+        )),
     }
 }
 
@@ -516,11 +574,21 @@ fn create_view(
     let view = understood(
         payload,
         "create_view",
-        &["name", "query", "or_replace", "if_not_exists", "security_sql_style"],
+        &[
+            "name",
+            "query",
+            "or_replace",
+            "if_not_exists",
+            "security_sql_style",
+        ],
     )?;
     let name = relation_name(field(view, "name"), catalog)?;
     let (or_replace, if_not_exists) = (flag(view, "or_replace"), flag(view, "if_not_exists"));
-    match (catalog.find(&name)?.map(|relation| relation.view), or_replace, if_not_exists) {
+    match (
+        catalog.find(&name)?.map(|relation| relation.view),
+        or_replace,
+        if_not_exists,
+    ) {
         (_, true, true) => {
             return Err(outside(
                 "create_view",
@@ -567,7 +635,10 @@ fn create_view(
 }
 
 /// `CREATE SCHEMA [IF NOT EXISTS] dataset`.
-fn create_schema(payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
+fn create_schema(
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let schema = understood(payload, "create_schema", &["name", "if_not_exists"])?;
     let [dataset] = list(schema, "name") else {
         return Err(refused(
@@ -595,7 +666,10 @@ fn create_schema(payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),)
 }
 
 /// `DROP SCHEMA [IF EXISTS] dataset [CASCADE | RESTRICT]` of a dataset the case made; RESTRICT, the default, only of an empty one.
-fn drop_schema(payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
+fn drop_schema(
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let drop = understood(
         payload,
         "drop_object",
@@ -644,7 +718,9 @@ fn drop_schema(payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -
     if !held.is_empty() && !cascade {
         return Err(outside(
             "drop_object",
-            format!("`{dataset}` holds tables, which BigQuery's DROP SCHEMA without CASCADE rejects"),
+            format!(
+                "`{dataset}` holds tables, which BigQuery's DROP SCHEMA without CASCADE rejects"
+            ),
         ));
     }
     for name in &held {
@@ -660,7 +736,11 @@ fn drop_schema(payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -
 }
 
 /// `DROP TABLE [IF EXISTS] name` or `DROP VIEW [IF EXISTS] name`, of a relation of that kind.
-fn drop_relation(kind: &str, payload: &Value, (catalog, _): (&mut Catalog, &ProvenanceLog),) -> Result<String, Refusal> {
+fn drop_relation(
+    kind: &str,
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
     let view = kind == DROP_VIEW_KIND;
     let (name, if_exists) = match view {
         true => {
@@ -682,7 +762,10 @@ fn drop_relation(kind: &str, payload: &Value, (catalog, _): (&mut Catalog, &Prov
         ["", "IF EXISTS "][usize::from(if_exists)],
         written(&name)
     );
-    match (catalog.find(&name)?.map(|relation| relation.view), if_exists) {
+    match (
+        catalog.find(&name)?.map(|relation| relation.view),
+        if_exists,
+    ) {
         (Some(found), _) if found == view => {
             catalog.unread(&name, "dropping")?;
             catalog.remove(&name);
@@ -764,7 +847,9 @@ fn collect(node: &Value) -> (Vec<String>, Vec<&Value>) {
         Value::Object(object) => {
             for (key, value) in object {
                 match (key.as_str(), value) {
-                    ("table", Value::Object(table)) if table.get("name").is_some_and(Value::is_object) => {
+                    ("table", Value::Object(table))
+                        if table.get("name").is_some_and(Value::is_object) =>
+                    {
                         tables.push(value);
                     }
                     ("ctes", Value::Array(ctes)) => {

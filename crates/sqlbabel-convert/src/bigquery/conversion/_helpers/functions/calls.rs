@@ -225,7 +225,7 @@ pub(crate) fn call(
             if let Some(result) = string_call(&name, &values, site) {
                 return result;
             }
-            if let Some(result) = range_call(&name, &values, site) {
+            if let Some(result) = range_call(&name, &values, safe, site) {
                 return result;
             }
             if let Some(result) = array_call(&name, &values, site) {

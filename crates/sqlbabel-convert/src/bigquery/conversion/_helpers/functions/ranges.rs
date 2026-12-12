@@ -1,10 +1,13 @@
-//! `RANGE_START`, `RANGE_END`, `RANGE_CONTAINS` and `RANGE_OVERLAPS` over ranges written as structs of their bounds, a NULL bound unbounded.
+//! `RANGE_START`, `RANGE_END`, `RANGE_CONTAINS` and `RANGE_OVERLAPS` over ranges written as structs of their bounds, a NULL bound unbounded; the functions building ranges are in `range_values`.
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::bigquery::conversion::_helpers::expressions::dispatch::is_null;
 use crate::bigquery::conversion::_helpers::expressions::operators::null_of;
 use crate::bigquery::conversion::_helpers::expressions::temporal::temporal;
+use crate::bigquery::conversion::_helpers::functions::range_values::{
+    constructed, intersected, split,
+};
 use crate::bigquery::conversion::_helpers::support::guards::typed;
 use crate::bigquery::conversion::_helpers::support::scope::Site;
 use crate::bigquery::conversion::_helpers::support::tree::outside_function;
@@ -12,7 +15,7 @@ use crate::bigquery::conversion::constants::{ALWAYS_FALSE, RANGE_START, TEMPORAL
 use crate::bigquery::conversion::models::{BigqueryType, Constant, Emitted};
 
 /// One bound of a range: known and missing, known, or read from the struct when converting cannot know it.
-enum Bound {
+pub(crate) enum Bound {
     Unbounded,
     Known(String),
     Read(String),
@@ -22,16 +25,21 @@ enum Bound {
 pub(crate) fn range_call(
     name: &str,
     values: &[Emitted],
+    safe: bool,
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
-    if !matches!(
-        name,
-        "RANGE_START" | "RANGE_END" | "RANGE_CONTAINS" | "RANGE_OVERLAPS"
-    ) {
-        return None;
-    }
+    let build: fn(&[Emitted], bool) -> Result<Emitted, Refusal> = match name {
+        "RANGE" => constructed,
+        "RANGE_INTERSECT" => intersected,
+        "GENERATE_RANGE_ARRAY" => split,
+        "RANGE_START" | "RANGE_END" | "RANGE_CONTAINS" | "RANGE_OVERLAPS" => {
+            let _rule = site.log.rule(TEMPORAL_RULE);
+            return Some(range_function(name, values));
+        }
+        _ => return None,
+    };
     let _rule = site.log.rule(TEMPORAL_RULE);
-    Some(range_function(name, values))
+    Some(build(values, safe))
 }
 
 fn range_function(name: &str, values: &[Emitted]) -> Result<Emitted, Refusal> {
@@ -105,13 +113,13 @@ fn within(outer: &Emitted, inner: &Emitted) -> Result<Emitted, Refusal> {
 
 /// Which end of its range a bound is: a missing start lies before every value, a missing end after every value.
 #[derive(Clone, Copy, PartialEq)]
-enum End {
+pub(crate) enum End {
     Start,
     Finish,
 }
 
 /// `left <= right` at the same end, `left < right` for a start against a finish, a missing bound at its own end; `None` when always true.
-fn ordered(left: (&Bound, End), right: (&Bound, End)) -> Option<String> {
+pub(crate) fn ordered(left: (&Bound, End), right: (&Bound, End)) -> Option<String> {
     let ((left, left_end), (right, right_end)) = (left, right);
     let makes_true = sided([
         (left, left_end == End::Start),
@@ -166,7 +174,7 @@ fn sided(bounds: [(&Bound, bool); 2]) -> Vec<&Bound> {
 }
 
 /// A bound's SQL; empty when unbounded.
-fn bound_sql(bound: &Bound) -> String {
+pub(crate) fn bound_sql(bound: &Bound) -> String {
     match bound {
         Bound::Known(value) | Bound::Read(value) => value.clone(),
         Bound::Unbounded => String::new(),
@@ -220,7 +228,7 @@ fn predicate(arguments: &[&Emitted], terms: &[Option<String>]) -> Emitted {
 }
 
 /// A range's bounds: folded when the range is a literal, else read from its struct.
-fn bounds(range: &Emitted) -> (Bound, Bound) {
+pub(crate) fn bounds(range: &Emitted) -> (Bound, Bound) {
     match &range.constant {
         Some(Constant::Range(lo, hi)) => {
             let element = range

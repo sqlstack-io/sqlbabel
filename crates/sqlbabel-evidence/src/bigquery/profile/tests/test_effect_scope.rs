@@ -33,7 +33,9 @@ fn given_a_bigquery_effect_case_when_checking_its_scope_then_only_the_default_da
             description: "a statement the parser does not read whole is refused",
             setup: &[],
             statements: &["INSERT INTO t VALUES (1"],
-            expected_problem: Some("does not read `INSERT INTO t VALUES (1` as one whole statement"),
+            expected_problem: Some(
+                "does not read `INSERT INTO t VALUES (1` as one whole statement",
+            ),
         },
         EffectScopeTestCase {
             description: "two statements in one are refused",
@@ -116,7 +118,9 @@ fn given_a_bigquery_effect_case_when_checking_its_scope_then_only_the_default_da
         EffectScopeTestCase {
             description: "time travel reads a table before the case made it",
             setup: &[],
-            statements: &["INSERT INTO t SELECT * FROM t FOR SYSTEM_TIME AS OF CURRENT_TIMESTAMP()"],
+            statements: &[
+                "INSERT INTO t SELECT * FROM t FOR SYSTEM_TIME AS OF CURRENT_TIMESTAMP()",
+            ],
             expected_problem: Some("reads a table as of another time"),
         },
         EffectScopeTestCase {
@@ -162,7 +166,9 @@ fn given_a_bigquery_effect_case_when_checking_its_scope_then_only_the_default_da
         EffectScopeTestCase {
             description: "an ALTER setting an option other than a description is refused",
             setup: &["CREATE TABLE t (a INT64)"],
-            statements: &["ALTER TABLE t SET OPTIONS (expiration_timestamp = TIMESTAMP '2030-01-01')"],
+            statements: &[
+                "ALTER TABLE t SET OPTIONS (expiration_timestamp = TIMESTAMP '2030-01-01')",
+            ],
             expected_problem: Some("sets the option `expiration_timestamp`"),
         },
     ];

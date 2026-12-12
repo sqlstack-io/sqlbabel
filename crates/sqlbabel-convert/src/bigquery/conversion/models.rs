@@ -58,6 +58,12 @@ pub enum BigqueryType {
     ArrayDate,
     /// `ARRAY<TIMESTAMP>`.
     ArrayTimestamp,
+    /// `ARRAY<RANGE<DATE>>`, a DuckDB list of range structs.
+    ArrayRangeDate,
+    /// `ARRAY<RANGE<DATETIME>>`.
+    ArrayRangeDatetime,
+    /// `ARRAY<RANGE<TIMESTAMP>>`.
+    ArrayRangeTimestamp,
     /// `JSON`, a DuckDB JSON value holding BigQuery's canonical text of it.
     Json,
     /// `ARRAY<JSON>`.
@@ -138,6 +144,9 @@ impl BigqueryType {
             Self::ArrayBytes => "BLOB[]",
             Self::ArrayDate => "DATE[]",
             Self::ArrayTimestamp => "TIMESTAMPTZ[]",
+            Self::ArrayRangeDate => "STRUCT(lo DATE, hi DATE)[]",
+            Self::ArrayRangeDatetime => "STRUCT(lo TIMESTAMP, hi TIMESTAMP)[]",
+            Self::ArrayRangeTimestamp => "STRUCT(lo TIMESTAMPTZ, hi TIMESTAMPTZ)[]",
             Self::Json => "JSON",
             Self::ArrayJson => "JSON[]",
             Self::Struct(shape) => &shape.duckdb,
@@ -160,6 +169,9 @@ impl BigqueryType {
             | Self::ArrayBytes
             | Self::ArrayDate
             | Self::ArrayTimestamp
+            | Self::ArrayRangeDate
+            | Self::ArrayRangeDatetime
+            | Self::ArrayRangeTimestamp
             | Self::ArrayJson => "ARRAY",
             Self::Struct(_) => "OBJECT",
             other => other.duckdb_name(),
@@ -191,6 +203,9 @@ impl BigqueryType {
             Self::ArrayBytes => "ARRAY<BYTES>",
             Self::ArrayDate => "ARRAY<DATE>",
             Self::ArrayTimestamp => "ARRAY<TIMESTAMP>",
+            Self::ArrayRangeDate => "ARRAY<RANGE<DATE>>",
+            Self::ArrayRangeDatetime => "ARRAY<RANGE<DATETIME>>",
+            Self::ArrayRangeTimestamp => "ARRAY<RANGE<TIMESTAMP>>",
             Self::Json => "JSON",
             Self::ArrayJson => "ARRAY<JSON>",
             Self::Struct(shape) => &shape.name,
@@ -218,6 +233,9 @@ impl BigqueryType {
             Self::ArrayBytes => Some(Self::Bytes),
             Self::ArrayDate => Some(Self::Date),
             Self::ArrayTimestamp => Some(Self::Timestamp),
+            Self::ArrayRangeDate => Some(Self::RangeDate),
+            Self::ArrayRangeDatetime => Some(Self::RangeDatetime),
+            Self::ArrayRangeTimestamp => Some(Self::RangeTimestamp),
             Self::ArrayJson => Some(Self::Json),
             _ => None,
         }
@@ -234,6 +252,9 @@ impl BigqueryType {
             Self::Bytes => Some(Self::ArrayBytes),
             Self::Date => Some(Self::ArrayDate),
             Self::Timestamp => Some(Self::ArrayTimestamp),
+            Self::RangeDate => Some(Self::ArrayRangeDate),
+            Self::RangeDatetime => Some(Self::ArrayRangeDatetime),
+            Self::RangeTimestamp => Some(Self::ArrayRangeTimestamp),
             Self::Json => Some(Self::ArrayJson),
             _ => None,
         }

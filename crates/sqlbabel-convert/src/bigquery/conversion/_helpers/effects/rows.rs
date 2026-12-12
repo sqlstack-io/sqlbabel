@@ -91,8 +91,12 @@ fn insert(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Str
         }
         ([], query @ Value::Object(_)) => {
             let query = positional(query);
-            let (sql, columns) = query_over(&query, (&catalog.readable(), &catalog.functions, &[]), log)?;
-            Ok(format!("{head} {}", stored_query(&sql, &columns, &targets)?))
+            let (sql, columns) =
+                query_over(&query, (&catalog.readable(), &catalog.functions, &[]), log)?;
+            Ok(format!(
+                "{head} {}",
+                stored_query(&sql, &columns, &targets)?
+            ))
         }
         _ => Err(refused(
             "insert",
@@ -314,8 +318,7 @@ fn update(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Str
         let pairs = list(update, "set")
             .iter()
             .map(|pair| {
-                let [target, value] = pair.as_array().map(Vec::as_slice).unwrap_or_default()
-                else {
+                let [target, value] = pair.as_array().map(Vec::as_slice).unwrap_or_default() else {
                     return Err(refused(
                         "update",
                         "a SET item is no column and value".to_owned(),
@@ -348,11 +351,7 @@ fn update(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Str
                     format!("`{}` is no table the case made", source_name.1),
                 )
             })?;
-            let scope = two_tables(
-                (table, &qualifier),
-                (source, &source_qualifier),
-                catalog,
-            )?;
+            let scope = two_tables((table, &qualifier), (source, &source_qualifier), catalog)?;
             let site = Site {
                 log,
                 scope: &scope,
@@ -409,7 +408,11 @@ fn truncate(payload: &Value, catalog: &Catalog) -> Result<String, Refusal> {
 
 /// `MERGE [INTO] t [alias] USING source [alias] ON condition WHEN ...`, the source a table the case made.
 fn merge(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<String, Refusal> {
-    let merge = understood(payload, "merge", &["this", "using", "on", "whens", "no_into"])?;
+    let merge = understood(
+        payload,
+        "merge",
+        &["this", "using", "on", "whens", "no_into"],
+    )?;
     let read = |node: &Value| -> Result<(Name, String), Refusal> {
         match node_kind(node) {
             Some(("table", table)) => aliased(table, catalog),
@@ -436,7 +439,9 @@ fn merge(payload: &Value, catalog: &Catalog, log: &ProvenanceLog) -> Result<Stri
     };
     let on = condition(field(merge, "on"), site)?;
     let whens = match node_kind(field(merge, "whens")) {
-        Some(("whens", whens)) => list(understood(whens, "whens", &["expressions"])?, "expressions"),
+        Some(("whens", whens)) => {
+            list(understood(whens, "whens", &["expressions"])?, "expressions")
+        }
         _ => &[],
     };
     if whens.is_empty() {
@@ -463,12 +468,14 @@ fn when_clause(
     site: Site<'_>,
 ) -> Result<String, Refusal> {
     let Some(("when", when)) = node_kind(node) else {
-        return Err(refused("merge", "a WHEN clause is no single node".to_owned()));
+        return Err(refused(
+            "merge",
+            "a WHEN clause is no single node".to_owned(),
+        ));
     };
     let when = understood(when, "when", &["matched", "source", "condition", "then"])?;
-    let holds = |name: &str| {
-        field(when, name).pointer("/boolean/value") == Some(&Value::Bool(true))
-    };
+    let holds =
+        |name: &str| field(when, name).pointer("/boolean/value") == Some(&Value::Bool(true));
     let (head, inserts) = match (holds("matched"), holds("source")) {
         (true, false) => ("WHEN MATCHED", false),
         (false, false) => ("WHEN NOT MATCHED", true),
@@ -496,7 +503,10 @@ fn when_clause(
                 .iter()
                 .map(|pair| {
                     let Some(("eq", eq)) = node_kind(pair) else {
-                        return Err(refused("merge", "an UPDATE item is no `column = value`".to_owned()));
+                        return Err(refused(
+                            "merge",
+                            "an UPDATE item is no `column = value`".to_owned(),
+                        ));
                     };
                     let eq = understood(eq, "eq", &["left", "right"])?;
                     let target = match node_kind(field(eq, "left")) {
@@ -590,10 +600,14 @@ fn into_column(value: &Emitted, column: &Column, what: &str) -> Result<Emitted, 
     }
     match (column.limit, &value.constant) {
         (Some(Limit::Digits { scale, .. }), _)
-            if scale < NUMERIC_COLUMN_SCALE && !matches!(value.constant, Some(Constant::Int(_) | Constant::Null)) =>
+            if scale < NUMERIC_COLUMN_SCALE
+                && !matches!(value.constant, Some(Constant::Int(_) | Constant::Null)) =>
         {
             Ok(Emitted {
-                sql: format!("CAST(CAST({} AS DECIMAL(38, {scale})) AS DECIMAL(38, 9))", value.sql),
+                sql: format!(
+                    "CAST(CAST({} AS DECIMAL(38, {scale})) AS DECIMAL(38, 9))",
+                    value.sql
+                ),
                 data_type: value.data_type,
                 constant: None,
             })

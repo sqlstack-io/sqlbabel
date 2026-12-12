@@ -88,6 +88,26 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         ErrorKind::InvalidArgument,
     ),
     (
+        "GENERATE_ARRAY start, end, and step cannot be NaN",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "GENERATE_ARRAY step cannot be +/-inf",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Range start element must be smaller than range end element",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "Provided RANGE inputs do not overlap",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "input RANGE cannot have UNBOUNDED endpoints",
+        ErrorKind::InvalidArgument,
+    ),
+    (
         "ARRAY_FIRST cannot get the first element of an empty array",
         ErrorKind::InvalidArgument,
     ),

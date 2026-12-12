@@ -16,7 +16,9 @@ pub(crate) fn duckdb_probe(probe: &EffectProbe, catalog: &Catalog) -> Result<Str
         (Some(TABLES_PROBE), None) => Ok(DUCKDB_TABLES_QUERY.to_owned()),
         (Some(COMMENTS_PROBE), Some(table)) => {
             let (dataset, name) = probed(table);
-            catalog.find(&(dataset.clone(), name.clone()))?.ok_or_else(|| unknown(&name))?;
+            catalog
+                .find(&(dataset.clone(), name.clone()))?
+                .ok_or_else(|| unknown(&name))?;
             let filter = |column: &str| {
                 format!(
                     "database_name = current_database() AND schema_name = '{}' AND {column} = '{}'",
@@ -45,7 +47,11 @@ pub(crate) fn duckdb_probe(probe: &EffectProbe, catalog: &Catalog) -> Result<Str
 /// A table's or view's rows, ordered as the BigQuery probe orders them: by each column's value, NULL last whatever the session's default, then, where a column is FLOAT64, by the row's text, which puts -0.0 before 0.0 as the BigQuery probe's sign keys do. Naming no column, it also reads the table before a statement adds one. A table of a type the BigQuery probe cannot order raises there, so it is refused here.
 fn rows(name: &Name, catalog: &Catalog) -> Result<String, Refusal> {
     let relation = catalog.find(name)?.ok_or_else(|| unknown(&name.1))?;
-    if let Some(column) = relation.columns.iter().find(|column| !orderable(column.data_type)) {
+    if let Some(column) = relation
+        .columns
+        .iter()
+        .find(|column| !orderable(column.data_type))
+    {
         return Err(outside(
             "probe",
             format!(
@@ -77,7 +83,16 @@ fn orderable(data_type: BigqueryType) -> bool {
     };
     matches!(
         data_type,
-        Bool | Int64 | Float64 | Numeric | String | Bytes | Date | Datetime | Time | Timestamp | Null
+        Bool | Int64
+            | Float64
+            | Numeric
+            | String
+            | Bytes
+            | Date
+            | Datetime
+            | Time
+            | Timestamp
+            | Null
     )
 }
 

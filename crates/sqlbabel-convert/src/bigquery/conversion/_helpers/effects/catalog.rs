@@ -139,7 +139,11 @@ impl Catalog {
 
     /// The relations as a query reads them: by name in the default dataset, else as `dataset.name`, then the default dataset's again as `dataset.name`. A view BigQuery cannot read is left out, so that a read of it is refused.
     pub(crate) fn readable(&self) -> Vec<Readable> {
-        let readable = || self.relations.iter().filter(|relation| !relation.unreadable);
+        let readable = || {
+            self.relations
+                .iter()
+                .filter(|relation| !relation.unreadable)
+        };
         let columns = |relation: &Relation| -> Columns {
             relation
                 .columns
@@ -156,13 +160,22 @@ impl Catalog {
         });
         let qualified = readable()
             .filter(|relation| relation.dataset == DEFAULT_DATASET)
-            .map(|relation| (format!("{DEFAULT_DATASET}.{}", relation.name), columns(relation)));
+            .map(|relation| {
+                (
+                    format!("{DEFAULT_DATASET}.{}", relation.name),
+                    columns(relation),
+                )
+            });
         named.chain(qualified).collect()
     }
 
     /// Refuses a change to the columns or the name of `name` where a view or function reads it, as its SQL was converted for the columns it had.
     pub(crate) fn unread(&self, name: &Name, change: &str) -> Result<(), Refusal> {
-        if let Some(function) = self.functions.iter().find(|function| function.reads.contains(name)) {
+        if let Some(function) = self
+            .functions
+            .iter()
+            .find(|function| function.reads.contains(name))
+        {
             return Err(refused(
                 "function",
                 format!(
@@ -171,7 +184,11 @@ impl Catalog {
                 ),
             ));
         }
-        match self.relations.iter().find(|relation| relation.reads.contains(name)) {
+        match self
+            .relations
+            .iter()
+            .find(|relation| relation.reads.contains(name))
+        {
             Some(view) => Err(refused(
                 "view",
                 format!(
@@ -216,8 +233,5 @@ pub(crate) fn written(name: &Name) -> String {
 }
 
 fn unknown(name: &Name) -> Refusal {
-    outside(
-        "table",
-        format!("`{}` is no table the case made", name.1),
-    )
+    outside("table", format!("`{}` is no table the case made", name.1))
 }

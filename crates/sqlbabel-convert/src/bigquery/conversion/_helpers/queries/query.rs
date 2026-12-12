@@ -10,14 +10,17 @@ use crate::bigquery::conversion::_helpers::expressions::dispatch::{
 use crate::bigquery::conversion::_helpers::expressions::operators::may_be_nan;
 use crate::bigquery::conversion::_helpers::functions::arrays::written;
 use crate::bigquery::conversion::_helpers::functions::collation::{collate, collated_item};
-use crate::bigquery::conversion::_helpers::functions::user_functions::{calls_aggregate, table_call};
+use crate::bigquery::conversion::_helpers::functions::user_functions::{
+    calls_aggregate, table_call,
+};
 use crate::bigquery::conversion::_helpers::functions::windows::{refined, specification};
 use crate::bigquery::conversion::_helpers::queries::gap_fill::gap_fill;
 use crate::bigquery::conversion::_helpers::queries::grouping::{
     group_by, groups_under_all, keyable,
 };
 use crate::bigquery::conversion::_helpers::queries::pipe::pipe;
-use crate::bigquery::conversion::_helpers::queries::relations::{joined, unnested};
+use crate::bigquery::conversion::_helpers::queries::relations::{cross_unnested, joined, unnested};
+use crate::bigquery::conversion::_helpers::queries::sessions::sessionized;
 use crate::bigquery::conversion::_helpers::support::scope::{Columns, Scope, Site, UserFunction};
 use crate::bigquery::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -300,18 +303,6 @@ pub(crate) fn select(
         sql.push_str(&format!(
             " GROUP BY {}",
             group_by(keys, &outputs, &keyed, row)?
-        ));
-    }
-    if let Some((name, emitted)) = outputs
-        .iter()
-        .find(|(_, emitted)| emitted.data_type.range_element().is_some())
-    {
-        return Err(outside(
-            "select",
-            format!(
-                "`{name}` is a {}: DuckDB has no range type, so no DuckDB value compares with it",
-                emitted.data_type.name()
-            ),
         ));
     }
     let columns: Columns = outputs
@@ -740,6 +731,16 @@ pub(crate) fn relation(from: &Value, cx: Context<'_>) -> Result<Source, Refusal>
         && let Some(source) = unnested(source, cx)?
     {
         return Ok(source);
+    }
+    if let [first, second] = list(payload, "expressions")
+        && let Some(source) = cross_unnested(first, second, cx)?
+    {
+        return Ok(source);
+    }
+    if let [source] = list(payload, "expressions")
+        && let Some(source) = sessionized(source, cx)
+    {
+        return source;
     }
     if let [source] = list(payload, "expressions")
         && let Some(source) = table_call(source, cx)

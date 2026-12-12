@@ -266,6 +266,66 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_big
             expected_select: "SELECT (DATE '2020-01-15' <= DATE '2020-02-01') AS \"r\"",
         },
         ConvertTestCase {
+            description: "a RANGE result is the struct of its bounds, an UNBOUNDED one NULL",
+            query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT {'lo': DATE '2020-01-01', 'hi': CAST(NULL AS DATE)} AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE of a column raises where its start is not before its end",
+            query: "SELECT RANGE(DATE_FROM_UNIX_DATE(x1), DATE '2020-01-01') AS r FROM input ORDER BY ordinal",
+            expected_select: ">= DATE '2020-01-01' THEN error('argument rejected: Range start element must be smaller than range end element')",
+        },
+        ConvertTestCase {
+            description: "RANGE_INTERSECT of two literals folds to their overlap",
+            query: "SELECT RANGE_INTERSECT(RANGE<DATE> '[2020-01-01, 2020-03-01)', RANGE<DATE> '[2020-02-01, UNBOUNDED)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT {'lo': DATE '2020-02-01', 'hi': DATE '2020-03-01'} AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_INTERSECT of two literals that only meet folds to BigQuery's error",
+            query: "SELECT RANGE_INTERSECT(RANGE<DATE> '[2020-01-01, 2020-02-01)', RANGE<DATE> '[2020-02-01, UNBOUNDED)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(error('argument rejected: Provided RANGE inputs do not overlap') AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "SAFE.RANGE_INTERSECT of two literals that only meet folds to NULL",
+            query: "SELECT SAFE.RANGE_INTERSECT(RANGE<DATE> '[2020-01-01, 2020-02-01)', RANGE<DATE> '[2020-02-01, UNBOUNDED)') AS r FROM input ORDER BY ordinal",
+            expected_select: "SELECT CAST(NULL AS STRUCT(lo DATE, hi DATE)) AS \"r\"",
+        },
+        ConvertTestCase {
+            description: "GENERATE_RANGE_ARRAY of a literal a few years long needs no length check",
+            query: "SELECT GENERATE_RANGE_ARRAY(RANGE<DATE> '[2020-01-31, 2020-05-01)', INTERVAL 1 MONTH) AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN list_count(list_transform(list_filter(range(0, date_diff('month', DATE '2020-01-31', DATE '2020-05-01') // 1 + 2)",
+        },
+        ConvertTestCase {
+            description: "GENERATE_RANGE_ARRAY of a literal spanning millennia by day keeps the length check",
+            query: "SELECT GENERATE_RANGE_ARRAY(RANGE<DATE> '[0001-01-01, 9999-01-01)', INTERVAL 1 DAY) AS r FROM input ORDER BY ordinal",
+            expected_select: "WHEN date_diff('day', DATE '0001-01-01', DATE '9999-01-01') // 1 >= 100000 THEN",
+        },
+        ConvertTestCase {
+            description: "a comma join of an UNNEST reads the row beside it",
+            query: "SELECT ordinal, v FROM input, UNNEST([x1, ordinal]) AS v ORDER BY ordinal, v",
+            expected_select: "FROM \"input\" AS \"input\", (SELECT unnest(CAST([\"input\".\"x1\", \"input\".\"ordinal\"] AS BIGINT[])) AS \"v\") AS \"v\"",
+        },
+        ConvertTestCase {
+            description: "RANGE_SESSIONIZE by default joins ranges that meet, each starting a session only past every earlier end",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k, RANGE_START(session_range) AS s FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k']) ORDER BY k",
+            expected_select: "count(*) FILTER (WHERE NOT \"lo#\" <= \"reach#\") OVER (PARTITION BY \"k\" ORDER BY \"lo#\", \"hi#\" ROWS UNBOUNDED PRECEDING)",
+        },
+        ConvertTestCase {
+            description: "RANGE_SESSIONIZE with OVERLAPS keeps ranges that only meet apart",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k'], 'OVERLAPS') ORDER BY k",
+            expected_select: "FILTER (WHERE NOT \"lo#\" < \"reach#\")",
+        },
+        ConvertTestCase {
+            description: "CAST FORMAT reads a delimited year of 1 to 4 digits, a delimited one-digit month and leading spaces, as BigQuery was recorded reading them",
+            query: "SELECT CAST(CAST(x1 AS STRING) AS DATE FORMAT 'YYYY-MM-DD') AS r FROM input ORDER BY ordinal",
+            expected_select: "' *(?:0{0,3}[1-9]|0{0,2}[1-9][0-9]|0?[1-9][0-9]{2}|[1-9][0-9]{3})\\-(?:0?[1-9]|1[0-2])\\-(?:0[1-9]|[12][0-9]|3[01])'",
+        },
+        ConvertTestCase {
+            description: "CAST FORMAT reads an undelimited year and month in their full digits",
+            query: "SELECT CAST(CAST(x1 AS STRING) AS DATE FORMAT 'YYYYMMDD') AS r FROM input ORDER BY ordinal",
+            expected_select: "' *(?:000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})(?:0[1-9]|1[0-2])(?:0[1-9]|[12][0-9]|3[01])'",
+        },
+        ConvertTestCase {
             description: "RANGE_START of a literal with an UNBOUNDED start is a NULL date",
             query: "SELECT RANGE_START(RANGE<DATE> '[UNBOUNDED, 2020-02-01)') AS r FROM input ORDER BY ordinal",
             expected_select: "SELECT CAST(NULL AS DATE) AS \"r\"",
@@ -853,7 +913,7 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
         RefuseTestCase {
             description: "timestamp bounds ordered as text but not in UTC: 10:00 UTC is after 11:00+05:00",
             query: "SELECT RANGE<TIMESTAMP> '[2020-01-01 10:00:00+00, 2020-01-01 11:00:00+05:00)' AS r FROM input ORDER BY ordinal",
-            expected_construct: "node:cast",
+            expected_construct: "cast:UNKNOWN",
             expected_reason: "not before its end",
         },
         RefuseTestCase {
@@ -869,10 +929,16 @@ fn given_a_form_no_rule_proves_when_converted_then_it_is_refused() {
             expected_reason: "no rule casts STRING to INTERVAL",
         },
         RefuseTestCase {
-            description: "a RANGE result has no DuckDB value to compare with",
-            query: "SELECT RANGE<DATE> '[2020-01-01, UNBOUNDED)' AS r FROM input ORDER BY ordinal",
-            expected_construct: "node:select",
-            expected_reason: "DuckDB has no range type",
+            description: "RANGE_SESSIONIZE by an option BigQuery does not document",
+            query: ", t AS (SELECT ordinal AS k, RANGE(DATE '2020-01-01', DATE '2020-02-01') AS r FROM input) SELECT k FROM RANGE_SESSIONIZE(TABLE t, 'r', ['k'], 'TOUCHES') ORDER BY k",
+            expected_construct: "fn:RANGE_SESSIONIZE",
+            expected_reason: "other than 'MEETS' or 'OVERLAPS'",
+        },
+        RefuseTestCase {
+            description: "GENERATE_RANGE_ARRAY by a step of two parts, which BigQuery rejects",
+            query: "SELECT GENERATE_RANGE_ARRAY(RANGE<DATE> '[2020-01-01, 2020-02-01)', INTERVAL '1 1' DAY TO HOUR) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:GENERATE_RANGE_ARRAY",
+            expected_reason: "one positive part",
         },
         RefuseTestCase {
             description: "intervals compare differently in DuckDB, which counts a month as 30 days",

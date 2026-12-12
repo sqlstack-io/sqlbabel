@@ -40,7 +40,9 @@ pub(crate) fn find<'a>(
         None => match temporary() {
             Some(found) => found,
             None => {
-                let persistent = functions.iter().find(|function| function.name.eq_ignore_ascii_case(name))?;
+                let persistent = functions
+                    .iter()
+                    .find(|function| function.name.eq_ignore_ascii_case(name))?;
                 return Some(Err(outside_function(
                     called,
                     format!(
@@ -54,7 +56,10 @@ pub(crate) fn find<'a>(
     if found.dataset.is_some() && found.name != name {
         return Some(Err(refused_function(
             called,
-            format!("`{called}` names the function `{}` only without case", found.name),
+            format!(
+                "`{called}` names the function `{}` only without case",
+                found.name
+            ),
         )));
     }
     Some(match found.unqualified {
@@ -81,7 +86,11 @@ pub(crate) fn user_call(node: &Payload, site: Site<'_>) -> Option<Result<Emitted
             ));
         }
         Ok(Emitted {
-            sql: format!("{}({})", function.sql(), arguments(function, name, list(node, "args"), site)?),
+            sql: format!(
+                "{}({})",
+                function.sql(),
+                arguments(function, name, list(node, "args"), site)?
+            ),
             data_type: function.returns,
             constant: None,
         })
@@ -107,7 +116,11 @@ pub(crate) fn table_call(node: &Value, cx: Context<'_>) -> Option<Result<Source,
                 "BigQuery reads a scalar function only in an expression".to_owned(),
             ));
         };
-        let call = understood(call, "function", &["name", "args", "qualified_name", "set_quantifier"])?;
+        let call = understood(
+            call,
+            "function",
+            &["name", "args", "qualified_name", "set_quantifier"],
+        )?;
         let scope = Scope {
             functions: cx.functions.to_vec(),
             ..Scope::default()
@@ -119,7 +132,10 @@ pub(crate) fn table_call(node: &Value, cx: Context<'_>) -> Option<Result<Source,
         };
         let written = arguments(function, name, list(call, "args"), site)?;
         let qualifier = match alias {
-            Some(alias) => identifier(field(understood(alias, "alias", &["this", "alias", "alias_explicit_as"])?, "alias"))?,
+            Some(alias) => identifier(field(
+                understood(alias, "alias", &["this", "alias", "alias_explicit_as"])?,
+                "alias",
+            ))?,
             None => function.name.clone(),
         };
         Ok(Source {

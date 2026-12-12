@@ -37,7 +37,10 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         .iter()
         .filter_map(|(_, tree)| tree.pointer("/create_schema/name"))
         .filter_map(|name| match name.as_array().map(Vec::as_slice) {
-            Some([dataset]) => dataset.get("name").and_then(Value::as_str).map(str::to_owned),
+            Some([dataset]) => dataset
+                .get("name")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
             _ => None,
         })
         .collect();
@@ -53,11 +56,18 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
 fn statement_problem(tree: &Value, created: &BTreeSet<String>) -> Option<String> {
     let (kind, payload) = tree.as_object()?.iter().next()?;
     if !EFFECT_STATEMENTS.contains(&kind.as_str()) {
-        return Some(format!("is a {kind} statement, which an effect case may not run"));
+        return Some(format!(
+            "is a {kind} statement, which an effect case may not run"
+        ));
     }
-    let object_kind = payload.get("kind").and_then(Value::as_str).unwrap_or_default();
-    if matches!(kind.as_str(), "create_object" | "drop_object" | "alter_object")
-        && !EFFECT_OBJECT_KINDS.contains(&object_kind)
+    let object_kind = payload
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if matches!(
+        kind.as_str(),
+        "create_object" | "drop_object" | "alter_object"
+    ) && !EFFECT_OBJECT_KINDS.contains(&object_kind)
     {
         return Some(format!(
             "acts on a {object_kind} object, which an effect case may not touch"
@@ -90,7 +100,10 @@ fn dataset_named(
             let name = payload.get("name")?;
             ["schema", "name"]
                 .iter()
-                .filter_map(|field| name.pointer(&format!("/{field}/name")).and_then(Value::as_str))
+                .filter_map(|field| {
+                    name.pointer(&format!("/{field}/name"))
+                        .and_then(Value::as_str)
+                })
                 .collect()
         }
         _ => return None,
@@ -164,7 +177,10 @@ fn path_problem(name: &Value, created: &BTreeSet<String>) -> Option<String> {
 
 /// Why a function call reaches outside the case: a function the list names, a namespace reaching a model, object or key service, or a function of another dataset or project. The name's parts are split at every dot, quoted or not, so a quoted part holding one reads as more parts, never fewer.
 fn function_problem(function: &Value, created: &BTreeSet<String>) -> Option<String> {
-    let name = function.get("name").and_then(Value::as_str).unwrap_or_default();
+    let name = function
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     let parts: Vec<&str> = name.split('.').collect();
     let upper = name.to_ascii_uppercase();
     let namespace = parts.first().map(|part| part.to_ascii_uppercase());

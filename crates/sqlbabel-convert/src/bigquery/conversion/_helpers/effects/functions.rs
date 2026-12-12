@@ -11,7 +11,9 @@ use crate::bigquery::conversion::_helpers::effects::statements::{
 use crate::bigquery::conversion::_helpers::expressions::casts::target_type;
 use crate::bigquery::conversion::_helpers::expressions::dispatch::expression;
 use crate::bigquery::conversion::_helpers::queries::query::query_over;
-use crate::bigquery::conversion::_helpers::support::scope::{Scope, Site, UserFunction, macro_name};
+use crate::bigquery::conversion::_helpers::support::scope::{
+    Scope, Site, UserFunction, macro_name,
+};
 use crate::bigquery::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
@@ -41,7 +43,14 @@ pub(crate) fn create_function(
     let create = understood(
         payload,
         "create_object",
-        &["kind", "modifier", "or_replace", "if_not_exists", "name", "operands"],
+        &[
+            "kind",
+            "modifier",
+            "or_replace",
+            "if_not_exists",
+            "name",
+            "operands",
+        ],
     )?;
     let kind = match field(create, "kind").as_str() {
         Some("FUNCTION") => Kind::Scalar,
@@ -84,7 +93,9 @@ pub(crate) fn create_function(
     {
         return Err(refused(
             "create_function",
-            format!("a TEMP function and a function of the default dataset would both be called `{name}`, which DuckDB holds as one"),
+            format!(
+                "a TEMP function and a function of the default dataset would both be called `{name}`, which DuckDB holds as one"
+            ),
         ));
     }
     let existing = existing(catalog, dataset.as_deref(), &name)?;
@@ -98,7 +109,9 @@ pub(crate) fn create_function(
         (Some(_), false, true) => {
             return Err(refused(
                 "create_function",
-                format!("`{name}` exists, and DuckDB's IF NOT EXISTS would change the macro BigQuery keeps"),
+                format!(
+                    "`{name}` exists, and DuckDB's IF NOT EXISTS would change the macro BigQuery keeps"
+                ),
             ));
         }
         (Some(_), true, _) => replaceable(catalog, &name)?,
@@ -187,9 +200,9 @@ pub(crate) fn create_function(
         .iter()
         .map(|(parameter, _)| quoted(parameter))
         .collect();
-    catalog
-        .functions
-        .retain(|other| !(other.dataset == function.dataset && other.name.eq_ignore_ascii_case(&function.name)));
+    catalog.functions.retain(|other| {
+        !(other.dataset == function.dataset && other.name.eq_ignore_ascii_case(&function.name))
+    });
     catalog.functions.push(function);
     Ok(format!("{head}({}) AS {sql}", names.join(", ")))
 }
@@ -206,7 +219,10 @@ pub(crate) fn drop_function(
         false => understood(payload, kind, &["name", "if_exists"])?,
     };
     if table && field(drop, "kind").as_str() != Some("TABLE FUNCTION") {
-        return Err(refused(kind, "no rule converts this DROP statement".to_owned()));
+        return Err(refused(
+            kind,
+            "no rule converts this DROP statement".to_owned(),
+        ));
     }
     let if_exists = flag(drop, "if_exists");
     let name = understood(field(drop, "name"), kind, &["name", "schema"])?;
@@ -226,7 +242,9 @@ pub(crate) fn drop_function(
             None if existing(catalog, Some(DEFAULT_DATASET), &own)?.is_some() => {
                 return Err(refused(
                     kind,
-                    format!("no rule drops the persistent function `{own}` named without its dataset"),
+                    format!(
+                        "no rule drops the persistent function `{own}` named without its dataset"
+                    ),
                 ));
             }
             None => None,
@@ -290,12 +308,19 @@ fn existing<'a>(
     name: &str,
 ) -> Result<Option<&'a UserFunction>, Refusal> {
     let mut found = None;
-    for function in catalog.functions.iter().filter(|other| other.name.eq_ignore_ascii_case(name)) {
+    for function in catalog
+        .functions
+        .iter()
+        .filter(|other| other.name.eq_ignore_ascii_case(name))
+    {
         if function.dataset.as_deref() == dataset {
             if dataset.is_some() && function.name != name {
                 return Err(outside(
                     "function",
-                    format!("`{}` and `{name}` are two functions in BigQuery and one in DuckDB", function.name),
+                    format!(
+                        "`{}` and `{name}` are two functions in BigQuery and one in DuckDB",
+                        function.name
+                    ),
                 ));
             }
             found = Some(function);
@@ -314,7 +339,9 @@ fn replaceable(catalog: &Catalog, name: &str) -> Result<(), Refusal> {
     match others {
         true => Err(refused(
             "function",
-            format!("no rule replaces or drops `{name}` while views or other functions may call it"),
+            format!(
+                "no rule replaces or drops `{name}` while views or other functions may call it"
+            ),
         )),
         false => Ok(()),
     }
@@ -330,7 +357,10 @@ fn shadowing(parameters: &[(String, BigqueryType)], catalog: &Catalog) -> Result
         {
             return Err(refused(
                 "create_function",
-                format!("the parameter `{parameter}` is also a column of `{}`", relation.name),
+                format!(
+                    "the parameter `{parameter}` is also a column of `{}`",
+                    relation.name
+                ),
             ));
         }
     }
@@ -344,10 +374,17 @@ fn parts(operands: &[Value]) -> Result<Parts<'_>, Refusal> {
     let mut body = None;
     for operand in operands {
         let Some(("tuple", tuple)) = node_kind(operand) else {
-            return Err(refused("create_function", "a part of the function is no list".to_owned()));
+            return Err(refused(
+                "create_function",
+                "a part of the function is no list".to_owned(),
+            ));
         };
-        let [head, rest @ ..] = list(understood(tuple, "tuple", &["expressions"])?, "expressions") else {
-            return Err(refused("create_function", "a part of the function is empty".to_owned()));
+        let [head, rest @ ..] = list(understood(tuple, "tuple", &["expressions"])?, "expressions")
+        else {
+            return Err(refused(
+                "create_function",
+                "a part of the function is empty".to_owned(),
+            ));
         };
         match (head.pointer("/var/this").and_then(Value::as_str), rest) {
             (Some("PARAMETERS"), _) if parameters.is_none() => {
@@ -360,17 +397,24 @@ fn parts(operands: &[Value]) -> Result<Parts<'_>, Refusal> {
             _ => {
                 return Err(refused(
                     "create_function",
-                    "no rule converts this part of a function, such as LANGUAGE or OPTIONS".to_owned(),
+                    "no rule converts this part of a function, such as LANGUAGE or OPTIONS"
+                        .to_owned(),
                 ));
             }
         }
     }
     let Some(body) = body else {
-        return Err(refused("create_function", "no rule converts a function without AS".to_owned()));
+        return Err(refused(
+            "create_function",
+            "no rule converts a function without AS".to_owned(),
+        ));
     };
     let parameters = parameters.unwrap_or_default();
     for (index, (name, _)) in parameters.iter().enumerate() {
-        if parameters[..index].iter().any(|(other, _)| other.eq_ignore_ascii_case(name)) {
+        if parameters[..index]
+            .iter()
+            .any(|(other, _)| other.eq_ignore_ascii_case(name))
+        {
             return Err(outside(
                 "create_function",
                 format!("two parameters are called `{name}`, which BigQuery rejects"),
@@ -387,9 +431,13 @@ fn parts(operands: &[Value]) -> Result<Parts<'_>, Refusal> {
 /// One parameter: its name and a type a column stores.
 fn parameter(node: &Value) -> Result<(String, BigqueryType), Refusal> {
     let Some(("tuple", tuple)) = node_kind(node) else {
-        return Err(refused("create_function", "a parameter is no name and type".to_owned()));
+        return Err(refused(
+            "create_function",
+            "a parameter is no name and type".to_owned(),
+        ));
     };
-    let [name, data_type] = list(understood(tuple, "tuple", &["expressions"])?, "expressions") else {
+    let [name, data_type] = list(understood(tuple, "tuple", &["expressions"])?, "expressions")
+    else {
         return Err(refused(
             "create_function",
             "no rule converts a parameter other than a name and a type".to_owned(),
@@ -420,7 +468,10 @@ fn stored_type(node: &Value) -> Result<BigqueryType, Refusal> {
         true => Ok(data_type),
         false => Err(refused(
             "create_function",
-            format!("no rule passes a {} to or from a function", data_type.name()),
+            format!(
+                "no rule passes a {} to or from a function",
+                data_type.name()
+            ),
         )),
     }
 }

@@ -544,6 +544,22 @@ pub const HOUR_PART: usize = 3;
 pub const SECOND_PART: usize = 5;
 /// The range function that reads a range's lower bound.
 pub const RANGE_START: &str = "RANGE_START";
+/// The message of the guard raising BigQuery's error for RANGE whose start is not before its end.
+pub const RANGE_ORDER_ERROR: &str =
+    "argument rejected: Range start element must be smaller than range end element";
+/// The message of the guard raising BigQuery's error for RANGE_INTERSECT of ranges that do not overlap.
+pub const RANGE_DISJOINT_ERROR: &str = "argument rejected: Provided RANGE inputs do not overlap";
+/// The message of the guard raising BigQuery's error for GENERATE_RANGE_ARRAY of a range with a missing bound.
+pub const RANGE_UNBOUNDED_ERROR: &str =
+    "argument rejected: input RANGE cannot have UNBOUNDED endpoints";
+/// The most ranges a GENERATE_RANGE_ARRAY converts; BigQuery's limit on an array's size is not published.
+pub const RANGE_ARRAY_LIMIT: u32 = 100_000;
+/// Raised where a GENERATE_RANGE_ARRAY would pass that limit.
+pub const RANGE_ARRAY_ERROR: &str = "statement unsupported: a GENERATE_RANGE_ARRAY of more than 100000 ranges, beyond which BigQuery's limit is not known";
+/// Raised where RANGE_SESSIONIZE reads a NULL range or one with a missing bound, whose session no recording shows.
+pub const SESSION_UNBOUNDED_ERROR: &str = "statement unsupported: no recording shows how RANGE_SESSIONIZE sessionizes a NULL or unbounded range";
+/// Microseconds in a day, the length BigQuery adds for a day of a TIMESTAMP range's step.
+pub const MICROS_PER_DAY: i64 = 86_400_000_000;
 /// A range comparison that converting proves false.
 pub const ALWAYS_FALSE: &str = "FALSE";
 /// The message of a guard raising where a date, datetime or timestamp result leaves BigQuery's range of years 1 to 9999.
