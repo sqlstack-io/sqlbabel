@@ -61,6 +61,7 @@ pub(crate) fn create_table(
     catalog
         .rejected_tables
         .retain(|rejected| !rejected.eq_ignore_ascii_case(&name));
+    catalog.unvolumed(&name, "create_table")?;
     let temporary = flag(create, "temporary");
     if temporary {
         temporary_table(create, &name, catalog)?;
@@ -839,6 +840,7 @@ pub(crate) fn create_view(
         }
     }
     let replace = flag(create, "or_replace");
+    catalog.unvolumed(&name, "create_view")?;
     match catalog.relation(&name) {
         Ok(existing) if !existing.view => {
             return Err(refused(
@@ -967,6 +969,7 @@ pub(crate) fn alter_view(
                 &identifier(field(understood(rename, "rename", &["name"])?, "name"))?,
                 "alter_view",
             )?;
+            catalog.unvolumed(&target, "alter_view")?;
             if catalog.defines(&target) {
                 return Err(refused(
                     "alter_view",

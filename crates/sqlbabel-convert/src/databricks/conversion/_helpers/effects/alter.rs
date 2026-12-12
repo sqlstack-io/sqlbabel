@@ -282,6 +282,7 @@ fn rename_table(
     let rename = understood(payload, "rename_table", &["name"])?;
     unqualified(table, "rename_table")?;
     let target = plain_name(&identifier(field(rename, "name"))?, "rename_table")?;
+    catalog.unvolumed(&target, "rename_table")?;
     if catalog.defines(&target) {
         return Err(refused(
             "rename_table",

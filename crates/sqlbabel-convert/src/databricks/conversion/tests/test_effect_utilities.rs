@@ -1019,6 +1019,73 @@ fn given_volumes_when_converted_then_the_catalog_lists_them_or_file_statements_a
             expected_statements: &[],
             expected_refusal: "no rule converts ALTER VOLUME",
         },
+        EffectTestCase {
+            description: "a volume named as a table is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME t"],
+            expected_statements: &[],
+            expected_refusal: "names a table or view, and no recording shows whether Databricks lets a volume share its name",
+        },
+        EffectTestCase {
+            description: "a table named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "CREATE TABLE v1 (a INT)"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a view named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "CREATE VIEW v1 AS SELECT a FROM t"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a table renamed to a volume's name is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &["CREATE VOLUME v1", "ALTER TABLE t RENAME TO v1"],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a view renamed to a volume's name is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VIEW w AS SELECT a FROM t",
+                "CREATE VOLUME v1",
+                "ALTER VIEW w RENAME TO v1",
+            ],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
+        EffectTestCase {
+            description: "a materialized view named as a volume is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE log (a INT, b STRING)",
+            ],
+            statements: &[
+                "CREATE VOLUME v1",
+                "CREATE MATERIALIZED VIEW v1 AS SELECT a FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "names a volume, and no recording shows",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case

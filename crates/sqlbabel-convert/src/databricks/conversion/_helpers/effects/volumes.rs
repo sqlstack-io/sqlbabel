@@ -45,6 +45,14 @@ pub(crate) fn create_volume(
         }
     };
     let name = volume_name(name)?;
+    if catalog.defines(&name) {
+        return Err(refused(
+            UTILITY_NODE,
+            format!(
+                "`{name}` names a table or view, and no recording shows whether Databricks lets a volume share its name"
+            ),
+        ));
+    }
     if catalog.volumes.contains(&name) {
         return Ok(match if_not_exists {
             true => INERT_STATEMENT.to_owned(),
